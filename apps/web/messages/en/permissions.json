@@ -1,6 +1,6 @@
 {
-  "none": "No permissions granted",
-  "grantedCount": "{count, plural, one {# permission} other {# permissions}} granted",
+  "canChange": "Can change",
+  "canView": "Can view",
   "resources": {
     "work_items": "Work items",
     "initiatives": "Initiatives",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Create",
     "edit": "Edit",
-    "read": "Read",
+    "read": "View",
     "delete": "Delete"
+  },
+  "levels": {
+    "none": "No access",
+    "full": "Full access",
+    "custom": "Custom"
   },
   "groups": {
     "workItems": "Work items",
@@ -45,28 +50,24 @@
     "ai": "AI",
     "configuration": "Configuration",
     "members": "Members",
-    "project": "Project",
+    "importExport": "Import/Export",
+    "dangerZone": "Danger zone",
     "other": "Other"
   },
-  "resourceColumn": "Resource",
-  "allowed": "allowed",
-  "notAllowed": "not allowed",
   "accessHeading": "Access to this project",
   "joined": "joined {date}",
   "editor": {
     "titleEdit": "Edit role",
     "titleNew": "New role",
     "namePlaceholder": "e.g. Contributor",
-    "toggleActionAll": "Toggle {action} for all resources",
-    "toggleGroupAll": "Toggle all {group} permissions",
-    "toggleActionGroup": "Toggle {action} for {group}",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Start from",
+    "access": "Access",
     "saveRole": "Save role",
     "createRole": "Create role"
   },
   "gaps": {
     "title": "Permissions out of order",
-    "description": "Each permission needs all the ones before it in its row. Fix the marked rows to save the role.",
+    "description": "Choose a level for each marked item to save the role.",
     "hint": "Some permissions are out of order. Edit the role to fix them."
   }
 }

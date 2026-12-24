@@ -34,10 +34,6 @@
   "documents": "Documents",
   "notes": "Notes",
   "aiTeam": "Équipe IA",
-  "firstAgent": {
-    "add": "Ajouter un premier agent",
-    "text": "Déléguez-lui des tickets, mentionnez-le dans les commentaires ou discutez avec lui."
-  },
   "aiAgents": "Agents IA",
   "members": "Membres",
   "public": "Liens publics",
@@ -60,6 +56,16 @@
   "noProjects": "Aucun projet pour l'instant",
   "newTeam": "Nouvelle équipe",
   "manageTeams": "Gérer les équipes",
+  "teamHint": "Une équipe regroupe des personnes et les projets sur lesquels elles travaillent.",
+  "projectHint": "Un projet regroupe les tickets, cycles, initiatives, documents et notes d’un produit ou d’un objectif.",
+  "firstTeam": {
+    "title": "Commencez par votre première équipe",
+    "memberTitle": "Vous n’êtes dans aucune équipe"
+  },
+  "firstProject": {
+    "title": "Ajoutez le premier projet",
+    "memberTitle": "Vous n’êtes dans aucun projet de cette équipe"
+  },
   "role": "Rôle : {role}",
   "search": "Rechercher ou lancer une commande…",
   "searchHint": "Rechercher ou lancer une commande ({key})",

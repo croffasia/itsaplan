@@ -1,14 +1,14 @@
-import { htmlAsset } from '../extensions/documentHtmlPreview';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { Editor, type JSONContent } from '@tiptap/core';
 import { JSDOM } from 'jsdom';
+import { insertHtmlBlock, removeHtmlBlocks } from '../extensions/documentHtmlPreview';
 import {
   documentEditorExtensions,
   firstImageFile,
   insertDocumentImage,
   safeDocumentImageSource,
-  uploadAndInsertAsset,
+  uploadAndInsertImage,
   syncDocumentEditorEditable,
 } from './DocumentMarkdownEditor';
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
@@ -286,7 +286,7 @@ describe('DocumentMarkdownEditor JSON persistence', () => {
     });
     let currentEditable = true;
     const image = new window.File(['image'], 'photo.png', { type: 'image/png' });
-    const insertion = uploadAndInsertAsset(
+    const insertion = uploadAndInsertImage(
       editor,
       image,
       () => upload,
@@ -322,7 +322,7 @@ describe('DocumentMarkdownEditor JSON persistence', () => {
     });
     const image = new window.File(['image'], 'photo.png', { type: 'image/png' });
     const secondParagraph = editor.state.doc.child(0).nodeSize;
-    const insertion = uploadAndInsertAsset(editor, image, () => upload, secondParagraph);
+    const insertion = uploadAndInsertImage(editor, image, () => upload, secondParagraph);
 
     assert.equal(document.querySelector('[role="status"]')?.textContent, 'Uploading image…');
     editor.commands.insertContentAt(0, '<p>Typed above</p>');
@@ -627,41 +627,39 @@ describe('collaborative block anchors', () => {
   });
 });
 
-describe('HTML document assets', () => {
-  it('inserts a standalone file link on drop and preserves it as Markdown', async () => {
+describe('HTML attachments', () => {
+  it('round trips explicit preview blocks separately from a standalone HTML link', () => {
+    const extensions = documentEditorExtensions({
+      placeholder: '',
+      codeBlockLabel: 'Code',
+      tableLabel: 'Table',
+    });
+    const id = '123e4567-e89b-12d3-a456-426614174000';
+    const link = '[demo.html](/protected-media/documents/1/assets/' + id + '/raw)';
     const editor = new Editor({
       element: document.querySelector('#one') as HTMLElement,
-      extensions: documentEditorExtensions({
-        placeholder: '',
-        codeBlockLabel: 'Code',
-        tableLabel: 'Table',
-      }),
-      content: '<p>BeforeAfter</p>',
+      extensions,
+      content: link,
     });
-    const file = new window.File(['<p>Demo</p>'], 'demo.html', { type: 'text/html' });
-    const url = '/protected-media/documents/1/assets/123e4567-e89b-12d3-a456-426614174000/raw';
+    assert.equal(editor.state.doc.firstChild?.type.name, 'paragraph');
+    assert.equal(editor.state.doc.firstChild?.firstChild?.marks[0].type.name, 'link');
+    editor.commands.setTextSelection('demo.html'.length + 1);
+    insertHtmlBlock(editor, id);
+    const markdown = editor.storage.markdown.getMarkdown();
     assert.equal(
-      await uploadAndInsertAsset(editor, file, async () => ({ url, filename: file.name }), 7),
-      true,
+      markdown,
+      link + '\n\n<div data-document-block="html-attachment" data-ref="' + id + '"></div>',
     );
-    const paragraph = editor.state.doc.child(1);
-    assert.deepEqual(htmlAsset(paragraph, 1), { url, filename: file.name });
-    assert.equal(htmlAsset(paragraph, 2), null);
-    assert.equal(editor.storage.markdown.getMarkdown(), `Before\n\n[demo.html](${url})\n\nAfter`);
     editor.destroy();
-  });
-
-  it('keeps external links and inline references as ordinary links', () => {
-    const editor = new Editor({
-      element: document.querySelector('#one') as HTMLElement,
-      extensions: documentEditorExtensions({
-        placeholder: '',
-        codeBlockLabel: 'Code',
-        tableLabel: 'Table',
-      }),
-      content: `<p><a href="https://example.com/demo.html">demo.html</a></p><p>See <a href="${protectedImage}">demo.html</a></p>`,
+    const reader = new Editor({
+      element: document.querySelector('#two') as HTMLElement,
+      extensions,
+      content: markdown,
     });
-    editor.state.doc.forEach((node) => assert.equal(htmlAsset(node, 1), null));
-    editor.destroy();
+    assert.equal(reader.state.doc.child(1).type.name, 'documentBlock');
+    assert.equal(reader.state.doc.child(1).attrs.ref, id);
+    removeHtmlBlocks(reader, id);
+    assert.equal(reader.storage.markdown.getMarkdown(), link);
+    reader.destroy();
   });
 });

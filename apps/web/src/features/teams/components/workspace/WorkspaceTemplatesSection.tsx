@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useWorkspaceProjectTemplatesQuery } from '@/services/projectTemplates.service';
 import { TEMPLATE_GALLERY_URL } from '@/utils/app';
 import { EmptyState } from '@/components/common/page/EmptyState';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
@@ -21,8 +23,8 @@ export default function WorkspaceTemplatesSection({ workspaceId }: { workspaceId
   const { data: templates } = useWorkspaceProjectTemplatesQuery(workspaceId);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
-  const actions = (
-    <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:*:grow">
+  const others = (
+    <>
       <Button asChild size="sm" variant="link">
         <a href={TEMPLATE_GALLERY_URL} target="_blank" rel="noreferrer">
           {t('templates.galleryAction')}
@@ -33,11 +35,7 @@ export default function WorkspaceTemplatesSection({ workspaceId }: { workspaceId
         <Import />
         {t('templates.importAction')}
       </Button>
-      <Button size="sm" onClick={() => setCreating(true)}>
-        <Plus />
-        {t('templates.newAction')}
-      </Button>
-    </div>
+    </>
   );
 
   let content: ReactNode;
@@ -46,7 +44,13 @@ export default function WorkspaceTemplatesSection({ workspaceId }: { workspaceId
   } else if (templates.length === 0) {
     content = (
       <EmptyState title={t('templates.empty')} description={t('templates.emptyHint')}>
-        {actions}
+        <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:*:grow">
+          {others}
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Plus />
+            {t('templates.newAction')}
+          </Button>
+        </div>
       </EmptyState>
     );
   } else {
@@ -57,7 +61,20 @@ export default function WorkspaceTemplatesSection({ workspaceId }: { workspaceId
     <SectionPageView
       title={t('sections.templates.title')}
       description={t('sections.templates.description')}
-      actions={templates?.length ? actions : undefined}
+      toolbar={
+        !!templates?.length && (
+          <PageToolbar
+            create={
+              <PageCreateButton
+                label={t('templates.newAction')}
+                onClick={() => setCreating(true)}
+              />
+            }
+          >
+            {others}
+          </PageToolbar>
+        )
+      }
       wide
     >
       {content}

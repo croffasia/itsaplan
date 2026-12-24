@@ -20,6 +20,7 @@ import type {
   CanonicalLabel,
   CanonicalRelation,
   CanonicalState,
+  CanonicalStatusStretch,
 } from './canonical';
 import {
   extractLinearUploads,
@@ -32,10 +33,12 @@ import {
   mapLinearProject,
   mapLinearRelations,
   mapLinearStates,
+  mapLinearStatusHistory,
   parentOutsideScope,
   type LinearCommentNode,
   type LinearConnection,
   type LinearCycleNode,
+  type LinearHistoryNode,
   type LinearIssueNode,
   type LinearLabelNode,
   type LinearProjectNode,
@@ -159,6 +162,16 @@ const COMMENTS_QUERY = `query Comments($id: String!, $after: String) {
         botActor { name }
         externalUser { name }
       }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+// Every entry of an issue's history, not only its state changes: Linear cannot filter them.
+const HISTORY_QUERY = `query History($id: String!, $after: String) {
+  issue(id: $id) {
+    connection: history(first: ${PAGE_SIZE}, after: $after) {
+      nodes { createdAt fromState { id } toState { id } }
       pageInfo { hasNextPage endCursor }
     }
   }
@@ -338,6 +351,18 @@ export class LinearReader implements SourceReader {
 
   async listIssueComments(issueSourceId: string): Promise<CanonicalComment[]> {
     return mapLinearComments(await this.commentNodesOf(issueSourceId));
+  }
+
+  async listIssueStatusHistory(issueSourceId: string): Promise<CanonicalStatusStretch[]> {
+    const [issue, nodes] = await Promise.all([
+      this.issueNode(issueSourceId),
+      this.paginate<LinearHistoryNode, IssueConnectionData<LinearHistoryNode>>(
+        HISTORY_QUERY,
+        { id: issueSourceId },
+        (data) => data.issue.connection,
+      ),
+    ]);
+    return mapLinearStatusHistory(issue.createdAt, nodes);
   }
 
   async listIssueAttachments(issueSourceId: string): Promise<CanonicalAttachment[]> {

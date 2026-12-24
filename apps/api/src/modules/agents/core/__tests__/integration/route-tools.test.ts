@@ -581,7 +581,7 @@ describe('internal agent route tools', () => {
     ).toMatchObject({ images: [], others: [{ filename: 'note.txt', text: 'hello' }] });
   });
 
-  it("provisions a legacy agent's key once, even when two runs start together", async () => {
+  it("provisions a legacy agent's key once, even when many runs start together", async () => {
     const { asOwner, teamId } = await setup();
     const created = await createAgent(asOwner, 'MKT', {
       name: 'Legacy Bot',
@@ -604,15 +604,15 @@ describe('internal agent route tools', () => {
     const agent = await getAgentById(agentId, teamId);
     if (!agent) throw new Error('Test agent was not found');
 
-    // Two runs of the same agent race to provision it.
-    const [first, second] = await Promise.all([
-      getInternalAgentApiKey(agent),
-      getInternalAgentApiKey(agent),
-    ]);
+    // Runs of the same agent race to provision it, more than the pool has connections.
+    const issued = await Promise.all(
+      Array.from({ length: 20 }, () => getInternalAgentApiKey(agent)),
+    );
+    const first = issued[0]!;
 
-    // Both runs get the same key, and the bot user ends with exactly one key row —
+    // Every run gets the same key, and the bot user ends with exactly one key row —
     // a second would revoke a key already in use and list the agent twice.
-    expect(first).toBe(second);
+    expect(new Set(issued).size).toBe(1);
     const keys = await db.select().from(apikey).where(eq(apikey.referenceId, agent.userId));
     expect(keys).toHaveLength(1);
 

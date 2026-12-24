@@ -42,7 +42,7 @@ export function usePersistedSet(storageKey: string) {
     [update],
   );
 
-  return { values, setMember, toggle };
+  return { values, setMember, toggle, update };
 }
 
 function load(storageKey: string): Set<string> {

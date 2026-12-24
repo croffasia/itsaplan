@@ -18,7 +18,9 @@ import {
 } from '@/utils/project';
 import type { Sort } from '@/utils/viewTypes';
 import { isTimelineField, type GroupField, type PropertyKey } from '@/utils/viewSettings';
-import { columnFloor, orderedColumns, type OrderedColumn } from './table';
+import type { PinnedRow } from '@/utils/pinnedRows';
+import { blockGap, columnFloor, orderedColumns, type OrderedColumn } from './table';
+import { isSubgroupFolded } from './subgroupFold';
 
 // Narrower bars show no title: a few cut letters say nothing, and the label column
 // beside the track already names the issue.
@@ -97,6 +99,8 @@ export type TimelineRow =
       kind: 'subgroup';
       sub: IssueGroup;
       groupKey: string;
+      // The empty room above the row, 0 unless the sub-groups stand apart.
+      gap: number;
       count: number;
       collapsed: boolean;
       aggregateSpan: Span | null;
@@ -141,7 +145,13 @@ const ROW_HEIGHT: Record<TimelineRow['kind'], number> = {
   add: ADD_H,
 };
 
-export const timelineRowHeight = (row: TimelineRow): number => ROW_HEIGHT[row.kind];
+export const timelineRowHeight = (row: TimelineRow): number =>
+  ROW_HEIGHT[row.kind] + (row.kind === 'subgroup' ? row.gap : 0);
+
+export function timelinePinnedRow(row: TimelineRow): PinnedRow | null {
+  if (row.kind === 'group') return { level: 0, gap: 0 };
+  return row.kind === 'subgroup' ? { level: 1, gap: row.gap } : null;
+}
 
 export function buildTimeline({
   project,
@@ -151,6 +161,7 @@ export function buildTimeline({
   sort,
   groupLabels,
   showEmptyGroups,
+  separateGroups,
   collapsedGroups,
   canAddTo,
 }: {
@@ -161,6 +172,7 @@ export function buildTimeline({
   sort: Sort;
   groupLabels: GroupLabels;
   showEmptyGroups: boolean;
+  separateGroups: boolean;
   collapsedGroups: Set<string>;
   // An expanded section ends with an add row when this accepts its assign. A
   // section with no assign (a finished cycle) has no add row.
@@ -226,13 +238,14 @@ export function buildTimeline({
       for (const { sub, issueRows } of bySub) {
         if (!showEmptyGroups && issueRows.length === 0) continue;
         const key = subgroupKey(issueGroup.key, sub.key);
-        const subCollapsed = collapsedGroups.has(key);
+        const subCollapsed = isSubgroupFolded(collapsedGroups, key, issueRows.length);
         const assign = mergeAssign(issueGroup.assign, sub.assign);
         const bucket = issueRows.map((r) => r.issue);
         rows.push({
           kind: 'subgroup',
           sub,
           groupKey: key,
+          gap: separateGroups ? blockGap(rows.at(-1)?.kind === 'group') : 0,
           count: issueRows.length,
           collapsed: subCollapsed,
           aggregateSpan: sectionSpan(issueRows),

@@ -136,7 +136,7 @@
     "otherProject": "Item ini ada di {project} dan tidak bisa dipindah ke {name}.",
     "noColumn": "{project} tidak punya kolom “{name}”.",
     "noType": "{project} tidak punya tipe “{name}”.",
-    "noCycle": "Siklus “{name}” tidak ada di {project}.",
+    "noCycle": "Cycle “{name}” tidak ada di {project}.",
     "noMember": "{name} bukan anggota {project}.",
     "moved": "Dipindahkan sebagai {identifier}"
   },

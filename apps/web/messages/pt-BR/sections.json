@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "Modelos",
-      "description": "Modelos de página e blocos que todo projeto do workspace pode usar como ponto de partida. Só o dono e os gestores do workspace veem esta página.",
+      "description": "Páginas e blocos prontos para os seus documentos",
       "pages": "Modelos de página",
+      "pagesText": "Os modelos são páginas prontas para começar, como uma ata de reunião ou um resumo do projeto.",
       "pagesPlans": "No It's a Plan Pro nos planos Team e Pro, e no It's a Plan Cloud em qualquer plano.",
       "blocks": "Blocos",
+      "blocksText": "Os blocos são trechos de página prontos, como um checklist. Insira-os em qualquer página com \"/\".",
       "blocksPlans": "No It's a Plan Pro no plano Pro, e no It's a Plan Cloud no plano Business.",
       "columns": {
         "name": "Nome",

@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useDiscussionsQuery } from '@/services/discussions.service';
 import { homeDiscussionPath, homeDiscussionsPath } from '@/utils/paths';
 import DiscussionsDetail from './components/DiscussionsDetail';
+import DiscussionsEmpty from './components/DiscussionsEmpty';
 import DiscussionsList from './components/DiscussionsList';
 import { parseDiscussionParam } from './utils/discussionHref';
 
@@ -23,14 +24,14 @@ export default function DiscussionsPage() {
   const ws = useWorkspaceSlug();
   const router = useRouter();
   const selected = parseDiscussionParam(useSearchParams().get('open'));
-  // The list's own query: the empty pane names an empty list, or asks to pick one from it.
-  const none = useDiscussionsQuery(workspaceId ?? null, '').data?.pages[0]?.items.length === 0;
-  const idle = none ? 'empty' : 'pick';
+  // The list's own query, before a search.
+  const count = useDiscussionsQuery(workspaceId ?? null, '').data?.pages[0]?.items.length;
 
   const open = (ref: DiscussionRef | null) =>
     router.replace(ref ? homeDiscussionPath(ws, ref) : homeDiscussionsPath(ws), { scroll: false });
 
   if (workspaceId == null) return null;
+  if (count === 0 && !selected) return <DiscussionsEmpty />;
   return (
     <div className="flex h-full min-h-0">
       <div
@@ -42,14 +43,15 @@ export default function DiscussionsPage() {
         <DiscussionsList workspaceId={workspaceId} selected={selected} onSelect={open} />
       </div>
       <main className={cn('flex min-w-0 flex-1 flex-col', !selected && 'max-md:hidden')}>
-        {selected ? (
+        {selected && (
           <DiscussionsDetail
             discussionRef={selected}
             workspaceId={workspaceId}
             onBack={() => open(null)}
           />
-        ) : (
-          <EmptyState title={t(`${idle}.title`)} description={t(`${idle}.description`)} />
+        )}
+        {!selected && count != null && (
+          <EmptyState title={t('pick.title')} description={t('pick.description')} />
         )}
       </main>
     </div>

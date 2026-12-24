@@ -3,14 +3,14 @@
 import { useState } from 'react';
 import { UserMinus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { MemberRoleMenu, useHeldRoles } from '@/cloud';
 import type { PermissionCatalog, Role } from '@/lib/api/endpoints/roles';
 import type { TeamProjectMember } from '@/lib/api/endpoints/teams';
-import { membershipPermissions } from '@/utils/permissions';
+import { heldRoleNames, membershipPermissions } from '@/utils/permissions';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import RowAction from '@/components/common/RowAction';
 import MemberAccessCard from '@/components/common/permissions/MemberAccessCard';
 import MemberDescriptionDialog from '@/features/members/components/members/MemberDescriptionDialog';
-import MemberRoleMenu from '@/features/members/components/members/MemberRoleMenu';
 import { useRemoveMember } from '@/services/members.service';
 
 // One member of a project the team owns, managed from the team panel: the same card
@@ -42,6 +42,7 @@ export default function TeamProjectMemberCard({
 }) {
   const t = useTranslations('members');
   const removeMember = useRemoveMember(projectKey);
+  const held = useHeldRoles(projectKey)(member);
   const [confirming, setConfirming] = useState(false);
 
   // An agent joins and leaves with its AI Agent config, and a provisioned membership is
@@ -57,8 +58,8 @@ export default function TeamProjectMemberCard({
   return (
     <>
       <MemberAccessCard
-        member={member}
-        permissions={membershipPermissions(catalog, roles, member)}
+        member={{ ...member, roleName: heldRoleNames(held) }}
+        permissions={membershipPermissions(catalog, roles, member.role, held)}
         catalog={catalog}
         actions={
           (canReassign || canDescribe || canRevoke) && (

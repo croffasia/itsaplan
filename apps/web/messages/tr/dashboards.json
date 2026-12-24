@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "Henüz gösterge paneli yok",
-    "emptyDescription": "Buradaki bir gösterge paneli, birkaç ekibin ve projenin işlerini birlikte sayar.",
+    "emptyDescription": "Gösterge paneli, önemli sayıları ve grafikleri tek ekranda gösterir. Takımları ve projeleri seçin, işlerin nasıl ilerlediğini izleyin.",
     "namePlaceholder": "Şirkete genel bakış",
     "settings": "Gösterge paneli ayarları",
     "create": "Gösterge paneli oluştur",

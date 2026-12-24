@@ -22,10 +22,10 @@ import { openLinkOnModifierClick } from '@/components/common/editor/modifierClic
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
 import { useDocumentAnchor } from '../hooks/useDocumentAnchor';
 import { DocumentBlockId } from '../extensions/documentBlockId';
+import { DocumentAssetPage } from '../extensions/documentHtmlPreview';
 import { DocumentBlockNode } from '../extensions/documentBlockNode';
 import { DocumentImageUpload, trackImageUpload } from '../extensions/documentImageUpload';
 import { DocumentResizableImage } from '../extensions/documentResizableImage';
-import { documentHtmlPreview, htmlAssetLink, isHtmlFile } from '../extensions/documentHtmlPreview';
 import DocumentBlockMenu from './DocumentBlockMenu';
 import DocumentEndLine from './DocumentEndLine';
 import DocumentSelectionActions, { type DocumentSelection } from './DocumentSelectionActions';
@@ -253,7 +253,7 @@ export default function DocumentMarkdownEditor({
         const file = firstImageFile(event.clipboardData?.files);
         if (file && onUploadImage) {
           event.preventDefault();
-          void uploadAndInsertAsset(
+          void uploadAndInsertImage(
             currentEditor,
             file,
             onUploadImage,
@@ -267,15 +267,14 @@ export default function DocumentMarkdownEditor({
       handleDrop: (view, event, _slice, moved) => {
         const fromPage = dragFromPage.current;
         dragFromPage.current = false;
-        const files = Array.from(event.dataTransfer?.files ?? []);
-        const file = firstImageFile(files) ?? files.find((item) => isHtmlFile(item.name));
+        const file = firstImageFile(event.dataTransfer?.files);
         const currentEditor = editorRef.current;
         if (moved || fromPage || !file || !onUploadImage || !currentEditor || !editableRef.current)
           return false;
         const dropPoint = view.posAtCoords({ left: event.clientX, top: event.clientY });
         if (!dropPoint) return false;
         event.preventDefault();
-        void uploadAndInsertAsset(currentEditor, file, onUploadImage, dropPoint.pos, () =>
+        void uploadAndInsertImage(currentEditor, file, onUploadImage, dropPoint.pos, () =>
           Boolean(editableRef.current),
         );
         return true;
@@ -302,15 +301,6 @@ export default function DocumentMarkdownEditor({
   });
 
   useDocumentAnchor(editor);
-
-  useEffect(() => {
-    if (!editor || !documentId) return;
-    const plugin = documentHtmlPreview(editor, documentId);
-    editor.registerPlugin(plugin);
-    return () => {
-      if (!editor.isDestroyed) editor.unregisterPlugin(plugin.spec.key!);
-    };
-  }, [editor, documentId]);
 
   // Chrome adds a dragged <img> to the drop as a file. A drag that starts in the page,
   // such as an Option-drag copy, copies the content itself instead of uploading the image.
@@ -369,7 +359,9 @@ export default function DocumentMarkdownEditor({
         </EditorSelectionMenu>
       )}
       {editable && <EditorTableMenu editor={editor} />}
-      <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      <DocumentAssetPage.Provider value={spaceKey && documentId ? { spaceKey, documentId } : null}>
+        <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      </DocumentAssetPage.Provider>
       {editable && <DocumentEndLine editor={editor} />}
       <EditorMentionCard editor={editor} />
       <EditorLinkPreview
@@ -389,7 +381,7 @@ export default function DocumentMarkdownEditor({
             const file = firstImageFile(event.target.files);
             event.currentTarget.value = '';
             if (file)
-              void uploadAndInsertAsset(editor, file, onUploadImage, editor.state.selection.from);
+              void uploadAndInsertImage(editor, file, onUploadImage, editor.state.selection.from);
           }}
         />
       )}
@@ -429,15 +421,14 @@ export function firstImageFile(files: ArrayLike<File> | null | undefined): File 
 
 export type UploadDocumentImage = (file: File) => Promise<{ url: string; filename: string }>;
 
-export async function uploadAndInsertAsset(
+export async function uploadAndInsertImage(
   editor: Editor,
   file: File,
   upload: UploadDocumentImage,
   position: number,
   isEditable: () => boolean = () => editor.isEditable,
 ): Promise<boolean> {
-  const html = isHtmlFile(file.name);
-  const settle = trackImageUpload(editor, position, html ? file.name : undefined);
+  const settle = trackImageUpload(editor, position);
   try {
     const asset = await upload(file);
     const tracked = settle();
@@ -446,8 +437,6 @@ export async function uploadAndInsertAsset(
     if (!source) return false;
     const target = tracked ?? position;
     const safePosition = Math.max(0, Math.min(target, editor.state.doc.content.size));
-    if (html)
-      return editor.chain().focus().insertContentAt(safePosition, htmlAssetLink(asset)).run();
     return editor
       .chain()
       .focus()

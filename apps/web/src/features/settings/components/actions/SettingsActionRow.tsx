@@ -102,7 +102,7 @@ export function SettingsActionRow({
 }) {
   const t = useTranslations('settings.actions');
   const can = useSettingsCan();
-  const { describeConditions } = useFilterFields(project.project.ref);
+  const { describeConditions } = useFilterFields(project.project.ref, action.condition);
   const effectText = useEffectText();
   const conditions = describeConditions(action.condition, project, customFields);
   const effects = describeEffect(action.effect, project, effectText);

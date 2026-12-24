@@ -449,6 +449,18 @@ export const threadListQuery = t.Object({
   ),
 });
 
+// The reads of the chat outside a project cover every workspace of the caller, or one.
+export const homeChatQuery = t.Object({
+  workspaceId: t.Optional(
+    t.Numeric({ minimum: 1, multipleOf: 1, description: 'Only the agents of this workspace.' }),
+  ),
+});
+
+export const homeThreadListQuery = t.Object({
+  ...threadListQuery.properties,
+  ...homeChatQuery.properties,
+});
+
 // The trace of one run of an internal agent (TraceSummary from runtime/traces).
 export const AgentTraceResponse = t.Object({
   traceId: t.String(),

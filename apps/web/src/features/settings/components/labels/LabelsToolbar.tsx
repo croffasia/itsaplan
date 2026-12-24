@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { PermissionResource } from '@/lib/api/endpoints/roles';
 import type { Label, LabelGroup } from '@/lib/api/endpoints/labels';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -109,30 +110,34 @@ export default function LabelsToolbar({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground"
-            aria-label={t('menu')}
-          >
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem onClick={() => void copyLabels()} disabled={total === 0}>
-            <Copy className="size-4" />
-            {t('copy')}
-            <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void pasteLabels()}>
-            <ClipboardPaste className="size-4" />
-            {t('paste')}
-            <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <PageToolbar
+        more={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('menu')}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onClick={() => void copyLabels()} disabled={total === 0}>
+                <Copy className="size-4" />
+                {t('copy')}
+                <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void pasteLabels()}>
+                <ClipboardPaste className="size-4" />
+                {t('paste')}
+                <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
 
       {importing && (
         <LabelsImportDialog

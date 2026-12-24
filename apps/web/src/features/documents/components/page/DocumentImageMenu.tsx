@@ -10,7 +10,7 @@ import { useDocumentAssetsQuery } from '../../services/documents.service';
 import {
   firstImageFile,
   insertDocumentImage,
-  uploadAndInsertAsset,
+  uploadAndInsertImage,
   type UploadDocumentImage,
 } from '../DocumentMarkdownEditor';
 import DocumentImageLibrary from './DocumentImageLibrary';
@@ -48,7 +48,7 @@ export default function DocumentImageMenu({
   const chooseFile = (file: File | null) => {
     if (!file || !onUploadImage) return;
     setOpen(false);
-    void uploadAndInsertAsset(
+    void uploadAndInsertImage(
       editor,
       file,
       onUploadImage,

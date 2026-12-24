@@ -32,7 +32,7 @@ export type ShellContext = {
   // `fullscreen` stands the panel over the whole page.
   onChatWithAgent: (agentId: number, open?: { prompt?: string; fullscreen?: boolean }) => void;
   agentsPanelOpen: boolean;
-  // Opens the agent editor on a new agent of the team. Null outside the home page.
+  // Opens the agent editor on a new agent of the team. Null in a shell given no editor.
   onCreateAgent: ((teamId: number) => void) | null;
   // Opens the side panel on the agent runs: on one of them, or on the list.
   onOpenRuns: (runId: number | null) => void;

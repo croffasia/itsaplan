@@ -20,10 +20,9 @@
   "deleteBoardDescription": "بوم و همه یادداشت‌هایش حذف می‌شوند. این کار برگشت‌پذیر نیست.",
   "deleteBoard": "حذف بوم",
   "emptyTitle": "هنوز بومی ندارید",
-  "emptyDescription": "بوم یک فضای آزاد برای یادداشت‌های چسبان است.",
-  "workspaceSubtitle": "بوم‌های همه پروژه‌هایی که می‌توانید در {workspace} باز کنید",
+  "emptyDescription": "بوم یک فضای آزاد برای ایده‌ها است. یادداشت‌های چسبان را بچینید، به هم وصل کنید و به تسک تبدیل کنید.",
+  "workspaceSubtitle": "بوم‌های پروژه‌ها در {workspace}",
   "projectSubtitle": "بوم‌های {project}",
-  "workspaceEmptyDescription": "بوم یک فضای آزاد برای یادداشت‌های چسبان است. هر بوم به یکی از پروژه‌های شما تعلق دارد.",
   "noMatchesTitle": "بومی پیدا نشد",
   "noMatchesDescription": "جست‌وجوی دیگری را امتحان کنید یا فیلترها را تغییر دهید.",
   "columns": {

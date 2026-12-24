@@ -20,10 +20,9 @@
   "deleteBoardDescription": "Se eliminarán el lienzo y todas sus notas. No se puede deshacer.",
   "deleteBoard": "Eliminar lienzo",
   "emptyTitle": "Todavía no hay lienzos",
-  "emptyDescription": "Un lienzo es un espacio libre para notas adhesivas.",
-  "workspaceSubtitle": "Lienzos de todos los proyectos que puedes abrir en {workspace}",
+  "emptyDescription": "Un lienzo es un espacio libre para ideas. Coloca notas adhesivas, conéctalas y conviértelas en tickets.",
+  "workspaceSubtitle": "Lienzos de los proyectos en {workspace}",
   "projectSubtitle": "Lienzos de {project}",
-  "workspaceEmptyDescription": "Un lienzo es un espacio libre para notas adhesivas. Cada lienzo pertenece a uno de tus proyectos.",
   "noMatchesTitle": "No se han encontrado lienzos",
   "noMatchesDescription": "Prueba con otra búsqueda o cambia los filtros.",
   "columns": {

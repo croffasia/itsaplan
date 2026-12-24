@@ -25,6 +25,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   notExists,
   notInArray,
   or,
@@ -474,9 +475,9 @@ export async function listDocuments(
 const HOME_UPDATED_LIMIT = 8;
 
 // What the Docs of a workspace's Home show before a space's tree is opened: the pinned pages
-// with the pages right under them, the pages the user opened (openedIds), the pages of all the
-// spaces updated last, and every page above them, so each one shows where it sits. One query per
-// level of the tree.
+// with the pages right under them, the pages the user opened (openedIds), the pages of each space
+// updated last, and every page above them, so each one shows where it sits. A space's own home
+// reads the same answer, so its pages count apart from those of the other spaces.
 export async function listHomeDocuments(
   spaces: DocumentSpace[],
   userId: string,
@@ -484,13 +485,18 @@ export async function listHomeDocuments(
 ): Promise<DocumentSummaryRow[]> {
   if (spaces.length === 0) return [];
   const live = and(inSpaces(spaces), documentVisibleTo(userId), isNull(projectDocument.archivedAt));
+  const ranked = db
+    .select({
+      id: projectDocument.id,
+      rank: sql<number>`row_number() over (partition by ${projectDocument.teamId}, ${projectDocument.projectId} order by ${projectDocument.updatedAt} desc, ${projectDocument.id} desc)`.as(
+        'rank',
+      ),
+    })
+    .from(projectDocument)
+    .where(live)
+    .as('ranked');
   const [updated, favorites, pinnedPages] = await Promise.all([
-    db
-      .select({ id: projectDocument.id })
-      .from(projectDocument)
-      .where(live)
-      .orderBy(desc(projectDocument.updatedAt), desc(projectDocument.id))
-      .limit(HOME_UPDATED_LIMIT),
+    db.select({ id: ranked.id }).from(ranked).where(lte(ranked.rank, HOME_UPDATED_LIMIT)),
     favoriteIdsIn(spaces, userId),
     db
       .select({ id: projectDocument.id })
@@ -1709,6 +1715,8 @@ export async function setDocumentAccess(
   // page has none.
   memberIds?: string[],
 ): Promise<DocumentRow | null> {
+  // Read before the transaction: inside it, a pool query can wait forever for a connection.
+  const grantable = isPrivate && memberIds?.length ? await spaceShareCandidateIds(space) : [];
   return db.transaction(async (tx) => {
     // Lock the owner before the page can become private. Account deletion then
     // either sees and removes the committed private row, or finishes first and
@@ -1729,7 +1737,7 @@ export async function setDocumentAccess(
     const shared = await memberIdsOf(tx, documentId);
     let members: string[] | undefined;
     if (!isPrivate) members = [];
-    else if (memberIds) members = await sharedMemberIds(space, userId, memberIds, shared);
+    else if (memberIds) members = sharedMemberIds(grantable, userId, memberIds, shared);
     const sameMembers =
       members === undefined ||
       (members.length === shared.length && members.every((id) => shared.includes(id)));
@@ -1958,6 +1966,8 @@ export async function moveDocumentToSpace(input: {
   if (space.workspaceId !== target.workspaceId) {
     throw new HttpError(400, 'A document can only move within its workspace');
   }
+  // Read before the transaction: inside it, a pool query can wait forever for a connection.
+  const readers = await spaceShareCandidateIds(target);
   return db.transaction(async (tx) => {
     const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
@@ -2019,7 +2029,6 @@ export async function moveDocumentToSpace(input: {
           notInArray(projectDocumentIssue.issueId, linkableIssueIds(target)),
         ),
       );
-    const readers = await spaceShareCandidateIds(target);
     await tx
       .delete(projectDocumentMember)
       .where(
@@ -2245,7 +2254,7 @@ export async function duplicateDocument(input: {
         assets.reduce((total, asset) => total + asset.sizeBytes, 0),
       );
       for (const asset of assets) {
-        await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType);
+        await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType, tx);
       }
       const publicIds = new Map<string, string>();
       for (const asset of assets) {

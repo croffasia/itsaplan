@@ -18,7 +18,7 @@
     "health": "진행 상태"
   },
   "emptyTitle": "아직 사이클이 없습니다",
-  "emptyDescription": "사이클은 팀이 정해진 기간 동안 진행할 이슈를 계획하는 단위입니다.",
+  "emptyDescription": "사이클은 2주처럼 짧은 기간 동안 진행할 이슈를 계획하는 단위입니다. 완료되지 않은 이슈는 다음 사이클로 이동합니다.",
   "options": "사이클 옵션",
   "transferIssues": "{count, plural, one {완료되지 않은 이슈 #개 이동} other {완료되지 않은 이슈 #개 이동}}",
   "finishedEarly": "조기 완료됨 · 예정 종료일 {date}",
@@ -136,7 +136,7 @@
     "donePoints": "완료 SP",
     "averageDone": "평균 완료",
     "emptyTitle": "아직 끝난 사이클이 없습니다",
-    "emptyDescription": "사이클이 하나 끝나면 각 사이클이 계획하고 완료한 양을 보여 줍니다.",
+    "emptyDescription": "속도는 사이클마다 완료한 이슈 수를 보여 주어 얼마나 계획할지 알 수 있습니다. 사이클이 끝나면 첫 수치가 표시됩니다.",
     "everyOwner": "모든 팀과 프로젝트"
   },
   "hiddenIssues": "{count, plural, other {볼 수 없는 프로젝트의 이슈 #개}}",

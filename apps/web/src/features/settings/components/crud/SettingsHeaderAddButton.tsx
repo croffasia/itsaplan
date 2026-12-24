@@ -1,8 +1,7 @@
 'use client';
 
-import { Plus } from 'lucide-react';
 import type { PermissionResource } from '@/lib/api/endpoints/roles';
-import { Button } from '@/components/ui/button';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
 import { usePermissions } from '@/hooks/usePermissions';
 
 // A settings page's primary "add" action for the page header, for sections whose
@@ -20,10 +19,5 @@ export function SettingsHeaderAddButton({
 }) {
   const { can } = usePermissions();
   if (!can(resource, 'create')) return null;
-  return (
-    <Button size="sm" className="h-8 gap-1.5" onClick={onClick}>
-      <Plus className="size-3.5" />
-      {label}
-    </Button>
-  );
+  return <PageCreateButton label={label} onClick={onClick} />;
 }

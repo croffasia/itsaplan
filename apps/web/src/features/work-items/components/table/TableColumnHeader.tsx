@@ -1,22 +1,30 @@
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
 import { useColumnLabel } from '../../hooks/useColumnLabel';
-import { columnKey, TITLE_COLUMN_KEY, type OrderedColumn } from '../../utils/table';
+import {
+  COLUMN_HEADER_H,
+  columnKey,
+  TITLE_COLUMN_KEY,
+  type OrderedColumn,
+} from '../../utils/table';
 import { TableColumnResizer } from './TableColumnResizer';
 
-// The sticky column header row above the virtualized list. It shares the row grid
-// template so its labels line up with the cells below, and carries the resize
-// grips: each cell holds the one for its own column. The label is truncated by an
-// inner span, so the grip is not clipped by the cell's overflow.
+// The column header row: sticky above the virtualized list, or `inBlock` under the title of a
+// sub-group that stands apart. It shares the row grid template so its labels line up with the
+// cells below, and carries the resize grips: each cell holds the one for its own column. The
+// label is truncated by an inner span, so the grip is not clipped by the cell's overflow.
 export function TableColumnHeader({
   columns,
   gridTemplate,
   minWidth,
+  inBlock,
   onResize,
   onResizeEnd,
 }: {
   columns: OrderedColumn[];
   gridTemplate: string;
   minWidth: number;
+  inBlock: boolean;
   onResize: (columnKey: string, width: number) => void;
   onResizeEnd: () => void;
 }) {
@@ -24,8 +32,11 @@ export function TableColumnHeader({
   const columnLabel = useColumnLabel();
   return (
     <div
-      className="sticky top-0 z-10 grid items-center gap-3 border-b border-divider bg-background px-4 py-2 text-xs font-medium text-subtle-foreground"
-      style={{ gridTemplateColumns: gridTemplate, minWidth }}
+      className={cn(
+        'grid items-center gap-3 border-b border-divider pe-4 text-xs font-medium text-subtle-foreground',
+        inBlock ? 'ps-9' : 'sticky top-0 z-10 bg-background ps-4',
+      )}
+      style={{ gridTemplateColumns: gridTemplate, minWidth, height: COLUMN_HEADER_H }}
     >
       <span className="relative flex min-w-0 items-center">
         <span className="truncate">{t('columns.title')}</span>

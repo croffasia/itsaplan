@@ -122,8 +122,8 @@ export interface InitiativeFilter {
 
 export type InitiativeListParams = InitiativeFilter & PageParams;
 
-// Where a list reads its initiatives: one project, those its team leads and those holding its
-// issues, or the Home of a workspace, narrowed to some of its projects when `projectIds` is set.
+// Where a list reads its initiatives: one project, or the Home of a workspace, narrowed to some
+// of its projects when `projectIds` is set.
 export type InitiativeScope =
   | { kind: 'project'; projectKey: string }
   | { kind: 'workspace'; workspaceId: number; projectIds: number[] | null };
@@ -268,11 +268,11 @@ export const listInitiativeOwnerOptions = (workspaceId: number) =>
 
 export const listInitiativeOptions = (
   projectKey: string,
-  params: { search?: string; include?: number },
+  params: { search?: string; include?: number[] },
 ) => {
   const q = new URLSearchParams();
   if (params.search) q.set('search', params.search);
-  if (params.include) q.set('include', String(params.include));
+  if (params.include?.length) q.set('include', params.include.join(','));
   const qs = q.toString();
   return request<InitiativeOption[]>(
     `/projects/${projectKey}/initiatives/options${qs ? `?${qs}` : ''}`,

@@ -20,10 +20,9 @@
   "deleteBoardDescription": "Kanvas dan semua catatannya akan dihapus. Tindakan ini tidak bisa dibatalkan.",
   "deleteBoard": "Hapus kanvas",
   "emptyTitle": "Belum ada kanvas",
-  "emptyDescription": "Kanvas adalah ruang bebas untuk catatan tempel.",
-  "workspaceSubtitle": "Kanvas dari setiap proyek yang dapat Anda buka di {workspace}",
+  "emptyDescription": "Kanvas adalah ruang bebas untuk ide. Susun catatan tempel, hubungkan, dan konversi menjadi issue.",
+  "workspaceSubtitle": "Kanvas proyek di {workspace}",
   "projectSubtitle": "Kanvas di {project}",
-  "workspaceEmptyDescription": "Kanvas adalah ruang bebas untuk catatan tempel. Setiap kanvas milik salah satu proyek Anda.",
   "noMatchesTitle": "Kanvas tidak ditemukan",
   "noMatchesDescription": "Coba pencarian lain atau ubah filter.",
   "columns": {

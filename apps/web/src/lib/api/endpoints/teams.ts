@@ -8,6 +8,7 @@ import {
   memberListQuery,
   type MemberListParams,
   type MemberRole,
+  type MemberRow,
 } from '@/lib/api/endpoints/members';
 
 // A team the caller belongs to. It owns projects and holds its own member list.
@@ -111,6 +112,16 @@ export interface TeamProjectOption {
   mcpEnabled: boolean;
 }
 
+export interface TeamMemberProject {
+  id: number;
+  key: string;
+  ref: string;
+  name: string;
+  archivedAt: string | null;
+  membership:
+    (Pick<MemberRow, 'role' | 'roleId' | 'roleName' | 'source'> & { isLastOwner: boolean }) | null;
+}
+
 export interface TeamDetail extends Team {
   // What the caller may do with the resources the team holds for all its projects.
   // Owners and managers get the full matrix; a member gets the permissions of their
@@ -184,6 +195,10 @@ export const getTeam = (teamId: number) => request<TeamDetail>(`/teams/${teamId}
 // handle.
 export const listTeamMembers = (teamId: number, params: MemberListParams) =>
   request<Page<TeamMember>>(`/teams/${teamId}/members${memberListQuery(params)}`);
+
+// Every project of the team with the member's role in it, for an owner or a manager.
+export const listTeamMemberProjects = (teamId: number, userId: string) =>
+  request<TeamMemberProject[]>(`/teams/${teamId}/members/${encodeURIComponent(userId)}/projects`);
 
 // One page of the projects the team owns. `search` matches the key or the name.
 export const listTeamProjects = (teamId: number, params: TeamProjectListParams) =>

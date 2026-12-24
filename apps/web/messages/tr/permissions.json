@@ -1,6 +1,6 @@
 {
-  "none": "Hiçbir izin verilmedi",
-  "grantedCount": "{count, plural, one {# izin} other {# izin}} verildi",
+  "canChange": "Değiştirebilir",
+  "canView": "Görüntüleyebilir",
   "resources": {
     "work_items": "İş maddeleri",
     "initiatives": "Girişimler",
@@ -37,6 +37,11 @@
     "read": "Görüntüle",
     "delete": "Sil"
   },
+  "levels": {
+    "none": "Erişim yok",
+    "full": "Tam erişim",
+    "custom": "Özel"
+  },
   "groups": {
     "workItems": "İş maddeleri",
     "dashboards": "Gösterge panelleri",
@@ -45,28 +50,24 @@
     "ai": "Yapay Zekâ",
     "configuration": "Yapılandırma",
     "members": "Üyeler",
-    "project": "Proje",
+    "importExport": "İçe/Dışa Aktarma",
+    "dangerZone": "Tehlikeli bölge",
     "other": "Diğer"
   },
-  "resourceColumn": "Kaynak",
-  "allowed": "izin verildi",
-  "notAllowed": "izin verilmedi",
   "accessHeading": "Bu projeye erişim",
   "joined": "katılma tarihi: {date}",
   "editor": {
     "titleEdit": "Rolü düzenle",
     "titleNew": "Yeni rol",
     "namePlaceholder": "Örn. Katkıda Bulunan (Contributor)",
-    "toggleActionAll": "Tüm kaynaklar için {action} iznini aç/kapat",
-    "toggleGroupAll": "Tüm {group} izinlerini aç/kapat",
-    "toggleActionGroup": "{group} için {action} iznini aç/kapat",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Temel alınan rol",
+    "access": "Erişim",
     "saveRole": "Rolü kaydet",
     "createRole": "Rol oluştur"
   },
   "gaps": {
     "title": "İzinlerin sırası uygun değil",
-    "description": "Her izin, satırında kendinden önceki tüm izinleri gerektirir. Rolü kaydetmek için işaretli satırları düzeltin.",
+    "description": "Rolü kaydetmek için işaretli her öğeye bir düzey seçin.",
     "hint": "Bazı izinlerin sırası uygun değil. Düzeltmek için rolü düzenleyin."
   }
 }

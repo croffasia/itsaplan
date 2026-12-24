@@ -23,7 +23,7 @@ export default function SettingsIssueTypesPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
-      actions={
+      toolbar={
         <IssueTypesToolbar
           projectKey={project.project.ref}
           resource={section.resource}

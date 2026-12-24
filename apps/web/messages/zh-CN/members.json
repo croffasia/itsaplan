@@ -102,10 +102,6 @@
       "title": "暂无人员",
       "description": "人员加入后会显示在这里。"
     },
-    "agent": {
-      "title": "暂无 AI 代理",
-      "description": "AI 代理添加后会显示在这里。"
-    },
     "search": {
       "title": "没有找到结果",
       "all": "没有符合此搜索的成员。",

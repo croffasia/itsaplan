@@ -20,10 +20,9 @@
   "deleteBoardDescription": "Tuval ve tüm notları silinecek. Bu işlem geri alınamaz.",
   "deleteBoard": "Tuvali sil",
   "emptyTitle": "Henüz tuval yok",
-  "emptyDescription": "Tuval, yapışkan notlar için serbest bir alandır.",
-  "workspaceSubtitle": "{workspace} içinde açabildiğiniz tüm projelerin tuvalleri",
+  "emptyDescription": "Tuval, fikirler için serbest bir alandır. Yapışkan notları yerleştirin, birbirine bağlayın ve işlere dönüştürün.",
+  "workspaceSubtitle": "{workspace} içindeki proje tuvalleri",
   "projectSubtitle": "{project} içindeki tuvaller",
-  "workspaceEmptyDescription": "Tuval, yapışkan notlar için serbest bir alandır. Her tuval projelerinizden birine aittir.",
   "noMatchesTitle": "Tuval bulunamadı",
   "noMatchesDescription": "Başka bir arama deneyin veya filtreleri değiştirin.",
   "columns": {

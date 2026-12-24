@@ -1,6 +1,6 @@
 {
-  "none": "Tidak ada izin yang diberikan",
-  "grantedCount": "{count, plural, one {# izin} other {# izin}} diberikan",
+  "canChange": "Dapat mengubah",
+  "canView": "Dapat melihat",
   "resources": {
     "work_items": "Item pekerjaan",
     "initiatives": "Inisiatif",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Buat",
     "edit": "Ubah",
-    "read": "Baca",
+    "read": "Lihat",
     "delete": "Hapus"
+  },
+  "levels": {
+    "none": "Tanpa akses",
+    "full": "Akses penuh",
+    "custom": "Khusus"
   },
   "groups": {
     "workItems": "Item pekerjaan",
@@ -45,28 +50,24 @@
     "ai": "AI",
     "configuration": "Konfigurasi",
     "members": "Anggota",
-    "project": "Proyek",
+    "importExport": "Impor/Ekspor",
+    "dangerZone": "Zona bahaya",
     "other": "Lainnya"
   },
-  "resourceColumn": "Sumber daya",
-  "allowed": "diizinkan",
-  "notAllowed": "tidak diizinkan",
   "accessHeading": "Akses ke proyek ini",
   "joined": "bergabung {date}",
   "editor": {
     "titleEdit": "Ubah peran",
     "titleNew": "Peran baru",
     "namePlaceholder": "cth. Kontributor",
-    "toggleActionAll": "Aktifkan atau nonaktifkan {action} untuk semua sumber daya",
-    "toggleGroupAll": "Aktifkan atau nonaktifkan semua izin {group}",
-    "toggleActionGroup": "Aktifkan atau nonaktifkan {action} untuk {group}",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Mulai dari",
+    "access": "Akses",
     "saveRole": "Simpan peran",
     "createRole": "Buat peran"
   },
   "gaps": {
     "title": "Urutan izin tidak sesuai",
-    "description": "Setiap izin memerlukan semua izin sebelumnya di barisnya. Perbaiki baris yang ditandai untuk menyimpan peran.",
+    "description": "Pilih tingkat untuk setiap item yang ditandai untuk menyimpan peran.",
     "hint": "Urutan sebagian izin tidak sesuai. Ubah peran untuk memperbaikinya."
   }
 }

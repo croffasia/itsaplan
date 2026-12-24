@@ -104,8 +104,7 @@
     "created": "Creada",
     "account": "Nombre",
     "role": "Rol",
-    "joined": "Se unió",
-    "permissions": "Permisos"
+    "joined": "Se unió"
   },
   "invite": {
     "action": "Invitar al equipo",
@@ -161,7 +160,6 @@
     "noMatches": "Ningún rol coincide con «{query}».",
     "default": "Por defecto",
     "system": "Del sistema",
-    "editAction": "Editar el rol",
     "deleteAction": "Eliminar el rol",
     "deleteTitle": "Eliminar el rol «{name}»",
     "deleteDescription": "Nada está en este rol. No se puede deshacer.",
@@ -280,7 +278,7 @@
   "panel": {
     "created": "Creada el {date}",
     "newProject": "Nuevo proyecto",
-    "noProjects": "Este equipo todavía no tiene proyectos.",
+    "noProjects": "Aún no hay proyectos",
     "searchProjects": "Buscar proyectos",
     "noProjectsMatch": "Ningún proyecto coincide con «{query}».",
     "projectMembers": "Miembros del proyecto",
@@ -368,8 +366,9 @@
     "checkRejected": "{integration} ha rechazado la credencial. Revísala e inténtalo de nuevo.",
     "checkUnavailable": "{integration} no ha respondido a la comprobación. Inténtalo más tarde.",
     "checkUnknown": "Esta credencial no se puede comprobar automáticamente. Aun así puedes guardarla.",
-    "empty": "Todavía no hay credenciales",
-    "emptyHint": "Añade una credencial para que los agentes puedan usar un proveedor de IA o una herramienta.",
+    "empty": "Aún no hay integraciones",
+    "emptyHint": "Una integración da a los agentes acceso a un servicio externo: el modelo de un proveedor de IA o una herramienta. La clave se guarda cifrada y sirve para todos los proyectos del equipo.",
+    "emptyAsk": "Pide al propietario o a un administrador del equipo que añada una integración.",
     "deleteMessage": "{kind, select, llm {Los agentes que funcionan con ella dejarán de funcionar hasta que les elijas otra credencial.} tool {Las herramientas que la usan se eliminarán y los agentes ya no podrán llamarlas.} service {Las herramientas que la usan se eliminarán y los agentes ya no podrán llamarlas.} other {}} Esta acción no se puede deshacer.",
     "groups": {
       "llm": {
@@ -399,7 +398,7 @@
     "deleteMessage": "«{name}» se eliminará y se quitará de todos los agentes que la usan. No se puede deshacer.",
     "editLabel": "Editar {name}",
     "empty": "Todavía no hay habilidades",
-    "emptyHint": "Crea una habilidad y actívala en los agentes que la necesiten.",
+    "emptyHint": "Una habilidad es una instrucción que un agente interno abre cuando la necesita. Por ejemplo, cómo revisar código o escribir un informe. Escríbela aquí, sube un archivo o tráela de GitHub.",
     "name": "Nombre (opcional)",
     "namePlaceholder": "Déjalo vacío para usar el nombre del markdown",
     "descriptionPlaceholder": "Qué hace y cuándo usarla",
@@ -450,7 +449,7 @@
     "dateAdded": "Añadida",
     "noScopes": "Ninguno",
     "empty": "Todavía no hay herramientas",
-    "emptyHint": "Añade una herramienta y actívala en los agentes que la necesiten.",
+    "emptyHint": "Una herramienta permite a un agente trabajar con un servicio externo: por ejemplo, enviar un correo o rellenar una tabla. Añádela al equipo y actívala en los agentes que la necesiten.",
     "search": "Buscar herramientas",
     "noMatches": "Ninguna herramienta coincide con «{query}».",
     "nothingFound": "No se ha encontrado nada",
@@ -516,7 +515,8 @@
     "deleteTitle": "¿Eliminar el agente de IA?",
     "edit": "Editar el agente de IA",
     "empty": "Todavía no hay agentes de IA",
-    "emptyHint": "Crea un agente y añádelo a los proyectos en los que va a trabajar.",
+    "emptyHint": "Un agente es un miembro del equipo con IA. Dale trabajo al momento o de forma programada, crea flujos con él y habla con él en comentarios o en el chat.",
+    "emptyAsk": "Pide al propietario o a un administrador del equipo que añada un agente.",
     "agent": "Agente de IA",
     "sheetSubtitle": "Un usuario bot al que le puedes delegar tickets",
     "kind": "Clase",
@@ -800,6 +800,21 @@
     "removeConfirm": "Quitar del equipo",
     "removeDescription": "Dejan el equipo y todos sus proyectos. Sus tickets siguen asignados a ellos. Puedes volver a invitarlos más tarde.",
     "removed": "{name} se ha quitado del equipo"
+  },
+  "memberProjects": {
+    "title": "Acceso a proyectos",
+    "add": "Añadir a proyectos",
+    "role": "Rol",
+    "submit": "{count, plural, =0 {Añadir} one {Añadir a # proyecto} other {Añadir a # proyectos}}",
+    "added": "{count, plural, one {Se ha añadido a # proyecto} other {Se ha añadido a # proyectos}}",
+    "remove": "Quitar del proyecto",
+    "removeTitle": "¿Quitar a {name} de {project}?",
+    "removeDescription": "{rank, select, owner {Los propietarios del equipo conservan el acceso completo a todos los proyectos.} manager {Los administradores del equipo pueden seguir viendo todos los proyectos.} other {Perderá el acceso a este proyecto. Puedes volver a añadirle más tarde.}}",
+    "emptyTitle": "Aún no hay proyectos",
+    "rank": {
+      "owner": "Los propietarios del equipo tienen acceso completo a todos los proyectos.",
+      "manager": "Los administradores del equipo pueden ver todos los proyectos."
+    }
   },
   "mcp": {
     "title": "MCP",

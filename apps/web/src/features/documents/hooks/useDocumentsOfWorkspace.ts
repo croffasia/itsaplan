@@ -45,12 +45,15 @@ export interface WorkspaceDocumentsSpace {
 
 const NO_VISITS: DocumentVisit[] = [];
 
-// The Docs of the current workspace, or of one of its teams, that the user reads: the workspace's
-// own, then each team's own followed by its projects', by name. One request loads what Docs home
-// and the rail show until a tree is opened, and fills each space's own query keys with it, so a
-// write or a live refresh refetches only that space. A team's page reads the same request as the
-// rail.
-export function useDocumentsOfWorkspace(teamRef?: string) {
+// The Docs of the current workspace that the user reads: the workspace's own, then each team's own
+// followed by its projects', by name. `teamRef` leaves one team's, `ownOnly` the workspace's own.
+// One request loads what Docs home and the rail show until a tree is opened, and fills each space's
+// own query keys with it, so a write or a live refresh refetches only that space. Every Docs home
+// reads the same request as the rail.
+export function useDocumentsOfWorkspace({
+  teamRef,
+  ownOnly = false,
+}: { teamRef?: string; ownOnly?: boolean } = {}) {
   const ws = useWorkspaceSlug();
   const workspace = useCurrentWorkspace();
   const projectsQuery = useProjectsQuery();
@@ -109,6 +112,7 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
         hasPages: own.hasPages,
       });
     }
+    if (ownOnly) return all;
     const teamIds = [
       ...new Set([...teams.map((team) => team.id), ...candidates.map((p) => p.teamId)]),
     ];
@@ -162,7 +166,7 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
       }
     }
     return all;
-  }, [loadAll.data, teams, candidates, workspace, teamRef]);
+  }, [loadAll.data, teams, candidates, workspace, teamRef, ownOnly]);
 
   // The keys the call above filled. They read the cache it left and refetch only when a live
   // refresh or a write invalidates them, or the user opened another page there.

@@ -18,7 +18,6 @@ import { useRunningRunsQuery } from '@/services/runnerQueue.service';
 import SidebarAgentList from '@/components/layout/SidebarAgentList';
 import SidebarProjectTree from '@/components/layout/SidebarProjectTree';
 import SidebarAgentRuns from '@/components/layout/SidebarAgentRuns';
-import SidebarFirstAgent from '@/components/layout/SidebarFirstAgent';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { useDiscussionsUnread } from './useDiscussionsUnread';
 import { useInboxUnread } from './useInboxUnread';
@@ -30,7 +29,8 @@ export function useHomeNavSections(): HomeSections {
   const t = useTranslations('nav');
   const tSections = useTranslations('sections.settings');
   const ws = useWorkspaceSlug();
-  const workspaceId = useCurrentWorkspace()?.id;
+  const workspace = useCurrentWorkspace();
+  const workspaceId = workspace?.id;
   const { data: unread } = useInboxUnread(workspaceId ? { workspaceId } : null);
   const { data: unreadDiscussions } = useDiscussionsUnread(workspaceId ?? null);
   const running = useRunningRunsQuery(null, true).data ?? 0;
@@ -39,7 +39,8 @@ export function useHomeNavSections(): HomeSections {
       {
         key: HOME_SPACE,
         label: t('home'),
-        title: t('acrossProjects'),
+        title: workspace?.name ?? '',
+        subtitle: t('acrossProjects'),
         icon: HouseIcon,
         href: homePath(ws),
       },
@@ -52,7 +53,6 @@ export function useHomeNavSections(): HomeSections {
       { key: 'insights', space: HOME_SPACE, label: t('insights') },
       { key: 'project-tree', space: PROJECTS_SPACE, Component: SidebarProjectTree },
       { key: 'ai-team', space: AI_TEAM_SPACE },
-      { key: 'first-agent', space: AI_TEAM_SPACE, Component: SidebarFirstAgent },
       { key: 'agent-runs', space: AI_TEAM_SPACE, Component: SidebarAgentRuns },
       { key: 'chat-agents', space: AI_TEAM_SPACE, Component: SidebarAgentList },
     ],

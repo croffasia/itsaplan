@@ -25,6 +25,7 @@ import {
   listTeams,
   getTeam,
   listTeamMembers,
+  listTeamMemberProjects,
   listTeamProjects,
   listTeamProjectOptions,
   getTeamProject,
@@ -76,6 +77,13 @@ export function useTeamMembersQuery(teamId: number, params: MemberListParams) {
     queryKey: qk.teamMembers(teamId, params),
     queryFn: () => listTeamMembers(teamId, params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useTeamMemberProjectsQuery(teamId: number, userId: string) {
+  return useQuery({
+    queryKey: qk.teamMemberProjects(teamId, userId),
+    queryFn: () => listTeamMemberProjects(teamId, userId),
   });
 }
 
@@ -174,14 +182,31 @@ export function useUpdateTeamProjectDefaults(teamId: number) {
 
 export function useCreateTeam() {
   const qc = useQueryClient();
+  const uploadAvatar = useMutation({
+    mutationFn: ({ teamId, file }: { teamId: number; file: File }) =>
+      uploadTeamAvatar(teamId, file),
+  });
   return useMutation({
-    mutationFn: (input: { name: string; slug: string; workspaceId: number }) => createTeam(input),
+    mutationFn: async ({
+      avatar,
+      ...input
+    }: Parameters<typeof createTeam>[0] & { avatar: File | null }) => {
+      const team = await createTeam(input);
+      if (!avatar) return team;
+      // The team exists by now, so a failed upload is toasted and does not fail the creation.
+      const uploaded = await uploadAvatar
+        .mutateAsync({ teamId: team.id, file: avatar })
+        .catch(() => null);
+      return uploaded ? { ...team, image: uploaded.image } : team;
+    },
     onSuccess: (team) => {
       if (team.slug) releaseCachedSlug(qc, team.slug);
       // Put the team in the cached list right away so the switcher shows it before
-      // the refetch lands; it has no projects yet, so nothing else has to load.
+      // the refetch lands; it has no projects yet, so the project list stays.
       qc.setQueryData<Team[]>(qk.teams, (prev) => (prev ? [...prev, team] : [team]));
       void qc.invalidateQueries({ queryKey: qk.teams });
+      // The access names the teams an agent can be created in.
+      void qc.invalidateQueries({ queryKey: qk.agentAccess(team.workspaceId) });
     },
   });
 }

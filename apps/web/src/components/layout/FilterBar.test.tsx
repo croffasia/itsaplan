@@ -149,6 +149,14 @@ describe('FilterBar', () => {
     assert.deepEqual(changes, [{ conditions: [] }]);
   });
 
+  it('names an initiative the project does not list', async () => {
+    client.setQueryData(qk.initiativeOptions(project.project.ref, { include: [12] }), [
+      { id: 12, title: 'Launch', status: 'active', teamId: 1 },
+    ]);
+    await render({ conditions: [{ id: 'a', field: 'initiative', op: 'is', values: [12] }] });
+    assert.ok(document.body.textContent?.includes('Launch'));
+  });
+
   const byAssignee = (id: string): FilterSet['conditions'][number] => ({
     id,
     field: 'assignee',

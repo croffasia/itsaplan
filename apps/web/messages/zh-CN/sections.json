@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "模板",
-      "description": "工作区中每个项目都可以使用的页面模板和区块。只有工作区的所有者和管理者能看到此页面。",
+      "description": "可直接用于文档的现成页面和区块",
       "pages": "页面模板",
+      "pagesText": "模板是现成的起始页面，例如会议记录或项目简介。",
       "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",
       "blocks": "区块",
+      "blocksText": "区块是现成的页面片段，例如检查清单。在任意页面中用 \"/\" 插入。",
       "blocksPlans": "It's a Plan Pro 的 Pro 方案，以及 It's a Plan Cloud 的 Business 方案中可用。",
       "columns": {
         "name": "名称",

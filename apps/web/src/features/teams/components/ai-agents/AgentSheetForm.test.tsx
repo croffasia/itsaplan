@@ -82,7 +82,7 @@ const agent = (canManage: boolean): AiAgent => ({
   chatEnabled: true,
 });
 
-async function render(row: AiAgent, edit = true) {
+async function render(row: AiAgent | null, edit = true) {
   const { AgentSheetForm } = await import('./AgentSheetForm');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
@@ -373,6 +373,33 @@ describe('AgentSheetForm', () => {
     const text = document.body.textContent ?? '';
     assert.ok(text.includes('Marketing'));
     assert.ok(!text.includes('Operations'));
+  });
+
+  it('shows the projects of a new agent, which starts in the only one of its team', async () => {
+    serve({
+      '/projects/options': [
+        { id: 1, key: 'MKT', ref: 'MKT', name: 'Marketing', mcpEnabled: false },
+      ],
+    });
+
+    await render(null);
+    await waitForText(teams.agents.worksIn);
+
+    assert.ok(document.body.textContent?.includes('Marketing'));
+  });
+
+  it('leaves the choice to the person when the team has several projects', async () => {
+    serve({
+      '/projects/options': [
+        { id: 1, key: 'MKT', ref: 'MKT', name: 'Marketing', mcpEnabled: false },
+        { id: 2, key: 'OPS', ref: 'OPS', name: 'Operations', mcpEnabled: false },
+      ],
+    });
+
+    await render(null);
+    await waitForText(teams.agents.noProjectsOn);
+
+    assert.ok(!document.body.textContent?.includes('Marketing'));
   });
 });
 

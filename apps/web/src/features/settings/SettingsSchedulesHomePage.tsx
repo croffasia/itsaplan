@@ -6,6 +6,7 @@ import type { AgentSchedule } from '@/lib/api/endpoints/agentSchedules';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useHasAgents } from '@/hooks/useHasAgents';
 import { useHomeProjects } from '@/hooks/useHomeProjects';
 import { useHomeScope } from '@/hooks/useHomeScope';
 import { usePaging } from '@/hooks/usePaging';
@@ -16,7 +17,7 @@ import {
   useWorkspaceAgentSchedules,
   useWorkspaceAgentScheduleProjects,
 } from '@/services/agentSchedules.service';
-import { EmptyState } from '@/components/common/page/EmptyState';
+import AgentCreateFirst from '@/components/common/agent-chat/AgentCreateFirst';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useScheduleFilters } from './hooks/useScheduleFilters';
@@ -24,7 +25,9 @@ import { useScheduleHomePlaces } from './hooks/useScheduleHomePlaces';
 import SettingsScheduleHomeEditor from './components/schedules/SettingsScheduleHomeEditor';
 import { SettingsScheduleNewButton } from './components/schedules/SettingsScheduleNewButton';
 import { SettingsScheduleRunsSheet } from './components/schedules/SettingsScheduleRunsSheet';
+import SettingsSchedulesEmpty from './components/schedules/SettingsSchedulesEmpty';
 import { SettingsSchedulesList } from './components/schedules/SettingsSchedulesList';
+import SettingsSchedulesToolbar from './components/schedules/SettingsSchedulesToolbar';
 
 type Editing = { project: Project; schedule: AgentSchedule } | 'new';
 
@@ -49,20 +52,25 @@ export default function SettingsSchedulesHomePage() {
   const filters = useScheduleFilters({ types, agents }, paging, scope);
   const query = useWorkspaceAgentSchedules(workspaceId, projectIds, filters.filter, paging.params);
   const places = useScheduleHomePlaces(projects, listed);
+  const hasAgents = useHasAgents(true);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [history, setHistory] = useState<AgentSchedule | null>(null);
 
   const historyProject = history ? places.projectOf(history) : undefined;
-  const empty = query.data?.total === 0 && !filters.filtered;
-  const newSchedule = places.creatable.length > 0 && (
-    <SettingsScheduleNewButton onClick={() => setEditing('new')} />
-  );
+  const empty = query.data?.total === 0 && !filters.filtered && !query.isPlaceholderData;
+  const create = places.creatable.length > 0 ? () => setEditing('new') : undefined;
+  // Without a project there is nobody to ask for a schedule.
+  const mustAsk = !!listed && !!projects?.length && places.creatable.length === 0;
 
   return (
     <SectionPageView
       title={tSection('label')}
       description={t('home.subtitle', { workspace: workspace?.name ?? '' })}
-      actions={query.data && !empty ? newSchedule : undefined}
+      toolbar={
+        query.data &&
+        !query.isError &&
+        !empty && <SettingsSchedulesToolbar filters={filters} onCreate={create} />
+      }
       wide
     >
       {!scope.loaded && <ListSkeleton rowClassName="h-12" />}
@@ -72,9 +80,16 @@ export default function SettingsSchedulesHomePage() {
           filters={filters}
           paging={paging}
           empty={
-            <EmptyState title={t('empty')} description={t('home.emptyHint')}>
-              {newSchedule}
-            </EmptyState>
+            <SettingsSchedulesEmpty>
+              {hasAgents === false ? (
+                <AgentCreateFirst hint={t('needsAgent')} />
+              ) : (
+                <>
+                  {create && <SettingsScheduleNewButton onClick={create} />}
+                  {mustAsk && <p className="text-muted-foreground">{t('emptyAsk')}</p>}
+                </>
+              )}
+            </SettingsSchedulesEmpty>
           }
           projectKeyOf={(schedule) => places.projectOf(schedule)?.ref}
           projectOf={places.projectOf}
@@ -92,7 +107,6 @@ export default function SettingsSchedulesHomePage() {
         <SettingsScheduleHomeEditor
           projects={places.creatable}
           initialProject={places.creatable[0]}
-          canEdit={places.canEditIn}
           onClose={() => setEditing(null)}
         />
       )}
@@ -102,7 +116,6 @@ export default function SettingsSchedulesHomePage() {
           projects={[editing.project]}
           initialProject={editing.project}
           schedule={editing.schedule}
-          canEdit={places.canEditIn}
           onClose={() => setEditing(null)}
         />
       )}

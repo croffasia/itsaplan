@@ -11,7 +11,7 @@ import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { cn } from '@/lib/utils';
 import { useDocumentAssetsQuery, useUploadDocumentAsset } from '../../services/documents.service';
 import { isHtmlAttachment } from '@/utils/uploadLimits';
-import { htmlAssetLink } from '../../extensions/documentHtmlPreview';
+import { insertHtmlBlock, removeHtmlBlocks } from '../../extensions/documentHtmlPreview';
 import DocumentAssetActions from './DocumentAssetActions';
 import DocumentAssetDeleteDialog from './DocumentAssetDeleteDialog';
 import DocumentAssetList from './DocumentAssetList';
@@ -49,10 +49,6 @@ export default function DocumentDetailsAssets({
 
   const insert = (asset: DocumentAsset) => {
     if (!editor || editor.isDestroyed || !editor.isEditable) return;
-    if (isHtmlAttachment(asset)) {
-      editor.chain().focus().insertContent(htmlAssetLink(asset)).run();
-      return;
-    }
     if (asset.contentType.startsWith('image/')) {
       editor.chain().focus().setImage({ src: asset.url, alt: asset.filename }).run();
       return;
@@ -72,6 +68,7 @@ export default function DocumentDetailsAssets({
     if (!editor?.isEditable) return;
     // An agent writes the API form of the path, so the asset id is what matches.
     const suffix = `/assets/${asset.id}/raw`.toLowerCase();
+    if (isHtmlAttachment(asset)) removeHtmlBlocks(editor, asset.id);
     removeEmbed(editor, (url) => url.toLowerCase().endsWith(suffix));
   };
 
@@ -123,6 +120,11 @@ export default function DocumentDetailsAssets({
         actions={(asset) => (
           <DocumentAssetActions
             asset={asset}
+            onInsertPreview={
+              canInsert && editor && isHtmlAttachment(asset)
+                ? () => insertHtmlBlock(editor, asset.id)
+                : undefined
+            }
             onInsert={canInsert ? () => insert(asset) : undefined}
             onDelete={canDelete ? () => setDeleting(asset) : undefined}
           />

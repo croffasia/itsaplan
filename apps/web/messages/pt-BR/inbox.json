@@ -3,8 +3,8 @@
   "empty": "Nenhuma notificação",
   "blank": {
     "title": "Sua caixa de entrada está vazia",
-    "text": "Você recebe uma notificação aqui quando alguém atribui uma issue a você, menciona você ou reage ao seu comentário, e quando muda o status de uma issue que você acompanha. Os novos comentários ficam em Discussões.",
-    "joinRequests": "Os pedidos para entrar no workspace também chegam aqui, para quem os responde."
+    "text": "As atribuições, menções, reações e mudanças de status aparecem aqui. Você também pode recebê-las fora do app.",
+    "settings": "Configurações de notificação"
   },
   "selectNotification": "Selecione uma notificação",
   "backToList": "Caixa de entrada",

@@ -21,18 +21,16 @@ const RECENT_LIMIT = 5;
 
 // The spaces a new page can go to: the recently opened ones first, then the workspace's own
 // pages, then each team's own pages and projects. The footer switches the same list between a
-// page and a Markdown file. The page is blank or named `title`.
+// page and a Markdown file.
 export default function DocumentsWorkspaceNewPagePicker({
   creatable,
   recent,
-  title,
   startUploading = false,
   onPicked,
   onUpload,
 }: {
   creatable: WorkspaceDocumentsSpace[];
   recent: string[];
-  title?: string;
   startUploading?: boolean;
   onPicked: () => void;
   onUpload: (space: WorkspaceDocumentsSpace) => void;
@@ -55,12 +53,7 @@ export default function DocumentsWorkspaceNewPagePicker({
     uploading ? (
       <DocumentsWorkspaceSpaceItem key={space.key} space={space} onSelect={() => onUpload(space)} />
     ) : (
-      <DocumentsWorkspaceNewPageItem
-        key={space.key}
-        space={space}
-        title={title}
-        onPicked={onPicked}
-      />
+      <DocumentsWorkspaceNewPageItem key={space.key} space={space} onPicked={onPicked} />
     );
   const own = rest.filter((space) => space.teamId === null);
 

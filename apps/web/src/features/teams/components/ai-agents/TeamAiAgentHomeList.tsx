@@ -7,7 +7,7 @@ import type { Page } from '@/lib/api/core/paging';
 import type { Paging } from '@/hooks/usePaging';
 import IconActionButton from '@/components/common/IconActionButton';
 import ListPager from '@/components/common/ListPager';
-import ListToolbar from '@/components/common/filters/ListToolbar';
+import FilterChips from '@/components/common/filters/FilterChips';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
@@ -16,9 +16,9 @@ import type { TeamAiAgentHomeActionKind } from './TeamAiAgentHomeAction';
 import { TeamAiAgentHomeRow } from './TeamAiAgentHomeRow';
 import { TeamAiAgentTable } from './TeamAiAgentTable';
 
-// A page of the agents under Home with the search and the filters above it: no agent and no
-// filter shows `empty`; otherwise the search and the filters stay above the rows, or above what
-// says none match. `highlightProjects` are the project ids the scope picks, shown first.
+// A page of the agents under Home, under the filters in force: no agent and no filter shows
+// `empty`. The search and the filter menu are in the page's header. `highlightProjects` are the
+// project ids the scope picks, shown first.
 export function TeamAiAgentHomeList({
   query,
   filters,
@@ -54,17 +54,11 @@ export function TeamAiAgentHomeList({
     );
   }
   if (!page) return <ListSkeleton rows={3} rowClassName="h-12" />;
-  if (page.total === 0 && !filters.filtered) return empty;
+  if (page.total === 0 && !filters.filtered && !query.isPlaceholderData) return empty;
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <ListToolbar
-        search={filters.search}
-        onSearch={filters.onSearch}
-        placeholder={t('search')}
-        sections={filters.sections}
-        onFilterChange={filters.onFilterChange}
-      />
+      <FilterChips sections={filters.sections} onChange={filters.onFilterChange} />
       {page.total === 0 ? (
         <EmptyState title={t('home.noMatch')} description={t('home.noMatchHint')}>
           <IconActionButton

@@ -4,8 +4,6 @@ import type { ConfiguredTool } from '@/lib/api/endpoints/agentTools';
 import type { IntegrationMeta } from '@/lib/api/endpoints/integrations';
 import { useDeleteConfiguredTool } from '@/services/customTools.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { EmptyState } from '@/components/common/page/EmptyState';
-import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { integrationOf } from '@/utils/integrationLabels';
 import type { ToolSourceEntry } from '../../types/toolSource';
@@ -20,20 +18,16 @@ export default function TeamAgentTools({
   teamId,
   catalog,
   tools,
-  pending,
   canDelete,
   searchTerm,
-  filtered,
   sources,
   onOpen,
 }: {
   teamId: number;
   catalog: IntegrationMeta[];
   tools: ConfiguredTool[];
-  pending: boolean;
   canDelete: boolean;
   searchTerm: string | undefined;
-  filtered: boolean;
   sources: ToolSourceEntry[];
   onOpen: (tool: ConfiguredTool) => void;
 }) {
@@ -45,14 +39,12 @@ export default function TeamAgentTools({
   const catalogTools = useMemo(() => catalog.flatMap((i) => i.tools), [catalog]);
   const catalogTool = (toolKey: string) => catalogTools.find((tool) => tool.key === toolKey);
 
-  if (pending) return <ListSkeleton rows={3} rowClassName="h-12" />;
   if (tools.length === 0) {
     if (searchTerm !== undefined)
       return (
         <p className="text-sm text-muted-foreground">{t('noMatches', { query: searchTerm })}</p>
       );
-    if (filtered) return <p className="text-sm text-muted-foreground">{t('noGroupMatches')}</p>;
-    return <EmptyState title={t('empty')} description={t('emptyHint')} />;
+    return <p className="text-sm text-muted-foreground">{t('noGroupMatches')}</p>;
   }
 
   return (

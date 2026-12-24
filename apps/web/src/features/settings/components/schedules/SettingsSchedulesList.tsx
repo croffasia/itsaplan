@@ -6,7 +6,7 @@ import type { AgentSchedule } from '@/lib/api/endpoints/agentSchedules';
 import type { Page } from '@/lib/api/core/paging';
 import type { Paging } from '@/hooks/usePaging';
 import type { FilterSection } from '@/components/common/filters/FilterMenu';
-import ListToolbar from '@/components/common/filters/ListToolbar';
+import FilterChips from '@/components/common/filters/FilterChips';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
@@ -22,9 +22,9 @@ export interface ScheduleListFilters {
   clear: () => void;
 }
 
-// A list of schedules with its search and filters above it, a page at a time, as the notes list
-// lays out its boards: no schedule and no filter shows `empty`, how to start; otherwise the
-// search and the filters stay above the rows, or above what says none match.
+// A list of schedules under the filters in force, a page at a time, as the notes list lays out
+// its boards: no schedule and no filter shows `empty`, how to start. Its search and filter menu
+// are in the page's header (SettingsSchedulesToolbar).
 export function SettingsSchedulesList({
   query,
   filters,
@@ -51,16 +51,10 @@ export function SettingsSchedulesList({
     );
   }
   if (!page) return <ListSkeleton rowClassName="h-12" />;
-  if (page.total === 0 && !filters.filtered) return empty;
+  if (page.total === 0 && !filters.filtered && !query.isPlaceholderData) return empty;
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <ListToolbar
-        search={filters.search}
-        onSearch={filters.onSearch}
-        placeholder={t('search')}
-        sections={filters.sections}
-        onFilterChange={filters.onFilterChange}
-      />
+      <FilterChips sections={filters.sections} onChange={filters.onFilterChange} />
       {page.total === 0 ? (
         <EmptyState title={t('noMatch')} description={t('noMatchHint')}>
           <IconActionButton

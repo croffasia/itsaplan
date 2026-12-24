@@ -454,6 +454,7 @@ async function createOneIssue(
   const attachments = await reader.listIssueAttachments(sourceId);
   const checklists = await reader.listIssueChecklists(sourceId);
   const worklogs = (await reader.listIssueWorklogs?.(sourceId)) ?? [];
+  const statusHistory = (await reader.listIssueStatusHistory?.(sourceId)) ?? [];
 
   const existing = await findImportRecord(job.id, 'issue', sourceId);
   let localId = existing?.localId;
@@ -479,6 +480,13 @@ async function createOneIssue(
       ? await findImportRecord(job.id, 'initiative', canonical.initiativeSourceId)
       : null;
 
+    const history: { columnId: number; enteredAt: string }[] = [];
+    for (const stretch of statusHistory) {
+      const record = await findImportRecord(job.id, 'state', stretch.stateSourceId);
+      if (record?.localId != null)
+        history.push({ columnId: record.localId, enteredAt: stretch.enteredAt });
+    }
+
     localId = await createLocalIssueAndRecord(job.id, sourceId, String(canonical.sequenceId), {
       projectId: job.projectId,
       columnId,
@@ -498,6 +506,7 @@ async function createOneIssue(
       updatedAt: canonical.updatedAt,
       archivedAt: canonical.archivedAt,
       sequenceNumber: jobKeepsSourceNumbers(job) ? canonical.sequenceId : null,
+      statusHistory: history,
     });
   }
   const labelIds = await localLabelIds(job.id, canonical.labelSourceIds);

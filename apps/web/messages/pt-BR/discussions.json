@@ -11,7 +11,8 @@
   },
   "empty": {
     "title": "Ainda não há discussões",
-    "description": "Os comentários nas issues, páginas do Docs e iniciativas que você segue aparecem aqui."
+    "description": "Os comentários nas issues, páginas do Docs e iniciativas que você segue ficam reunidos aqui como chats. Um chat aparece com o primeiro comentário.",
+    "settings": "Configurações de notificação"
   },
   "pick": {
     "title": "Escolha uma discussão",

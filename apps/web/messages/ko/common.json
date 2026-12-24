@@ -6,6 +6,7 @@
   "member": "멤버",
   "owner": "소유자",
   "delete": "삭제",
+  "open": "열기",
   "more": "더 보기",
   "back": "뒤로",
   "save": "저장",
@@ -155,16 +156,21 @@
     "fullDetails": "이슈 전체 정보",
     "fullDetailsHint": "담당자, 라벨, 사용자 지정 필드 및 활동을 포함합니다.",
     "includeSubpages": "하위 페이지 포함",
-    "includeIssues": "연결된 이슈 표시",
     "throughDocuments": "공유 문서를 통해 공개됨",
     "throughDocumentsHint": "이 공유 페이지들이 이 이슈를 언급하고 연결된 이슈를 표시하므로 해당 링크로 읽을 수 있습니다.",
-    "overviewTitle": "공개",
-    "overviewDescription": "이 프로젝트에서 링크만 있으면 누구나 읽을 수 있는 항목과 각 링크의 만료 시점입니다.",
-    "overviewEmpty": "이 프로젝트에 공개 공유된 항목이 없습니다.",
+    "overviewDescription": "이 프로젝트에서 링크가 있으면 누구나 읽을 수 있는 항목입니다.",
+    "overviewEmptyTitle": "아직 공개 링크가 없습니다",
+    "overviewEmptyDescription": "고객처럼 계정이 없는 사람에게 이슈, 문서 또는 보기를 보여 주세요. 링크는 해당 이슈, 문서 또는 보기에서 만듭니다.",
+    "overviewOffTitle": "공개 링크가 꺼져 있습니다",
+    "overviewOffDescription": "워크스페이스 소유자가 워크스페이스 설정에서 켤 수 있습니다.",
     "overviewClosed": "이 프로젝트에서 공개 링크가 꺼져 있습니다. 이 링크들은 다시 켤 때까지 열리지 않습니다. 취소는 계속 할 수 있습니다.",
-    "overviewDocuments": "문서",
-    "overviewIssues": "이슈",
-    "overviewViews": "보기",
+    "overviewType": "유형",
+    "overviewDocument": "문서",
+    "overviewIssue": "이슈",
+    "overviewView": "보기",
+    "overviewAlsoShows": "함께 표시",
+    "overviewSubpages": "하위 페이지",
+    "overviewLinkedIssues": "연결된 이슈",
     "revokeAll": "모든 링크 해제",
     "revokeAllTitle": "모든 공개 링크를 해제할까요?",
     "revokeAllHint": "변경 권한이 있는 이 프로젝트의 모든 공개 링크가 즉시 작동을 멈춥니다. 다시 공유하면 새 링크가 만들어집니다.",
@@ -293,6 +299,7 @@
     "downloadFailed": "차트를 저장할 수 없습니다."
   },
   "attachmentPreview": {
+    "htmlWarning": "신뢰하는 파일만 여세요. 비밀번호를 입력하지 마세요. 파일 속 스크립트가 입력한 내용을 외부로 보낼 수 있습니다.",
     "failed": "미리보기를 열 수 없습니다. 파일을 다운로드해서 확인하세요.",
     "tooLarge": "파일이 너무 커서 미리 볼 수 없습니다. 다운로드해서 확인하세요.",
     "empty": "빈 파일입니다.",
@@ -404,5 +411,10 @@
     "wholeTeam": "모든 프로젝트, 새 프로젝트 포함",
     "onlyMe": "나만",
     "workspace": "워크스페이스"
+  },
+  "loadFailed": {
+    "title": "데이터를 불러올 수 없습니다",
+    "hint": "연결 상태를 확인하고 다시 시도해 주세요.",
+    "retry": "다시 시도"
   }
 }

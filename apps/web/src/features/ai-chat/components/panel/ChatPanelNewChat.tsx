@@ -45,7 +45,7 @@ export function ChatPanelNewChat({
                 <div key={group.teamId} className="flex flex-col gap-1">
                   {group.team && (
                     <p dir="auto" className="truncate px-2 text-xs text-muted-foreground">
-                      {group.team} · {group.workspace}
+                      {group.team}
                     </p>
                   )}
                   {group.agents.map((agent) => {

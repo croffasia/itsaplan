@@ -1,5 +1,6 @@
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
+import type { PinnedRow } from '@/utils/pinnedRows';
 import {
   groupIssues,
   mergeAssign,
@@ -15,6 +16,7 @@ import {
   type DisplayProperty,
   type PropertyKey,
 } from '@/utils/viewSettings';
+import { isSubgroupFolded } from './subgroupFold';
 
 // The grid columns after the (always-present) title cell. 'source' and 'id' are not
 // here — the source's mark and the identifier render inside the title cell.
@@ -63,6 +65,13 @@ export function collapsedKey(projectId: number, group: string, subgroup: string)
   return `kanban-table-collapsed:${projectId}:${group}:${subgroup}`;
 }
 
+// The height of the column headers, which the pinned groups stay under.
+export const COLUMN_HEADER_H = 33;
+
+// The empty room above a sub-group that stands apart: under its group's header, and under
+// another sub-group. It scrolls away under the group's pinned header, so it is no taller.
+export const blockGap = (opensGroup: boolean): number => (opensGroup ? 8 : 32);
+
 // The list is flattened to one array of section headers and issue rows, then
 // virtualized in a single scroll container, so a large backlog renders only the
 // rows in (and near) the viewport. `index` on a row is its position within its
@@ -82,6 +91,8 @@ export type FlatItem =
   | {
       kind: 'subheader';
       sub: IssueGroup;
+      // The empty room above the row, 0 unless the sub-groups stand apart.
+      gap: number;
       count: number;
       assign: GroupAssign | null;
       bucket: Issue[];
@@ -98,6 +109,24 @@ export type FlatItem =
   // The last row of an expanded section: creates an issue in it. `assign` is what
   // the new issue takes to land there.
   | { kind: 'add'; assign: GroupAssign | null; dropKey: string };
+
+export function tableItemKey(item: FlatItem): string {
+  switch (item.kind) {
+    case 'header':
+      return `h${item.group.key}`;
+    case 'subheader':
+      return `s${item.dropKey}`;
+    case 'add':
+      return `a${item.dropKey}`;
+    case 'row':
+      return `r${item.issue.id}`;
+  }
+}
+
+export function tablePinnedRow(item: FlatItem): PinnedRow | null {
+  if (item.kind === 'header') return { level: 0, gap: 0 };
+  return item.kind === 'subheader' ? { level: 1, gap: item.gap } : null;
+}
 
 // Flatten the (optionally two-level) grouping into the virtualized item list. A
 // row's drop `assign` and `bucket` come from the cell it sits in, so the
@@ -185,12 +214,13 @@ export function buildTableItems({
         items.push({
           kind: 'subheader',
           sub: sg,
+          gap: settings.separateGroups ? blockGap(items.at(-1)?.kind === 'header') : 0,
           count: issues.length,
           assign,
           bucket: issues,
           dropKey: key,
         });
-        if (collapsed.has(key)) continue;
+        if (isSubgroupFolded(collapsed, key, issues.length)) continue;
         issues.forEach((issue, index) =>
           items.push({ kind: 'row', issue, index, assign, bucket: issues, dropKey: key }),
         );

@@ -104,8 +104,7 @@
     "created": "Created",
     "account": "Name",
     "role": "Role",
-    "joined": "Joined",
-    "permissions": "Permissions"
+    "joined": "Joined"
   },
   "invite": {
     "action": "Invite to team",
@@ -161,7 +160,6 @@
     "noMatches": "No role matches “{query}”.",
     "default": "Default",
     "system": "System",
-    "editAction": "Edit role",
     "deleteAction": "Delete role",
     "deleteTitle": "Delete role \"{name}\"",
     "deleteDescription": "Nothing is on this role. This cannot be undone.",
@@ -280,7 +278,7 @@
   "panel": {
     "created": "Created {date}",
     "newProject": "New project",
-    "noProjects": "This team has no projects yet.",
+    "noProjects": "No projects yet",
     "searchProjects": "Search projects",
     "noProjectsMatch": "No project matches “{query}”.",
     "projectMembers": "Project members",
@@ -368,8 +366,9 @@
     "checkRejected": "{integration} rejected the credential. Check it and try again.",
     "checkUnavailable": "{integration} did not answer the check. Try again later.",
     "checkUnknown": "This credential can't be checked automatically. You can still save it.",
-    "empty": "No credentials yet",
-    "emptyHint": "Add a credential so agents can use an AI provider or a tool.",
+    "empty": "No integrations yet",
+    "emptyHint": "An integration gives agents access to an outside service: the model of an AI provider, or a tool. The key is stored encrypted and works for every project of the team.",
+    "emptyAsk": "Ask a team owner or manager to add an integration.",
     "deleteMessage": "{kind, select, llm {Agents that run on it will stop working until you choose another credential for them.} tool {The tools that use it will be deleted, and agents will no longer be able to call them.} service {The tools that use it will be deleted, and agents will no longer be able to call them.} other {}} This cannot be undone.",
     "groups": {
       "llm": {
@@ -399,7 +398,7 @@
     "deleteMessage": "“{name}” will be deleted and taken off every agent that uses it. This cannot be undone.",
     "editLabel": "Edit {name}",
     "empty": "No skills yet",
-    "emptyHint": "Create a skill, then turn it on for the agents that need it.",
+    "emptyHint": "A skill is an instruction an internal agent opens when it needs it. For example, how to review code or write a report. Write it here, upload a file or take it from GitHub.",
     "name": "Name (optional)",
     "namePlaceholder": "Leave empty to use the name from the markdown",
     "descriptionPlaceholder": "What it does and when to use it",
@@ -450,7 +449,7 @@
     "dateAdded": "Added",
     "noScopes": "None",
     "empty": "No tools yet",
-    "emptyHint": "Add a tool, then turn it on for the agents that need it.",
+    "emptyHint": "A tool lets an agent work with an outside service: send an email or fill in a table, for example. Add it to the team, then turn it on for the agents that need it.",
     "search": "Search tools",
     "noMatches": "No tool matches “{query}”.",
     "nothingFound": "Nothing found",
@@ -516,7 +515,8 @@
     "deleteTitle": "Delete the AI agent?",
     "edit": "Edit AI agent",
     "empty": "No AI agents yet",
-    "emptyHint": "Create an agent, then add it to the projects it works in.",
+    "emptyHint": "An agent is an AI member of the team. Give it work now or on a schedule, build workflows with it, and talk to it in comments or chat.",
+    "emptyAsk": "Ask a team owner or manager to add an agent.",
     "agent": "AI agent",
     "sheetSubtitle": "A bot user you can delegate issues to",
     "kind": "Kind",
@@ -800,6 +800,21 @@
     "removeConfirm": "Remove from team",
     "removeDescription": "They leave the team and all its projects. Their issues stay assigned to them. You can invite them again later.",
     "removed": "Removed {name} from the team"
+  },
+  "memberProjects": {
+    "title": "Project access",
+    "add": "Add to projects",
+    "role": "Role",
+    "submit": "{count, plural, =0 {Add} one {Add to # project} other {Add to # projects}}",
+    "added": "{count, plural, one {Added to # project} other {Added to # projects}}",
+    "remove": "Remove from project",
+    "removeTitle": "Remove {name} from {project}?",
+    "removeDescription": "{rank, select, owner {Team owners keep full access to every project.} manager {Team managers can still view every project.} other {They lose access to this project. You can add them again later.}}",
+    "emptyTitle": "No projects yet",
+    "rank": {
+      "owner": "Team owners have full access to every project.",
+      "manager": "Team managers can view every project."
+    }
   },
   "mcp": {
     "title": "MCP",

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/core/client';
 import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { useAgentChat } from '@/hooks/useAgentChat';
+import { useChatKey } from '@/hooks/useChatKey';
 import { useAgentThreadMessagesQuery } from '@/services/aiAgents.service';
 import { qk } from '@/services/queryKeys';
 import { AgentChatPanel } from '@/components/common/agent-chat/AgentChatPanel';
@@ -62,14 +63,15 @@ export function AiChatThread({
   } = useAgentChat(projectKey, agent.id, agent.kind === 'external');
   const messagesQuery = useAgentThreadMessagesQuery(projectKey, agent.id, threadId);
   const qc = useQueryClient();
+  const chatKey = useChatKey(projectKey);
 
   // An answer that just ended may have bound the thread to a session on the runner, and
   // the thread list is what carries that. Refetching once per answer is what makes the
   // session appear without a reload.
   useEffect(() => {
     if (status !== 'ready') return;
-    void qc.invalidateQueries({ queryKey: qk.chatThreads(projectKey) });
-  }, [status, qc, projectKey]);
+    void qc.invalidateQueries({ queryKey: qk.chatThreads(chatKey) });
+  }, [status, qc, chatKey]);
 
   useEffect(() => {
     onStateChange({ running: status !== 'ready', hasMessages: messages.length > 0 });
@@ -122,8 +124,8 @@ export function AiChatThread({
   useEffect(() => {
     if (!activeThreadId || threadId !== null) return;
     onThreadCreated(activeThreadId);
-    void qc.invalidateQueries({ queryKey: qk.chatThreads(projectKey) });
-  }, [activeThreadId, threadId, onThreadCreated, qc, projectKey]);
+    void qc.invalidateQueries({ queryKey: qk.chatThreads(chatKey) });
+  }, [activeThreadId, threadId, onThreadCreated, qc, chatKey]);
 
   const { error } = messagesQuery;
   const missing = threadId !== activeThreadId && error instanceof ApiError && error.status === 404;

@@ -16,6 +16,7 @@ import { getMcpApp } from '#mcp/app-ref';
 import { compactProjectActivity } from './activity-result';
 import { allActions, alwaysOnKeys, normalizeToolKeys, toolMeta, type ToolMeta } from './catalog';
 import { collapseNumericSchema } from './numeric-schema';
+import { restoreNullableTypes } from './nullable-schema';
 import { actFor, type AgentWork } from '../../run-initiator';
 
 // The tools an internal agent uses to work in its projects, built from the routes
@@ -46,7 +47,7 @@ function jsonSchemaInput(schema: McpInputSchema): z.ZodType<Record<string, unkno
   return {
     [AI_SDK_SCHEMA]: true,
     _type: undefined,
-    jsonSchema: collapseNumericSchema(schema),
+    jsonSchema: collapseNumericSchema(restoreNullableTypes(schema)),
     validate: undefined,
   } as unknown as z.ZodType<Record<string, unknown>>;
 }

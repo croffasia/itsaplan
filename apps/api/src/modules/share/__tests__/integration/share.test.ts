@@ -765,9 +765,11 @@ describe('share', () => {
       const view = (await project.views.post({ name: 'Board' })).data!;
       const doc = (await project.documents.post({ title: 'Guide', content: 'MKT-1' })).data!;
       const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
-      await asOwner.issues({ issueId }).share.post({ expiresAt });
-      await asOwner.views({ viewId: view.id }).share.post();
-      await asOwner.documents({ documentId: doc.id }).share.post({ includeIssues: true });
+      const issueLink = (await asOwner.issues({ issueId }).share.post({ expiresAt })).data!;
+      const viewLink = (await asOwner.views({ viewId: view.id }).share.post()).data!;
+      const docLink = (
+        await asOwner.documents({ documentId: doc.id }).share.post({ includeIssues: true })
+      ).data!;
 
       const listed = await project.shares.get();
       expect(listed.status).toBe(200);
@@ -777,11 +779,12 @@ describe('share', () => {
           sequence: 1,
           title: 'Shared thing',
           extended: false,
+          token: issueLink.token,
           expiresAt: expect.anything(),
         },
       ]);
       expect(listed.data!.views).toEqual([
-        { id: view.id, name: 'Board', extended: false, expiresAt: null },
+        { id: view.id, name: 'Board', extended: false, token: viewLink.token, expiresAt: null },
       ]);
       expect(listed.data!.documents).toEqual([
         {
@@ -789,6 +792,7 @@ describe('share', () => {
           title: 'Guide',
           includeChildren: false,
           includeIssues: true,
+          token: docLink.token,
           expiresAt: null,
         },
       ]);

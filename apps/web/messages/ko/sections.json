@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "템플릿",
-      "description": "워크스페이스의 모든 프로젝트가 시작점으로 쓸 수 있는 페이지 템플릿과 블록입니다. 워크스페이스 소유자와 관리자만 이 페이지를 볼 수 있습니다.",
+      "description": "문서에 바로 쓸 수 있는 페이지와 블록",
       "pages": "페이지 템플릿",
+      "pagesText": "템플릿은 회의록이나 프로젝트 개요처럼 미리 만들어 둔 시작 페이지입니다.",
       "pagesPlans": "It's a Plan Pro에서는 Team과 Pro 플랜, It's a Plan Cloud에서는 모든 플랜에 포함됩니다.",
       "blocks": "블록",
+      "blocksText": "블록은 체크리스트처럼 미리 만들어 둔 페이지 조각입니다. \"/\"로 어느 페이지에나 넣을 수 있습니다.",
       "blocksPlans": "It's a Plan Pro에서는 Pro 플랜, It's a Plan Cloud에서는 Business 플랜에 포함됩니다.",
       "columns": {
         "name": "이름",

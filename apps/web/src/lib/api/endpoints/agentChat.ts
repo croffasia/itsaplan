@@ -244,20 +244,38 @@ export interface ChatAttachment {
   url: string;
 }
 
-// One page of the caller's own chat threads with the agents of a project, newest first.
-// `q` searches them by title and message text instead, over every page.
-export const listChatThreads = (projectKey: string | null, page: number, q = '') =>
-  request<AiChatThreadPage>(
-    `${chatBase(projectKey)}/threads?page=${page}` + (q ? `&q=${encodeURIComponent(q)}` : ''),
-  );
+// Reads what the chat of a project holds or, with none, the chat of a workspace's Home.
+function readChat<T>(
+  projectKey: string | null,
+  workspaceId: number,
+  path: string,
+  params: Record<string, string> = {},
+) {
+  const query = new URLSearchParams(params);
+  if (!projectKey) query.set('workspaceId', String(workspaceId));
+  return request<T>(`${chatBase(projectKey)}${path}?${query}`);
+}
+
+// One page of the caller's own chat threads with the chat's agents, newest first. `q` searches
+// them by title and message text instead, over every page.
+export const listChatThreads = (
+  projectKey: string | null,
+  workspaceId: number,
+  page: number,
+  q: string,
+) =>
+  readChat<AiChatThreadPage>(projectKey, workspaceId, '/threads', {
+    page: String(page),
+    ...(q && { q }),
+  });
 
 // The ids of the chat's agents in the order a new chat offers them.
-export const rankChatAgents = (projectKey: string | null) =>
-  request<number[]>(`${chatBase(projectKey)}/ranking`);
+export const rankChatAgents = (projectKey: string | null, workspaceId: number) =>
+  readChat<number[]>(projectKey, workspaceId, '/ranking');
 
-// The conversations the caller starred in a project, newest first, in one go.
-export const listFavoriteChatThreads = (projectKey: string | null) =>
-  request<AiChatThreadPage>(`${chatBase(projectKey)}/threads?favorites=true`);
+// The conversations with the chat's agents the caller starred, newest first, in one go.
+export const listFavoriteChatThreads = (projectKey: string | null, workspaceId: number) =>
+  readChat<AiChatThreadPage>(projectKey, workspaceId, '/threads', { favorites: 'true' });
 
 // Stars one of the caller's conversations, or takes the star off it.
 export const setAiAgentThreadFavorite = (

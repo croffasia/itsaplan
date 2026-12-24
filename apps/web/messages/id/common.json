@@ -6,6 +6,7 @@
   "member": "Anggota",
   "owner": "Pemilik",
   "delete": "Hapus",
+  "open": "Buka",
   "more": "Lainnya",
   "back": "Kembali",
   "save": "Simpan",
@@ -155,16 +156,21 @@
     "fullDetails": "Detail issue lengkap",
     "fullDetailsHint": "Penerima tugas, label, bidang khusus, dan aktivitas.",
     "includeSubpages": "Sertakan subhalaman",
-    "includeIssues": "Tampilkan isu tertaut",
     "throughDocuments": "Publik melalui dokumen yang dibagikan",
     "throughDocumentsHint": "Halaman yang dibagikan ini menyebut isu ini dan menampilkan isu tertaut, jadi isu ini bisa dibaca lewat tautannya.",
-    "overviewTitle": "Publik",
-    "overviewDescription": "Semua isi proyek ini yang bisa dibaca siapa pun yang punya tautan, dan kapan tiap tautan berhenti berfungsi.",
-    "overviewEmpty": "Tidak ada isi proyek ini yang dibagikan secara publik.",
+    "overviewDescription": "Isi proyek ini yang bisa dibaca siapa pun yang punya tautan.",
+    "overviewEmptyTitle": "Belum ada tautan publik",
+    "overviewEmptyDescription": "Tunjukkan issue, dokumen, atau tampilan kepada orang tanpa akun, misalnya klien. Tautan dibuat langsung di issue, dokumen, atau tampilan itu.",
+    "overviewOffTitle": "Tautan publik dimatikan",
+    "overviewOffDescription": "Pemilik workspace bisa menyalakannya di pengaturan workspace.",
     "overviewClosed": "Tautan publik dimatikan untuk proyek ini. Tautan ini tidak terbuka sampai dinyalakan lagi. Anda tetap bisa mencabutnya.",
-    "overviewDocuments": "Dokumen",
-    "overviewIssues": "Isu",
-    "overviewViews": "Tampilan",
+    "overviewType": "Tipe",
+    "overviewDocument": "Dokumen",
+    "overviewIssue": "Issue",
+    "overviewView": "Tampilan",
+    "overviewAlsoShows": "Juga menampilkan",
+    "overviewSubpages": "Subhalaman",
+    "overviewLinkedIssues": "Issue tertaut",
     "revokeAll": "Cabut semua tautan",
     "revokeAllTitle": "Cabut semua tautan publik?",
     "revokeAllHint": "Semua tautan publik di proyek ini yang boleh Anda ubah langsung berhenti berfungsi. Membagikan lagi membuat tautan baru.",
@@ -293,6 +299,7 @@
     "downloadFailed": "Grafik tidak dapat disimpan"
   },
   "attachmentPreview": {
+    "htmlWarning": "Hanya buka berkas yang Anda percaya. Jangan pernah memasukkan kata sandi. Skrip dalam berkas dapat mengirim apa yang Anda ketik kepada orang lain.",
     "failed": "Pratinjau tidak dapat dibuka. Unduh file untuk melihatnya.",
     "tooLarge": "File terlalu besar untuk pratinjau. Unduh untuk melihatnya.",
     "empty": "File ini kosong.",
@@ -404,5 +411,10 @@
     "wholeTeam": "semua proyek, termasuk yang baru",
     "onlyMe": "Hanya saya",
     "workspace": "Workspace"
+  },
+  "loadFailed": {
+    "title": "Tidak dapat memuat data",
+    "hint": "Periksa koneksi Anda dan coba lagi.",
+    "retry": "Coba lagi"
   }
 }

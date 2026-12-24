@@ -261,6 +261,9 @@ export async function createScimUser(
   // For the instance's provider, `active` is the account's own: it decides whether the
   // account signs in at all.
   const instanceWide = workspaceId === null;
+  // The identity provider supplies no @mention handle. Made before the transaction: inside it,
+  // a pool query can wait forever for a connection.
+  const username = existing ? null : await generateUsername(email);
   const userId = await db.transaction(async (tx) => {
     let id = existing?.id;
     if (id && instanceWide) {
@@ -275,9 +278,7 @@ export async function createScimUser(
           name: input.name,
           emailVerified: true,
           role: 'user',
-          // The @mention handle, derived from the address the same way a sign-up
-          // derives it. The identity provider does not supply one.
-          username: await generateUsername(email),
+          username,
           active: instanceWide ? input.active : true,
           // The directory sets the account up: autoJoin never applies to it.
           readyAt: new Date(),

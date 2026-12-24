@@ -19,6 +19,7 @@ import {
   buildTimeline,
   labelWidthKey,
   timelineColumns,
+  timelinePinnedRow,
   timelineRowHeight,
   timelineRowKey,
   type TimelineRow,
@@ -37,6 +38,7 @@ import { TimelineSubtaskRows } from './TimelineSubtaskRows';
 interface TimelineViewProps extends WorkItemsViewProps {
   collapsedGroups: Set<string>;
   onToggleGroup: (groupKey: string) => void;
+  onToggleSubgroup: (key: string, count: number) => void;
   // The saved view the timeline is open on, which scopes the label width. Absent
   // where there are no view tabs (an initiative's issues, a public share).
   viewId?: number | null;
@@ -52,6 +54,7 @@ export default function TimelineView({
   columnCounts,
   collapsedGroups,
   onToggleGroup,
+  onToggleSubgroup,
   viewId,
   readOnly,
 }: TimelineViewProps) {
@@ -79,6 +82,7 @@ export default function TimelineView({
     sort: settings.sort,
     groupLabels,
     showEmptyGroups: settings.showEmptyGroups,
+    separateGroups: settings.separateGroups,
     collapsedGroups,
     canAddTo,
   });
@@ -111,6 +115,7 @@ export default function TimelineView({
         <TimelineSubgroupRow
           sub={row.sub}
           groupKey={row.groupKey}
+          gap={row.gap}
           count={row.count}
           collapsed={row.collapsed}
           aggregateRect={
@@ -120,7 +125,7 @@ export default function TimelineView({
           }
           track={track}
           onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.bucket.length)}
-          onToggle={() => onToggleGroup(row.groupKey)}
+          onToggle={() => onToggleSubgroup(row.groupKey, row.count)}
         />
       );
     }
@@ -195,6 +200,7 @@ export default function TimelineView({
           rows={rows}
           rowKey={timelineRowKey}
           rowHeight={timelineRowHeight}
+          pinnedRow={timelinePinnedRow}
           renderRow={renderRow}
           range={range}
           dayW={SCALE_DAY_W[settings.timelineScale]}

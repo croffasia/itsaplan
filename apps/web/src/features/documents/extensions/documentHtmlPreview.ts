@@ -1,77 +1,34 @@
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { ReactRenderer, type Editor } from '@tiptap/react';
-import { isSafeDocumentImageSource } from '@repo/editor';
-import { HtmlPreview } from '@/components/common/attachments/HtmlPreview';
+import { createContext } from 'react';
+import type { Editor } from '@tiptap/core';
 
-export const isHtmlFile = (name: string) => /\.html?$/i.test(name);
+export const htmlBlockKind = 'html-attachment';
+export const DocumentAssetPage = createContext<{ spaceKey: string; documentId: number } | null>(
+  null,
+);
 
-export function htmlAssetLink(asset: { url: string; filename: string }) {
-  return {
-    type: 'paragraph',
-    content: [
-      {
-        type: 'text',
-        text: asset.filename,
-        marks: [{ type: 'link', attrs: { href: asset.url } }],
-      },
-    ],
-  };
+export function insertHtmlBlock(editor: Editor, assetId: string) {
+  if (editor.isDestroyed || !editor.isEditable) return;
+  editor
+    .chain()
+    .focus()
+    .insertContent({
+      type: 'documentBlock',
+      attrs: { kind: htmlBlockKind, ref: assetId },
+    })
+    .run();
 }
 
-export function htmlAsset(node: ProseMirrorNode, documentId: number) {
-  const text = node.firstChild;
-  if (
-    node.type.name !== 'paragraph' ||
-    node.childCount !== 1 ||
-    !text?.text ||
-    !isHtmlFile(text.text)
-  )
-    return null;
-  const href = text.marks.find((mark) => mark.type.name === 'link')?.attrs.href;
-  if (!isSafeDocumentImageSource(href) || !href.startsWith('/protected-media/')) return null;
-  const path = href.replace(/^\/protected-media\/projects\/[^/]+\//, '/protected-media/');
-  if (!path.startsWith(`/protected-media/documents/${documentId}/assets/`)) return null;
-  return { url: path, filename: text.text };
-}
-
-// Only the linked paragraph is stored, so Markdown readers can download the file.
-export function documentHtmlPreview(editor: Editor, documentId: number) {
-  const key = new PluginKey<DecorationSet>('documentHtmlPreview');
-  function build(doc: ProseMirrorNode) {
-    const widgets: Decoration[] = [];
-    doc.descendants((node, pos) => {
-      if (!node.isTextblock) return;
-      const asset = htmlAsset(node, documentId);
-      if (!asset) return false;
-      let renderer: ReactRenderer | undefined;
-      widgets.push(
-        Decoration.widget(
-          pos + node.nodeSize,
-          () => {
-            renderer = new ReactRenderer(HtmlPreview, { editor, props: asset });
-            return renderer.element;
-          },
-          {
-            key: JSON.stringify(asset),
-            side: -1,
-            stopEvent: () => true,
-            ignoreSelection: true,
-            destroy: () => renderer?.destroy(),
-          },
-        ),
-      );
-      return false;
-    });
-    return DecorationSet.create(doc, widgets);
-  }
-  return new Plugin({
-    key,
-    state: {
-      init: (_, state) => build(state.doc),
-      apply: (tr, prev) => (tr.docChanged ? build(tr.doc) : prev),
-    },
-    props: { decorations: (state) => key.getState(state) },
+export function removeHtmlBlocks(editor: Editor, assetId: string) {
+  if (editor.isDestroyed || !editor.isEditable) return;
+  const { tr, doc } = editor.state;
+  doc.descendants((node, pos) => {
+    if (
+      node.type.name === 'documentBlock' &&
+      node.attrs.kind === htmlBlockKind &&
+      node.attrs.ref === assetId
+    ) {
+      tr.delete(tr.mapping.map(pos), tr.mapping.map(pos + node.nodeSize));
+    }
   });
+  if (tr.docChanged) editor.view.dispatch(tr);
 }

@@ -43,7 +43,7 @@ const replacedGlobals = [
   'IS_REACT_ACT_ENVIRONMENT',
 ] as const;
 
-const page = { items: [], total: 0, page: 1, pageSize: 15, queued: 0, running: 2, failed: 0 };
+const page = { items: [], total: 2, page: 1, pageSize: 15, queued: 0, running: 2, failed: 0 };
 
 const project = {
   project: { id: 3, ref: 'eng.RUN', teamId: 5 },

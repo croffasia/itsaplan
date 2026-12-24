@@ -8,14 +8,12 @@ import DocumentsWorkspaceNewPagePicker from './DocumentsWorkspaceNewPagePicker';
 // The new page picker in a popover on `children`: it asks for the space before a page is made.
 export default function DocumentsWorkspaceSpaceAsk({
   creatable,
-  title,
   startUploading,
   onUpload,
   children,
 }: {
   creatable: WorkspaceDocumentsSpace[];
-  title?: string;
-  startUploading?: boolean;
+  startUploading: boolean;
   onUpload: (space: WorkspaceDocumentsSpace) => void;
   children: ReactElement;
 }) {
@@ -28,7 +26,6 @@ export default function DocumentsWorkspaceSpaceAsk({
         <DocumentsWorkspaceNewPagePicker
           creatable={creatable}
           recent={[]}
-          title={title}
           startUploading={startUploading}
           onPicked={() => setOpen(false)}
           onUpload={(space) => {

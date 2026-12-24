@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import type { AgentCreateTeam } from '@/hooks/useAgentCreateTeams';
+import type { TeamChoice } from '@/components/common/TeamPickMenu';
 import AgentCreateButton from '@/components/common/agent-chat/AgentCreateButton';
 import { HOME_ASK_CARD } from '../utils/homeAskCard';
 
@@ -9,7 +9,7 @@ export default function HomeAskEmpty({
   teams,
   onCreate,
 }: {
-  teams: AgentCreateTeam[];
+  teams: TeamChoice[];
   onCreate: ((teamId: number) => void) | null;
 }) {
   const t = useTranslations('home.ask');

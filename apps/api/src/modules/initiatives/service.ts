@@ -118,9 +118,34 @@ export interface InitiativeScope {
   deleting: InitiativeReach;
 }
 
-// A project's initiatives: those its team leads and those holding its issues.
-function projectInitiatives(projectId: number, teamId: number): SQL {
-  return or(eq(initiative.teamId, teamId), holdingIssuesOf([projectId]))!;
+function ledByTeamsOf(projectIds: number[]): SQL {
+  const teams = db
+    .select({ id: project.teamId })
+    .from(project)
+    .where(inArray(project.id, projectIds));
+  return inArray(initiative.teamId, teams);
+}
+
+// The initiatives these projects list: those holding their issues, and those their teams lead
+// with no issue in an open project of the team. A project archived or with initiatives off does
+// not count, so an initiative is never missing from every open project of its team.
+function projectInitiatives(projectIds: number[]): SQL {
+  const listedForIssues = db
+    .select({ one: sql`1` })
+    .from(issue)
+    .innerJoin(project, eq(project.id, issue.projectId))
+    .where(
+      and(
+        eq(issue.initiativeId, initiative.id),
+        eq(project.teamId, initiative.teamId),
+        isNull(project.archivedAt),
+        eq(project.initiativesEnabled, true),
+      ),
+    );
+  return or(
+    holdingIssuesOf(projectIds),
+    and(ledByTeamsOf(projectIds), notExists(listedForIssues)),
+  )!;
 }
 
 // The issue counts each row's progress is read from, as a lateral subquery. An archived
@@ -657,17 +682,17 @@ export async function projectScope(
   userId: string,
   headers?: Headers,
 ): Promise<InitiativeScope> {
-  const { teamId, workspaceId } = await projectPlace(projectId);
+  const { workspaceId } = await projectPlace(projectId);
   const [visible, editing, deleting] = await Promise.all([
     initiativeIssueProjects(workspaceId, userId, headers),
     initiativeReach(workspaceId, userId, 'edit', headers),
     initiativeReach(workspaceId, userId, 'delete', headers),
   ]);
-  return { where: projectInitiatives(projectId, teamId), visible, editing, deleting };
+  return { where: projectInitiatives([projectId]), visible, editing, deleting };
 }
 
 // The scope of Home's lists in one workspace, for the viewer: the initiatives they see, or
-// with `ids` those that the teams of these projects lead or that hold their issues.
+// with `ids` those of them these projects list.
 export async function homeScope(
   workspaceId: number,
   userId: string,
@@ -675,28 +700,19 @@ export async function homeScope(
   headers?: Headers,
 ): Promise<InitiativeScope> {
   if (!(await seesWorkspace(workspaceId, userId))) throw new HttpError(404, 'Workspace not found');
-  const [reach, visible, editing, deleting, teams] = await Promise.all([
+  const [reach, visible, editing, deleting] = await Promise.all([
     initiativeReach(workspaceId, userId, 'read', headers),
     initiativeIssueProjects(workspaceId, userId, headers),
     initiativeReach(workspaceId, userId, 'edit', headers),
     initiativeReach(workspaceId, userId, 'delete', headers),
-    ids?.length
-      ? db.selectDistinct({ id: project.teamId }).from(project).where(inArray(project.id, ids))
-      : [],
   ]);
-  const held = ids
-    ? (or(
-        teams.length
-          ? inArray(
-              initiative.teamId,
-              teams.map((row) => row.id),
-            )
-          : undefined,
-        ids.length ? holdingIssuesOf(ids) : undefined,
-      ) ?? sql`false`)
-    : undefined;
+  // Any other project would tell whether it holds an initiative's issues.
+  const picked = ids?.filter((id) => reach.projects.includes(id));
   return {
-    where: and(visibleInitiatives(workspaceId, reach), held)!,
+    where: and(
+      visibleInitiatives(workspaceId, reach),
+      picked ? projectInitiatives(picked) : undefined,
+    )!,
     visible,
     editing,
     deleting,
@@ -755,32 +771,30 @@ export async function listInitiativeOptionsByIds(
     .where(and(scope.where, inArray(initiative.id, ids)));
 }
 
-// A project's initiatives as options for its filters and widgets: the open ones its team
-// leads or that hold its issues. Title and status only, without the progress and health
-// the list computes per row.
+// The open initiatives a project lists, as options for its filters and widgets. Title and
+// status only, without the progress and health the list computes per row. `include` names the
+// ones already chosen: they stay once closed, or listed by another project of the team only.
 export async function listInitiativeOptions(
   projectId: number,
-  { search, include }: { search?: string; include?: number },
+  { search, include }: { search?: string; include: number[] },
 ): Promise<InitiativeOption[]> {
-  const { teamId } = await projectPlace(projectId);
   const title = search?.trim();
   const open = and(
     inArray(initiative.status, OPEN_STATUSES),
     title ? ilike(initiative.title, likePattern(storable(title))) : undefined,
   );
-  // The included one is ordered first so the row cap can never drop it: it is what
+  const chosen = and(
+    inArray(initiative.id, include),
+    or(ledByTeamsOf([projectId]), holdingIssuesOf([projectId])),
+  );
+  // The included ones are ordered first so the row cap can never drop them: they are what
   // labels the picker trigger.
   const order = [asc(initiative.position), desc(initiative.id)];
-  if (include) order.unshift(desc(sql`${initiative.id} = ${include}`));
+  if (include.length) order.unshift(desc(inArray(initiative.id, include)));
   return db
     .select(optionFields)
     .from(initiative)
-    .where(
-      and(
-        projectInitiatives(projectId, teamId),
-        include ? or(open, eq(initiative.id, include)) : open,
-      ),
-    )
+    .where(or(and(projectInitiatives([projectId]), open), chosen))
     .orderBy(...order)
     .limit(50);
 }
@@ -812,7 +826,7 @@ export async function pickInitiatives(
   if (projectId != null) {
     where = title
       ? await reachableFromProject(projectId, userId, headers)
-      : projectInitiatives(projectId, (await projectPlace(projectId)).teamId);
+      : projectInitiatives([projectId]);
   } else {
     where = visibleInitiatives(
       workspaceId,
@@ -869,7 +883,6 @@ export async function searchInitiatives(
   if (narrowedTo != null) {
     const [place] = await db
       .select({
-        teamId: project.teamId,
         workspaceId: team.workspaceId,
         enabled: project.initiativesEnabled,
       })
@@ -878,7 +891,7 @@ export async function searchInitiatives(
       .where(eq(project.id, narrowedTo));
     if (!place?.enabled) return [];
     if ((await getLimits(place.workspaceId)).blockedFeatures.includes('initiatives')) return [];
-    scope = projectInitiatives(narrowedTo, place.teamId);
+    scope = projectInitiatives([narrowedTo]);
   } else {
     const workspaces = await db
       .selectDistinct({ id: team.workspaceId })

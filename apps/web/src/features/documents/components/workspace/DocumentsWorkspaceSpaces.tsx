@@ -2,7 +2,7 @@
 
 import TeamMark from '@/components/common/TeamMark';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { homeTeamDocumentsPath } from '@/utils/paths';
+import { homeTeamDocumentsPath, homeWorkspaceDocumentsPath } from '@/utils/paths';
 import { viewerCan } from '@/utils/permissions';
 import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
 import DocumentsRailGroup from '../rail/DocumentsRailGroup';
@@ -28,6 +28,7 @@ export default function DocumentsWorkspaceSpaces({
   folded,
   activeKey,
   activeTeam,
+  ownActive,
   activeId,
   expanded,
   locating,
@@ -40,6 +41,7 @@ export default function DocumentsWorkspaceSpaces({
   folded: Set<string>;
   activeKey: string | null;
   activeTeam: string | null;
+  ownActive: boolean;
   activeId: number | null;
   expanded: Set<string>;
   locating: number | null;
@@ -119,7 +121,13 @@ export default function DocumentsWorkspaceSpaces({
 
   return (
     <DocumentsWorkspaceDnd>
-      {own && (shown(own) || creatable(own)) && <DocumentsWorkspaceSpace {...group(own)} />}
+      {own && (shown(own) || creatable(own)) && (
+        <DocumentsWorkspaceSpace
+          {...group(own)}
+          href={homeWorkspaceDocumentsPath(ws)}
+          active={ownActive}
+        />
+      )}
       {[...teams.values()].map(team)}
     </DocumentsWorkspaceDnd>
   );

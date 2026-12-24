@@ -56,10 +56,10 @@ import {
 
 // A workspace owns teams. Only its owner and admins manage it; everyone else sees it
 // through the teams they are in. No route creates one: sign-up and sign-in make each
-// person's own (@repo/auth), and an edition that lets a person own more mounts its route
-// on createOwnWorkspace. SCIM of its own is there only where a build sets SCIM up per
-// workspace (setWorkspaceScim in @repo/auth): its owner sets it up, and the identity
-// provider decides who has access to the workspace. The instance's is set up in god mode.
+// person's own (@repo/auth), and an edition that lets a person own more mounts a route of its
+// own. SCIM of its own is there only where a build sets SCIM up per workspace
+// (setWorkspaceScim in @repo/auth): its owner sets it up, and the identity provider decides
+// who has access to the workspace. The instance's is set up in god mode.
 export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: ['Workspaces'] } })
   .use(authContext)
   .use(guards)

@@ -169,10 +169,8 @@
     "default": "За замовчуванням",
     "defaultUndeletable": "Роль за замовчуванням видалити не можна",
     "columns": {
-      "role": "Роль",
-      "permissions": "Права"
+      "role": "Роль"
     },
-    "edit": "Редагувати роль",
     "delete": "Видалити роль",
     "deleteTitle": "Видалити роль «{name}»",
     "deleteDescription": "Цю дію не можна скасувати."

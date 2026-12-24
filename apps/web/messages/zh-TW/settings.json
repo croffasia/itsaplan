@@ -83,9 +83,10 @@
     "tryAgain": "重試",
     "noAgents": "沒有可用於排程的代理",
     "noAgentsHint": "排程會為你的某個代理執行一個任務。",
-    "createAgent": "新建代理",
     "empty": "暫無排程",
-    "emptyHint": "選擇代理、任務和執行頻率。",
+    "emptyHint": "排程會自動啟動代理：在設定的時間，或當工作項目進入某個狀態時。例如，代理每天早上彙整專案情況。",
+    "emptyAsk": "請團隊所有者或管理者建立一個排程。",
+    "needsAgent": "請先為排程建立一個代理。",
     "deleteMessage": "排程 <v>{name}</v> 及其執行記錄將被刪除。此操作無法復原。",
     "search": "依名稱或任務尋找",
     "noMatch": "找不到排程",
@@ -94,7 +95,6 @@
     "filterStatus": "狀態",
     "home": {
       "subtitle": "{workspace} 中你可開啟的所有專案的代理排程。",
-      "emptyHint": "排程會為你某個專案中的代理執行任務。",
       "team": "團隊",
       "project": "專案"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "還沒有代理",
-    "emptyHint": "團隊在其設定中把代理接入專案。"
+    "emptyHint": "如果團隊已有代理，請在團隊設定中將其加入專案。"
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "命令已複製。替換 owner/repo 後執行。",
     "nativeConnections": "程式碼託管平臺連線",
     "nativeDescription": "存放庫服務上的帳號。專案從這裡選擇自己的存放庫。",
-    "nativeEmpty": "尚未連線任何服務。專案透過這裡連線的帳號與存放庫同步。",
+    "nativeEmptyTitle": "尚未連線 Git",
+    "nativeEmpty": "連線一個存放庫服務的帳號。團隊的專案從中選擇存放庫，並與其同步工作項目和 pull request。",
     "nativeConnectionsHint": "授權 Git 程式碼託管平臺，選擇存放庫，然後由 Plan 自動設定 webhook。",
     "nativeAskTeamManager": "請聯絡團隊所有者或管理者連線程式碼託管平臺帳號。",
     "nativeConnectHostTitle": "連線存放庫服務",

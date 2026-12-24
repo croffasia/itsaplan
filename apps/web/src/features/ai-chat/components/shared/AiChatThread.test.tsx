@@ -127,7 +127,10 @@ describe('AiChatThread', () => {
   it('sends the question it was opened with once, through the home page routes', async () => {
     answer = () => new Response('', { headers: { 'content-type': 'text/event-stream' } });
     await renderThread({ projectKey: null, threadId: null, prompt: 'What is late?' });
-    assert.deepEqual(requests, ['POST /ai-agents/1/run/stream']);
+    assert.deepEqual(
+      requests.filter((one) => one.startsWith('POST')),
+      ['POST /ai-agents/1/run/stream'],
+    );
     assert.equal(sent, 1);
   });
 

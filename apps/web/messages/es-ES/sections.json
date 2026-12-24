@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "Plantillas",
-      "description": "Plantillas de página y bloques de los que puede partir cualquier proyecto del espacio de trabajo. Solo el propietario y los responsables del espacio de trabajo ven esta página.",
+      "description": "Páginas y bloques listos para tus documentos",
       "pages": "Plantillas de página",
+      "pagesText": "Las plantillas son páginas ya preparadas para empezar, como unas notas de reunión o un resumen del proyecto.",
       "pagesPlans": "En It's a Plan Pro con los planes Team y Pro, y en cualquier plan de It's a Plan Cloud.",
       "blocks": "Bloques",
+      "blocksText": "Los bloques son partes de página ya preparadas, como una lista de verificación. Insértalos en cualquier página con \"/\".",
       "blocksPlans": "En It's a Plan Pro con el plan Pro, y en el plan Business de It's a Plan Cloud.",
       "columns": {
         "name": "Nombre",

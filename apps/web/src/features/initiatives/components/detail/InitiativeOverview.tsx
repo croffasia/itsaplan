@@ -32,7 +32,7 @@ export default function InitiativeOverview({
         <div className="min-w-0 flex-1 @4xl:overflow-y-auto @4xl:p-7">
           <div className="max-w-3xl">
             <h1 className="text-2xl font-semibold tracking-tight">{initiative.title}</h1>
-            {hasDescription ? (
+            {hasDescription && (
               <MarkdownEditor
                 className="mt-4 text-sm"
                 // The editor reads its content once, at mount: a save has to remount it.
@@ -40,9 +40,10 @@ export default function InitiativeOverview({
                 defaultValue={initiative.description}
                 editable={false}
               />
-            ) : previews.length === 0 ? (
+            )}
+            {!hasDescription && previews.length === 0 && (
               <p className="mt-4 text-sm text-subtle-foreground italic">{t('noDescription')}</p>
-            ) : null}
+            )}
           </div>
           {previews.map((file) => (
             <div key={file.id} id={`html-${file.id}`} tabIndex={-1} className="mt-4 scroll-mt-4">

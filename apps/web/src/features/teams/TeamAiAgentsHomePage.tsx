@@ -15,7 +15,10 @@ import { pickedHomeScopeOptions } from '@/utils/homeScopeOptions';
 import { AI_AGENTS_SECTION } from '@/utils/settingsSections';
 import { useWorkspaceAgentProviders, useWorkspaceAiAgents } from '@/services/aiAgents.service';
 import AgentCreateButton from '@/components/common/agent-chat/AgentCreateButton';
-import { EmptyState } from '@/components/common/page/EmptyState';
+import AgentCreateFirst from '@/components/common/agent-chat/AgentCreateFirst';
+import AgentsEmpty from '@/components/common/agent-chat/AgentsEmpty';
+import FilterMenu from '@/components/common/filters/FilterMenu';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import {
@@ -54,10 +57,7 @@ export default function TeamAiAgentsHomePage() {
   const providers = useWorkspaceAgentProviders(workspaceId, pick).data;
   const filters = useAgentHomeFilters(providers, paging, scope);
   const query = useWorkspaceAiAgents(workspaceId, pick, filters.filter, paging.params);
-  // The page is of one workspace, so the team menu names none.
-  const createTeams = useAgentCreateTeams()
-    .filter((team) => teams?.some((one) => one.id === team.id))
-    .map((team) => ({ ...team, workspaceName: null }));
+  const createTeams = useAgentCreateTeams();
   const [acting, setActing] = useState<Acting | null>(null);
 
   const teamName = (teamId: number) => teams?.find((one) => one.id === teamId)?.name ?? '';
@@ -65,16 +65,29 @@ export default function TeamAiAgentsHomePage() {
   // The list is read again after a save, so the sheet follows the agent's latest state.
   const actingAgent =
     acting && (query.data?.items.find((one) => one.id === acting.agent.id) ?? acting.agent);
-  const empty = query.data?.total === 0 && !filters.filtered;
-  const newAgent = onCreateAgent && createTeams.length > 0 && (
-    <AgentCreateButton teams={createTeams} onCreate={onCreateAgent} />
-  );
+  const empty = query.data?.total === 0 && !filters.filtered && !query.isPlaceholderData;
 
   return (
     <SectionPageView
       title={section.label}
       description={t('home.subtitle', { workspace: workspace?.name ?? '' })}
-      actions={query.data && !empty ? newAgent : undefined}
+      toolbar={
+        query.data &&
+        !query.isError &&
+        !empty && (
+          <PageToolbar
+            search={{ value: filters.search, onChange: filters.onSearch, placeholder: t('search') }}
+            create={
+              onCreateAgent &&
+              createTeams.length > 0 && (
+                <AgentCreateButton teams={createTeams} onCreate={onCreateAgent} variant="page" />
+              )
+            }
+          >
+            <FilterMenu sections={filters.sections} onChange={filters.onFilterChange} />
+          </PageToolbar>
+        )
+      }
       wide
     >
       {!scope.loaded && <ListSkeleton rows={3} rowClassName="h-12" />}
@@ -84,9 +97,9 @@ export default function TeamAiAgentsHomePage() {
           filters={filters}
           paging={paging}
           empty={
-            <EmptyState title={t('empty')} description={t('emptyHint')}>
-              {newAgent}
-            </EmptyState>
+            <AgentsEmpty>
+              <AgentCreateFirst />
+            </AgentsEmpty>
           }
           highlightProjects={(pick?.projectIds ?? []).map(String)}
           teamName={teamName}

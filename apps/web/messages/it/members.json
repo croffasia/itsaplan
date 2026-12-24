@@ -102,10 +102,6 @@
       "title": "Nessuna persona ancora",
       "description": "Le persone compaiono qui una volta che entrano."
     },
-    "agent": {
-      "title": "Nessun agente AI ancora",
-      "description": "Gli agenti AI compaiono qui una volta aggiunti."
-    },
     "search": {
       "title": "Nessun risultato",
       "all": "Nessun membro corrisponde a questa ricerca.",

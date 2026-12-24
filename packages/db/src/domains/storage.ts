@@ -40,7 +40,7 @@ export interface StorageSettings {
   projectQuotaMb: number;
 }
 
-// Images, video, PDF, office documents, HTML and plain text formats. Executables,
+// Images, video, PDF, office documents and plain text formats. Executables,
 // archives and anything else are refused until an admin adds them.
 export const DEFAULT_ATTACHMENT_MIME_TYPES = [
   'image/*',
@@ -58,7 +58,6 @@ export const DEFAULT_ATTACHMENT_MIME_TYPES = [
   'application/vnd.ms-powerpoint',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/vnd.oasis.opendocument.presentation',
-  'text/html',
 ];
 
 export function defaultStorageSettings(): StorageSettings {
@@ -70,8 +69,8 @@ export function defaultStorageSettings(): StorageSettings {
   };
 }
 
-export async function getStorageSettings(): Promise<StorageSettings> {
-  const stored = await getSetting<Partial<StorageSettings>>(STORAGE_SETTING_KEY);
+export async function getStorageSettings(executor: DbExecutor = db): Promise<StorageSettings> {
+  const stored = await getSetting<Partial<StorageSettings>>(STORAGE_SETTING_KEY, executor);
   // Merge over the default so a value written before a field was added stays valid.
   return { ...defaultStorageSettings(), ...(stored ?? {}) };
 }

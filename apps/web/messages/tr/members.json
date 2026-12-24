@@ -102,10 +102,6 @@
       "title": "Henüz kişi yok",
       "description": "Kişiler katıldıkça burada listelenir."
     },
-    "agent": {
-      "title": "Henüz yapay zekâ ajanı yok",
-      "description": "Yapay zekâ ajanları eklendikçe burada listelenir."
-    },
     "search": {
       "title": "Sonuç bulunamadı",
       "all": "Bu aramayla eşleşen üye bulunamadı.",

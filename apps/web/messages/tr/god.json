@@ -169,10 +169,8 @@
     "default": "Varsayılan",
     "defaultUndeletable": "Varsayılan rol silinemez",
     "columns": {
-      "role": "Rol",
-      "permissions": "İzinler"
+      "role": "Rol"
     },
-    "edit": "Rolü düzenle",
     "delete": "Rolü sil",
     "deleteTitle": "\"{name}\" rolünü sil",
     "deleteDescription": "Bu işlem geri alınamaz."

@@ -6,6 +6,7 @@
   "member": "Membro",
   "owner": "Proprietario",
   "delete": "Elimina",
+  "open": "Apri",
   "more": "Altro",
   "back": "Indietro",
   "save": "Salva",
@@ -155,16 +156,21 @@
     "fullDetails": "Dettaglio completo dell'issue",
     "fullDetailsHint": "Assegnatari, etichette, campi personalizzati e attività.",
     "includeSubpages": "Includi sottopagine",
-    "includeIssues": "Mostra issue collegate",
     "throughDocuments": "Pubblico tramite documenti condivisi",
     "throughDocumentsHint": "Queste pagine condivise nominano questa issue e mostrano issue collegate, quindi può essere letta tramite i loro link.",
-    "overviewTitle": "Pubblico",
-    "overviewDescription": "Tutto ciò che in questo progetto chiunque abbia il link può leggere, e quando ogni link smette di funzionare.",
-    "overviewEmpty": "Niente in questo progetto è condiviso pubblicamente.",
+    "overviewDescription": "Cosa può leggere in questo progetto chiunque abbia un link.",
+    "overviewEmptyTitle": "Nessun link pubblico ancora",
+    "overviewEmptyDescription": "Mostra una issue, un documento o una vista a chi non ha un account, come un cliente. Il link si crea nella issue, nel documento o nella vista.",
+    "overviewOffTitle": "I link pubblici sono disattivati",
+    "overviewOffDescription": "Il proprietario può attivarli nelle impostazioni del workspace.",
     "overviewClosed": "I link pubblici sono disattivati per questo progetto. Questi link non si aprono finché non vengono riattivati. Puoi comunque revocarli.",
-    "overviewDocuments": "Documenti",
-    "overviewIssues": "Issue",
-    "overviewViews": "Viste",
+    "overviewType": "Tipo",
+    "overviewDocument": "Documento",
+    "overviewIssue": "Issue",
+    "overviewView": "Vista",
+    "overviewAlsoShows": "Mostra anche",
+    "overviewSubpages": "Sottopagine",
+    "overviewLinkedIssues": "Issue collegate",
     "revokeAll": "Revoca tutti i link",
     "revokeAllTitle": "Revocare tutti i link pubblici?",
     "revokeAllHint": "Ogni link pubblico di questo progetto che puoi modificare smette di funzionare subito. Condividere di nuovo crea link nuovi.",
@@ -293,6 +299,7 @@
     "downloadFailed": "Il grafico non può essere salvato"
   },
   "attachmentPreview": {
+    "htmlWarning": "Apri solo file attendibili. Non inserire mai password. Gli script nel file possono inviare ad altri ciò che digiti.",
     "failed": "L'anteprima non si è aperta. Scarica il file per visualizzarlo.",
     "tooLarge": "Questo file è troppo grande per l'anteprima. Scaricalo per visualizzarlo.",
     "empty": "Questo file è vuoto.",
@@ -404,5 +411,10 @@
     "wholeTeam": "tutti i progetti, anche quelli nuovi",
     "onlyMe": "Solo io",
     "workspace": "Workspace"
+  },
+  "loadFailed": {
+    "title": "Impossibile caricare i dati",
+    "hint": "Controlla la tua connessione e riprova.",
+    "retry": "Riprova"
   }
 }

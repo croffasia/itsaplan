@@ -87,6 +87,7 @@ export function HtmlPreview({ url, filename }: { url: string; filename: string }
           </Button>
         )}
       </div>
+      <p className="m-0 border-t px-3 py-2 text-sm">{t('attachmentPreview.htmlWarning')}</p>
       {open && (isPending || error) && (
         <p className="border-t p-4 text-sm text-muted-foreground" role="status">
           {error ? t(`attachmentPreview.${error}`) : t('loading')}

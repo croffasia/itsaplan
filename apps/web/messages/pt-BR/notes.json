@@ -20,10 +20,9 @@
   "deleteBoardDescription": "O canvas e todas as suas notas serão excluídos. Não é possível desfazer.",
   "deleteBoard": "Excluir canvas",
   "emptyTitle": "Nenhum canvas ainda",
-  "emptyDescription": "Um canvas é um espaço livre para notas adesivas.",
-  "workspaceSubtitle": "Canvas de todos os projetos que você pode abrir em {workspace}",
+  "emptyDescription": "Um canvas é um espaço livre para ideias. Organize notas adesivas, conecte-as e converta-as em issues.",
+  "workspaceSubtitle": "Canvas dos projetos em {workspace}",
   "projectSubtitle": "Canvas de {project}",
-  "workspaceEmptyDescription": "Um canvas é um espaço livre para notas adesivas. Cada canvas pertence a um dos seus projetos.",
   "noMatchesTitle": "Nenhum canvas encontrado",
   "noMatchesDescription": "Tente outra busca ou altere os filtros.",
   "columns": {

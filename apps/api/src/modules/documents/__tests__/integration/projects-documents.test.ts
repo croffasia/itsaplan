@@ -118,7 +118,7 @@ describe('GET /workspaces/:workspaceId/documents/home', () => {
     expect(operations.documents.map((page) => page.title)).toEqual(['Runbook']);
   });
 
-  it('gives pinned pages with their subpages, opened and last updated pages, with the pages above them', async () => {
+  it('gives pinned pages with their subpages, opened pages and those each space updated last, with the pages above them', async () => {
     const { asOwner, mkt, ops, workspaceId } = await setup();
     const docs = asOwner.projects({ projectKey: 'MKT' }).documents;
     const parent = (await docs.post({ title: 'Parent' })).data!;
@@ -146,7 +146,8 @@ describe('GET /workspaces/:workspaceId/documents/home', () => {
     );
     expect(pages.find((page) => page.id === child.id)!.parentId).toBe(parent.id);
     expect(pages.some((page) => page.id === favorite.id)).toBe(false);
-    expect(res.data!.find((one) => one.projectId === ops.id)!.documents).toEqual([]);
+    const others = res.data!.find((one) => one.projectId === ops.id)!.documents;
+    expect(others.map((page) => page.title)).toEqual(['Runbook']);
   });
 
   it('leaves out a project the caller does not reach', async () => {

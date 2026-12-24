@@ -31,7 +31,6 @@ export function TeamAiAgentSheet({
 }: {
   open: boolean;
   agent: AiAgent | null;
-  // The project a new agent starts attached to, when the sheet is opened from one.
   onClose: () => void;
 }) {
   return (

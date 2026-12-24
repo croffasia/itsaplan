@@ -169,10 +169,8 @@
     "default": "Standard",
     "defaultUndeletable": "Die Standardrolle kann nicht gelöscht werden",
     "columns": {
-      "role": "Rolle",
-      "permissions": "Berechtigungen"
+      "role": "Rolle"
     },
-    "edit": "Rolle bearbeiten",
     "delete": "Rolle löschen",
     "deleteTitle": "Rolle „{name}“ löschen",
     "deleteDescription": "Dies kann nicht rückgängig gemacht werden."

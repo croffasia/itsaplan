@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "Şablonlar",
-      "description": "Çalışma alanındaki her projenin başlangıç olarak kullanabileceği sayfa şablonları ve bloklar. Bu sayfayı yalnızca çalışma alanının sahibi ve yöneticileri görür.",
+      "description": "Belgeleriniz için hazır sayfalar ve bloklar",
       "pages": "Sayfa şablonları",
+      "pagesText": "Şablonlar, başlangıç için hazır sayfalardır: toplantı notları, proje özeti.",
       "pagesPlans": "It's a Plan Pro'da Team ve Pro planlarında, It's a Plan Cloud'da her planda.",
       "blocks": "Bloklar",
+      "blocksText": "Bloklar, kontrol listesi gibi hazır sayfa parçalarıdır. \"/\" ile istediğiniz sayfaya ekleyin.",
       "blocksPlans": "It's a Plan Pro'da Pro planında, It's a Plan Cloud'da Business planında.",
       "columns": {
         "name": "Ad",

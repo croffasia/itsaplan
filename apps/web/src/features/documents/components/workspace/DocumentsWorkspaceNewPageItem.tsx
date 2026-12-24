@@ -6,11 +6,9 @@ import DocumentsWorkspaceSpaceItem from './DocumentsWorkspaceSpaceItem';
 
 export default function DocumentsWorkspaceNewPageItem({
   space,
-  title,
   onPicked,
 }: {
   space: WorkspaceDocumentsSpace;
-  title?: string;
   onPicked: () => void;
 }) {
   const { create, creating } = useDocumentCreate(space.key);
@@ -19,7 +17,7 @@ export default function DocumentsWorkspaceNewPageItem({
       space={space}
       disabled={creating}
       onSelect={() => {
-        void create({ parentId: null, isPrivate: false, title });
+        void create({ parentId: null, isPrivate: false });
         onPicked();
       }}
     />

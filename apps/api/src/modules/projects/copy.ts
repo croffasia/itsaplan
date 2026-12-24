@@ -743,7 +743,7 @@ export async function copyProject(
           tx,
         );
         for (const asset of assetRows) {
-          await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType);
+          await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType, tx);
         }
         const assetIdsByDocument = new Map<number, Map<string, string>>();
         for (const asset of assetRows) {

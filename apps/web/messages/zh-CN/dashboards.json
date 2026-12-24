@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "还没有仪表盘",
-    "emptyDescription": "这里的仪表盘汇总多个团队和项目的工作。",
+    "emptyDescription": "仪表盘在一个屏幕上显示关键数字和图表。选择团队和项目，跟踪工作进展。",
     "namePlaceholder": "公司概览",
     "settings": "仪表盘设置",
     "create": "创建仪表盘",

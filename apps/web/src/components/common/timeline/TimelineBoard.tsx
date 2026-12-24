@@ -10,10 +10,12 @@ import {
   LABEL_MIN_W,
   LABEL_NARROW_W,
   LABEL_W,
+  TIMELINE_HEADER_H,
   type DayTrack,
 } from '@/utils/timelineTrack';
+import type { PinnedRow } from '@/utils/pinnedRows';
 import { cn } from '@/lib/utils';
-import { TimelineBoardRows } from './TimelineBoardRows';
+import { VirtualRows } from '@/components/common/virtual-rows/VirtualRows';
 import { TimelineHeader } from './TimelineHeader';
 import { TimelineLabelResizer } from './TimelineLabelResizer';
 
@@ -32,6 +34,7 @@ export function TimelineBoard<R>({
   rows,
   rowKey,
   rowHeight,
+  pinnedRow,
   renderRow,
   range,
   dayW,
@@ -44,6 +47,8 @@ export function TimelineBoard<R>({
   rowKey: (row: R) => string;
   // The height a row is laid out with before it is measured.
   rowHeight: (row: R) => number;
+  // The rows that stay under the dates while the rows below them scroll.
+  pinnedRow?: (row: R) => PinnedRow | null;
   renderRow: (row: R, track: TimelineTrack) => ReactNode;
   // The earliest and latest dates of the rows; null when none has a date.
   range: { min: Date | null; max: Date | null };
@@ -148,10 +153,12 @@ export function TimelineBoard<R>({
           }
         />
         {!narrow && <TimelineLabelResizer labelW={titleW} onResize={setTitleWidth} />}
-        <TimelineBoardRows
+        <VirtualRows
           rows={rows}
           rowKey={rowKey}
           rowHeight={rowHeight}
+          pinnedRow={pinnedRow}
+          pinnedTop={TIMELINE_HEADER_H}
           scrollRef={scrollRef}
           renderRow={(row) => renderRow(row, track)}
         />

@@ -8,7 +8,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useRenamedTeamRedirect } from '@/hooks/useRenamedTeamRedirect';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { homeDocumentsPath } from '@/utils/paths';
+import { homeDocumentsPath, homeWorkspaceDocumentsPath } from '@/utils/paths';
 import DocumentLoadingState from './components/DocumentLoadingState';
 import DocumentsWorkspaceLiveRefresh from './components/workspace/DocumentsWorkspaceLiveRefresh';
 import DocumentsWorkspaceRail from './components/workspace/DocumentsWorkspaceRail';
@@ -78,6 +78,7 @@ export default function DocumentsWorkspacePage({ children }: { children: ReactNo
               workspace={workspace}
               activeKey={active?.key ?? null}
               activeTeam={documentId === null ? teamRef : null}
+              ownActive={pathname === homeWorkspaceDocumentsPath(ws)}
               activePlace={params.place ?? null}
               activeId={documentId}
               open={railOpen}

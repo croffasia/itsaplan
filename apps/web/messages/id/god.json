@@ -169,10 +169,8 @@
     "default": "Bawaan",
     "defaultUndeletable": "Peran bawaan tidak dapat dihapus",
     "columns": {
-      "role": "Peran",
-      "permissions": "Izin"
+      "role": "Peran"
     },
-    "edit": "Ubah peran",
     "delete": "Hapus peran",
     "deleteTitle": "Hapus peran \"{name}\"",
     "deleteDescription": "Tindakan ini tidak dapat dibatalkan."

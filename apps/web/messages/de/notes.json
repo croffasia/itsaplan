@@ -20,10 +20,9 @@
   "deleteBoardDescription": "Das Canvas und alle seine Notizen werden gelöscht. Dies kann nicht rückgängig gemacht werden.",
   "deleteBoard": "Canvas löschen",
   "emptyTitle": "Noch keine Canvases",
-  "emptyDescription": "Ein Canvas ist eine freie Fläche für Haftnotizen.",
-  "workspaceSubtitle": "Canvases aller Projekte, die Sie in {workspace} öffnen können",
+  "emptyDescription": "Ein Canvas ist eine freie Fläche für Ideen. Ordnen Sie Haftnotizen an, verbinden Sie sie und wandeln Sie sie in Vorgänge um.",
+  "workspaceSubtitle": "Canvases der Projekte in {workspace}",
   "projectSubtitle": "Canvases von {project}",
-  "workspaceEmptyDescription": "Ein Canvas ist eine freie Fläche für Haftnotizen. Jedes Canvas gehört zu einem Ihrer Projekte.",
   "noMatchesTitle": "Keine Canvases gefunden",
   "noMatchesDescription": "Versuchen Sie eine andere Suche oder ändern Sie die Filter.",
   "columns": {

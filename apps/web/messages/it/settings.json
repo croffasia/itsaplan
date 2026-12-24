@@ -83,9 +83,10 @@
     "tryAgain": "Riprova",
     "noAgents": "Nessun agente da pianificare",
     "noAgentsHint": "Una pianificazione esegue un task per uno dei tuoi agenti.",
-    "createAgent": "Crea un agente",
     "empty": "Nessuna pianificazione",
-    "emptyHint": "Scegli un agente, un task e con quale frequenza viene eseguito.",
+    "emptyHint": "Una pianificazione avvia un agente da sola: a un'ora stabilita o quando un'issue entra in un certo stato. Per esempio, ogni mattina un agente riassume il progetto.",
+    "emptyAsk": "Chiedi a un proprietario o a un manager del team di creare una pianificazione.",
+    "needsAgent": "Crea prima un agente per la pianificazione.",
     "deleteMessage": "La pianificazione <v>{name}</v> e il suo storico esecuzioni verranno rimossi. Non è possibile annullare.",
     "search": "Cerca per nome o attività",
     "noMatch": "Nessuna pianificazione trovata",
@@ -94,7 +95,6 @@
     "filterStatus": "Stato",
     "home": {
       "subtitle": "Pianificazioni degli agenti di tutti i progetti che puoi aprire in {workspace}.",
-      "emptyHint": "Una pianificazione esegue un'attività per un agente di uno dei tuoi progetti.",
       "team": "Team",
       "project": "Progetto"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "Nessun agente",
-    "emptyHint": "La squadra li associa a un progetto nelle sue impostazioni."
+    "emptyHint": "Se il team ha già un agente, aggiungilo al progetto nelle impostazioni del team."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Comando copiato. Sostituisci owner/repo, poi eseguilo.",
     "nativeConnections": "Connessioni provider",
     "nativeDescription": "Account sui servizi di repository. I progetti scelgono da qui i loro repository.",
-    "nativeEmpty": "Nessun servizio collegato. I progetti si sincronizzano con i repository tramite gli account collegati qui.",
+    "nativeEmptyTitle": "Git non è ancora collegato",
+    "nativeEmpty": "Collega un account di un servizio di repository. I progetti del team scelgono da lì i loro repository e sincronizzano work item e pull request.",
     "nativeConnectionsHint": "Autorizza un provider Git, scegli i repository e lascia che Plan configuri i loro webhook.",
     "nativeAskTeamManager": "Chiedi a un proprietario o manager della squadra di collegare un account provider.",
     "nativeConnectHostTitle": "Collega un servizio di repository",

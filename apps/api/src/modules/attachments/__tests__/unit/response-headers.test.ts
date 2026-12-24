@@ -9,10 +9,10 @@ function headersFor(contentType: string) {
 // Rows stored before uploads were checked for a single media type can still hold one
 // that a browser reads as HTML.
 describe('attachment response headers', () => {
-  it('accepts HTML by default but keeps the original file download-only', () => {
+  it('requires opt-in for HTML and serves the original file as a download', () => {
     const type = 'text/html;charset=utf-8';
-    expect(mimeAllowed(type, defaultStorageSettings().attachmentMimeTypes)).toBe(true);
-    expect(mimeAllowed(type, ['text/plain'])).toBe(false);
+    expect(mimeAllowed(type, defaultStorageSettings().attachmentMimeTypes)).toBe(false);
+    expect(mimeAllowed(type, ['text/html'])).toBe(true);
     const headers = headersFor(type);
     expect(headers['Content-Disposition']).toStartWith('attachment');
     expect(headers['Content-Security-Policy']).toBe("default-src 'none'; sandbox");

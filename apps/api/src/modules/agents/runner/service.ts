@@ -6,6 +6,7 @@ import {
   getJobSettings,
   project,
   projectMember,
+  type DbExecutor,
 } from '@repo/db';
 import { and, eq, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
@@ -391,8 +392,9 @@ export async function runCanceled(
   agentId: number,
   runId: number,
   attempt?: number,
+  executor: DbExecutor = db,
 ): Promise<boolean> {
-  const [row] = await db
+  const [row] = await executor
     .select({ id: agentRun.id })
     .from(agentRun)
     .where(

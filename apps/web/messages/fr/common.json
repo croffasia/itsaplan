@@ -6,6 +6,7 @@
   "member": "Membre",
   "owner": "Propriétaire",
   "delete": "Supprimer",
+  "open": "Ouvrir",
   "more": "Plus",
   "back": "Retour",
   "save": "Enregistrer",
@@ -155,16 +156,21 @@
     "fullDetails": "Détails complets du ticket",
     "fullDetailsHint": "Responsables, étiquettes, champs personnalisés et activité.",
     "includeSubpages": "Inclure les sous-pages",
-    "includeIssues": "Afficher les tickets liés",
     "throughDocuments": "Public via des documents partagés",
     "throughDocumentsHint": "Ces pages partagées citent ce ticket et affichent les tickets liés, il est donc lisible via leurs liens.",
-    "overviewTitle": "Public",
-    "overviewDescription": "Tout ce que ce projet permet de lire à quiconque a le lien, et quand chaque lien cesse de fonctionner.",
-    "overviewEmpty": "Rien dans ce projet n’est partagé publiquement.",
+    "overviewDescription": "Ce que toute personne qui a un lien peut lire dans ce projet.",
+    "overviewEmptyTitle": "Aucun lien public pour l'instant",
+    "overviewEmptyDescription": "Montrez un ticket, un document ou une vue à quelqu'un sans compte, comme un client. Le lien se crée dans le ticket, le document ou la vue.",
+    "overviewOffTitle": "Les liens publics sont désactivés",
+    "overviewOffDescription": "Le propriétaire peut les activer dans les paramètres de l'espace de travail.",
     "overviewClosed": "Les liens publics sont désactivés pour ce projet. Ces liens ne s'ouvrent plus tant qu'ils ne sont pas réactivés. Vous pouvez toujours les révoquer.",
-    "overviewDocuments": "Documents",
-    "overviewIssues": "Tickets",
-    "overviewViews": "Vues",
+    "overviewType": "Type",
+    "overviewDocument": "Document",
+    "overviewIssue": "Ticket",
+    "overviewView": "Vue",
+    "overviewAlsoShows": "Affiche aussi",
+    "overviewSubpages": "Sous-pages",
+    "overviewLinkedIssues": "Tickets liés",
     "revokeAll": "Révoquer tous les liens",
     "revokeAllTitle": "Révoquer tous les liens publics ?",
     "revokeAllHint": "Tous les liens publics de ce projet que vous pouvez modifier cessent de fonctionner immédiatement. Un nouveau partage crée de nouveaux liens.",
@@ -293,6 +299,7 @@
     "downloadFailed": "Le graphique n'a pas pu être enregistré"
   },
   "attachmentPreview": {
+    "htmlWarning": "Ouvrez uniquement des fichiers de confiance. Ne saisissez jamais de mot de passe. Les scripts du fichier peuvent transmettre vos saisies à des tiers.",
     "failed": "L’aperçu ne s’est pas ouvert. Téléchargez le fichier pour le consulter.",
     "tooLarge": "Ce fichier est trop volumineux pour l’aperçu. Téléchargez-le pour le consulter.",
     "empty": "Ce fichier est vide.",
@@ -404,5 +411,10 @@
     "wholeTeam": "tous les projets, y compris les nouveaux",
     "onlyMe": "Moi uniquement",
     "workspace": "Espace de travail"
+  },
+  "loadFailed": {
+    "title": "Impossible de charger les données",
+    "hint": "Vérifiez votre connexion et réessayez.",
+    "retry": "Réessayer"
   }
 }

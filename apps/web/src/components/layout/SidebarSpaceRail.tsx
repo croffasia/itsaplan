@@ -17,6 +17,7 @@ export default function SidebarSpaceRail({
   menu,
   space,
   onPickSpace,
+  onToggleSpace,
   projects,
   currentProjectKey,
   locked,
@@ -24,6 +25,7 @@ export default function SidebarSpaceRail({
   menu: HomeMenu;
   space: string | null;
   onPickSpace: (key: string) => void;
+  onToggleSpace: (key: string) => void;
   projects: Project[];
   currentProjectKey: string | null;
   locked: boolean;
@@ -56,7 +58,10 @@ export default function SidebarSpaceRail({
               href={item.space.href}
               active={spaceOn(item.space.key)}
               live={item.space.live}
-              onClick={() => onPickSpace(item.space.key)}
+              // The button of a space with a page of its own is a link to it, never a switch.
+              onClick={() =>
+                item.space.href ? onPickSpace(item.space.key) : onToggleSpace(item.space.key)
+              }
             />
           ) : (
             <SidebarRailButton

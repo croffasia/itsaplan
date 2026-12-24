@@ -11,7 +11,8 @@
   },
   "empty": {
     "title": "Ancora nessuna discussione",
-    "description": "Qui compaiono i commenti alle issue, alle pagine Docs e alle iniziative che segui."
+    "description": "I commenti alle issue, alle pagine Docs e alle iniziative che segui sono raccolti qui come chat. Una chat compare con il primo commento.",
+    "settings": "Impostazioni di notifica"
   },
   "pick": {
     "title": "Scegli una discussione",

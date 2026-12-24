@@ -68,8 +68,8 @@ const homeQueryFields = {
   ids: t.Optional(
     t.String({
       description:
-        'Comma-separated project ids. Narrows the list to the initiatives their teams lead ' +
-        'and those holding their issues.',
+        'Comma-separated project ids. Narrows the list to the initiatives holding their ' +
+        'issues, and those their teams lead that hold no issue of the lead team’s open projects.',
     }),
   ),
 };
@@ -147,7 +147,11 @@ export const InitiativeLabelOptionsResponse = t.Object({
 export const initiativeOptionsQuery = t.Object({
   search: t.Optional(t.String({ description: 'Match by title.' })),
   include: t.Optional(
-    t.Numeric({ description: 'Keep this initiative in the list even when it is closed.' }),
+    t.String({
+      description:
+        'Comma-separated initiative ids. Keeps these in the list even when they are closed, or ' +
+        'when only another project of the team lists them.',
+    }),
   ),
 });
 

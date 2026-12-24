@@ -30,11 +30,12 @@ export interface HomeGroup {
 
 // A button on the rail that shows the panel of its space. With `href` it also opens that page.
 // `live` marks a space where something works now, such as an agent run. `title` heads the panel
-// where it says more than the button's label.
+// where it says more than the button's label, with `subtitle` under it.
 export interface HomeSpace {
   key: string;
   label: string;
   title?: string;
+  subtitle?: string;
   icon: AnimatedIcon;
   href?: string;
   live?: boolean;

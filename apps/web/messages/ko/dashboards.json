@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "아직 대시보드가 없습니다",
-    "emptyDescription": "이곳의 대시보드는 여러 팀과 프로젝트의 작업을 함께 집계합니다.",
+    "emptyDescription": "대시보드는 주요 수치와 차트를 한 화면에 보여줍니다. 팀과 프로젝트를 선택하고 작업이 어떻게 진행되는지 확인하세요.",
     "namePlaceholder": "회사 현황",
     "settings": "대시보드 설정",
     "create": "대시보드 만들기",

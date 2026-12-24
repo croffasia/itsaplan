@@ -102,10 +102,6 @@
       "title": "No people yet",
       "description": "People appear here once they join."
     },
-    "agent": {
-      "title": "No AI agents yet",
-      "description": "AI agents appear here once they are added."
-    },
     "search": {
       "title": "Nothing found",
       "all": "No member matches this search.",

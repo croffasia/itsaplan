@@ -27,7 +27,8 @@ import {
   workspace,
   workspaceManager,
 } from '@repo/db';
-import { and, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
@@ -183,6 +184,21 @@ export interface TeamProjectOption {
   ref: string;
   name: string;
   mcpEnabled: boolean;
+}
+
+export interface TeamMemberProject {
+  id: number;
+  key: string;
+  ref: string;
+  name: string;
+  archivedAt: string | null;
+  membership: {
+    role: MemberRole;
+    roleId: number | null;
+    roleName: string | null;
+    source: MemberSource;
+    isLastOwner: boolean;
+  } | null;
 }
 
 // One member of a project the team owns. The access their membership resolves to is
@@ -542,9 +558,14 @@ export async function teamIdsWithPermission(
   userId: string,
   resource: PermissionResource,
   action: PermissionAction,
+  workspaceId?: number,
 ): Promise<number[]> {
   const [rows, locked] = await Promise.all([loadTeamRows(userId), lockedWorkspaceIds()]);
-  const open = rows.filter((row) => !locked.has(row.workspaceId));
+  const open = rows.filter(
+    (row) =>
+      !locked.has(row.workspaceId) &&
+      (workspaceId === undefined || row.workspaceId === workspaceId),
+  );
   const allowed = await Promise.all(
     open.map(async (row) =>
       hasPermission(await callerTeamPermissions(row, userId), resource, action),
@@ -754,6 +775,67 @@ export async function listTeamProjectOptions(
     .innerJoin(team, eq(team.id, project.teamId))
     .where(await visibleTeamProjects(teamId, userId, standing))
     .orderBy(project.key);
+}
+
+// Every project of the team with the member's place in it. The whole list, since the ones
+// they are not in are what they can be added to.
+export async function listTeamMemberProjects(
+  teamId: number,
+  userId: string,
+): Promise<TeamMemberProject[]> {
+  if (!(await getTeamMembership(teamId, userId))) throw new HttpError(404, 'Member not found');
+  const otherOwner = alias(projectMember, 'other_owner');
+  const rows = await db
+    .select({
+      id: project.id,
+      key: project.key,
+      ref: projectRefSql,
+      name: project.name,
+      archivedAt: project.archivedAt,
+      role: projectMember.role,
+      roleId: projectMember.roleId,
+      roleName: teamRole.name,
+      source: projectMember.source,
+      hasOtherOwner: exists(
+        db
+          .select({ one: sql`1` })
+          .from(otherOwner)
+          .where(
+            and(
+              eq(otherOwner.projectId, project.id),
+              eq(otherOwner.role, 'owner'),
+              ne(otherOwner.userId, userId),
+            ),
+          ),
+      ).mapWith(Boolean),
+    })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .leftJoin(
+      projectMember,
+      and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
+    )
+    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
+    .where(eq(project.teamId, teamId))
+    .orderBy(project.name, project.id);
+
+  return rows.map((row) => ({
+    id: row.id,
+    key: row.key,
+    ref: row.ref,
+    name: row.name,
+    archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
+    membership:
+      row.role === null
+        ? null
+        : {
+            role: row.role as MemberRole,
+            roleId: row.roleId,
+            roleName: row.roleName,
+            source: row.source as MemberSource,
+            isLastOwner: row.role === 'owner' && !row.hasOtherOwner,
+          },
+  }));
 }
 
 // When the project's issue feed last moved. Read as the newest row rather than a
@@ -1049,7 +1131,7 @@ async function actorStandingInTransaction(
   userId: string,
 ): Promise<TeamStanding | null> {
   const standing = await membershipInTransaction(tx, teamId, userId);
-  return teamAccess(standing, await workspaceGrant(teamId, userId))?.role ?? null;
+  return teamAccess(standing, await workspaceGrant(teamId, userId, tx))?.role ?? null;
 }
 
 // The last owner row is kept even against the workspace owner, who acts as an owner

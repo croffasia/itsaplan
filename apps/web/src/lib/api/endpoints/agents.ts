@@ -283,8 +283,8 @@ export const listWorkspaceAgentProviders = (
 };
 
 // What a chat needs of an agent. The chat in a project reads it from the team's list. The
-// chat on the home page reads it from GET /ai-agents, with the team and workspace that group
-// agents of several teams.
+// chat on the home page reads it from GET /ai-agents, with the team that groups agents of
+// several teams.
 export type ChatAgent = Pick<
   AiAgent,
   | 'id'
@@ -302,22 +302,24 @@ export type ChatAgent = Pick<
   | 'lastSeenAt'
   | 'ownerUserId'
   | 'runnerScope'
-> & { teamName?: string; workspaceId?: number; workspaceName?: string };
+> & { teamName?: string };
 
 // An agent to chat with from the home page, chat on or not. `projects` are those where the
 // caller may chat with agents, which are what the chat works in.
 export type HomeChatAgent = Required<ChatAgent>;
 
-export const listHomeChatAgents = () => request<HomeChatAgent[]>('/ai-agents');
+export const listHomeChatAgents = (workspaceId: number) =>
+  request<HomeChatAgent[]>(`/ai-agents?workspaceId=${workspaceId}`);
 
-// What the caller may do with agents outside a project: chat with them in some project, and
-// create one in these teams.
+// What the caller may do with agents under Home of a workspace: chat with them in some project,
+// and create one in these teams.
 export interface AgentAccess {
   chat: boolean;
   createTeamIds: number[];
 }
 
-export const getAgentAccess = () => request<AgentAccess>('/ai-agents/access');
+export const getAgentAccess = (workspaceId: number) =>
+  request<AgentAccess>(`/ai-agents/access?workspaceId=${workspaceId}`);
 
 // What a screen needs to name an agent; any member of the project reads it.
 export type ProjectAgent = Pick<AiAgent, 'id' | 'name' | 'image' | 'kind' | 'model'>;

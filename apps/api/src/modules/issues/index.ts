@@ -455,7 +455,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Bulk complete issues',
         description: `Tick checklist items of several issues, then move the issues to a column. ${BULK_ISSUES}`,
-        ...mcpTool('bulk_complete_issues'),
+        ...mcpTool('bulk_complete_issues', { additive: false }),
       },
     },
   )
@@ -503,7 +503,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Bulk archive issues',
         description: `Archive several issues. An issue with subtasks needs \`subtasks\`. ${BULK_ISSUES}`,
-        ...mcpTool('bulk_archive_issues'),
+        ...mcpTool('bulk_archive_issues', { additive: false }),
       },
     },
   )
@@ -559,7 +559,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         summary: 'Move subtasks',
         description:
           'Move every subtask of an issue under another issue, or remove their parent with toId null. Their own subtasks move with them. Name each issue by id or by key, not both.',
-        ...mcpTool('move_subtasks'),
+        ...mcpTool('move_subtasks', { additive: false }),
       },
     },
   )
@@ -1013,7 +1013,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
           'fields are matched by name. The initiative stays. Cycle and links to issues that ' +
           'stay behind are dropped.',
-        ...mcpCompactTool('move_issue', issueWriteCompact),
+        ...mcpCompactTool('move_issue', issueWriteCompact, { additive: false }),
       },
     },
   )
@@ -1228,7 +1228,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Archive an issue',
         description: 'Archive an issue. An issue with subtasks needs `subtasks`.',
-        ...mcpCompactTool('archive_issue', issueWriteCompact),
+        ...mcpCompactTool('archive_issue', issueWriteCompact, { additive: false }),
       },
     },
   )
@@ -1251,7 +1251,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Restore an archived issue',
         description: 'Restore an archived issue and its archived subtasks.',
-        ...mcpCompactTool('restore_issue', issueWriteCompact),
+        ...mcpCompactTool('restore_issue', issueWriteCompact, { additive: false }),
       },
     },
   )
@@ -1698,7 +1698,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Add an issue watcher',
         description: 'Subscribe another human project member to an issue. Needs work_items edit.',
-        ...mcpTool('add_issue_watcher'),
+        ...mcpTool('add_issue_watcher', { additive: true }),
       },
     },
   )

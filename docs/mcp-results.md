@@ -5,7 +5,7 @@ A tool result has a text block and a `structuredContent` object.
 - The text block holds the REST response body. For HTTP 204 it holds an empty string.
   [Compact results](#compact-results) and [Attachment urls](#attachment-urls) change the body.
 - `structuredContent` holds the success envelope or the error envelope.
-- The `outputSchema` of each tool describes both envelopes.
+- With `/mcp?tools=all`, the `outputSchema` of each tool describes both envelopes.
 
 A successful call of these tools returns no `structuredContent`:
 
@@ -122,8 +122,8 @@ the full text of each entry, and `get_issue` gives the current description.
 
 ## Catalog mode
 
-These rules apply to `/mcp?tools=catalog`, see
-[Coding agent setup](runner.md#a-shorter-tool-list):
+These rules apply to `/mcp` without `?tools=all`, see
+[Coding agent setup](runner.md#tool-list):
 
 - No tool has an `outputSchema`.
 - `execute_read`, `execute_write` and `execute_destructive` return the result of the tool
@@ -135,7 +135,5 @@ These rules apply to `/mcp?tools=catalog`, see
   and `resources`.
 - `unmatched` lists the words that are in no tool. `resources` lists the words that the tools
   are named after, with the number of tools for each word.
-- A direct call of a tool that the list does not show returns the error envelope with
-  status 400.
 - A call of a tool through the execute tool of a different tier returns the error envelope
   with status 400.

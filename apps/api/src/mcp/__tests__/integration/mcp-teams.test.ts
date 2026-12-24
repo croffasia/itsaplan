@@ -13,7 +13,7 @@ import { getAgentById, getInternalAgentApiKey } from '#modules/agents/core/servi
 
 async function rpc(apiKey: string, method: string, params: Record<string, unknown> = {}) {
   const res = await app.handle(
-    new Request('http://localhost/mcp', {
+    new Request('http://localhost/mcp?tools=all', {
       method: 'POST',
       headers: {
         authorization: `Bearer ${apiKey}`,

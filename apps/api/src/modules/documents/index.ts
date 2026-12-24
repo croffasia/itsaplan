@@ -1158,7 +1158,7 @@ export const documentRoutes = new Elysia({
           'its owner can do this. An admin of its Docs must first claim an orphaned public ' +
           'document with transfer_document_ownership. Subpages of a private document take its ' +
           'access and follow its changes; their own access cannot be changed (409).',
-        ...mcpTool('set_document_access'),
+        ...mcpTool('set_document_access', { additive: false }),
       },
     },
   )
@@ -1186,7 +1186,7 @@ export const documentRoutes = new Elysia({
         description:
           'Give a document to another person who reads its Docs. An admin of its Docs can claim ' +
           'or transfer a public document whose owner left.',
-        ...mcpTool('transfer_document_ownership'),
+        ...mcpTool('transfer_document_ownership', { additive: false }),
       },
     },
   )
@@ -1212,7 +1212,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Lock a document',
         description: `Lock a document against changes. ${OWNER_ONLY}`,
-        ...mcpTool('lock_document'),
+        ...mcpTool('lock_document', { additive: false }),
       },
     },
   )
@@ -1238,7 +1238,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Unlock a document',
         description: `Unlock a document so it can be changed. ${OWNER_ONLY}`,
-        ...mcpTool('unlock_document'),
+        ...mcpTool('unlock_document', { additive: false }),
       },
     },
   )
@@ -1263,7 +1263,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Archive a document tree',
         description: `Archive a document and its descendants. Content and history are kept. ${OWNER_ONLY}`,
-        ...mcpTool('archive_document'),
+        ...mcpTool('archive_document', { additive: false }),
       },
     },
   )
@@ -1328,7 +1328,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Restore a document tree',
         description: `Restore an archived document and its descendants. If its parent is still archived, it moves to the root. ${OWNER_ONLY}`,
-        ...mcpTool('restore_document'),
+        ...mcpTool('restore_document', { additive: false }),
       },
     },
   )
@@ -1432,7 +1432,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Restore a document revision',
         description: 'Restore a past version as a new current version. History does not change.',
-        ...mcpTool('restore_document_revision'),
+        ...mcpTool('restore_document_revision', { additive: false }),
       },
     },
   )

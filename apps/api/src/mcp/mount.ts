@@ -37,11 +37,11 @@ export function mountMcp(app: any): void {
   app.post(
     '/mcp',
     async ({ request, body }: { request: Request; body: unknown }) => {
-      // ?tools=catalog is the only mode besides the default. Another value is refused:
-      // a client that asked for a short list must not get the whole table instead.
-      const tools = new URL(request.url).searchParams.get('tools');
-      if (tools !== null && tools !== 'catalog') {
-        return jsonRpcError(400, -32602, 'Unknown value of "tools". Supported: catalog.');
+      // The short list is the default, and ?tools=all lists every tool. ?tools=catalog names
+      // the default, for the clients set up with it.
+      const tools = new URL(request.url).searchParams.get('tools') ?? 'catalog';
+      if (tools !== 'catalog' && tools !== 'all') {
+        return jsonRpcError(400, -32602, 'Unknown value of "tools". Supported: all, catalog.');
       }
       const serve = async (credential: McpCredential, userId: string) => {
         const server = await buildMcpServer(

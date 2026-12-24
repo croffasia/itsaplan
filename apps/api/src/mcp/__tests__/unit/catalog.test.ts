@@ -47,14 +47,14 @@ describe('catalog tools/list', () => {
 
   it('gives no route tool the name of a catalog tool', () => {
     const names = new Set(table.map((t) => t.name));
-    expect(catalogTools().filter((t) => names.has(t.name))).toEqual([]);
+    expect(catalogTools(false).filter((t) => names.has(t.name))).toEqual([]);
   });
 
   // The mode exists to keep tools/list short: the whole table is about 600,000
   // characters. A primary tool added without thought shows up here.
   it('stays under 20,000 characters', () => {
     const listed = [
-      ...catalogTools(),
+      ...catalogTools(false),
       ...table
         .filter((t) => PRIMARY_TOOLS.includes(t.name))
         .map(({ name, description, inputSchema, annotations }) => ({
@@ -68,7 +68,7 @@ describe('catalog tools/list', () => {
   });
 
   it('tells the vocabulary of the tools in the description of discover', () => {
-    const { description } = catalogTools().find((t) => t.name === 'discover')!;
+    const { description } = catalogTools(false).find((t) => t.name === 'discover')!;
     expect(description).toContain('are in English');
     expect(description).toContain(RESOURCES.join(', '));
   });

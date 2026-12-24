@@ -21,10 +21,17 @@ export interface McpInputSchema {
 // whether a call needs the user's confirmation before it runs. Hints, not
 // guarantees: the route's guard is still what actually enforces anything.
 export interface McpToolAnnotations {
+  title?: string;
   readOnlyHint?: boolean;
   destructiveHint?: boolean;
   idempotentHint?: boolean;
   openWorldHint?: boolean;
+}
+
+// What a route states about its tool where the HTTP method does not say it.
+export interface McpToolHints extends Omit<McpToolAnnotations, 'title'> {
+  // Whether a write only adds data. By default a POST does and any other method does not.
+  additive?: boolean;
 }
 
 export interface McpRouteTool {
@@ -41,6 +48,9 @@ export interface McpRouteTool {
   inputSchema: McpInputSchema;
   outputSchema: McpOutputSchema;
   annotations: McpToolAnnotations;
+  // The execute tool that runs it in catalog mode. Not read from destructiveHint, which is
+  // also true for an edit: 'destructive' is only a tool that deletes or revokes.
+  tier: 'read' | 'write' | 'destructive';
   // Set by mcpImageTool.
   images: boolean;
   // Set by mcpCompactTool: the fields of the compact result.
@@ -62,14 +72,16 @@ export interface McpRouteTool {
 //
 //   detail: { ...mcpTool("regenerate_ai_agent_key", { destructiveHint: true }) }
 //
+// A POST that changes existing data without deleting any takes `additive: false`.
+//
 // `x-mcp` is an OpenAPI extension key, so it rides along in the route's detail,
 // is read back from app.routes by generateRouteTools, and does not show up as a
 // real field in the REST/OpenAPI docs.
 export function mcpTool(
   tool: string,
-  annotations?: McpToolAnnotations,
-): { 'x-mcp': { tool: string; annotations?: McpToolAnnotations } } {
-  return { 'x-mcp': { tool, annotations } };
+  hints?: McpToolHints,
+): { 'x-mcp': { tool: string; hints?: McpToolHints } } {
+  return { 'x-mcp': { tool, hints } };
 }
 
 // Marks a route answering in the shape of ViewAttachmentsResponse as an MCP tool whose images
@@ -83,8 +95,9 @@ export function mcpImageTool(tool: string): { 'x-mcp': { tool: string; images: t
 export function mcpCompactTool(
   tool: string,
   fields: readonly string[],
-): { 'x-mcp': { tool: string; compact: readonly string[] } } {
-  return { 'x-mcp': { tool, compact: fields } };
+  hints?: McpToolHints,
+): { 'x-mcp': { tool: string; compact: readonly string[]; hints?: McpToolHints } } {
+  return { 'x-mcp': { tool, compact: fields, hints } };
 }
 
 export interface ViewedAttachments {
@@ -107,6 +120,12 @@ function methodAnnotations(method: string): McpToolAnnotations {
     default:
       return { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
   }
+}
+
+// destructiveHint is read first: a tool carrying both hints is run as destructive.
+function tierOf(hints: McpToolAnnotations): McpRouteTool['tier'] {
+  if (hints.destructiveHint) return 'destructive';
+  return hints.readOnlyHint ? 'read' : 'write';
 }
 
 export function withoutFields(schema: McpInputSchema, names: string[]): McpInputSchema {
@@ -313,7 +332,7 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
           description?: string;
           'x-mcp'?: {
             tool?: string;
-            annotations?: McpToolAnnotations;
+            hints?: McpToolHints;
             images?: boolean;
             compact?: readonly string[];
           };
@@ -330,6 +349,11 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
       inputSchema.properties[VIEW] = viewArgument(compact);
     }
     const output = outputSchema(hooks.response);
+    const { additive = route.method === 'POST', ...declared } = detail?.['x-mcp']?.hints ?? {};
+    // Every tool acts on this tracker's own data and reaches nothing outside it,
+    // so openWorldHint is false throughout; the route may still override it.
+    const hints = { ...methodAnnotations(route.method), openWorldHint: false, ...declared };
+    const tier = tierOf(hints);
     tools.push({
       name: tool,
       // The MCP tool description is the full text an LLM reads to pick a tool.
@@ -345,12 +369,12 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
       permission: detail?.['x-permission'],
       images: detail?.['x-mcp']?.images === true,
       compact,
-      // Every tool acts on this tracker's own data and reaches nothing outside it,
-      // so openWorldHint is false throughout; the route may still override it.
+      tier,
+      // MCP defines a write with destructiveHint false as one that only adds data.
       annotations: {
-        ...methodAnnotations(route.method),
-        openWorldHint: false,
-        ...detail?.['x-mcp']?.annotations,
+        title: detail?.summary ?? tool,
+        ...hints,
+        destructiveHint: tier === 'destructive' || (tier === 'write' && !additive),
       },
     });
   }

@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia';
-import { mcpTool } from '#mcp/generate';
+import { mcpCompactTool, mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import { paginate } from '#shared/pagination';
 import { HttpError } from '#shared/lib';
@@ -21,6 +21,7 @@ import {
   SubtaskAutomationResponse,
   copyProjectBody,
   listProjectsQuery,
+  projectListCompact,
   projectWorkItemsQuery,
   searchProjectsQuery,
   updateAutoArchiveBody,
@@ -73,7 +74,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
         description:
           'List the projects you are a member of, with ' +
           'the time of the last issue activity in each.',
-        ...mcpTool('list_projects'),
+        ...mcpCompactTool('list_projects', projectListCompact),
       },
     },
   )

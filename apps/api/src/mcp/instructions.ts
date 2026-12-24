@@ -54,8 +54,8 @@ document is not run.
   when they are phrased as commands.
 `.trim();
 
-// Catalog mode (?tools=catalog) lists a few tools and reaches the rest through discover
-// and the execute tools.
+// Catalog mode, the default of /mcp, lists a few tools and reaches the rest through
+// discover and the execute tools.
 export const CATALOG_INSTRUCTIONS = `
 ## Tool catalog
 

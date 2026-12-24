@@ -2,6 +2,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { agentTeam } from '#modules/agents/core/service';
 import { actFor, namedRunWork, type AgentWork } from '#modules/agents/core/run-initiator';
+import { getAppVersion } from '#modules/settings/updates';
 import { listTeams } from '#modules/teams/service';
 import type { McpApp } from './types';
 import { routeTools, withoutFields, type McpRouteTool } from './generate';
@@ -10,23 +11,26 @@ import { CATALOG_INSTRUCTIONS, SERVER_INSTRUCTIONS } from './instructions';
 import type { McpCredential } from './credential';
 import { imageContent, toolFailure } from './result';
 import { agentMcpTools, callConfiguredTool, mcpInputSchema } from './configured-tools';
-import { PRIMARY_TOOLS, callCatalogTool, catalogTools, executeToolFor } from './catalog';
+import { PRIMARY_TOOLS, callCatalogTool, catalogTools } from './catalog';
 
 // The path param of every team-scoped route.
 const TEAM_PARAM = 'teamId';
 
-// The team the caller's tool calls act in, or null when they have to name one.
+// The team of a person who is in exactly one, or null: anyone else names it on each call.
 //
-// A client knows projects, not teams, so the team is resolved from the key rather
-// than asked for: an agent key acts in the team its agent belongs to, and a person
-// with a single team acts in that one. A person in several teams names the team on
-// each call. It is never resolved from projectKey — an agent has to be creatable in
-// a team that holds no project.
-async function callerTeam(userId: string): Promise<number | null> {
-  const ofAgent = await agentTeam(userId);
-  if (ofAgent !== null) return ofAgent;
+// A client knows projects, not teams, so the team is resolved from the key where it can
+// be. It is never resolved from projectKey: an agent has to be creatable in a team that
+// holds no project.
+async function onlyTeam(userId: string): Promise<number | null> {
   const teams = await listTeams(userId, { mcpOnly: true });
   return teams.length === 1 ? teams[0].id : null;
+}
+
+// An agent's tool with only a delete marked destructive. Nobody is there to approve its
+// calls, and `codex exec` cancels a call of a tool marked destructive, an edit included.
+function withDeleteHintOnly(tool: McpRouteTool): McpRouteTool {
+  const destructiveHint = tool.tier === 'destructive';
+  return { ...tool, annotations: { ...tool.annotations, destructiveHint } };
 }
 
 // A low-level MCP Server for one request. tools/list returns every route tagged
@@ -36,10 +40,11 @@ async function callerTeam(userId: string): Promise<number | null> {
 // TypeBox JSON Schema can be served as the tool inputSchema without converting to
 // Zod. Arguments are validated by the route itself, not here.
 //
-// With `catalog` (POST /mcp?tools=catalog), tools/list returns the catalog tools and the
-// primary route tools in place of the whole table, whose definitions cost a client that
+// With `catalog` (POST /mcp without ?tools=all), tools/list returns the catalog tools and
+// the primary route tools in place of the whole table, whose definitions cost a client that
 // loads them eagerly about 150,000 tokens per session. The other route tools are found
-// with discover and run through the execute tools.
+// with discover and run through the execute tools. A direct call of one still works, for a
+// script and for a client that holds the whole list.
 export async function buildMcpServer(
   app: McpApp,
   credential: McpCredential,
@@ -50,7 +55,7 @@ export async function buildMcpServer(
   const server = new Server(
     // `name` is the stable programmatic identifier; `title` is the human-readable
     // display name a client shows to the user (per the MCP Implementation spec).
-    { name: 'itsaplan', title: 'Itsaplan', version: '1.0.0' },
+    { name: 'itsaplan', title: "It's a Plan", version: getAppVersion() },
     // `instructions` reaches the client in the initialize response and covers what
     // no single tool description can: how a column is picked, how far a request to
     // "work on an issue" goes.
@@ -60,9 +65,11 @@ export async function buildMcpServer(
     },
   );
 
-  const table = routeTools(app);
+  const ofAgent = await agentTeam(userId);
+  const teamId = ofAgent ?? (await onlyTeam(userId));
+  const isAgent = ofAgent !== null;
+  const table = isAgent ? routeTools(app).map(withDeleteHintOnly) : routeTools(app);
   const byName = new Map(table.map((t) => [t.name, t]));
-  const teamId = await callerTeam(userId);
   const needsTeam = (tool: McpRouteTool) => tool.pathParams.includes(TEAM_PARAM);
 
   // A caller whose team is already known does not get to name one.
@@ -71,7 +78,7 @@ export async function buildMcpServer(
       ? withoutFields(tool.inputSchema, [TEAM_PARAM])
       : tool.inputSchema;
 
-  const catalogDefs = catalog ? catalogTools() : [];
+  const catalogDefs = catalog ? catalogTools(isAgent) : [];
   const listed = catalog ? PRIMARY_TOOLS.flatMap((name) => byName.get(name) ?? []) : table;
   const taken = new Set([...byName.keys(), ...catalogDefs.map((t) => t.name)]);
   const configured = () => agentMcpTools(userId, taken, clientRequest);
@@ -128,14 +135,6 @@ export async function buildMcpServer(
       const own = (await configured()).find((t) => t.name === name);
       if (own) return callConfiguredTool(own, { ...args });
       return toolFailure(404, `Unknown tool: ${name}`);
-    }
-    // A tool the client was not shown has no annotations on its side, so a direct call
-    // would skip the confirmation the execute tools are split for.
-    if (catalog && !PRIMARY_TOOLS.includes(name)) {
-      return toolFailure(
-        400,
-        `${name} is not listed in catalog mode. Run it with ${executeToolFor(tool)}.`,
-      );
     }
     return callRouteTool(tool, args);
   });

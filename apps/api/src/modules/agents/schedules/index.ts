@@ -360,7 +360,7 @@ export const agentScheduleRoutes = new Elysia({
         description:
           'Cancel all runs of the schedule that have not ' +
           'started. Runs in progress and finished runs do not change.',
-        ...mcpTool('cancel_agent_schedule_runs'),
+        ...mcpTool('cancel_agent_schedule_runs', { additive: false }),
       },
     },
   )
@@ -384,7 +384,7 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'End one pending run of an agent schedule',
         description: 'Cancel a run that has not started.',
-        ...mcpTool('cancel_agent_schedule_run'),
+        ...mcpTool('cancel_agent_schedule_run', { additive: false }),
       },
     },
   )

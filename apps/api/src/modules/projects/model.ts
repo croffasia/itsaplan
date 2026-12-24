@@ -1,4 +1,4 @@
-import { t } from 'elysia';
+import { t, type Static } from 'elysia';
 import { PROJECT_KEY_PATTERN } from './key';
 import { PROJECT_FEATURES } from '#shared/features';
 import { ColumnResponse } from '#modules/columns/model';
@@ -104,7 +104,11 @@ export const listProjectsQuery = t.Object({
   sort: projectSort,
   teamId: projectTeamId,
   permissions: t.Optional(
-    t.String({ description: "'true' adds your permission matrix to each project." }),
+    t.String({
+      description:
+        "'true' adds your permission matrix to each project, which makes a long list. " +
+        'get_project gives the matrix of one project.',
+    }),
   ),
 });
 
@@ -198,6 +202,24 @@ const ProjectListItemResponse = t.Composite([
 ]);
 
 export const ProjectListResponse = t.Array(ProjectListItemResponse);
+
+// The compact MCP row of the project list: enough to pick a project and name it to another
+// tool. permissions is in a row only when the call asked for it.
+export const projectListCompact = [
+  'id',
+  'key',
+  'ref',
+  'name',
+  'description',
+  'teamId',
+  'teamName',
+  'role',
+  'lastActivityAt',
+  'isFavorite',
+  'isHidden',
+  'archivedAt',
+  'permissions',
+] as const satisfies readonly (keyof Static<typeof ProjectListItemResponse>)[];
 
 export const ProjectSearchPageResponse = pageResponse(ProjectListItemResponse);
 

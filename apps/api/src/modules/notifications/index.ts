@@ -137,7 +137,7 @@ export const notificationRoutes = new Elysia({
         description:
           'Mark your unread inbox notifications as read, in ' +
           'all projects or one. Returns the number changed.',
-        ...mcpTool('mark_all_notifications_read'),
+        ...mcpTool('mark_all_notifications_read', { additive: false }),
       },
     },
   )
@@ -195,7 +195,7 @@ export const notificationRoutes = new Elysia({
       detail: {
         summary: 'Mark a notification read or unread',
         description: 'Mark one of your inbox notifications as read, or as unread with read false.',
-        ...mcpTool('mark_notification_read'),
+        ...mcpTool('mark_notification_read', { additive: false }),
       },
     },
   )

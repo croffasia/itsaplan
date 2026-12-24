@@ -5,7 +5,7 @@ A tool result has a text block and a `structuredContent` object.
 - The text block holds the REST response body. For HTTP 204 it holds an empty string.
   [Compact results](#compact-results) and [Attachment urls](#attachment-urls) change the body.
 - `structuredContent` holds the success envelope or the error envelope.
-- The `outputSchema` of each tool describes both envelopes.
+- With `/mcp?tools=all`, the `outputSchema` of each tool describes both envelopes.
 
 A successful call of these tools returns no `structuredContent`:
 
@@ -67,17 +67,20 @@ A failed call sets `isError: true` and returns:
 
 ## Compact results
 
-The issue writes and the issue lists return the compact form by default. The `view` argument
-selects `compact` or `full`. `full` returns the REST body.
+The issue writes, the issue lists and the project list return the compact form by default. The
+`view` argument selects `compact` or `full`. `full` returns the REST body.
 
-| Tools                                                                          | Compact fields                                                                                                                      |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `create_issue`, `update_issue`, `move_issue`, `archive_issue`, `restore_issue` | `id`, `identifier`, `columnId`, `assigneeUserId`, `updatedAt`, `movedByAutomation`                                                  |
-| `list_issues`, `search_issues`                                                 | `id`, `identifier`, `title`, `columnId`, `parentId`, `assigneeUserId`, `labelIds`, `cycleId`, `initiativeId`, `priority`, `snippet` |
-| `list_issues_all_projects`, `search_issues_all_projects`                       | The fields of `list_issues`, and `projectRef`                                                                                       |
+| Tools                                                                          | Compact fields                                                                                                                                   |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `create_issue`, `update_issue`, `move_issue`, `archive_issue`, `restore_issue` | `id`, `identifier`, `columnId`, `assigneeUserId`, `updatedAt`, `movedByAutomation`                                                               |
+| `list_issues`, `search_issues`                                                 | `id`, `identifier`, `title`, `columnId`, `parentId`, `assigneeUserId`, `labelIds`, `cycleId`, `initiativeId`, `priority`, `snippet`              |
+| `list_issues_all_projects`, `search_issues_all_projects`                       | The fields of `list_issues`, and `projectRef`                                                                                                    |
+| `list_projects`                                                                | `id`, `key`, `ref`, `name`, `description`, `teamId`, `teamName`, `role`, `lastActivityAt`, `isFavorite`, `isHidden`, `archivedAt`, `permissions` |
 
 - A field with the value `null` or an empty list is not in the result.
-- `projectRef` is the value that the project tools take as `projectKey`.
+- `permissions` of `list_projects` is in the result only if the call sets `permissions` to `true`.
+- `projectRef`, and `ref` of `list_projects`, is the value that the project tools take as
+  `projectKey`.
 - The `outputSchema` allows the compact form and the full form.
 
 ## Attachment urls
@@ -122,8 +125,8 @@ the full text of each entry, and `get_issue` gives the current description.
 
 ## Catalog mode
 
-These rules apply to `/mcp?tools=catalog`, see
-[Coding agent setup](runner.md#a-shorter-tool-list):
+These rules apply to `/mcp` without `?tools=all`, see
+[Coding agent setup](runner.md#tool-list):
 
 - No tool has an `outputSchema`.
 - `execute_read`, `execute_write` and `execute_destructive` return the result of the tool
@@ -135,7 +138,5 @@ These rules apply to `/mcp?tools=catalog`, see
   and `resources`.
 - `unmatched` lists the words that are in no tool. `resources` lists the words that the tools
   are named after, with the number of tools for each word.
-- A direct call of a tool that the list does not show returns the error envelope with
-  status 400.
 - A call of a tool through the execute tool of a different tier returns the error envelope
   with status 400.

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import { t } from 'elysia';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
 import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation/types.js';
-import { routeTools, mcpTool, type McpToolAnnotations } from '../../generate';
+import { routeTools, mcpTool, type McpToolHints } from '../../generate';
 import type { McpApp } from '../../types';
 import { vertexSchemaViolations } from './vertex-schema';
 
@@ -16,16 +16,18 @@ function appWith(
   } as unknown as McpApp;
 }
 
-function annotationsOf(method: string, annotations?: McpToolAnnotations) {
+function toolOf(method: string, hints?: McpToolHints) {
   const app = appWith([
     {
       method,
       path: '/things/:thingId',
-      detail: { summary: 'A thing', ...mcpTool('a_tool', annotations) },
+      detail: { summary: 'A thing', ...mcpTool('a_tool', hints) },
     },
   ]);
-  return routeTools(app)[0]!.annotations;
+  return routeTools(app)[0]!;
 }
+
+const annotationsOf = (method: string, hints?: McpToolHints) => toolOf(method, hints).annotations;
 
 describe('mcp tool annotations', () => {
   it('marks a GET read-only', () => {
@@ -40,11 +42,15 @@ describe('mcp tool annotations', () => {
     });
   });
 
-  it('marks PUT and PATCH idempotent but not destructive', () => {
+  it('titles a tool with the summary of its route', () => {
+    expect(annotationsOf('GET').title).toBe('A thing');
+  });
+
+  it('marks PUT and PATCH idempotent and destructive, and runs them as a write', () => {
     for (const method of ['PUT', 'PATCH']) {
-      expect(annotationsOf(method)).toMatchObject({
-        destructiveHint: false,
-        idempotentHint: true,
+      expect(toolOf(method)).toMatchObject({
+        tier: 'write',
+        annotations: { destructiveHint: true, idempotentHint: true },
       });
     }
   });
@@ -63,11 +69,30 @@ describe('mcp tool annotations', () => {
     }
   });
 
-  // The case the HTTP method gets wrong: a POST that revokes something.
-  it('lets a route override what its method implies', () => {
-    expect(annotationsOf('POST', { destructiveHint: true })).toMatchObject({
-      readOnlyHint: false,
-      destructiveHint: true,
+  // The cases the HTTP method gets wrong.
+  it('runs a POST that revokes something as destructive', () => {
+    expect(toolOf('POST', { destructiveHint: true })).toMatchObject({
+      tier: 'destructive',
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    });
+  });
+
+  it('marks a POST that changes existing data destructive, and runs it as a write', () => {
+    expect(toolOf('POST', { additive: false })).toMatchObject({
+      tier: 'write',
+      annotations: { destructiveHint: true },
+    });
+    expect(annotationsOf('POST', { additive: false })).not.toHaveProperty('additive');
+  });
+
+  it('leaves a PUT that only adds unmarked', () => {
+    expect(annotationsOf('PUT', { additive: true }).destructiveHint).toBe(false);
+  });
+
+  it('never marks a read-only tool destructive', () => {
+    expect(toolOf('POST', { readOnlyHint: true, additive: false })).toMatchObject({
+      tier: 'read',
+      annotations: { readOnlyHint: true, destructiveHint: false },
     });
   });
 });

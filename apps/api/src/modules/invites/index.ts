@@ -280,7 +280,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
           'Replace an expired project invite with a new link for the same email and role, valid ' +
           'for the instance invite lifetime. Sends an email if the instance has an email ' +
           'provider. An invite that has not expired is refused.',
-        ...mcpTool('renew_invite'),
+        ...mcpTool('renew_invite', { additive: false }),
       },
     },
   )

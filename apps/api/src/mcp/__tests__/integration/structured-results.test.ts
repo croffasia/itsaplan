@@ -356,6 +356,34 @@ describe('MCP structured results through the SDK client', () => {
       ]);
     });
 
+    it('cuts every row of the project list unless the call sets view full', async () => {
+      const { api, client } = await setup();
+      const { project } = (await api.projects({ projectKey: 'MKT' }).get()).data!;
+      const list = async (args: Record<string, unknown>) =>
+        dataOf(await callTool(client, { name: 'list_projects', arguments: args }));
+      const row = {
+        id: project.id,
+        key: 'MKT',
+        ref: project.ref,
+        name: 'Marketing',
+        description: '',
+        teamId: project.teamId,
+        teamName: project.teamName,
+        role: 'owner',
+        lastActivityAt: expect.any(String),
+        isFavorite: false,
+        isHidden: false,
+      };
+
+      expect(await list({})).toEqual([row]);
+      expect(await list({ permissions: 'true' })).toEqual([
+        { ...row, permissions: expect.objectContaining({ work_items: expect.any(Object) }) },
+      ]);
+      expect(await list({ view: 'full' })).toEqual([
+        expect.objectContaining({ id: project.id, cyclesEnabled: true, archivedAt: null }),
+      ]);
+    });
+
     it('offers the view argument on compact tools only', async () => {
       const { client } = await setup();
       const { tools } = await client.listTools();
@@ -369,6 +397,7 @@ describe('MCP structured results through the SDK client', () => {
         'create_issue',
         'list_issues',
         'list_issues_all_projects',
+        'list_projects',
         'move_issue',
         'restore_issue',
         'search_issues',

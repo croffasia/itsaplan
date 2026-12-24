@@ -1909,6 +1909,11 @@ span.issue-ref {
 [dir='rtl'] [data-slot='table-head'].text-left {
   text-align: start;
 }
+@media (width >= 40rem) {
+  [dir='rtl'] [data-slot='dialog-header'].sm\:text-left {
+    text-align: start;
+  }
+}
 /* `translate-x` has no logical form, so the checked position is mirrored
    explicitly: the thumb travels towards the end of the track either way. */
 [dir='rtl'] [data-slot='switch-thumb'][data-state='checked'] {

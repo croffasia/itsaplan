@@ -543,23 +543,46 @@ describe('CommandPalette command search', () => {
     });
   }
 
-  it('keeps every server result, in server order, below a loosely matching command', async () => {
+  const restoreSections = commands(['nav.repositories', 'Repositories'], ['nav.inbox', 'Inbox']);
+  const itemRows = () => [...document.querySelectorAll('[cmdk-item]')].map((el) => el.textContent);
+  const selectedRow = () =>
+    document.querySelector('[cmdk-item][data-selected="true"]')?.textContent;
+
+  it('keeps every server result, in server order, above a command matched only by letters', async () => {
     currentHits = [
-      { ...currentHit, title: 'Unrelated title' },
-      { ...currentHit, id: 3, identifier: 'MKT-3', title: 'gm users' },
+      { ...currentHit, title: 'Restore a backup' },
+      { ...currentHit, id: 3, identifier: 'MKT-3', title: 'Repositories' },
     ];
     initiativeHits = [currentInitiative];
+    pageHits = [projectPage];
+    await render({ key: 'eng.MKT', id: 1 }, restoreSections);
+    await type('restore');
+    assert.deepEqual(itemRows(), [
+      'Restore a backupMKT-1',
+      'RepositoriesMKT-3',
+      'Launch checklist',
+      'Launch weekMarketing',
+      'Launch runbookOPS-1',
+      'Repositories',
+    ]);
+    assert.equal(selectedRow(), 'Restore a backupMKT-1');
+  });
+
+  it('selects the first issue when it arrives after a command matched only by letters', async () => {
+    let answer = () => {};
+    heldCurrent = new Promise((resolve) => (answer = resolve));
+    await render({ key: 'eng.MKT', id: 1 }, restoreSections);
+    await type('restore');
+    await act(async () => answer());
+    await settle(20);
+    assert.equal(itemRows()[0], 'Launch planMKT-1');
+    assert.equal(selectedRow(), 'Launch planMKT-1');
+  });
+
+  it('keeps every server result below a command matched by words', async () => {
     await render({ key: 'eng.MKT', id: 1 }, sections);
-    await type('gm users');
-    assert.deepEqual(
-      [...document.querySelectorAll('[cmdk-item]')].map((el) => el.textContent),
-      [
-        'God mode: Users',
-        'Unrelated titleMKT-1',
-        'gm usersMKT-3',
-        'Launch weekMarketing',
-        'Launch runbookOPS-1',
-      ],
-    );
+    await type('users mode');
+    assert.deepEqual(itemRows(), ['God mode: Users', 'Launch planMKT-1', 'Launch runbookOPS-1']);
+    assert.equal(selectedRow(), 'God mode: Users');
   });
 });

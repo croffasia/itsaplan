@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Command, CommandPage, CommandSection } from '@/utils/commands';
-import { commandFilter } from '@/utils/commandFilter';
+import { commandFilter, matchesOnlyLetters } from '@/utils/commandFilter';
 import CommandPaletteDocuments from './CommandPaletteDocuments';
 import CommandPaletteRecentIssues from './CommandPaletteRecentIssues';
 import CommandPaletteResults from './CommandPaletteResults';
@@ -68,6 +68,17 @@ export default function CommandPalette({
   const { scope, setScope } = usePaletteSearchScope();
   const searching = query.trim().length > 0;
   const close = () => onOpenChange(false);
+  // cmdk keeps the groups in the order they are rendered, so the commands that match only
+  // by letters are rendered after the server results.
+  const looseSections = searching
+    ? sections
+        .map((section) => ({
+          ...section,
+          items: section.items.filter((command) => matchesOnlyLetters(command, query)),
+        }))
+        .filter((section) => section.items.length > 0)
+    : [];
+  const loose = new Set(looseSections.flatMap((section) => section.items));
 
   function changeQuery(value: string) {
     if (!searching && value.trim()) setSearchRun((run) => run + 1);
@@ -125,9 +136,11 @@ export default function CommandPalette({
             <Fragment key={section.id}>
               {i > 0 && <CommandSeparator />}
               <CommandGroup heading={section.heading}>
-                {section.items.map((command) => (
-                  <CommandPaletteRow key={command.id} command={command} onRun={run} />
-                ))}
+                {section.items
+                  .filter((command) => !loose.has(command))
+                  .map((command) => (
+                    <CommandPaletteRow key={command.id} command={command} onRun={run} />
+                  ))}
               </CommandGroup>
             </Fragment>
           ))
@@ -152,7 +165,15 @@ export default function CommandPalette({
             allProjects={currentProjectKey === null || scope === 'all'}
             onOpenIssue={openIssue}
             onClose={close}
-          />
+          >
+            {looseSections.map((section) => (
+              <CommandGroup key={section.id} heading={section.heading}>
+                {section.items.map((command) => (
+                  <CommandPaletteRow key={command.id} command={command} onRun={run} />
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandPaletteResults>
         )}
       </CommandList>
     </CommandDialog>

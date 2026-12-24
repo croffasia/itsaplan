@@ -68,14 +68,14 @@ export default function IssueTimelineCompact({
             <IssueTimelineMetric
               label={t('leadTime')}
               value={lead}
-              description="From creation to the first time the issue reached a completed status — the wait as seen from outside, queue included."
+              description={t('leadTimeHint')}
             />
           )}
           {cycle && (
             <IssueTimelineMetric
               label={t('cycleTime')}
               value={cycle}
-              description="From the first started status to that same completion — the work itself, without the time spent waiting in the queue."
+              description={t('cycleTimeHint')}
             />
           )}
         </div>

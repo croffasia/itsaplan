@@ -294,7 +294,9 @@
     "compact": "Kompakt",
     "timeline": "Zeitleiste",
     "leadTime": "Lead Time",
+    "leadTimeHint": "Zeit von der Erstellung bis zum ersten Abschluss des Vorgangs, einschließlich der Wartezeit vor Arbeitsbeginn.",
     "cycleTime": "Cycle Time",
+    "cycleTimeHint": "Zeit vom Arbeitsbeginn bis zum ersten Abschluss des Vorgangs, ohne die Wartezeit davor.",
     "unknownStatus": "Unbekannter Status"
   },
   "customFields": {

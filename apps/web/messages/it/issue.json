@@ -294,7 +294,9 @@
     "compact": "Compatto",
     "timeline": "Timeline",
     "leadTime": "Lead time",
+    "leadTimeHint": "Tempo dalla creazione al primo completamento dell'issue, inclusa l'attesa in coda.",
     "cycleTime": "Cycle time",
+    "cycleTimeHint": "Tempo dall'inizio del lavoro al primo completamento dell'issue, senza l'attesa in coda.",
     "unknownStatus": "Stato sconosciuto"
   },
   "customFields": {

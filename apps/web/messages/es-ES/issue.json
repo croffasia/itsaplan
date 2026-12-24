@@ -294,7 +294,9 @@
     "compact": "Compacta",
     "timeline": "Cronología",
     "leadTime": "Tiempo de adelanto",
+    "leadTimeHint": "Tiempo desde la creación hasta que el ticket se completó por primera vez, incluida la espera en cola.",
     "cycleTime": "Tiempo de ciclo",
+    "cycleTimeHint": "Tiempo desde el inicio del trabajo hasta que el ticket se completó por primera vez, sin la espera en cola.",
     "unknownStatus": "Estado desconocido"
   },
   "customFields": {

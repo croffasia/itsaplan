@@ -294,7 +294,9 @@
     "compact": "Kompakt",
     "timeline": "Zaman Çizelgesi",
     "leadTime": "Toplam süre (Lead time)",
+    "leadTimeHint": "İşin oluşturulmasından ilk kez tamamlanmasına kadar geçen süre. Kuyrukta bekleme dahildir.",
     "cycleTime": "Döngü süresi (Cycle time)",
+    "cycleTimeHint": "Çalışmanın başlamasından işin ilk kez tamamlanmasına kadar geçen süre. Kuyrukta bekleme dahil değildir.",
     "unknownStatus": "Bilinmeyen durum"
   },
   "customFields": {

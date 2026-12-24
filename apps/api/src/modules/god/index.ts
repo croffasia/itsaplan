@@ -729,13 +729,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       if (body.enabled && !hasBotToken) {
         throw new HttpError(400, 'Add the bot token first');
       }
-      try {
-        return await setInstanceBotSettings(body);
-      } catch (err) {
-        // A token Telegram rejects is the administrator's mistake, not a server
-        // failure: report it as a bad request with what Telegram said.
-        throw new HttpError(400, err instanceof Error ? err.message : 'Invalid bot token');
-      }
+      return setInstanceBotSettings(body);
     },
     {
       body: TelegramSettingsBody,

@@ -309,9 +309,9 @@
     "email": "邮件",
     "telegram": "Telegram",
     "emailProvider": "邮件服务商",
-    "emailProviderHint": "通过系统提供商或团队自己的提供商发送。凭据以加密方式存储。",
+    "emailProviderHint": "通过系统提供商或自己的提供商发送。凭据以加密方式存储。",
     "systemAvailable": "通知通过此实例配置的服务商发送，此处无需填写凭据。",
-    "systemUnavailable": "实例提供商不可用。请管理员进行配置并共享给团队，或为本团队设置一个提供商。",
+    "systemUnavailable": "实例提供商不可用。请管理员进行设置并共享给工作区，或使用自己的提供商。",
     "host": "主机",
     "port": "端口",
     "encryption": "加密方式",
@@ -332,7 +332,16 @@
     "telegramBotHint": "为团队的所有项目投递通知的机器人。成员在自己的通知设置中选择聊天。令牌以加密方式存储。",
     "botToken": "Bot API 令牌（可选）",
     "emailSaved": "邮件服务商已保存",
-    "telegramSaved": "Telegram 服务商已保存"
+    "telegramSaved": "Telegram 服务商已保存",
+    "followsWorkspace": "该团队使用其工作区的邮件和 Telegram 设置。",
+    "leaving": {
+      "title": "此部分将被移除",
+      "description": "邮件和 Telegram 现在在工作区中设置。这些团队设置在以后的版本移除前仍然有效。",
+      "switch": "使用工作区设置",
+      "switchTitle": "使用工作区设置？",
+      "switchWarning": "团队的邮件提供商和 Telegram 机器人将被删除。通知将按工作区的设置发送。",
+      "switched": "团队现在使用工作区设置"
+    }
   },
   "integrations": {
     "noAccess": "你没有权限查看该团队的集成。",
@@ -1019,6 +1028,25 @@
       "removePrice": "删除价格",
       "save": "保存价格"
     },
+    "email": {
+      "title": "邮件",
+      "description": "本工作区的项目发送通知邮件的方式。"
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "本工作区的项目用来发送通知的 Telegram 机器人。",
+      "saved": "Telegram 设置已保存",
+      "notifications": "Telegram 通知",
+      "notificationsHint": "开启后，连接了 Telegram 账号的成员会收到所选事件的消息。",
+      "bot": "Telegram 机器人",
+      "instanceBot": "实例机器人",
+      "ownBot": "自有机器人",
+      "instanceBotHint": "由实例管理员设置。消息来自 {bot}。",
+      "instanceMissing": "实例管理员尚未设置 Telegram 机器人。选择“自有机器人”即可在此设置。",
+      "botToken": "机器人令牌",
+      "botTokenHint": "在 @BotFather 中创建机器人并粘贴其令牌。其他应用不得读取此机器人的消息。",
+      "ownBotHint": "消息来自 {bot}。成员在自己的账号设置中连接它。"
+    },
     "slack": {
       "title": "Slack",
       "description": "本工作区的项目用来发送通知的 Slack 应用。",
@@ -1051,6 +1079,15 @@
       "description": "其所有者拥有的工作区超过了此实例允许的数量。内容不会被删除，使用 It's a Plan Pro 即可重新打开。",
       "badge": "已锁定",
       "named": "{name}（已锁定）"
+    },
+    "ownSettings": {
+      "title": "使用自有设置的团队",
+      "hint": "这些团队不使用上面的设置。团队设置将在以后的版本中移除。",
+      "hintUnsaved": "这些团队不使用上面的设置。团队设置将在以后的版本中移除，请将某个团队的设置用于此处，或在上面进行设置。",
+      "move": "用于工作区",
+      "moveTitle": "将 {team} 的设置用于工作区？",
+      "moveWarning": "该团队的邮件提供商和 Telegram 机器人将归工作区使用。所有没有自有设置的团队都会通过它们发送。",
+      "moved": "工作区设置已保存"
     }
   },
   "cycles": {

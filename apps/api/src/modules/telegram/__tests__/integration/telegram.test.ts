@@ -1,7 +1,17 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
-import { writeSecret, getInstanceBotConfig, isInstanceBotUsable } from '@repo/db';
-import { app } from '#tests/helpers/app';
+import { afterEach, describe, it, expect, beforeEach } from 'bun:test';
+import {
+  db,
+  writeSecret,
+  getInstanceBotConfig,
+  isInstanceBotUsable,
+  listTelegramBots,
+  userTelegramAccount,
+} from '@repo/db';
+import { eq } from 'drizzle-orm';
+import { app, authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
+import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { ownTeamSettings } from '#tests/helpers/notification-settings';
 
 // The bot token is stored by the api and read back by the bot service itself: no route
 // hands it out, and the bot holds no api credential. These cover that seam — the row
@@ -39,5 +49,112 @@ describe('telegram', () => {
   it('reports a disabled bot as unusable', async () => {
     await storeBot('123:secret', false);
     expect(isInstanceBotUsable(await getInstanceBotConfig())).toBe(false);
+  });
+
+  // A person connects to the bot of each workspace separately: a bot can write only to
+  // people who pressed Start in it.
+  describe('accounts', () => {
+    const realFetch = globalThis.fetch;
+
+    beforeEach(() => {
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
+        String(input) === 'https://api.telegram.org/bot777:own/getMe'
+          ? Response.json({ ok: true, result: { username: 'acme_bot' } })
+          : realFetch(input, init)) as typeof fetch;
+    });
+
+    afterEach(() => {
+      globalThis.fetch = realFetch;
+    });
+
+    async function setup() {
+      const user = await signUpTestUser();
+      const api = authedApi(user.cookie);
+      const project = (await createProject(api, { key: 'MKT', name: 'Marketing' })).data!;
+      const workspaceId = await ownWorkspaceId(api);
+      return { api, userId: user.userId, workspaceId, teamId: project.teamId };
+    }
+
+    const accounts = async (api: Api) => (await api.telegram.accounts.get()).data!;
+    const projectBot = async (api: Api) =>
+      (await api.account['notification-preferences'].get()).data!.projects[0]!.telegramBot;
+    const useOwnBot = (api: Api, workspaceId: number) =>
+      api.workspaces({ workspaceId })['notification-settings'].put({
+        telegram: { enabled: true, own: true, botToken: '777:own' },
+      });
+    const instanceAccount = { bot: 'instance', botUsername: 'itsaplan_bot', available: true };
+
+    it('offers the instance bot, then the own bot of the workspace', async () => {
+      const { api, workspaceId } = await setup();
+      expect(await accounts(api)).toEqual([]);
+      expect(await projectBot(api)).toBeNull();
+
+      await storeBot('123:secret');
+      expect(await accounts(api)).toEqual([{ ...instanceAccount, link: null }]);
+      expect(await projectBot(api)).toBe('instance');
+
+      expect((await useOwnBot(api, workspaceId)).status).toBe(200);
+      expect(await accounts(api)).toEqual([
+        { bot: '777', botUsername: 'acme_bot', available: true, link: null },
+      ]);
+      expect(await projectBot(api)).toBe('777');
+      expect((await api.telegram.accounts({ bot: 'instance' }).link.post()).status).toBe(404);
+    });
+
+    it('starts a connection to one bot and keeps the others', async () => {
+      const { api, userId, workspaceId } = await setup();
+      await storeBot('123:secret');
+      await db
+        .insert(userTelegramAccount)
+        .values({ userId, chatId: '42', username: 'ann', linkedAt: new Date() });
+      await useOwnBot(api, workspaceId);
+
+      const started = await api.telegram.accounts({ bot: '777' }).link.post();
+      const url = new URL(started.data!.url);
+
+      expect(url.origin + url.pathname).toBe('https://t.me/acme_bot');
+      const [pending] = await db
+        .select()
+        .from(userTelegramAccount)
+        .where(eq(userTelegramAccount.linkCode, url.searchParams.get('start')!));
+      expect(pending).toMatchObject({ userId, bot: '777', chatId: null });
+      expect(await accounts(api)).toMatchObject([
+        { bot: '777', available: true, link: null },
+        { bot: 'instance', botUsername: null, available: false, link: { username: 'ann' } },
+      ]);
+
+      expect((await api.telegram.accounts({ bot: 'instance' }).delete()).status).toBe(204);
+      expect(await accounts(api)).toMatchObject([{ bot: '777' }]);
+    });
+
+    it('reaches a team that has a bot of its own through the instance bot', async () => {
+      const { api, teamId } = await setup();
+      await storeBot('123:secret');
+      await ownTeamSettings(teamId, {
+        telegram: { enabled: true, own: true, botToken: '555:team', botUsername: '' },
+      });
+
+      expect(await accounts(api)).toEqual([{ ...instanceAccount, link: null }]);
+      expect(await projectBot(api)).toBe('instance');
+    });
+
+    it('polls the instance bot and the own bots of workspaces, one token once', async () => {
+      const { api, workspaceId } = await setup();
+      await useOwnBot(api, workspaceId);
+      await storeBot('123:secret');
+      expect([...(await listTelegramBots())]).toEqual([
+        ['777:own', ['777']],
+        ['123:secret', ['instance']],
+      ]);
+
+      await storeBot('777:own');
+      expect([...(await listTelegramBots())]).toEqual([['777:own', ['instance', '777']]]);
+
+      await storeBot('777:own', false);
+      await api
+        .workspaces({ workspaceId })
+        ['notification-settings'].put({ telegram: { enabled: false, own: true } });
+      expect([...(await listTelegramBots())]).toEqual([]);
+    });
   });
 });

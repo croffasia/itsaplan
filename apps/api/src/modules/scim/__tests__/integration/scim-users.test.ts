@@ -417,19 +417,21 @@ describe('SCIM users', () => {
     it('sends a deactivated account no notifications', async () => {
       const { god, scim } = await setupScim();
       const member = await addUser({ email: 'member@example.com' });
-      const project = (await createProject(god.api, { name: 'Marketing', key: 'MKT' })).data!;
+      await createProject(god.api, { name: 'Marketing', key: 'MKT' });
       await joinProject(god, member, 'MKT', 'member');
-      await god.api.teams({ teamId: project.teamId })['notification-settings'].put({
-        smtp: {
-          enabled: true,
-          host: 'smtp.example.com',
-          port: 587,
-          encryption: 'none',
-          username: 'mailer@example.com',
-          password: 'secret',
-          timeout: null,
-        },
-      });
+      await god.api
+        .workspaces({ workspaceId: await ownWorkspaceId(god.api) })
+        ['notification-settings'].put({
+          smtp: {
+            enabled: true,
+            host: 'smtp.example.com',
+            port: 587,
+            encryption: 'none',
+            username: 'mailer@example.com',
+            password: 'secret',
+            timeout: null,
+          },
+        });
       const events = { assigned: true, mentioned: true, commented: true, state_changed: true };
       await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
         emailEvents: events,

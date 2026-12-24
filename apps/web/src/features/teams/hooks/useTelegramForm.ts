@@ -29,12 +29,17 @@ export function useTelegramForm(teamId: number, settings: NotificationSettings):
   const dirty = enabled !== settings.telegram.enabled || botToken.length > 0;
 
   async function save() {
-    await update.mutateAsync({
-      telegram: {
-        enabled,
-        ...(botToken.length > 0 ? { botToken } : {}),
-      },
-    });
+    try {
+      await update.mutateAsync({
+        telegram: {
+          enabled,
+          ...(botToken.length > 0 ? { botToken } : {}),
+        },
+      });
+    } catch {
+      // The failure already surfaced through the global mutation error toast.
+      return;
+    }
     setBotToken('');
     toast.success(t('telegramSaved'));
   }

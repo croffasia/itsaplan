@@ -309,9 +309,9 @@
     "email": "이메일",
     "telegram": "Telegram",
     "emailProvider": "이메일 서비스 공급자",
-    "emailProviderHint": "시스템 서비스 공급자 또는 팀에서 설정한 공급자를 통해 전송합니다. 인증 정보는 암호화되어 저장됩니다.",
+    "emailProviderHint": "시스템 공급자 또는 자체 공급자를 통해 전송합니다. 인증 정보는 암호화되어 저장됩니다.",
     "systemAvailable": "이 인스턴스에 설정된 공급자를 통해 알림이 전송됩니다. 여기에는 별도의 인증 정보가 필요하지 않습니다.",
-    "systemUnavailable": "인스턴스 공급자를 사용할 수 없습니다. 관리자에게 서비스 공급자를 설정하고 팀과 공유하도록 요청하거나 이 팀의 서비스 공급자를 직접 설정하세요.",
+    "systemUnavailable": "인스턴스 공급자를 사용할 수 없습니다. 관리자에게 공급자를 설정하고 워크스페이스와 공유하도록 요청하거나 자체 공급자를 사용하세요.",
     "host": "호스트",
     "port": "포트",
     "encryption": "암호화",
@@ -332,7 +332,16 @@
     "telegramBotHint": "팀의 모든 프로젝트에서 알림을 전송하는 봇입니다. 멤버는 각자의 알림 설정에서 자신의 채팅을 선택합니다. 토큰은 암호화되어 저장됩니다.",
     "botToken": "봇 API 토큰 (선택 사항)",
     "emailSaved": "이메일 서비스 공급자가 저장되었습니다",
-    "telegramSaved": "Telegram 서비스 공급자가 저장되었습니다"
+    "telegramSaved": "Telegram 서비스 공급자가 저장되었습니다",
+    "followsWorkspace": "이 팀은 워크스페이스의 이메일 및 Telegram 설정을 사용합니다.",
+    "leaving": {
+      "title": "이 섹션은 제거될 예정입니다",
+      "description": "이제 이메일과 Telegram은 워크스페이스에서 설정합니다. 이 팀 설정은 이후 버전에서 제거될 때까지 작동합니다.",
+      "switch": "워크스페이스 설정 사용",
+      "switchTitle": "워크스페이스 설정을 사용할까요?",
+      "switchWarning": "팀의 이메일 공급자와 Telegram 봇이 삭제됩니다. 알림은 워크스페이스 설정에 따라 전송됩니다.",
+      "switched": "이제 팀이 워크스페이스 설정을 사용합니다"
+    }
   },
   "integrations": {
     "noAccess": "이 팀의 연동에 접근할 수 없습니다.",
@@ -1019,6 +1028,25 @@
       "removePrice": "가격 제거",
       "save": "가격 저장"
     },
+    "email": {
+      "title": "이메일",
+      "description": "이 워크스페이스의 프로젝트가 알림 이메일을 보내는 방식입니다."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "이 워크스페이스의 프로젝트가 알림을 보낼 때 쓰는 Telegram 봇입니다.",
+      "saved": "Telegram 설정이 저장되었습니다",
+      "notifications": "Telegram 알림",
+      "notificationsHint": "켜면 Telegram 계정을 연결한 멤버가 선택한 이벤트를 메시지로 받습니다.",
+      "bot": "Telegram 봇",
+      "instanceBot": "인스턴스 봇",
+      "ownBot": "자체 봇",
+      "instanceBotHint": "인스턴스 관리자가 설정했습니다. 메시지는 {bot}에서 옵니다.",
+      "instanceMissing": "인스턴스 관리자가 Telegram 봇을 설정하지 않았습니다. 여기서 설정하려면 '자체 봇'을 선택하세요.",
+      "botToken": "봇 토큰",
+      "botTokenHint": "@BotFather에서 봇을 만들고 토큰을 붙여 넣으세요. 다른 앱이 이 봇의 메시지를 읽으면 안 됩니다.",
+      "ownBotHint": "메시지는 {bot}에서 옵니다. 멤버는 계정 설정에서 이 봇에 연결합니다."
+    },
     "slack": {
       "title": "Slack",
       "description": "이 워크스페이스의 프로젝트가 알림을 보낼 때 쓰는 Slack 앱입니다.",
@@ -1051,6 +1079,15 @@
       "description": "소유자가 이 인스턴스에서 허용하는 것보다 많은 워크스페이스를 가지고 있습니다. 삭제되는 것은 없으며, It's a Plan Pro에서 다시 열립니다.",
       "badge": "잠김",
       "named": "{name} (잠김)"
+    },
+    "ownSettings": {
+      "title": "자체 설정을 쓰는 팀",
+      "hint": "이 팀들은 위 설정을 사용하지 않습니다. 팀 설정은 이후 버전에서 제거됩니다.",
+      "hintUnsaved": "이 팀들은 위 설정을 사용하지 않습니다. 팀 설정은 이후 버전에서 제거되므로 한 팀의 설정을 여기로 옮기거나 위에서 설정하세요.",
+      "move": "워크스페이스에 사용",
+      "moveTitle": "{team}의 설정을 워크스페이스에 사용할까요?",
+      "moveWarning": "이 팀의 이메일 공급자와 Telegram 봇이 워크스페이스 설정이 됩니다. 자체 설정이 없는 모든 팀이 이를 통해 전송합니다.",
+      "moved": "워크스페이스 설정이 저장되었습니다"
     }
   },
   "cycles": {

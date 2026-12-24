@@ -327,6 +327,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@css-inline/css-inline": "1.0.1",
+        "@repo/net": "workspace:*",
         "marked": "^18.1.1",
         "nodemailer": "^10.1.0",
       },

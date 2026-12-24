@@ -11,6 +11,7 @@ import { HttpError } from '#shared/lib';
 import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 import { discordWorkspaces } from '#modules/discord/service';
+import { telegramSendersByTeam } from '#modules/telegram/service';
 
 // A user's own notification preferences: for each issue event type, whether they want it
 // by email, Telegram, Slack, Discord and/or Web Push. A project they set has a row of its own;
@@ -33,6 +34,7 @@ export interface ProjectPreferenceDto {
   id: number;
   name: string;
   team: { id: number; name: string };
+  telegramBot: string | null;
   slackTeamId: string | null;
   discord: boolean;
   // Null while the project follows the defaults.
@@ -141,7 +143,8 @@ export async function getAccountPreferences(
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
   ]);
   const workspaceIds = [...new Set(rows.map((r) => r.workspaceId))];
-  const [slackApps, discord] = await Promise.all([
+  const [telegram, slackApps, discord] = await Promise.all([
+    telegramSendersByTeam([...new Set(rows.map((r) => r.teamId))]),
     slackAppsByWorkspace(workspaceIds),
     discordWorkspaces(workspaceIds),
   ]);
@@ -151,6 +154,7 @@ export async function getAccountPreferences(
       id: row.id,
       name: row.name,
       team: { id: row.teamId, name: row.teamName },
+      telegramBot: telegram.get(row.teamId)?.bot ?? null,
       slackTeamId: slackApps.get(row.workspaceId)?.slackTeamId ?? null,
       discord: discord.has(row.workspaceId),
       preferences: row.preferences && toDto(row.preferences),

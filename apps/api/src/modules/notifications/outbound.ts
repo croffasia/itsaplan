@@ -9,11 +9,12 @@ import {
   team,
   user,
   workspace,
-  emailSource,
-  getProjectEmailConfig,
+  deliveryEmailConfig,
+  getDeliveryConfig,
   getWebPushConfig,
   slackAppForWorkspace,
   discordAppForWorkspace,
+  telegramSender,
   type DeliveryPayload,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
@@ -25,9 +26,8 @@ import {
   type CoreEmailKey,
   type Locale,
 } from '@repo/mailer';
-import { readRedactedSettings } from '#modules/notification-settings/service';
 import { getPreferencesForUsers } from '#modules/notification-preferences/service';
-import { getTelegramChatIds, hasUsableInstanceBot } from '#modules/telegram/service';
+import { getTelegramChatIds } from '#modules/telegram/service';
 import { getSlackUserIds } from '#modules/slack/service';
 import { getDiscordUserIds } from '#modules/discord/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
@@ -39,16 +39,15 @@ import type { EventType, NewNotificationRow } from './service';
 // issue or document event into notification_delivery outbox rows. Delivery is per
 // member and per their own preferences: for each inbox row (already one per
 // recipient), the member's notification-preferences decide whether it goes by email
-// (to their account address), Telegram (to the chat of the Telegram account they
-// linked), Slack (to the account they connected in the Slack workspace of the app that
+// (to their account address), Telegram (to the account they linked with the bot that serves
+// the project), Slack (to the account they connected in the Slack workspace of the app that
 // serves the project), Discord (to the Discord account they connected) and/or Web Push
-// (one row for each browser they subscribed). The team that owns the project supplies the
-// provider credentials (SMTP/Resend, and optionally its own bot token — Telegram otherwise
-// goes through the instance bot); the Slack app and the Discord application are the
-// workspace's own or the instance's; push is on for the whole instance while its VAPID
-// keys are set. The message text is composed here at enqueue time and
-// stored on the row; the worker drains the outbox and the sender reads the credentials at
-// send time.
+// (one row for each browser they subscribed). The email provider, the Telegram bot, the Slack
+// app and the Discord application are the workspace's own or the instance's, and a team can
+// still have an email provider and a Telegram bot of its own; push is on for the whole
+// instance while its VAPID keys are set. The message text is composed here at enqueue time
+// and stored on the row; the worker drains the outbox and the sender reads the credentials
+// at send time.
 //
 // This is best-effort: enqueue never throws into the caller (a failure here must not
 // break creating a comment or updating an issue), so callers wrap it in try/catch.
@@ -391,30 +390,16 @@ export async function enqueueOutbound(
     .where(eq(project.id, projectId));
   if (!projectRow) return;
 
-  const settings = await readRedactedSettings(projectRow.teamId);
-
-  // The team's own provider when it configured one, otherwise the instance
-  // provider when the team asked for it and the instance shares it.
-  const source = emailSource(settings);
-  const emailEnabled =
-    source === 'smtp'
-      ? settings.smtp.host.length > 0 && settings.smtp.hasPassword
-      : source === 'resend'
-        ? settings.resend.hasApiKey
-        : source === 'system'
-          ? (await getProjectEmailConfig()) !== null
-          : false;
-  // The team turns Telegram on; the bot that sends is either its own or, when it
-  // set no token, the instance bot.
-  const telegramEnabled =
-    settings.telegram.enabled && (settings.telegram.hasBotToken || (await hasUsableInstanceBot()));
+  const config = await getDeliveryConfig(projectRow.teamId);
+  const emailEnabled = (await deliveryEmailConfig(config)) !== null;
+  const telegramBot = await telegramSender(config);
   // The app of the workspace, or the instance's; null while Slack is off for the workspace.
   const slackApp = await slackAppForWorkspace(projectRow.workspaceId);
   // The same for Discord: the workspace's application, or the instance's.
   const discordOn = (await discordAppForWorkspace(projectRow.workspaceId)) !== null;
   // The instance's VAPID keys; null while push is off.
   const vapid = getWebPushConfig();
-  if (!emailEnabled && !telegramEnabled && !slackApp && !discordOn && !vapid) return;
+  if (!emailEnabled && !telegramBot && !slackApp && !discordOn && !vapid) return;
 
   const messages = await composeMessages(notifications, projectRow, actorName, commentId);
   if (!messages) return;
@@ -434,7 +419,9 @@ export async function enqueueOutbound(
       .from(user)
       .where(inArray(user.id, userIds)),
     getPreferencesForUsers(projectId, userIds),
-    telegramEnabled ? getTelegramChatIds(userIds) : Promise.resolve(new Map<string, string>()),
+    telegramBot
+      ? getTelegramChatIds(userIds, telegramBot.bot)
+      : Promise.resolve(new Map<string, string>()),
     slackApp
       ? getSlackUserIds(userIds, slackApp.slackTeamId)
       : Promise.resolve(new Map<string, string>()),
@@ -473,7 +460,7 @@ export async function enqueueOutbound(
         payload: await emailFor(n.type, locale),
       });
     }
-    if (telegramEnabled && prefs.telegramEvents[n.type]) {
+    if (telegramBot && prefs.telegramEvents[n.type]) {
       // No linked Telegram account means nowhere to send; the member sees the prompt
       // to link one in their notification settings.
       const chatId = chatIdByUser.get(n.userId);

@@ -309,9 +309,9 @@
     "email": "郵件",
     "telegram": "Telegram",
     "emailProvider": "郵件服務供應商",
-    "emailProviderHint": "透過系統服務供應商或團隊自己的服務供應商傳送。認證資訊以加密方式儲存。",
+    "emailProviderHint": "透過系統服務供應商或自己的服務供應商傳送。認證資訊以加密方式儲存。",
     "systemAvailable": "通知透過此執行個體設定的服務供應商傳送，此處無需填寫認證資訊。",
-    "systemUnavailable": "執行個體服務供應商不可用。請管理員進行設定並共享給團隊，或為本團隊設定一個服務供應商。",
+    "systemUnavailable": "執行個體服務供應商不可用。請管理員進行設定並共享給工作區，或使用自己的服務供應商。",
     "host": "主機",
     "port": "埠",
     "encryption": "加密方式",
@@ -332,7 +332,16 @@
     "telegramBotHint": "為團隊的所有專案投遞通知的機器人。成員在自己的通知設定中選擇聊天。權杖以加密方式儲存。",
     "botToken": "Bot API 權杖（可選）",
     "emailSaved": "郵件服務供應商已儲存",
-    "telegramSaved": "Telegram 服務供應商已儲存"
+    "telegramSaved": "Telegram 服務供應商已儲存",
+    "followsWorkspace": "該團隊使用其工作區的郵件和 Telegram 設定。",
+    "leaving": {
+      "title": "此區段將被移除",
+      "description": "郵件和 Telegram 現在在工作區中設定。這些團隊設定在日後的版本移除前仍然有效。",
+      "switch": "使用工作區設定",
+      "switchTitle": "使用工作區設定？",
+      "switchWarning": "團隊的郵件服務供應商和 Telegram 機器人將被刪除。通知將依工作區的設定傳送。",
+      "switched": "團隊現在使用工作區設定"
+    }
   },
   "integrations": {
     "noAccess": "你沒有權限檢視該團隊的整合。",
@@ -1019,6 +1028,25 @@
       "removePrice": "刪除價格",
       "save": "儲存價格"
     },
+    "email": {
+      "title": "郵件",
+      "description": "本工作區的專案傳送通知郵件的方式。"
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "本工作區的專案用來傳送通知的 Telegram 機器人。",
+      "saved": "Telegram 設定已儲存",
+      "notifications": "Telegram 通知",
+      "notificationsHint": "開啟後，已連結 Telegram 帳號的成員會收到所選事件的訊息。",
+      "bot": "Telegram 機器人",
+      "instanceBot": "執行個體機器人",
+      "ownBot": "自有機器人",
+      "instanceBotHint": "由執行個體管理員設定。訊息來自 {bot}。",
+      "instanceMissing": "執行個體管理員尚未設定 Telegram 機器人。選擇「自有機器人」即可在此設定。",
+      "botToken": "機器人權杖",
+      "botTokenHint": "在 @BotFather 中建立機器人並貼上其權杖。其他應用程式不得讀取此機器人的訊息。",
+      "ownBotHint": "訊息來自 {bot}。成員在自己的帳號設定中連結它。"
+    },
     "slack": {
       "title": "Slack",
       "description": "本工作區的專案用來傳送通知的 Slack 應用程式。",
@@ -1051,6 +1079,15 @@
       "description": "其擁有者擁有的工作區超過此執行個體允許的數量。內容不會被刪除，使用 It's a Plan Pro 即可重新開啟。",
       "badge": "已鎖定",
       "named": "{name}（已鎖定）"
+    },
+    "ownSettings": {
+      "title": "使用自有設定的團隊",
+      "hint": "這些團隊不使用上方的設定。團隊設定將在日後的版本中移除。",
+      "hintUnsaved": "這些團隊不使用上方的設定。團隊設定將在日後的版本中移除，請將某個團隊的設定用於此處，或在上方進行設定。",
+      "move": "用於工作區",
+      "moveTitle": "將 {team} 的設定用於工作區？",
+      "moveWarning": "該團隊的郵件服務供應商和 Telegram 機器人將歸工作區使用。所有沒有自有設定的團隊都會透過它們傳送。",
+      "moved": "工作區設定已儲存"
     }
   },
   "cycles": {

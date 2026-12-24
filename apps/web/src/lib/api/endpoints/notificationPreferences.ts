@@ -25,6 +25,8 @@ export interface ProjectNotificationPreferences {
   id: number;
   name: string;
   team: { id: number; name: string };
+  // The bot its Telegram messages come from, as in TelegramAccount, null while Telegram is off.
+  telegramBot: string | null;
   // The Slack workspace the project sends to, null while Slack is off for it.
   slackTeamId: string | null;
   // Whether the project sends to Discord.

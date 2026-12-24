@@ -309,9 +309,9 @@
     "email": "Email",
     "telegram": "Telegram",
     "emailProvider": "Provider email",
-    "emailProviderHint": "Invia tramite il provider di sistema o uno della squadra. Le credenziali sono salvate cifrate.",
+    "emailProviderHint": "Invia tramite il provider di sistema o uno tuo. Le credenziali sono salvate cifrate.",
     "systemAvailable": "Le notifiche vengono inviate tramite il provider configurato per questa istanza. Nessuna credenziale necessaria qui.",
-    "systemUnavailable": "Il provider dell'istanza non è disponibile. Chiedi all'amministratore di configurarlo e condividerlo con le squadre, oppure configura un provider per questa squadra.",
+    "systemUnavailable": "Il provider dell'istanza non è disponibile. Chiedi all'amministratore di configurarlo e condividerlo con i workspace, oppure usa un tuo provider.",
     "host": "Host",
     "port": "Porta",
     "encryption": "Cifratura",
@@ -332,7 +332,16 @@
     "telegramBotHint": "Il bot che invia le notifiche per ogni progetto della squadra. I membri scelgono la propria chat nelle impostazioni di notifica. Il token è salvato cifrato.",
     "botToken": "Token API del bot (facoltativo)",
     "emailSaved": "Provider email salvato",
-    "telegramSaved": "Provider Telegram salvato"
+    "telegramSaved": "Provider Telegram salvato",
+    "followsWorkspace": "Questa squadra usa le impostazioni email e Telegram del suo workspace.",
+    "leaving": {
+      "title": "Questa sezione verrà rimossa",
+      "description": "Email e Telegram ora si configurano nel workspace. Queste impostazioni della squadra funzionano fino a una versione futura.",
+      "switch": "Usa le impostazioni del workspace",
+      "switchTitle": "Usare le impostazioni del workspace?",
+      "switchWarning": "Il provider email e il bot Telegram della squadra vengono eliminati. Le sue notifiche partono come impostato nel workspace.",
+      "switched": "La squadra ora usa le impostazioni del workspace"
+    }
   },
   "integrations": {
     "noAccess": "Non hai accesso alle integrazioni di questa squadra.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Rimuovi prezzo",
       "save": "Salva prezzo"
     },
+    "email": {
+      "title": "Email",
+      "description": "Come i progetti di questo workspace inviano le notifiche via email."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Il bot Telegram tramite cui i progetti di questo workspace inviano le notifiche.",
+      "saved": "Impostazioni Telegram salvate",
+      "notifications": "Notifiche Telegram",
+      "notificationsHint": "Se attive, i membri che connettono il proprio account Telegram ricevono messaggi per gli eventi che scelgono.",
+      "bot": "Bot Telegram",
+      "instanceBot": "Bot dell'istanza",
+      "ownBot": "Bot proprio",
+      "instanceBotHint": "Configurato dall'amministratore dell'istanza. I messaggi arrivano da {bot}.",
+      "instanceMissing": "L'amministratore dell'istanza non ha configurato un bot Telegram. Scegli Bot proprio per configurarne uno qui.",
+      "botToken": "Token bot",
+      "botTokenHint": "Crea un bot in @BotFather e incolla il suo token. Nessun'altra app deve leggere i messaggi di questo bot.",
+      "ownBotHint": "I messaggi arrivano da {bot}. I membri si connettono al bot nelle impostazioni del proprio account."
+    },
     "slack": {
       "title": "Slack",
       "description": "L'app Slack tramite cui i progetti di questo workspace inviano le notifiche.",
@@ -1051,6 +1079,15 @@
       "description": "Il suo proprietario ha più workspace di quanti ne consenta questa istanza. Non viene eliminato nulla: si riapre con It's a Plan Pro.",
       "badge": "Bloccato",
       "named": "{name} (bloccato)"
+    },
+    "ownSettings": {
+      "title": "Squadre con impostazioni proprie",
+      "hint": "Queste squadre non usano le impostazioni qui sopra. Le impostazioni delle squadre verranno rimosse in una versione futura.",
+      "hintUnsaved": "Queste squadre non usano le impostazioni qui sopra. Le impostazioni delle squadre verranno rimosse in una versione futura: usa qui quelle di una squadra o definiscile sopra.",
+      "move": "Usa per il workspace",
+      "moveTitle": "Usare le impostazioni di {team} per il workspace?",
+      "moveWarning": "Il provider email e il bot Telegram di questa squadra diventano quelli del workspace. Li useranno tutte le squadre senza impostazioni proprie.",
+      "moved": "Impostazioni del workspace salvate"
     }
   },
   "cycles": {

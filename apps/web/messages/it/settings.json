@@ -677,7 +677,7 @@
         "content": "Commenti, allegati e immagini nel testo",
         "time": "Work log e stime",
         "fields": "Campi personalizzati, componenti e versioni",
-        "people": "Assegnatari e watcher, abbinati ai membri del progetto"
+        "people": "Assegnatari e osservatori, abbinati ai membri del progetto"
       }
     },
     "asanaPreview": {

@@ -7,7 +7,7 @@ import AccountListSection from '../shared/AccountListSection';
 import AccountDiscordRow from '../shared/AccountDiscordRow';
 import AccountServiceRow from '../shared/AccountServiceRow';
 import AccountSlackRows from '../shared/AccountSlackRows';
-import AccountTelegramRow from '../shared/AccountTelegramRow';
+import AccountTelegramRows from '../shared/AccountTelegramRows';
 
 // A channel the instance does not offer has no row.
 export default function AccountNotificationChannels() {
@@ -16,7 +16,7 @@ export default function AccountNotificationChannels() {
   return (
     <AccountListSection title={t('channels')}>
       <AccountServiceRow icon={<Mail />} name={t('email')} info={session?.user.email} />
-      <AccountTelegramRow icon={<Send />} />
+      <AccountTelegramRows icon={<Send />} />
       <AccountSlackRows icon={<Hash />} />
       <AccountDiscordRow icon={<MessagesSquare />} />
       <AccountNotificationPush />

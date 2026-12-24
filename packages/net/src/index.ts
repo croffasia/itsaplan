@@ -315,7 +315,10 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
       if (!error.message) error.message = error.errors?.[0]?.message ?? 'connection failed';
       reject(error);
     });
-    const abort = () => req.destroy(new Error('request aborted'));
+    const abort = () => {
+      const timedOut = init.signal?.reason?.name === 'TimeoutError';
+      req.destroy(new Error(timedOut ? 'request timed out' : 'request aborted'));
+    };
     init.signal?.addEventListener('abort', abort, { once: true });
     req.on('close', () => init.signal?.removeEventListener('abort', abort));
     if (init.signal?.aborted) abort();

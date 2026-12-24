@@ -3,14 +3,13 @@ import { ENCRYPTION_MODES } from './service';
 
 const encryption = t.UnionEnum([...ENCRYPTION_MODES]);
 
-// The redacted settings DTO (NotificationSettingsDto from the service): the
-// team's provider credentials. Secrets are never returned; each is replaced by a
-// boolean telling whether a value is stored.
-export const NotificationSettingsResponse = t.Object({
-  // Deliver email through the instance provider instead of the team's own.
+// The redacted settings DTO (NotificationSettingsDto from the service). Secrets are never
+// returned; each is replaced by a boolean telling whether a value is stored.
+const settingsFields = {
+  // Deliver email through the instance provider.
   system: t.Object({ enabled: t.Boolean() }),
-  // Whether that instance provider exists and is shared with teams right now.
-  // The team cannot see or change it, so the UI states why sending is off.
+  // Whether that instance provider exists and is shared with teams right now. Nobody
+  // below the administrator can see or change it, so the UI states why sending is off.
   systemAvailable: t.Boolean(),
   smtp: t.Object({
     enabled: t.Boolean(),
@@ -23,7 +22,27 @@ export const NotificationSettingsResponse = t.Object({
   }),
   resend: t.Object({ enabled: t.Boolean(), hasApiKey: t.Boolean() }),
   from: t.String(),
-  telegram: t.Object({ enabled: t.Boolean(), hasBotToken: t.Boolean() }),
+  telegram: t.Object({
+    enabled: t.Boolean(),
+    own: t.Boolean({ description: "Whether the bot of its own token sends, not the instance's." }),
+    hasBotToken: t.Boolean(),
+    botUsername: t.String(),
+  }),
+};
+
+export const TeamNotificationSettingsResponse = t.Object(settingsFields);
+
+export const WorkspaceNotificationSettingsResponse = t.Object({
+  ...settingsFields,
+  instanceBotUsername: t.Nullable(
+    t.String({ description: 'The instance Telegram bot, null while there is none.' }),
+  ),
+  saved: t.Boolean({
+    description: "Whether the workspace saved settings. Until then a team's can be moved here.",
+  }),
+  teams: t.Array(t.Object({ id: t.Number(), name: t.String(), ref: t.String() }), {
+    description: 'The teams that still send through settings of their own.',
+  }),
 });
 
 // Every section optional so each provider card can save on its own. Secret fields
@@ -43,5 +62,13 @@ export const NotificationSettingsBody = t.Object({
   ),
   resend: t.Optional(t.Object({ enabled: t.Boolean(), apiKey: t.Optional(t.String()) })),
   from: t.Optional(t.String({ maxLength: 320 })),
-  telegram: t.Optional(t.Object({ enabled: t.Boolean(), botToken: t.Optional(t.String()) })),
+  telegram: t.Optional(
+    t.Object({
+      enabled: t.Boolean(),
+      own: t.Optional(t.Boolean()),
+      botToken: t.Optional(t.String()),
+    }),
+  ),
 });
+
+export const MoveTeamSettingsBody = t.Object({ teamId: t.Integer() });

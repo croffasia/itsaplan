@@ -91,11 +91,14 @@ export default function TeamSectionNav({
       ? [section('analytics', t('analytics.title'), Coins)]
       : []),
   ];
-  // The notification providers are the owner's: nobody else reads or writes them.
+  // The notification settings of a team that still has its own are the owner's: nobody else
+  // reads or writes them. Any other team follows its workspace.
   const bottom = [
     ...(runsTeam ? [section('git', 'Git', GitBranch)] : []),
     section('mcp', t('mcp.title'), Radio),
-    ...(team.role === 'owner' ? [section('notifications', t('notifications.title'), Bell)] : []),
+    ...(team.role === 'owner' && team.ownNotificationSettings
+      ? [section('notifications', t('notifications.title'), Bell)]
+      : []),
   ];
 
   const groups = [

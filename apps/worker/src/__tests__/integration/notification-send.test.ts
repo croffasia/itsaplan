@@ -6,14 +6,20 @@ import {
   appSecret,
   db,
   defaultInstanceEmailConfig,
+  defaultNotificationConfig,
   SLACK_APP_SECRET_KEY,
   DISCORD_APP_SECRET_KEY,
   project,
+  setPublicSmtpOnly,
   team,
   teamInvite,
+  teamNotificationSetting,
+  TELEGRAM_BOT_SECRET_KEY,
   workspace,
+  workspaceNotificationSetting,
   workspaceSlackSetting,
   writeSecret,
+  type NotificationConfig,
 } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { deliverNotification } from '../../notification-send';
@@ -23,6 +29,14 @@ import { deliverNotification } from '../../notification-send';
 // rather than sent, and a team with no provider configured fails permanently instead
 // of being retried forever. The rows the api writes in production are inserted
 // directly — there is no api to call.
+
+async function workspaceOf(teamId: number): Promise<number> {
+  const [row] = await db
+    .select({ workspaceId: team.workspaceId })
+    .from(team)
+    .where(eq(team.id, teamId));
+  return row!.workspaceId;
+}
 
 async function makeProject(): Promise<{ teamId: number; projectId: number }> {
   const [ws] = await db
@@ -118,14 +132,6 @@ describe('deliverNotification', () => {
       slackTeamId: 'T1',
       slackTeamName: 'Acme',
     };
-
-    async function workspaceOf(teamId: number): Promise<number> {
-      const [row] = await db
-        .select({ workspaceId: team.workspaceId })
-        .from(team)
-        .where(eq(team.id, teamId));
-      return row!.workspaceId;
-    }
 
     async function setWorkspaceSlack(teamId: number, config: Record<string, unknown>) {
       await db.insert(workspaceSlackSetting).values({
@@ -311,6 +317,88 @@ describe('deliverNotification', () => {
       );
 
       expect(limited.result).toMatchObject({ ok: false, retryable: true });
+    });
+  });
+
+  describe('notification settings', () => {
+    const encrypted = (config: Partial<NotificationConfig>) =>
+      encryptSecret(JSON.stringify({ ...defaultNotificationConfig(), ...config }));
+    const ownBot = (botToken: string) => ({
+      telegram: { enabled: true, own: true, botToken, botUsername: 'own_bot' },
+    });
+
+    async function setWorkspace(teamId: number, config: Partial<NotificationConfig>) {
+      await db
+        .insert(workspaceNotificationSetting)
+        .values({ workspaceId: await workspaceOf(teamId), ...encrypted(config) });
+    }
+
+    // The tokens of the bots a Telegram message went out through.
+    async function telegramBots(projectId: number): Promise<string[]> {
+      const realFetch = globalThis.fetch;
+      const tokens: string[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const token = /^https:\/\/api\.telegram\.org\/bot(.+)\/sendMessage$/.exec(
+          String(input),
+        )?.[1];
+        if (!token) return realFetch(input, init);
+        tokens.push(token);
+        return Response.json({ ok: true });
+      }) as typeof fetch;
+      await deliverNotification({
+        projectId,
+        channel: 'telegram',
+        recipient: '42',
+        payload: { text: 'Assigned to you' },
+      }).finally(() => {
+        globalThis.fetch = realFetch;
+      });
+      return tokens;
+    }
+
+    it('take the bot of the team, then of the workspace, then of the instance', async () => {
+      const { teamId, projectId } = await makeProject();
+      expect(await telegramBots(projectId)).toEqual([]);
+
+      await writeSecret(TELEGRAM_BOT_SECRET_KEY, { enabled: true, botToken: '1:instance' }, {});
+      expect(await telegramBots(projectId)).toEqual(['1:instance']);
+
+      await setWorkspace(teamId, ownBot('2:workspace'));
+      expect(await telegramBots(projectId)).toEqual(['2:workspace']);
+
+      await db.insert(teamNotificationSetting).values({ teamId, ...encrypted(ownBot('3:team')) });
+      expect(await telegramBots(projectId)).toEqual(['3:team']);
+    });
+
+    it('send nothing over Telegram once the workspace turned it off', async () => {
+      const { teamId, projectId } = await makeProject();
+      await writeSecret(TELEGRAM_BOT_SECRET_KEY, { enabled: true, botToken: '1:instance' }, {});
+      await setWorkspace(teamId, {
+        telegram: { enabled: false, own: false, botToken: '', botUsername: '' },
+      });
+
+      expect(await telegramBots(projectId)).toEqual([]);
+    });
+
+    it('do not reach an SMTP server on the internal network where a build asks for it', async () => {
+      const { teamId, projectId } = await makeProject();
+      const config = defaultNotificationConfig();
+      await setWorkspace(teamId, {
+        smtp: { ...config.smtp, enabled: true, host: '127.0.0.1', port: 1 },
+        from: 'noreply@example.test',
+      });
+      const send = () =>
+        deliverNotification({
+          projectId,
+          channel: 'email',
+          recipient: 'member@example.com',
+          payload: { text: 'Assigned to you' },
+        });
+
+      expect(await send()).toMatchObject({ ok: false, retryable: true });
+      setPublicSmtpOnly(true);
+      const refused = await send().finally(() => setPublicSmtpOnly(false));
+      expect(refused).toMatchObject({ ok: false, retryable: false });
     });
   });
 

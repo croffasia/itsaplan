@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { db, notificationDelivery } from '@repo/db';
-import { authedApi, createProject, type Api } from '#tests/helpers/app';
+import { authedApi, createProject, type Api, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 
@@ -68,6 +68,7 @@ describe('account notification preferences', () => {
     expect(res.data!.projects.map((p) => p.name)).toEqual(['Marketing', 'Website']);
     expect(res.data!.projects[0]).toMatchObject({
       id: marketingId,
+      telegramBot: null,
       slackTeamId: null,
       discord: false,
       preferences: null,
@@ -215,7 +216,7 @@ describe('delivery', () => {
     const member = await addMember(api);
     const project = api.projects({ projectKey: 'MKT' });
     const view = (await project.get()).data!;
-    await api.teams({ teamId: view.project.teamId })['notification-settings'].put({
+    await api.workspaces({ workspaceId: await ownWorkspaceId(api) })['notification-settings'].put({
       smtp: {
         enabled: true,
         host: 'smtp.example.com',

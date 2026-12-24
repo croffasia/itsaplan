@@ -59,6 +59,11 @@ export const TeamResponse = t.Object({
       'Whether the team plans in team cycles, which take issues of any of its projects, ' +
       'instead of cycles of each project.',
   }),
+  ownNotificationSettings: t.Boolean({
+    description:
+      'Whether the team sends notifications through settings of its own instead of those of ' +
+      'its workspace.',
+  }),
   role: t.Union(
     [t.Literal('owner'), t.Literal('manager'), t.Literal('member'), t.Literal('agent')],
     { description: 'Your standing in this team.' },

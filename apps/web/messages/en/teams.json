@@ -309,9 +309,9 @@
     "email": "Email",
     "telegram": "Telegram",
     "emailProvider": "Email provider",
-    "emailProviderHint": "Send through the system provider or one of the team's own. Credentials are stored encrypted.",
+    "emailProviderHint": "Send through the system provider or your own. Credentials are stored encrypted.",
     "systemAvailable": "Notifications are sent through the provider configured for this instance. No credentials needed here.",
-    "systemUnavailable": "The instance provider is not available. Ask the administrator to configure it and share it with teams, or set up a provider for this team.",
+    "systemUnavailable": "The instance provider is not available. Ask the administrator to set it up and share it with workspaces, or use your own provider.",
     "host": "Host",
     "port": "Port",
     "encryption": "Encryption",
@@ -332,7 +332,16 @@
     "telegramBotHint": "The bot that delivers notifications for every project of the team. Members choose their own chat in their notification settings. The token is stored encrypted.",
     "botToken": "Bot API token (optional)",
     "emailSaved": "Email provider saved",
-    "telegramSaved": "Telegram provider saved"
+    "telegramSaved": "Telegram provider saved",
+    "followsWorkspace": "This team uses the email and Telegram settings of its workspace.",
+    "leaving": {
+      "title": "This section will be removed",
+      "description": "Email and Telegram are now set up in the workspace settings. These team settings work until a future version.",
+      "switch": "Use workspace settings",
+      "switchTitle": "Use the workspace settings?",
+      "switchWarning": "The team's email provider and Telegram bot are deleted. Its notifications are sent the way the workspace is set up.",
+      "switched": "The team now uses the workspace settings"
+    }
   },
   "integrations": {
     "noAccess": "You do not have access to the integrations of this team.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Remove price",
       "save": "Save price"
     },
+    "email": {
+      "title": "Email",
+      "description": "How this workspace's projects send notification emails."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "The Telegram bot this workspace's projects send notifications through.",
+      "saved": "Telegram settings saved",
+      "notifications": "Telegram notifications",
+      "notificationsHint": "When on, members who connect their Telegram account get messages for the events they choose.",
+      "bot": "Telegram bot",
+      "instanceBot": "Instance bot",
+      "ownBot": "Own bot",
+      "instanceBotHint": "Set up by the instance administrator. Messages come from {bot}.",
+      "instanceMissing": "The instance administrator has not set up a Telegram bot. Choose Own bot to set one up here.",
+      "botToken": "Bot token",
+      "botTokenHint": "Create a bot in @BotFather and paste its token. No other app may read this bot's messages.",
+      "ownBotHint": "Messages come from {bot}. Members connect to it in their account settings."
+    },
     "slack": {
       "title": "Slack",
       "description": "The Slack app this workspace's projects send notifications through.",
@@ -1051,6 +1079,15 @@
       "description": "Its owner has more workspaces than this instance allows. Nothing is deleted, and it opens again with It's a Plan Pro.",
       "badge": "Locked",
       "named": "{name} (locked)"
+    },
+    "ownSettings": {
+      "title": "Teams with their own settings",
+      "hint": "These teams don't use the settings above. Team settings will be removed in a future version.",
+      "hintUnsaved": "These teams don't use the settings above. Team settings will be removed in a future version, so move one team's settings here or set them up above.",
+      "move": "Use for the workspace",
+      "moveTitle": "Use the settings of {team} for the workspace?",
+      "moveWarning": "This team's email provider and Telegram bot become the workspace's. Every team without its own settings sends through them.",
+      "moved": "Workspace settings saved"
     }
   },
   "cycles": {

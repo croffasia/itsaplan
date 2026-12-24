@@ -23,9 +23,11 @@ export {
   subtreeIds,
 } from './issue-tree';
 export {
+  INSTANCE_BOT,
   TELEGRAM_BOT_SECRET_KEY,
   getInstanceBotConfig,
   isInstanceBotUsable,
+  telegramBotId,
   type InstanceBotConfig,
 } from './domains/telegram-bot';
 export {
@@ -38,10 +40,18 @@ export {
 } from './domains/instance-email';
 export {
   defaultNotificationConfig,
-  emailSource,
+  deliveryEmailConfig,
   getDeliveryConfig,
-  readNotificationConfig,
+  getDeliveryConfigs,
+  isPublicSmtpOnly,
+  listTelegramBots,
+  readTeamNotificationConfig,
+  readWorkspaceNotificationConfig,
+  setPublicSmtpOnly,
+  telegramSender,
+  type DeliveryConfig,
   type NotificationConfig,
+  type TelegramSender,
 } from './domains/notification-settings';
 export { getWebPushConfig, type WebPushConfig } from './domains/web-push';
 export {

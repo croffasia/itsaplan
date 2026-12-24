@@ -31,6 +31,9 @@ export interface Team {
   // Whether the team plans in team cycles, which take issues of any of its projects,
   // instead of cycles of each project.
   teamCycles: boolean;
+  // Whether the team still sends notifications through settings of its own instead of its
+  // workspace's.
+  ownNotificationSettings: boolean;
   // The caller's rank in the team. The API also answers an agent's own key, which reads
   // 'agent' there; an agent never opens this app, so a person's rank is what arrives.
   role: TeamRole;

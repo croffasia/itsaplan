@@ -3,21 +3,20 @@
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  getTelegramAccount,
+  listTelegramAccounts,
   startTelegramLink,
   unlinkTelegramAccount,
-  type TelegramAccount,
 } from '@/lib/api/endpoints/telegram';
 import { qk } from '@/services/queryKeys';
 
-// The session user's Telegram account link.
+// The session user's Telegram accounts, one per bot.
 
 // `pollMs` turns on polling while a connection is in progress: the bot writes the
 // link out of band, so the page only learns about it by asking again.
-export function useTelegramAccountQuery(pollMs?: number) {
+export function useTelegramAccountsQuery(pollMs?: number) {
   return useQuery({
-    queryKey: qk.telegramAccount,
-    queryFn: () => getTelegramAccount(),
+    queryKey: qk.telegramAccounts,
+    queryFn: () => listTelegramAccounts(),
     refetchInterval: pollMs ?? false,
   });
 }
@@ -25,21 +24,15 @@ export function useTelegramAccountQuery(pollMs?: number) {
 // Starts a connection: the API mints a one-time code and returns the bot deep link
 // that completes it when opened.
 export function useStartTelegramLink() {
-  return useMutation({ mutationFn: () => startTelegramLink() });
+  return useMutation({ mutationFn: startTelegramLink });
 }
 
 export function useDisconnectTelegram() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => unlinkTelegramAccount(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.telegramAccount }),
+    mutationFn: unlinkTelegramAccount,
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.telegramAccounts }),
   });
-}
-
-// An account is connected through the instance bot. A connected one stays without it: the
-// bot of a team can still write to it.
-export function telegramOffered(account: TelegramAccount): boolean {
-  return account.botUsername !== null || account.link !== null;
 }
 
 // How to name a connected account: the @username when Telegram has one, otherwise

@@ -3,32 +3,28 @@ import {
   project,
   pushSubscription,
   teamInvite,
-  emailSource,
+  deliveryEmailConfig,
   getDeliveryConfig,
-  getInstanceBotConfig,
   getInstanceEmailConfig,
-  getProjectEmailConfig,
   getWebPushConfig,
-  isInstanceBotUsable,
   slackAppForProject,
   discordAppForProject,
+  telegramSender,
+  type DeliveryConfig,
   type DeliveryPayload,
-  type NotificationConfig,
 } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
-import { sendEmail, emailBody, type EmailConfig, type SendResult } from '@repo/mailer';
+import { sendEmail, emailBody, type SendResult } from '@repo/mailer';
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { encryptPushPayload, vapidAuthorization } from './web-push';
 
 // Sends one claimed notification_delivery row over its channel. Email transport lives
 // in @repo/mailer (shared with the authentication mail sent from @repo/auth); Telegram,
 // Slack, Discord and Web Push are only used here, so they stay in this file, with the push
-// encryption in web-push.ts. A team that set no bot token of its own sends through the
-// instance bot, the same one members link their Telegram accounts through. Each channel
-// is a branch here and a compose function in the api's outbound.ts. The result tells the
-// caller whether a failure is worth retrying (transient: network error, timeout, rate
-// limit, server error) or permanent (bad credentials, rejected recipient,
-// misconfiguration).
+// encryption in web-push.ts. Each channel is a branch here and a compose function in the
+// api's outbound.ts. The result tells the caller whether a failure is worth retrying
+// (transient: network error, timeout, rate limit, server error) or permanent (bad
+// credentials, rejected recipient, misconfiguration).
 
 export type { SendResult };
 
@@ -37,23 +33,15 @@ export interface SendInput {
   channel: string;
   recipient: string | null;
   payload: DeliveryPayload;
-  config: NotificationConfig;
+  config: DeliveryConfig;
 }
 
 async function sendNotificationEmail(input: SendInput): Promise<SendResult> {
   if (!input.recipient) return { ok: false, retryable: false, error: 'no recipient' };
-  // The team's own provider when it configured one, otherwise the instance
-  // provider (which carries its own From address). A team set to the instance
-  // provider stops sending when the administrator withdraws it.
-  const source = emailSource(input.config);
-  const config: EmailConfig | null =
+  const config =
     input.payload.emailSource === 'instance'
       ? await getInstanceEmailConfig()
-      : source === 'system'
-        ? await getProjectEmailConfig()
-        : source === 'none'
-          ? null
-          : { smtp: input.config.smtp, resend: input.config.resend, from: input.config.from };
+      : await deliveryEmailConfig(input.config);
   if (!config) return { ok: false, retryable: false, error: 'email not configured' };
   const { text, html } = input.payload.html
     ? { text: input.payload.text, html: input.payload.html }
@@ -68,16 +56,8 @@ async function sendNotificationEmail(input: SendInput): Promise<SendResult> {
 }
 
 async function sendTelegram(input: SendInput): Promise<SendResult> {
-  const { telegram } = input.config;
-  if (!telegram.enabled) {
-    return { ok: false, retryable: false, error: 'telegram not configured' };
-  }
-  // The team's own bot when it set one, otherwise the instance bot the members
-  // linked their accounts through.
-  const instance = telegram.botToken ? null : await getInstanceBotConfig();
-  const botToken =
-    telegram.botToken || (instance && isInstanceBotUsable(instance) ? instance.botToken : '');
-  if (!botToken) return { ok: false, retryable: false, error: 'telegram not configured' };
+  const sender = await telegramSender(input.config);
+  if (!sender) return { ok: false, retryable: false, error: 'telegram not configured' };
   if (!input.recipient) return { ok: false, retryable: false, error: 'no chat id' };
   const chatId = input.recipient;
   // Prefer the HTML body (clickable issue link, formatting); fall back to plain text
@@ -90,7 +70,7 @@ async function sendTelegram(input: SendInput): Promise<SendResult> {
       ? `${input.payload.text}\n\n${input.payload.url}`
       : input.payload.text;
   try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    const res = await fetch(`https://api.telegram.org/bot${sender.botToken}/sendMessage`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: AbortSignal.timeout(15_000),
@@ -373,7 +353,8 @@ async function isInvitePending(projectId: number, inviteId: number): Promise<boo
   return rows.length > 0;
 }
 
-// The credentials belong to the team that owns the project the row came from.
+// The credentials are those of the team that owns the project the row came from, or of its
+// workspace.
 async function teamOf(projectId: number): Promise<number | null> {
   const rows = await db
     .select({ teamId: project.teamId })

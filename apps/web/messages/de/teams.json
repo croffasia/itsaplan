@@ -309,9 +309,9 @@
     "email": "E-Mail",
     "telegram": "Telegram",
     "emailProvider": "E-Mail-Anbieter",
-    "emailProviderHint": "Über den Systemanbieter oder einen eigenen des Teams senden. Zugangsdaten werden verschlüsselt gespeichert.",
+    "emailProviderHint": "Über den Systemanbieter oder einen eigenen senden. Zugangsdaten werden verschlüsselt gespeichert.",
     "systemAvailable": "Benachrichtigungen werden über den für diese Instanz konfigurierten Anbieter gesendet. Hier werden keine Zugangsdaten benötigt.",
-    "systemUnavailable": "Der Instanzanbieter ist nicht verfügbar. Bitten Sie den Administrator, ihn zu konfigurieren und mit Teams zu teilen, oder richten Sie einen Anbieter für dieses Team ein.",
+    "systemUnavailable": "Der Instanzanbieter ist nicht verfügbar. Bitten Sie den Administrator, ihn einzurichten und mit Workspaces zu teilen, oder verwenden Sie einen eigenen Anbieter.",
     "host": "Host",
     "port": "Port",
     "encryption": "Verschlüsselung",
@@ -332,7 +332,16 @@
     "telegramBotHint": "Der Bot, der Benachrichtigungen für jedes Projekt des Teams zustellt. Mitglieder wählen ihren eigenen Chat in ihren Benachrichtigungseinstellungen. Das Token wird verschlüsselt gespeichert.",
     "botToken": "Bot-API-Token (optional)",
     "emailSaved": "E-Mail-Anbieter gespeichert",
-    "telegramSaved": "Telegram-Anbieter gespeichert"
+    "telegramSaved": "Telegram-Anbieter gespeichert",
+    "followsWorkspace": "Dieses Team verwendet die E-Mail- und Telegram-Einstellungen seines Workspace.",
+    "leaving": {
+      "title": "Dieser Bereich wird entfernt",
+      "description": "E-Mail und Telegram werden jetzt in den Workspace-Einstellungen eingerichtet. Diese Team-Einstellungen gelten bis zu einer künftigen Version.",
+      "switch": "Workspace-Einstellungen verwenden",
+      "switchTitle": "Workspace-Einstellungen verwenden?",
+      "switchWarning": "E-Mail-Anbieter und Telegram-Bot des Teams werden gelöscht. Benachrichtigungen werden so gesendet, wie es im Workspace eingestellt ist.",
+      "switched": "Das Team verwendet jetzt die Workspace-Einstellungen"
+    }
   },
   "integrations": {
     "noAccess": "Sie haben keinen Zugriff auf die Integrationen dieses Teams.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Preis entfernen",
       "save": "Preis speichern"
     },
+    "email": {
+      "title": "E-Mail",
+      "description": "Wie die Projekte dieses Workspace Benachrichtigungen per E-Mail senden."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Der Telegram-Bot, über den die Projekte dieses Workspace Benachrichtigungen senden.",
+      "saved": "Telegram-Einstellungen gespeichert",
+      "notifications": "Telegram-Benachrichtigungen",
+      "notificationsHint": "Wenn aktiviert, erhalten Mitglieder, die ihr Telegram-Konto verbinden, Nachrichten zu den gewählten Ereignissen.",
+      "bot": "Telegram-Bot",
+      "instanceBot": "Bot der Instanz",
+      "ownBot": "Eigener Bot",
+      "instanceBotHint": "Vom Administrator der Instanz eingerichtet. Nachrichten kommen von {bot}.",
+      "instanceMissing": "Der Administrator der Instanz hat keinen Telegram-Bot eingerichtet. Wählen Sie „Eigener Bot“, um hier einen einzurichten.",
+      "botToken": "Bot-Token",
+      "botTokenHint": "Erstellen Sie einen Bot in @BotFather und fügen Sie sein Token ein. Keine andere App darf die Nachrichten dieses Bots lesen.",
+      "ownBotHint": "Nachrichten kommen von {bot}. Mitglieder verbinden sich in ihren Kontoeinstellungen mit ihm."
+    },
     "slack": {
       "title": "Slack",
       "description": "Die Slack-App, über die die Projekte dieses Workspace Benachrichtigungen senden.",
@@ -1051,6 +1079,15 @@
       "description": "Sein Inhaber hat mehr Workspaces, als diese Instanz erlaubt. Nichts wird gelöscht, und mit It's a Plan Pro öffnet er sich wieder.",
       "badge": "Gesperrt",
       "named": "{name} (gesperrt)"
+    },
+    "ownSettings": {
+      "title": "Teams mit eigenen Einstellungen",
+      "hint": "Diese Teams verwenden die Einstellungen oben nicht. Team-Einstellungen werden in einer künftigen Version entfernt.",
+      "hintUnsaved": "Diese Teams verwenden die Einstellungen oben nicht. Team-Einstellungen werden in einer künftigen Version entfernt. Übernehmen Sie die Einstellungen eines Teams oder richten Sie sie oben ein.",
+      "move": "Für den Workspace verwenden",
+      "moveTitle": "Einstellungen von {team} für den Workspace verwenden?",
+      "moveWarning": "E-Mail-Anbieter und Telegram-Bot dieses Teams gelten dann für den Workspace. Alle Teams ohne eigene Einstellungen senden darüber.",
+      "moved": "Workspace-Einstellungen gespeichert"
     }
   },
   "cycles": {

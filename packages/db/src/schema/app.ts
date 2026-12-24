@@ -1416,22 +1416,31 @@ export const userGitAccount = pgTable(
   ],
 );
 
-// Per-team notification provider credentials: the outbound channels every project
-// of the team delivers through (SMTP or Resend for email, a Telegram bot). One row
-// per team, managed by its owner. The config carries secrets (SMTP password, Resend
-// API key, Telegram bot token), so it is stored encrypted (AES-256-GCM, see
-// apps/api/src/shared/crypto.ts): ciphertext + iv + auth_tag. `redacted` is the
-// same config with secret values dropped, kept in plaintext so the settings UI can
-// render the non-secret fields and show which secrets are set. Secrets are never
-// returned to the client. The plaintext config is read only by the delivery sender.
-// Which events reach a given member is a per-user choice held in
-// user_notification_preference, not here. The Telegram bot token here is optional: a
-// team that sets one delivers through its own bot, otherwise delivery falls back
-// to the instance bot in app_secret key 'telegram.bot'.
+// The email provider and the Telegram bot a team set for itself, used in place of
+// workspace_notification_setting for every project of the team. Rows are only edited and
+// removed: a team without one follows its workspace. The config carries secrets (SMTP
+// password, Resend API key, Telegram bot token), so it is stored encrypted (AES-256-GCM,
+// @repo/crypto): ciphertext + iv + auth_tag. `redacted` is the same config with the
+// secrets replaced by flags, for the settings UI. Which events reach a given member is a
+// per-user choice held in user_notification_preference, not here.
 export const teamNotificationSetting = pgTable('team_notification_setting', {
   teamId: integer('team_id')
     .primaryKey()
     .references(() => team.id, { onDelete: 'cascade' }),
+  ciphertext: text('ciphertext').notNull(),
+  iv: text('iv').notNull(),
+  authTag: text('auth_tag').notNull(),
+  redacted: jsonb('redacted').notNull().default({}),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The email provider and the Telegram bot a workspace's notifications go through, stored
+// like team_notification_setting. No row means the workspace sends through the instance's.
+// A team that still has a row of its own sends through that instead.
+export const workspaceNotificationSetting = pgTable('workspace_notification_setting', {
+  workspaceId: integer('workspace_id')
+    .primaryKey()
+    .references(() => workspace.id, { onDelete: 'cascade' }),
   ciphertext: text('ciphertext').notNull(),
   iv: text('iv').notNull(),
   authTag: text('auth_tag').notNull(),
@@ -1446,8 +1455,8 @@ export const teamNotificationSetting = pgTable('team_notification_setting', {
 // jsonb keyed by the inbox notification types. Email is sent to the member's account
 // address; Telegram to the chat of the account they linked in user_telegram_account;
 // Slack to the account they connected in user_slack_account; Discord to the account in
-// user_discord_account; push to every browser in push_subscription. The Telegram and
-// Discord links and the browsers are instance-wide rather than per project.
+// user_discord_account; push to every browser in push_subscription. The Discord link and
+// the browsers are instance-wide rather than per project.
 export const userNotificationPreference = pgTable(
   'user_notification_preference',
   {
@@ -1484,18 +1493,20 @@ export const userNotificationDefault = pgTable('user_notification_default', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// The Telegram account a user has linked, instance-wide (one row per user, whatever
-// the project). Linking runs through the instance bot: the user asks for a link, the
-// row is created with a one-time link_code, and the bot fills chat_id when that code
-// arrives as `/start <code>`. So the row is "pending" while chat_id is null and
-// "linked" once it is set — link_code is cleared at that point. chat_id is unique, so
-// one Telegram account cannot serve two product accounts.
+// The Telegram accounts a user connected, one per bot: Telegram lets a bot write only to
+// people who pressed Start in it. `bot` is the Telegram id of a workspace's own bot, or
+// 'instance' for the instance's, whose links stay when its token is replaced. The user
+// asks for a link, the row is created with a one-time link_code, and the bot fills chat_id
+// when that code arrives as `/start <code>`. So the row is pending while chat_id is null
+// and linked once it is set, with link_code cleared. In one bot, a Telegram account serves
+// one product account.
 export const userTelegramAccount = pgTable(
   'user_telegram_account',
   {
     userId: text('user_id')
-      .primaryKey()
+      .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    bot: text('bot').notNull().default('instance'),
     chatId: text('chat_id'),
     // Display only, refreshed on every link: what to show the user so they can tell
     // which Telegram account this is. A Telegram account may have no @username.
@@ -1507,8 +1518,9 @@ export const userTelegramAccount = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    primaryKey({ columns: [t.userId, t.bot] }),
     uniqueIndex('user_telegram_account_chat_id_unique')
-      .on(t.chatId)
+      .on(t.bot, t.chatId)
       .where(sql`${t.chatId} IS NOT NULL`),
     uniqueIndex('user_telegram_account_link_code_unique')
       .on(t.linkCode)
@@ -1645,10 +1657,10 @@ export const pushSubscription = pgTable(
 // a push message to one member. Rows are enqueued when inbox notifications are created (see
 // apps/api/src/modules/notifications/outbound.ts) and drained by the worker
 // following the same claim/retry pattern as webhook_delivery. The message text is
-// composed at enqueue time and stored in `payload`; the channel credentials are read
-// from team_notification_setting at send time, and the push keys from the instance
+// composed at enqueue time and stored in `payload`; the channel credentials are read at
+// send time (domains/notification-settings.ts), and the push keys from the instance
 // environment. channel is 'email' | 'telegram' | 'slack' | 'discord' | 'push' ('email'
-// picks SMTP or Resend from the team config). recipient is the member's email address for
+// picks SMTP or Resend from those settings). recipient is the member's email address for
 // email rows, their Telegram chat id for telegram rows, their Slack user id for slack
 // rows, their Discord user id for discord rows, or a push_subscription id for push rows.
 // The Slack app and the Discord application are the ones that serve the project's

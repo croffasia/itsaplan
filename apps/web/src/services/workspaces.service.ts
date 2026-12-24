@@ -26,6 +26,13 @@ import {
   updateWorkspaceDiscordSettings,
   type WorkspaceDiscordSettingsPatch,
 } from '@/lib/api/endpoints/workspaces';
+import {
+  getWorkspaceNotificationSettings,
+  moveNotificationSettings,
+  setWorkspaceNotificationSettings,
+  type NotificationSettingsPatch,
+  type WorkspaceNotificationSettings,
+} from '@/lib/api/endpoints/notificationSettings';
 import { qk } from '@/services/queryKeys';
 import { releaseCachedSlug } from '@/services/slugs.service';
 
@@ -193,6 +200,45 @@ export function useWorkspaceProjectOptionsQuery(workspaceId: number | null) {
   return useQuery({
     queryKey: qk.scimProjects(workspaceId),
     queryFn: () => listWorkspaceProjectOptions(workspaceId),
+  });
+}
+
+// The email provider and Telegram bot of the workspace.
+export function useWorkspaceNotificationSettingsQuery(workspaceId: number) {
+  return useQuery({
+    queryKey: qk.workspaceNotifications(workspaceId),
+    queryFn: () => getWorkspaceNotificationSettings(workspaceId),
+  });
+}
+
+// A write changes which bot writes to the members, so their accounts refetch.
+function useNotificationSettingsWritten(workspaceId: number) {
+  const qc = useQueryClient();
+  return (data: WorkspaceNotificationSettings) => {
+    qc.setQueryData(qk.workspaceNotifications(workspaceId), data);
+    void qc.invalidateQueries({ queryKey: qk.telegramAccounts });
+    void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+  };
+}
+
+export function useUpdateWorkspaceNotificationSettings(workspaceId: number) {
+  const written = useNotificationSettingsWritten(workspaceId);
+  return useMutation({
+    mutationFn: (patch: NotificationSettingsPatch) =>
+      setWorkspaceNotificationSettings(workspaceId, patch),
+    onSuccess: written,
+  });
+}
+
+export function useMoveNotificationSettings(workspaceId: number) {
+  const qc = useQueryClient();
+  const written = useNotificationSettingsWritten(workspaceId);
+  return useMutation({
+    mutationFn: (teamId: number) => moveNotificationSettings(workspaceId, teamId),
+    onSuccess: (data) => {
+      written(data);
+      void qc.invalidateQueries({ queryKey: qk.teams });
+    },
   });
 }
 

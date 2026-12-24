@@ -309,9 +309,9 @@
     "email": "Correo",
     "telegram": "Telegram",
     "emailProvider": "Proveedor de correo",
-    "emailProviderHint": "Envía a través del proveedor del sistema o de uno propio del equipo. Las credenciales se guardan cifradas.",
+    "emailProviderHint": "Envía a través del proveedor del sistema o de uno propio. Las credenciales se guardan cifradas.",
     "systemAvailable": "Las notificaciones se envían a través del proveedor configurado para esta instancia. Aquí no hacen falta credenciales.",
-    "systemUnavailable": "El proveedor de la instancia no está disponible. Pide al administrador que lo configure y lo comparta con los equipos, o configura un proveedor para este equipo.",
+    "systemUnavailable": "El proveedor de la instancia no está disponible. Pide al administrador que lo configure y lo comparta con los espacios de trabajo, o usa un proveedor propio.",
     "host": "Host",
     "port": "Puerto",
     "encryption": "Cifrado",
@@ -332,7 +332,16 @@
     "telegramBotHint": "El bot que entrega las notificaciones para cada proyecto del equipo. Los miembros eligen su propio chat en sus ajustes de notificaciones. El token se guarda cifrado.",
     "botToken": "Token de la API del bot (opcional)",
     "emailSaved": "El proveedor de correo se ha guardado",
-    "telegramSaved": "El proveedor de Telegram se ha guardado"
+    "telegramSaved": "El proveedor de Telegram se ha guardado",
+    "followsWorkspace": "Este equipo usa la configuración de correo y Telegram de su espacio de trabajo.",
+    "leaving": {
+      "title": "Esta sección se eliminará",
+      "description": "El correo y Telegram se configuran ahora en el espacio de trabajo. Esta configuración del equipo funciona hasta una versión futura.",
+      "switch": "Usar la configuración del espacio de trabajo",
+      "switchTitle": "¿Usar la configuración del espacio de trabajo?",
+      "switchWarning": "Se eliminan el proveedor de correo y el bot de Telegram del equipo. Sus notificaciones se envían según la configuración del espacio de trabajo.",
+      "switched": "El equipo ya usa la configuración del espacio de trabajo"
+    }
   },
   "integrations": {
     "noAccess": "No tienes acceso a las integraciones de este equipo.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Quitar precio",
       "save": "Guardar precio"
     },
+    "email": {
+      "title": "Correo",
+      "description": "Cómo los proyectos de este espacio de trabajo envían notificaciones por correo."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "El bot de Telegram con el que los proyectos de este espacio de trabajo envían notificaciones.",
+      "saved": "La configuración de Telegram se ha guardado",
+      "notifications": "Notificaciones de Telegram",
+      "notificationsHint": "Si está activado, los miembros que conecten su cuenta de Telegram reciben mensajes de los eventos que elijan.",
+      "bot": "Bot de Telegram",
+      "instanceBot": "Bot de la instancia",
+      "ownBot": "Bot propio",
+      "instanceBotHint": "Lo configuró el administrador de la instancia. Los mensajes llegan de {bot}.",
+      "instanceMissing": "El administrador de la instancia no ha configurado un bot de Telegram. Elige «Bot propio» para configurarlo aquí.",
+      "botToken": "Token del bot",
+      "botTokenHint": "Crea un bot en @BotFather y pega su token. Ninguna otra app debe leer los mensajes de este bot.",
+      "ownBotHint": "Los mensajes llegan de {bot}. Los miembros se conectan a él en los ajustes de su cuenta."
+    },
     "slack": {
       "title": "Slack",
       "description": "La app de Slack con la que los proyectos de este espacio de trabajo envían notificaciones.",
@@ -1051,6 +1079,15 @@
       "description": "Su propietario tiene más espacios de trabajo de los que permite esta instancia. No se elimina nada y se abre de nuevo con It's a Plan Pro.",
       "badge": "Bloqueado",
       "named": "{name} (bloqueado)"
+    },
+    "ownSettings": {
+      "title": "Equipos con configuración propia",
+      "hint": "Estos equipos no usan la configuración de arriba. La configuración de los equipos se eliminará en una versión futura.",
+      "hintUnsaved": "Estos equipos no usan la configuración de arriba. La configuración de los equipos se eliminará en una versión futura: usa aquí la de un equipo o defínela arriba.",
+      "move": "Usar en el espacio de trabajo",
+      "moveTitle": "¿Usar la configuración de {team} en el espacio de trabajo?",
+      "moveWarning": "El proveedor de correo y el bot de Telegram de este equipo pasan a ser los del espacio de trabajo. Los usarán todos los equipos sin configuración propia.",
+      "moved": "La configuración del espacio de trabajo se ha guardado"
     }
   },
   "cycles": {

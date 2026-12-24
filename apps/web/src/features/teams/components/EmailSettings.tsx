@@ -12,14 +12,12 @@ import SettingsSection from '@/components/common/page/SettingsSection';
 import EnabledSwitch from '@/components/common/inputs/EnabledSwitch';
 import ProviderToggle from '@/components/common/inputs/ProviderToggle';
 import SecretInput from '@/components/common/inputs/SecretInput';
-import type { EmailForm } from '../../hooks/useEmailForm';
+import type { EmailForm } from '../hooks/useEmailForm';
 import { useTranslations } from 'next-intl';
 
 const ENCRYPTION_OPTIONS: NotificationEncryption[] = ['none', 'ssl', 'tls'];
 
-// The instance provider or one of the team's own (SMTP or Resend). Non-secret
-// fields prefill from the stored config; secrets start blank and are sent only when
-// changed.
+// The instance provider or an own one (SMTP or Resend).
 export default function EmailSettings({ form }: { form: EmailForm }) {
   const t = useTranslations('teams.notifications');
   const { settings } = form;

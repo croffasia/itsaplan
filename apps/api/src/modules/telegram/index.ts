@@ -1,79 +1,47 @@
 import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
-import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
 import { noContent } from '#shared/http';
 import { TelegramAccountResponse, TelegramLinkStartResponse } from './model';
-import { getInstanceBotConfig, isInstanceBotUsable } from '@repo/db';
-import { getTelegramLink, startTelegramLink, unlinkTelegram } from './service';
+import { getTelegramAccounts, startTelegramLink, unlinkTelegram } from './service';
 
-// The session user's own Telegram account link. Linking runs through the instance
-// bot: this mints a one-time code and returns the deep link that opens the bot with
-// it; the bot service completes the link when the user presses start. Everything
-// here is self-scoped — a user only ever reads or changes their own link.
-//
-// `botUsername` is null when no instance bot is configured, which is how the UI
-// knows not to offer Telegram at all.
-
+// The session user's own Telegram connections, one per bot their projects send through.
+// Every route is self-scoped. Connecting mints a one-time code and returns the deep link
+// that opens the bot with it; the bot service completes the link when the user presses
+// start. The bots are set up in god mode and per workspace.
 export const telegramRoutes = new Elysia({ name: 'telegram', detail: { tags: ['Telegram'] } })
   .use(authContext)
 
-  .get(
-    '/telegram/account',
-    async ({ user }) => {
-      const me = requireUser(user);
-      const config = await getInstanceBotConfig();
-      const link = await getTelegramLink(me.id);
-      return {
-        botUsername: isInstanceBotUsable(config) ? config.botUsername : null,
-        link: link && {
-          username: link.username,
-          firstName: link.firstName,
-          linkedAt: link.linkedAt,
-        },
-      };
+  .get('/telegram/accounts', ({ user }) => getTelegramAccounts(requireUser(user).id), {
+    response: { 200: t.Array(TelegramAccountResponse), ...errors(401) },
+    detail: {
+      summary: 'List connected Telegram accounts',
+      description:
+        "The Telegram bots the session user's projects send through and those the user is connected to, with their account in each.",
     },
-    {
-      response: { 200: TelegramAccountResponse, ...errors(401) },
-      detail: {
-        summary: 'Get the linked Telegram account',
-        description:
-          "The session user's Telegram link, and the instance bot to link through (null when none is configured).",
-      },
-    },
-  )
+  })
 
   .post(
-    '/telegram/account/link',
-    async ({ user }) => {
-      const me = requireUser(user);
-      const config = await getInstanceBotConfig();
-      if (!isInstanceBotUsable(config)) {
-        throw new HttpError(400, 'Telegram is not configured on this instance');
-      }
-      const { code, expiresAt } = await startTelegramLink(me.id);
-      return { url: `https://t.me/${config.botUsername}?start=${code}`, expiresAt };
-    },
+    '/telegram/accounts/:bot/link',
+    ({ params, user }) => startTelegramLink(requireUser(user).id, params.bot),
     {
-      response: { 200: TelegramLinkStartResponse, ...errors(400, 401) },
+      response: { 200: TelegramLinkStartResponse, ...errors(401, 404) },
       detail: {
-        summary: 'Start linking a Telegram account',
-        description:
-          'Mints a one-time code and returns the bot deep link that completes the link when opened.',
+        summary: 'Start connecting a Telegram account',
+        description: 'Returns the address that opens the bot and completes the connection.',
       },
     },
   )
 
   .delete(
-    '/telegram/account',
-    async ({ user }) => {
-      const me = requireUser(user);
-      await unlinkTelegram(me.id);
+    '/telegram/accounts/:bot',
+    async ({ params, user }) => {
+      await unlinkTelegram(requireUser(user).id, params.bot);
       return noContent();
     },
     {
       response: { 204: t.Void(), ...errors(401) },
-      detail: { summary: 'Unlink the Telegram account' },
+      detail: { summary: 'Disconnect a Telegram account' },
     },
   );

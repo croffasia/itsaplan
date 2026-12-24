@@ -31,9 +31,10 @@ export function isRetryableStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
 }
 
-// Posts the signed payload to the webhook URL with a hard timeout. A 2xx is
-// success; a retryable status or a network/timeout error is a transient failure;
-// anything else is a permanent failure.
+// Posts the signed payload to the webhook URL with a hard timeout: the idle one of
+// pinnedFetch would let a receiver that answers a byte at a time hold the whole batch. A 2xx
+// is success; a retryable status or a network/timeout error is a transient failure; anything
+// else is a permanent failure.
 export async function deliver(input: DeliverInput): Promise<DeliveryResult> {
   const ts = Math.floor(Date.now() / 1000);
   const signature = signPayload(input.secret, ts, input.body);
@@ -42,7 +43,7 @@ export async function deliver(input: DeliverInput): Promise<DeliveryResult> {
     // stored, but the hostname it resolves to can have changed since.
     const res = await pinnedFetch(input.url, {
       method: 'POST',
-      timeoutMs: input.timeoutMs,
+      signal: AbortSignal.timeout(input.timeoutMs),
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'itsaplan-webhooks/1',

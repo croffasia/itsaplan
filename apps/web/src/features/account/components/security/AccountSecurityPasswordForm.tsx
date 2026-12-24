@@ -16,6 +16,7 @@ const MIN_LENGTH = 8;
 // sessions so a leaked old password stops working elsewhere.
 export default function AccountSecurityPasswordForm() {
   const t = useTranslations('account.security');
+  const tFields = useTranslations('auth.fields');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -78,7 +79,7 @@ export default function AccountSecurityPasswordForm() {
           onChange={(e) => setNext(e.target.value)}
           autoComplete="new-password"
         />
-        <p className="text-xs text-muted-foreground">At least {MIN_LENGTH} characters.</p>
+        <p className="text-xs text-muted-foreground">{tFields('passwordHint')}</p>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="confirm-password">{t('confirmNewPassword')}</Label>

@@ -294,7 +294,9 @@
     "compact": "紧凑",
     "timeline": "时间线",
     "leadTime": "前置时间",
+    "leadTimeHint": "从创建到工作项首次完成的时间，包括排队等待的时间。",
     "cycleTime": "周期时间",
+    "cycleTimeHint": "从开始处理到工作项首次完成的时间，不包括排队等待的时间。",
     "unknownStatus": "未知状态"
   },
   "customFields": {

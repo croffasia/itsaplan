@@ -294,7 +294,9 @@
     "compact": "Compactas",
     "timeline": "Linha do tempo",
     "leadTime": "Tempo de entrega",
+    "leadTimeHint": "Tempo da criação até a issue ser concluída pela primeira vez, incluindo a espera na fila.",
     "cycleTime": "Tempo de ciclo",
+    "cycleTimeHint": "Tempo do início do trabalho até a issue ser concluída pela primeira vez, sem a espera na fila.",
     "unknownStatus": "Status desconhecido"
   },
   "customFields": {

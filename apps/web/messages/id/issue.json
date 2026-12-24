@@ -294,7 +294,9 @@
     "compact": "Ringkas",
     "timeline": "Linimasa",
     "leadTime": "Lead time",
+    "leadTimeHint": "Waktu dari pembuatan sampai issue pertama kali selesai, termasuk waktu menunggu di antrean.",
     "cycleTime": "Cycle time",
+    "cycleTimeHint": "Waktu dari mulai dikerjakan sampai issue pertama kali selesai, tanpa waktu menunggu di antrean.",
     "unknownStatus": "Status tidak diketahui"
   },
   "customFields": {

@@ -294,7 +294,9 @@
     "compact": "막대형",
     "timeline": "타임라인",
     "leadTime": "리드 타임",
+    "leadTimeHint": "이슈를 만든 때부터 처음 완료될 때까지 걸린 시간입니다. 대기 시간을 포함합니다.",
     "cycleTime": "사이클 타임",
+    "cycleTimeHint": "작업을 시작한 때부터 이슈가 처음 완료될 때까지 걸린 시간입니다. 대기 시간은 제외합니다.",
     "unknownStatus": "알 수 없는 상태"
   },
   "customFields": {

@@ -294,7 +294,9 @@
     "compact": "精簡",
     "timeline": "時間軸",
     "leadTime": "前置時間",
+    "leadTimeHint": "從建立到工作項目首次完成的時間，包括排隊等待的時間。",
     "cycleTime": "週期時間",
+    "cycleTimeHint": "從開始處理到工作項目首次完成的時間，不包括排隊等待的時間。",
     "unknownStatus": "未知狀態"
   },
   "customFields": {

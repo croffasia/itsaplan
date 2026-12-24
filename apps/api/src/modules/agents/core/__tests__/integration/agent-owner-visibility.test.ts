@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { aiAgent, db } from '@repo/db';
 import { eq } from 'drizzle-orm';
-import { authedApi, createProject } from '#tests/helpers/app';
+import { authedApi, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { createRole } from '#tests/helpers/roles';
 import { auth } from '@repo/auth';
 import { app } from '#tests/helpers/app';
@@ -128,9 +128,55 @@ describe('agent owner visibility', () => {
     expect((await agent.skills.put({ skillIds: [] })).status).toBe(403);
     expect((await agent.projects.put({ projectIds: [ops.id] })).status).toBe(403);
     expect((await agent.projects.put({ projectIds: [project.id] })).status).toBe(200);
-    expect((await agent.get()).data!.projects.map((p) => p.id).sort()).toEqual(
-      [project.id, ops.id].sort(),
-    );
+    expect((await agent.get()).data!.projects.map((p) => p.id)).toEqual([project.id]);
+    const whole = await admin.teams({ teamId })['ai-agents']({ agentId: id }).get();
+    expect(whole.data!.projects.map((p) => p.id).sort()).toEqual([project.id, ops.id].sort());
+  });
+
+  it('shows a member only the projects and field triggers they reach', async () => {
+    const { admin, member, project, ops, teamId } = await setup();
+    const workspaceId = await ownWorkspaceId(admin);
+    const field = async (projectKey: string, name: string) =>
+      (
+        await admin
+          .projects({ projectKey })
+          ['custom-fields'].post({ name, fieldType: 'member', memberScope: 'agents' })
+      ).data!.id;
+    const reviewer = await field('MKT', 'Reviewer');
+    const auditor = await field('OPS', 'Auditor');
+    const id = (
+      await admin.teams({ teamId })['ai-agents'].post({
+        name: 'Shared',
+        username: 'shared',
+        kind: 'external',
+        projectIds: [project.id, ops.id],
+        fieldTriggers: [
+          { fieldId: reviewer, delaySec: 0 },
+          { fieldId: auditor, delaySec: 0 },
+        ],
+      })
+    ).data!.agent.id;
+    const seen = {
+      id,
+      projects: [expect.objectContaining({ key: 'MKT' })],
+      fieldTriggers: [{ fieldId: reviewer, name: 'Reviewer', delaySec: 0 }],
+      canManage: false,
+    };
+    const agents = member.teams({ teamId })['ai-agents'];
+    const inWorkspace = member.workspaces({ workspaceId })['ai-agents'];
+
+    expect((await agents({ agentId: id }).get()).data).toMatchObject(seen);
+    expect((await agents.get({ query: {} })).data).toMatchObject([seen]);
+    expect((await agents.get({ query: { projectId: project.id } })).data).toMatchObject([seen]);
+    expect((await agents.get({ query: { projectId: ops.id } })).data).toEqual([]);
+    expect((await inWorkspace.get({ query: {} })).data?.items).toMatchObject([seen]);
+    const pick = (projectIds: string) => inWorkspace.get({ query: { projectIds } });
+    expect((await pick(String(project.id))).data?.items).toMatchObject([seen]);
+    expect((await pick(String(ops.id))).data).toMatchObject({ items: [], total: 0 });
+
+    const whole = (await admin.teams({ teamId })['ai-agents']({ agentId: id }).get()).data!;
+    expect(whole.projects.map((p) => p.key)).toEqual(['MKT', 'OPS']);
+    expect(whole.fieldTriggers.map((trigger) => trigger.name)).toEqual(['Auditor', 'Reviewer']);
   });
 
   it("keeps the agent visible to its creator after an admin chooses the 'owner' scope", async () => {

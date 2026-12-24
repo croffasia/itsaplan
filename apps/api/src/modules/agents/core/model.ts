@@ -149,7 +149,7 @@ export const AiAgentResponse = t.Object({
   projects: t.Array(
     t.Object({ id: t.Number(), key: t.String(), ref: t.String(), name: t.String() }),
     {
-      description: 'The projects of the team the agent works in.',
+      description: 'The projects of the team the agent works in, only those you reach.',
     },
   ),
   userId: t.String(),

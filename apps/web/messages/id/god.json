@@ -217,21 +217,21 @@
     "embedSitesHint": "Hanya situs ini yang dapat menyematkan dokumen, isu, dan tampilan yang dibagikan lewat tautan publik. Jika daftar kosong, tidak ada situs yang bisa. Tulis setiap situs seperti https://example.com, dipisahkan dengan koma.",
     "embedSitesInvalid": "Tulis setiap situs seperti https://example.com, tanpa path.",
     "embedSaved": "Situs tepercaya disimpan. Berlaku dalam satu menit.",
-    "traceRetention": "Simpan trace eksekusi",
-    "traceRetentionHint": "Trace mencatat panggilan model dan alat dari satu eksekusi agen. Setelah waktu ini, trace dihapus dan dasbor penggunaan tidak lagi menghitung eksekusi itu.",
+    "traceRetention": "Simpan trace sesi",
+    "traceRetentionHint": "Trace mencatat panggilan model dan alat dari satu sesi agen. Setelah waktu ini, trace dihapus dan dasbor penggunaan tidak lagi menghitung sesi itu.",
     "traceDays": "{days} hari",
     "traceForever": "Selamanya",
-    "maxRunTime": "Batas waktu jalan",
-    "maxRunTimeHint": "Eksekusi yang berjalan lebih lama dihentikan dan disimpan sebagai gagal. Batas milik agen hanya bisa lebih pendek. Obrolan tidak memiliki batas.",
+    "maxRunTime": "Batas waktu sesi",
+    "maxRunTimeHint": "Sesi yang berjalan lebih lama dihentikan dan disimpan sebagai gagal. Batas milik agen hanya bisa lebih pendek. Obrolan tidak memiliki batas.",
     "runMinutes": "{minutes, plural, other {# menit}}",
     "runSeconds": "{seconds} dtk",
-    "concurrentRuns": "Eksekusi bersamaan",
-    "concurrentRunsHint": "Berapa banyak eksekusi agen yang berjalan bersamaan di instance ini. Sisanya menunggu dalam antrean. Obrolan dan agen eksternal tidak dihitung. 0 berarti tanpa batas.",
+    "concurrentRuns": "Sesi bersamaan",
+    "concurrentRunsHint": "Berapa banyak sesi agen yang berjalan bersamaan di instance ini. Sisanya menunggu dalam antrean. Obrolan dan agen eksternal tidak dihitung. 0 berarti tanpa batas.",
     "concurrentRunsInvalid": "Masukkan bilangan bulat dari 0 sampai {max}.",
     "answerLimit": "Batas panjang jawaban",
     "answerLimitHint": "Berapa banyak karakter jawaban agen yang disimpan. Sisanya dipotong. Obrolan menampilkan jawaban utuh, tetapi agen eksternal hanya menerima bagian yang disimpan sebagai riwayat. 0 berarti tanpa batas.",
     "answerLimitInvalid": "Masukkan bilangan bulat dari 0 sampai {max, number}.",
-    "answerLimitNone": "Tanpa batas. Jawaban panjang disimpan utuh dan bisa membuat daftar eksekusi lambat dimuat."
+    "answerLimitNone": "Tanpa batas. Jawaban panjang disimpan utuh dan bisa membuat daftar sesi lambat dimuat."
   },
   "authentication": {
     "saved": "Pengaturan autentikasi disimpan",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "Atur durasi lease lebih lama dari batas waktu. Durasi lease dalam detik, batas waktu dalam milidetik.",
     "webhookTimeoutNote": "Atur batas waktu lebih pendek dari durasi lease. Durasi lease dalam detik, batas waktu dalam milidetik.",
     "agentLeaseNote": "Atur durasi lease lebih lama dari batas waktu di Agen dengan URL endpoint. Durasi lease dalam detik, batas waktu dalam milidetik.",
-    "invocationTimeoutNote": "Atur batas waktu lebih pendek dari durasi lease di Eksekusi agen dan Chat agen. Durasi lease dalam detik, batas waktu dalam milidetik.",
+    "invocationTimeoutNote": "Atur batas waktu lebih pendek dari durasi lease di Sesi agen dan Chat agen. Durasi lease dalam detik, batas waktu dalam milidetik.",
     "webhooks": {
       "title": "Webhook",
       "description": "Cara pengiriman dikirim dan dicoba ulang, kapan webhook yang terus gagal dinonaktifkan, dan berapa lama log disimpan.",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "Seberapa sering impor dalam antrean dimulai."
     },
     "agentRuns": {
-      "title": "Eksekusi agen",
-      "description": "Cara eksekusi agen dari antrean dan jadwal dimulai dan dicoba ulang.",
+      "title": "Sesi agen",
+      "description": "Cara sesi agen dari antrean dan jadwal dimulai dan dicoba ulang.",
       "pollIntervalMs": "Interval pemeriksaan (ms)",
-      "pollIntervalMsHint": "Seberapa sering eksekusi diambil dari antrean dan jadwal yang sudah waktunya dimasukkan ke antrean.",
+      "pollIntervalMsHint": "Seberapa sering sesi diambil dari antrean dan jadwal yang sudah waktunya dimasukkan ke antrean.",
       "maxAttempts": "Percobaan maksimum",
-      "maxAttemptsHint": "Berapa kali eksekusi dimulai sebelum disimpan sebagai gagal.",
+      "maxAttemptsHint": "Berapa kali sesi dimulai sebelum disimpan sebagai gagal.",
       "leaseSeconds": "Durasi lease (dtk)",
-      "leaseSecondsHint": "Eksekusi yang terputus dimulai ulang setelah waktu ini. Untuk agen internal, waktu ini tidak pernah lebih pendek dari Batas waktu jalan di Umum."
+      "leaseSecondsHint": "Sesi yang terputus dimulai ulang setelah waktu ini. Untuk agen internal, waktu ini tidak pernah lebih pendek dari Batas waktu sesi di Umum."
     },
     "agentChat": {
       "title": "Chat agen",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "Arsip dan pembersihan",
-      "description": "Seberapa sering issue tertutup yang usang diarsipkan, serta trace eksekusi lama dan tautan publik kedaluwarsa dihapus.",
+      "description": "Seberapa sering issue tertutup yang usang diarsipkan, serta trace sesi lama dan tautan publik kedaluwarsa dihapus.",
       "autoArchiveMinutes": "Interval arsip (menit)",
       "autoArchiveMinutesHint": "Seberapa sering issue tertutup yang usang diarsipkan di proyek yang mengaktifkan Arsip.",
       "tracePruneMinutes": "Interval pembersihan trace (menit)",
-      "tracePruneMinutesHint": "Seberapa sering trace eksekusi yang lebih lama dari Simpan trace eksekusi di Umum dihapus.",
+      "tracePruneMinutesHint": "Seberapa sering trace sesi yang lebih lama dari Simpan trace sesi di Umum dihapus.",
       "shareExpiryMinutes": "Interval pembersihan tautan (menit)",
       "shareExpiryMinutesHint": "Seberapa sering tautan publik kedaluwarsa dihapus. Tautan berhenti terbuka saat kedaluwarsa, berapa pun nilai ini."
     },

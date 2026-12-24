@@ -259,7 +259,7 @@
       "history": "History",
       "costSoFar": "Cost so far",
       "tokensSoFar": "Tokens so far",
-      "agentRuns": "Agent runs",
+      "agentRuns": "Agent sessions",
       "tokens": "Tokens",
       "cost": "Cost",
       "took": "Took",

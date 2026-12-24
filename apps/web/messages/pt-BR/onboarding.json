@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "Monte seus próprios dashboards",
-      "body": "Crie um dashboard para cada coisa que você acompanha e escolha os widgets: contagens de issues, distribuições, burnup, vazão, atividade e execuções de agentes."
+      "body": "Crie um dashboard para cada coisa que você acompanha e escolha os widgets: contagens de issues, distribuições, burnup, vazão, atividade e sessões de agentes."
     },
     "workItems": {
       "title": "Toda tarefa é uma issue",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "Orçamentos de IA",
       "title": "Limite o que os agentes gastam",
-      "body": "Defina um limite de gastos com modelos para o workspace inteiro, um time, um projeto ou cada pessoa, por dia, semana ou mês. Quando um orçamento se esgota, os agentes não iniciam novas execuções."
+      "body": "Defina um limite de gastos com modelos para o workspace inteiro, um time, um projeto ou cada pessoa, por dia, semana ou mês. Quando um orçamento se esgota, os agentes não iniciam novas sessões."
     },
     "analytics": {
       "name": "Análises de IA",
       "title": "Veja para onde vão o tempo e o dinheiro dos agentes",
-      "body": "Divida as execuções de agentes por pessoa, gatilho, agendamento e fluxo, com a duração e as chamadas de ferramentas que falharam."
+      "body": "Divida as sessões de agentes por pessoa, gatilho, agendamento e fluxo, com a duração e as chamadas de ferramentas que falharam."
     },
     "audit": {
       "name": "Log de auditoria",
@@ -103,7 +103,7 @@
       "everyMonday": "Toda segunda às {time}",
       "reviewFix": "Revisar a correção",
       "entersState": "Uma issue entra em {state}",
-      "runHistory": "Histórico de execuções",
+      "runHistory": "Histórico de sessões",
       "running": "em execução",
       "triageBugs": "Triar relatórios de bug",
       "when": "Quando",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} de {limit}",
       "thisMonth": "Este mês",
       "ofLimit": "gastos de {limit}",
-      "refused": "Execução recusada",
+      "refused": "Sessão recusada",
       "spent": "Orçamento esgotado"
     },
     "analytics": {
@@ -172,7 +172,7 @@
         "issueEvent": "Evento de issue",
         "workflow": "Fluxo"
       },
-      "total": "{cost} · {count, plural, one {# execução} other {# execuções}}",
+      "total": "{cost} · {count, plural, one {# sessão} other {# sessões}}",
       "runTime": "Duração",
       "byPerson": "Por pessoa"
     },

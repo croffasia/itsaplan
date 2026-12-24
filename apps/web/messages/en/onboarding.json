@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "Build your own dashboards",
-      "body": "Make a dashboard for each thing you track and pick its widgets: issue counts, breakdowns, burn-up, throughput, activity and agent runs."
+      "body": "Make a dashboard for each thing you track and pick its widgets: issue counts, breakdowns, burn-up, throughput, activity and agent sessions."
     },
     "workItems": {
       "title": "Every task is an issue",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "AI budgets",
       "title": "Cap what agents spend",
-      "body": "Set a limit on model spending for the whole workspace, a team, a project or each person, per day, week or month. Once a budget is spent, agents start no new runs."
+      "body": "Set a limit on model spending for the whole workspace, a team, a project or each person, per day, week or month. Once a budget is spent, agents start no new sessions."
     },
     "analytics": {
       "name": "AI analytics",
       "title": "See where agent time and money go",
-      "body": "Break agent runs down by person, trigger, schedule and workflow, with run time and the tool calls that failed."
+      "body": "Break agent sessions down by person, trigger, schedule and workflow, with session time and the tool calls that failed."
     },
     "audit": {
       "name": "Audit log",
@@ -103,7 +103,7 @@
       "everyMonday": "Every Monday at {time}",
       "reviewFix": "Review the fix",
       "entersState": "An issue enters {state}",
-      "runHistory": "Run history",
+      "runHistory": "Session history",
       "running": "running",
       "triageBugs": "Triage bug reports",
       "when": "When",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} of {limit}",
       "thisMonth": "This month",
       "ofLimit": "of {limit} spent",
-      "refused": "Run refused",
+      "refused": "Session refused",
       "spent": "Budget spent"
     },
     "analytics": {
@@ -172,8 +172,8 @@
         "issueEvent": "Issue event",
         "workflow": "Workflow"
       },
-      "total": "{cost} · {count, plural, one {# run} other {# runs}}",
-      "runTime": "Run time",
+      "total": "{cost} · {count, plural, one {# session} other {# sessions}}",
+      "runTime": "Session time",
       "byPerson": "By person"
     },
     "audit": {

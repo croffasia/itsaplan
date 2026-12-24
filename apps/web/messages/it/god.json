@@ -217,21 +217,21 @@
     "embedSitesHint": "Solo questi siti possono incorporare documenti, issue e viste condivise tramite link pubblico. Senza nessuno elencato, nessun sito può. Inserisci ciascuno come https://example.com, separati da virgole.",
     "embedSitesInvalid": "Inserisci ogni sito come https://example.com, senza path.",
     "embedSaved": "Siti fidati salvati. Si applicano entro un minuto.",
-    "traceRetention": "Conserva tracce di esecuzione",
-    "traceRetentionHint": "Una traccia registra le chiamate di modello e strumento di un'esecuzione agente. Dopo questo tempo viene eliminata e le dashboard di utilizzo smettono di contarla.",
+    "traceRetention": "Conserva tracce di sessione",
+    "traceRetentionHint": "Una traccia registra le chiamate di modello e strumento di una sessione agente. Dopo questo tempo viene eliminata e le dashboard di utilizzo smettono di contare la sessione.",
     "traceDays": "{days, plural, one {# giorno} other {# giorni}}",
     "traceForever": "Per sempre",
-    "maxRunTime": "Limite di tempo di esecuzione",
-    "maxRunTimeHint": "Un'esecuzione che richiede più tempo viene fermata e salvata come fallita. Il limite di un agente può solo essere più corto. Le chat non hanno limiti.",
+    "maxRunTime": "Limite di tempo di sessione",
+    "maxRunTimeHint": "Una sessione che richiede più tempo viene fermata e salvata come fallita. Il limite di un agente può solo essere più corto. Le chat non hanno limiti.",
     "runMinutes": "{minutes, plural, one {# minuto} other {# minuti}}",
     "runSeconds": "{seconds} s",
-    "concurrentRuns": "Esecuzioni simultanee",
-    "concurrentRunsHint": "Quante esecuzioni agente lavorano in contemporanea su questa istanza. Le altre aspettano in coda. Le chat e gli agenti esterni non contano. 0 non imposta un limite.",
+    "concurrentRuns": "Sessioni simultanee",
+    "concurrentRunsHint": "Quante sessioni agente lavorano in contemporanea su questa istanza. Le altre aspettano in coda. Le chat e gli agenti esterni non contano. 0 non imposta un limite.",
     "concurrentRunsInvalid": "Inserisci un numero intero da 0 a {max}.",
     "answerLimit": "Limite di lunghezza della risposta",
     "answerLimitHint": "Quanti caratteri della risposta di un agente vengono salvati. Il resto viene tagliato. Le chat mostrano la risposta intera, ma gli agenti esterni ricevono solo la parte salvata come storico. 0 non imposta un limite.",
     "answerLimitInvalid": "Inserisci un numero intero da 0 a {max, number}.",
-    "answerLimitNone": "Nessun limite. Le risposte lunghe vengono salvate intere e possono rendere lenti i carichi delle liste di esecuzioni agente."
+    "answerLimitNone": "Nessun limite. Le risposte lunghe vengono salvate intere e possono rallentare il caricamento degli elenchi di sessioni agente."
   },
   "authentication": {
     "saved": "Impostazioni di autenticazione salvate",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "Imposta una lease più lunga del timeout. Le lease sono in secondi, i timeout in millisecondi.",
     "webhookTimeoutNote": "Imposta un timeout più corto della lease. Le lease sono in secondi, i timeout in millisecondi.",
     "agentLeaseNote": "Imposta una lease più lunga del timeout sotto Agenti con un URL di endpoint. Le lease sono in secondi, i timeout in millisecondi.",
-    "invocationTimeoutNote": "Imposta un timeout più corto delle lease sotto Esecuzioni agenti e Chat agenti. Le lease sono in secondi, i timeout in millisecondi.",
+    "invocationTimeoutNote": "Imposta un timeout più corto delle lease sotto Sessioni agenti e Chat agenti. Le lease sono in secondi, i timeout in millisecondi.",
     "webhooks": {
       "title": "Webhook",
       "description": "Come le consegne vengono inviate e ritentate, quando un webhook fallente viene disattivato e per quanto resta il log.",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "Con quale frequenza vengono avviate le importazioni in coda."
     },
     "agentRuns": {
-      "title": "Esecuzioni agenti",
-      "description": "Come le esecuzioni agente in coda e pianificate vengono avviate e ritentate.",
+      "title": "Sessioni agenti",
+      "description": "Come le sessioni agente in coda e pianificate vengono avviate e ritentate.",
       "pollIntervalMs": "Intervallo di controllo (ms)",
-      "pollIntervalMsHint": "Con quale frequenza le esecuzioni vengono prese dalla coda e le pianificazioni scadute vengono messe in coda.",
+      "pollIntervalMsHint": "Con quale frequenza le sessioni vengono prese dalla coda e le pianificazioni giunte all'orario previsto vengono messe in coda.",
       "maxAttempts": "Tentativi massimi",
-      "maxAttemptsHint": "Quante volte un'esecuzione viene avviata prima di essere salvata come fallita.",
+      "maxAttemptsHint": "Quante volte una sessione viene avviata prima di essere salvata come fallita.",
       "leaseSeconds": "Lease (sec)",
-      "leaseSecondsHint": "Un'esecuzione interrotta riparte dopo questo tempo. Per gli agenti interni questo tempo non è mai più corto del Limite di tempo di esecuzione in Generale."
+      "leaseSecondsHint": "Una sessione interrotta riparte dopo questo tempo. Per gli agenti interni questo tempo non è mai più corto del Limite di tempo di sessione in Generale."
     },
     "agentChat": {
       "title": "Chat agenti",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "Archivio e pulizia",
-      "description": "Con quale frequenza le issue chiuse da tempo vengono archiviate e le tracce di esecuzione vecchie e i link pubblici scaduti vengono eliminati.",
+      "description": "Con quale frequenza le issue chiuse da tempo vengono archiviate e le tracce di sessione vecchie e i link pubblici scaduti vengono eliminati.",
       "autoArchiveMinutes": "Intervallo di archiviazione (min)",
       "autoArchiveMinutesHint": "Con quale frequenza le issue chiuse da tempo vengono archiviate nei progetti con Archivio attivo.",
       "tracePruneMinutes": "Intervallo di pulizia tracce (min)",
-      "tracePruneMinutesHint": "Con quale frequenza vengono eliminate le tracce di esecuzione più vecchie di Conserva tracce di esecuzione in Generale.",
+      "tracePruneMinutesHint": "Con quale frequenza vengono eliminate le tracce di sessione più vecchie di Conserva tracce di sessione in Generale.",
       "shareExpiryMinutes": "Intervallo di pulizia link (min)",
       "shareExpiryMinutesHint": "Con quale frequenza vengono eliminati i link pubblici scaduti. Un link smette di aprirsi quando scade, qualunque sia questo valore."
     },

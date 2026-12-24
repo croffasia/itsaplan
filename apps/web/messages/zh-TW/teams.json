@@ -64,7 +64,7 @@
       "description": "團隊代理在模型上的花費，按代理、專案和日期統計。"
     },
     "queue": {
-      "title": "代理執行"
+      "title": "代理工作階段"
     }
   },
   "info": {
@@ -716,7 +716,7 @@
     "reasoningEffortHigh": "高",
     "optional": "可選",
     "maxSteps": "最大步驟數",
-    "runTimeout": "執行時間上限（秒）",
+    "runTimeout": "工作階段時間上限（秒）",
     "runTimeoutDefault": "執行個體上限",
     "memory": "對話記憶",
     "memoryHint": "代理能看到同一執行緒中之前的訊息。",
@@ -735,10 +735,10 @@
     "regenerateConfirm": "重新生成金鑰",
     "apiKey": "API 金鑰",
     "apiKeyValue": "API 金鑰 {start}…",
-    "runHistory": "執行記錄",
-    "noRuns": "暫無執行記錄。由觸發器、排程和手動任務啟動的執行會顯示在這裡。",
+    "runHistory": "工作階段記錄",
+    "noRuns": "暫無工作階段記錄。由觸發器、排程和手動任務啟動的工作階段會顯示在這裡。",
     "loadMore": "再載入 25 條",
-    "endOfHistory": "沒有更早的執行記錄",
+    "endOfHistory": "沒有更早的工作階段記錄",
     "manualTask": "手動任務",
     "apiTask": "API 任務",
     "scheduledTask": "排程任務",
@@ -782,7 +782,7 @@
     "noProjectsShort": "無專案",
     "chatNeedsAgent": "建立 AI 代理後即可在此測試。",
     "chatNeedsProject": "將 AI 代理加入專案後即可在此測試。",
-    "triggerFieldsTitle": "觸發執行的自訂欄位",
+    "triggerFieldsTitle": "觸發工作階段的自訂欄位",
     "search": "搜尋代理",
     "noMatches": "沒有符合搜尋或篩選條件的代理。",
     "provider": "模型供應商",
@@ -883,10 +883,10 @@
       "saved": "請求設定已儲存"
     },
     "runLimit": {
-      "title": "代理同時執行數",
-      "description": "其代理可同時進行的執行數。其餘的在佇列中等待。0 表示不設自身上限。",
-      "descriptionCapped": "其代理可同時進行的執行數，最多 {max}。其餘的在佇列中等待。為 0 時上限為 {max}。",
-      "ownerOnly": "只有擁有者可以變更代理同時執行數。",
+      "title": "代理同時工作階段數",
+      "description": "其代理可同時進行的工作階段數。其餘的在佇列中等待。0 表示不設自身上限。",
+      "descriptionCapped": "其代理可同時進行的工作階段數，最多 {max}。其餘的在佇列中等待。為 0 時上限為 {max}。",
+      "ownerOnly": "只有擁有者可以變更代理同時工作階段數。",
       "none": "不限制"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "執行個體管理員尚未設定 Discord 應用程式。選擇「自有應用程式」即可在此設定。"
     },
     "queue": {
-      "title": "代理執行"
+      "title": "代理工作階段"
     },
     "locked": {
       "title": "此工作區已鎖定",

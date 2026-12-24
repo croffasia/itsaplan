@@ -25,7 +25,7 @@
     "selectColumn": "Status auswählen",
     "delay": "Warten vor dem Start",
     "minutes": "Min",
-    "statusHint": "Startet bei jedem Vorgang, der in diesen Status verschoben oder in ihm erstellt wird. Verlässt ein Vorgang den Status während der Wartezeit, wird sein Lauf abgebrochen.",
+    "statusHint": "Startet bei jedem Vorgang, der in diesen Status verschoben oder in ihm erstellt wird. Verlässt ein Vorgang den Status während der Wartezeit, wird seine Sitzung abgebrochen.",
     "entersColumn": "Vorgang erreicht {column}",
     "startsAfter": "Startet nach {minutes} Min",
     "startsAtOnce": "Startet sofort",
@@ -56,11 +56,11 @@
     "noRunsShort": "Noch keine Läufe",
     "pause": "Zeitplan pausieren",
     "resume": "Zeitplan fortsetzen",
-    "runHistory": "Laufverlauf",
+    "runHistory": "Sitzungsverlauf",
     "moreActions": "Weitere Aktionen",
     "runNow": "Jetzt ausführen",
-    "cancelPending": "Ausstehende Läufe beenden ({count})",
-    "cancelRun": "Diesen Lauf beenden",
+    "cancelPending": "Ausstehende Sitzungen beenden ({count})",
+    "cancelRun": "Diese Sitzung beenden",
     "stopAllPending": "Alle ausstehenden beenden",
     "edit": "Zeitplan bearbeiten",
     "delete": "Zeitplan löschen",
@@ -71,7 +71,7 @@
       "canceled": "Abgebrochen",
       "running": "Läuft"
     },
-    "noRuns": "Noch keine Läufe.",
+    "noRuns": "Noch keine Sitzungen.",
     "pendingGroup": "Ausstehend",
     "runningGroup": "Läuft",
     "completedGroup": "Abgeschlossen",
@@ -87,7 +87,7 @@
     "emptyHint": "Ein Zeitplan startet einen Agenten von selbst: zu einer festen Zeit oder wenn ein Vorgang einen bestimmten Status erreicht. Zum Beispiel fasst ein Agent jeden Morgen das Projekt zusammen.",
     "emptyAsk": "Bitten Sie einen Team-Inhaber oder -Manager, einen Zeitplan zu erstellen.",
     "needsAgent": "Erstellen Sie zuerst einen Agenten für den Zeitplan.",
-    "deleteMessage": "Der Zeitplan <v>{name}</v> und sein Laufverlauf werden entfernt. Dies kann nicht rückgängig gemacht werden.",
+    "deleteMessage": "Der Zeitplan <v>{name}</v> und sein Sitzungsverlauf werden entfernt. Dies kann nicht rückgängig gemacht werden.",
     "search": "Nach Name oder Aufgabe suchen",
     "noMatch": "Keine Zeitpläne gefunden",
     "noMatchHint": "Versuchen Sie eine andere Suche oder ändern Sie die Filter.",
@@ -449,7 +449,7 @@
       "issue": "Vorgänge",
       "comment": "Kommentare",
       "document_comment": "Seitenkommentare",
-      "agent_run": "Agentenläufe"
+      "agent_run": "Agentensitzungen"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Beendet",
-          "hint": "Ein Agentenlauf endet: erfolgreich, fehlgeschlagen oder abgebrochen. Die Ausgabe des Agenten ist nicht enthalten."
+          "hint": "Eine Agentensitzung endet: erfolgreich, fehlgeschlagen oder abgebrochen. Die Ausgabe des Agenten ist nicht enthalten."
         }
       }
     }

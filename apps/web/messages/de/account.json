@@ -105,7 +105,7 @@
       "navigation": "Navigation",
       "issueSettings": "Vorgangsdetails",
       "issueSettingsDescription": "Standards für jeden Vorgang, den Sie öffnen. Änderungen an einem geöffneten Vorgang wirken sich nicht auf diese Standards aus.",
-      "aiChat": "Chat und Agentenläufe",
+      "aiChat": "Chat und Agentensitzungen",
       "shortcuts": "Tastenkürzel",
       "shortcutsDescription": "Die Schaltfläche zum Zurücksetzen stellt den Standard einer Tastenkombination wieder her."
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "Chat standardmäßig öffnen",
     "showChatByDefaultDescription": "Das Chat-Panel öffnet sich mit jeder Projektseite.",
-    "agentRunsView": "Agentenläufe anzeigen als",
-    "agentRunsViewDescription": "„Vollständig“ öffnet einen Lauf neben der Liste. „Kompakt“ öffnet ihn anstelle der Liste. Auf Smartphones gilt immer „Kompakt“.",
+    "agentRunsView": "Agentensitzungen anzeigen als",
+    "agentRunsViewDescription": "„Vollständig“ öffnet eine Sitzung neben der Liste. „Kompakt“ öffnet sie anstelle der Liste. Auf Smartphones gilt immer „Kompakt“.",
     "agentRunsViewOptions": {
       "full": "Vollständig",
       "compact": "Kompakt"

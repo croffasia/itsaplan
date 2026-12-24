@@ -105,7 +105,7 @@
       "navigation": "Navigazione",
       "issueSettings": "Dettagli issue",
       "issueSettingsDescription": "Predefiniti per ogni issue che apri. Cambiarli su un'issue aperta non cambia questi.",
-      "aiChat": "Chat ed esecuzioni degli agenti",
+      "aiChat": "Chat e sessioni degli agenti",
       "shortcuts": "Scorciatoie da tastiera",
       "shortcutsDescription": "Il pulsante di reset riporta la scorciatoia al valore predefinito."
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "Apri la chat di default",
     "showChatByDefaultDescription": "Il pannello chat si apre con ogni pagina di progetto.",
-    "agentRunsView": "Mostra le esecuzioni come",
-    "agentRunsViewDescription": "Completa apre un'esecuzione accanto all'elenco. Compatta la apre al posto dell'elenco. I telefoni usano sempre quella compatta.",
+    "agentRunsView": "Mostra le sessioni come",
+    "agentRunsViewDescription": "Completa apre una sessione accanto all'elenco. Compatta la apre al posto dell'elenco. I telefoni usano sempre quella compatta.",
     "agentRunsViewOptions": {
       "full": "Completa",
       "compact": "Compatta"

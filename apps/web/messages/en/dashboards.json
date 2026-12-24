@@ -93,12 +93,12 @@
       "description": "Issues split by state, priority, type, assignee or delegate"
     },
     "agent_runs": {
-      "label": "Agent runs",
-      "description": "Latest runs and their status, such as failed or queued"
+      "label": "Agent sessions",
+      "description": "Latest sessions and their status, such as failed or queued"
     },
     "agent_health": {
       "label": "Agent health",
-      "description": "Success rate and failed runs of all agents over a chosen period"
+      "description": "Success rate and failed sessions of all agents over a chosen period"
     },
     "webhook_health": {
       "label": "Webhook health",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Agent workload",
-      "description": "For each agent: open delegated issues and successful runs"
+      "description": "For each agent: open delegated issues and successful sessions"
     },
     "velocity": {
       "label": "Velocity",
@@ -289,9 +289,9 @@
     "noForecastYet": "No forecast yet"
   },
   "agentRuns": {
-    "empty": "No agent runs yet.",
+    "empty": "No agent sessions yet.",
     "filters": {
-      "all": "All runs",
+      "all": "All sessions",
       "failed": "Failed",
       "pending": "Queued",
       "success": "Succeeded"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "No agent runs.",
+    "empty": "No agent sessions.",
     "successRate": "success rate",
-    "runs": "{count, plural, one {# run} other {# runs}}",
+    "runs": "{count, plural, one {# session} other {# sessions}}",
     "failed": "{count} failed",
     "queued": "{count} queued"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "No agents in these projects.",
     "agent": "Agent",
     "delegated": "Delegated",
-    "runs": "Runs",
+    "runs": "Sessions",
     "failed": "{count} failed",
     "kind": {
       "external": "External",

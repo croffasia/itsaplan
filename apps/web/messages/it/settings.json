@@ -25,7 +25,7 @@
     "selectColumn": "Seleziona uno stato",
     "delay": "Attendi prima di iniziare",
     "minutes": "min",
-    "statusHint": "Si avvia a ogni issue spostata in questo stato o creata in esso. Un'issue che lascia lo stato durante l'attesa annulla la sua esecuzione.",
+    "statusHint": "Si avvia a ogni issue spostata in questo stato o creata in esso. Un'issue che lascia lo stato durante l'attesa annulla la sua sessione.",
     "entersColumn": "L'issue entra in {column}",
     "startsAfter": "Avvia dopo {minutes} min",
     "startsAtOnce": "Avvia subito",
@@ -56,11 +56,11 @@
     "noRunsShort": "Nessuna esecuzione",
     "pause": "Metti in pausa la pianificazione",
     "resume": "Riprendi la pianificazione",
-    "runHistory": "Storico esecuzioni",
+    "runHistory": "Storico sessioni",
     "moreActions": "Altre azioni",
     "runNow": "Esegui ora",
-    "cancelPending": "Termina le esecuzioni in sospeso ({count})",
-    "cancelRun": "Termina questa esecuzione",
+    "cancelPending": "Termina le sessioni in sospeso ({count})",
+    "cancelRun": "Termina questa sessione",
     "stopAllPending": "Ferma tutte quelle in sospeso",
     "edit": "Modifica pianificazione",
     "delete": "Elimina pianificazione",
@@ -71,7 +71,7 @@
       "canceled": "Annullata",
       "running": "In esecuzione"
     },
-    "noRuns": "Nessuna esecuzione.",
+    "noRuns": "Nessuna sessione.",
     "pendingGroup": "In sospeso",
     "runningGroup": "In esecuzione",
     "completedGroup": "Completate",
@@ -87,7 +87,7 @@
     "emptyHint": "Una pianificazione avvia un agente da sola: a un'ora stabilita o quando un'issue entra in un certo stato. Per esempio, ogni mattina un agente riassume il progetto.",
     "emptyAsk": "Chiedi a un proprietario o a un manager del team di creare una pianificazione.",
     "needsAgent": "Crea prima un agente per la pianificazione.",
-    "deleteMessage": "La pianificazione <v>{name}</v> e il suo storico esecuzioni verranno rimossi. Non è possibile annullare.",
+    "deleteMessage": "La pianificazione <v>{name}</v> e il suo storico sessioni verranno rimossi. Non è possibile annullare.",
     "search": "Cerca per nome o attività",
     "noMatch": "Nessuna pianificazione trovata",
     "noMatchHint": "Prova un'altra ricerca o cambia i filtri.",
@@ -449,7 +449,7 @@
       "issue": "Elementi di lavoro",
       "comment": "Commenti",
       "document_comment": "Commenti alle pagine",
-      "agent_run": "Esecuzioni agenti"
+      "agent_run": "Sessioni agenti"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Terminata",
-          "hint": "Termina un’esecuzione di un agente: success, failed o canceled. Ciò che l’agente ha restituito non è incluso."
+          "hint": "Termina una sessione di un agente: success, failed o canceled. Ciò che l’agente ha restituito non è incluso."
         }
       }
     }

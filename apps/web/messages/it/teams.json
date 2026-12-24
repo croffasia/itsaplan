@@ -64,7 +64,7 @@
       "description": "Quanto gli agenti della squadra hanno speso sui modelli, per agente, progetto e giorno."
     },
     "queue": {
-      "title": "Esecuzioni degli agenti"
+      "title": "Sessioni degli agenti"
     }
   },
   "info": {
@@ -716,7 +716,7 @@
     "reasoningEffortHigh": "Alto",
     "optional": "Facoltativo",
     "maxSteps": "Passi massimi",
-    "runTimeout": "Limite di tempo di esecuzione (s)",
+    "runTimeout": "Limite di tempo di sessione (s)",
     "runTimeoutDefault": "Massimo dell'istanza",
     "memory": "Memoria della conversazione",
     "memoryHint": "L'agente vede i messaggi precedenti nello stesso thread.",
@@ -735,10 +735,10 @@
     "regenerateConfirm": "Rigenera key",
     "apiKey": "API key",
     "apiKeyValue": "API key {start}…",
-    "runHistory": "Storico esecuzioni",
-    "noRuns": "Nessuna esecuzione. Le esecuzioni da trigger, pianificazioni e task manuali compaiono qui.",
+    "runHistory": "Storico sessioni",
+    "noRuns": "Nessuna sessione. Le sessioni da trigger, pianificazioni e task manuali compaiono qui.",
     "loadMore": "Carica altri 25",
-    "endOfHistory": "Nessuna esecuzione precedente",
+    "endOfHistory": "Nessuna sessione precedente",
     "manualTask": "Task manuale",
     "apiTask": "Task API",
     "scheduledTask": "Task pianificato",
@@ -782,7 +782,7 @@
     "noProjectsShort": "Nessun progetto",
     "chatNeedsAgent": "Crea l'agente AI per testarlo qui.",
     "chatNeedsProject": "Aggiungi l'agente AI a un progetto per testarlo qui.",
-    "triggerFieldsTitle": "Campi personalizzati che avviano un'esecuzione",
+    "triggerFieldsTitle": "Campi personalizzati che avviano una sessione",
     "search": "Cerca agenti",
     "noMatches": "Nessun agente corrisponde alla ricerca o ai filtri.",
     "provider": "Provider del modello",
@@ -883,10 +883,10 @@
       "saved": "Impostazioni delle richieste salvate"
     },
     "runLimit": {
-      "title": "Esecuzioni degli agenti contemporanee",
-      "description": "Quante esecuzioni dei suoi agenti lavorano in contemporanea. Le altre aspettano in coda. 0 non imposta un limite proprio.",
-      "descriptionCapped": "Quante esecuzioni dei suoi agenti lavorano in contemporanea, fino a {max}. Le altre aspettano in coda. 0 lascia il limite a {max}.",
-      "ownerOnly": "Solo il proprietario cambia quante esecuzioni degli agenti lavorano in contemporanea.",
+      "title": "Sessioni degli agenti contemporanee",
+      "description": "Quante sessioni dei suoi agenti lavorano in contemporanea. Le altre aspettano in coda. 0 non imposta un limite proprio.",
+      "descriptionCapped": "Quante sessioni dei suoi agenti lavorano in contemporanea, fino a {max}. Le altre aspettano in coda. 0 lascia il limite a {max}.",
+      "ownerOnly": "Solo il proprietario cambia quante sessioni degli agenti lavorano in contemporanea.",
       "none": "Nessun limite"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "L'amministratore dell'istanza non ha configurato un'applicazione Discord. Scegli Applicazione propria per configurarne una qui."
     },
     "queue": {
-      "title": "Esecuzioni degli agenti"
+      "title": "Sessioni degli agenti"
     },
     "locked": {
       "title": "Questo workspace è bloccato",

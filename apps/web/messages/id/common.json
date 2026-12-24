@@ -74,7 +74,7 @@
         "stop": "Hentikan balasan agen"
       },
       "runs": {
-        "toggle": "Tampilkan atau sembunyikan eksekusi agen"
+        "toggle": "Tampilkan atau sembunyikan sesi agen"
       },
       "issue": {
         "new": "Issue baru",

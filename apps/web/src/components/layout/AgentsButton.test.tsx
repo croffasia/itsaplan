@@ -125,7 +125,7 @@ describe('AgentsButton', () => {
     assert.equal(scopes, 'agentRuns:3');
 
     await renderButton({ readsAgents: true, running: 2 });
-    assert.ok(button()?.textContent?.includes('2 runs working'));
+    assert.ok(button()?.textContent?.includes('2 sessions working'));
     assert.equal(scopes, 'runnerQueue:1');
   });
 });

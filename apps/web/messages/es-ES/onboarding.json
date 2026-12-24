@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "Crea tus propios paneles",
-      "body": "Crea un panel para cada cosa que sigues y elige sus widgets: recuentos de tickets, desgloses, burnup, rendimiento, actividad y ejecuciones de agentes."
+      "body": "Crea un panel para cada cosa que sigues y elige sus widgets: recuentos de tickets, desgloses, burnup, rendimiento, actividad y sesiones de agentes."
     },
     "workItems": {
       "title": "Cada tarea es un ticket",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "Presupuestos de IA",
       "title": "Limita lo que gastan los agentes",
-      "body": "Fija un límite de gasto en modelos para todo el espacio de trabajo, un equipo, un proyecto o cada persona, al día, a la semana o al mes. Cuando se agota un presupuesto, los agentes no inician ejecuciones nuevas."
+      "body": "Fija un límite de gasto en modelos para todo el espacio de trabajo, un equipo, un proyecto o cada persona, al día, a la semana o al mes. Cuando se agota un presupuesto, los agentes no empiezan sesiones nuevas."
     },
     "analytics": {
       "name": "Analítica de IA",
       "title": "Mira en qué se van el tiempo y el dinero de los agentes",
-      "body": "Desglosa las ejecuciones de agentes por persona, disparador, programación y flujo, con la duración y las llamadas a herramientas que fallaron."
+      "body": "Desglosa las sesiones de agentes por persona, disparador, programación y flujo, con la duración y las llamadas a herramientas que fallaron."
     },
     "audit": {
       "name": "Registro de auditoría",
@@ -103,7 +103,7 @@
       "everyMonday": "Cada lunes a las {time}",
       "reviewFix": "Revisar la corrección",
       "entersState": "Un ticket entra en {state}",
-      "runHistory": "Historial de ejecuciones",
+      "runHistory": "Historial de sesiones",
       "running": "en curso",
       "triageBugs": "Clasificar informes de errores",
       "when": "Cuándo",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} de {limit}",
       "thisMonth": "Este mes",
       "ofLimit": "gastado de {limit}",
-      "refused": "Ejecución rechazada",
+      "refused": "Sesión rechazada",
       "spent": "Presupuesto agotado"
     },
     "analytics": {
@@ -172,7 +172,7 @@
         "issueEvent": "Evento de ticket",
         "workflow": "Flujo"
       },
-      "total": "{cost} · {count, plural, one {# ejecución} other {# ejecuciones}}",
+      "total": "{cost} · {count, plural, one {# sesión} other {# sesiones}}",
       "runTime": "Duración",
       "byPerson": "Por persona"
     },

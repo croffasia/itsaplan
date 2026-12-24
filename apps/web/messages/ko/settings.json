@@ -25,7 +25,7 @@
     "selectColumn": "상태 선택",
     "delay": "실행 전 대기",
     "minutes": "분",
-    "statusHint": "이슈가 이 상태로 이동하거나 이 상태에서 생성될 때마다 실행됩니다. 대기 중 이슈가 해당 상태를 벗어나면 실행이 취소됩니다.",
+    "statusHint": "이슈가 이 상태로 이동하거나 이 상태에서 생성될 때마다 실행됩니다. 대기 중 이슈가 해당 상태를 벗어나면 세션이 취소됩니다.",
     "entersColumn": "이슈가 {column} 상태로 변경될 때",
     "startsAfter": "{minutes}분 후 시작",
     "startsAtOnce": "즉시 시작",
@@ -56,12 +56,12 @@
     "noRunsShort": "아직 실행 기록 없음",
     "pause": "일정 일시 중지",
     "resume": "일정 재개",
-    "runHistory": "실행 기록",
+    "runHistory": "세션 기록",
     "moreActions": "더 보기",
     "runNow": "지금 실행",
-    "cancelPending": "대기 중인 실행 종료 ({count})",
-    "cancelRun": "이 실행 종료",
-    "stopAllPending": "대기 중인 실행 모두 중지",
+    "cancelPending": "대기 중인 세션 종료 ({count})",
+    "cancelRun": "이 세션 종료",
+    "stopAllPending": "대기 중인 세션 모두 중지",
     "edit": "일정 편집",
     "delete": "일정 삭제",
     "runStatus": {
@@ -71,7 +71,7 @@
       "canceled": "취소됨",
       "running": "실행 중"
     },
-    "noRuns": "아직 실행 기록이 없습니다.",
+    "noRuns": "아직 세션 기록이 없습니다.",
     "pendingGroup": "대기 중",
     "runningGroup": "실행 중",
     "completedGroup": "완료",
@@ -87,7 +87,7 @@
     "emptyHint": "일정은 정해진 시간에 또는 이슈가 특정 상태로 변경될 때 AI 에이전트를 자동으로 실행합니다. 예를 들어 매일 아침 AI 에이전트가 프로젝트를 요약합니다.",
     "emptyAsk": "팀 소유자 또는 관리자에게 일정을 만들어 달라고 요청하세요.",
     "needsAgent": "먼저 일정에 사용할 AI 에이전트를 만드세요.",
-    "deleteMessage": "<v>{name}</v> 일정과 실행 기록이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+    "deleteMessage": "<v>{name}</v> 일정과 세션 기록이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
     "search": "이름 또는 작업으로 찾기",
     "noMatch": "일정을 찾을 수 없습니다",
     "noMatchHint": "다른 검색어를 입력하거나 필터를 변경하세요.",
@@ -449,7 +449,7 @@
       "issue": "작업",
       "comment": "댓글",
       "document_comment": "페이지 댓글",
-      "agent_run": "에이전트 실행"
+      "agent_run": "에이전트 세션"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "완료됨",
-          "hint": "에이전트 실행이 끝납니다: success, failed 또는 canceled. 에이전트가 반환한 내용은 빠집니다."
+          "hint": "에이전트 세션이 끝납니다: success, failed 또는 canceled. 에이전트가 반환한 내용은 빠집니다."
         }
       }
     }

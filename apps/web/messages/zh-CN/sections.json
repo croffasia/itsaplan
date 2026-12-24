@@ -259,7 +259,7 @@
       "history": "历史",
       "costSoFar": "目前费用",
       "tokensSoFar": "目前 Token",
-      "agentRuns": "代理运行",
+      "agentRuns": "代理会话",
       "tokens": "Token",
       "cost": "费用",
       "took": "用时",

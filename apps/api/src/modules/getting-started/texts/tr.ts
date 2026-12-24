@@ -228,7 +228,7 @@ export const tr: GuideTexts = {
         ],
         '## Çalışmasını ve maliyetini kontrol etme',
         [
-          `- [Ajan çalıştırmaları](${links.agentRuns}) neyin çalıştığını, neyin beklediğini ve neyin başarısız olduğunu gösterir. Bir çalıştırmayı oradan durdurabilirsiniz.`,
+          `- [Ajan oturumları](${links.agentRuns}) neyin çalıştığını, neyin beklediğini ve neyin başarısız olduğunu gösterir. Bir oturumu oradan durdurabilirsiniz.`,
           `- [Kullanım](${links.agentUsage}) ajanların modellere ne kadar harcadığını gösterir.`,
         ],
       ],
@@ -287,7 +287,7 @@ export const tr: GuideTexts = {
           '| **Adres** | Kendi alan adınız | acme.itsaplan.cloud gibi bir adres |',
           "| **Veriler nerede** | Sunucunuzda | AB'deki sunucularda, ayrı bir veritabanında |",
           '| **Kişiler** | Sınırsız | Sınırsız |',
-          '| **Depolama ve ajan çalıştırmaları** | Sunucunuzun kaldırdığı kadar | Plana göre değişir |',
+          '| **Depolama ve ajan oturumları** | Sunucunuzun kaldırdığı kadar | Plana göre değişir |',
           '| **Fiyat** | Community sürümü ücretsizdir. Team ve Pro ücretlidir, tüm örneklem için tek fiyat | Çalışma alanı başına ödenir, Team veya Pro lisansı dahildir |',
         ],
         'Yapay zekâ ajanları her iki durumda da kendi anahtarlarınızı kullanır ve ödemeyi doğrudan yapay zekâ sağlayıcısına yaparsınız.',

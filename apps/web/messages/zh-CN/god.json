@@ -217,21 +217,21 @@
     "embedSitesHint": "只有这些网站可以嵌入通过公开链接分享的文档、事项和视图。列表为空时，任何网站都不能嵌入。按 https://example.com 的格式输入每个网站，用逗号分隔。",
     "embedSitesInvalid": "按 https://example.com 的格式输入每个网站，不带路径。",
     "embedSaved": "受信任的网站已保存。一分钟内生效。",
-    "traceRetention": "保留运行追踪",
-    "traceRetentionHint": "运行追踪记录一次代理运行的模型和工具调用。超过此时间后会被删除，用量面板不再统计该次运行。",
+    "traceRetention": "保留会话追踪",
+    "traceRetentionHint": "会话追踪记录一个代理会话的模型和工具调用。超过此时间后会被删除，用量面板不再统计该会话。",
     "traceDays": "{days} 天",
     "traceForever": "永久",
-    "maxRunTime": "运行时间上限",
-    "maxRunTimeHint": "超过此时间的运行会被停止并记为失败。代理自身的上限只能更短。聊天不受限制。",
+    "maxRunTime": "会话时长上限",
+    "maxRunTimeHint": "超过此时间的会话会被停止并记为失败。代理自身的上限只能更短。聊天不受限制。",
     "runMinutes": "{minutes, plural, other {# 分钟}}",
     "runSeconds": "{seconds} 秒",
-    "concurrentRuns": "同时运行数",
-    "concurrentRunsHint": "此实例上可同时进行的代理运行数。其余的在队列中等待。聊天和外部代理不计入。0 表示不限。",
+    "concurrentRuns": "同时会话数",
+    "concurrentRunsHint": "此实例上可同时进行的代理会话数。其余的在队列中等待。聊天和外部代理不计入。0 表示不限。",
     "concurrentRunsInvalid": "请输入 0 到 {max} 之间的整数。",
     "answerLimit": "回答长度上限",
     "answerLimitHint": "保存的代理回答字符数。超出部分会被截断。聊天中显示完整回答，但外部代理收到的历史记录只有保存的部分。0 表示不限。",
     "answerLimitInvalid": "请输入 0 到 {max, number} 之间的整数。",
-    "answerLimitNone": "不限长度。长回答会完整保存，可能拖慢运行列表的加载。"
+    "answerLimitNone": "不限长度。长回答会完整保存，可能拖慢会话列表的加载。"
   },
   "authentication": {
     "saved": "身份验证设置已保存",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "请将租约时长设为长于超时。租约时长以秒为单位，超时以毫秒为单位。",
     "webhookTimeoutNote": "请将超时设为短于租约时长。租约时长以秒为单位，超时以毫秒为单位。",
     "agentLeaseNote": "请将租约时长设为长于“带端点 URL 的代理”中的超时。租约时长以秒为单位，超时以毫秒为单位。",
-    "invocationTimeoutNote": "请将超时设为短于“代理运行”和“代理聊天”中的租约时长。租约时长以秒为单位，超时以毫秒为单位。",
+    "invocationTimeoutNote": "请将超时设为短于“代理会话”和“代理聊天”中的租约时长。租约时长以秒为单位，超时以毫秒为单位。",
     "webhooks": {
       "title": "Webhook",
       "description": "投递的发送与重试方式、持续失败的 Webhook 何时关闭，以及投递日志保留多久。",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "启动队列中导入的频率。"
     },
     "agentRuns": {
-      "title": "代理运行",
-      "description": "队列中和定时的代理运行如何开始和重试。",
+      "title": "代理会话",
+      "description": "队列中和定时的代理会话如何开始和重试。",
       "pollIntervalMs": "检查间隔（毫秒）",
-      "pollIntervalMsHint": "从队列取出运行、并将到期的定时任务加入队列的频率。",
+      "pollIntervalMsHint": "从队列取出会话、并将到期的定时任务加入队列的频率。",
       "maxAttempts": "最大尝试次数",
-      "maxAttemptsHint": "运行记为失败前的启动次数。",
+      "maxAttemptsHint": "会话记为失败前的启动次数。",
       "leaseSeconds": "租约时长（秒）",
-      "leaseSecondsHint": "中断的运行会在此时长后重新开始。对内部代理，此时长不会短于通用设置中的“运行时间上限”。"
+      "leaseSecondsHint": "中断的会话会在此时长后重新开始。对内部代理，此时长不会短于通用设置中的“会话时长上限”。"
     },
     "agentChat": {
       "title": "代理聊天",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "归档和清理",
-      "description": "归档长期无活动的已关闭工作项，以及删除旧运行追踪和已过期公开链接的频率。",
+      "description": "归档长期无活动的已关闭工作项，以及删除旧会话追踪和已过期公开链接的频率。",
       "autoArchiveMinutes": "归档间隔（分钟）",
       "autoArchiveMinutesHint": "在开启归档的项目中，归档长期无活动的已关闭工作项的频率。",
       "tracePruneMinutes": "追踪清理间隔（分钟）",
-      "tracePruneMinutesHint": "删除早于通用设置中“保留运行追踪”时长的运行追踪的频率。",
+      "tracePruneMinutesHint": "删除早于通用设置中“保留会话追踪”时长的会话追踪的频率。",
       "shareExpiryMinutes": "链接清理间隔（分钟）",
       "shareExpiryMinutesHint": "删除已过期公开链接的频率。无论此值是多少，链接到期后都无法再打开。"
     },

@@ -34,6 +34,8 @@ export type ShellContext = {
   agentsPanelOpen: boolean;
   // Opens the agent editor on a new agent of the team. Null in a shell given no editor.
   onCreateAgent: ((teamId: number) => void) | null;
+  // Opens the agent editor on an agent of the team. Null in a shell given no editor.
+  onEditAgent: ((teamId: number, agentId: number) => void) | null;
   // Opens the side panel on the agent runs: on one of them, or on the list.
   onOpenRuns: (runId: number | null) => void;
   // On a home page, loads a project as `project`, or none for null: the inbox of the
@@ -46,6 +48,9 @@ export type ShellContext = {
   // `claim`, held while the page shows one so the page's label gives way.
   header: { slot: HTMLElement | null; claim: () => () => void };
 };
+
+// What the agent editor is open on: an agent of the team, or a new one for null.
+export type AgentEditorTarget = { teamId: number; agentId: number | null };
 
 // A conversation a page asked the agents panel to start.
 export type ChatRequest = { agentId: number; prompt: string | null };

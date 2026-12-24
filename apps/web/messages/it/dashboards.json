@@ -93,12 +93,12 @@
       "description": "Issue suddivise per stato, priorità, tipo, assegnatario o delegato"
     },
     "agent_runs": {
-      "label": "Esecuzioni degli agenti",
-      "description": "Ultime esecuzioni e il loro stato, ad esempio fallite o in coda"
+      "label": "Sessioni degli agenti",
+      "description": "Ultime sessioni e il loro stato, ad esempio fallite o in coda"
     },
     "agent_health": {
       "label": "Stato degli agenti",
-      "description": "Tasso di successo ed esecuzioni fallite di tutti gli agenti in un periodo scelto"
+      "description": "Tasso di successo e sessioni fallite di tutti gli agenti in un periodo scelto"
     },
     "webhook_health": {
       "label": "Stato dei webhook",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Carico degli agenti",
-      "description": "Per ogni agente: issue delegate aperte ed esecuzioni riuscite"
+      "description": "Per ogni agente: issue delegate aperte e sessioni riuscite"
     },
     "velocity": {
       "label": "Velocità",
@@ -289,9 +289,9 @@
     "noForecastYet": "Ancora nessuna previsione"
   },
   "agentRuns": {
-    "empty": "Nessuna esecuzione degli agenti.",
+    "empty": "Nessuna sessione degli agenti.",
     "filters": {
-      "all": "Tutte le esecuzioni",
+      "all": "Tutte le sessioni",
       "failed": "Fallite",
       "pending": "In coda",
       "success": "Riuscite"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "Nessuna esecuzione degli agenti.",
+    "empty": "Nessuna sessione degli agenti.",
     "successRate": "tasso di successo",
-    "runs": "{count, plural, one {# esecuzione} other {# esecuzioni}}",
+    "runs": "{count, plural, one {# sessione} other {# sessioni}}",
     "failed": "{count} fallite",
     "queued": "{count} in coda"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "Nessun agente in questi progetti.",
     "agent": "Agente",
     "delegated": "Delegate",
-    "runs": "Esecuzioni",
+    "runs": "Sessioni",
     "failed": "{count} fallite",
     "kind": {
       "external": "Esterno",

@@ -25,7 +25,7 @@
     "selectColumn": "Bir durum seçin",
     "delay": "Başlamadan önce bekle",
     "minutes": "dk",
-    "statusHint": "Bu duruma taşınan veya bu durumda oluşturulan her işte başlar. Bekleme sırasında bu durumdan ayrılan bir işin çalıştırması iptal edilir.",
+    "statusHint": "Bu duruma taşınan veya bu durumda oluşturulan her işte başlar. Bekleme sırasında bu durumdan ayrılan bir işin oturumu iptal edilir.",
     "entersColumn": "İş {column} durumuna girdiğinde",
     "startsAfter": "{minutes} dk sonra başlar",
     "startsAtOnce": "Hemen başlar",
@@ -56,11 +56,11 @@
     "noRunsShort": "Henüz çalışma yok",
     "pause": "Zamanlamayı duraklat",
     "resume": "Zamanlamayı devam ettir",
-    "runHistory": "Çalışma geçmişi",
+    "runHistory": "Oturum geçmişi",
     "moreActions": "Diğer işlemler",
     "runNow": "Şimdi çalıştır",
-    "cancelPending": "Bekleyen çalıştırmaları sonlandır ({count})",
-    "cancelRun": "Bu çalıştırmayı sonlandır",
+    "cancelPending": "Bekleyen oturumları sonlandır ({count})",
+    "cancelRun": "Bu oturumu sonlandır",
     "stopAllPending": "Bekleyenlerin tümünü durdur",
     "edit": "Zamanlamayı düzenle",
     "delete": "Zamanlamayı sil",
@@ -71,7 +71,7 @@
       "canceled": "İptal edildi",
       "running": "Çalışıyor"
     },
-    "noRuns": "Henüz çalışma yok.",
+    "noRuns": "Henüz oturum yok.",
     "pendingGroup": "Bekleyenler",
     "runningGroup": "Çalışanlar",
     "completedGroup": "Tamamlananlar",
@@ -87,7 +87,7 @@
     "emptyHint": "Zamanlama, ajanı kendiliğinden başlatır: belirlenen saatte veya bir iş belirli bir duruma girdiğinde. Örneğin ajan her sabah projeyi özetler.",
     "emptyAsk": "Bir zamanlama oluşturması için takım sahibine veya yöneticisine danışın.",
     "needsAgent": "Önce zamanlama için bir ajan oluşturun.",
-    "deleteMessage": "<v>{name}</v> zamanlaması ve çalışma geçmişi kaldırılacaktır. Bu işlem geri alınamaz.",
+    "deleteMessage": "<v>{name}</v> zamanlaması ve oturum geçmişi kaldırılacaktır. Bu işlem geri alınamaz.",
     "search": "Ada veya göreve göre bul",
     "noMatch": "Zamanlama bulunamadı",
     "noMatchHint": "Başka bir arama deneyin veya filtreleri değiştirin.",
@@ -449,7 +449,7 @@
       "issue": "İş Maddeleri",
       "comment": "Yorumlar",
       "document_comment": "Sayfa yorumları",
-      "agent_run": "Ajan çalıştırmaları"
+      "agent_run": "Ajan oturumları"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Bitti",
-          "hint": "Bir ajan çalıştırması biter: success, failed veya canceled. Ajanın döndürdüğü şey dahil edilmez."
+          "hint": "Bir ajan oturumu biter: success, failed veya canceled. Ajanın döndürdüğü şey dahil edilmez."
         }
       }
     }

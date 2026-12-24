@@ -105,7 +105,7 @@
       "navigation": "Navigation",
       "issueSettings": "Issue details",
       "issueSettingsDescription": "Defaults for every issue you open. Changing them on an open issue does not change these.",
-      "aiChat": "Chat and agent runs",
+      "aiChat": "Chat and agent sessions",
       "shortcuts": "Keyboard shortcuts",
       "shortcutsDescription": "The reset button returns a shortcut to its default."
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "Open chat by default",
     "showChatByDefaultDescription": "The chat panel opens with every project page.",
-    "agentRunsView": "Show agent runs as",
-    "agentRunsViewDescription": "Full opens a run beside the list. Compact opens it in place of the list. Phones always use compact.",
+    "agentRunsView": "Show agent sessions as",
+    "agentRunsViewDescription": "Full opens a session beside the list. Compact opens it in place of the list. Phones always use compact.",
     "agentRunsViewOptions": {
       "full": "Full",
       "compact": "Compact"

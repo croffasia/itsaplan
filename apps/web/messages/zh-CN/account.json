@@ -105,7 +105,7 @@
       "navigation": "导航",
       "issueSettings": "工作项详情",
       "issueSettingsDescription": "你打开的每个工作项的默认设置。在已打开的工作项中更改不会影响这些偏好。",
-      "aiChat": "聊天和代理运行",
+      "aiChat": "聊天和代理会话",
       "shortcuts": "键盘快捷键",
       "shortcutsDescription": "重置按钮会将快捷键恢复为默认值。"
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "默认打开聊天",
     "showChatByDefaultDescription": "每次打开项目页面时，聊天面板都会一起打开。",
-    "agentRunsView": "代理运行显示方式",
-    "agentRunsViewDescription": "完整视图在列表旁边打开运行。紧凑视图在列表位置打开运行。手机始终使用紧凑视图。",
+    "agentRunsView": "代理会话显示方式",
+    "agentRunsViewDescription": "完整视图在列表旁边打开会话。紧凑视图在列表位置打开会话。手机始终使用紧凑视图。",
     "agentRunsViewOptions": {
       "full": "完整",
       "compact": "紧凑"

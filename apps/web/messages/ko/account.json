@@ -105,7 +105,7 @@
       "navigation": "이동 설정",
       "issueSettings": "이슈 상세",
       "issueSettingsDescription": "여는 모든 이슈에 적용되는 기본값입니다. 열려 있는 이슈에서 바꿔도 이 설정은 바뀌지 않습니다.",
-      "aiChat": "채팅 및 에이전트 실행",
+      "aiChat": "채팅 및 에이전트 세션",
       "shortcuts": "키보드 단축키",
       "shortcutsDescription": "초기화 버튼을 누르면 단축키가 기본값으로 돌아갑니다."
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "기본으로 채팅 열기",
     "showChatByDefaultDescription": "프로젝트 페이지를 열 때마다 채팅 패널이 함께 열립니다.",
-    "agentRunsView": "에이전트 실행 보기",
-    "agentRunsViewDescription": "전체 보기는 실행을 목록 옆에 엽니다. 간단히 보기는 목록 자리에 엽니다. 휴대폰에서는 항상 간단히 보기를 사용합니다.",
+    "agentRunsView": "에이전트 세션 보기",
+    "agentRunsViewDescription": "전체 보기는 세션을 목록 옆에 엽니다. 간단히 보기는 목록 자리에 엽니다. 휴대폰에서는 항상 간단히 보기를 사용합니다.",
     "agentRunsViewOptions": {
       "full": "전체",
       "compact": "간단히"

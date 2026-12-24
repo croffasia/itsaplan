@@ -64,7 +64,7 @@
       "description": "Takım ajanlarının modellere harcadığı miktar (ajan, proje ve gün bazında)."
     },
     "queue": {
-      "title": "Ajan çalıştırmaları"
+      "title": "Ajan oturumları"
     }
   },
   "info": {
@@ -735,10 +735,10 @@
     "regenerateConfirm": "Anahtarı yenile",
     "apiKey": "API anahtarı",
     "apiKeyValue": "API anahtarı {start}…",
-    "runHistory": "Çalışma geçmişi",
-    "noRuns": "Henüz çalıştırma yok. Tetikleyicilerden, zamanlamalardan ve manuel görevlerden gelen çalıştırmalar burada görünür.",
+    "runHistory": "Oturum geçmişi",
+    "noRuns": "Henüz oturum yok. Tetikleyicilerden, zamanlamalardan ve manuel görevlerden gelen oturumlar burada görünür.",
     "loadMore": "25 tane daha yükle",
-    "endOfHistory": "Daha eski çalıştırma yok",
+    "endOfHistory": "Daha eski oturum yok",
     "manualTask": "Manuel görev",
     "apiTask": "API görevi",
     "scheduledTask": "Zamanlanmış görev",
@@ -782,7 +782,7 @@
     "noProjectsShort": "Proje yok",
     "chatNeedsAgent": "Burada test etmek için önce yapay zekâ ajanını oluşturun.",
     "chatNeedsProject": "Burada test etmek için yapay zekâ ajanını bir projeye ekleyin.",
-    "triggerFieldsTitle": "Çalıştırmayı başlatan özel alanlar",
+    "triggerFieldsTitle": "Oturumu başlatan özel alanlar",
     "search": "Ajan ara",
     "noMatches": "Aramaya veya filtrelere uyan ajan yok.",
     "provider": "Model sağlayıcısı",
@@ -883,10 +883,10 @@
       "saved": "İstek ayarları kaydedildi"
     },
     "runLimit": {
-      "title": "Aynı anda ajan çalıştırma",
-      "description": "Ajanlarının kaç çalıştırmasının aynı anda yürüyeceği. Diğerleri sırada bekler. 0 kendi sınırı yok demektir.",
-      "descriptionCapped": "Ajanlarının kaç çalıştırmasının aynı anda yürüyeceği, en fazla {max}. Diğerleri sırada bekler. 0 olursa sınır {max} olur.",
-      "ownerOnly": "Aynı anda kaç ajan çalıştırması yürüyeceğini yalnızca sahip değiştirir.",
+      "title": "Aynı anda çalışan ajan oturumları",
+      "description": "Ajanlarının kaç oturumunun aynı anda yürüyeceği. Diğerleri sırada bekler. 0 kendi sınırı yok demektir.",
+      "descriptionCapped": "Ajanlarının kaç oturumunun aynı anda yürüyeceği, en fazla {max}. Diğerleri sırada bekler. 0 olursa sınır {max} olur.",
+      "ownerOnly": "Aynı anda kaç ajan oturumunun yürüyeceğini yalnızca sahip değiştirir.",
       "none": "Sınır yok"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "Örnek yöneticisi bir Discord uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
     },
     "queue": {
-      "title": "Ajan çalıştırmaları"
+      "title": "Ajan oturumları"
     },
     "locked": {
       "title": "Bu çalışma alanı kilitli",

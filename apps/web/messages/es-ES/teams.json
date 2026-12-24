@@ -64,7 +64,7 @@
       "description": "Lo que han gastado en modelos los agentes del equipo, por agente, proyecto y día."
     },
     "queue": {
-      "title": "Ejecuciones de agentes"
+      "title": "Sesiones de agentes"
     }
   },
   "info": {
@@ -735,10 +735,10 @@
     "regenerateConfirm": "Regenerar la clave",
     "apiKey": "Clave de API",
     "apiKeyValue": "Clave de API {start}…",
-    "runHistory": "Historial de ejecuciones",
-    "noRuns": "Todavía no hay ejecuciones. Aquí aparecen las ejecuciones de disparadores, programaciones y tareas manuales.",
+    "runHistory": "Historial de sesiones",
+    "noRuns": "Todavía no hay sesiones. Aquí aparecen las sesiones de disparadores, programaciones y tareas manuales.",
     "loadMore": "Cargar 25 más",
-    "endOfHistory": "No hay ejecuciones anteriores",
+    "endOfHistory": "No hay sesiones anteriores",
     "manualTask": "Tarea manual",
     "apiTask": "Tarea por API",
     "scheduledTask": "Tarea programada",
@@ -782,7 +782,7 @@
     "noProjectsShort": "Sin proyectos",
     "chatNeedsAgent": "Crea el agente de IA para probarlo aquí.",
     "chatNeedsProject": "Añade el agente de IA a un proyecto para probarlo aquí.",
-    "triggerFieldsTitle": "Campos personalizados que empiezan una ejecución",
+    "triggerFieldsTitle": "Campos personalizados que empiezan una sesión",
     "search": "Buscar agentes",
     "noMatches": "Ningún agente coincide con la búsqueda o los filtros.",
     "provider": "Proveedor del modelo",
@@ -883,10 +883,10 @@
       "saved": "Ajustes de solicitudes guardados"
     },
     "runLimit": {
-      "title": "Ejecuciones de agentes a la vez",
-      "description": "Cuántas ejecuciones de sus agentes van a la vez. El resto espera en cola. 0 es sin límite propio.",
-      "descriptionCapped": "Cuántas ejecuciones de sus agentes van a la vez, hasta {max}. El resto espera en cola. Con 0, el límite es {max}.",
-      "ownerOnly": "Solo el propietario cambia cuántas ejecuciones de agentes van a la vez.",
+      "title": "Sesiones de agentes a la vez",
+      "description": "Cuántas sesiones de sus agentes van a la vez. El resto espera en cola. 0 es sin límite propio.",
+      "descriptionCapped": "Cuántas sesiones de sus agentes van a la vez, hasta {max}. El resto espera en cola. Con 0, el límite es {max}.",
+      "ownerOnly": "Solo el propietario cambia cuántas sesiones de agentes van a la vez.",
       "none": "Sin límite"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "El administrador de la instancia no ha configurado una aplicación de Discord. Elige «Aplicación propia» para configurarla aquí."
     },
     "queue": {
-      "title": "Ejecuciones de agentes"
+      "title": "Sesiones de agentes"
     },
     "locked": {
       "title": "Este espacio de trabajo está bloqueado",

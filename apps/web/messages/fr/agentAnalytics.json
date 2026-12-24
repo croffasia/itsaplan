@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Dernières 24 heures} other {# derniers jours}}",
   "period": "Période",
-  "retentionNote": "Agents internes uniquement. Les exécutions plus anciennes que la conservation des traces de l'instance ne sont pas comptées.",
+  "retentionNote": "Agents internes uniquement. Les sessions plus anciennes que la conservation des traces de l'instance ne sont pas comptées.",
   "noComparison": "Rien à comparer",
   "vsPrevious": "contre {value} avant",
   "deletedAgent": "Agent supprimé",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "Coût des modèles",
     "tokens": "Jetons",
-    "runs": "Exécutions",
-    "errors": "Exécutions en échec"
+    "runs": "Sessions",
+    "errors": "Sessions en échec"
   },
   "unpriced": "{count, plural, one {# modèle sans prix} other {# modèles sans prix}}",
   "setPrices": "Fixer les prix",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "Par agent",
     "description": "Ce que chaque agent a utilisé.",
-    "empty": "Aucune exécution d'agent sur cette période"
+    "empty": "Aucune session d'agent sur cette période"
   },
   "byProject": {
     "title": "Par projet",
     "description": "Ce que les agents ont utilisé dans chaque projet.",
-    "empty": "Aucune exécution d'agent sur cette période"
+    "empty": "Aucune session d'agent sur cette période"
   },
   "byTeam": {
     "title": "Par équipe",
     "description": "Ce que les agents de chaque équipe ont utilisé.",
-    "empty": "Aucune exécution d'agent sur cette période"
+    "empty": "Aucune session d'agent sur cette période"
   },
   "overTime": {
     "title": "Dans le temps",
@@ -56,16 +56,16 @@
   },
   "preview": {
     "title": "Plus dans It's a Plan Pro",
-    "description": "Dépenses par personne, déclencheur, planification et flux, durée des exécutions et appels d'outils. Disponible dans It's a Plan Pro.",
+    "description": "Dépenses par personne, déclencheur, planification et flux, durée des sessions et appels d'outils. Disponible dans It's a Plan Pro.",
     "hide": "Masquer",
     "show": "Afficher",
     "byPerson": {
       "title": "Par personne",
-      "description": "Qui a lancé des exécutions dans un chat ou par une mention."
+      "description": "Qui a lancé des sessions dans un chat ou par une mention."
     },
     "byTrigger": {
       "title": "Par déclencheur",
-      "description": "Ce qui a lancé les exécutions."
+      "description": "Ce qui a lancé les sessions."
     },
     "bySchedule": {
       "title": "Par planification",
@@ -80,7 +80,7 @@
       "description": "Appels d'outils et combien ont échoué."
     },
     "latency": {
-      "title": "Durée d'exécution",
+      "title": "Durée de session",
       "description": "Médiane et 95e centile par jour."
     }
   }

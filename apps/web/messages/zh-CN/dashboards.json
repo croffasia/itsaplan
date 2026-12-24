@@ -93,12 +93,12 @@
       "description": "按状态、优先级、类型、负责人或执行代理拆分的工作项"
     },
     "agent_runs": {
-      "label": "代理运行",
-      "description": "最近的运行及其状态，例如失败或已排队"
+      "label": "代理会话",
+      "description": "最近的会话及其状态，例如失败或已排队"
     },
     "agent_health": {
       "label": "代理运行状况",
-      "description": "所选时间段内所有代理的成功率和失败的运行"
+      "description": "所选时间段内所有代理的成功率和失败的会话"
     },
     "webhook_health": {
       "label": "Webhook 投递状况",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "代理工作量",
-      "description": "每个代理：已委派的未关闭工作项和成功的运行"
+      "description": "每个代理：已委派的未关闭工作项和成功的会话"
     },
     "velocity": {
       "label": "速率",
@@ -289,9 +289,9 @@
     "noForecastYet": "暂无预测"
   },
   "agentRuns": {
-    "empty": "暂无代理运行记录。",
+    "empty": "暂无代理会话记录。",
     "filters": {
-      "all": "全部运行",
+      "all": "全部会话",
       "failed": "失败",
       "pending": "已排队",
       "success": "成功"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "暂无代理运行记录。",
+    "empty": "暂无代理会话记录。",
     "successRate": "成功率",
-    "runs": "{count, plural, other {# 次运行}}",
+    "runs": "{count, plural, other {# 个会话}}",
     "failed": "{count} 次失败",
     "queued": "{count} 次已排队"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "这些项目暂无代理。",
     "agent": "代理",
     "delegated": "已委派",
-    "runs": "运行次数",
+    "runs": "会话数",
     "failed": "{count} 次失败",
     "kind": {
       "external": "外部",

@@ -249,11 +249,11 @@ describe('RunnerQueuePanel', () => {
 
   it('shows a run beside the list, and in place of it in the compact view', async () => {
     await renderPanel({ teamRole: 'member', runId: 7 });
-    assert.ok(document.querySelector('section[aria-label="Run"]'));
+    assert.ok(document.querySelector('section[aria-label="Session"]'));
     assert.equal(list()!.closest('.hidden'), null);
 
     await renderPanel({ teamRole: 'member', runId: 7, view: 'compact' });
-    assert.equal(document.querySelector('section[aria-label="Run"]'), null);
+    assert.equal(document.querySelector('section[aria-label="Session"]'), null);
     assert.ok(document.body.textContent?.includes('Selected result'));
     assert.ok(list()!.closest('.hidden'));
   });
@@ -267,7 +267,7 @@ describe('RunnerQueuePanel', () => {
     const pageBehind = () => document.querySelector('main')!;
 
     const beside = await renderPanel({ teamRole: 'member', runId: 7 });
-    await click(document.querySelector('section[aria-label="Run"]')!);
+    await click(document.querySelector('section[aria-label="Session"]')!);
     await click(list()!);
     assert.deepEqual(beside, []);
     await click(pageBehind());
@@ -280,7 +280,7 @@ describe('RunnerQueuePanel', () => {
 
   it('shows a run in place of the list where there is no room for both', async () => {
     await renderPanel({ teamRole: 'member', runId: 7, room: 300 });
-    assert.equal(document.querySelector('section[aria-label="Run"]'), null);
+    assert.equal(document.querySelector('section[aria-label="Session"]'), null);
     assert.ok(list()!.closest('.hidden'));
     assert.equal(document.querySelector('button[title="Full view"]'), null);
   });

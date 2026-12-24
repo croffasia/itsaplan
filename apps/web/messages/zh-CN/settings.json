@@ -25,7 +25,7 @@
     "selectColumn": "选择状态",
     "delay": "启动前等待",
     "minutes": "分钟",
-    "statusHint": "每个移入该状态或在其中创建的工作项都会启动一次运行。若工作项在等待期间离开该状态，运行将被取消。",
+    "statusHint": "每个移入该状态或在其中创建的工作项都会启动一个会话。若工作项在等待期间离开该状态，会话将被取消。",
     "entersColumn": "工作项进入 {column}",
     "startsAfter": "{minutes} 分钟后启动",
     "startsAtOnce": "立即启动",
@@ -56,11 +56,11 @@
     "noRunsShort": "暂无运行记录",
     "pause": "暂停定时任务",
     "resume": "恢复定时任务",
-    "runHistory": "运行记录",
+    "runHistory": "会话记录",
     "moreActions": "更多操作",
     "runNow": "立即运行",
-    "cancelPending": "结束待处理的运行（{count}）",
-    "cancelRun": "结束此次运行",
+    "cancelPending": "结束待处理的会话（{count}）",
+    "cancelRun": "结束此会话",
     "stopAllPending": "停止全部待处理",
     "edit": "编辑定时任务",
     "delete": "删除定时任务",
@@ -71,7 +71,7 @@
       "canceled": "已取消",
       "running": "运行中"
     },
-    "noRuns": "暂无运行记录。",
+    "noRuns": "暂无会话记录。",
     "pendingGroup": "待处理",
     "runningGroup": "运行中",
     "completedGroup": "已完成",
@@ -87,7 +87,7 @@
     "emptyHint": "定时任务会自动启动代理：在设定的时间，或当工作项进入某个状态时。例如，代理每天早上汇总项目情况。",
     "emptyAsk": "请团队所有者或管理员创建一个定时任务。",
     "needsAgent": "请先为定时任务创建一个代理。",
-    "deleteMessage": "定时任务 <v>{name}</v> 及其运行记录将被删除。此操作无法撤销。",
+    "deleteMessage": "定时任务 <v>{name}</v> 及其会话记录将被删除。此操作无法撤销。",
     "search": "按名称或任务查找",
     "noMatch": "未找到定时任务",
     "noMatchHint": "请尝试其他搜索或更改筛选条件。",
@@ -449,7 +449,7 @@
       "issue": "工作项",
       "comment": "评论",
       "document_comment": "页面评论",
-      "agent_run": "代理运行"
+      "agent_run": "代理会话"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "已结束",
-          "hint": "代理运行结束：success、failed 或 canceled。不包含代理返回的内容。"
+          "hint": "代理会话结束：success、failed 或 canceled。不包含代理返回的内容。"
         }
       }
     }

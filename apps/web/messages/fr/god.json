@@ -217,21 +217,21 @@
     "embedSitesHint": "Seuls ces sites peuvent intégrer les documents, tickets et vues partagés par lien public. Si la liste est vide, aucun site ne le peut. Saisissez chaque site sous la forme https://example.com, en les séparant par des virgules.",
     "embedSitesInvalid": "Saisissez chaque site sous la forme https://example.com, sans chemin.",
     "embedSaved": "Sites de confiance enregistrés. Ils s'appliquent en moins d'une minute.",
-    "traceRetention": "Conserver les traces d'exécution",
-    "traceRetentionHint": "Une trace enregistre les appels au modèle et aux outils d'une exécution d'agent. Passé ce délai, elle est supprimée et les tableaux de consommation ne comptent plus cette exécution.",
+    "traceRetention": "Conserver les traces de session",
+    "traceRetentionHint": "Une trace enregistre les appels au modèle et aux outils d'une session d'agent. Passé ce délai, elle est supprimée et les tableaux de consommation ne comptent plus cette session.",
     "traceDays": "{days, plural, one {# jour} other {# jours}}",
     "traceForever": "Toujours",
-    "maxRunTime": "Durée maximale d'exécution",
-    "maxRunTimeHint": "Une exécution qui dure plus longtemps est arrêtée et enregistrée comme échouée. La limite propre d'un agent ne peut être que plus courte. Les discussions n'ont pas de limite.",
+    "maxRunTime": "Durée maximale de session",
+    "maxRunTimeHint": "Une session qui dure plus longtemps est arrêtée et enregistrée comme échouée. La limite propre d'un agent ne peut être que plus courte. Les discussions n'ont pas de limite.",
     "runMinutes": "{minutes, plural, one {# minute} other {# minutes}}",
     "runSeconds": "{seconds} s",
-    "concurrentRuns": "Exécutions simultanées",
-    "concurrentRunsHint": "Nombre d'exécutions d'agents en même temps sur cette instance. Les autres attendent en file d'attente. Les discussions et les agents externes ne comptent pas. 0 signifie sans limite.",
+    "concurrentRuns": "Sessions simultanées",
+    "concurrentRunsHint": "Nombre de sessions d'agents en même temps sur cette instance. Les autres attendent en file d'attente. Les discussions et les agents externes ne comptent pas. 0 signifie sans limite.",
     "concurrentRunsInvalid": "Saisissez un nombre entier entre 0 et {max}.",
     "answerLimit": "Longueur maximale des réponses",
     "answerLimitHint": "Nombre de caractères de la réponse d'un agent qui sont enregistrés. Le reste est coupé. Les discussions affichent la réponse entière, mais les agents externes ne reçoivent que la partie enregistrée comme historique. 0 signifie sans limite.",
     "answerLimitInvalid": "Saisissez un nombre entier entre 0 et {max, number}.",
-    "answerLimitNone": "Aucune limite. Les réponses longues sont enregistrées en entier et peuvent ralentir le chargement des listes d'exécutions."
+    "answerLimitNone": "Aucune limite. Les réponses longues sont enregistrées en entier et peuvent ralentir le chargement des listes de sessions."
   },
   "authentication": {
     "saved": "Paramètres d'authentification enregistrés",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "Choisissez une durée de réservation supérieure au délai d'attente. Les durées de réservation sont en secondes, les délais d'attente en millisecondes.",
     "webhookTimeoutNote": "Choisissez un délai d'attente inférieur à la durée de réservation. Les durées de réservation sont en secondes, les délais d'attente en millisecondes.",
     "agentLeaseNote": "Choisissez une durée de réservation supérieure au délai d'attente de la section Agents avec une URL de l'endpoint. Les durées de réservation sont en secondes, les délais d'attente en millisecondes.",
-    "invocationTimeoutNote": "Choisissez un délai d'attente inférieur aux durées de réservation des sections Exécutions des agents et Chat avec les agents. Les durées de réservation sont en secondes, les délais d'attente en millisecondes.",
+    "invocationTimeoutNote": "Choisissez un délai d'attente inférieur aux durées de réservation des sections Sessions d'agents et Chat avec les agents. Les durées de réservation sont en secondes, les délais d'attente en millisecondes.",
     "webhooks": {
       "title": "Webhooks",
       "description": "Comment les envois partent et sont retentés, quand un webhook en échec est désactivé, et combien de temps le journal est conservé.",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "La fréquence à laquelle les imports en file d'attente démarrent."
     },
     "agentRuns": {
-      "title": "Exécutions des agents",
-      "description": "Comment les exécutions d'agents en file d'attente et planifiées démarrent et sont retentées.",
+      "title": "Sessions d'agents",
+      "description": "Comment les sessions d'agents en file d'attente et planifiées démarrent et sont retentées.",
       "pollIntervalMs": "Intervalle de vérification (ms)",
-      "pollIntervalMsHint": "La fréquence à laquelle les exécutions sont prises dans la file d'attente et les planifications arrivées à échéance y sont ajoutées.",
+      "pollIntervalMsHint": "La fréquence à laquelle les sessions sont prises dans la file d'attente et les planifications arrivées à échéance y sont ajoutées.",
       "maxAttempts": "Tentatives max.",
-      "maxAttemptsHint": "Le nombre de fois qu'une exécution est lancée avant d'être enregistrée comme échouée.",
+      "maxAttemptsHint": "Le nombre de fois qu'une session est lancée avant d'être enregistrée comme échouée.",
       "leaseSeconds": "Durée de réservation (s)",
-      "leaseSecondsHint": "Une exécution interrompue reprend après ce délai. Pour les agents internes, ce délai n'est jamais plus court que la Durée maximale d'exécution définie dans Général."
+      "leaseSecondsHint": "Une session interrompue reprend après ce délai. Pour les agents internes, ce délai n'est jamais plus court que la Durée maximale de session définie dans Général."
     },
     "agentChat": {
       "title": "Chat avec les agents",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "Archivage et nettoyage",
-      "description": "La fréquence à laquelle les tickets fermés et inactifs sont archivés, et les anciennes traces d'exécution et les liens publics expirés supprimés.",
+      "description": "La fréquence à laquelle les tickets fermés et inactifs sont archivés, et les anciennes traces de session et les liens publics expirés supprimés.",
       "autoArchiveMinutes": "Intervalle d'archivage (min)",
       "autoArchiveMinutesHint": "La fréquence à laquelle les tickets fermés et inactifs sont archivés dans les projets où l'Archivage est activé.",
       "tracePruneMinutes": "Intervalle de nettoyage des traces (min)",
-      "tracePruneMinutesHint": "La fréquence à laquelle sont supprimées les traces d'exécution plus anciennes que Conserver les traces d'exécution dans Général.",
+      "tracePruneMinutesHint": "La fréquence à laquelle sont supprimées les traces de session plus anciennes que Conserver les traces de session dans Général.",
       "shareExpiryMinutes": "Intervalle de nettoyage des liens (min)",
       "shareExpiryMinutesHint": "La fréquence à laquelle les liens publics expirés sont supprimés. Un lien cesse de s'ouvrir à son expiration, quelle que soit cette valeur."
     },

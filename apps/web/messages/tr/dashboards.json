@@ -93,12 +93,12 @@
       "description": "Durum, öncelik, tür, sorumlu veya temsilciye göre işler"
     },
     "agent_runs": {
-      "label": "Ajan çalıştırmaları",
-      "description": "Son çalıştırmalar ve durumları, örneğin başarısız veya sırada"
+      "label": "Ajan oturumları",
+      "description": "Son oturumlar ve durumları, örneğin başarısız veya sırada"
     },
     "agent_health": {
       "label": "Ajan sağlığı",
-      "description": "Seçilen dönemde tüm ajanların başarı oranı ve başarısız çalıştırmaları"
+      "description": "Seçilen dönemde tüm ajanların başarı oranı ve başarısız oturumları"
     },
     "webhook_health": {
       "label": "Webhook sağlığı",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Ajan iş yükü",
-      "description": "Her ajan için: devredilen açık işler ve başarılı çalıştırmalar"
+      "description": "Her ajan için: devredilen açık işler ve başarılı oturumlar"
     },
     "velocity": {
       "label": "Hız",
@@ -289,9 +289,9 @@
     "noForecastYet": "Henüz tahmin yok"
   },
   "agentRuns": {
-    "empty": "Henüz ajan çalıştırması yok.",
+    "empty": "Henüz ajan oturumu yok.",
     "filters": {
-      "all": "Tüm çalıştırmalar",
+      "all": "Tüm oturumlar",
       "failed": "Başarısız",
       "pending": "Sırada",
       "success": "Başarılı"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "Ajan çalıştırması yok.",
+    "empty": "Ajan oturumu yok.",
     "successRate": "başarı oranı",
-    "runs": "{count, plural, one {# çalıştırma} other {# çalıştırma}}",
+    "runs": "{count, plural, one {# oturum} other {# oturum}}",
     "failed": "{count} başarısız",
     "queued": "{count} sırada"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "Bu projelerde ajan bulunmuyor.",
     "agent": "Ajan",
     "delegated": "Devredilen",
-    "runs": "Çalıştırmalar",
+    "runs": "Oturumlar",
     "failed": "{count} başarısız",
     "kind": {
       "external": "Harici",

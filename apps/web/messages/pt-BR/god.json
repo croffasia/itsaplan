@@ -217,21 +217,21 @@
     "embedSitesHint": "Só estes sites podem incorporar documentos, issues e visualizações compartilhados por link público. Se a lista estiver vazia, nenhum site pode. Digite cada site como https://example.com, separados por vírgulas.",
     "embedSitesInvalid": "Digite cada site como https://example.com, sem caminho.",
     "embedSaved": "Sites confiáveis salvos. Passam a valer em até um minuto.",
-    "traceRetention": "Manter rastros de execução",
-    "traceRetentionHint": "Um rastro registra as chamadas ao modelo e às ferramentas de uma execução de agente. Depois desse prazo ele é excluído e os painéis de consumo deixam de contar essa execução.",
+    "traceRetention": "Manter rastros de sessão",
+    "traceRetentionHint": "Um rastro registra as chamadas ao modelo e às ferramentas de uma sessão de agente. Depois desse prazo ele é excluído e os painéis de consumo deixam de contar essa sessão.",
     "traceDays": "{days, plural, one {# dia} other {# dias}}",
     "traceForever": "Sempre",
-    "maxRunTime": "Limite de tempo de execução",
-    "maxRunTimeHint": "Uma execução que demora mais é interrompida e salva como falha. O limite próprio de um agente só pode ser menor. Chats não têm limite.",
+    "maxRunTime": "Limite de tempo de sessão",
+    "maxRunTimeHint": "Uma sessão que demora mais é interrompida e salva como falha. O limite próprio de um agente só pode ser menor. Chats não têm limite.",
     "runMinutes": "{minutes, plural, one {# minuto} other {# minutos}}",
     "runSeconds": "{seconds} s",
-    "concurrentRuns": "Execuções simultâneas",
-    "concurrentRunsHint": "Quantas execuções de agentes rodam ao mesmo tempo nesta instância. As demais esperam na fila. Chats e agentes externos não contam. 0 significa sem limite.",
+    "concurrentRuns": "Sessões simultâneas",
+    "concurrentRunsHint": "Quantas sessões de agentes rodam ao mesmo tempo nesta instância. As demais esperam na fila. Chats e agentes externos não contam. 0 significa sem limite.",
     "concurrentRunsInvalid": "Informe um número inteiro entre 0 e {max}.",
     "answerLimit": "Limite de tamanho da resposta",
     "answerLimitHint": "Quantos caracteres da resposta de um agente são salvos. O resto é cortado. Os chats mostram a resposta inteira, mas os agentes externos recebem como histórico só a parte salva. 0 significa sem limite.",
     "answerLimitInvalid": "Informe um número inteiro entre 0 e {max, number}.",
-    "answerLimitNone": "Sem limite. Respostas longas são salvas inteiras e podem deixar as listas de execuções lentas para carregar."
+    "answerLimitNone": "Sem limite. Respostas longas são salvas inteiras e podem deixar as listas de sessões lentas para carregar."
   },
   "authentication": {
     "saved": "Configurações de autenticação salvas",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "Defina um tempo de reserva maior que o timeout. Tempos de reserva são em segundos, timeouts em milissegundos.",
     "webhookTimeoutNote": "Defina um timeout menor que o tempo de reserva. Tempos de reserva são em segundos, timeouts em milissegundos.",
     "agentLeaseNote": "Defina um tempo de reserva maior que o timeout de Agentes com URL do endpoint. Tempos de reserva são em segundos, timeouts em milissegundos.",
-    "invocationTimeoutNote": "Defina um timeout menor que os tempos de reserva de Execuções de agentes e Chat com agentes. Tempos de reserva são em segundos, timeouts em milissegundos.",
+    "invocationTimeoutNote": "Defina um timeout menor que os tempos de reserva de Sessões de agentes e Chat com agentes. Tempos de reserva são em segundos, timeouts em milissegundos.",
     "webhooks": {
       "title": "Webhooks",
       "description": "Como as entregas são enviadas e repetidas, quando um webhook com falhas é desativado e por quanto tempo o registro é mantido.",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "Com que frequência as importações na fila são iniciadas."
     },
     "agentRuns": {
-      "title": "Execuções de agentes",
-      "description": "Como as execuções de agentes na fila e agendadas começam e são repetidas.",
+      "title": "Sessões de agentes",
+      "description": "Como as sessões de agentes na fila e agendadas começam e são repetidas.",
       "pollIntervalMs": "Intervalo de verificação (ms)",
-      "pollIntervalMsHint": "Com que frequência as execuções são tiradas da fila e os agendamentos que chegaram na hora entram na fila.",
+      "pollIntervalMsHint": "Com que frequência as sessões são tiradas da fila e os agendamentos que chegaram na hora entram na fila.",
       "maxAttempts": "Máximo de tentativas",
-      "maxAttemptsHint": "Quantas vezes uma execução é iniciada antes de ser salva como falha.",
+      "maxAttemptsHint": "Quantas vezes uma sessão é iniciada antes de ser salva como falha.",
       "leaseSeconds": "Tempo de reserva (s)",
-      "leaseSecondsHint": "Uma execução interrompida começa de novo depois desse tempo. Para agentes internos, esse tempo nunca é menor que o Limite de tempo de execução em Geral."
+      "leaseSecondsHint": "Uma sessão interrompida começa de novo depois desse tempo. Para agentes internos, esse tempo nunca é menor que o Limite de tempo de sessão em Geral."
     },
     "agentChat": {
       "title": "Chat com agentes",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "Arquivamento e limpeza",
-      "description": "Com que frequência as issues fechadas e paradas são arquivadas e os rastros de execução antigos e links públicos expirados são excluídos.",
+      "description": "Com que frequência as issues fechadas e paradas são arquivadas e os rastros de sessão antigos e links públicos expirados são excluídos.",
       "autoArchiveMinutes": "Intervalo de arquivamento (min)",
       "autoArchiveMinutesHint": "Com que frequência as issues fechadas e paradas são arquivadas nos projetos com Arquivo ativado.",
       "tracePruneMinutes": "Intervalo de limpeza de rastros (min)",
-      "tracePruneMinutesHint": "Com que frequência os rastros de execução mais antigos que Manter rastros de execução em Geral são excluídos.",
+      "tracePruneMinutesHint": "Com que frequência os rastros de sessão mais antigos que Manter rastros de sessão em Geral são excluídos.",
       "shareExpiryMinutes": "Intervalo de limpeza de links (min)",
       "shareExpiryMinutesHint": "Com que frequência os links públicos expirados são excluídos. Um link para de abrir quando expira, seja qual for esse valor."
     },

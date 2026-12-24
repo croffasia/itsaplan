@@ -105,7 +105,7 @@
       "navigation": "Gezinme",
       "issueSettings": "İş ayrıntıları",
       "issueSettingsDescription": "Açtığınız her iş için varsayılanlar. Bunları açık bir işte değiştirmek bu tercihleri değiştirmez.",
-      "aiChat": "Sohbet ve ajan çalıştırmaları",
+      "aiChat": "Sohbet ve ajan oturumları",
       "shortcuts": "Klavye kısayolları",
       "shortcutsDescription": "Sıfırlama düğmesi kısayolu varsayılanına döndürür."
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "Sohbeti varsayılan olarak aç",
     "showChatByDefaultDescription": "Sohbet paneli her proje sayfasıyla birlikte açılır.",
-    "agentRunsView": "Çalıştırmaları şöyle göster:",
-    "agentRunsViewDescription": "Tam, çalıştırmayı listenin yanında açar. Kompakt, listenin yerine açar. Telefonlar her zaman kompakt görünümü kullanır.",
+    "agentRunsView": "Oturumları şöyle göster:",
+    "agentRunsViewDescription": "Tam, oturumu listenin yanında açar. Kompakt, listenin yerine açar. Telefonlar her zaman kompakt görünümü kullanır.",
     "agentRunsViewOptions": {
       "full": "Tam",
       "compact": "Kompakt"

@@ -217,21 +217,21 @@
     "embedSitesHint": "Nur diese Websites können per öffentlichem Link geteilte Dokumente, Vorgänge und Ansichten einbetten. Ist keine angegeben, kann es keine Website. Geben Sie jede als https://example.com ein, getrennt durch Kommas.",
     "embedSitesInvalid": "Geben Sie jede Website als https://example.com ein, ohne Pfad.",
     "embedSaved": "Vertrauenswürdige Websites gespeichert. Sie gelten innerhalb einer Minute.",
-    "traceRetention": "Ausführungsprotokolle aufbewahren",
-    "traceRetentionHint": "Ein Protokoll zeichnet die Modell- und Werkzeugaufrufe eines Agentenlaufs auf. Nach dieser Zeit wird es gelöscht, und Nutzungsübersichten zählen den Lauf nicht mehr.",
+    "traceRetention": "Sitzungsprotokolle aufbewahren",
+    "traceRetentionHint": "Ein Protokoll zeichnet die Modell- und Werkzeugaufrufe einer Agentensitzung auf. Nach dieser Zeit wird es gelöscht, und Nutzungsübersichten zählen die Sitzung nicht mehr.",
     "traceDays": "{days, plural, one {# Tag} other {# Tage}}",
     "traceForever": "Für immer",
     "maxRunTime": "Laufzeitlimit",
-    "maxRunTimeHint": "Ein Lauf, der länger dauert, wird gestoppt und als fehlgeschlagen gespeichert. Das eigene Limit eines Agenten kann nur kürzer sein. Chats haben kein Limit.",
+    "maxRunTimeHint": "Eine Sitzung, die länger dauert, wird gestoppt und als fehlgeschlagen gespeichert. Das eigene Limit eines Agenten kann nur kürzer sein. Chats haben kein Limit.",
     "runMinutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
     "runSeconds": "{seconds} s",
-    "concurrentRuns": "Gleichzeitige Läufe",
-    "concurrentRunsHint": "Wie viele Agentenläufe auf dieser Instanz gleichzeitig arbeiten. Die übrigen warten in der Warteschlange. Chats und externe Agenten zählen nicht. 0 setzt kein Limit.",
+    "concurrentRuns": "Gleichzeitige Sitzungen",
+    "concurrentRunsHint": "Wie viele Agentensitzungen auf dieser Instanz gleichzeitig laufen. Die übrigen warten in der Warteschlange. Chats und externe Agenten zählen nicht. 0 setzt kein Limit.",
     "concurrentRunsInvalid": "Geben Sie eine ganze Zahl von 0 bis {max} ein.",
     "answerLimit": "Limit für die Antwortlänge",
     "answerLimitHint": "Wie viele Zeichen einer Agentenantwort gespeichert werden. Der Rest wird abgeschnitten. Chats zeigen die ganze Antwort, externe Agenten erhalten als Verlauf aber nur den gespeicherten Teil. 0 setzt kein Limit.",
     "answerLimitInvalid": "Geben Sie eine ganze Zahl von 0 bis {max, number} ein.",
-    "answerLimitNone": "Kein Limit. Lange Antworten werden vollständig gespeichert und können das Laden von Agentenlauflisten verlangsamen."
+    "answerLimitNone": "Kein Limit. Lange Antworten werden vollständig gespeichert und können das Laden von Sitzungslisten verlangsamen."
   },
   "authentication": {
     "saved": "Authentifizierungseinstellungen gespeichert",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "Legen Sie eine Reservierung fest, die länger als das Timeout ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
     "webhookTimeoutNote": "Legen Sie ein Timeout fest, das kürzer als die Reservierung ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
     "agentLeaseNote": "Legen Sie eine Reservierung fest, die länger als das Timeout unter „Agenten mit Endpunkt-URL“ ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
-    "invocationTimeoutNote": "Legen Sie ein Timeout fest, das kürzer als die Reservierungen unter „Agentenläufe“ und „Agenten-Chat“ ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
+    "invocationTimeoutNote": "Legen Sie ein Timeout fest, das kürzer als die Reservierungen unter „Agentensitzungen“ und „Agenten-Chat“ ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
     "webhooks": {
       "title": "Webhooks",
       "description": "Wie Zustellungen gesendet und wiederholt werden, wann ein fehlschlagender Webhook deaktiviert wird und wie lange das Protokoll aufbewahrt wird.",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "Wie oft Importe aus der Warteschlange gestartet werden."
     },
     "agentRuns": {
-      "title": "Agentenläufe",
-      "description": "Wie wartende und geplante Agentenläufe starten und wiederholt werden.",
+      "title": "Agentensitzungen",
+      "description": "Wie wartende und geplante Agentensitzungen starten und wiederholt werden.",
       "pollIntervalMs": "Prüfintervall (ms)",
-      "pollIntervalMsHint": "Wie oft Läufe aus der Warteschlange genommen und fällige Zeitpläne eingereiht werden.",
+      "pollIntervalMsHint": "Wie oft Sitzungen aus der Warteschlange genommen und fällige Zeitpläne eingereiht werden.",
       "maxAttempts": "Max. Versuche",
-      "maxAttemptsHint": "Wie oft ein Lauf gestartet wird, bevor er als fehlgeschlagen gespeichert wird.",
+      "maxAttemptsHint": "Wie oft eine Sitzung gestartet wird, bevor sie als fehlgeschlagen gespeichert wird.",
       "leaseSeconds": "Reservierung (Sek.)",
-      "leaseSecondsHint": "Ein unterbrochener Lauf startet nach dieser Zeit erneut. Für interne Agenten ist diese Zeit nie kürzer als das „Laufzeitlimit“ unter „Allgemein“."
+      "leaseSecondsHint": "Eine unterbrochene Sitzung startet nach dieser Zeit erneut. Für interne Agenten ist diese Zeit nie kürzer als das „Laufzeitlimit“ unter „Allgemein“."
     },
     "agentChat": {
       "title": "Agenten-Chat",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "Archivierung und Bereinigung",
-      "description": "Wie oft veraltete geschlossene Vorgänge archiviert und alte Laufprotokolle sowie abgelaufene öffentliche Links gelöscht werden.",
+      "description": "Wie oft veraltete geschlossene Vorgänge archiviert und alte Protokolle von Agentensitzungen sowie abgelaufene öffentliche Links gelöscht werden.",
       "autoArchiveMinutes": "Archivierungsintervall (Min.)",
       "autoArchiveMinutesHint": "Wie oft veraltete geschlossene Vorgänge in Projekten mit aktivierter Archivierung archiviert werden.",
       "tracePruneMinutes": "Bereinigungsintervall für Protokolle (Min.)",
-      "tracePruneMinutesHint": "Wie oft Laufprotokolle gelöscht werden, die älter sind als die unter „Allgemein“ festgelegte Aufbewahrungsdauer.",
+      "tracePruneMinutesHint": "Wie oft Protokolle von Agentensitzungen gelöscht werden, die älter sind als die unter „Allgemein“ festgelegte Aufbewahrungsdauer.",
       "shareExpiryMinutes": "Bereinigungsintervall für Links (Min.)",
       "shareExpiryMinutesHint": "Wie oft abgelaufene öffentliche Links gelöscht werden. Ein Link öffnet sich nach seinem Ablauf nicht mehr, unabhängig von diesem Wert."
     },

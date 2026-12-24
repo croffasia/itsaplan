@@ -229,7 +229,7 @@ export const id: GuideTexts = {
         ],
         '## Memeriksa pekerjaan dan biayanya',
         [
-          `- [Eksekusi agen](${links.agentRuns}) menunjukkan apa yang berjalan, yang menunggu, dan yang gagal. Anda bisa menghentikan eksekusi di sana.`,
+          `- [Sesi agen](${links.agentRuns}) menunjukkan apa yang berjalan, yang menunggu, dan yang gagal. Anda bisa menghentikan sesi di sana.`,
           `- [Penggunaan](${links.agentUsage}) menunjukkan berapa yang dihabiskan agen untuk model.`,
         ],
       ],
@@ -288,7 +288,7 @@ export const id: GuideTexts = {
           '| **Alamat** | Domain Anda sendiri | Alamat seperti acme.itsaplan.cloud |',
           '| **Lokasi data** | Di server Anda | Di basis data terpisah, pada server di Uni Eropa |',
           '| **Orang** | Tanpa batas | Tanpa batas |',
-          '| **Penyimpanan dan eksekusi agen** | Sebanyak yang sanggup ditangani server Anda | Tergantung paket |',
+          '| **Penyimpanan dan sesi agen** | Sebanyak yang sanggup ditangani server Anda | Tergantung paket |',
           '| **Harga** | Edisi Community gratis. Team dan Pro berbayar, satu harga untuk seluruh instance | Dibayar per workspace, sudah termasuk lisensi Team atau Pro |',
         ],
         'Dalam kedua kasus, agen AI memakai kunci Anda sendiri, dan Anda membayar langsung ke penyedia AI.',

@@ -25,7 +25,7 @@
     "selectColumn": "Pilih status",
     "delay": "Tunggu sebelum memulai",
     "minutes": "mnt",
-    "statusHint": "Berjalan untuk setiap issue yang dipindahkan ke status ini atau dibuat di dalamnya. Jika issue keluar dari status selama menunggu, jalannya dibatalkan.",
+    "statusHint": "Berjalan untuk setiap issue yang dipindahkan ke status ini atau dibuat di dalamnya. Jika issue keluar dari status selama menunggu, sesinya dibatalkan.",
     "entersColumn": "Issue masuk ke {column}",
     "startsAfter": "Mulai setelah {minutes} mnt",
     "startsAtOnce": "Langsung mulai",
@@ -56,11 +56,11 @@
     "noRunsShort": "Belum pernah dijalankan",
     "pause": "Jeda jadwal",
     "resume": "Lanjutkan jadwal",
-    "runHistory": "Riwayat eksekusi",
+    "runHistory": "Riwayat sesi",
     "moreActions": "Tindakan lainnya",
     "runNow": "Jalankan sekarang",
-    "cancelPending": "Akhiri eksekusi tertunda ({count})",
-    "cancelRun": "Akhiri eksekusi ini",
+    "cancelPending": "Akhiri sesi tertunda ({count})",
+    "cancelRun": "Akhiri sesi ini",
     "stopAllPending": "Hentikan semua yang tertunda",
     "edit": "Ubah jadwal",
     "delete": "Hapus jadwal",
@@ -71,7 +71,7 @@
       "canceled": "Dibatalkan",
       "running": "Berjalan"
     },
-    "noRuns": "Belum pernah dijalankan.",
+    "noRuns": "Belum ada sesi.",
     "pendingGroup": "Tertunda",
     "runningGroup": "Berjalan",
     "completedGroup": "Selesai",
@@ -87,7 +87,7 @@
     "emptyHint": "Jadwal menjalankan agen dengan sendirinya: pada waktu yang ditentukan atau saat issue masuk ke status tertentu. Misalnya, setiap pagi agen merangkum proyek.",
     "emptyAsk": "Minta pemilik atau manajer tim untuk membuat jadwal.",
     "needsAgent": "Buat dulu agen untuk jadwal ini.",
-    "deleteMessage": "Jadwal <v>{name}</v> dan riwayat eksekusinya akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+    "deleteMessage": "Jadwal <v>{name}</v> dan riwayat sesinya akan dihapus. Tindakan ini tidak dapat dibatalkan.",
     "search": "Cari menurut nama atau tugas",
     "noMatch": "Jadwal tidak ditemukan",
     "noMatchHint": "Coba pencarian lain atau ubah filter.",
@@ -449,7 +449,7 @@
       "issue": "Item pekerjaan",
       "comment": "Komentar",
       "document_comment": "Komentar halaman",
-      "agent_run": "Eksekusi agen"
+      "agent_run": "Sesi agen"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Selesai",
-          "hint": "Eksekusi agen berakhir: success, failed, atau canceled. Hasil dari agen tidak disertakan."
+          "hint": "Sesi agen berakhir: success, failed, atau canceled. Hasil dari agen tidak disertakan."
         }
       }
     }

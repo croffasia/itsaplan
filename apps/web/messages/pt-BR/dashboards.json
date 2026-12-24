@@ -93,12 +93,12 @@
       "description": "Issues por estado, prioridade, tipo, responsável ou delegado"
     },
     "agent_runs": {
-      "label": "Execuções de agente",
-      "description": "Últimas execuções e seu status, como com falha ou na fila"
+      "label": "Sessões de agentes",
+      "description": "Últimas sessões e seu status, como com falha ou na fila"
     },
     "agent_health": {
       "label": "Saúde dos agentes",
-      "description": "Taxa de sucesso e execuções com falha de todos os agentes em um período"
+      "description": "Taxa de sucesso e sessões com falha de todos os agentes em um período"
     },
     "webhook_health": {
       "label": "Saúde dos webhooks",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Carga dos agentes",
-      "description": "Por agente: issues delegadas abertas e execuções bem-sucedidas"
+      "description": "Por agente: issues delegadas abertas e sessões bem-sucedidas"
     },
     "velocity": {
       "label": "Velocidade",
@@ -289,9 +289,9 @@
     "noForecastYet": "Ainda sem previsão"
   },
   "agentRuns": {
-    "empty": "Nenhuma execução de agente ainda.",
+    "empty": "Nenhuma sessão de agente ainda.",
     "filters": {
-      "all": "Todas as execuções",
+      "all": "Todas as sessões",
       "failed": "Com falha",
       "pending": "Na fila",
       "success": "Bem-sucedidas"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "Nenhuma execução de agente.",
+    "empty": "Nenhuma sessão de agente.",
     "successRate": "taxa de sucesso",
-    "runs": "{count, plural, one {# execução} other {# execuções}}",
+    "runs": "{count, plural, one {# sessão} other {# sessões}}",
     "failed": "{count} com falha",
     "queued": "{count} na fila"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "Nenhum agente nestes projetos.",
     "agent": "Agente",
     "delegated": "Delegadas",
-    "runs": "Execuções",
+    "runs": "Sessões",
     "failed": "{count} com falha",
     "kind": {
       "external": "Externo",

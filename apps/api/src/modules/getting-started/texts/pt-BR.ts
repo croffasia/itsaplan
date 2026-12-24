@@ -229,7 +229,7 @@ export const ptBR: GuideTexts = {
         ],
         '## Acompanhar o trabalho e o custo',
         [
-          `- [Execuções de agentes](${links.agentRuns}) mostra o que está rodando, o que está esperando e o que falhou. Dá para parar uma execução ali.`,
+          `- [Sessões de agentes](${links.agentRuns}) mostra o que está rodando, o que está esperando e o que falhou. Dá para parar uma sessão ali.`,
           `- [Consumo](${links.agentUsage}) mostra quanto os agentes gastaram com modelos.`,
         ],
       ],
@@ -288,7 +288,7 @@ export const ptBR: GuideTexts = {
           '| **Endereço** | Seu próprio domínio | Um endereço como acme.itsaplan.cloud |',
           '| **Onde ficam os dados** | No seu servidor | Em um banco de dados separado, em servidores na UE |',
           '| **Pessoas** | Sem limite | Sem limite |',
-          '| **Armazenamento e execuções de agentes** | O quanto seu servidor aguentar | Depende do plano |',
+          '| **Armazenamento e sessões de agentes** | O quanto seu servidor aguentar | Depende do plano |',
           '| **Preço** | A edição Community é gratuita. Team e Pro são pagas, com um preço único para toda a instância | Cobrança por workspace, com uma licença Team ou Pro incluída |',
         ],
         'Nos dois casos, os agentes de IA usam suas próprias chaves, e você paga direto ao provedor de IA.',

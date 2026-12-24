@@ -84,13 +84,13 @@ let opened: string[];
 
 async function render(otherHits = others, fetching = false) {
   const { Command, CommandList } = await import('@/components/ui/command');
-  const { substringFilter, ISSUE_PREFIX } = await import('@/utils/commandFilter');
+  const { commandFilter, ISSUE_PREFIX } = await import('@/utils/commandFilter');
   const { default: CommandPaletteIssues } = await import('./CommandPaletteIssues');
   const { default: CommandPaletteOtherIssues } = await import('./CommandPaletteOtherIssues');
   await act(async () =>
     root.render(
       <NextIntlClientProvider locale="en" messages={{ palette, common }} timeZone="UTC">
-        <Command filter={substringFilter}>
+        <Command filter={commandFilter}>
           <CommandList>
             <CommandPaletteIssues
               heading="Issues"

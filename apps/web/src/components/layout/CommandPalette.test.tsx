@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { JSDOM } from 'jsdom';
+import type { CommandSection } from '@/utils/commands';
 import palette from '../../../messages/en/palette.json';
 import common from '../../../messages/en/common.json';
 import documents from '../../../messages/en/documents.json';
@@ -140,13 +141,20 @@ const issueRows = () =>
   [...document.querySelectorAll('[cmdk-item][data-value^="issue-hit:"]')].map(
     (el) => el.textContent,
   );
+const commandRows = () =>
+  [...document.querySelectorAll('[cmdk-item]:not([data-value*="-hit:"])')].map(
+    (el) => el.textContent,
+  );
 const tabs = () => [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
 
 async function settle(ms = 0) {
   await act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
 }
 
-async function render(project: { key: string; id: number } | null) {
+async function render(
+  project: { key: string; id: number } | null,
+  sections: CommandSection[] = [],
+) {
   const { default: CommandPalette } = await import('./CommandPalette');
   await act(async () =>
     root.render(
@@ -162,7 +170,7 @@ async function render(project: { key: string; id: number } | null) {
             <CommandPalette
               open
               onOpenChange={() => {}}
-              sections={[]}
+              sections={sections}
               currentProjectKey={project?.key ?? null}
               currentProjectId={project?.id ?? null}
               onOpenIssue={() => {}}
@@ -451,5 +459,130 @@ describe('CommandPalette Docs pages', () => {
 
     assert.equal(pageRequests().length, 0);
     assert.equal(pageRows().length, 0);
+  });
+});
+
+describe('CommandPalette command search', () => {
+  const commands = (...items: [id: string, label: string, keywords?: string][]) => [
+    {
+      id: 'sections',
+      heading: 'Sections',
+      items: items.map(([id, label, keywords]) => ({ id, label, keywords })),
+    },
+  ];
+  const sections = commands(
+    ['nav.settings.general', 'General', 'settings Project'],
+    ['nav.god.users', 'God mode: Users', 'instance admin'],
+    ['nav.god.teams', 'God mode: Teams', 'instance admin'],
+    ['nav.members', 'Members', 'team people invite'],
+  );
+
+  for (const query of [
+    'god mode user',
+    'gm users',
+    'GOD-MODE users',
+    'users mode',
+    'godmode usr',
+  ]) {
+    it(`finds "God mode: Users" by "${query}"`, async () => {
+      await render(null, sections);
+      await type(query);
+      assert.deepEqual(commandRows(), ['God mode: Users']);
+    });
+  }
+
+  it('ranks exact, prefix, substring, every word, keyword and then letter matches', async () => {
+    await render(
+      null,
+      commands(
+        ['a', 'Agent bridge in teams'],
+        ['b', 'Members', 'agent bin'],
+        ['c', 'Bin of the agent'],
+        ['d', 'New agent bin'],
+        ['e', 'Agent bins'],
+        ['f', 'Agent bin'],
+      ),
+    );
+    await type('agent bin');
+    assert.deepEqual(commandRows(), [
+      'Agent bin',
+      'Agent bins',
+      'New agent bin',
+      'Bin of the agent',
+      'Members',
+      'Agent bridge in teams',
+    ]);
+  });
+
+  it('finds a command by its keywords and by the words of its id', async () => {
+    await render(null, commands(['nav.members', 'Участники', 'people invite']));
+    await type('invite');
+    assert.deepEqual(commandRows(), ['Участники']);
+    await type('members');
+    assert.deepEqual(commandRows(), ['Участники']);
+  });
+
+  for (const query of ['xqzw', 'oms', 'nv gd', 'god mode billing', '...']) {
+    it(`finds nothing by "${query}"`, async () => {
+      await render(null, sections);
+      await type(query);
+      assert.deepEqual(commandRows(), []);
+    });
+  }
+
+  for (const [label, query] of [
+    ['Режим администратора: Пользователи', 'режим польз'],
+    ['管理模式：用户', '管理模式 用户'],
+    ['God mode : Général', 'god mode general'],
+    ['Yönetici Modu: İş türleri', 'yonetici is'],
+  ] as const) {
+    it(`finds "${label}" by "${query}"`, async () => {
+      await render(null, commands(['nav.god.x', label], ['nav.inbox', 'Inbox']));
+      await type(query);
+      assert.deepEqual(commandRows(), [label]);
+    });
+  }
+
+  const restoreSections = commands(['nav.repositories', 'Repositories'], ['nav.inbox', 'Inbox']);
+  const itemRows = () => [...document.querySelectorAll('[cmdk-item]')].map((el) => el.textContent);
+  const selectedRow = () =>
+    document.querySelector('[cmdk-item][data-selected="true"]')?.textContent;
+
+  it('keeps every server result, in server order, above a command matched only by letters', async () => {
+    currentHits = [
+      { ...currentHit, title: 'Restore a backup' },
+      { ...currentHit, id: 3, identifier: 'MKT-3', title: 'Repositories' },
+    ];
+    initiativeHits = [currentInitiative];
+    pageHits = [projectPage];
+    await render({ key: 'eng.MKT', id: 1 }, restoreSections);
+    await type('restore');
+    assert.deepEqual(itemRows(), [
+      'Restore a backupMKT-1',
+      'RepositoriesMKT-3',
+      'Launch checklist',
+      'Launch weekMarketing',
+      'Launch runbookOPS-1',
+      'Repositories',
+    ]);
+    assert.equal(selectedRow(), 'Restore a backupMKT-1');
+  });
+
+  it('selects the first issue when it arrives after a command matched only by letters', async () => {
+    let answer = () => {};
+    heldCurrent = new Promise((resolve) => (answer = resolve));
+    await render({ key: 'eng.MKT', id: 1 }, restoreSections);
+    await type('restore');
+    await act(async () => answer());
+    await settle(20);
+    assert.equal(itemRows()[0], 'Launch planMKT-1');
+    assert.equal(selectedRow(), 'Launch planMKT-1');
+  });
+
+  it('keeps every server result below a command matched by words', async () => {
+    await render({ key: 'eng.MKT', id: 1 }, sections);
+    await type('users mode');
+    assert.deepEqual(itemRows(), ['God mode: Users', 'Launch planMKT-1', 'Launch runbookOPS-1']);
+    assert.equal(selectedRow(), 'God mode: Users');
   });
 });

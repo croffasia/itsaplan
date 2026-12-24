@@ -74,7 +74,7 @@
         "stop": "Stop the agent's reply"
       },
       "runs": {
-        "toggle": "Show or hide agent runs"
+        "toggle": "Show or hide agent sessions"
       },
       "issue": {
         "new": "New issue",

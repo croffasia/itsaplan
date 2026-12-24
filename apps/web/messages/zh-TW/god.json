@@ -217,21 +217,21 @@
     "embedSitesHint": "只有這些網站可以嵌入透過公開連結分享的文件、項目和檢視。清單為空時，任何網站都不能嵌入。依 https://example.com 的格式輸入每個網站，以逗號分隔。",
     "embedSitesInvalid": "依 https://example.com 的格式輸入每個網站，不含路徑。",
     "embedSaved": "受信任的網站已儲存。一分鐘內生效。",
-    "traceRetention": "保留執行追蹤",
-    "traceRetentionHint": "執行追蹤記錄一次代理執行的模型和工具呼叫。超過此時間後會被刪除，用量面板不再統計該次執行。",
+    "traceRetention": "保留工作階段追蹤",
+    "traceRetentionHint": "工作階段追蹤記錄一個代理工作階段的模型和工具呼叫。超過此時間後會被刪除，用量面板不再統計該工作階段。",
     "traceDays": "{days} 天",
     "traceForever": "永久",
-    "maxRunTime": "執行時間上限",
-    "maxRunTimeHint": "超過此時間的執行會被停止並記為失敗。代理自身的上限只能更短。聊天不受限制。",
+    "maxRunTime": "工作階段時間上限",
+    "maxRunTimeHint": "超過此時間的工作階段會被停止並記為失敗。代理自身的上限只能更短。聊天不受限制。",
     "runMinutes": "{minutes, plural, other {# 分鐘}}",
     "runSeconds": "{seconds} 秒",
-    "concurrentRuns": "同時執行數",
-    "concurrentRunsHint": "此執行個體上可同時進行的代理執行數。其餘的在佇列中等待。聊天和外部代理不計入。0 表示不限。",
+    "concurrentRuns": "同時工作階段數",
+    "concurrentRunsHint": "此執行個體上可同時進行的代理工作階段數。其餘的在佇列中等待。聊天和外部代理不計入。0 表示不限。",
     "concurrentRunsInvalid": "請輸入 0 到 {max} 之間的整數。",
     "answerLimit": "回答長度上限",
     "answerLimitHint": "保存的代理回答字元數。超出部分會被截斷。聊天中顯示完整回答，但外部代理收到的歷史記錄只有保存的部分。0 表示不限。",
     "answerLimitInvalid": "請輸入 0 到 {max, number} 之間的整數。",
-    "answerLimitNone": "不限長度。長回答會完整保存，可能拖慢執行清單的載入。"
+    "answerLimitNone": "不限長度。長回答會完整保存，可能拖慢工作階段清單的載入。"
   },
   "authentication": {
     "saved": "身分驗證設定已儲存",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "請將租約時長設為長於逾時。租約時長以秒為單位，逾時以毫秒為單位。",
     "webhookTimeoutNote": "請將逾時設為短於租約時長。租約時長以秒為單位，逾時以毫秒為單位。",
     "agentLeaseNote": "請將租約時長設為長於「具端點 URL 的代理」中的逾時。租約時長以秒為單位，逾時以毫秒為單位。",
-    "invocationTimeoutNote": "請將逾時設為短於「代理執行」和「代理聊天」中的租約時長。租約時長以秒為單位，逾時以毫秒為單位。",
+    "invocationTimeoutNote": "請將逾時設為短於「代理工作階段」和「代理聊天」中的租約時長。租約時長以秒為單位，逾時以毫秒為單位。",
     "webhooks": {
       "title": "Webhook",
       "description": "傳送的發送與重試方式、持續失敗的 Webhook 何時關閉，以及傳送記錄保留多久。",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "啟動佇列中匯入的頻率。"
     },
     "agentRuns": {
-      "title": "代理執行",
-      "description": "佇列中和排程的代理執行如何開始和重試。",
+      "title": "代理工作階段",
+      "description": "佇列中和排程的代理工作階段如何開始和重試。",
       "pollIntervalMs": "檢查間隔（毫秒）",
-      "pollIntervalMsHint": "從佇列取出執行、並將到期的排程加入佇列的頻率。",
+      "pollIntervalMsHint": "從佇列取出工作階段、並將到期的排程加入佇列的頻率。",
       "maxAttempts": "最大嘗試次數",
-      "maxAttemptsHint": "執行記為失敗前的啟動次數。",
+      "maxAttemptsHint": "工作階段記為失敗前的啟動次數。",
       "leaseSeconds": "租約時長（秒）",
-      "leaseSecondsHint": "中斷的執行會在此時長後重新開始。對內部代理，此時長不會短於一般設定中的「執行時間上限」。"
+      "leaseSecondsHint": "中斷的工作階段會在此時長後重新開始。對內部代理，此時長不會短於一般設定中的「工作階段時間上限」。"
     },
     "agentChat": {
       "title": "代理聊天",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "封存和清理",
-      "description": "封存長期無活動的已關閉工作項目，以及刪除舊執行追蹤和已過期公開連結的頻率。",
+      "description": "封存長期無活動的已關閉工作項目，以及刪除舊工作階段追蹤和已過期公開連結的頻率。",
       "autoArchiveMinutes": "封存間隔（分鐘）",
       "autoArchiveMinutesHint": "在開啟封存的專案中，封存長期無活動的已關閉工作項目的頻率。",
       "tracePruneMinutes": "追蹤清理間隔（分鐘）",
-      "tracePruneMinutesHint": "刪除早於一般設定中「保留執行追蹤」時長的執行追蹤的頻率。",
+      "tracePruneMinutesHint": "刪除早於一般設定中「保留工作階段追蹤」時長的工作階段追蹤的頻率。",
       "shareExpiryMinutes": "連結清理間隔（分鐘）",
       "shareExpiryMinutesHint": "刪除已過期公開連結的頻率。無論此值為何，連結到期後都無法再開啟。"
     },

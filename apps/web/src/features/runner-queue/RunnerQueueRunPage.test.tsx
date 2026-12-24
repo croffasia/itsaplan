@@ -181,7 +181,9 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
     );
     assert.ok(document.body.textContent?.includes('Selected result'));
     const stopButton = () =>
-      [...document.querySelectorAll('button')].find((button) => button.textContent === 'Stop run');
+      [...document.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Stop session',
+      );
     assert.equal(stopButton(), undefined);
     await act(async () => {
       client.setQueryData(detailKey, {

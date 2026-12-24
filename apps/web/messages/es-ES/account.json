@@ -105,7 +105,7 @@
       "navigation": "Navegación",
       "issueSettings": "Detalles del ticket",
       "issueSettingsDescription": "Valores predeterminados para cada ticket que abres. Cambiarlos en un ticket abierto no cambia estas preferencias.",
-      "aiChat": "Chat y ejecuciones de agentes",
+      "aiChat": "Chat y sesiones de agentes",
       "shortcuts": "Atajos de teclado",
       "shortcutsDescription": "El botón de restablecer devuelve el atajo a su valor predeterminado."
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "Abrir chat por defecto",
     "showChatByDefaultDescription": "El panel del chat se abre con cada página de proyecto.",
-    "agentRunsView": "Mostrar las ejecuciones como",
-    "agentRunsViewDescription": "Completa abre una ejecución junto a la lista. Compacta la abre en lugar de la lista. Los móviles usan siempre la compacta.",
+    "agentRunsView": "Mostrar las sesiones como",
+    "agentRunsViewDescription": "Completa abre una sesión junto a la lista. Compacta la abre en lugar de la lista. Los móviles usan siempre la compacta.",
     "agentRunsViewOptions": {
       "full": "Completa",
       "compact": "Compacta"

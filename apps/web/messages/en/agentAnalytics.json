@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Last 24 hours} other {Last # days}}",
   "period": "Period",
-  "retentionNote": "Internal agents only. Runs older than the instance's trace retention are not counted.",
+  "retentionNote": "Internal agents only. Sessions older than the instance's trace retention are not counted.",
   "noComparison": "Nothing to compare with",
   "vsPrevious": "vs {value} before",
   "deletedAgent": "Deleted agent",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "Model cost",
     "tokens": "Tokens",
-    "runs": "Runs",
-    "errors": "Failed runs"
+    "runs": "Sessions",
+    "errors": "Failed sessions"
   },
   "unpriced": "{count, plural, one {# model has no price} other {# models have no price}}",
   "setPrices": "Set prices",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "By agent",
     "description": "What each agent used.",
-    "empty": "No agent runs in this period"
+    "empty": "No agent sessions in this period"
   },
   "byProject": {
     "title": "By project",
     "description": "What the agents used in each project.",
-    "empty": "No agent runs in this period"
+    "empty": "No agent sessions in this period"
   },
   "byTeam": {
     "title": "By team",
     "description": "What each team's agents used.",
-    "empty": "No agent runs in this period"
+    "empty": "No agent sessions in this period"
   },
   "overTime": {
     "title": "Over time",
@@ -56,16 +56,16 @@
   },
   "preview": {
     "title": "More in It's a Plan Pro",
-    "description": "Spend by person, trigger, schedule and workflow, run time and tool calls. Available in It's a Plan Pro.",
+    "description": "Spend by person, trigger, schedule and workflow, session time and tool calls. Available in It's a Plan Pro.",
     "hide": "Hide",
     "show": "Show",
     "byPerson": {
       "title": "By person",
-      "description": "Who started runs in a chat or with a mention."
+      "description": "Who started sessions in a chat or with a mention."
     },
     "byTrigger": {
       "title": "By trigger",
-      "description": "What started the runs."
+      "description": "What started the sessions."
     },
     "bySchedule": {
       "title": "By schedule",
@@ -80,7 +80,7 @@
       "description": "Tool calls and how many failed."
     },
     "latency": {
-      "title": "Run time",
+      "title": "Session time",
       "description": "Median and 95th percentile per day."
     }
   }

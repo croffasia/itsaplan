@@ -217,21 +217,21 @@
     "embedSitesHint": "Herkese açık bağlantıyla paylaşılan belgeleri, işleri ve görünümleri yalnızca bu siteler yerleştirebilir. Liste boşsa hiçbir site yerleştiremez. Her siteyi https://example.com biçiminde, virgülle ayırarak girin.",
     "embedSitesInvalid": "Her siteyi yol olmadan https://example.com biçiminde girin.",
     "embedSaved": "Güvenilir siteler kaydedildi. Bir dakika içinde geçerli olur.",
-    "traceRetention": "Çalıştırma izlerini saklama süresi",
-    "traceRetentionHint": "Çalıştırma izi, bir ajan çalıştırmasının model ve araç çağrılarını tutar. Bu süreden sonra silinir ve kullanım gösterge panelleri o çalıştırmayı artık saymaz.",
+    "traceRetention": "Oturum izlerini saklama süresi",
+    "traceRetentionHint": "Oturum izi, bir ajan oturumunun model ve araç çağrılarını tutar. Bu süreden sonra silinir ve kullanım gösterge panelleri o oturumu artık saymaz.",
     "traceDays": "{days, plural, one {# gün} other {# gün}}",
     "traceForever": "Süresiz",
     "maxRunTime": "Çalışma süresi sınırı",
-    "maxRunTimeHint": "Daha uzun süren bir çalıştırma durdurulur ve başarısız olarak kaydedilir. Bir ajanın kendi sınırı yalnızca daha kısa olabilir. Sohbetlerde sınır yoktur.",
+    "maxRunTimeHint": "Daha uzun süren bir oturum durdurulur ve başarısız olarak kaydedilir. Bir ajanın kendi sınırı yalnızca daha kısa olabilir. Sohbetlerde sınır yoktur.",
     "runMinutes": "{minutes, plural, one {# dakika} other {# dakika}}",
     "runSeconds": "{seconds} sn",
-    "concurrentRuns": "Aynı anda çalıştırma",
-    "concurrentRunsHint": "Bu örneklemde aynı anda kaç ajan çalıştırmasının yürüyeceği. Diğerleri sırada bekler. Sohbetler ve harici ajanlar sayılmaz. 0 sınırsız demektir.",
+    "concurrentRuns": "Aynı anda çalışan oturumlar",
+    "concurrentRunsHint": "Bu örneklemde aynı anda kaç ajan oturumunun yürüyeceği. Diğerleri sırada bekler. Sohbetler ve harici ajanlar sayılmaz. 0 sınırsız demektir.",
     "concurrentRunsInvalid": "0 ile {max} arasında bir tam sayı girin.",
     "answerLimit": "Yanıt uzunluğu sınırı",
     "answerLimitHint": "Bir ajanın yanıtından kaç karakterin kaydedileceği. Gerisi kesilir. Sohbetler yanıtın tamamını gösterir, ancak harici ajanlar geçmiş olarak yalnızca kaydedilen kısmı alır. 0 sınırsız demektir.",
     "answerLimitInvalid": "0 ile {max, number} arasında bir tam sayı girin.",
-    "answerLimitNone": "Sınır yok. Uzun yanıtlar tamamen kaydedilir ve çalıştırma listelerinin yüklenmesini yavaşlatabilir."
+    "answerLimitNone": "Sınır yok. Uzun yanıtlar tamamen kaydedilir ve oturum listelerinin yüklenmesini yavaşlatabilir."
   },
   "authentication": {
     "saved": "Kimlik doğrulama ayarları kaydedildi",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "Lease süresini zaman aşımından uzun ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
     "webhookTimeoutNote": "Zaman aşımını lease süresinden kısa ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
     "agentLeaseNote": "Lease süresini Endpoint URL'si olan ajanlar bölümündeki zaman aşımından uzun ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
-    "invocationTimeoutNote": "Zaman aşımını Ajan çalıştırmaları ve Ajan sohbeti bölümlerindeki lease sürelerinden kısa ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
+    "invocationTimeoutNote": "Zaman aşımını Ajan oturumları ve Ajan sohbeti bölümlerindeki lease sürelerinden kısa ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
     "webhooks": {
       "title": "Webhook'lar",
       "description": "Teslimlerin nasıl gönderilip yeniden denendiği, sürekli başarısız olan bir webhook'un ne zaman kapatıldığı ve günlüğün ne kadar saklandığı.",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "Kuyruktaki içe aktarmaların ne sıklıkla başlatıldığı."
     },
     "agentRuns": {
-      "title": "Ajan çalıştırmaları",
-      "description": "Kuyruktaki ve zamanlanmış ajan çalıştırmalarının nasıl başladığı ve yeniden denendiği.",
+      "title": "Ajan oturumları",
+      "description": "Kuyruktaki ve zamanlanmış ajan oturumlarının nasıl başladığı ve yeniden denendiği.",
       "pollIntervalMs": "Kontrol aralığı (ms)",
-      "pollIntervalMsHint": "Çalıştırmaların kuyruktan ne sıklıkla alındığı ve zamanı gelen zamanlamaların kuyruğa eklendiği.",
+      "pollIntervalMsHint": "Oturumların kuyruktan ne sıklıkla alındığı ve zamanı gelen zamanlamaların kuyruğa eklendiği.",
       "maxAttempts": "En fazla deneme",
-      "maxAttemptsHint": "Bir çalıştırmanın başarısız olarak kaydedilmeden önce kaç kez başlatıldığı.",
+      "maxAttemptsHint": "Bir oturumun başarısız olarak kaydedilmeden önce kaç kez başlatıldığı.",
       "leaseSeconds": "Lease süresi (sn)",
-      "leaseSecondsHint": "Yarıda kalan bir çalıştırma bu sürenin ardından yeniden başlar. Dahili ajanlar için bu süre hiçbir zaman Genel bölümündeki Çalışma süresi sınırından kısa olmaz."
+      "leaseSecondsHint": "Yarıda kalan bir oturum bu sürenin ardından yeniden başlar. Dahili ajanlar için bu süre hiçbir zaman Genel bölümündeki Çalışma süresi sınırından kısa olmaz."
     },
     "agentChat": {
       "title": "Ajan sohbeti",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "Arşivleme ve temizlik",
-      "description": "Uzun süre işlem görmeyen kapalı işlerin ne sıklıkla arşivlendiği, eski çalıştırma izlerinin ve süresi dolan herkese açık bağlantıların ne sıklıkla silindiği.",
+      "description": "Uzun süre işlem görmeyen kapalı işlerin ne sıklıkla arşivlendiği, eski oturum izlerinin ve süresi dolan herkese açık bağlantıların ne sıklıkla silindiği.",
       "autoArchiveMinutes": "Arşivleme aralığı (dk)",
       "autoArchiveMinutesHint": "Arşivleme açık olan projelerde uzun süre işlem görmeyen kapalı işlerin ne sıklıkla arşivlendiği.",
       "tracePruneMinutes": "İz temizleme aralığı (dk)",
-      "tracePruneMinutesHint": "Genel bölümündeki Çalıştırma izlerini saklama süresinden eski çalıştırma izlerinin ne sıklıkla silindiği.",
+      "tracePruneMinutesHint": "Genel bölümündeki Oturum izlerini saklama süresinden eski oturum izlerinin ne sıklıkla silindiği.",
       "shareExpiryMinutes": "Bağlantı temizleme aralığı (dk)",
       "shareExpiryMinutesHint": "Süresi dolan herkese açık bağlantıların ne sıklıkla silindiği. Bir bağlantı, bu değer ne olursa olsun süresi dolduğunda açılmaz."
     },

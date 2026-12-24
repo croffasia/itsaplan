@@ -259,7 +259,7 @@
       "history": "Historique",
       "costSoFar": "Coût à ce stade",
       "tokensSoFar": "Tokens à ce stade",
-      "agentRuns": "Exécutions d'agents",
+      "agentRuns": "Sessions d'agents",
       "tokens": "Tokens",
       "cost": "Coût",
       "took": "Durée",

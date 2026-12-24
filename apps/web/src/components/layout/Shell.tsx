@@ -41,6 +41,7 @@ import { IssueOrderCtx } from '@/context/issueOrderContext';
 import {
   IssueOpenerCtx,
   ShellCtx,
+  type AgentEditorTarget,
   type ChatRequest,
   type ShellContext,
 } from '@/context/shellContext';
@@ -72,16 +73,16 @@ const SIDEBAR_WIDTHS = {
 // of the workspace's projects opens a notification in it. The chrome that belongs to the
 // routed project (its agents panel, new issue, settings, the stored last project) stays off
 // there.
-// `createAgentSheet` is the team's agent editor, which the workspace's routes give: the shared
+// `agentSheet` is the team's agent editor, which the workspace's routes give: the shared
 // layer does not import a feature.
 export default function Shell({
   children,
   defaultSidebarOpen = true,
-  createAgentSheet,
+  agentSheet,
 }: {
   children: ReactNode;
   defaultSidebarOpen?: boolean;
-  createAgentSheet?: (teamId: number, onClose: () => void) => ReactNode;
+  agentSheet?: (target: AgentEditorTarget, onClose: () => void) => ReactNode;
 }) {
   const t = useTranslations('nav');
   const router = useRouter();
@@ -185,7 +186,7 @@ export default function Shell({
     !workspaceLocked &&
     (route.home ? !!agentAccess?.chat : !!routeProjectKey && can('ai_agents', 'read'));
   const panelOpen = hasAgents && sidePanel.open;
-  const [creatingAgentIn, setCreatingAgentIn] = useState<number | null>(null);
+  const [agentEditor, setAgentEditor] = useState<AgentEditorTarget | null>(null);
   // The run the panel shows, of the panel it was opened on.
   const [openRun, setOpenRun] = useState<{ panelKey: string; runId: number } | null>(null);
   const openRunId = openRun?.panelKey === panelKey ? openRun.runId : null;
@@ -255,7 +256,7 @@ export default function Shell({
     hasProject: !!routedProject,
     onBoard: route.onBoard,
     hasAgents,
-    overlayOpen: overlays.anyOpen,
+    overlayOpen: overlays.anyOpen || agentEditor != null,
     onToggleCommand: () => overlays.setShowCommand((v) => !v),
     onChangeView: editor.changeView,
     onNewIssue: () => !!routedProject && canCreateIssue && openNewIssue(),
@@ -317,7 +318,8 @@ export default function Shell({
       if (open?.fullscreen && !sidePanel.fullscreen) sidePanel.toggleFullscreen();
     },
     agentsPanelOpen: panelOpen,
-    onCreateAgent: createAgentSheet ? setCreatingAgentIn : null,
+    onCreateAgent: agentSheet ? (teamId) => setAgentEditor({ teamId, agentId: null }) : null,
+    onEditAgent: agentSheet ? (teamId, agentId) => setAgentEditor({ teamId, agentId }) : null,
     onOpenRuns: (runId: number | null) => {
       setOpenRunId(runId);
       sidePanel.show('runs');
@@ -403,8 +405,7 @@ export default function Shell({
             </div>
           </SidebarInset>
 
-          {creatingAgentIn != null &&
-            createAgentSheet?.(creatingAgentIn, () => setCreatingAgentIn(null))}
+          {agentEditor && agentSheet?.(agentEditor, () => setAgentEditor(null))}
           <CommandLayer
             open={overlays.showCommand}
             onOpenChange={overlays.setShowCommand}

@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "Crea le tue dashboard",
-      "body": "Crea una dashboard per ogni cosa che monitori e scegli i suoi widget: conteggi issue, scomposizioni, burn-up, throughput, attività e run degli agenti."
+      "body": "Crea una dashboard per ogni cosa che monitori e scegli i suoi widget: conteggi issue, scomposizioni, burn-up, throughput, attività e sessioni degli agenti."
     },
     "workItems": {
       "title": "Ogni task è un'issue",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "Budget AI",
       "title": "Metti un tetto alle spese degli agenti",
-      "body": "Imposta un limite di spesa dei modelli per l'intero workspace, un team, un progetto o ogni persona, al giorno, alla settimana o al mese. Quando un budget è speso, gli agenti non avviano nuove run."
+      "body": "Imposta un limite di spesa dei modelli per l'intero workspace, un team, un progetto o ogni persona, al giorno, alla settimana o al mese. Quando un budget è speso, gli agenti non avviano nuove sessioni."
     },
     "analytics": {
       "name": "Analisi AI",
       "title": "Vedi dove vanno tempo e soldi degli agenti",
-      "body": "Scomponi le run degli agenti per persona, trigger, pianificazione e workflow, con tempo di run e le chiamate ai tool fallite."
+      "body": "Scomponi le sessioni degli agenti per persona, trigger, pianificazione e workflow, con tempo di sessione e le chiamate ai tool fallite."
     },
     "audit": {
       "name": "Registro di audit",
@@ -103,7 +103,7 @@
       "everyMonday": "Ogni lunedì alle {time}",
       "reviewFix": "Rivedi la correzione",
       "entersState": "Un'issue entra in {state}",
-      "runHistory": "Storico delle run",
+      "runHistory": "Storico delle sessioni",
       "running": "in esecuzione",
       "triageBugs": "Triage dei bug report",
       "when": "Quando",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} di {limit}",
       "thisMonth": "Questo mese",
       "ofLimit": "di {limit} speso",
-      "refused": "Run rifiutata",
+      "refused": "Sessione rifiutata",
       "spent": "Budget esaurito"
     },
     "analytics": {
@@ -172,8 +172,8 @@
         "issueEvent": "Evento di issue",
         "workflow": "Workflow"
       },
-      "total": "{cost} · {count, plural, one {# run} other {# run}}",
-      "runTime": "Tempo di run",
+      "total": "{cost} · {count, plural, one {# sessione} other {# sessioni}}",
+      "runTime": "Tempo di sessione",
       "byPerson": "Per persona"
     },
     "audit": {

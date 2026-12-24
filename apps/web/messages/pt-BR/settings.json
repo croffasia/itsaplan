@@ -25,7 +25,7 @@
     "selectColumn": "Selecionar um estado",
     "delay": "Esperar antes de começar",
     "minutes": "min",
-    "statusHint": "Inicia em cada issue movida para este estado ou criada nele. Se a issue sair do estado durante a espera, a execução é cancelada.",
+    "statusHint": "Inicia em cada issue movida para este estado ou criada nele. Se a issue sair do estado durante a espera, a sessão é cancelada.",
     "entersColumn": "Issue entra em {column}",
     "startsAfter": "Começa após {minutes} min",
     "startsAtOnce": "Começa na hora",
@@ -56,11 +56,11 @@
     "noRunsShort": "Nenhuma execução ainda",
     "pause": "Pausar agendamento",
     "resume": "Retomar agendamento",
-    "runHistory": "Histórico de execuções",
+    "runHistory": "Histórico de sessões",
     "moreActions": "Mais ações",
     "runNow": "Executar agora",
-    "cancelPending": "Encerrar execuções pendentes ({count})",
-    "cancelRun": "Encerrar esta execução",
+    "cancelPending": "Encerrar sessões pendentes ({count})",
+    "cancelRun": "Encerrar esta sessão",
     "stopAllPending": "Parar todas as pendentes",
     "edit": "Editar agendamento",
     "delete": "Excluir agendamento",
@@ -71,7 +71,7 @@
       "canceled": "Cancelada",
       "running": "Em execução"
     },
-    "noRuns": "Nenhuma execução ainda.",
+    "noRuns": "Nenhuma sessão ainda.",
     "pendingGroup": "Pendentes",
     "runningGroup": "Em execução",
     "completedGroup": "Concluídas",
@@ -87,7 +87,7 @@
     "emptyHint": "Um agendamento inicia um agente sozinho: em um horário definido ou quando uma issue entra em um estado específico. Por exemplo, toda manhã um agente resume o projeto.",
     "emptyAsk": "Peça ao proprietário ou a um gerente da equipe para criar um agendamento.",
     "needsAgent": "Primeiro, crie um agente para o agendamento.",
-    "deleteMessage": "O agendamento <v>{name}</v> e seu histórico de execuções serão removidos. Isso não pode ser desfeito.",
+    "deleteMessage": "O agendamento <v>{name}</v> e seu histórico de sessões serão removidos. Isso não pode ser desfeito.",
     "search": "Buscar por nome ou tarefa",
     "noMatch": "Nenhum agendamento encontrado",
     "noMatchHint": "Tente outra busca ou altere os filtros.",
@@ -449,7 +449,7 @@
       "issue": "Itens de trabalho",
       "comment": "Comentários",
       "document_comment": "Comentários de páginas",
-      "agent_run": "Execuções de agentes"
+      "agent_run": "Sessões de agentes"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Concluída",
-          "hint": "Uma execução de agente termina: success, failed ou canceled. O que o agente retornou não vem junto."
+          "hint": "Uma sessão de agente termina: success, failed ou canceled. O que o agente retornou não vem junto."
         }
       }
     }

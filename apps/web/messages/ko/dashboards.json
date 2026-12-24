@@ -93,12 +93,12 @@
       "description": "상태, 우선순위, 유형, 담당자, 위임 대상별 이슈"
     },
     "agent_runs": {
-      "label": "AI 에이전트 실행",
-      "description": "최근 실행과 실패, 대기 중 같은 상태"
+      "label": "AI 에이전트 세션",
+      "description": "최근 세션과 실패, 대기 중 같은 상태"
     },
     "agent_health": {
       "label": "AI 에이전트 상태",
-      "description": "선택한 기간 동안 모든 에이전트의 성공률과 실패한 실행"
+      "description": "선택한 기간 동안 모든 에이전트의 성공률과 실패한 세션"
     },
     "webhook_health": {
       "label": "웹훅 상태",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "AI 에이전트 작업량",
-      "description": "에이전트별 위임된 열린 이슈와 성공한 실행"
+      "description": "에이전트별 위임된 열린 이슈와 성공한 세션"
     },
     "velocity": {
       "label": "속도",
@@ -289,9 +289,9 @@
     "noForecastYet": "아직 예측이 없습니다"
   },
   "agentRuns": {
-    "empty": "아직 AI 에이전트 실행 기록이 없습니다.",
+    "empty": "아직 AI 에이전트 세션 기록이 없습니다.",
     "filters": {
-      "all": "모든 실행",
+      "all": "모든 세션",
       "failed": "실패",
       "pending": "대기 중",
       "success": "성공"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "AI 에이전트 실행 기록이 없습니다.",
+    "empty": "AI 에이전트 세션 기록이 없습니다.",
     "successRate": "성공률",
-    "runs": "{count, plural, one {#회 실행} other {#회 실행}}",
+    "runs": "{count, plural, one {세션 #개} other {세션 #개}}",
     "failed": "{count}회 실패",
     "queued": "{count}회 대기 중"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "이 프로젝트들에는 AI 에이전트가 없습니다.",
     "agent": "AI 에이전트",
     "delegated": "위임된 이슈",
-    "runs": "실행",
+    "runs": "세션",
     "failed": "{count}회 실패",
     "kind": {
       "external": "외부",

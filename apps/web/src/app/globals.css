@@ -1937,6 +1937,17 @@ span.issue-ref {
     margin-right: calc(var(--spacing) * 2);
   }
 }
+/* A sidebar row's action and badge sit at the row's end, and the row keeps room there. */
+[dir='rtl'] [data-slot='sidebar-menu-action'],
+[dir='rtl'] [data-slot='sidebar-menu-badge'] {
+  right: auto;
+  inset-inline-end: var(--spacing);
+}
+[dir='rtl']
+  [data-slot='sidebar-menu-item']:has([data-slot='sidebar-menu-action'])
+  > [data-slot='sidebar-menu-button'] {
+  padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 8);
+}
 /* The trigger icon shows a panel against the edge the sidebar sits on. */
 [dir='rtl'] [data-slot='sidebar-trigger'] svg {
   rotate: 180deg;

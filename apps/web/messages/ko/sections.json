@@ -259,7 +259,7 @@
       "history": "기록",
       "costSoFar": "현재까지 비용",
       "tokensSoFar": "현재까지 토큰",
-      "agentRuns": "에이전트 실행",
+      "agentRuns": "에이전트 세션",
       "tokens": "토큰",
       "cost": "비용",
       "took": "소요 시간",

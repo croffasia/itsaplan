@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Ultime 24 ore} other {Ultimi # giorni}}",
   "period": "Periodo",
-  "retentionNote": "Solo agenti interni. Le run più vecchie della conservazione dei tracciati dell'istanza non vengono conteggiate.",
+  "retentionNote": "Solo agenti interni. Le sessioni più vecchie della conservazione dei tracciati dell'istanza non vengono conteggiate.",
   "noComparison": "Niente da confrontare",
   "vsPrevious": "vs {value} prima",
   "deletedAgent": "Agente eliminato",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "Costo del modello",
     "tokens": "Token",
-    "runs": "Run",
-    "errors": "Run fallite"
+    "runs": "Sessioni",
+    "errors": "Sessioni fallite"
   },
   "unpriced": "{count, plural, one {# modello non ha prezzo} other {# modelli non hanno prezzo}}",
   "setPrices": "Imposta prezzi",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "Per agente",
     "description": "Cosa ha usato ogni agente.",
-    "empty": "Nessuna run degli agenti in questo periodo"
+    "empty": "Nessuna sessione degli agenti in questo periodo"
   },
   "byProject": {
     "title": "Per progetto",
     "description": "Cosa hanno usato gli agenti in ogni progetto.",
-    "empty": "Nessuna run degli agenti in questo periodo"
+    "empty": "Nessuna sessione degli agenti in questo periodo"
   },
   "byTeam": {
     "title": "Per team",
     "description": "Cosa hanno usato gli agenti di ogni team.",
-    "empty": "Nessuna run degli agenti in questo periodo"
+    "empty": "Nessuna sessione degli agenti in questo periodo"
   },
   "overTime": {
     "title": "Nel tempo",
@@ -56,16 +56,16 @@
   },
   "preview": {
     "title": "Di più in It's a Plan Pro",
-    "description": "Spesa per persona, trigger, pianificazione e workflow, tempo di run e chiamate ai tool. Disponibile in It's a Plan Pro.",
+    "description": "Spesa per persona, trigger, pianificazione e workflow, tempo di sessione e chiamate ai tool. Disponibile in It's a Plan Pro.",
     "hide": "Nascondi",
     "show": "Mostra",
     "byPerson": {
       "title": "Per persona",
-      "description": "Chi ha avviato run in una chat o con una menzione."
+      "description": "Chi ha avviato sessioni in una chat o con una menzione."
     },
     "byTrigger": {
       "title": "Per trigger",
-      "description": "Cosa ha avviato le run."
+      "description": "Cosa ha avviato le sessioni."
     },
     "bySchedule": {
       "title": "Per pianificazione",
@@ -80,7 +80,7 @@
       "description": "Chiamate ai tool e quante sono fallite."
     },
     "latency": {
-      "title": "Tempo di run",
+      "title": "Tempo di sessione",
       "description": "Mediana e 95° percentile per giorno."
     }
   }

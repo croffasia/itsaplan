@@ -64,7 +64,7 @@
       "description": "Quanto os agentes da equipe gastaram com modelos, por agente, projeto e dia."
     },
     "queue": {
-      "title": "Execuções de agentes"
+      "title": "Sessões de agentes"
     }
   },
   "info": {
@@ -735,10 +735,10 @@
     "regenerateConfirm": "Regenerar chave",
     "apiKey": "Chave de API",
     "apiKeyValue": "Chave de API {start}…",
-    "runHistory": "Histórico de execuções",
-    "noRuns": "Nenhuma execução ainda. Execuções de gatilhos, agendamentos e tarefas manuais aparecem aqui.",
+    "runHistory": "Histórico de sessões",
+    "noRuns": "Nenhuma sessão ainda. Sessões de gatilhos, agendamentos e tarefas manuais aparecem aqui.",
     "loadMore": "Carregar mais 25",
-    "endOfHistory": "Não há execuções mais antigas",
+    "endOfHistory": "Não há sessões mais antigas",
     "manualTask": "Tarefa manual",
     "apiTask": "Tarefa via API",
     "scheduledTask": "Tarefa agendada",
@@ -782,7 +782,7 @@
     "noProjectsShort": "Nenhum projeto",
     "chatNeedsAgent": "Crie o agente de IA para testá-lo aqui.",
     "chatNeedsProject": "Adicione o agente de IA a um projeto para testá-lo aqui.",
-    "triggerFieldsTitle": "Campos personalizados que iniciam uma execução",
+    "triggerFieldsTitle": "Campos personalizados que iniciam uma sessão",
     "search": "Buscar agentes",
     "noMatches": "Nenhum agente corresponde à busca ou aos filtros.",
     "provider": "Provedor do modelo",
@@ -883,10 +883,10 @@
       "saved": "Configurações de pedidos salvas"
     },
     "runLimit": {
-      "title": "Execuções de agentes simultâneas",
-      "description": "Quantas execuções dos seus agentes rodam ao mesmo tempo. As demais esperam na fila. 0 significa sem limite próprio.",
-      "descriptionCapped": "Quantas execuções dos seus agentes rodam ao mesmo tempo, até {max}. As demais esperam na fila. Com 0, o limite é {max}.",
-      "ownerOnly": "Só o proprietário muda quantas execuções de agentes rodam ao mesmo tempo.",
+      "title": "Sessões de agentes simultâneas",
+      "description": "Quantas sessões dos seus agentes rodam ao mesmo tempo. As demais esperam na fila. 0 significa sem limite próprio.",
+      "descriptionCapped": "Quantas sessões dos seus agentes rodam ao mesmo tempo, até {max}. As demais esperam na fila. Com 0, o limite é {max}.",
+      "ownerOnly": "Só o proprietário muda quantas sessões de agentes rodam ao mesmo tempo.",
       "none": "Sem limite"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "O administrador da instância não configurou um aplicativo do Discord. Escolha \"Aplicativo próprio\" para configurar um aqui."
     },
     "queue": {
-      "title": "Execuções de agentes"
+      "title": "Sessões de agentes"
     },
     "locked": {
       "title": "Este espaço de trabalho está bloqueado",

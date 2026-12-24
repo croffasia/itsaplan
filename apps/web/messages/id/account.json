@@ -105,7 +105,7 @@
       "navigation": "Navigasi",
       "issueSettings": "Detail issue",
       "issueSettingsDescription": "Bawaan untuk setiap issue yang Anda buka. Mengubahnya di issue yang sedang terbuka tidak mengubah setelan ini.",
-      "aiChat": "Obrolan dan eksekusi agen",
+      "aiChat": "Obrolan dan sesi agen",
       "shortcuts": "Pintasan keyboard",
       "shortcutsDescription": "Tombol atur ulang mengembalikan pintasan ke bawaan."
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "Buka obrolan secara default",
     "showChatByDefaultDescription": "Panel obrolan terbuka bersama setiap halaman proyek.",
-    "agentRunsView": "Tampilkan eksekusi sebagai",
-    "agentRunsViewDescription": "Penuh membuka eksekusi di samping daftar. Ringkas membukanya menggantikan daftar. Ponsel selalu memakai tampilan ringkas.",
+    "agentRunsView": "Tampilkan sesi sebagai",
+    "agentRunsViewDescription": "Penuh membuka sesi di samping daftar. Ringkas membukanya menggantikan daftar. Ponsel selalu memakai tampilan ringkas.",
     "agentRunsViewOptions": {
       "full": "Penuh",
       "compact": "Ringkas"

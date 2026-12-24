@@ -93,12 +93,12 @@
       "description": "依狀態、優先順序、類型、負責人或執行代理拆分的工作項目"
     },
     "agent_runs": {
-      "label": "代理執行",
-      "description": "最近的執行及其狀態，例如失敗或已排隊"
+      "label": "代理工作階段",
+      "description": "最近的工作階段及其狀態，例如失敗或已排隊"
     },
     "agent_health": {
       "label": "代理執行狀況",
-      "description": "所選期間內所有代理的成功率和失敗的執行"
+      "description": "所選期間內所有代理的成功率和失敗的工作階段"
     },
     "webhook_health": {
       "label": "Webhook 投遞狀況",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "代理工作量",
-      "description": "每個代理：已委派的未關閉工作項目和成功的執行"
+      "description": "每個代理：已委派的未關閉工作項目和成功的工作階段"
     },
     "velocity": {
       "label": "速率",
@@ -289,9 +289,9 @@
     "noForecastYet": "暫無預測"
   },
   "agentRuns": {
-    "empty": "暫無代理執行記錄。",
+    "empty": "暫無代理工作階段記錄。",
     "filters": {
-      "all": "全部執行",
+      "all": "全部工作階段",
       "failed": "失敗",
       "pending": "已排隊",
       "success": "成功"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "暫無代理執行記錄。",
+    "empty": "暫無代理工作階段記錄。",
     "successRate": "成功率",
-    "runs": "{count, plural, other {# 次執行}}",
+    "runs": "{count, plural, other {# 個工作階段}}",
     "failed": "{count} 次失敗",
     "queued": "{count} 次已排隊"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "這些專案暫無代理。",
     "agent": "代理",
     "delegated": "已委派",
-    "runs": "執行次數",
+    "runs": "工作階段數",
     "failed": "{count} 次失敗",
     "kind": {
       "external": "外部",

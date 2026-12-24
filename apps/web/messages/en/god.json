@@ -217,21 +217,21 @@
     "embedSitesHint": "Only these sites can embed documents, issues and views shared by public link. With none listed, no site can. Enter each as https://example.com, separated by commas.",
     "embedSitesInvalid": "Enter each site as https://example.com, without a path.",
     "embedSaved": "Trusted sites saved. They apply within a minute.",
-    "traceRetention": "Keep run traces",
-    "traceRetentionHint": "A trace records the model and tool calls of one agent run. After this time it is deleted, and usage dashboards stop counting the run.",
+    "traceRetention": "Keep session traces",
+    "traceRetentionHint": "A trace records the model and tool calls of one agent session. After this time it is deleted, and usage dashboards stop counting the session.",
     "traceDays": "{days, plural, one {# day} other {# days}}",
     "traceForever": "Forever",
-    "maxRunTime": "Run time limit",
-    "maxRunTimeHint": "A run that takes longer is stopped and saved as failed. An agent's own limit can only be shorter. Chats have no limit.",
+    "maxRunTime": "Session time limit",
+    "maxRunTimeHint": "A session that takes longer is stopped and saved as failed. An agent's own limit can only be shorter. Chats have no limit.",
     "runMinutes": "{minutes, plural, one {# minute} other {# minutes}}",
     "runSeconds": "{seconds} s",
-    "concurrentRuns": "Runs at once",
-    "concurrentRunsHint": "How many agent runs work at once on this instance. The rest wait in the queue. Chats and external agents don't count. 0 sets no limit.",
+    "concurrentRuns": "Sessions at once",
+    "concurrentRunsHint": "How many agent sessions work at once on this instance. The rest wait in the queue. Chats and external agents don't count. 0 sets no limit.",
     "concurrentRunsInvalid": "Enter a whole number from 0 to {max}.",
     "answerLimit": "Answer length limit",
     "answerLimitHint": "How many characters of an agent's answer are saved. The rest is cut off. Chats show the whole answer, but external agents get back only the saved part as history. 0 sets no limit.",
     "answerLimitInvalid": "Enter a whole number from 0 to {max, number}.",
-    "answerLimitNone": "No limit. Long answers are saved whole and can make agent run lists slow to load."
+    "answerLimitNone": "No limit. Long answers are saved whole and can make agent session lists slow to load."
   },
   "authentication": {
     "saved": "Authentication settings saved",
@@ -329,7 +329,7 @@
     "webhookLeaseNote": "Set a lease longer than the timeout. Leases are in seconds, timeouts in milliseconds.",
     "webhookTimeoutNote": "Set a timeout shorter than the lease. Leases are in seconds, timeouts in milliseconds.",
     "agentLeaseNote": "Set a lease longer than the timeout under Agents with an endpoint URL. Leases are in seconds, timeouts in milliseconds.",
-    "invocationTimeoutNote": "Set a timeout shorter than the leases under Agent runs and Agent chat. Leases are in seconds, timeouts in milliseconds.",
+    "invocationTimeoutNote": "Set a timeout shorter than the leases under Agent sessions and Agent chat. Leases are in seconds, timeouts in milliseconds.",
     "webhooks": {
       "title": "Webhooks",
       "description": "How deliveries are sent and retried, when a failing webhook is turned off, and how long the log is kept.",
@@ -367,14 +367,14 @@
       "pollIntervalMsHint": "How often queued imports are started."
     },
     "agentRuns": {
-      "title": "Agent runs",
-      "description": "How queued and scheduled agent runs start and retry.",
+      "title": "Agent sessions",
+      "description": "How queued and scheduled agent sessions start and retry.",
       "pollIntervalMs": "Check interval (ms)",
-      "pollIntervalMsHint": "How often runs are taken from the queue and due schedules are queued.",
+      "pollIntervalMsHint": "How often sessions are taken from the queue and due schedules are queued.",
       "maxAttempts": "Max attempts",
-      "maxAttemptsHint": "How many times a run is started before it is saved as failed.",
+      "maxAttemptsHint": "How many times a session is started before it is saved as failed.",
       "leaseSeconds": "Lease (sec)",
-      "leaseSecondsHint": "An interrupted run starts again after this time. For internal agents this time is never shorter than Run time limit in General."
+      "leaseSecondsHint": "An interrupted session starts again after this time. For internal agents this time is never shorter than Session time limit in General."
     },
     "agentChat": {
       "title": "Agent chat",
@@ -402,11 +402,11 @@
     },
     "sweeps": {
       "title": "Archive and cleanup",
-      "description": "How often stale closed issues are archived, and old run traces and expired public links deleted.",
+      "description": "How often stale closed issues are archived, and old session traces and expired public links deleted.",
       "autoArchiveMinutes": "Archive interval (min)",
       "autoArchiveMinutesHint": "How often stale closed issues are archived in projects with Archive turned on.",
       "tracePruneMinutes": "Trace cleanup interval (min)",
-      "tracePruneMinutesHint": "How often run traces older than Keep run traces in General are deleted.",
+      "tracePruneMinutesHint": "How often session traces older than Keep session traces in General are deleted.",
       "shareExpiryMinutes": "Link cleanup interval (min)",
       "shareExpiryMinutesHint": "How often expired public links are deleted. A link stops opening when it expires, whatever this value is."
     },

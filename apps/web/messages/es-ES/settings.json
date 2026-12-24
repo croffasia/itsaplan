@@ -25,7 +25,7 @@
     "selectColumn": "Seleccionar un estado",
     "delay": "Esperar antes de empezar",
     "minutes": "min",
-    "statusHint": "Se inicia con cada ticket movido a este estado o creado en él. Si el ticket sale del estado durante la espera, se cancela su ejecución.",
+    "statusHint": "Se inicia con cada ticket movido a este estado o creado en él. Si el ticket sale del estado durante la espera, se cancela su sesión.",
     "entersColumn": "El ticket entra en {column}",
     "startsAfter": "Empieza tras {minutes} min",
     "startsAtOnce": "Empieza al momento",
@@ -56,11 +56,11 @@
     "noRunsShort": "Todavía no hay ejecuciones",
     "pause": "Posponer la programación",
     "resume": "Reanudar la programación",
-    "runHistory": "Historial de ejecuciones",
+    "runHistory": "Historial de sesiones",
     "moreActions": "Más acciones",
     "runNow": "Ejecutar ahora",
-    "cancelPending": "Terminar las ejecuciones pendientes ({count})",
-    "cancelRun": "Terminar esta ejecución",
+    "cancelPending": "Terminar las sesiones pendientes ({count})",
+    "cancelRun": "Terminar esta sesión",
     "stopAllPending": "Parar todas las pendientes",
     "edit": "Editar la programación",
     "delete": "Eliminar la programación",
@@ -71,7 +71,7 @@
       "canceled": "Cancelada",
       "running": "Ejecutando"
     },
-    "noRuns": "Todavía no hay ejecuciones.",
+    "noRuns": "Todavía no hay sesiones.",
     "pendingGroup": "Pendientes",
     "runningGroup": "Ejecutando",
     "completedGroup": "Completadas",
@@ -87,7 +87,7 @@
     "emptyHint": "Una programación inicia un agente por sí sola: a una hora fija o cuando un ticket entra en un estado concreto. Por ejemplo, cada mañana un agente resume el proyecto.",
     "emptyAsk": "Pide al propietario o a un administrador del equipo que cree una programación.",
     "needsAgent": "Primero crea un agente para la programación.",
-    "deleteMessage": "La programación <v>{name}</v> y su historial de ejecuciones se quitarán. No se puede deshacer.",
+    "deleteMessage": "La programación <v>{name}</v> y su historial de sesiones se quitarán. No se puede deshacer.",
     "search": "Buscar por nombre o tarea",
     "noMatch": "No se encontraron programaciones",
     "noMatchHint": "Prueba otra búsqueda o cambia los filtros.",
@@ -449,7 +449,7 @@
       "issue": "Elementos de trabajo",
       "comment": "Comentarios",
       "document_comment": "Comentarios de páginas",
-      "agent_run": "Ejecuciones de agentes"
+      "agent_run": "Sesiones de agentes"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Terminada",
-          "hint": "Termina una ejecución de un agente: success, failed o canceled. No incluye lo que devolvió el agente."
+          "hint": "Termina una sesión de un agente: success, failed o canceled. No incluye lo que devolvió el agente."
         }
       }
     }

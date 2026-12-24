@@ -74,7 +74,7 @@
         "stop": "Parar la respuesta del agente"
       },
       "runs": {
-        "toggle": "Mostrar u ocultar las ejecuciones de agentes"
+        "toggle": "Mostrar u ocultar las sesiones de agentes"
       },
       "issue": {
         "new": "Nuevo ticket",

@@ -93,12 +93,12 @@
       "description": "Tickets por estado, prioridad, tipo, asignatario o delegado"
     },
     "agent_runs": {
-      "label": "Ejecuciones del agente",
-      "description": "Últimas ejecuciones y su estado, como fallida o en cola"
+      "label": "Sesiones de agentes",
+      "description": "Últimas sesiones y su estado, como fallida o en cola"
     },
     "agent_health": {
       "label": "Salud del agente",
-      "description": "Tasa de éxito y ejecuciones fallidas de todos los agentes en un periodo"
+      "description": "Tasa de éxito y sesiones fallidas de todos los agentes en un periodo"
     },
     "webhook_health": {
       "label": "Salud del webhook",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Carga del agente",
-      "description": "Por agente: tickets delegados abiertos y ejecuciones con éxito"
+      "description": "Por agente: tickets delegados abiertos y sesiones con éxito"
     },
     "velocity": {
       "label": "Velocidad",
@@ -289,9 +289,9 @@
     "noForecastYet": "Aún no hay previsión"
   },
   "agentRuns": {
-    "empty": "Todavía no hay ejecuciones del agente.",
+    "empty": "Todavía no hay sesiones de agentes.",
     "filters": {
-      "all": "Todas las ejecuciones",
+      "all": "Todas las sesiones",
       "failed": "Fallidas",
       "pending": "En cola",
       "success": "Con éxito"
@@ -308,15 +308,15 @@
       "field": "se ha ejecutado por un campo de",
       "manual": "se ha ejecutado manualmente",
       "api": "se ha ejecutado por la API",
-      "schedule": "se ha ejecutado por programado",
+      "schedule": "se ha ejecutado según la programación",
       "status": "se ha ejecutado por un cambio de estado de",
       "event": "se ha ejecutado por un evento de"
     }
   },
   "agentHealth": {
-    "empty": "No hay ejecuciones del agente.",
+    "empty": "No hay sesiones de agentes.",
     "successRate": "tasa de éxito",
-    "runs": "{count, plural, one {# ejecución} other {# ejecuciones}}",
+    "runs": "{count, plural, one {# sesión} other {# sesiones}}",
     "failed": "{count} fallidas",
     "queued": "{count} en cola"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "No hay agentes en estos proyectos.",
     "agent": "Agente",
     "delegated": "Delegadas",
-    "runs": "Ejecuciones",
+    "runs": "Sesiones",
     "failed": "{count} fallidas",
     "kind": {
       "external": "Externo",

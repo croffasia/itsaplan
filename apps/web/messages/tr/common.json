@@ -74,7 +74,7 @@
         "stop": "Ajanın yanıtını durdur"
       },
       "runs": {
-        "toggle": "Ajan çalıştırmalarını göster veya gizle"
+        "toggle": "Ajan oturumlarını göster veya gizle"
       },
       "issue": {
         "new": "Yeni iş",

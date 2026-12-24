@@ -116,7 +116,7 @@ it('tells a run the agent never received from one its runner sent no steps of', 
     run: { id: 1, kind: 'external', status: 'failed', receivedAt: null },
     traced: false,
   });
-  assert.match(refused, /did not receive this run/);
+  assert.match(refused, /did not receive this session/);
   assert.doesNotMatch(refused, /update the runner/);
   assert.match(markup({ traced: false }), /update the runner/);
   const waiting = { id: 1, kind: 'external', status: 'pending' as const, receivedAt: null };

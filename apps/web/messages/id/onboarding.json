@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "Buat dasbor sendiri",
-      "body": "Buat dasbor untuk setiap hal yang Anda pantau dan pilih widgetnya: jumlah issue, rincian, burnup, throughput, aktivitas, dan eksekusi agen."
+      "body": "Buat dasbor untuk setiap hal yang Anda pantau dan pilih widgetnya: jumlah issue, rincian, burnup, throughput, aktivitas, dan sesi agen."
     },
     "workItems": {
       "title": "Setiap tugas adalah issue",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "Anggaran AI",
       "title": "Batasi pengeluaran agen",
-      "body": "Tetapkan batas biaya model untuk seluruh workspace, satu tim, satu proyek, atau setiap orang, per hari, minggu, atau bulan. Setelah anggaran habis, agen tidak memulai eksekusi baru."
+      "body": "Tetapkan batas biaya model untuk seluruh workspace, satu tim, satu proyek, atau setiap orang, per hari, minggu, atau bulan. Setelah anggaran habis, agen tidak memulai sesi baru."
     },
     "analytics": {
       "name": "Analitik AI",
       "title": "Lihat ke mana waktu dan biaya agen pergi",
-      "body": "Rinci eksekusi agen per orang, pemicu, jadwal, dan alur, beserta durasi eksekusi dan panggilan alat yang gagal."
+      "body": "Rinci sesi agen per orang, pemicu, jadwal, dan alur, beserta durasi sesi dan panggilan alat yang gagal."
     },
     "audit": {
       "name": "Log audit",
@@ -103,7 +103,7 @@
       "everyMonday": "Setiap Senin pukul {time}",
       "reviewFix": "Tinjau perbaikan",
       "entersState": "Issue masuk ke {state}",
-      "runHistory": "Riwayat eksekusi",
+      "runHistory": "Riwayat sesi",
       "running": "berjalan",
       "triageBugs": "Triase laporan bug",
       "when": "Kapan",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} dari {limit}",
       "thisMonth": "Bulan ini",
       "ofLimit": "terpakai dari {limit}",
-      "refused": "Eksekusi ditolak",
+      "refused": "Sesi ditolak",
       "spent": "Anggaran habis"
     },
     "analytics": {
@@ -172,8 +172,8 @@
         "issueEvent": "Peristiwa issue",
         "workflow": "Alur"
       },
-      "total": "{cost} · {count, plural, other {# eksekusi}}",
-      "runTime": "Durasi eksekusi",
+      "total": "{cost} · {count, plural, other {# sesi}}",
+      "runTime": "Durasi sesi",
       "byPerson": "Per orang"
     },
     "audit": {

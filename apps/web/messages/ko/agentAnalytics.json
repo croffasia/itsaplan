@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {최근 24시간} other {최근 #일}}",
   "period": "기간",
-  "retentionNote": "내부 AI 에이전트만 포함됩니다. 인스턴스의 실행 추적 보관 기간보다 오래된 실행은 집계되지 않습니다.",
+  "retentionNote": "내부 AI 에이전트만 포함됩니다. 인스턴스의 세션 추적 보관 기간보다 오래된 세션은 집계되지 않습니다.",
   "noComparison": "비교할 데이터가 없습니다",
   "vsPrevious": "이전 기간 대비 {value}",
   "deletedAgent": "삭제된 AI 에이전트",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "모델 비용",
     "tokens": "토큰",
-    "runs": "실행",
-    "errors": "실패한 실행"
+    "runs": "세션",
+    "errors": "실패한 세션"
   },
   "unpriced": "{count, plural, one {가격이 설정되지 않은 모델 #개} other {가격이 설정되지 않은 모델 #개}}",
   "setPrices": "가격 설정",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "AI 에이전트별",
     "description": "AI 에이전트별 사용량입니다.",
-    "empty": "이 기간에는 AI 에이전트 실행 기록이 없습니다"
+    "empty": "이 기간에는 AI 에이전트 세션 기록이 없습니다"
   },
   "byProject": {
     "title": "프로젝트별",
     "description": "프로젝트별 AI 에이전트 사용량입니다.",
-    "empty": "이 기간에는 AI 에이전트 실행 기록이 없습니다"
+    "empty": "이 기간에는 AI 에이전트 세션 기록이 없습니다"
   },
   "byTeam": {
     "title": "팀별",
     "description": "팀별 AI 에이전트 사용량입니다.",
-    "empty": "이 기간에는 AI 에이전트 실행 기록이 없습니다"
+    "empty": "이 기간에는 AI 에이전트 세션 기록이 없습니다"
   },
   "overTime": {
     "title": "기간별 추이",
@@ -56,16 +56,16 @@
   },
   "preview": {
     "title": "It's a Plan Pro에서 더 많은 기능 제공",
-    "description": "사용자, 트리거, 일정, 워크플로별 비용과 실행 시간, 도구 호출을 확인할 수 있습니다. It's a Plan Pro에서 사용할 수 있습니다.",
+    "description": "사용자, 트리거, 일정, 워크플로별 비용과 세션 시간, 도구 호출을 확인할 수 있습니다. It's a Plan Pro에서 사용할 수 있습니다.",
     "hide": "숨기기",
     "show": "표시",
     "byPerson": {
       "title": "사용자별",
-      "description": "채팅이나 멘션을 통해 실행을 시작한 사용자입니다."
+      "description": "채팅이나 멘션을 통해 세션을 시작한 사용자입니다."
     },
     "byTrigger": {
       "title": "트리거별",
-      "description": "실행을 시작한 트리거입니다."
+      "description": "세션을 시작한 트리거입니다."
     },
     "bySchedule": {
       "title": "일정별",
@@ -80,8 +80,8 @@
       "description": "도구 호출 횟수와 실패 횟수입니다."
     },
     "latency": {
-      "title": "실행 시간",
-      "description": "일별 중앙값 및 95백분위 실행 시간입니다."
+      "title": "세션 시간",
+      "description": "일별 중앙값 및 95백분위 세션 시간입니다."
     }
   }
 }

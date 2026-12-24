@@ -32,7 +32,11 @@ export default function ProjectStarButton({
 
   if (inRow) {
     return (
-      <SidebarMenuAction showOnHover={!starred} className={className} {...props}>
+      <SidebarMenuAction
+        showOnHover={!starred}
+        className={cn('pointer-coarse:opacity-100', className)}
+        {...props}
+      >
         {icon}
       </SidebarMenuAction>
     );

@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {最近 24 小时} other {最近 # 天}}",
   "period": "时间段",
-  "retentionNote": "仅统计内部代理。早于实例追踪保留期的运行不计入。",
+  "retentionNote": "仅统计内部代理。早于实例追踪保留期的会话不计入。",
   "noComparison": "没有可对比的数据",
   "vsPrevious": "之前为 {value}",
   "deletedAgent": "已删除的代理",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "模型花费",
     "tokens": "Token",
-    "runs": "运行",
-    "errors": "失败的运行"
+    "runs": "会话",
+    "errors": "失败的会话"
   },
   "unpriced": "{count, plural, other {# 个模型没有价格}}",
   "setPrices": "设置价格",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "按代理",
     "description": "每个代理的用量。",
-    "empty": "此期间没有代理运行"
+    "empty": "此期间没有代理会话"
   },
   "byProject": {
     "title": "按项目",
     "description": "代理在每个项目中的用量。",
-    "empty": "此期间没有代理运行"
+    "empty": "此期间没有代理会话"
   },
   "byTeam": {
     "title": "按团队",
     "description": "每个团队的代理用量。",
-    "empty": "此期间没有代理运行"
+    "empty": "此期间没有代理会话"
   },
   "overTime": {
     "title": "随时间",
@@ -56,16 +56,16 @@
   },
   "preview": {
     "title": "It's a Plan Pro 中的更多内容",
-    "description": "按人员、触发方式、计划和工作流的花费、运行时长和工具调用。可在 It's a Plan Pro 中使用。",
+    "description": "按人员、触发方式、计划和工作流的花费、会话时长和工具调用。可在 It's a Plan Pro 中使用。",
     "hide": "隐藏",
     "show": "显示",
     "byPerson": {
       "title": "按人员",
-      "description": "谁在聊天中或通过提及启动了运行。"
+      "description": "谁在聊天中或通过提及启动了代理会话。"
     },
     "byTrigger": {
       "title": "按触发方式",
-      "description": "运行由什么触发。"
+      "description": "会话由什么触发。"
     },
     "bySchedule": {
       "title": "按计划",
@@ -80,7 +80,7 @@
       "description": "工具调用次数及失败次数。"
     },
     "latency": {
-      "title": "运行时长",
+      "title": "会话时长",
       "description": "每天的中位数和第 95 百分位。"
     }
   }

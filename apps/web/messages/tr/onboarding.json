@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "Kendi gösterge panellerinizi oluşturun",
-      "body": "Takip ettiğiniz her konu için bir gösterge paneli oluşturun ve bileşenlerini seçin: iş sayıları, dağılımlar, burnup, iş hacmi, etkinlik ve ajan çalıştırmaları."
+      "body": "Takip ettiğiniz her konu için bir gösterge paneli oluşturun ve bileşenlerini seçin: iş sayıları, dağılımlar, burnup, iş hacmi, etkinlik ve ajan oturumları."
     },
     "workItems": {
       "title": "Her görev bir iştir",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "Yapay zekâ bütçeleri",
       "title": "Ajanların harcamasını sınırlayın",
-      "body": "Tüm çalışma alanı, bir takım, bir proje ya da her kişi için günlük, haftalık veya aylık model harcama limiti belirleyin. Bir bütçe tükendiğinde ajanlar yeni çalıştırma başlatmaz."
+      "body": "Tüm çalışma alanı, bir takım, bir proje ya da her kişi için günlük, haftalık veya aylık model harcama limiti belirleyin. Bir bütçe tükendiğinde ajanlar yeni oturum başlatmaz."
     },
     "analytics": {
       "name": "Yapay zekâ analitiği",
       "title": "Ajanların zamanının ve parasının nereye gittiğini görün",
-      "body": "Ajan çalıştırmalarını kişiye, tetikleyiciye, zamanlamaya ve akışa göre ayırın; çalışma süresi ve başarısız olan araç çağrıları da dahil."
+      "body": "Ajan oturumlarını kişiye, tetikleyiciye, zamanlamaya ve akışa göre ayırın; çalışma süresi ve başarısız olan araç çağrıları da dahil."
     },
     "audit": {
       "name": "Denetim günlüğü",
@@ -103,7 +103,7 @@
       "everyMonday": "Her pazartesi saat {time}",
       "reviewFix": "Düzeltmeyi incele",
       "entersState": "Bir iş {state} durumuna girdiğinde",
-      "runHistory": "Çalışma geçmişi",
+      "runHistory": "Oturum geçmişi",
       "running": "çalışıyor",
       "triageBugs": "Hata raporlarını ayıkla",
       "when": "Ne zaman",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} / {limit}",
       "thisMonth": "Bu ay",
       "ofLimit": "{limit} limitten harcanan",
-      "refused": "Çalıştırma reddedildi",
+      "refused": "Ajan oturumu reddedildi",
       "spent": "Bütçe tükendi"
     },
     "analytics": {
@@ -172,7 +172,7 @@
         "issueEvent": "İş olayı",
         "workflow": "Akış"
       },
-      "total": "{cost} · {count, plural, other {# çalıştırma}}",
+      "total": "{cost} · {count, plural, other {# oturum}}",
       "runTime": "Çalışma süresi",
       "byPerson": "Kişiye göre"
     },

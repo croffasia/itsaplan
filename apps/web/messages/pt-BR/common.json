@@ -74,7 +74,7 @@
         "stop": "Parar a resposta do agente"
       },
       "runs": {
-        "toggle": "Mostrar ou ocultar as execuções de agentes"
+        "toggle": "Mostrar ou ocultar as sessões de agentes"
       },
       "issue": {
         "new": "Nova issue",

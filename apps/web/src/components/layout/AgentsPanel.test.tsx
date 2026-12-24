@@ -181,7 +181,7 @@ describe('AgentsPanel', () => {
     const [first, second] = tabs().map((tab) => tab.textContent);
     assert.equal(first, aiChat.chatPanel);
     assert.ok(second!.startsWith(issue.agentRuns.queueTitle));
-    assert.ok(second!.includes('2 runs working'));
+    assert.ok(second!.includes('2 sessions working'));
   });
 
   it('keeps the chat as it is behind the runs', async () => {

@@ -25,7 +25,7 @@
     "selectColumn": "Sélectionner un état",
     "delay": "Attendre avant de démarrer",
     "minutes": "min",
-    "statusHint": "Démarre pour chaque ticket déplacé dans cet état ou créé dans celui-ci. Si le ticket quitte l'état pendant l'attente, son exécution est annulée.",
+    "statusHint": "Démarre pour chaque ticket déplacé dans cet état ou créé dans celui-ci. Si le ticket quitte l'état pendant l'attente, sa session est annulée.",
     "entersColumn": "Le ticket entre dans {column}",
     "startsAfter": "Démarre après {minutes} min",
     "startsAtOnce": "Démarre tout de suite",
@@ -56,11 +56,11 @@
     "noRunsShort": "Aucune exécution",
     "pause": "Mettre la planification en pause",
     "resume": "Reprendre la planification",
-    "runHistory": "Historique des exécutions",
+    "runHistory": "Historique des sessions",
     "moreActions": "Plus d'actions",
     "runNow": "Exécuter maintenant",
-    "cancelPending": "Arrêter les exécutions en attente ({count})",
-    "cancelRun": "Arrêter cette exécution",
+    "cancelPending": "Arrêter les sessions en attente ({count})",
+    "cancelRun": "Arrêter cette session",
     "stopAllPending": "Tout arrêter",
     "edit": "Modifier la planification",
     "delete": "Supprimer la planification",
@@ -71,7 +71,7 @@
       "canceled": "Annulée",
       "running": "En cours"
     },
-    "noRuns": "Aucune exécution pour l'instant.",
+    "noRuns": "Aucune session pour l'instant.",
     "pendingGroup": "En attente",
     "runningGroup": "En cours",
     "completedGroup": "Terminées",
@@ -87,7 +87,7 @@
     "emptyHint": "Une planification lance un agent toute seule : à une heure fixe ou quand un ticket entre dans un état donné. Par exemple, chaque matin, un agent résume le projet.",
     "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe de créer une planification.",
     "needsAgent": "Créez d'abord un agent pour la planification.",
-    "deleteMessage": "La planification <v>{name}</v> et son historique d'exécutions seront supprimés. Cette action est irréversible.",
+    "deleteMessage": "La planification <v>{name}</v> et son historique de sessions seront supprimés. Cette action est irréversible.",
     "search": "Rechercher par nom ou tâche",
     "noMatch": "Aucune planification trouvée",
     "noMatchHint": "Essayez une autre recherche ou modifiez les filtres.",
@@ -449,7 +449,7 @@
       "issue": "Tickets",
       "comment": "Commentaires",
       "document_comment": "Commentaires de page",
-      "agent_run": "Exécutions d'agents"
+      "agent_run": "Sessions d'agents"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Terminée",
-          "hint": "Une exécution d'agent se termine : success, failed ou canceled. Ce que l'agent a renvoyé n'est pas inclus."
+          "hint": "Une session d'agent se termine : success, failed ou canceled. Ce que l'agent a renvoyé n'est pas inclus."
         }
       }
     }

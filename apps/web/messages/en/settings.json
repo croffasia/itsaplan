@@ -25,7 +25,7 @@
     "selectColumn": "Select a state",
     "delay": "Wait before starting",
     "minutes": "min",
-    "statusHint": "Starts on each issue moved to this state or created in it. An issue that leaves the state during the wait cancels its run.",
+    "statusHint": "Starts on each issue moved to this state or created in it. An issue that leaves the state during the wait cancels its session.",
     "entersColumn": "Issue enters {column}",
     "startsAfter": "Starts after {minutes} min",
     "startsAtOnce": "Starts at once",
@@ -56,11 +56,11 @@
     "noRunsShort": "No runs yet",
     "pause": "Pause schedule",
     "resume": "Resume schedule",
-    "runHistory": "Run history",
+    "runHistory": "Session history",
     "moreActions": "More actions",
     "runNow": "Run now",
-    "cancelPending": "End pending runs ({count})",
-    "cancelRun": "End this run",
+    "cancelPending": "End pending sessions ({count})",
+    "cancelRun": "End this session",
     "stopAllPending": "Stop all pending",
     "edit": "Edit schedule",
     "delete": "Delete schedule",
@@ -71,7 +71,7 @@
       "canceled": "Canceled",
       "running": "Running"
     },
-    "noRuns": "No runs yet.",
+    "noRuns": "No sessions yet.",
     "pendingGroup": "Pending",
     "runningGroup": "Running",
     "completedGroup": "Completed",
@@ -87,7 +87,7 @@
     "emptyHint": "A schedule starts an agent on its own: at a set time or when an issue enters a given state. For example, an agent sums up the project every morning.",
     "emptyAsk": "Ask a team owner or manager to create a schedule.",
     "needsAgent": "Create an agent for the schedule first.",
-    "deleteMessage": "The schedule <v>{name}</v> and its run history will be removed. This cannot be undone.",
+    "deleteMessage": "The schedule <v>{name}</v> and its session history will be removed. This cannot be undone.",
     "search": "Find by name or task",
     "noMatch": "No schedules found",
     "noMatchHint": "Try another search or change the filters.",
@@ -449,7 +449,7 @@
       "issue": "Issues",
       "comment": "Comments",
       "document_comment": "Page comments",
-      "agent_run": "Agent runs"
+      "agent_run": "Agent sessions"
     },
     "eventTypes": {
       "issue": {
@@ -513,7 +513,7 @@
       "agent_run": {
         "finished": {
           "label": "Finished",
-          "hint": "An agent run ends: success, failed or canceled. The agent's output is left out."
+          "hint": "An agent session ends: success, failed or canceled. The agent's output is left out."
         }
       }
     }

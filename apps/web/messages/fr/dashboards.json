@@ -93,12 +93,12 @@
       "description": "Tickets par état, priorité, type, responsable ou délégué"
     },
     "agent_runs": {
-      "label": "Exécutions d'agents",
-      "description": "Dernières exécutions et leur statut, comme en échec ou en attente"
+      "label": "Sessions d'agents",
+      "description": "Dernières sessions et leur statut, comme en échec ou en attente"
     },
     "agent_health": {
       "label": "Santé des agents",
-      "description": "Taux de réussite et exécutions en échec de tous les agents sur une période"
+      "description": "Taux de réussite et sessions en échec de tous les agents sur une période"
     },
     "webhook_health": {
       "label": "Santé des webhooks",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Charge des agents",
-      "description": "Par agent : tickets délégués ouverts et exécutions réussies"
+      "description": "Par agent : tickets délégués ouverts et sessions réussies"
     },
     "velocity": {
       "label": "Vélocité",
@@ -289,9 +289,9 @@
     "noForecastYet": "Pas encore de projection"
   },
   "agentRuns": {
-    "empty": "Aucune exécution d'agent pour l'instant.",
+    "empty": "Aucune session d'agent pour l'instant.",
     "filters": {
-      "all": "Toutes les exécutions",
+      "all": "Toutes les sessions",
       "failed": "En échec",
       "pending": "En file d'attente",
       "success": "Réussies"
@@ -314,9 +314,9 @@
     }
   },
   "agentHealth": {
-    "empty": "Aucune exécution d'agent.",
+    "empty": "Aucune session d'agent.",
     "successRate": "de réussite",
-    "runs": "{count, plural, one {# exécution} other {# exécutions}}",
+    "runs": "{count, plural, one {# session} other {# sessions}}",
     "failed": "{count} en échec",
     "queued": "{count} en file d'attente"
   },
@@ -332,7 +332,7 @@
     "emptySeveral": "Aucun agent dans ces projets.",
     "agent": "Agent",
     "delegated": "Délégués",
-    "runs": "Exécutions",
+    "runs": "Sessions",
     "failed": "{count} en échec",
     "kind": {
       "external": "Externe",

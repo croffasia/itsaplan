@@ -64,7 +64,7 @@
       "description": "Biaya model yang dipakai agen tim, per agen, proyek, dan hari."
     },
     "queue": {
-      "title": "Eksekusi agen"
+      "title": "Sesi agen"
     }
   },
   "info": {
@@ -716,7 +716,7 @@
     "reasoningEffortHigh": "Tinggi",
     "optional": "Opsional",
     "maxSteps": "Maks langkah",
-    "runTimeout": "Batas waktu jalan (dtk)",
+    "runTimeout": "Batas waktu sesi (dtk)",
     "runTimeoutDefault": "Maksimum instans",
     "memory": "Memori percakapan",
     "memoryHint": "Agen melihat pesan sebelumnya di utas yang sama.",
@@ -735,10 +735,10 @@
     "regenerateConfirm": "Buat ulang kunci",
     "apiKey": "Kunci API",
     "apiKeyValue": "Kunci API {start}…",
-    "runHistory": "Riwayat eksekusi",
-    "noRuns": "Belum ada eksekusi. Eksekusi dari pemicu, jadwal, dan tugas manual muncul di sini.",
+    "runHistory": "Riwayat sesi",
+    "noRuns": "Belum ada sesi. Sesi dari pemicu, jadwal, dan tugas manual muncul di sini.",
     "loadMore": "Muat 25 lagi",
-    "endOfHistory": "Tidak ada eksekusi yang lebih lama",
+    "endOfHistory": "Tidak ada sesi yang lebih lama",
     "manualTask": "Tugas manual",
     "apiTask": "Tugas lewat API",
     "scheduledTask": "Tugas terjadwal",
@@ -782,7 +782,7 @@
     "noProjectsShort": "Tidak ada proyek",
     "chatNeedsAgent": "Buat agen AI untuk mengujinya di sini.",
     "chatNeedsProject": "Tambahkan agen AI ke sebuah proyek untuk mengujinya di sini.",
-    "triggerFieldsTitle": "Bidang kustom yang memulai eksekusi",
+    "triggerFieldsTitle": "Bidang kustom yang memulai sesi",
     "search": "Cari agen",
     "noMatches": "Tidak ada agen yang cocok dengan pencarian atau filter.",
     "provider": "Penyedia model",
@@ -883,10 +883,10 @@
       "saved": "Pengaturan permintaan disimpan"
     },
     "runLimit": {
-      "title": "Eksekusi agen bersamaan",
-      "description": "Berapa banyak eksekusi agennya yang berjalan bersamaan. Sisanya menunggu dalam antrean. 0 berarti tanpa batas sendiri.",
-      "descriptionCapped": "Berapa banyak eksekusi agennya yang berjalan bersamaan, paling banyak {max}. Sisanya menunggu dalam antrean. Dengan 0, batasnya {max}.",
-      "ownerOnly": "Hanya pemilik yang mengubah berapa banyak eksekusi agen yang berjalan bersamaan.",
+      "title": "Sesi agen bersamaan",
+      "description": "Berapa banyak sesi agennya yang berjalan bersamaan. Sisanya menunggu dalam antrean. 0 berarti tanpa batas sendiri.",
+      "descriptionCapped": "Berapa banyak sesi agennya yang berjalan bersamaan, paling banyak {max}. Sisanya menunggu dalam antrean. Dengan 0, batasnya {max}.",
+      "ownerOnly": "Hanya pemilik yang mengubah berapa banyak sesi agen yang berjalan bersamaan.",
       "none": "Tanpa batas"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "Administrator instance belum menyiapkan aplikasi Discord. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
     },
     "queue": {
-      "title": "Eksekusi agen"
+      "title": "Sesi agen"
     },
     "locked": {
       "title": "Ruang kerja ini terkunci",

@@ -105,7 +105,7 @@
       "navigation": "導覽",
       "issueSettings": "工作項目詳情",
       "issueSettingsDescription": "你開啟的每個工作項目的預設設定。在已開啟的工作項目中變更不會影響這些偏好。",
-      "aiChat": "聊天與代理執行",
+      "aiChat": "聊天與代理工作階段",
       "shortcuts": "鍵盤快捷鍵",
       "shortcutsDescription": "重設按鈕會將快捷鍵恢復為預設值。"
     },
@@ -199,8 +199,8 @@
     },
     "showChatByDefault": "預設開啟聊天",
     "showChatByDefaultDescription": "每次開啟專案頁面時，聊天面板都會一起開啟。",
-    "agentRunsView": "代理執行顯示方式",
-    "agentRunsViewDescription": "完整檢視會在清單旁開啟執行。精簡檢視會在清單的位置開啟執行。手機一律使用精簡檢視。",
+    "agentRunsView": "代理工作階段顯示方式",
+    "agentRunsViewDescription": "完整檢視會在清單旁開啟工作階段。精簡檢視會在清單的位置開啟工作階段。手機一律使用精簡檢視。",
     "agentRunsViewOptions": {
       "full": "完整",
       "compact": "精簡"

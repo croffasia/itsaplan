@@ -64,7 +64,7 @@
       "description": "Was die Agenten des Teams für Modelle ausgegeben haben, nach Agent, Projekt und Tag."
     },
     "queue": {
-      "title": "Agentenläufe"
+      "title": "Agentensitzungen"
     }
   },
   "info": {
@@ -735,10 +735,10 @@
     "regenerateConfirm": "Schlüssel neu generieren",
     "apiKey": "API-Schlüssel",
     "apiKeyValue": "API-Schlüssel {start}…",
-    "runHistory": "Laufverlauf",
-    "noRuns": "Noch keine Läufe. Läufe durch Auslöser, Zeitpläne und manuelle Aufgaben erscheinen hier.",
+    "runHistory": "Sitzungsverlauf",
+    "noRuns": "Noch keine Sitzungen. Sitzungen durch Auslöser, Zeitpläne und manuelle Aufgaben erscheinen hier.",
     "loadMore": "25 weitere laden",
-    "endOfHistory": "Keine älteren Läufe",
+    "endOfHistory": "Keine älteren Sitzungen",
     "manualTask": "Manuelle Aufgabe",
     "apiTask": "API-Aufgabe",
     "scheduledTask": "Geplante Aufgabe",
@@ -782,7 +782,7 @@
     "noProjectsShort": "Keine Projekte",
     "chatNeedsAgent": "Erstellen Sie den KI-Agenten, um ihn hier zu testen.",
     "chatNeedsProject": "Fügen Sie den KI-Agenten zu einem Projekt hinzu, um ihn hier zu testen.",
-    "triggerFieldsTitle": "Benutzerdefinierte Felder, die einen Lauf starten",
+    "triggerFieldsTitle": "Benutzerdefinierte Felder, die eine Sitzung starten",
     "search": "Agenten suchen",
     "noMatches": "Kein Agent entspricht der Suche oder den Filtern.",
     "provider": "Modellanbieter",
@@ -883,10 +883,10 @@
       "saved": "Anfrageeinstellungen gespeichert"
     },
     "runLimit": {
-      "title": "Gleichzeitige Agentenläufe",
-      "description": "Wie viele Läufe der Agenten gleichzeitig arbeiten. Die übrigen warten in der Warteschlange. 0 setzt kein eigenes Limit.",
-      "descriptionCapped": "Wie viele Läufe der Agenten gleichzeitig arbeiten, höchstens {max}. Die übrigen warten in der Warteschlange. Bei 0 bleibt das Limit bei {max}.",
-      "ownerOnly": "Nur der Inhaber ändert, wie viele Agentenläufe gleichzeitig arbeiten.",
+      "title": "Gleichzeitige Agentensitzungen",
+      "description": "Wie viele Sitzungen der Agenten gleichzeitig laufen. Die übrigen warten in der Warteschlange. 0 setzt kein eigenes Limit.",
+      "descriptionCapped": "Wie viele Sitzungen der Agenten gleichzeitig laufen, höchstens {max}. Die übrigen warten in der Warteschlange. Bei 0 bleibt das Limit bei {max}.",
+      "ownerOnly": "Nur der Inhaber ändert, wie viele Agentensitzungen gleichzeitig laufen.",
       "none": "Kein Limit"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "Der Administrator der Instanz hat keine Discord-Anwendung eingerichtet. Wählen Sie „Eigene Anwendung“, um hier eine einzurichten."
     },
     "queue": {
-      "title": "Agentenläufe"
+      "title": "Agentensitzungen"
     },
     "locked": {
       "title": "Dieser Workspace ist gesperrt",

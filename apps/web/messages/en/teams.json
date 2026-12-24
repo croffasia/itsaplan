@@ -64,7 +64,7 @@
       "description": "What the team's agents spent on models, by agent, project and day."
     },
     "queue": {
-      "title": "Agent runs"
+      "title": "Agent sessions"
     }
   },
   "info": {
@@ -716,7 +716,7 @@
     "reasoningEffortHigh": "High",
     "optional": "Optional",
     "maxSteps": "Max steps",
-    "runTimeout": "Run time limit (s)",
+    "runTimeout": "Session time limit (s)",
     "runTimeoutDefault": "Instance maximum",
     "memory": "Conversation memory",
     "memoryHint": "The agent sees earlier messages in the same thread.",
@@ -735,10 +735,10 @@
     "regenerateConfirm": "Regenerate key",
     "apiKey": "API key",
     "apiKeyValue": "API key {start}…",
-    "runHistory": "Run history",
-    "noRuns": "No runs yet. Runs from triggers, schedules and manual tasks appear here.",
+    "runHistory": "Session history",
+    "noRuns": "No sessions yet. Sessions from triggers, schedules and manual tasks appear here.",
     "loadMore": "Load 25 more",
-    "endOfHistory": "No older runs",
+    "endOfHistory": "No older sessions",
     "manualTask": "Manual task",
     "apiTask": "API task",
     "scheduledTask": "Scheduled task",
@@ -782,7 +782,7 @@
     "noProjectsShort": "No projects",
     "chatNeedsAgent": "Create the AI agent to test it here.",
     "chatNeedsProject": "Add the AI agent to a project to test it here.",
-    "triggerFieldsTitle": "Custom fields that start a run",
+    "triggerFieldsTitle": "Custom fields that start a session",
     "search": "Search agents",
     "noMatches": "No agent matches the search or filters.",
     "provider": "Model provider",
@@ -883,10 +883,10 @@
       "saved": "Request settings saved"
     },
     "runLimit": {
-      "title": "Agent runs at once",
-      "description": "How many runs of its agents work at once. The rest wait in the queue. 0 sets no limit of its own.",
-      "descriptionCapped": "How many runs of its agents work at once, up to {max}. The rest wait in the queue. 0 leaves the limit at {max}.",
-      "ownerOnly": "Only the owner changes how many agent runs work at once.",
+      "title": "Agent sessions at once",
+      "description": "How many sessions of its agents work at once. The rest wait in the queue. 0 sets no limit of its own.",
+      "descriptionCapped": "How many sessions of its agents work at once, up to {max}. The rest wait in the queue. 0 leaves the limit at {max}.",
+      "ownerOnly": "Only the owner changes how many agent sessions work at once.",
       "none": "No limit"
     },
     "sharing": {
@@ -1072,7 +1072,7 @@
       "instanceMissing": "The instance administrator has not set up a Discord application. Choose Own application to set one up here."
     },
     "queue": {
-      "title": "Agent runs"
+      "title": "Agent sessions"
     },
     "locked": {
       "title": "This workspace is locked",

@@ -85,7 +85,7 @@
         "new": "ابتکار جدید"
       },
       "view": {
-        "kanban": "چیدمان برد",
+        "kanban": "چیدمان کانبان",
         "table": "چیدمان جدول",
         "timeline": "چیدمان خط زمانی",
         "calendar": "چیدمان تقویم"
@@ -104,7 +104,7 @@
     "messagePlaceholder": "پیام به {agent}…",
     "reset": "بازنشانی گفتگو",
     "send": "ارسال",
-    "sendHint": "Enter برای ارسال، ⌘/Ctrl+Enter برای خط جدید",
+    "sendHint": "Enter برای ارسال، Ctrl/⌘+Enter برای خط جدید",
     "stop": "توقف",
     "stopHint": "Esc برای توقف",
     "stopped": "متوقف شد",

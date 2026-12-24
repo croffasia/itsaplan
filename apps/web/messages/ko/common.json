@@ -85,7 +85,7 @@
         "new": "새 이니셔티브"
       },
       "view": {
-        "kanban": "보드 보기",
+        "kanban": "칸반 보기",
         "table": "테이블 보기",
         "timeline": "타임라인 보기",
         "calendar": "캘린더 보기"

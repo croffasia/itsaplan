@@ -29,11 +29,8 @@ export default function HomeDiscussionRow({ item }: { item: DiscussionListItem }
         <span className="flex items-baseline gap-2">
           <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
             {item.key && (
-              <span
-                dir="ltr"
-                className="me-1.5 font-mono text-xs font-normal text-subtle-foreground"
-              >
-                {item.key}
+              <span className="me-1.5 font-mono text-xs font-normal text-subtle-foreground">
+                <span dir="ltr">{item.key}</span>
               </span>
             )}
             {item.icon && `${item.icon} `}

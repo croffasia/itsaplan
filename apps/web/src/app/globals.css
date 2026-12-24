@@ -1941,6 +1941,17 @@ span.issue-ref {
 [dir='rtl'] [data-slot='sidebar-trigger'] svg {
   rotate: 180deg;
 }
+/* A menu row's shortcut and submenu arrow sit at the row's end, set with `ml-auto`. */
+[dir='rtl'] [data-slot='dropdown-menu-shortcut'],
+[dir='rtl'] [data-slot='context-menu-shortcut'] {
+  margin-inline: auto 0;
+  padding-inline: calc(var(--spacing) * 4) 0;
+}
+[dir='rtl'] [data-slot='dropdown-menu-sub-trigger'] > svg:last-child,
+[dir='rtl'] [data-slot='context-menu-sub-trigger'] > svg:last-child {
+  margin-inline: auto 0;
+  rotate: 180deg;
+}
 
 /* xyflow sets `direction: ltr` on its own root, which it needs for the coordinate
    math behind panning and zooming, and every note inherited it. A note's content is

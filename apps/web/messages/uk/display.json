@@ -123,6 +123,5 @@
     "columns": "Стовпці",
     "dates": "Дати",
     "properties": "Властивості"
-  },
-  "layoutCommand": "Розкладка «{layout}»"
+  }
 }

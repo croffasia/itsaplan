@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
+import { formatCombo, pressedKey } from '@/utils/hotkeys';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import CustomFieldsCopyDialog from './CustomFieldsCopyDialog';
 import CustomFieldsImportDialog from './CustomFieldsImportDialog';
@@ -45,7 +46,7 @@ export default function CustomFieldsToolbar({
   const tTransfer = useTranslations('settings.transfer');
   const transferError = useTransferErrorMessage();
   const { can } = usePermissions();
-  const mod = useIsMac() ? '⌘' : 'Ctrl';
+  const isMac = useIsMac();
   const [copyChoice, setCopyChoice] = useState(false);
   const [importing, setImporting] = useState<CustomFieldsImportPlan | null>(null);
 
@@ -103,7 +104,7 @@ export default function CustomFieldsToolbar({
     if (!can(resource, 'create')) return;
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
-      const key = e.key.toLowerCase();
+      const key = pressedKey(e);
       if (key !== 'c' && key !== 'v') return;
       const target = e.target as HTMLElement | null;
       if (
@@ -146,12 +147,12 @@ export default function CustomFieldsToolbar({
               <DropdownMenuItem onClick={() => void copyFields()} disabled={fields.length === 0}>
                 <Copy className="size-4" />
                 {t('copy')}
-                <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
+                <DropdownMenuShortcut>{formatCombo('mod+c', isMac)}</DropdownMenuShortcut>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => void pasteFields()}>
                 <ClipboardPaste className="size-4" />
                 {t('paste')}
-                <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
+                <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
+import { formatCombo, pressedKey } from '@/utils/hotkeys';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import LabelsImportDialog from './LabelsImportDialog';
 import {
@@ -44,7 +45,7 @@ export default function LabelsToolbar({
   const t = useTranslations('settings.labels');
   const tTransfer = useTranslations('settings.transfer');
   const transferError = useTransferErrorMessage();
-  const mod = useIsMac() ? '⌘' : 'Ctrl';
+  const isMac = useIsMac();
   const [importing, setImporting] = useState<LabelsImportPlan | null>(null);
 
   const total = groups.length + labels.length;
@@ -84,7 +85,7 @@ export default function LabelsToolbar({
     if (!can(resource, 'create')) return;
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
-      const key = e.key.toLowerCase();
+      const key = pressedKey(e);
       if (key !== 'c' && key !== 'v') return;
       const target = e.target as HTMLElement | null;
       if (
@@ -127,12 +128,12 @@ export default function LabelsToolbar({
               <DropdownMenuItem onClick={() => void copyLabels()} disabled={total === 0}>
                 <Copy className="size-4" />
                 {t('copy')}
-                <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
+                <DropdownMenuShortcut>{formatCombo('mod+c', isMac)}</DropdownMenuShortcut>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => void pasteLabels()}>
                 <ClipboardPaste className="size-4" />
                 {t('paste')}
-                <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
+                <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -12,7 +12,6 @@ import {
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useTranslations } from 'next-intl';
 import { VIEWS, type WorkItemsView } from '@/utils/viewTypes';
-import { byKey } from '@/utils/messageKey';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
@@ -66,9 +65,8 @@ export function useAppCommands({
   const router = useRouter();
   const workspace = useCurrentWorkspace();
   const workspaces = useWorkspacesQuery().data ?? [];
-  const t = useTranslations('display');
+  const tHotkeys = useTranslations('common.hotkeys');
   const tPalette = useTranslations('palette');
-  const layout = byKey(useTranslations('display.layouts'));
   const { can } = usePermissions();
   const hotkey = useHotkeyFormatter();
 
@@ -77,7 +75,7 @@ export function useAppCommands({
     for (const { value, icon: Icon, hotkey: id } of VIEWS) {
       boardItems.push({
         id: `board.view.${value}`,
-        label: t('layoutCommand', { layout: layout(value) }),
+        label: tHotkeys(`commands.${id}`),
         icon: <Icon />,
         keywords: 'view layout switch',
         shortcut: hotkey(id) ?? undefined,

@@ -85,7 +85,7 @@
         "new": "Nouvelle initiative"
       },
       "view": {
-        "kanban": "Affichage tableau",
+        "kanban": "Affichage kanban",
         "table": "Affichage liste",
         "timeline": "Affichage chronologique",
         "calendar": "Affichage calendrier"

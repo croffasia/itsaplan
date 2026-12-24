@@ -85,7 +85,7 @@
         "new": "New initiative"
       },
       "view": {
-        "kanban": "Board layout",
+        "kanban": "Kanban layout",
         "table": "Table layout",
         "timeline": "Timeline layout",
         "calendar": "Calendar layout"

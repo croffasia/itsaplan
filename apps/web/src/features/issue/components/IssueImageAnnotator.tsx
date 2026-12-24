@@ -6,6 +6,7 @@ import IssueImageAnnotatorCanvas from './IssueImageAnnotatorCanvas';
 import IssueImageAnnotatorToolbar from './IssueImageAnnotatorToolbar';
 import Modal from '@/components/common/overlay/Modal';
 import { cn } from '@/lib/utils';
+import { pressedKey } from '@/utils/hotkeys';
 import { useTranslations } from 'next-intl';
 
 // Marks an image up in a fullscreen dialog and hands the result back as a PNG;
@@ -62,7 +63,7 @@ export default function IssueImageAnnotator({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       // Shift is the redo half of the combination, which there is nothing to do.
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || pressedKey(e) !== 'z') return;
       e.preventDefault();
       undo();
     }

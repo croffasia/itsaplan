@@ -85,7 +85,7 @@
         "new": "Nova iniciativa"
       },
       "view": {
-        "kanban": "Layout de quadro",
+        "kanban": "Layout kanban",
         "table": "Layout de tabela",
         "timeline": "Layout de linha do tempo",
         "calendar": "Layout de calendário"

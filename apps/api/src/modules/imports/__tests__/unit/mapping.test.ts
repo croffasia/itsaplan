@@ -56,8 +56,8 @@ describe('applyMapping', () => {
     });
     expect(applied[1].draft).toEqual({ title: 'B', dueDate: '2026-09-07', assigneeUserId: null });
     // Skips name the sheet row, blank lines included.
-    expect(applied[2]).toEqual({ rowNumber: 4, reason: 'Empty title' });
-    expect(applied[3].reason).toBe('"bad-date" is not a readable date');
+    expect(applied[2]).toEqual({ rowNumber: 4, reason: { code: 'emptyTitle', value: '' } });
+    expect(applied[3].reason).toEqual({ code: 'invalidDate', value: 'bad-date' });
   });
 
   it('fails when the mapped column is gone from the file', () => {
@@ -98,9 +98,9 @@ describe('previewTable', () => {
     const { rows } = previewTable(parsed, { title: 'Task' }, new Set(['b']));
     expect(rows.map((row) => row.skip)).toEqual([
       null,
-      'An issue with this title exists',
-      'An issue with this title exists',
-      'Empty title',
+      { code: 'duplicateTitle', value: 'B' },
+      { code: 'duplicateTitle', value: 'a' },
+      { code: 'emptyTitle', value: '' },
     ]);
   });
 
@@ -116,7 +116,7 @@ describe('previewTable', () => {
       { title: 'Task', dueDate: 'Due' },
       new Set(),
     );
-    expect(rows.map((row) => row.skip)).toEqual(['"someday" is not a readable date', null]);
+    expect(rows.map((row) => row.skip)).toEqual([{ code: 'invalidDate', value: 'someday' }, null]);
   });
 
   it('drops a mapped column the file no longer has', () => {

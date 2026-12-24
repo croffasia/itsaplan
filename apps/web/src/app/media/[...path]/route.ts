@@ -8,7 +8,7 @@ import { serverRuntimeEnv } from '@/utils/runtimeEnv';
 // Only the api's public, unauthenticated media routes are reachable here, and no
 // request header is forwarded — this must never become a way to reach the rest of the
 // api through the web server.
-const MEDIA_ROOTS = ['avatars', 'attachments', 'chat-attachments', 'initiative-attachments'];
+const MEDIA_ROOTS = ['avatars', 'attachments', 'initiative-attachments'];
 const PUBLIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // The api path a media path names, or null for any other shape: `<root>/<id>/raw`, or
@@ -45,7 +45,14 @@ const PASSTHROUGH_HEADERS = [
 ];
 
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
-  const upstream = upstreamPath((await params).path);
+  const { path } = await params;
+  // A copied link to a chat file can name this route. The file needs a session, which only
+  // the protected route forwards.
+  if (path.length === 3 && path[0] === 'chat-attachments' && PUBLIC_ID.test(path[1])) {
+    const location = `/protected-media/chat-attachments/${path[1]}/raw`;
+    return new Response(null, { status: 308, headers: { location } });
+  }
+  const upstream = upstreamPath(path);
   if (!upstream) return new Response(null, { status: 404 });
 
   // The public origin is what the browser uses; inside a compose network the api is

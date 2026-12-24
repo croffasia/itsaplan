@@ -143,6 +143,11 @@
     "importFailed": "가져오기에 실패했습니다.",
     "importConfirmed": "{count, plural, one {이슈 #개 생성됨} other {이슈 #개 생성됨}}",
     "importSkippedRow": "{row}행 건너뜀: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "제목이 비어 있습니다",
+      "duplicateTitle": "같은 제목의 이슈가 이미 있습니다",
+      "invalidDate": "“{value}”은(는) 올바른 날짜가 아닙니다"
+    },
     "contextSize": "대화 컨텍스트: {count, plural, one {# 토큰} other {# 토큰}}",
     "contextUnavailable": "이 AI 에이전트의 컨텍스트 크기를 확인할 수 없습니다."
   },

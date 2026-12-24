@@ -13,8 +13,8 @@ import {
 
 // Data access for chat attachments. File bytes live in the S3-compatible object
 // store (@repo/storage); these rows hold the metadata and the object key. publicId is
-// the unguessable id used in the public download URL and in the marker a chat
-// message carries for an attached file.
+// the unguessable id used in the download URL and in the marker a chat message carries
+// for an attached file.
 
 export interface ChatAttachmentRow {
   id: number;

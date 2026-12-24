@@ -143,6 +143,11 @@
     "importFailed": "匯入失敗。",
     "importConfirmed": "已建立 {count} 個工作項目",
     "importSkippedRow": "已跳過第 {row} 列：{reason}",
+    "importSkipReasons": {
+      "emptyTitle": "標題為空",
+      "duplicateTitle": "已有相同標題的工作項目",
+      "invalidDate": "「{value}」不是有效日期"
+    },
     "contextSize": "對話上下文：{count, plural, other {# 個 token}}",
     "contextUnavailable": "該代理不提供上下文大小"
   },

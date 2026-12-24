@@ -2,7 +2,6 @@ import { Elysia } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { guards, entityGuard } from '#shared/guards';
 import { HttpError } from '#shared/lib';
-import { isProjectLocked } from '#shared/workspace-locks';
 import { mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { requireUser } from '#shared/access';
@@ -33,8 +32,8 @@ import {
 
 // Chat attachments: files uploaded in an agent chat. The upload and read routes
 // are MCP tools, so an internal agent and an external MCP client can both drop a
-// file and read one back; the download route is public, like an issue
-// attachment's, so the link a chat message renders works for anyone viewing it.
+// file and read one back. The download needs the same project access as the read: a file
+// attached in a chat can hold private data.
 
 // A browser reports no type for a .md or .txt file on some platforms, and the
 // instance allowlist matches on the type, so the extension answers for it.
@@ -47,8 +46,7 @@ const EXTENSION_TYPES: Record<string, string> = {
 // the bucket, which is what makes per-project listing, cleanup, and policies
 // possible. The original filename stays the last key segment so the extension is
 // visible in the bucket.
-// Public shape: never exposes the internal serial id or the object key. `url` is
-// the public, no-auth download route.
+// Public shape: never exposes the internal serial id or the object key.
 function chatAttachmentDto(a: ChatAttachmentRow) {
   return {
     id: a.publicId,
@@ -161,16 +159,11 @@ export const chatAttachmentRoutes = new Elysia({
     },
   )
 
-  // Public download URL: unauthenticated so the link rendered in a chat message
-  // works for anyone who can see the conversation. The publicId is an
-  // unguessable uuid.
   .get(
     '/chat-attachments/:publicId/raw',
     async ({ params, query, request }) => {
       const row = await getChatAttachmentByPublicId(params.publicId);
-      if (!row || (await isProjectLocked(row.projectId))) {
-        throw new HttpError(404, 'Attachment not found');
-      }
+      if (!row) throw new HttpError(404, 'Attachment not found');
       return attachmentObjectResponse({
         s3Key: row.s3Key,
         contentType: row.contentType,
@@ -182,9 +175,9 @@ export const chatAttachmentRoutes = new Elysia({
     {
       params: publicIdParams,
       query: rawAttachmentQuery,
-      // Public route: no 401/403. Returns a raw Response (bytes), so no typed 200
-      // body — Elysia cannot validate a raw Response. Only the statuses it can throw.
-      response: { ...errors(400, 404) },
-      detail: { summary: 'Download a chat attachment (public, no auth)' },
+      chatAttachment: 'read',
+      // Returns a raw Response (bytes), so no typed 200 body: Elysia cannot validate one.
+      response: { ...commonErrors },
+      detail: { summary: 'Download a chat attachment' },
     },
   );

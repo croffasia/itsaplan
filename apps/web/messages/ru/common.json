@@ -143,6 +143,11 @@
     "importFailed": "Не удалось выполнить импорт.",
     "importConfirmed": "{count, plural, one {Создана # задача} few {Создано # задачи} many {Создано # задач} other {Создано # задач}}",
     "importSkippedRow": "Строка {row} пропущена: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Название пустое",
+      "duplicateTitle": "Задача с таким названием уже есть",
+      "invalidDate": "«{value}» не похоже на дату"
+    },
     "contextSize": "Контекст диалога: {count, plural, one {# токен} few {# токена} many {# токенов} other {# токена}}",
     "contextUnavailable": "Размер контекста для этого агента недоступен"
   },

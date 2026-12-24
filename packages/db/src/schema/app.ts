@@ -2562,7 +2562,7 @@ export const issueDevelopmentCheck = pgTable(
 
 // A file uploaded in an agent chat. Bytes live in the S3-compatible object store;
 // this table holds the metadata and the object key. public_id is the unguessable
-// id used in the public download URL. Kept free of any workflow state so an
+// id used in the download URL. Kept free of any workflow state so an
 // upload can serve more than one purpose (an issue import, a spec, a log).
 export const chatAttachment = pgTable(
   'chat_attachment',

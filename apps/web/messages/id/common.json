@@ -143,6 +143,11 @@
     "importFailed": "Impor gagal.",
     "importConfirmed": "{count, plural, one {Membuat # issue} other {Membuat # issue}}",
     "importSkippedRow": "Baris dilewati {row}: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Judul kosong",
+      "duplicateTitle": "Issue dengan judul ini sudah ada",
+      "invalidDate": "“{value}” bukan tanggal yang valid"
+    },
     "contextSize": "Konteks percakapan: {count, plural, one {# token} other {# token}}",
     "contextUnavailable": "Ukuran konteks tidak tersedia untuk agen ini"
   },

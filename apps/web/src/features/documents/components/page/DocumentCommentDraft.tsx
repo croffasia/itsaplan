@@ -69,7 +69,8 @@ export default function DocumentCommentDraft({
       )}
       <div className="flex items-center gap-3">
         <span className="me-auto text-xs text-muted-foreground">
-          {t('composerHint', { key: isMac ? '⌘' : 'Ctrl' })}
+          {/* The left-to-right mark keeps ⌘ before Enter in Arabic and Persian. */}
+          {t('composerHint', { key: isMac ? '\u200e⌘' : 'Ctrl' })}
         </span>
         <Button size="sm" className="h-7" disabled={busy || !body.trim()}>
           {failed ? t('retry') : t('add')}

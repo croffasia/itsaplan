@@ -102,10 +102,7 @@ export default function SidebarProjectTeamMenu({
                 <span dir="auto" className="truncate">
                   {p.name}
                 </span>
-                <span
-                  dir="ltr"
-                  className="ms-auto shrink-0 font-mono text-[10px] text-muted-foreground"
-                >
+                <span className="ms-auto shrink-0 font-mono text-[10px] text-muted-foreground">
                   {p.key}
                 </span>
               </CommandItem>

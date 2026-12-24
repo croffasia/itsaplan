@@ -123,6 +123,5 @@
     "columns": "Столбцы",
     "dates": "Даты",
     "properties": "Свойства"
-  },
-  "layoutCommand": "Раскладка «{layout}»"
+  }
 }

@@ -22,7 +22,7 @@ export default function CommandPaletteRow({
       {command.icon}
       <span className="flex-1 truncate">{command.label}</span>
       {command.checked && <Check className="size-4" />}
-      {command.submenu && <ChevronRight className="size-4 text-muted-foreground" />}
+      {command.submenu && <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />}
       {command.shortcut && <CommandShortcut>{command.shortcut}</CommandShortcut>}
     </CommandItem>
   );

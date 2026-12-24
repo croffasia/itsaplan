@@ -123,6 +123,5 @@
     "columns": "Columns",
     "dates": "Dates",
     "properties": "Properties"
-  },
-  "layoutCommand": "{layout} layout"
+  }
 }

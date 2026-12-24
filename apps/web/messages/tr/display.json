@@ -123,6 +123,5 @@
     "columns": "Sütunlar",
     "dates": "Tarihler",
     "properties": "Özellikler"
-  },
-  "layoutCommand": "{layout} düzeni"
+  }
 }

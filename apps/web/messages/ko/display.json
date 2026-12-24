@@ -123,6 +123,5 @@
     "columns": "열",
     "dates": "날짜",
     "properties": "속성"
-  },
-  "layoutCommand": "{layout} 보기"
+  }
 }

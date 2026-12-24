@@ -9,6 +9,7 @@ import { JSDOM } from 'jsdom';
 import * as auth from '@/lib/auth-client';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { formatCombo } from '@/utils/hotkeys';
 import common from '../../../messages/en/common.json';
 import display from '../../../messages/en/display.json';
 import filters from '../../../messages/en/filters.json';
@@ -175,7 +176,9 @@ afterEach(async () => {
 describe('FilterMenuButton', () => {
   it('opens the filter menu from the button, which names its shortcut', async () => {
     await render();
-    const button = document.querySelector<HTMLElement>(`[title="${views.filter} (F)"]`);
+    const button = document.querySelector<HTMLElement>(
+      `[title="${views.filter} (${formatCombo('f', false)})"]`,
+    );
     assert.ok(button);
     assert.equal(menuInput(), null);
     await act(async () => button.click());

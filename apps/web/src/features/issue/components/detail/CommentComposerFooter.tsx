@@ -36,7 +36,10 @@ export default function CommentComposerFooter({
         <IssueAttachButton size="icon-sm" onPick={onAttach} />
         {showHint && (
           <span className="text-[11px] text-subtle-foreground">
-            <kbd className="rounded bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium">
+            <kbd
+              dir="ltr"
+              className="rounded bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium"
+            >
               {cmdKey} ↵
             </kbd>
             <span className="ms-1.5">{t('toSend')}</span>

@@ -51,10 +51,7 @@ export default function AppHeader({
           >
             <Search className="size-4 shrink-0" />
             <span className="hidden truncate sm:inline">{t('search')}</span>
-            <kbd
-              dir="ltr"
-              className="ms-auto hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] sm:inline"
-            >
+            <kbd className="ms-auto hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] sm:inline">
               {paletteKey}
             </kbd>
           </button>

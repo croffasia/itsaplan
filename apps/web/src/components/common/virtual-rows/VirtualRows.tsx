@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 import { cn } from '@/lib/utils';
 import { headersOver, sectionEnd, type PinnedRow } from '@/utils/pinnedRows';
@@ -28,6 +28,9 @@ export function VirtualRows<R>({
   renderRow: (row: R) => ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  // The parent's scrollRef is set after the effects here run, so a second render picks it up.
+  const [, setMounted] = useState(false);
+  useLayoutEffect(() => setMounted(true), []);
   const pinned = rows.map((row) => pinnedRow?.(row) ?? null);
   const virtualizer = useVirtualizer({
     count: rows.length,

@@ -16,12 +16,12 @@ export default function PublicSharesTable({
   const tCommon = useTranslations('common');
 
   return (
-    <Table className="min-w-[760px] table-fixed">
+    <Table className="min-w-[900px] table-fixed">
       <colgroup>
-        <col className="w-[42%]" />
-        <col className="w-[14%]" />
+        <col />
+        <col className="w-40" />
         <col className="w-[22%]" />
-        <col className="w-[22%]" />
+        <col className="w-52" />
         <col className="w-20" />
       </colgroup>
       <TableHeader>

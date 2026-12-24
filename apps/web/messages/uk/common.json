@@ -132,7 +132,7 @@
     "importRows": "{count, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}",
     "confirmImport": "Підтвердити імпорт",
     "cancelImport": "Скасувати",
-    "importWorking": "Створюємо завдання…",
+    "importWorking": "Створюємо задачі…",
     "importShowAllRows": "Показати всі рядки ({count})",
     "importShowFewerRows": "Показати перші {count}",
     "importRowState": "Імпорт",
@@ -141,8 +141,13 @@
     "importAdjustHint": "Попросіть агента скоригувати зіставлення, якщо щось не так.",
     "importCanceled": "Імпорт скасовано. Нічого не створено.",
     "importFailed": "Не вдалося виконати імпорт.",
-    "importConfirmed": "{count, plural, one {Створено # завдання} few {Створено # завдання} many {Створено # завдань} other {Створено # завдання}}",
+    "importConfirmed": "{count, plural, one {Створено # задачу} few {Створено # задачі} many {Створено # задач} other {Створено # задачі}}",
     "importSkippedRow": "Рядок {row} пропущено: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Назва порожня",
+      "duplicateTitle": "Задача з такою назвою вже є",
+      "invalidDate": "«{value}» не схоже на дату"
+    },
     "contextSize": "Контекст діалогу: {count, plural, one {# токен} few {# токени} many {# токенів} other {# токена}}",
     "contextUnavailable": "Розмір контексту для цього агента недоступний"
   },

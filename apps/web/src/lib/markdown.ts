@@ -1,7 +1,6 @@
 import { marked } from 'marked';
 import DOMPurify, { type UponSanitizeAttributeHookEvent } from 'isomorphic-dompurify';
 import { parseChartSpec, type ChartSpec } from '@/utils/chartSpec';
-import { mediaUrl } from '@/lib/api/core/media';
 import { allowedImageStyle } from '@repo/editor';
 
 // Content whose links lead away from the current view (release notes, agent chat)
@@ -83,7 +82,7 @@ function wrapTable(table: Element): void {
 export const FILE_MARKER = /\[file: "([^"]+)" \(attachment id: ([0-9a-f-]{36})\)\]/gi;
 
 export function fileMarkerUrl(id: string): string {
-  return mediaUrl(`/chat-attachments/${id}/raw?download=1`);
+  return `/protected-media/chat-attachments/${id}/raw`;
 }
 
 function linkFileMarkers(text: string): string {

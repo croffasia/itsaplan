@@ -22,7 +22,6 @@ const PUBLIC_GET_PATHS = [
   /^\/$/,
   /^\/auth-config$/,
   /^\/attachments\/\{publicId\}\/raw$/,
-  /^\/chat-attachments\/\{publicId\}\/raw$/,
   /^\/avatars\/\{id\}\/raw$/,
   /^\/invites\/\{token\}$/,
   /^\/share\//,

@@ -143,6 +143,11 @@
     "importFailed": "L'import a échoué.",
     "importConfirmed": "{count, plural, one {# ticket créé} other {# tickets créés}}",
     "importSkippedRow": "Ligne {row} ignorée : {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Le titre est vide",
+      "duplicateTitle": "Un ticket avec ce titre existe déjà",
+      "invalidDate": "« {value} » n'est pas une date valide"
+    },
     "contextSize": "Contexte de la conversation : {count, plural, one {# token} other {# tokens}}",
     "contextUnavailable": "La taille du contexte n'est pas disponible pour cet agent"
   },

@@ -143,6 +143,11 @@
     "importFailed": "The import failed.",
     "importConfirmed": "{count, plural, one {Created # issue} other {Created # issues}}",
     "importSkippedRow": "Skipped row {row}: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "The title is empty",
+      "duplicateTitle": "An issue with this title already exists",
+      "invalidDate": "\"{value}\" is not a valid date"
+    },
     "contextSize": "Conversation context: {count, plural, one {# token} other {# tokens}}",
     "contextUnavailable": "The context size is not available for this agent"
   },

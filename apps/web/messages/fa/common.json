@@ -143,6 +143,11 @@
     "importFailed": "ورود داده‌ها ناموفق بود.",
     "importConfirmed": "{count, plural, one {# تسک ایجاد شد} other {# تسک ایجاد شد}}",
     "importSkippedRow": "ردیف {row} نادیده گرفته شد: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "عنوان خالی است",
+      "duplicateTitle": "تسکی با این عنوان از قبل وجود دارد",
+      "invalidDate": "«{value}» تاریخ معتبری نیست"
+    },
     "contextSize": "زمینه گفتگو: {count, plural, one {# توکن} other {# توکن}}",
     "contextUnavailable": "اندازه زمینه برای این ایجنت در دسترس نیست"
   },

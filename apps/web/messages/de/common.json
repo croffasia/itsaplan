@@ -143,6 +143,11 @@
     "importFailed": "Import fehlgeschlagen.",
     "importConfirmed": "{count, plural, one {# Vorgang erstellt} other {# Vorgänge erstellt}}",
     "importSkippedRow": "Zeile {row} übersprungen: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Der Titel ist leer",
+      "duplicateTitle": "Ein Vorgang mit diesem Titel existiert bereits",
+      "invalidDate": "„{value}“ ist kein gültiges Datum"
+    },
     "contextSize": "Unterhaltungskontext: {count, plural, one {# Token} other {# Tokens}}",
     "contextUnavailable": "Die Kontextgröße ist für diesen Agenten nicht verfügbar"
   },

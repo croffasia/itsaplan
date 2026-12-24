@@ -82,7 +82,7 @@ describe('imports', () => {
     // import cleanly, the one with an unreadable date is reported as skipped
     // with its sheet row number (blank lines included in the count).
     expect(confirm.data!.skipped).toEqual([
-      { row: 5, reason: '"not-a-date" is not a readable date' },
+      { row: 5, reason: { code: 'invalidDate', value: 'not-a-date' } },
     ]);
 
     const again = await asOwner.imports({ importId: draft.id }).confirm.post();
@@ -166,12 +166,14 @@ describe('imports', () => {
     );
     const read = await asOwner.imports({ importId: second.id }).get();
     expect(read.data!.preview!.rows).toEqual([
-      { cells: ['First'], skip: 'An issue with this title exists' },
+      { cells: ['First'], skip: { code: 'duplicateTitle', value: 'First' } },
     ]);
 
     const confirm = await asOwner.imports({ importId: second.id }).confirm.post();
     expect(confirm.data!.imported).toEqual([]);
-    expect(confirm.data!.skipped).toEqual([{ row: 2, reason: 'An issue with this title exists' }]);
+    expect(confirm.data!.skipped).toEqual([
+      { row: 2, reason: { code: 'duplicateTitle', value: 'First' } },
+    ]);
 
     const issues = await asOwner.projects({ projectKey: 'MKT' }).issues.get();
     expect(issues.data!.map((i) => i.title).sort()).toEqual(['First', 'Second']);

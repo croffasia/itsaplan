@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useNotificationKinds } from '@/cloud';
 import { useSyncSubscribe } from '@/context/syncContext';
 import { listNotifications } from '@/lib/api/endpoints/notifications';
 import { useProjectsQuery } from '@/services/projects.service';
@@ -187,6 +188,7 @@ export function useDesktopNotifications() {
   const { data: projects } = useProjectsQuery();
   const { data: teams } = useTeamsQuery();
   const { data: workspaces } = useWorkspacesQuery();
+  const kinds = useNotificationKinds();
   // The createdAt of the newest item read since the notifications came on ('' when the
   // member had none); null until the first read.
   const newest = useRef<string | null>(null);
@@ -270,7 +272,8 @@ export function useDesktopNotifications() {
         // A request to join has no page of its own: it is answered in the inbox.
         let path: string | null = null;
         if (ws && n.joinRequestId != null) path = `${homeInboxPath(ws)}?notification=${n.id}`;
-        else if (ws) path = notificationPath(n, ws, { project: project?.ref, team: team?.ref });
+        else if (ws)
+          path = notificationPath(n, ws, { project: project?.ref, team: team?.ref }, kinds);
         try {
           const shown = new Notification(notificationSubject(n, tDocuments('untitled')), {
             body: notificationEventText(n, te),
@@ -295,5 +298,17 @@ export function useDesktopNotifications() {
     void appWindowOpen().then((open) => {
       if (!open) show();
     });
-  }, [on, appWindow, latest, dataUpdatedAt, projects, teams, workspaces, router, te, tDocuments]);
+  }, [
+    on,
+    appWindow,
+    latest,
+    dataUpdatedAt,
+    projects,
+    teams,
+    workspaces,
+    kinds,
+    router,
+    te,
+    tDocuments,
+  ]);
 }

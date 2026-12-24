@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { useNotificationKinds } from '@/cloud';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { NotificationPreferences } from '@/lib/api/endpoints/notificationPreferences';
 import {
@@ -22,6 +23,12 @@ export default function AccountNotificationEvents({
   onChange: (value: NotificationPreferences) => void;
 }) {
   const t = useTranslations('account.notifications');
+  const kinds = useNotificationKinds();
+  const events = [
+    ...NOTIFICATION_EVENTS,
+    ...kinds.flatMap((kind) => kind.types.map(({ type }) => type)),
+  ];
+  const labelOf = (event: string) => t(`events.${event}` as Parameters<typeof t>[0]);
   return (
     <div>
       <div className="flex min-h-8 items-center text-xs text-muted-foreground">
@@ -32,20 +39,20 @@ export default function AccountNotificationEvents({
           </span>
         ))}
       </div>
-      {NOTIFICATION_EVENTS.map((event) => (
+      {events.map((event) => (
         <div key={event} className="flex flex-wrap items-center pt-3 sm:min-h-10 sm:pt-0">
-          <span className="w-full text-sm sm:w-auto sm:flex-1">{t(`events.${event}`)}</span>
+          <span className="w-full text-sm sm:w-auto sm:flex-1">{labelOf(event)}</span>
           {channels.map((channel) => {
             const key = CHANNEL_EVENTS[channel];
             return (
               <span key={channel} className={`${CELL} min-h-11 sm:min-h-0`}>
                 <Checkbox
                   className="relative after:absolute after:-inset-3"
-                  checked={value[key][event]}
+                  checked={value[key][event] ?? false}
                   onCheckedChange={(on) =>
                     onChange({ ...value, [key]: { ...value[key], [event]: on === true } })
                   }
-                  aria-label={`${name}: ${t(`events.${event}`)}, ${t(channel)}`}
+                  aria-label={`${name}: ${labelOf(event)}, ${t(channel)}`}
                 />
               </span>
             );

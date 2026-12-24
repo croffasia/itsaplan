@@ -1,7 +1,9 @@
 import { request } from '@/lib/api/core/client';
 
-// The issue events match the inbox notification types.
+// The events match the inbox notification types; those of the kinds an extension adds come as
+// further keys.
 export interface NotificationEventToggles {
+  [type: string]: boolean;
   assigned: boolean;
   mentioned: boolean;
   commented: boolean;
@@ -9,7 +11,7 @@ export interface NotificationEventToggles {
   reacted: boolean;
 }
 
-// Which issue events go to each channel. Email is sent to the account address, Telegram to
+// Which events go to each channel. Email is sent to the account address, Telegram to
 // the linked account, Slack to the account connected in the Slack workspace the project
 // sends to, Discord to the connected account, push to every browser the user turned it on
 // in.

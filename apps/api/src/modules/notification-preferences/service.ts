@@ -12,15 +12,17 @@ import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 import { discordWorkspaces } from '#modules/discord/service';
 import { telegramSendersByTeam } from '#modules/telegram/service';
+import { extensionNotificationTypes } from '#modules/notifications/extension';
 
-// A user's own notification preferences: for each issue event type, whether they want it
+// A user's own notification preferences: for each event type, whether they want it
 // by email, Telegram, Slack, Discord and/or Web Push. A project they set has a row of its own;
 // every other project follows their defaults. Without either they receive nothing
 // (opt-in).
 
-// The issue events a member can subscribe to, matching the inbox notification types.
+// The events a member can subscribe to, matching the inbox notification types: the core's, and
+// those of the kinds an extension adds (`setNotificationKinds`).
 export type EventKey = 'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted';
-export type EventToggles = Record<EventKey, boolean>;
+export type EventToggles = Record<EventKey, boolean> & Record<string, boolean>;
 
 export interface NotificationPreferenceDto {
   emailEvents: EventToggles;
@@ -52,8 +54,8 @@ export interface AccountNotificationPreferencesInput {
   projects?: { projectId: number; preferences: NotificationPreferenceDto | null }[];
 }
 
-// The body's shape: `reacted` is optional.
-type EventTogglesInput = Omit<EventToggles, 'reacted'> & { reacted?: boolean };
+// The body's shape: `reacted` and the extensions' events are optional.
+type EventTogglesInput = Record<Exclude<EventKey, 'reacted'>, boolean> & { reacted?: boolean };
 
 export interface ProjectPreferenceInput {
   emailEvents: EventTogglesInput;
@@ -67,8 +69,9 @@ export interface ProjectPreferenceInput {
 // Fills a set that may lack keys (stored jsonb, or a body from a client that predates
 // a key) into a full EventToggles. A missing key reads as off.
 function toToggles(value: unknown): EventToggles {
-  const o = (value ?? {}) as Partial<Record<EventKey, boolean>>;
+  const o = (value ?? {}) as Partial<EventToggles>;
   return {
+    ...Object.fromEntries(extensionNotificationTypes().map((type) => [type, Boolean(o[type])])),
     assigned: Boolean(o.assigned),
     mentioned: Boolean(o.mentioned),
     commented: Boolean(o.commented),
@@ -100,6 +103,19 @@ const eventColumns = {
   discordEvents: userNotificationPreference.discordEvents,
   pushEvents: userNotificationPreference.pushEvents,
 };
+
+// Replaces what a row has with the inserted sets, and keeps the events they do not name: those of
+// an extension that is off now.
+function overStored(table: typeof userNotificationPreference | typeof userNotificationDefault) {
+  return {
+    emailEvents: sql`${table.emailEvents} || excluded.email_events`,
+    telegramEvents: sql`${table.telegramEvents} || excluded.telegram_events`,
+    slackEvents: sql`${table.slackEvents} || excluded.slack_events`,
+    discordEvents: sql`${table.discordEvents} || excluded.discord_events`,
+    pushEvents: sql`${table.pushEvents} || excluded.push_events`,
+    updatedAt: sql`now()`,
+  };
+}
 
 const defaultColumns = {
   emailEvents: userNotificationDefault.emailEvents,
@@ -196,13 +212,12 @@ export async function updateAccountPreferences(
       }
     }
     if (defaults) {
-      const values = toDto(defaults);
       await tx
         .insert(userNotificationDefault)
-        .values({ userId, ...values })
+        .values({ userId, ...toDto(defaults) })
         .onConflictDoUpdate({
           target: userNotificationDefault.userId,
-          set: { ...values, updatedAt: sql`now()` },
+          set: overStored(userNotificationDefault),
         });
     }
     if (resetProjects) {
@@ -226,14 +241,7 @@ export async function updateAccountPreferences(
         .values(own)
         .onConflictDoUpdate({
           target: [userNotificationPreference.userId, userNotificationPreference.projectId],
-          set: {
-            emailEvents: sql`excluded.email_events`,
-            telegramEvents: sql`excluded.telegram_events`,
-            slackEvents: sql`excluded.slack_events`,
-            discordEvents: sql`excluded.discord_events`,
-            pushEvents: sql`excluded.push_events`,
-            updatedAt: sql`now()`,
-          },
+          set: overStored(userNotificationPreference),
         });
     }
   });
@@ -261,7 +269,7 @@ export async function setProjectPreferences(
     .values({ userId, projectId, ...values })
     .onConflictDoUpdate({
       target: [userNotificationPreference.userId, userNotificationPreference.projectId],
-      set: { ...values, updatedAt: sql`now()` },
+      set: overStored(userNotificationPreference),
     });
   return values;
 }

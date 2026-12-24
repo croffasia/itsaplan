@@ -12,28 +12,15 @@ import {
   team,
   user,
 } from '@repo/db';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  exists,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { getAgentSettings } from '#modules/settings/service';
 import { iso } from '#shared/lib';
 import type { AgentRunTrigger } from '../model';
 import { limitAnswer, limitError } from './answer-limit';
-import { documentVisibleTo } from '#modules/documents/access';
 import { equalJitterBackoffMs } from './helpers/backoff';
 import type { Conversation } from './conversations';
 import { emitRunsFinished } from './run-finished';
+import { runVisibleTo } from './run-visibility';
 import { runThreadId } from './runtime/thread-ids';
 import { actorText } from '#modules/git/providers';
 
@@ -55,36 +42,19 @@ export function runRetryDelayMs(attempts: number): number {
 // one agent on one issue, document or initiative share the agent's conversation thread and
 // act on the same thing, so they go one at a time, oldest first: a run waits
 // while another of them holds a slot (claimed and inside its lease, or waiting out a
-// retry), and while an older one is due, which the same claim takes instead.
+// retry), and while an older one is due, which the same claim takes instead. So do the runs
+// an extension queues in one conversation of its own. The runs of a schedule on no issue share
+// a thread as well, but do not wait for each other.
 export const runTurn = sql`NOT EXISTS (
   SELECT 1 FROM agent_run o
   WHERE o.agent_id = q.agent_id AND o.id <> q.id
     AND (o.issue_id = q.issue_id OR o.document_id = q.document_id
-      OR o.initiative_id = q.initiative_id)
+      OR o.initiative_id = q.initiative_id
+      OR (q.schedule_id IS NULL AND o.thread_id = q.thread_id))
     AND o.status = 'pending'
     AND ((o.started_at IS NOT NULL AND o.next_attempt_at > now())
       OR (o.next_attempt_at <= now() AND o.id < q.id))
 )`;
-
-// A run started in a document reads as missing once the document moved to another project or
-// is private from the viewer, as the run of an issue that moved to another project does.
-export function runDocumentVisibleTo(viewerId: string) {
-  return or(
-    isNull(agentRun.documentId),
-    exists(
-      db
-        .select({ id: projectDocument.id })
-        .from(projectDocument)
-        .where(
-          and(
-            eq(projectDocument.id, agentRun.documentId),
-            eq(projectDocument.projectId, agentRun.projectId),
-            documentVisibleTo(viewerId),
-          ),
-        ),
-    ),
-  );
-}
 
 // A run of an internal agent that holds a slot of its workspace's limit. A claim stamps
 // started_at and pushes next_attempt_at forward, so a pending run that is stamped and
@@ -771,7 +741,7 @@ export async function listAgentRuns(
     .where(
       and(
         eq(agentRun.agentId, agentId),
-        runDocumentVisibleTo(viewerId),
+        await runVisibleTo(viewerId),
         opts.projectIds ? inArray(agentRun.projectId, opts.projectIds) : undefined,
         opts.before ? lt(agentRun.id, opts.before) : undefined,
       ),

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   AtSign,
+  Bell,
   CircleDot,
   Clock,
   MessageSquare,
@@ -13,9 +14,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useNotificationKinds } from '@/cloud';
 import type { Notification, NotificationType } from '@/lib/api/endpoints/notifications';
 import { formatDurationShort } from '@/utils/dates';
 import { notificationEventText, notificationSubject } from '@/utils/inboxNotification';
+import { notificationKindOf } from '@/utils/notificationKinds';
 import { cn } from '@/lib/utils';
 import HomeScopePath from '@/components/common/home-scope/HomeScopePath';
 import { Button } from '@/components/ui/button';
@@ -94,7 +97,12 @@ export default function InboxListItem({
   const te = useTranslations('inbox.event');
   const tDocuments = useTranslations('documents');
   const [pickOpen, setPickOpen] = useState(false);
-  const Icon = TYPE_ICON[n.type];
+  const kind = notificationKindOf(useNotificationKinds(), n);
+  // An extension's kinds may load after its notifications.
+  const Icon =
+    kind?.types.find(({ type }) => type === n.type)?.Icon ??
+    TYPE_ICON[n.type as NotificationType] ??
+    Bell;
   const subject = notificationSubject(n, tDocuments('untitled'));
   const place = path?.slice(0, -1) ?? [];
   const projectName = path?.at(-1);

@@ -17,14 +17,10 @@ import { getTeamLimits } from '#shared/limits';
 import { minCronIntervalSeconds, nextCronRun } from './cron';
 import { isScheduleSupported, type ScheduleOptions } from './extension';
 import { agentWorksInProject, canTriggerAgent, isTriggerableBy } from '../core/service';
-import {
-  contextTokensOf,
-  executionState,
-  rootRunOf,
-  runDocumentVisibleTo,
-} from '../core/run-queue';
+import { contextTokensOf, executionState, rootRunOf } from '../core/run-queue';
 import { runOrigin } from '../core/run-initiator';
 import { emitRunsCanceled } from '../core/run-finished';
+import { runVisibleTo } from '../core/run-visibility';
 import { deleteThreadsWhere } from '../core/runtime/memory';
 import { runThreadId } from '../core/runtime/thread-ids';
 
@@ -444,7 +440,7 @@ export async function cancelPendingScheduleRuns(
         eq(agentRun.status, 'pending'),
         isNull(agentRun.startedAt),
         // One run is addressed only while the actor may see it, as the run list shows it.
-        runId != null ? and(eq(agentRun.id, runId), runDocumentVisibleTo(actorUserId)) : undefined,
+        runId != null ? and(eq(agentRun.id, runId), await runVisibleTo(actorUserId)) : undefined,
       ),
     )
     .returning({ id: agentRun.id });
@@ -486,7 +482,7 @@ export async function listScheduleRuns(
     .select({ ...getTableColumns(agentRun), executionState, kind: aiAgent.kind })
     .from(agentRun)
     .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
-    .where(and(eq(agentRun.scheduleId, scheduleId), runDocumentVisibleTo(actorUserId)))
+    .where(and(eq(agentRun.scheduleId, scheduleId), await runVisibleTo(actorUserId)))
     .orderBy(desc(agentRun.id))
     .limit(50);
   return rows.map((row) => ({

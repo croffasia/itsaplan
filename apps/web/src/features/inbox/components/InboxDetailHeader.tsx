@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronLeft, Maximize2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useNotificationKinds } from '@/cloud';
 import type { Notification } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
 import { notificationPath, type NotificationRefs } from '@/utils/inboxNotification';
@@ -18,6 +19,7 @@ export default function InboxDetailHeader({
   refs: NotificationRefs;
   notification: Pick<
     Notification,
+    | 'type'
     | 'projectId'
     | 'documentTeamId'
     | 'issueSeq'
@@ -27,6 +29,8 @@ export default function InboxDetailHeader({
     | 'joinRequestId'
     | 'initiativeId'
     | 'initiativeTitle'
+    | 'extensionId'
+    | 'extensionTitle'
   >;
   isMobile: boolean;
   onBack: () => void;
@@ -36,10 +40,11 @@ export default function InboxDetailHeader({
   const tIssue = useTranslations('issue');
   const tDocuments = useTranslations('documents');
   const openLabel = tIssue('openAsPage');
-  const href = notificationPath(n, ws, refs);
+  const href = notificationPath(n, ws, refs, useNotificationKinds());
   let label = `${splitProjectRef(refs.project ?? '').key}-${n.issueSeq}`;
   if (n.joinRequestId != null) label = t('joinRequest.label');
   else if (n.initiativeId != null) label = n.initiativeTitle ?? '';
+  else if (n.extensionId != null) label = n.extensionTitle ?? '';
   else if (n.documentId != null) label = n.documentTitle?.trim() || tDocuments('untitled');
 
   return (

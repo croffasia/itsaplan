@@ -3,8 +3,9 @@
 import { useState, type ReactNode } from 'react';
 import { CheckCheck, ListFilter, MoreHorizontal, SlidersHorizontal, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { NotificationFilters, NotificationType } from '@/lib/api/endpoints/notifications';
+import type { AnyNotificationType, NotificationFilters } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
+import { useInboxTypes } from '../hooks/useInboxTypes';
 import InboxDeleteCompletedDialog from './InboxDeleteCompletedDialog';
 import {
   DropdownMenu,
@@ -15,14 +16,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-
-const TYPES: NotificationType[] = [
-  'assigned',
-  'mentioned',
-  'state_changed',
-  'reacted',
-  'join_request',
-];
 
 // The inbox list header: title with unread count, a type filter, display toggles
 // (show read / snoozed), and the bulk-action menu. The inbox of all projects puts its
@@ -47,9 +40,10 @@ export default function InboxToolbar({
   const t = useTranslations('inbox');
   const tCommon = useTranslations('common');
   const [confirmingDeleteCompleted, setConfirmingDeleteCompleted] = useState(false);
+  const types = useInboxTypes();
   const selectedTypes = filters.types ?? [];
 
-  const toggleType = (type: NotificationType) => {
+  const toggleType = (type: AnyNotificationType) => {
     const next = selectedTypes.includes(type)
       ? selectedTypes.filter((t) => t !== type)
       : [...selectedTypes, type];
@@ -71,14 +65,14 @@ export default function InboxToolbar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>{t('notificationType')}</DropdownMenuLabel>
-            {TYPES.map((type) => (
+            {types.map((type) => (
               <DropdownMenuCheckboxItem
                 key={type}
                 checked={selectedTypes.includes(type)}
                 onCheckedChange={() => toggleType(type)}
                 onSelect={(e) => e.preventDefault()}
               >
-                {t(`types.${type}`)}
+                {t(`types.${type}` as 'types.assigned')}
               </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuContent>

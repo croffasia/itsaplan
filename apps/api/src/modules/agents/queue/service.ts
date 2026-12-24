@@ -32,13 +32,8 @@ import { runsTeam } from '#modules/teams/service';
 import { projectRefSql } from '#modules/teams/ref';
 import { HttpError, iso, likePattern } from '#shared/lib';
 import { getLimits, getRunLimit } from '#shared/limits';
-import {
-  executionState,
-  contextTokensOf,
-  countRunsInFlight,
-  holdsSlot,
-  runDocumentVisibleTo,
-} from '../core/run-queue';
+import { executionState, contextTokensOf, countRunsInFlight, holdsSlot } from '../core/run-queue';
+import { runVisibleTo } from '../core/run-visibility';
 import { emitRunsCanceled } from '../core/run-finished';
 
 // An agent with an invocation URL is sent its work and only calls back while it has
@@ -170,7 +165,7 @@ interface RunListScope {
 }
 
 // The projects of the list and the runs of them it shows: not a run of an issue that moved
-// to another project, nor one from a document private from the caller.
+// to another project, nor one about something hidden from the caller.
 async function runListScope(
   userId: string,
   { mcpOnly = false, projectIds, granted = false }: RunListScope,
@@ -181,7 +176,7 @@ async function runListScope(
   const visible = and(
     inArray(agentRun.projectId, ids),
     or(isNull(agentRun.issueId), eq(issue.projectId, agentRun.projectId)),
-    runDocumentVisibleTo(userId),
+    await runVisibleTo(userId),
   );
   return { ids, visible };
 }

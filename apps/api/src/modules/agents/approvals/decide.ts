@@ -1,4 +1,4 @@
-import { agentApproval, aiAgent, db } from '@repo/db';
+import { agentApproval, aiAgent, db, user } from '@repo/db';
 import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { getMcpApp } from '#mcp/app-ref';
@@ -12,7 +12,7 @@ import { agentToolSet } from '../tools/service';
 import { mayBeAssigned } from './access';
 import { continueRun } from './continue';
 import { approvalExtension } from './extension';
-import { tellAssignee } from './notices';
+import { tellOf, type ApprovalNotice } from './notices';
 import { subjectOf, type ApprovalSubject } from './subjects';
 
 type ApprovalRow = typeof agentApproval.$inferSelect;
@@ -108,9 +108,11 @@ async function close(
 
 async function goOn(row: ApprovalRow, userId: string): Promise<void> {
   if (row.runId != null) await continueRun(row.runId);
-  await tellAssignee(row.id, 'request_decided', userId);
+  const isApproved = row.status === 'approved';
+  const template = isApproved ? 'approvalApproved' : 'approvalRejected';
+  await tellOf(row.id, row.assigneeUserId, 'request_decided', { template }, userId);
   await approvalExtension().changed?.({
-    type: row.status === 'approved' ? 'approved' : 'rejected',
+    type: isApproved ? 'approved' : 'rejected',
     approvalIds: [row.id],
     actorUserId: userId,
   });
@@ -154,12 +156,12 @@ async function call(
 }
 
 // Gives a request to another person, who then decides on it. `channelId` moves it to a channel
-// of an extension as well.
+// of an extension as well, and `notice` is what they are told when no person passed it on.
 export async function assign(
   id: number,
   assigneeUserId: string,
   actorUserId: string | null,
-  channelId?: number | null,
+  { channelId, notice }: { channelId?: number; notice?: ApprovalNotice } = {},
 ): Promise<void> {
   const [row] = await db
     .select({
@@ -184,11 +186,29 @@ export async function assign(
   if (assigneeUserId !== row.assigneeUserId) {
     // To the next person a request that its agent or a deadline moved is a new one.
     const isPassedOn = actorUserId !== null && actorUserId !== row.agentUserId;
-    await (isPassedOn
-      ? tellAssignee(id, 'request_assigned', actorUserId)
-      : tellAssignee(id, 'request_received', row.agentUserId));
+    if (isPassedOn) {
+      const passedOn = { template: 'approvalAssigned' };
+      await tellOf(id, assigneeUserId, 'request_assigned', passedOn, actorUserId);
+    } else {
+      const received = notice ?? { template: 'approvalReceived' };
+      await tellOf(id, assigneeUserId, 'request_received', received, row.agentUserId);
+    }
+    await tellPassedOn(id, row.assigneeUserId, assigneeUserId, actorUserId);
   }
   await approvalExtension().changed?.({ type: 'assigned', approvalIds: [id], actorUserId });
+}
+
+// Tells the one a request waited for that another person decides on it now.
+async function tellPassedOn(
+  id: number,
+  userId: string | null,
+  nextUserId: string,
+  actorUserId: string | null,
+): Promise<void> {
+  const [next] = await db.select({ name: user.name }).from(user).where(eq(user.id, nextUserId));
+  if (!next) return;
+  const notice = { template: 'approvalPassedOn', vars: { person: next.name } };
+  await tellOf(id, userId, 'request_decided', notice, actorUserId);
 }
 
 // The requests of runs someone stopped: nobody goes on with what they were for.
@@ -221,8 +241,12 @@ async function cancel(which: SQL, actorUserId: string | null): Promise<void> {
     .update(agentApproval)
     .set({ status: 'canceled', decidedAt: new Date() })
     .where(and(which, eq(agentApproval.status, 'pending')))
-    .returning({ id: agentApproval.id });
+    .returning({ id: agentApproval.id, assigneeUserId: agentApproval.assigneeUserId });
   if (rows.length === 0) return;
+  const notice = { template: 'approvalCanceled' };
+  for (const { id, assigneeUserId } of rows) {
+    await tellOf(id, assigneeUserId, 'request_decided', notice, actorUserId);
+  }
   const approvalIds = rows.map((row) => row.id);
   await approvalExtension().changed?.({ type: 'canceled', approvalIds, actorUserId });
 }

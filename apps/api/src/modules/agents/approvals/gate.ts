@@ -13,7 +13,7 @@ import { currentWork, namedRunWork, type AgentWork } from '../core/run-initiator
 import { pickAssignee } from './access';
 import { approvalExtension, type ChannelChoice } from './extension';
 import { issuesOfCall, type CalledIssue } from './issues';
-import { tellAssignee } from './notices';
+import { tellOf } from './notices';
 import { argumentNames, reachedProjects } from './refs';
 import { asksFirst, CHOOSE_CHANNEL, routeEffect, SIDE_ROUTES } from './rules';
 import { subjectOf, type Caller } from './subjects';
@@ -180,7 +180,13 @@ async function hold(call: HeldCall): Promise<HttpError> {
       .returning({ id: agentApproval.id });
     return row;
   });
-  await tellAssignee(created.id, 'request_received', bot.userId);
+  await tellOf(
+    created.id,
+    assigneeUserId,
+    'request_received',
+    { template: 'approvalReceived' },
+    bot.userId,
+  );
   await approvalExtension().changed?.({
     type: 'created',
     approvalIds: [created.id],

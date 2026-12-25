@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "In einem Vorgang erwähnt"
       },
+      "commentMentioned": {
+        "name": "In einem Kommentar erwähnt"
+      },
       "commented": {
         "name": "Neuer Kommentar"
       },
@@ -564,19 +567,28 @@
         "name": "Reaktion auf einen Kommentar"
       },
       "documentMentioned": {
-        "name": "In einem Dokument erwähnt"
+        "name": "Auf einer Seite erwähnt"
       },
       "documentCommentMentioned": {
-        "name": "In einem Dokumentkommentar erwähnt"
+        "name": "In einem Seitenkommentar erwähnt"
       },
-      "memberRequestReceived": {
-        "name": "Neue Anfrage, an das Team"
+      "approvalReceived": {
+        "name": "Agent braucht eine Freigabe"
       },
-      "memberRequestAssigned": {
-        "name": "Anfrage zugewiesen, an die zuständige Person"
+      "approvalAssigned": {
+        "name": "Agentenanfrage an Sie übergeben"
       },
-      "memberRequestDecided": {
-        "name": "Entscheidung zur Anfrage, an die zuständige Person"
+      "approvalApproved": {
+        "name": "Agentenanfrage freigegeben"
+      },
+      "approvalRejected": {
+        "name": "Agentenanfrage abgelehnt"
+      },
+      "approvalCanceled": {
+        "name": "Agentenanfrage nicht mehr nötig"
+      },
+      "approvalPassedOn": {
+        "name": "Agentenanfrage an andere Person übergeben"
       },
       "test": {
         "name": "Test-E-Mail",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "Wer es getan hat",
+      "agent": "Name des Agenten",
+      "person": "Wer jetzt entscheidet",
       "ref": "Vorgangsnummer",
-      "title": "Vorgangstitel",
+      "title": "Titel des Vorgangs oder der Anfrage",
       "from": "Vorheriger Status",
       "to": "Neuer Status",
+      "comment": "Kommentartext",
+      "due": "Fälligkeit, z. B. „Fällig am 30. Dez.“",
       "document": "Dokumenttitel",
       "inviter": "Wer die Einladung gesendet hat",
       "project": "Projektname",

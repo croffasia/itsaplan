@@ -4,6 +4,7 @@ import { db, notificationDelivery } from '@repo/db';
 import { asc, eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { ownTeamSettings } from '#tests/helpers/notification-settings';
 import { createRole } from '#tests/helpers/roles';
 import { resetDb } from '#tests/helpers/db';
 import { notifyIssueChange } from '../../service';
@@ -476,6 +477,77 @@ describe('notifications', () => {
       `${issueLink}#comment-${comment.id}`,
       issueLink,
     ]);
+    const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
+    const actor = inbox[0]!.actorName;
+    const [inComment, inIssue] = queued.map((row) => row.payload.text);
+    expect(inComment).toStartWith(
+      `${actor} mentioned you in a comment\n\n${issue.identifier} Task\n${project.name}\n\n@${member.username} have a look\n\n`,
+    );
+    expect(inIssue).toStartWith(
+      `${actor} mentioned you in an issue\n\n${issue.identifier} Task\n${project.name}\n\nhttp`,
+    );
+  });
+
+  it('names the due date of an assigned issue in the language of its reader', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await owner.api
+      .workspaces({ workspaceId: await ownWorkspaceId(owner.api) })
+      ['notification-settings'].put({
+        smtp: {
+          enabled: true,
+          host: 'smtp.example.com',
+          port: 587,
+          encryption: 'none',
+          username: 'mailer@example.com',
+          password: 'secret',
+          timeout: null,
+        },
+      });
+    const events = { assigned: true, mentioned: false, commented: false, state_changed: false };
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: events,
+      telegramEvents: events,
+    });
+    const assign = (dueDate: string) =>
+      createIssue(owner.api, columnId, { assigneeUserId: member.userId, dueDate });
+
+    await assign(`${new Date().getUTCFullYear()}-12-30`);
+    await member.api.account.preferences.patch({ locale: 'de' });
+    await assign('2031-03-05');
+
+    const queued = await db
+      .select({ payload: notificationDelivery.payload })
+      .from(notificationDelivery)
+      .orderBy(asc(notificationDelivery.id));
+    expect(queued[0]!.payload.text).toContain('\nDue Dec 30\n\n');
+    expect(queued[1]!.payload.text).toContain('\nFällig am 5. März 2031\n\n');
+  });
+
+  it('sends nothing about an issue to a member whose role does not read issues', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await ownTeamSettings(project.teamId, { resend: { enabled: true, apiKey: 're_test' } });
+    const events = { assigned: true, mentioned: true, commented: true, state_changed: true };
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: events,
+      telegramEvents: events,
+    });
+    const role = await createRole(owner.api, 'MKT', {
+      name: 'Docs only',
+      permissions: { docs: { read: true } },
+    });
+    await owner.api
+      .projects({ projectKey: 'MKT' })
+      .members({ userId: member.userId })
+      .patch({ role: 'member', roleId: role.data!.id });
+    const issue = (await createIssue(owner.api, columnId)).data!;
+
+    await owner.api
+      .issues({ issueId: issue.id })
+      .comments.post({ body: `@${member.username} the numbers are in` });
+
+    expect(await db.select().from(notificationDelivery)).toEqual([]);
   });
 
   it('emails through an SMTP server that needs no sign-in', async () => {
@@ -768,8 +840,8 @@ describe('push notifications', () => {
     expect(queued.map((row) => Number(row.recipient)).sort()).toEqual(browsers.sort());
     for (const row of queued) {
       expect(row.payload).toEqual({
-        title: `${issue.identifier} Task`,
-        text: `Assigned by ${assigned!.actorName}`,
+        title: `${assigned!.actorName} assigned an issue to you`,
+        text: `${issue.identifier} Task`,
         url: `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`,
         tag: `inbox-${assigned!.id}`,
       });
@@ -792,9 +864,9 @@ describe('push notifications', () => {
 
     const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
     const { actorName, fromState, toState } = inbox.find((n) => n.type === 'state_changed')!;
-    expect((await queuedPushes()).map((row) => row.payload.text)).toEqual([
-      `${actorName} vous a assigné le ticket`,
-      `${actorName} a fait passer l'état de ${fromState} à ${toState}`,
+    expect((await queuedPushes()).map((row) => row.payload.title)).toEqual([
+      `${actorName} vous a assigné un ticket`,
+      `${actorName} a fait passer un ticket de ${fromState} à ${toState}`,
     ]);
   });
 
@@ -953,8 +1025,8 @@ describe('slack notifications', () => {
       {
         recipient: 'U-MEMBER',
         payload: {
-          text: `📌 ${issue.identifier} <b>Loud</b> & co\n\nAssigned by ${actor}`,
-          mrkdwn: `📌 <${url}|*${issue.identifier}*> &lt;b&gt;Loud&lt;/b&gt; &amp; co\n\nAssigned by ${actor}`,
+          text: `📌 ${actor} assigned an issue to you\n${issue.identifier} <b>Loud</b> & co\n${project.name}`,
+          mrkdwn: `📌 *${actor} assigned an issue to you*\n<${url}|${issue.identifier} &lt;b&gt;Loud&lt;/b&gt; &amp; co>\n${project.name}\n\n*<${url}|Open the issue →>*`,
           url,
         },
       },
@@ -975,8 +1047,8 @@ describe('slack notifications', () => {
     await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
 
     const [sent] = await queuedSlack();
-    expect(sent!.payload.text).toEndWith(' vous a assigné le ticket');
-    expect(sent!.payload.mrkdwn).toEndWith(' vous a assigné le ticket');
+    expect(sent!.payload.text).toContain(' vous a assigné un ticket\n');
+    expect(sent!.payload.mrkdwn).toContain(' vous a assigné un ticket*\n');
   });
 
   it('quotes the comment of a comment event, escaped and cut at 300 characters', async () => {
@@ -994,9 +1066,9 @@ describe('slack notifications', () => {
     await comments.post({ body: 'a'.repeat(301) });
 
     const [short, long] = await queuedSlack();
-    expect(short!.payload.mrkdwn).toEndWith('\n>Started &lt;now&gt;\n>&amp; tested');
+    expect(short!.payload.mrkdwn).toContain('\n>Started &lt;now&gt;\n>&amp; tested\n\n*<');
     expect(short!.payload.text).toEndWith('\n\nStarted <now>\n& tested');
-    expect(long!.payload.mrkdwn).toEndWith(`\n>${'a'.repeat(300)}…`);
+    expect(long!.payload.mrkdwn).toContain(`\n>${'a'.repeat(300)}…\n\n*<`);
   });
 
   it('queues nothing for a member with no connected account, or while the workspace has Slack off', async () => {
@@ -1109,12 +1181,14 @@ describe('discord notifications', () => {
     const actor = inbox.find((n) => n.type === 'assigned')!.actorName;
     const url = `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`;
     const ref = issue.identifier.replace('-', '\\-');
+    const text = `📌 **${actor} assigned an issue to you**\n[${ref} \\*\\*Loud\\*\\* \\<@1\\> \\[x\\]\\(y\\)](${url})\n${project.name}`;
     expect(await queuedDiscord()).toEqual([
       {
         recipient: '42',
         payload: {
-          text: `📌 ${issue.identifier} **Loud** <@1> [x](y)\n\nAssigned by ${actor}`,
-          markdown: `📌 [**${ref}**](${url}) \\*\\*Loud\\*\\* \\<@1\\> \\[x\\]\\(y\\)\n\nAssigned by ${actor}`,
+          text: `📌 ${actor} assigned an issue to you\n${issue.identifier} **Loud** <@1> [x](y)\n${project.name}`,
+          markdown: `${text}\n\n**[Open the issue →](${url})**`,
+          button: { label: 'Open the issue', text },
           url,
         },
       },
@@ -1135,8 +1209,8 @@ describe('discord notifications', () => {
     await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
 
     const [sent] = await queuedDiscord();
-    expect(sent!.payload.text).toEndWith(' vous a assigné le ticket');
-    expect(sent!.payload.markdown).toEndWith(' vous a assigné le ticket');
+    expect(sent!.payload.text).toContain(' vous a assigné un ticket\n');
+    expect(sent!.payload.markdown).toContain(' vous a assigné un ticket**\n');
   });
 
   it('quotes the comment of a comment event, escaped and cut at 300 characters', async () => {
@@ -1150,13 +1224,13 @@ describe('discord notifications', () => {
     });
     const issue = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
     const comments = owner.api.issues({ issueId: issue.id }).comments;
-    await comments.post({ body: '# Started\n_tested_' });
+    await comments.post({ body: '- Started\n[tested] _now_' });
     await comments.post({ body: 'a'.repeat(301) });
 
     const [short, long] = await queuedDiscord();
-    expect(short!.payload.markdown).toEndWith('\n> \\# Started\n> \\_tested\\_');
-    expect(short!.payload.text).toEndWith('\n\n# Started\n_tested_');
-    expect(long!.payload.markdown).toEndWith(`\n> ${'a'.repeat(300)}…`);
+    expect(short!.payload.button!.text).toEndWith('\n> \\- Started\n> \\[tested\\] now');
+    expect(short!.payload.text).toEndWith('\n\n- Started\n[tested] now');
+    expect(long!.payload.button!.text).toEndWith(`\n> ${'a'.repeat(300)}…`);
   });
 
   it('queues nothing for a member with no connected account, or while the workspace has Discord off', async () => {

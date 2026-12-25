@@ -1771,7 +1771,9 @@ export const pushSubscription = pgTable(
 // api and read by the worker that sends it. Email uses `subject` and sends `html` as composed;
 // for a row without `html` the sender appends `url` to `text` and wraps it. Telegram sends
 // `html` (parse_mode HTML) and falls back to `text`. Slack sends `mrkdwn` and Discord sends
-// `markdown`, each falling back to `text`. Push sends `{ title, body: text, url, tag }` to the service worker. `dedupeKey`
+// `markdown`, each falling back to `text`. In Telegram and Discord `button` opens `url` under
+// `button.text`, the message without its link line; where it is refused, the whole message is sent.
+// Push sends `{ title, body: text, url, tag }` to the service worker. `dedupeKey`
 // is what the enqueue side matches to avoid queuing the same message twice;
 // `projectInviteId` ties an invite email to its invite, so a delivery whose invite is no
 // longer pending is dropped instead of sent.
@@ -1782,6 +1784,7 @@ export interface DeliveryPayload {
   mrkdwn?: string;
   markdown?: string;
   url?: string;
+  button?: { label: string; text: string };
   title?: string;
   tag?: string;
   emailSource?: 'project' | 'instance';

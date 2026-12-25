@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "在工作項目中被提及"
       },
+      "commentMentioned": {
+        "name": "在留言中被提及"
+      },
       "commented": {
         "name": "新留言"
       },
@@ -564,19 +567,28 @@
         "name": "留言的回應"
       },
       "documentMentioned": {
-        "name": "在文件中被提及"
+        "name": "在頁面中被提及"
       },
       "documentCommentMentioned": {
-        "name": "在文件留言中被提及"
+        "name": "在頁面留言中被提及"
       },
-      "memberRequestReceived": {
-        "name": "新請求（寄給團隊）"
+      "approvalReceived": {
+        "name": "代理需要核准"
       },
-      "memberRequestAssigned": {
-        "name": "請求已指派（寄給負責人）"
+      "approvalAssigned": {
+        "name": "代理的請求已轉交給你"
       },
-      "memberRequestDecided": {
-        "name": "請求已有決定（寄給負責人）"
+      "approvalApproved": {
+        "name": "代理的請求已核准"
+      },
+      "approvalRejected": {
+        "name": "代理的請求已拒絕"
+      },
+      "approvalCanceled": {
+        "name": "代理的請求不再需要"
+      },
+      "approvalPassedOn": {
+        "name": "代理的請求已轉交給他人"
       },
       "test": {
         "name": "測試電子郵件",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "執行操作的人",
+      "agent": "代理名稱",
+      "person": "現在由誰決定",
       "ref": "工作項目編號",
-      "title": "工作項目標題",
+      "title": "工作項目或請求的標題",
       "from": "原狀態",
       "to": "新狀態",
+      "comment": "留言內容",
+      "due": "截止日期，例如「截止日期：12月30日」",
       "document": "文件標題",
       "inviter": "傳送邀請的人",
       "project": "專案名稱",

@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   'دعوت‌نامه را باز کنید تا وارد شوید یا حساب بسازید. اگر انتظار این دعوت را نداشتید، این ایمیل را نادیده بگیرید.';
 
+const DONE = 'دیگر لازم نیست تصمیم بگیرید.';
+
 export const fa: EmailLocaleTexts = {
   linkHint: 'یا این لینک را باز کنید:',
   words: {
@@ -11,17 +13,84 @@ export const fa: EmailLocaleTexts = {
     owner: 'مالک',
     manager: 'مدیر',
     member: 'عضو',
+    due: 'سررسید: {date}',
+    more: '{names} و {count} مورد دیگر',
   },
-  events: {
-    assigned: '{actor} تسک را به شما ارجاع داد',
-    mentioned: '{actor} شما را منشن کرد',
-    commented: '{actor} دیدگاه داد',
-    stateChanged: '{actor} وضعیت را از {from} به {to} تغییر داد',
-    stateChangedPlain: '{actor} وضعیت را تغییر داد',
-    reacted: '{actor} با {emoji} به دیدگاه شما واکنش نشان داد',
-    requestReceived: 'درخواست جدید از {actor}',
-    requestAssigned: '{actor} درخواست را به شما ارجاع داد',
-    requestDecided: '{actor} دربارهٔ درخواست تصمیم گرفت',
+  notices: {
+    assigned: {
+      head: '{actor} یک تسک را به شما واگذار کرد',
+      subject: 'به شما واگذار شد: {ref} {title}',
+      button: 'باز کردن تسک',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor} در یک تسک از شما نام برد',
+      subject: 'از شما نام برده شد: {ref} {title}',
+      button: 'باز کردن تسک',
+    },
+    commentMentioned: {
+      head: '{actor} در یک دیدگاه از شما نام برد',
+      subject: 'از شما نام برده شد: {ref} {title}',
+      button: 'پاسخ',
+    },
+    commented: {
+      head: '{actor} روی تسکی که دنبال می‌کنید دیدگاه گذاشت',
+      subject: 'دیدگاه جدید: {ref} {title}',
+      button: 'باز کردن دیدگاه',
+    },
+    stateChanged: {
+      head: '{actor} یک تسک را از {from} به {to} برد',
+      subject: 'به {to} رفت: {ref} {title}',
+      button: 'باز کردن تسک',
+    },
+    reacted: {
+      head: '{emoji} {actor} به دیدگاه شما واکنش نشان داد',
+      subject: 'واکنش به دیدگاه شما: {ref} {title}',
+      button: 'باز کردن دیدگاه',
+    },
+    documentMentioned: {
+      head: '{actor} در یک صفحه از شما نام برد',
+      subject: 'از شما نام برده شد: {document}',
+      button: 'باز کردن صفحه',
+    },
+    documentCommentMentioned: {
+      head: '{actor} در دیدگاه یک صفحه از شما نام برد',
+      subject: 'از شما نام برده شد: {document}',
+      button: 'پاسخ',
+    },
+    approvalReceived: {
+      head: '{agent} به تأیید شما نیاز دارد',
+      subject: 'نیازمند تأیید شما: {title}',
+      button: 'تأیید یا رد',
+    },
+    approvalAssigned: {
+      head: '{actor} درخواستی از {agent} را به شما سپرد',
+      subject: 'نیازمند تأیید شما: {title}',
+      button: 'تأیید یا رد',
+    },
+    approvalApproved: {
+      head: '{actor} درخواستی از {agent} را تأیید کرد',
+      subject: 'تأیید شد: {title}',
+      button: 'باز کردن درخواست',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor} درخواستی از {agent} را رد کرد',
+      subject: 'رد شد: {title}',
+      button: 'باز کردن درخواست',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent} دیگر به تأیید شما نیاز ندارد',
+      subject: 'دیگر لازم نیست: {title}',
+      button: 'باز کردن درخواست',
+    },
+    approvalPassedOn: {
+      head: 'اکنون {person} دربارهٔ درخواستی از {agent} تصمیم می‌گیرد',
+      subject: 'به {person} سپرده شد: {title}',
+      button: 'باز کردن درخواست‌ها',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -58,56 +127,6 @@ export const fa: EmailLocaleTexts = {
       subject: 'شما به {workspace} اضافه شدید',
       body: '{actor} درخواست شما برای پیوستن به فضای کار {workspace} را پذیرفت و شما را با نقش {role} به پروژه {project} اضافه کرد.',
       button: 'باز کردن پروژه',
-    },
-    assigned: {
-      subject: '{ref}: به شما واگذار شد',
-      body: '{actor} این تسک را به شما واگذار کرد.\n\n{ref}: {title}',
-      button: 'باز کردن تسک',
-    },
-    mentioned: {
-      subject: '{ref}: از شما نام برده شد',
-      body: '{actor} در این تسک از شما نام برد.\n\n{ref}: {title}',
-      button: 'باز کردن تسک',
-    },
-    commented: {
-      subject: '{ref}: دیدگاه جدید',
-      body: '{actor} روی این تسک دیدگاه گذاشت.\n\n{ref}: {title}',
-      button: 'باز کردن دیدگاه',
-    },
-    stateChanged: {
-      subject: '{ref}: وضعیت به {to} تغییر کرد',
-      body: '{actor} وضعیت این تسک را از {from} به {to} تغییر داد.\n\n{ref}: {title}',
-      button: 'باز کردن تسک',
-    },
-    reacted: {
-      subject: '{ref}: {actor} به دیدگاه شما واکنش نشان داد',
-      body: '{actor} با {emoji} به دیدگاه شما واکنش نشان داد.\n\n{ref}: {title}',
-      button: 'باز کردن دیدگاه',
-    },
-    documentMentioned: {
-      subject: '{document}: از شما نام برده شد',
-      body: '{actor} در این سند از شما نام برد.\n\n{document}',
-      button: 'باز کردن سند',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: از شما نام برده شد',
-      body: '{actor} در دیدگاهی روی این سند از شما نام برد.\n\n{document}',
-      button: 'باز کردن سند',
-    },
-    memberRequestReceived: {
-      subject: 'درخواست جدید: {title}',
-      body: '{actor} درخواستی فرستاد.\n\n{title}',
-      button: 'باز کردن درخواست',
-    },
-    memberRequestAssigned: {
-      subject: 'به شما واگذار شد: {title}',
-      body: '{actor} این درخواست را به شما واگذار کرد.\n\n{title}',
-      button: 'باز کردن درخواست',
-    },
-    memberRequestDecided: {
-      subject: 'تصمیم دربارهٔ درخواست: {title}',
-      body: '{actor} دربارهٔ این درخواست تصمیم گرفت.\n\n{title}',
-      button: 'باز کردن درخواست',
     },
     test: {
       subject: 'آزمایش ایمیل {site_name}',

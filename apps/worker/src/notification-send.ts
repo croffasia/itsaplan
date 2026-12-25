@@ -22,7 +22,7 @@ import { encryptPushPayload, vapidAuthorization } from './web-push';
 // in @repo/mailer (shared with the authentication mail sent from @repo/auth); Telegram,
 // Slack, Discord and Web Push are only used here, so they stay in this file, with the push
 // encryption in web-push.ts. Each channel is a branch here and a compose function in the
-// api's outbound.ts. The result tells the caller whether a failure is worth retrying
+// api's messages.ts. The result tells the caller whether a failure is worth retrying
 // (transient: network error, timeout, rate limit, server error) or permanent (bad
 // credentials, rejected recipient, misconfiguration).
 
@@ -63,24 +63,34 @@ async function sendTelegram(input: SendInput): Promise<SendResult> {
   // Prefer the HTML body (clickable issue link, formatting); fall back to plain text
   // with the link appended on its own blank line when a row carries no HTML. The
   // payload text never contains the URL itself, so it is added exactly once here.
-  const useHtml = Boolean(input.payload.html);
-  const text = useHtml
-    ? input.payload.html!
-    : input.payload.url
-      ? `${input.payload.text}\n\n${input.payload.url}`
-      : input.payload.text;
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${sender.botToken}/sendMessage`, {
+  const { text, html, url, button } = input.payload;
+  const whole = html
+    ? { text: html, parse_mode: 'HTML' }
+    : { text: url ? `${text}\n\n${url}` : text };
+  const post = (message: Record<string, unknown>) =>
+    fetch(`https://api.telegram.org/bot${sender.botToken}/sendMessage`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({
         chat_id: chatId,
-        text,
-        ...(useHtml ? { parse_mode: 'HTML' } : {}),
+        ...message,
         link_preview_options: { is_disabled: true },
       }),
     });
+  try {
+    let res: Response | undefined;
+    if (button && url) {
+      res = await post({
+        text: button.text,
+        parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: [[{ text: button.label, url }]] },
+      });
+    }
+    // Telegram refuses a button to an address it does not take for a public one, such as localhost.
+    if (!res || res.status === 400) {
+      res = await post(whole);
+    }
     if (res.ok) return { ok: true };
     const body = await res.text().catch(() => '');
     // A 429 or 5xx is transient; other 4xx (bad token, chat not found) is permanent.
@@ -207,6 +217,11 @@ function discordFailure(step: string, res: Response, answer: DiscordAnswer): Sen
   };
 }
 
+// A row with one button that opens an address.
+function linkButton(label: string, url: string) {
+  return [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
+}
+
 // A member is reached by direct message at the Discord account they connected: the bot
 // opens its conversation with that user id, then writes to it. Discord lets a bot do that
 // only while the person shares a server with it. Mentions in the text notify nobody.
@@ -222,11 +237,18 @@ async function sendDiscord(input: SendInput): Promise<SendResult> {
       recipient_id: input.recipient,
     });
     if (!dm.res.ok || !dm.answer.id) return discordFailure('direct message', dm.res, dm.answer);
-    const sent = await discordPost(app.botToken, `/channels/${dm.answer.id}/messages`, {
-      content,
-      flags: SUPPRESS_EMBEDS,
-      allowed_mentions: { parse: [] },
-    });
+    const post = (message: Record<string, unknown>) =>
+      discordPost(app.botToken, `/channels/${dm.answer.id}/messages`, {
+        ...message,
+        flags: SUPPRESS_EMBEDS,
+        allowed_mentions: { parse: [] },
+      });
+    const { button, url } = input.payload;
+    let sent: Awaited<ReturnType<typeof post>> | undefined;
+    if (button && url)
+      sent = await post({ content: button.text, components: linkButton(button.label, url) });
+    // Discord refuses a button with a long address, or with one it does not take for a web address.
+    if (!sent || sent.res.status === 400) sent = await post({ content });
     return sent.res.ok ? { ok: true } : discordFailure('message', sent.res, sent.answer);
   } catch (err) {
     const error = err instanceof Error ? err.message : 'discord request failed';

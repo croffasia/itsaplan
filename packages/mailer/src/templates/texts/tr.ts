@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   'Giriş yapmak veya hesap oluşturmak için daveti açın. Bu daveti beklemiyorsanız bu e-postayı yok sayabilirsiniz.';
 
+const DONE = 'Artık karar vermeniz gerekmiyor.';
+
 export const tr: EmailLocaleTexts = {
   linkHint: 'Veya bu bağlantıyı açın:',
   words: {
@@ -11,17 +13,84 @@ export const tr: EmailLocaleTexts = {
     owner: 'sahip',
     manager: 'yönetici',
     member: 'üye',
+    due: 'Bitiş tarihi: {date}',
+    more: '{names} ve {count} tane daha',
   },
-  events: {
-    assigned: '{actor} bu işi size atadı',
-    mentioned: '{actor} sizden bahsetti',
-    commented: '{actor} bir yorum yaptı',
-    stateChanged: '{actor} durumu {from} değerinden {to} değerine değiştirdi',
-    stateChangedPlain: '{actor} durumu değiştirdi',
-    reacted: '{actor}, yorumunuza {emoji} ile tepki verdi',
-    requestReceived: 'Yeni talep. Gönderen: {actor}',
-    requestAssigned: '{actor} talebi size atadı',
-    requestDecided: '{actor} talep hakkında karar verdi',
+  notices: {
+    assigned: {
+      head: '{actor} size bir iş atadı',
+      subject: 'Size atandı: {ref} {title}',
+      button: 'İşi aç',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor} bir işte sizden bahsetti',
+      subject: 'Sizden bahsedildi: {ref} {title}',
+      button: 'İşi aç',
+    },
+    commentMentioned: {
+      head: '{actor} bir yorumda sizden bahsetti',
+      subject: 'Sizden bahsedildi: {ref} {title}',
+      button: 'Yanıtla',
+    },
+    commented: {
+      head: '{actor} takip ettiğiniz bir işe yorum yaptı',
+      subject: 'Yeni yorum: {ref} {title}',
+      button: 'Yorumu aç',
+    },
+    stateChanged: {
+      head: '{actor} bir işin durumunu değiştirdi: {from} → {to}',
+      subject: 'Yeni durum {to}: {ref} {title}',
+      button: 'İşi aç',
+    },
+    reacted: {
+      head: '{emoji} {actor} yorumunuza tepki verdi',
+      subject: 'Yorumunuza tepki: {ref} {title}',
+      button: 'Yorumu aç',
+    },
+    documentMentioned: {
+      head: '{actor} bir sayfada sizden bahsetti',
+      subject: 'Sizden bahsedildi: {document}',
+      button: 'Sayfayı aç',
+    },
+    documentCommentMentioned: {
+      head: '{actor} bir sayfadaki yorumda sizden bahsetti',
+      subject: 'Sizden bahsedildi: {document}',
+      button: 'Yanıtla',
+    },
+    approvalReceived: {
+      head: '{agent} onayınızı bekliyor',
+      subject: 'Onayınız gerekiyor: {title}',
+      button: 'Onayla veya reddet',
+    },
+    approvalAssigned: {
+      head: '{actor} size bir talep devretti. Gönderen: {agent}',
+      subject: 'Onayınız gerekiyor: {title}',
+      button: 'Onayla veya reddet',
+    },
+    approvalApproved: {
+      head: '{actor} bir talebi onayladı. Gönderen: {agent}',
+      subject: 'Onaylandı: {title}',
+      button: 'Talebi aç',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor} bir talebi reddetti. Gönderen: {agent}',
+      subject: 'Reddedildi: {title}',
+      button: 'Talebi aç',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent} artık onayınızı beklemiyor',
+      subject: 'Artık gerekmiyor: {title}',
+      button: 'Talebi aç',
+    },
+    approvalPassedOn: {
+      head: 'Bir talebe artık {person} karar veriyor. Gönderen: {agent}',
+      subject: 'Devredildi, karar veren {person}: {title}',
+      button: 'Talepleri aç',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -58,56 +127,6 @@ export const tr: EmailLocaleTexts = {
       subject: '{workspace} alanına eklendiniz',
       body: '{actor}, {workspace} çalışma alanına katılma isteğinizi kabul etti ve sizi {role} rolüyle {project} projesine ekledi.',
       button: 'Projeyi aç',
-    },
-    assigned: {
-      subject: '{ref}: size atandı',
-      body: '{actor} bu işi size atadı.\n\n{ref}: {title}',
-      button: 'İşi aç',
-    },
-    mentioned: {
-      subject: '{ref}: sizden bahsedildi',
-      body: '{actor} bu işte sizden bahsetti.\n\n{ref}: {title}',
-      button: 'İşi aç',
-    },
-    commented: {
-      subject: '{ref}: yeni yorum',
-      body: '{actor} bu işe yorum yaptı.\n\n{ref}: {title}',
-      button: 'Yorumu aç',
-    },
-    stateChanged: {
-      subject: '{ref}: durum {to} olarak değişti',
-      body: '{actor} bu işin durumunu {from} değerinden {to} değerine değiştirdi.\n\n{ref}: {title}',
-      button: 'İşi aç',
-    },
-    reacted: {
-      subject: '{ref}: {actor} yorumunuza tepki verdi',
-      body: '{actor}, yorumunuza {emoji} ile tepki verdi.\n\n{ref}: {title}',
-      button: 'Yorumu aç',
-    },
-    documentMentioned: {
-      subject: '{document}: sizden bahsedildi',
-      body: '{actor} bu belgede sizden bahsetti.\n\n{document}',
-      button: 'Belgeyi aç',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: sizden bahsedildi',
-      body: '{actor} bu belgedeki bir yorumda sizden bahsetti.\n\n{document}',
-      button: 'Belgeyi aç',
-    },
-    memberRequestReceived: {
-      subject: 'Yeni talep: {title}',
-      body: '{actor} bir talep gönderdi.\n\n{title}',
-      button: 'Talebi aç',
-    },
-    memberRequestAssigned: {
-      subject: 'Size atandı: {title}',
-      body: '{actor} bu talebi size atadı.\n\n{title}',
-      button: 'Talebi aç',
-    },
-    memberRequestDecided: {
-      subject: 'Talep hakkında karar: {title}',
-      body: '{actor} bu talep hakkında karar verdi.\n\n{title}',
-      button: 'Talebi aç',
     },
     test: {
       subject: '{site_name} e-posta testi',

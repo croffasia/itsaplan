@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "Mentioned on an issue"
       },
+      "commentMentioned": {
+        "name": "Mentioned in a comment"
+      },
       "commented": {
         "name": "New comment"
       },
@@ -564,19 +567,28 @@
         "name": "Reaction to a comment"
       },
       "documentMentioned": {
-        "name": "Mentioned in a document"
+        "name": "Mentioned on a page"
       },
       "documentCommentMentioned": {
-        "name": "Mentioned in a document comment"
+        "name": "Mentioned in a page comment"
       },
-      "memberRequestReceived": {
-        "name": "New request, to the team"
+      "approvalReceived": {
+        "name": "Agent needs an approval"
       },
-      "memberRequestAssigned": {
-        "name": "Request assigned, to the assignee"
+      "approvalAssigned": {
+        "name": "Agent request passed to you"
       },
-      "memberRequestDecided": {
-        "name": "Decision on a request, to the assignee"
+      "approvalApproved": {
+        "name": "Agent request approved"
+      },
+      "approvalRejected": {
+        "name": "Agent request rejected"
+      },
+      "approvalCanceled": {
+        "name": "Agent request no longer needed"
+      },
+      "approvalPassedOn": {
+        "name": "Agent request passed to another person"
       },
       "test": {
         "name": "Test email",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "Who did it",
+      "agent": "Agent name",
+      "person": "Who decides now",
       "ref": "Issue number",
-      "title": "Issue title",
+      "title": "Title of the issue or the request",
       "from": "Previous status",
       "to": "New status",
+      "comment": "Comment text",
+      "due": "Due date, such as \"Due Dec 30\"",
       "document": "Document title",
       "inviter": "Who sent the invitation",
       "project": "Project name",

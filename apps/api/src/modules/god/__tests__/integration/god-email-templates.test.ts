@@ -42,25 +42,29 @@ describe('god email templates', () => {
       'joinAccepted',
       'assigned',
       'mentioned',
+      'commentMentioned',
       'commented',
       'stateChanged',
       'reacted',
       'documentMentioned',
       'documentCommentMentioned',
-      'memberRequestReceived',
-      'memberRequestAssigned',
-      'memberRequestDecided',
+      'approvalReceived',
+      'approvalAssigned',
+      'approvalApproved',
+      'approvalRejected',
+      'approvalCanceled',
+      'approvalPassedOn',
       'test',
     ]);
     const assigned = res.data!.templates.find((template) => template.key === 'assigned')!;
     expect(assigned).toMatchObject({
       group: 'notifications',
-      variables: ['actor', 'ref', 'title', 'site_name'],
+      variables: ['actor', 'ref', 'title', 'due', 'project', 'site_name'],
       hasLink: true,
       edits: {},
     });
     expect(Object.keys(assigned.defaults).sort()).toEqual([...LOCALES].sort());
-    expect(assigned.defaults.ru!.subject).toBe('{ref}: назначена на вас');
+    expect(assigned.defaults.ru!.subject).toBe('Назначено вам: {ref} {title}');
     expect(res.data!.layout).toEqual(res.data!.defaultLayout);
     expect(res.data!.canSend).toBe(false);
   });

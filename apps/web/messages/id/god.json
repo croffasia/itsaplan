@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "Disebut di issue"
       },
+      "commentMentioned": {
+        "name": "Disebut di komentar"
+      },
       "commented": {
         "name": "Komentar baru"
       },
@@ -564,19 +567,28 @@
         "name": "Reaksi pada komentar"
       },
       "documentMentioned": {
-        "name": "Disebut di dokumen"
+        "name": "Disebut di halaman"
       },
       "documentCommentMentioned": {
-        "name": "Disebut di komentar dokumen"
+        "name": "Disebut di komentar halaman"
       },
-      "memberRequestReceived": {
-        "name": "Permintaan baru, untuk tim"
+      "approvalReceived": {
+        "name": "Agen memerlukan persetujuan"
       },
-      "memberRequestAssigned": {
-        "name": "Permintaan ditugaskan, untuk penanggung jawab"
+      "approvalAssigned": {
+        "name": "Permintaan agen diteruskan kepada Anda"
       },
-      "memberRequestDecided": {
-        "name": "Keputusan atas permintaan, untuk penanggung jawab"
+      "approvalApproved": {
+        "name": "Permintaan agen disetujui"
+      },
+      "approvalRejected": {
+        "name": "Permintaan agen ditolak"
+      },
+      "approvalCanceled": {
+        "name": "Permintaan agen tidak diperlukan lagi"
+      },
+      "approvalPassedOn": {
+        "name": "Permintaan agen diteruskan ke orang lain"
       },
       "test": {
         "name": "Email tes",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "Pelaku tindakan",
+      "agent": "Nama agen",
+      "person": "Siapa yang memutuskan sekarang",
       "ref": "Nomor issue",
-      "title": "Judul issue",
+      "title": "Judul issue atau permintaan",
       "from": "Status sebelumnya",
       "to": "Status baru",
+      "comment": "Teks komentar",
+      "due": "Tenggat, misalnya \"Tenggat: 30 Des\"",
       "document": "Judul dokumen",
       "inviter": "Pengirim undangan",
       "project": "Nama proyek",

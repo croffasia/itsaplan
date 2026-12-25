@@ -59,18 +59,6 @@ export const num = (value: unknown): number => (value == null ? 0 : Number(value
 export const numOrNull = (value: string | null): number | null =>
   value == null ? null : Number(value);
 
-// Escapes the five characters that are significant in HTML/XML text, so a value
-// (an issue title, a user name) is safe to interpolate into an HTML email body or a
-// Telegram HTML message.
-export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 // The largest value of a Postgres integer column. Postgres refuses a larger parameter
 // for one (22003), and no row holds it.
 export const PG_INT_MAX = 2_147_483_647;

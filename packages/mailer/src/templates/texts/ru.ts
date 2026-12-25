@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   'Откройте приглашение, чтобы войти или создать аккаунт. Если вы не ждали этого приглашения, просто проигнорируйте письмо.';
 
+const DONE = 'Решать вам больше не нужно.';
+
 export const ru: EmailLocaleTexts = {
   linkHint: 'Или откройте ссылку:',
   words: {
@@ -11,17 +13,84 @@ export const ru: EmailLocaleTexts = {
     owner: 'владелец',
     manager: 'менеджер',
     member: 'участник',
+    due: 'Дедлайн: {date}',
+    more: '{names} и ещё {count}',
   },
-  events: {
-    assigned: '{actor} назначил(а) задачу вам',
-    mentioned: '{actor} упомянул(а) вас',
-    commented: '{actor} оставил(а) комментарий',
-    stateChanged: '{actor} изменил(а) статус с {from} на {to}',
-    stateChangedPlain: '{actor} изменил(а) статус',
-    reacted: '{actor}: реакция {emoji} на ваш комментарий',
-    requestReceived: 'Новая заявка. Отправитель: {actor}',
-    requestAssigned: '{actor} назначил(а) заявку вам',
-    requestDecided: '{actor} принял(а) решение по заявке',
+  notices: {
+    assigned: {
+      head: '{actor} назначил(а) вам задачу',
+      subject: 'Назначено вам: {ref} {title}',
+      button: 'Открыть задачу',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor} упомянул(а) вас в задаче',
+      subject: 'Вас упомянули: {ref} {title}',
+      button: 'Открыть задачу',
+    },
+    commentMentioned: {
+      head: '{actor} упомянул(а) вас в комментарии',
+      subject: 'Вас упомянули: {ref} {title}',
+      button: 'Ответить',
+    },
+    commented: {
+      head: '{actor} оставил(а) комментарий к задаче, за которой вы следите',
+      subject: 'Новый комментарий: {ref} {title}',
+      button: 'Открыть комментарий',
+    },
+    stateChanged: {
+      head: '{actor} изменил(а) статус задачи с «{from}» на «{to}»',
+      subject: 'Новый статус «{to}»: {ref} {title}',
+      button: 'Открыть задачу',
+    },
+    reacted: {
+      head: '{emoji} {actor} отреагировал(а) на ваш комментарий',
+      subject: 'Реакция на ваш комментарий: {ref} {title}',
+      button: 'Открыть комментарий',
+    },
+    documentMentioned: {
+      head: '{actor} упомянул(а) вас на странице',
+      subject: 'Вас упомянули: {document}',
+      button: 'Открыть страницу',
+    },
+    documentCommentMentioned: {
+      head: '{actor} упомянул(а) вас в комментарии к странице',
+      subject: 'Вас упомянули: {document}',
+      button: 'Ответить',
+    },
+    approvalReceived: {
+      head: '{agent} ждёт вашего подтверждения',
+      subject: 'Нужно ваше подтверждение: {title}',
+      button: 'Подтвердить или отклонить',
+    },
+    approvalAssigned: {
+      head: '{actor} передал(а) вам заявку от {agent}',
+      subject: 'Нужно ваше подтверждение: {title}',
+      button: 'Подтвердить или отклонить',
+    },
+    approvalApproved: {
+      head: '{actor} подтвердил(а) заявку от {agent}',
+      subject: 'Подтверждено: {title}',
+      button: 'Открыть заявку',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor} отклонил(а) заявку от {agent}',
+      subject: 'Отклонено: {title}',
+      button: 'Открыть заявку',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent} больше не ждёт вашего подтверждения',
+      subject: 'Подтверждение больше не нужно: {title}',
+      button: 'Открыть заявку',
+    },
+    approvalPassedOn: {
+      head: '{person} теперь принимает решение по заявке от {agent}',
+      subject: 'Передано, решает {person}: {title}',
+      button: 'Открыть заявки',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -58,56 +127,6 @@ export const ru: EmailLocaleTexts = {
       subject: 'Вас добавили в {workspace}',
       body: '{actor}: ваш запрос на вступление в воркспейс {workspace} принят. Вас добавили в проект {project} с ролью {role}.',
       button: 'Открыть проект',
-    },
-    assigned: {
-      subject: '{ref}: назначена на вас',
-      body: '{actor}: вы назначены исполнителем этой задачи.\n\n{ref}: {title}',
-      button: 'Открыть задачу',
-    },
-    mentioned: {
-      subject: '{ref}: вас упомянули',
-      body: '{actor}: вас упомянули в этой задаче.\n\n{ref}: {title}',
-      button: 'Открыть задачу',
-    },
-    commented: {
-      subject: '{ref}: новый комментарий',
-      body: '{actor}: новый комментарий к этой задаче.\n\n{ref}: {title}',
-      button: 'Открыть комментарий',
-    },
-    stateChanged: {
-      subject: '{ref}: статус изменён на «{to}»',
-      body: '{actor}: статус задачи изменён с «{from}» на «{to}».\n\n{ref}: {title}',
-      button: 'Открыть задачу',
-    },
-    reacted: {
-      subject: '{ref}: {actor} — реакция на ваш комментарий',
-      body: '{actor}: реакция {emoji} на ваш комментарий.\n\n{ref}: {title}',
-      button: 'Открыть комментарий',
-    },
-    documentMentioned: {
-      subject: '{document}: вас упомянули',
-      body: '{actor}: вас упомянули в этом документе.\n\n{document}',
-      button: 'Открыть документ',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: вас упомянули',
-      body: '{actor}: вас упомянули в комментарии к этому документу.\n\n{document}',
-      button: 'Открыть документ',
-    },
-    memberRequestReceived: {
-      subject: 'Новая заявка: {title}',
-      body: 'Отправитель: {actor}.\n\n{title}',
-      button: 'Открыть заявку',
-    },
-    memberRequestAssigned: {
-      subject: 'Назначено вам: {title}',
-      body: '{actor}: вы назначены ответственным за эту заявку.\n\n{title}',
-      button: 'Открыть заявку',
-    },
-    memberRequestDecided: {
-      subject: 'Решение по заявке: {title}',
-      body: '{actor}: принято решение по этой заявке.\n\n{title}',
-      button: 'Открыть заявку',
     },
     test: {
       subject: 'Проверка почты {site_name}',

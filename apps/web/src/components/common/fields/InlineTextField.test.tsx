@@ -147,7 +147,7 @@ describe('InlineTextField', () => {
     await type('not a link');
     await act(async () => field()!.blur());
     assert.equal(field()!.value, 'not a link');
-    assert.match(document.body.textContent!, /https:\/\/example\.com/);
+    assert.match(document.body.textContent!, /Enter a link like/);
     assert.deepEqual(saved, []);
     assert.equal(invalid.at(-1), true);
 

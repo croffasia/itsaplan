@@ -103,6 +103,14 @@ export default function DisplayCalendarRows({
           />
         </DisplaySettingsRow>
       </DisplaySection>
+
+      <DisplaySection title={section('show')}>
+        <DisplayToggleRow
+          label={t('archivedIssues')}
+          checked={settings.showArchived}
+          onCheckedChange={(showArchived) => onChange({ showArchived })}
+        />
+      </DisplaySection>
     </>
   );
 }

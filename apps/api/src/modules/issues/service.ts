@@ -278,13 +278,12 @@ export function activeIssueRows<T extends SelectedFields>(projectIds: number[], 
   );
 }
 
-// The project's archived issues, newest archived first. The archive view lists
-// these so an owner can restore one. Same per-issue data as the board.
-export async function listArchivedIssues(project: ProjectRow): Promise<IssueRow[]> {
-  const rows = await selectIssueRows({ fieldValues })
-    .where(and(eq(issue.projectId, project.id), isNotNull(issue.archivedAt)))
+// A project's archived issues, newest archived first, with `extra` columns read in the
+// same query.
+export function archivedIssueRows<T extends SelectedFields>(projectId: number, extra: T) {
+  return selectIssueRows(extra)
+    .where(and(eq(issue.projectId, projectId), isNotNull(issue.archivedAt)))
     .orderBy(sql`${issue.archivedAt} desc`);
-  return attachExtensionSources(rows.map(toIssueRow));
 }
 
 // A light issue result for search and list: the fields the command palette and the

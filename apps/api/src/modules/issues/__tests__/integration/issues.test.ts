@@ -617,6 +617,17 @@ describe('issues', () => {
       expect((await archivedOf(asOwner)).map((i) => i.id)).toContain(issue.id);
     });
 
+    it('lists an archived issue in the shape the board has', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const [onBoard] = await issuesOf(asOwner);
+      await asOwner.issues({ issueId: issue.id }).archive.post();
+
+      const [archived] = await archivedOf(asOwner);
+      expect(Object.keys(archived).sort()).toEqual(Object.keys(onBoard).sort());
+      expect(archived).toMatchObject({ links: [], subtaskCount: 0, checklists: [] });
+    });
+
     it('restores an archived issue back onto the board', async () => {
       const { asOwner, columnId } = await setupProject();
       const issue = (await createIssue(asOwner, columnId)).data!;

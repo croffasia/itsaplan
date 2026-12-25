@@ -35,6 +35,11 @@ export default function DisplayShowRows({
         checked={settings.showLinks}
         onCheckedChange={(showLinks) => onChange({ showLinks })}
       />
+      <DisplayToggleRow
+        label={t('rows.archivedIssues')}
+        checked={settings.showArchived}
+        onCheckedChange={(showArchived) => onChange({ showArchived })}
+      />
     </DisplaySection>
   );
 }

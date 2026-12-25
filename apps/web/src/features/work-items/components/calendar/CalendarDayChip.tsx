@@ -1,4 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
+import { Archive } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { useIsPhone } from '@/hooks/useIsPhone';
@@ -22,12 +24,17 @@ export function CalendarDayChip({
   color: string;
   onOpen: (id: number) => void;
 }) {
-  // Drag is disabled on phones, and without work_items edit (rescheduling an
-  // issue is an issue edit).
+  // Drag is disabled on phones, for an archived issue, and without work_items edit
+  // (rescheduling an issue is an issue edit).
   const { can } = usePermissions();
+  const t = useTranslations('common');
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: issue.id,
-    disabled: useIsPhone() || !can('work_items', 'edit') || !canOnIssue(project, issue, 'edit'),
+    disabled:
+      useIsPhone() ||
+      !!issue.archivedAt ||
+      !can('work_items', 'edit') ||
+      !canOnIssue(project, issue, 'edit'),
   });
   const done = project.columns.some(
     (column) => column.id === issue.columnId && column.stateType === 'completed',
@@ -61,6 +68,13 @@ export function CalendarDayChip({
             >
               {issue.title}
             </span>
+            {/* A month cell has no room for the badge. */}
+            {issue.archivedAt && (
+              <Archive
+                aria-label={t('archived')}
+                className="size-3 shrink-0 text-muted-foreground"
+              />
+            )}
           </div>
         </TooltipTrigger>
       </IssueContextMenu>

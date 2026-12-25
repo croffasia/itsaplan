@@ -20,6 +20,7 @@ import {
   type WorkItemsSelect,
   listProjects,
   getProject,
+  getArchivedIssues,
   getBoardIssues,
   getProjectsWorkItems,
   updateProject,
@@ -56,6 +57,11 @@ export const projectQuery = (projectKey: string) => ({
 export const boardIssuesQuery = (projectKey: string) => ({
   queryKey: qk.boardIssues(projectKey),
   queryFn: ({ signal }: QueryFunctionContext) => getBoardIssues(projectKey, signal),
+});
+
+export const archivedIssuesQuery = (projectKey: string) => ({
+  queryKey: qk.archivedIssues(projectKey),
+  queryFn: ({ signal }: QueryFunctionContext) => getArchivedIssues(projectKey, signal),
 });
 
 // The board scaffold (columns, types, labels, custom fields, viewer), without the issues.

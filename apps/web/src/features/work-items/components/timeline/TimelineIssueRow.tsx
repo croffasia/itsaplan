@@ -9,6 +9,7 @@ import { useSelectableIssue } from '../../hooks/useSelectableIssue';
 import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
 import { TIMELINE_ROW_H } from '@/utils/timelineTrack';
 import { type Span, type TimelineColumn } from '../../utils/timeline';
+import ArchivedBadge from '@/components/common/ArchivedBadge';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { TimelineRowShell } from '@/components/common/timeline/TimelineRowShell';
 import type { TimelineTrack } from '@/components/common/timeline/TimelineBoard';
@@ -46,12 +47,13 @@ export function TimelineIssueRow({
   columns: TimelineColumn[];
   track: TimelineTrack;
   // In a read-only share nothing is draggable or editable; a click still opens the
-  // issue.
+  // issue. An archived issue is not draggable either.
   readOnly?: boolean;
   selectable: boolean;
   onOpen: (id: number) => void;
 }) {
   const isPhone = useIsPhone();
+  const fixed = readOnly || !!issue.archivedAt;
   const fold = useIssueSubtaskFold();
   const { selected, dragIds, pressProps } = useSelectableIssue(issue.id, selectable, onOpen);
   const {
@@ -62,7 +64,7 @@ export function TimelineIssueRow({
   } = useDraggable({
     id: issue.id,
     data: { issueIds: dragIds },
-    disabled: isPhone || readOnly,
+    disabled: isPhone || fixed,
   });
   const isDragging = draggedIds(activeDrag).includes(issue.id);
 
@@ -83,7 +85,7 @@ export function TimelineIssueRow({
                 'flex min-w-0 flex-1 items-center gap-2 overflow-hidden pe-3 select-none',
                 indented ? 'ps-7' : 'ps-3',
                 DRAGGABLE_FOCUS,
-                readOnly ? 'cursor-pointer' : 'cursor-grab',
+                fixed ? 'cursor-pointer' : 'cursor-grab',
               )}
               {...pressProps}
             >
@@ -104,6 +106,7 @@ export function TimelineIssueRow({
               >
                 {issue.title}
               </span>
+              {issue.archivedAt && <ArchivedBadge />}
               <SubtaskProgress
                 issueId={issue.id}
                 maps={maps}
@@ -131,7 +134,7 @@ export function TimelineIssueRow({
         color={color}
         dayW={track.dayW}
         spanToRect={track.spanToRect}
-        readOnly={readOnly}
+        readOnly={fixed}
         onOpen={onOpen}
       />
     </TimelineRowShell>

@@ -58,8 +58,8 @@ export function TableRow({
   // Opens this issue, or a linked one from a sub-row.
   onOpenIssue: (id: number) => void;
 }) {
-  // Drag is disabled on phones, and without work_items edit (reordering is an
-  // issue edit).
+  // Drag is disabled on phones, for an archived issue, and without work_items edit
+  // (reordering is an issue edit).
   const { can } = usePermissions();
   const canEdit = can('work_items', 'edit') && canOnIssue(project, issue, 'edit');
   const blocked = useIsBlocked(issue);
@@ -71,7 +71,7 @@ export function TableRow({
   } = useDraggable({
     id: issue.id,
     data: { issueIds: dragIds },
-    disabled: useIsPhone() || !canEdit,
+    disabled: useIsPhone() || !!issue.archivedAt || !canEdit,
   });
   const {
     setNodeRef: dropRef,

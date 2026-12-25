@@ -326,9 +326,7 @@ export const createWorklogBody = t.Object({
   // parsed.
   minutes: t.Integer({ minimum: 1 }),
   spentOn: isoDate('Day of the work. Not in the future.'),
-  note: t.Optional(
-    t.Nullable(t.String({ maxLength: 500, description: 'What the time was for. One line.' })),
-  ),
+  note: t.Optional(t.Nullable(t.String({ maxLength: 500, description: 'What the time was for.' }))),
 });
 
 export const updateWorklogBody = t.Partial(createWorklogBody);

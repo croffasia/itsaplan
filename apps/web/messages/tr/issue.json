@@ -24,7 +24,7 @@
     "cycle": "Döngü",
     "estimatePoints": "Hikâye puanı",
     "estimateTime": "Süre tahmini",
-    "estimateTimePlaceholder": "1sa 30dk",
+    "estimateTimePlaceholder": "1h 30m",
     "timeTracking": "Zaman takibi",
     "timeLoggedValue": "{time} kaydedildi",
     "timeRemainingValue": "{time} kaldı",
@@ -203,7 +203,7 @@
   "worklog": {
     "title": "Kaydedilen süre",
     "time": "Harcanan süre",
-    "timePlaceholder": "1sa 30dk",
+    "timePlaceholder": "1h 30m",
     "note": "Not",
     "notePlaceholder": "Sürenin neye harcandığı",
     "edit": "Bu kaydı düzenle",

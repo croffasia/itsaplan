@@ -44,10 +44,15 @@ function setValue(element: HTMLInputElement | HTMLTextAreaElement, value: string
 }
 
 function press(target: Element, init: KeyboardEventInit) {
-  target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  return target.dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+  );
 }
 
-async function renderForm(entry?: { minutes: number; spentOn: string; note: string | null }) {
+async function renderForm(
+  entry?: { minutes: number; spentOn: string; note: string | null },
+  saving = false,
+) {
   const submitted: WorklogInput[] = [];
   let cancelled = 0;
   const { default: WorklogForm } = await import('./WorklogForm');
@@ -57,7 +62,7 @@ async function renderForm(entry?: { minutes: number; spentOn: string; note: stri
         <WorklogForm
           entry={entry}
           day="2026-12-25"
-          saving={false}
+          saving={saving}
           onSubmit={(input) => submitted.push(input)}
           onCancel={() => {
             cancelled++;
@@ -126,7 +131,11 @@ describe('WorklogForm', () => {
 
     await act(async () => setValue(time, '30m'));
     await act(async () => setValue(note, 'First step\nSecond step'));
-    await act(async () => press(note, { key: 'Enter' }));
+    let addsLine = false;
+    await act(async () => {
+      addsLine = press(note, { key: 'Enter' });
+    });
+    assert.equal(addsLine, true);
     assert.equal(submitted.length, 0);
 
     await act(async () => press(note, { key: 'Enter', ctrlKey: true }));
@@ -154,12 +163,30 @@ describe('WorklogForm', () => {
     assert.deepEqual(submitted, [{ minutes: 45, spentOn: '2026-12-25', note: null }]);
   });
 
-  it('cancels with Escape from the note', async () => {
-    const { submitted, cancelled } = await renderForm();
+  for (const field of ['input', 'textarea', 'button']) {
+    it(`cancels with Escape from the ${field} and handles the key`, async () => {
+      const { submitted, cancelled } = await renderForm();
+      let unhandled = true;
+
+      await act(async () => {
+        unhandled = press(document.querySelector(field)!, { key: 'Escape' });
+      });
+      assert.equal(cancelled(), 1);
+      assert.equal(unhandled, false);
+      assert.equal(submitted.length, 0);
+    });
+  }
+
+  it('does not save again while a save is pending', async () => {
+    const { submitted } = await renderForm(
+      { minutes: 30, spentOn: '2026-12-25', note: 'One line' },
+      true,
+    );
+    const time = document.querySelector<HTMLInputElement>('input')!;
     const note = document.querySelector<HTMLTextAreaElement>('textarea')!;
 
-    await act(async () => press(note, { key: 'Escape' }));
-    assert.equal(cancelled(), 1);
+    await act(async () => press(time, { key: 'Enter' }));
+    await act(async () => press(note, { key: 'Enter', ctrlKey: true }));
     assert.equal(submitted.length, 0);
   });
 

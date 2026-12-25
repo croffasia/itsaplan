@@ -41,17 +41,23 @@ export default function WorklogForm({
   const minutes = parseMinutes(time) ?? 0;
 
   function submit() {
-    if (minutes <= 0) return;
+    if (minutes <= 0 || saving) return;
     onSubmit({ minutes, spentOn, note: note.trim() || null });
+  }
+
+  // An Escape left unhandled also closes the issue the form is on. One that closed the
+  // calendar arrives here already handled.
+  function cancelOnEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    e.preventDefault();
+    onCancel();
   }
 
   function onTimeKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') submit();
-    if (e.key === 'Escape') onCancel();
   }
 
   function onNoteKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Escape') onCancel();
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       submit();
@@ -59,7 +65,10 @@ export default function WorklogForm({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+    <div
+      className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
+      onKeyDown={cancelOnEscape}
+    >
       <div className="flex items-start gap-3 px-3 py-2.5 text-sm">
         <input
           autoFocus

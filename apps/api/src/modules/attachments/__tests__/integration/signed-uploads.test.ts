@@ -1,0 +1,169 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { app, authedApi, createProject } from '#tests/helpers/app';
+import { signUpTestUser } from '#tests/helpers/auth';
+import { resetDb } from '#tests/helpers/db';
+
+const PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0x26, 0x3d,
+]);
+const PDF_FIXTURES = new URL('../../../chat-attachments/__tests__/fixtures/', import.meta.url)
+  .pathname;
+
+function uploadPath(uploadUrl: string): string {
+  const url = new URL(uploadUrl);
+  return `http://localhost${url.pathname}`;
+}
+
+async function setup() {
+  const owner = await signUpTestUser();
+  const asOwner = authedApi(owner.cookie);
+  await createProject(asOwner, { key: 'UPL', name: 'Uploads' });
+  const view = await asOwner.projects({ projectKey: 'UPL' }).get();
+  const issue = await asOwner
+    .projects({ projectKey: 'UPL' })
+    .issues.post({ columnId: view.data!.columns[0].id, title: 'Upload test' });
+  return { owner, asOwner, issueId: issue.data!.id };
+}
+
+describe('signed attachment uploads integration', () => {
+  beforeEach(resetDb);
+
+  it('uploads issue attachment bytes over PUT and rejects replay', async () => {
+    const { asOwner, issueId } = await setup();
+    const res = await asOwner.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'shot.png',
+      contentType: 'image/png',
+      sizeBytes: PNG.byteLength,
+    });
+    expect(res.status).toBe(201);
+    const { uploadUrl } = res.data!;
+
+    const put = await app.handle(
+      new Request(uploadPath(uploadUrl), {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(put.status).toBe(201);
+    const dto = (await put.json()) as { id: string; sizeBytes: number; url: string };
+    expect(dto.sizeBytes).toBe(PNG.byteLength);
+    expect(dto.url).toBe(`/attachments/${dto.id}/raw`);
+
+    const raw = await app.handle(new Request(`http://localhost${dto.url}`));
+    expect(raw.status).toBe(200);
+    expect(new Uint8Array(await raw.arrayBuffer())).toEqual(PNG);
+
+    const replay = await app.handle(
+      new Request(uploadPath(uploadUrl), {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(replay.status).toBe(410);
+  });
+
+  it('accepts binary POST with x-www-form-urlencoded content-type (curl --data-binary default)', async () => {
+    const { asOwner, issueId } = await setup();
+    const res = await asOwner.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'curl-binary.png',
+      sizeBytes: PNG.byteLength,
+    });
+    expect(res.status).toBe(201);
+
+    const post = await app.handle(
+      new Request(uploadPath(res.data!.uploadUrl), {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: PNG,
+      }),
+    );
+    expect(post.status).toBe(201);
+    const dto = (await post.json()) as { id: string; url: string; contentType: string };
+    expect(dto.contentType).toBe('image/png');
+
+    const raw = await app.handle(new Request(`http://localhost${dto.url}`));
+    expect(new Uint8Array(await raw.arrayBuffer())).toEqual(PNG);
+  });
+
+  it('rejects size mismatch, disallowed MIME, and unauthorized callers', async () => {
+    const { asOwner, issueId } = await setup();
+    const badMime = await asOwner.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'malware.exe',
+      contentType: 'application/x-msdownload',
+    });
+    expect(badMime.status).toBe(400);
+
+    const outsider = await signUpTestUser();
+    const asOutsider = authedApi(outsider.cookie);
+    const forbidden = await asOutsider.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'shot.png',
+      contentType: 'image/png',
+    });
+    expect(forbidden.status).toBe(403);
+
+    const ticket = await asOwner.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'mismatch.png',
+      contentType: 'image/png',
+      sizeBytes: 99,
+    });
+    expect(ticket.status).toBe(201);
+    const mismatch = await app.handle(
+      new Request(uploadPath(ticket.data!.uploadUrl), {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(mismatch.status).toBe(400);
+  });
+
+  it('supports initiative, document asset, and chat attachment (PDF -> md) signed uploads', async () => {
+    const { asOwner } = await setup();
+
+    const initiativeId = (
+      await asOwner.projects({ projectKey: 'UPL' }).initiatives.post({ title: 'Q4' })
+    ).data!.id;
+    const initTicket = await asOwner
+      .initiatives({ initiativeId })
+      .attachments['upload-url'].post({ filename: 'plan.png', sizeBytes: PNG.byteLength });
+    expect(initTicket.status).toBe(201);
+    const initUpload = await app.handle(
+      new Request(uploadPath(initTicket.data!.uploadUrl), { method: 'PUT', body: PNG }),
+    );
+    expect(initUpload.status).toBe(201);
+    const initDto = (await initUpload.json()) as { id: string; url: string };
+    expect(initDto.url).toBe(`/initiative-attachments/${initDto.id}/raw`);
+
+    const documentId = (
+      await asOwner.projects({ projectKey: 'UPL' }).documents.post({ title: 'Spec' })
+    ).data!.id;
+    const docTicket = await asOwner
+      .documents({ documentId })
+      .assets['upload-url'].post({ filename: 'doc.png', sizeBytes: PNG.byteLength });
+    expect(docTicket.status).toBe(201);
+    const docUpload = await app.handle(
+      new Request(uploadPath(docTicket.data!.uploadUrl), { method: 'PUT', body: PNG }),
+    );
+    expect(docUpload.status).toBe(201);
+    const docDto = (await docUpload.json()) as { id: string; embedUrl: string };
+    expect(docDto.embedUrl).toBe(
+      `/protected-media/documents/${documentId}/assets/${docDto.id}/raw`,
+    );
+
+    const pdfBytes = await Bun.file(`${PDF_FIXTURES}text.pdf`).bytes();
+    const chatTicket = await asOwner
+      .projects({ projectKey: 'UPL' })
+      ['chat-attachments']['upload-url'].post({
+        filename: 'notes.pdf',
+        contentType: 'application/pdf',
+        sizeBytes: pdfBytes.byteLength,
+      });
+    expect(chatTicket.status).toBe(201);
+    const chatUpload = await app.handle(
+      new Request(uploadPath(chatTicket.data!.uploadUrl), { method: 'PUT', body: pdfBytes }),
+    );
+    expect(chatUpload.status).toBe(201);
+    const chatDto = (await chatUpload.json()) as { filename: string; contentType: string };
+    expect(chatDto.filename).toBe('notes.md');
+    expect(chatDto.contentType).toBe('text/markdown');
+  });
+});

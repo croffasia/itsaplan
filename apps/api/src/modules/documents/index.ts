@@ -31,6 +31,12 @@ import {
   VIEWABLE_IMAGES,
 } from '#modules/attachments/storage';
 import {
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
+  inferAttachmentContentType,
+  mintAttachmentUpload,
+} from '#modules/attachments/uploads';
+import {
   getChatAttachmentByPublicId,
   readAttachmentBytes,
   viewFile,
@@ -90,6 +96,7 @@ import {
 import {
   archiveDocument,
   assertDocumentAssetUploadTarget,
+  assertDocumentUploadAllowed,
   createDocument,
   deleteDocument,
   deleteDocumentAsset,
@@ -874,8 +881,44 @@ export const documentRoutes = new Elysia({
       response: { 201: DocumentAssetResponse, ...commonErrors, ...errors(409, 413, 502) },
       detail: {
         summary: 'Add a document asset from a URL or base64',
-        description: `Store a file for an active, unlocked document, from \`url\` or \`contentBase64\`. ${EMBED_HINT}`,
+        description: `Store a file for an active, unlocked document, from \`url\` or \`contentBase64\`. For local files, prefer \`create_document_asset_upload\` to avoid base64 overhead. ${EMBED_HINT}`,
         ...mcpTool('add_document_asset'),
+      },
+    },
+  )
+  .post(
+    '/documents/:documentId/assets/upload-url',
+    async ({ docs, params, user, body, set }) => {
+      const userId = requireUser(user).id;
+      if (!(await assertDocumentAssetUploadTarget(docs.space, params.documentId, userId))) {
+        throw new HttpError(404, 'Document not found');
+      }
+      const filename = safeAttachmentFilename(body.filename);
+      const contentType = inferAttachmentContentType(filename, body.contentType);
+      await assertDocumentUploadAllowed(docs.space, body.sizeBytes ?? 1, contentType);
+      const upload = await mintAttachmentUpload({
+        target: { kind: 'document', space: docs.space, documentId: params.documentId, userId },
+        filename,
+        contentType,
+        sizeBytes: body.sizeBytes,
+      });
+      set.status = 201;
+      return upload;
+    },
+    {
+      document: 'edit',
+      params: documentParams,
+      body: createAttachmentUploadBody,
+      response: { 201: AttachmentUploadUrlResponse, ...commonErrors, ...errors(409, 413) },
+      detail: {
+        summary: 'Create a signed upload URL for a document asset',
+        description:
+          'Create a short-lived, single-use upload URL to attach a local file to an active, ' +
+          'unlocked Docs page without base64. Upload raw file bytes directly with ' +
+          '`curl -fsS -T /path/to/file "<uploadUrl>"` (or ' +
+          '`curl -fsS --data-binary @/path/to/file "<uploadUrl>"`). ' +
+          EMBED_HINT,
+        ...mcpTool('create_document_asset_upload'),
       },
     },
   )

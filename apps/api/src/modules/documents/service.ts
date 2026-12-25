@@ -725,7 +725,7 @@ export async function assertDocumentAssetUploadTarget(
 
 // A new file of a page passes the instance's file rules and its space's quota: a project's own, or
 // the one the files of a team space or of the workspace space share.
-async function assertDocumentUploadAllowed(
+export async function assertDocumentUploadAllowed(
   space: DocumentSpace,
   size: number,
   contentType: string,

@@ -46,6 +46,12 @@ import {
   viewAttachments,
   VIEWABLE_IMAGES,
 } from './storage';
+import {
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
+  inferAttachmentContentType,
+  mintAttachmentUpload,
+} from './uploads';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -208,8 +214,42 @@ export const attachmentRoutes = new Elysia({
       response: { 201: AttachmentResponse, ...commonErrors, ...errors(413, 502) },
       detail: {
         summary: 'Add an attachment from a URL or base64',
-        description: 'Attach a file to an issue from `url` or `contentBase64`.',
+        description:
+          'Attach a file to an issue from `url` or `contentBase64`. For local files, prefer ' +
+          '`create_attachment_upload` to avoid base64 overhead.',
         ...mcpTool('add_attachment'),
+      },
+    },
+  )
+
+  .post(
+    '/issues/:issueId/attachments/upload-url',
+    async ({ params, body, set, projectId }) => {
+      const filename = safeAttachmentFilename(body.filename);
+      const contentType = inferAttachmentContentType(filename, body.contentType);
+      await assertAttachmentUploadAllowed(projectId, body.sizeBytes ?? 1, contentType);
+      const upload = await mintAttachmentUpload({
+        target: { kind: 'issue', projectId, issueId: params.issueId },
+        filename,
+        contentType,
+        sizeBytes: body.sizeBytes,
+      });
+      set.status = 201;
+      return upload;
+    },
+    {
+      params: issueParams,
+      body: createAttachmentUploadBody,
+      issueAttachment: 'edit',
+      response: { 201: AttachmentUploadUrlResponse, ...commonErrors, ...errors(413) },
+      detail: {
+        summary: 'Create a signed upload URL for an issue attachment',
+        description:
+          'Create a short-lived, single-use upload URL to attach a local file without base64. ' +
+          'Upload raw file bytes directly with `curl -fsS -T /path/to/file "<uploadUrl>"` ' +
+          '(or `curl -fsS --data-binary @/path/to/file "<uploadUrl>"`). The upload returns ' +
+          'the created attachment JSON.',
+        ...mcpTool('create_attachment_upload'),
       },
     },
   )

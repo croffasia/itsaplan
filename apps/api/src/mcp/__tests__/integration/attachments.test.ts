@@ -268,4 +268,45 @@ describe('MCP attachments', () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({ ok: false, status: 403 });
   });
+
+  it('creates a signed upload URL via MCP and views the uploaded PNG', async () => {
+    const { client, issueId } = await setup();
+    const ticket = await callTool(client, {
+      name: 'create_attachment_upload',
+      arguments: {
+        issueId,
+        filename: 'signed-shot.png',
+        contentType: 'image/png',
+        sizeBytes: PNG.byteLength,
+      },
+    });
+    expect(ticket.isError).toBe(false);
+    const { uploadUrl, method } = ticket.structuredContent?.data as {
+      uploadUrl: string;
+      method: string;
+    };
+    expect(method).toBe('PUT');
+
+    const pathname = new URL(uploadUrl).pathname;
+    const put = await app.handle(
+      new Request(`http://localhost${pathname}`, {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(put.status).toBe(201);
+    const created = (await put.json()) as { id: string; sizeBytes: number };
+    expect(created.sizeBytes).toBe(PNG.byteLength);
+
+    const list = await callTool(client, { name: 'list_attachments', arguments: { issueId } });
+    expect(
+      (list.structuredContent?.data as { id: string }[]).some((item) => item.id === created.id),
+    ).toBe(true);
+
+    const viewed = await callTool(client, {
+      name: 'view_attachment',
+      arguments: { attachment: created.id },
+    });
+    expect(viewed.content[1]).toEqual(IMAGE_BLOCK);
+  });
 });

@@ -1,0 +1,138 @@
+{
+  "nobody": "無人",
+  "giveTo": "轉交給…",
+  "comment": "留言",
+  "commentPlaceholder": "新增留言",
+  "commentHint": "代理會閱讀您的留言。",
+  "approve": "核准",
+  "reject": "拒絕",
+  "gone": "您無法檢視此請求。",
+  "loadFailed": "無法載入請求。請再試一次。",
+  "waitsFor": "等待 {name}",
+  "waitsForTeam": "等待決定",
+  "received": "來自 {actor} 的新請求",
+  "agentsChannel": "代理",
+  "deletedChannel": "已刪除的管道",
+  "openRequests": "開啟請求",
+  "issueTitle": "代理請求",
+  "status": {
+    "pending": "等待中 · {age}",
+    "approved": "已核准",
+    "rejected": "已拒絕",
+    "canceled": "已取消",
+    "failed": "已核准，但執行失敗"
+  },
+  "toast": {
+    "assigned": "已轉交給 {name}"
+  },
+  "facts": {
+    "assignee": "決定人",
+    "project": "專案",
+    "issue": "工作項目",
+    "requestedBy": "代理服務對象",
+    "channel": "管道",
+    "asked": "請求時間",
+    "decidedBy": "決定者",
+    "decided": "決定時間"
+  },
+  "open": "開啟 {key}",
+  "thread": {
+    "worksFor": "為 {name} 工作",
+    "approved": "<b>{name}</b> 已核准",
+    "rejected": "<b>{name}</b> 已拒絕",
+    "canceled": "請求已取消",
+    "failed": "操作失敗"
+  },
+  "rail": {
+    "label": "詳細資料",
+    "request": "請求",
+    "space": "空間",
+    "team": "團隊",
+    "outcome": "結果",
+    "session": "工作階段"
+  },
+  "chat": {
+    "approved": "已核准：{action}（請求 #{id}）",
+    "rejected": "已拒絕：{action}（請求 #{id}）",
+    "continue": "已決定，繼續吧"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "待我處理",
+      "open": "所有未處理",
+      "decided": "已決定"
+    },
+    "empty": {
+      "mine": "沒有等待您處理的請求",
+      "open": "沒有未處理的請求",
+      "decided": "還沒有已決定的請求"
+    },
+    "select": "選擇一個請求",
+    "loadFailed": "無法載入請求。請再試一次。",
+    "back": "返回請求清單",
+    "number": "請求 #{id}",
+    "blank": {
+      "title": "還沒有請求",
+      "text": "當代理的操作需要核准時，請求會顯示在這裡。您做出決定後，代理會繼續工作。",
+      "choose": "選擇需要核准的操作"
+    }
+  },
+  "actions": {
+    "title": "核准",
+    "description": "代理在執行這些操作前會先詢問人工。其他操作由代理自行完成。",
+    "action": "操作",
+    "tool": "工具",
+    "app": "內建",
+    "search": "搜尋操作",
+    "noMatches": "沒有符合的操作",
+    "selected": "已選取 {count} 項",
+    "add": "新增操作",
+    "addCount": "{count, plural, =0 {新增操作} other {新增 # 個操作}}",
+    "count": "{count, plural, other {# 個操作}}",
+    "nothingFound": "找不到結果",
+    "empty": "代理目前不會詢問",
+    "emptyHint": "代理會自行完成有權限的所有操作。請新增需要先由人工核准的操作，例如刪除或傳送郵件。",
+    "remove": "移除 {action}",
+    "removeTitle": "移除「{action}」？",
+    "removeConfirm": "移除",
+    "removeText": "代理將不再詢問，直接執行此操作。",
+    "effect": {
+      "delete": "刪除",
+      "send": "對外傳送",
+      "write": "變更"
+    }
+  },
+  "card": {
+    "deleted": "一併刪除：{list}",
+    "archived": "一併封存：{list}",
+    "kept": "保留：{list}",
+    "more": "以及另外 {count} 個",
+    "previous": "先前的文字",
+    "empty": "空白",
+    "cut": "僅顯示長文字的開頭部分。",
+    "notes": {
+      "added": "新增的筆記：{count}",
+      "changed": "變更的筆記：{count}",
+      "removed": "移除的筆記：{count}",
+      "linked": "新增的連線：{count}",
+      "unlinked": "移除的連線：{count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, other {# 個子任務}}",
+      "comments": "{count, plural, other {# 則留言}}",
+      "replies": "{count, plural, other {# 則回覆}}",
+      "files": "{count, plural, other {# 個檔案}}",
+      "canvases": "{count, plural, other {# 個畫布}}",
+      "members": "{count, plural, other {# 位成員}}",
+      "labels": "{count, plural, other {# 個標籤}}",
+      "values": "{count, plural, other {# 個已填寫的值}}",
+      "schedules": "{count, plural, other {# 個排程}}",
+      "agents": "{count, plural, other {# 個代理}}",
+      "charts": "{count, plural, other {# 個圖表}}",
+      "checkItems": "{count, plural, other {# 個檢查清單項目}}",
+      "items": "{count, plural, other {# 個工作項目}}",
+      "pages": "{count, plural, other {# 個頁面}}",
+      "notes": "{count, plural, other {# 則筆記}}"
+    }
+  }
+}

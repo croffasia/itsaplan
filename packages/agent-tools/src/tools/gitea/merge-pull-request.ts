@@ -6,6 +6,7 @@ import { giteaRequest, numberRef, pullInput, repoInput, repoPath } from './clien
 // reads them as well as the snake_case ones.
 export const giteaMergePullRequest: CustomToolEntry = {
   key: 'gitea_merge_pull_request',
+  effect: 'send',
   group: 'Pull requests',
   label: 'Gitea Merge Pull Request',
   description:

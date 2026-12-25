@@ -1,3 +1,4 @@
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { McpInputSchema, McpRouteTool, McpToolAnnotations } from './generate';
 import { mcpInputSchema } from './configured-tools';
@@ -417,21 +418,19 @@ function resourceCounts(table: McpRouteTool[]): Record<string, number> {
   );
 }
 
-type ToolResult = { content: unknown[]; isError?: boolean; structuredContent?: unknown };
-
 // What the catalog tools need from the server that serves them: the route table, the
 // input schema this caller gets for a tool, and the call path of a direct tool call.
 interface CatalogRoutes {
   table: McpRouteTool[];
   inputSchemaOf: (tool: McpRouteTool) => McpInputSchema;
-  call: (tool: McpRouteTool, args: Record<string, unknown>) => Promise<ToolResult>;
+  call: (tool: McpRouteTool, args: Record<string, unknown>) => Promise<CallToolResult>;
 }
 
 export async function callCatalogTool(
   name: string,
   args: Record<string, unknown>,
   routes: CatalogRoutes,
-): Promise<ToolResult> {
+): Promise<CallToolResult> {
   if (name === 'discover') {
     const parsed = discoverInput.safeParse(args);
     if (!parsed.success) return toolFailure(400, z.prettifyError(parsed.error));

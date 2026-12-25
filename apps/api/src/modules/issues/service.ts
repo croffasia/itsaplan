@@ -1625,7 +1625,8 @@ export async function issuesInProject(
   const rows = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(column, values)));
+    .where(and(eq(issue.projectId, projectId), inArray(column, values)))
+    .orderBy(column);
   return rows.map((r) => r.id);
 }
 

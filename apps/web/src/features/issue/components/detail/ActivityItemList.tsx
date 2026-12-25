@@ -1,4 +1,5 @@
 import type { FeedItem } from '@/lib/api/endpoints/activity';
+import { useCommentApprovals } from '@/hooks/useCommentApprovals';
 import ActivityRun from './ActivityRun';
 import CommentThread from './CommentThread';
 import { type ComposerContext } from './CommentComposer';
@@ -23,6 +24,8 @@ export default function ActivityItemList({
   // shared read-only feed and the timeline popover.
   composer?: ComposerContext;
 }) {
+  const { byComment } = useCommentApprovals(composer ? { issueId: composer.issueId } : null);
+
   // The feed carries a thread flat: the replies of a comment follow it, each naming
   // its parent. A reply whose parent is not in this list (the timeline popover cuts
   // the feed by time) opens a thread of its own rather than dropping out of the list.
@@ -53,6 +56,7 @@ export default function ActivityItemList({
             repliesByParent={repliesByParent}
             imageByUserId={imageByUserId}
             composer={composer}
+            approvals={byComment}
           />
         ) : (
           <ActivityRun key={row.run[0].id} run={row.run} />

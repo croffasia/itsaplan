@@ -1,8 +1,10 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import type { AgentApproval } from '@/lib/api/endpoints/agentApprovals';
 import type { DocumentComment } from '@/lib/api/endpoints/documents';
+import ApprovalCardList from '@/components/common/agent-approvals/ApprovalCardList';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import DocumentCommentMessage from './DocumentCommentMessage';
@@ -20,6 +22,7 @@ export default function DocumentCommentThread({
   comment,
   replies,
   images,
+  approvals,
   userId,
   manages,
   active,
@@ -38,6 +41,8 @@ export default function DocumentCommentThread({
   comment: DocumentComment;
   replies: DocumentComment[];
   images: Map<string, string | null>;
+  // The requests of agents by the comment that tells of them.
+  approvals: Map<string, AgentApproval[]>;
   userId: string | null;
   // Runs the space's Docs, so deletes the comments of others.
   manages: boolean;
@@ -64,20 +69,22 @@ export default function DocumentCommentThread({
   const message = (item: DocumentComment) => {
     const own = item.authorId !== null && item.authorId === userId;
     return (
-      <DocumentCommentMessage
-        key={item.id}
-        spaceKey={spaceKey}
-        comment={item}
-        image={item.authorId ? (images.get(item.authorId) ?? null) : null}
-        userId={userId}
-        canEdit={canComment && own}
-        canReact={canComment}
-        canDelete={canComment && (own || manages)}
-        busy={busy}
-        onSave={(body) => onEdit(item.id, body)}
-        onDelete={() => onDelete(item.id)}
-        onReact={(emoji, add) => onReact(item.id, emoji, add)}
-      />
+      <Fragment key={item.id}>
+        <DocumentCommentMessage
+          spaceKey={spaceKey}
+          comment={item}
+          image={item.authorId ? (images.get(item.authorId) ?? null) : null}
+          userId={userId}
+          canEdit={canComment && own}
+          canReact={canComment}
+          canDelete={canComment && (own || manages)}
+          busy={busy}
+          onSave={(body) => onEdit(item.id, body)}
+          onDelete={() => onDelete(item.id)}
+          onReact={(emoji, add) => onReact(item.id, emoji, add)}
+        />
+        <ApprovalCardList approvals={approvals.get(item.id)} />
+      </Fragment>
     );
   };
 

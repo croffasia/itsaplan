@@ -209,7 +209,7 @@
   "notifications": {
     "label": "Notifikasi",
     "title": "Notifikasi",
-    "description": "Kotak masuk menerima setiap peristiwa. Pilih mana yang juga dikirim ke luar aplikasi.",
+    "description": "Setiap peristiwa masuk ke Kotak masuk atau Permintaan. Pilih mana yang juga dikirim ke luar aplikasi.",
     "saved": "Tersimpan",
     "defaults": "Bawaan",
     "defaultsDescription": "Untuk setiap proyek yang belum Anda ubah, termasuk yang baru.",
@@ -223,7 +223,10 @@
       "mentioned": "Sebutan",
       "commented": "Komentar pada issue yang Anda pantau",
       "state_changed": "Perubahan status pada issue yang Anda pantau",
-      "reacted": "Reaksi pada komentar Anda"
+      "reacted": "Reaksi pada komentar Anda",
+      "request_received": "Permintaan baru",
+      "request_assigned": "Permintaan yang ditugaskan kepada Anda",
+      "request_decided": "Keputusan atas permintaan"
     },
     "channels": "Saluran",
     "email": "Email",

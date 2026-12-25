@@ -209,7 +209,7 @@
   "notifications": {
     "label": "Bildirimler",
     "title": "Bildirimler",
-    "description": "Gelen Kutusu tüm olayları alır. Uygulama dışına da gönderilecek olanları seçin.",
+    "description": "Tüm olaylar Gelen Kutusu’na veya Talepler’e gelir. Uygulama dışına da gönderilecek olanları seçin.",
     "saved": "Kaydedildi",
     "defaults": "Varsayılanlar",
     "defaultsDescription": "Yeni projeler dahil, değiştirmediğiniz her proje için.",
@@ -223,7 +223,10 @@
       "mentioned": "Bahsetmeler",
       "commented": "Takip ettiğiniz işlerdeki yorumlar",
       "state_changed": "Takip ettiğiniz işlerdeki durum değişiklikleri",
-      "reacted": "Yorumlarınıza verilen tepkiler"
+      "reacted": "Yorumlarınıza verilen tepkiler",
+      "request_received": "Yeni talepler",
+      "request_assigned": "Size atanan talepler",
+      "request_decided": "Talepler hakkında kararlar"
     },
     "channels": "Kanallar",
     "email": "E-posta",

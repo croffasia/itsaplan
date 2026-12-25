@@ -4,6 +4,7 @@ import { gitlabRequest, stateOf, projectInput, projectPath, type GitlabIssue } f
 
 export const gitlabCreateIssue: CustomToolEntry = {
   key: 'gitlab_create_issue',
+  effect: 'send',
   group: 'Issues',
   label: 'GitLab Create Issue',
   description:

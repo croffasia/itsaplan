@@ -209,7 +209,7 @@
   "notifications": {
     "label": "알림",
     "title": "알림",
-    "description": "받은 편지함에는 모든 이벤트가 옵니다. 앱 밖으로도 보낼 이벤트를 고르세요.",
+    "description": "모든 이벤트는 받은 편지함이나 요청에 표시됩니다. 앱 밖으로도 보낼 이벤트를 고르세요.",
     "saved": "저장됨",
     "defaults": "기본값",
     "defaultsDescription": "새 프로젝트를 포함해 따로 바꾸지 않은 모든 프로젝트에 적용됩니다.",
@@ -223,7 +223,10 @@
       "mentioned": "멘션",
       "commented": "구독 중인 이슈의 댓글",
       "state_changed": "구독 중인 이슈의 상태 변경",
-      "reacted": "내 댓글에 대한 반응"
+      "reacted": "내 댓글에 대한 반응",
+      "request_received": "새 요청",
+      "request_assigned": "나에게 지정된 요청",
+      "request_decided": "요청 처리 결과"
     },
     "channels": "채널",
     "email": "이메일",

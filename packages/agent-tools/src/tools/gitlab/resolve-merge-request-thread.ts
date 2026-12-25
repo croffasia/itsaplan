@@ -10,6 +10,7 @@ import {
 
 export const gitlabResolveMergeRequestThread: CustomToolEntry = {
   key: 'gitlab_resolve_merge_request_thread',
+  effect: 'write',
   group: 'Merge requests',
   label: 'GitLab Resolve Merge Request Thread',
   description:

@@ -209,7 +209,7 @@
   "notifications": {
     "label": "Notificaciones",
     "title": "Notificaciones",
-    "description": "Tu bandeja de entrada recibe todos los eventos. Elige cuáles se envían también fuera de la app.",
+    "description": "Todos los eventos llegan a tu bandeja de entrada o a Solicitudes. Elige cuáles se envían también fuera de la app.",
     "saved": "Guardado",
     "defaults": "Por defecto",
     "defaultsDescription": "Para cada proyecto que no hayas cambiado, incluidos los nuevos.",
@@ -223,7 +223,10 @@
       "mentioned": "Menciones",
       "commented": "Comentarios en tickets que sigues",
       "state_changed": "Cambios de estado en tickets que sigues",
-      "reacted": "Reacciones a tus comentarios"
+      "reacted": "Reacciones a tus comentarios",
+      "request_received": "Solicitudes nuevas",
+      "request_assigned": "Solicitudes asignadas a ti",
+      "request_decided": "Decisiones sobre solicitudes"
     },
     "channels": "Canales",
     "email": "Correo",

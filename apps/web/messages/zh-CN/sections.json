@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "请求",
-      "description": "团队外的人如何向项目提交请求。"
+      "description": "接收团队外人员和 AI 代理请求的渠道。"
     },
     "git": {
       "label": "仓库",
@@ -219,14 +219,18 @@
       }
     },
     "forms": {
-      "channels": "渠道",
       "channelsHint": "链接或你网站上的表单，或 API。",
+      "publicLocked": "链接、小组件和门户包含在 Pro 中",
       "queueHint": "项目页面，用于回复请求并将其转为问题。",
-      "queueTabs": {
-        "queued": "待处理",
-        "snoozed": "已延后",
-        "decided": "已处理"
-      },
+      "title": "联系支持",
+      "name": "你的姓名",
+      "email": "邮箱",
+      "subject": "主题",
+      "subjectValue": "发票打开是空白的",
+      "details": "详情",
+      "detailsValue": "我下载了 PDF，但每一页都是白的。",
+      "send": "发送",
+      "waiting": "待处理",
       "dock": {
         "reply": "回复",
         "accept": "接受",
@@ -234,22 +238,15 @@
         "decline": "拒绝",
         "snooze": "稍后提醒"
       },
-      "name": "你的姓名",
-      "email": "邮箱"
-    },
-    "requests": {
-      "description": "团队外的人向所有项目提交的请求，集中在一个队列中。",
-      "inProgress": "进行中",
-      "waiting": "待处理 · {age}",
-      "sender": "发件人",
-      "notify": "每次回复和做出决定时都会收到邮件",
-      "request": "请求",
-      "received": "收到时间",
-      "cameThrough": "来源",
-      "space": "空间",
-      "workspace": "工作区",
-      "team": "团队",
-      "project": "项目"
+      "replyTo": "回复 {name}…",
+      "agents": {
+        "nameValue": "付款",
+        "descriptionValue": "退款、发票以及任何花钱的操作",
+        "actionValues": {
+          "refund": "退还付款",
+          "payInvoice": "支付发票"
+        }
+      }
     },
     "workflows": {
       "steps": "步骤",
@@ -310,6 +307,45 @@
         "risks": "风险与应对措施",
         "checklist": "发布检查清单"
       }
+    }
+  },
+  "channels": {
+    "new": "新建渠道",
+    "types": {
+      "form": "表单",
+      "agents": "代理"
+    },
+    "typeHints": {
+      "form": "由团队外的人填写，或通过 API 提交。",
+      "agents": "由人工批准代理发送到此处的操作。"
+    },
+    "columns": {
+      "channel": "渠道",
+      "type": "类型",
+      "details": "详情",
+      "enabled": "接收请求"
+    },
+    "agentsHint": "AI 代理的所有请求都会到这里。",
+    "always": "始终",
+    "decides": "决定人：{name}",
+    "rules": {
+      "initiator": "代理为其工作的人",
+      "owner": "项目所有者"
+    },
+    "fields": {
+      "name": "名称",
+      "description": "描述",
+      "descriptionHint": "代理根据描述选择渠道。",
+      "incoming": "哪些请求会到这里",
+      "actions": "始终接收这些操作",
+      "actionsHint": "代理不做选择。",
+      "conditions": "仅限这些工作项",
+      "conditionsHint": "留空则全部接收。",
+      "decider": "由谁决定",
+      "person": "人员",
+      "deadline": "若在此时间内无人决定",
+      "deadlinePlans": "Pro 和 Cloud Business",
+      "passTo": "转交给"
     }
   }
 }

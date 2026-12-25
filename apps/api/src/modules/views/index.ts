@@ -251,7 +251,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
           'Make one of your private views a project view, at the ' +
           'end of the project order. You cannot make it private again.',
         ...requiresPermission(['views', 'create']),
-        ...mcpTool('publish_view', { additive: false }),
+        ...mcpTool('publish_view', { additive: false, openWorldHint: true }),
       },
     },
   )

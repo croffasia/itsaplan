@@ -902,6 +902,7 @@ export const agentRun = pgTable(
     scheduleId: integer('schedule_id').references(() => agentSchedule.id, { onDelete: 'cascade' }),
     // 'event' is a run an extension queued for a schedule of its own type, on an issue or on none.
     // 'api' is a task sent through POST /run or run_ai_agent: no issue, document or schedule.
+    // 'approval' goes on with `parentRunId` once a person decided on the actions it asked for.
     trigger: text('trigger').notNull().default('delegation'),
     scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
     // The comment that mentioned the agent, kept for traceability. The prompt is
@@ -985,7 +986,7 @@ export const agentRun = pgTable(
     ),
     check(
       'agent_run_trigger_check',
-      sql`${t.trigger} IN ('mention', 'delegation', 'field', 'schedule', 'manual', 'status', 'event', 'api')`,
+      sql`${t.trigger} IN ('mention', 'delegation', 'field', 'schedule', 'manual', 'status', 'event', 'api', 'approval')`,
     ),
     uniqueIndex('agent_run_schedule_fire_uq').on(t.scheduleId, t.scheduledFor),
     index('agent_run_due_idx').on(t.status, t.nextAttemptAt),
@@ -1012,6 +1013,107 @@ export const agentRun = pgTable(
     // Back the lookups of an agent's runs in a conversation: the session a run that continues
     // it resumes, and whether it holds the agent's earlier turns.
     index('agent_run_thread_idx').on(t.threadId, t.agentId),
+  ],
+);
+
+// An action of the team's agents that a person approves first. The agents take every other
+// action on their own.
+export const agentApprovalRule = pgTable(
+  'agent_approval_rule',
+  {
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+    // The name of a route tool, or the key of an integration's tool or of a team's own one.
+    action: text('action').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.action] })],
+);
+
+// A call an agent made of an action that waits for a person. The api runs the stored call
+// itself once it is approved, so what runs is what the person saw.
+export const agentApproval = pgTable(
+  'agent_approval',
+  {
+    id: serial('id').primaryKey(),
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+    // Null for an action on the team itself, such as creating a project.
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
+    agentId: integer('agent_id')
+      .notNull()
+      .references(() => aiAgent.id, { onDelete: 'cascade' }),
+    // Where the agent made the call: its run, or the conversation of a chat. An external agent
+    // that names no run has neither.
+    runId: integer('run_id').references(() => agentRun.id, { onDelete: 'set null' }),
+    threadId: text('thread_id'),
+    issueId: integer('issue_id').references(() => issue.id, { onDelete: 'set null' }),
+    // The person the agent worked for.
+    requestedByUserId: text('requested_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    assigneeUserId: text('assignee_user_id').references(() => user.id, { onDelete: 'set null' }),
+    // A channel an extension of the api keeps; null is the Agents channel every team has.
+    channelId: integer('channel_id'),
+    action: text('action').notNull(),
+    // What the action is called, and the names of what its arguments point at by id, as they
+    // were when the agent called it: a request stays readable after what it is about is deleted.
+    title: text('title').notNull(),
+    refs: jsonb('refs').$type<Record<string, string>>().notNull().default({}),
+    // What the action changes, as it was when the agent called it (approvals/subjects.ts in
+    // apps/api). Null for a tool of an integration.
+    subject: jsonb('subject'),
+    // The comment the agent told people of the request in: an issue_activity id, or the uuid of a
+    // document_comment.
+    commentId: text('comment_id'),
+    // The name the agent called it by, and the configured tool behind it, which holds the
+    // credential. Null for a route tool.
+    tool: text('tool').notNull(),
+    agentToolId: integer('agent_tool_id').references(() => agentTool.id, { onDelete: 'set null' }),
+    args: jsonb('args').$type<Record<string, unknown>>().notNull(),
+    // The projects the agent's work was bound to, which the approved call keeps to as well. Null
+    // for an external agent: it works in every project of its own.
+    boundProjectIds: integer('bound_project_ids').array(),
+    // pending -> approved | rejected | canceled.
+    status: text('status').notNull().default('pending'),
+    decidedByUserId: text('decided_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    comment: text('comment'),
+    // What the approved call answered. Null while it has not run.
+    result: text('result'),
+    failed: boolean('failed').notNull().default(false),
+    // The run that told the agent the decision.
+    continuedRunId: integer('continued_run_id').references(() => agentRun.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'agent_approval_status_check',
+      sql`${t.status} IN ('pending', 'approved', 'rejected', 'canceled')`,
+    ),
+    index('agent_approval_team_idx').on(t.teamId, t.status, t.id.desc()),
+    index('agent_approval_project_idx').on(t.projectId, t.status, t.id.desc()),
+    index('agent_approval_assignee_idx').on(t.assigneeUserId, t.status, t.id.desc()),
+    index('agent_approval_run_idx')
+      .on(t.runId)
+      .where(sql`${t.runId} IS NOT NULL`),
+    index('agent_approval_continued_run_idx')
+      .on(t.continuedRunId)
+      .where(sql`${t.continuedRunId} IS NOT NULL`),
+    index('agent_approval_issue_idx')
+      .on(t.issueId)
+      .where(sql`${t.issueId} IS NOT NULL`),
+    index('agent_approval_thread_idx')
+      .on(t.threadId)
+      .where(sql`${t.threadId} IS NOT NULL`),
+    index('agent_approval_comment_idx')
+      .on(t.commentId)
+      .where(sql`${t.commentId} IS NOT NULL`),
   ],
 );
 
@@ -3472,9 +3574,8 @@ export const importJobLog = pgTable(
 // about an issue they are involved in (assigned to them, mentioned, or watching it
 // when it is commented on or moved), about a document that mentions them in its
 // text or in a comment, or about a request to join a workspace whose requests they
-// answer. A row points at one issue, document or join request, or at an object an extension of
-// the api keeps (extension_id, with no foreign key) under a type of the extension's own. The
-// actor's own actions never notify the actor. project_id is denormalized from the issue or the
+// answer. A row points at one issue, document or join request. The actor's own actions
+// never notify the actor. project_id is denormalized from the issue or the
 // document so the inbox can filter and scope by project. source_activity_id points at
 // the issue_activity row that produced the notification, document_comment_id at the
 // document comment (each set null if that entry is later removed). type selects the kind.
@@ -3510,6 +3611,7 @@ export const notification = pgTable(
     joinRequestId: integer('join_request_id').references(() => workspaceJoinRequest.id, {
       onDelete: 'cascade',
     }),
+    // Unused. An api of the version before reads it while a deploy migrates, so it is dropped later.
     extensionId: integer('extension_id'),
     type: text('type').notNull(),
     actorUserId: text('actor_user_id').references(() => user.id, {

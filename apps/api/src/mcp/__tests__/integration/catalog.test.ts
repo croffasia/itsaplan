@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolResultSchema, type CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { auth } from '@repo/auth';
 import { app, authedApi, createProject } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
@@ -12,6 +10,7 @@ import { routeTools } from '../../generate';
 import { SERVER_INSTRUCTIONS } from '../../instructions';
 import { PRIMARY_TOOLS } from '../../catalog';
 import { buildMcpServer } from '../../server';
+import { callTool } from '../helpers';
 
 const CATALOG_TOOLS = ['discover', 'execute_read', 'execute_write', 'execute_destructive'];
 
@@ -32,10 +31,6 @@ async function connect(userId: string, catalog: boolean) {
   await client.connect(clientTransport);
   clients.push(client);
   return client;
-}
-
-async function callTool(client: Client, params: CallToolRequest['params']) {
-  return CallToolResultSchema.parse(await client.callTool(params));
 }
 
 function textOf(result: Awaited<ReturnType<typeof callTool>>): string {

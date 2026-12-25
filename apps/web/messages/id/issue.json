@@ -553,7 +553,8 @@
       "manual": "Manual",
       "api": "API",
       "status": "Perubahan status",
-      "event": "Peristiwa"
+      "event": "Peristiwa",
+      "approval": "Persetujuan"
     },
     "queued": "Menunggu",
     "running": "Berjalan",

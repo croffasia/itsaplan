@@ -1,0 +1,138 @@
+{
+  "nobody": "Nadie",
+  "giveTo": "Pasar a…",
+  "comment": "Comentario",
+  "commentPlaceholder": "Añade un comentario",
+  "commentHint": "El agente lee tu comentario.",
+  "approve": "Aprobar",
+  "reject": "Rechazar",
+  "gone": "Esta solicitud no está disponible para ti.",
+  "loadFailed": "No se ha podido cargar la solicitud. Inténtalo de nuevo.",
+  "waitsFor": "A la espera de {name}",
+  "waitsForTeam": "A la espera de una decisión",
+  "received": "Nueva solicitud de {actor}",
+  "agentsChannel": "Agentes",
+  "deletedChannel": "Canal eliminado",
+  "openRequests": "Abrir solicitudes",
+  "issueTitle": "Solicitudes de agentes",
+  "status": {
+    "pending": "En espera · {age}",
+    "approved": "Aprobada",
+    "rejected": "Rechazada",
+    "canceled": "Cancelada",
+    "failed": "Aprobada, pero con error"
+  },
+  "toast": {
+    "assigned": "Pasada a {name}"
+  },
+  "facts": {
+    "assignee": "Decide",
+    "project": "Proyecto",
+    "issue": "Elemento de trabajo",
+    "requestedBy": "El agente trabaja para",
+    "channel": "Canal",
+    "asked": "Solicitada",
+    "decidedBy": "Decidida por",
+    "decided": "Decidida"
+  },
+  "open": "Abrir {key}",
+  "thread": {
+    "worksFor": "trabaja para {name}",
+    "approved": "<b>{name}</b> lo ha aprobado",
+    "rejected": "<b>{name}</b> lo ha rechazado",
+    "canceled": "La solicitud se ha cancelado",
+    "failed": "La acción ha fallado"
+  },
+  "rail": {
+    "label": "Detalles",
+    "request": "Solicitud",
+    "space": "Espacio",
+    "team": "Equipo",
+    "outcome": "Resultado",
+    "session": "Sesión"
+  },
+  "chat": {
+    "approved": "Aprobada: {action} (solicitud #{id})",
+    "rejected": "Rechazada: {action} (solicitud #{id})",
+    "continue": "Ya está decidido, continúa"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "Para mí",
+      "open": "Todas las abiertas",
+      "decided": "Decididas"
+    },
+    "empty": {
+      "mine": "No hay nada pendiente para ti",
+      "open": "No hay solicitudes abiertas",
+      "decided": "Todavía no hay solicitudes decididas"
+    },
+    "select": "Selecciona una solicitud",
+    "loadFailed": "No se han podido cargar las solicitudes. Inténtalo de nuevo.",
+    "back": "Volver a las solicitudes",
+    "number": "Solicitud #{id}",
+    "blank": {
+      "title": "Todavía no hay solicitudes",
+      "text": "Cuando un agente necesita aprobación para una acción, su solicitud aparece aquí. Tú decides y el agente continúa.",
+      "choose": "Elegir acciones que aprobar"
+    }
+  },
+  "actions": {
+    "title": "Aprobaciones",
+    "description": "Los agentes preguntan a una persona antes de estas acciones. Todo lo demás lo hacen solos.",
+    "action": "Acción",
+    "tool": "Herramienta",
+    "app": "Integradas",
+    "search": "Buscar acciones",
+    "noMatches": "Ninguna acción coincide",
+    "selected": "{count} seleccionadas",
+    "add": "Añadir acciones",
+    "addCount": "{count, plural, =0 {Añadir acciones} one {Añadir # acción} other {Añadir # acciones}}",
+    "count": "{count, plural, one {# acción} other {# acciones}}",
+    "nothingFound": "No se ha encontrado nada",
+    "empty": "Los agentes todavía no preguntan",
+    "emptyHint": "Los agentes hacen solos todo aquello a lo que tienen acceso. Añade las acciones que una persona debe aprobar antes, como eliminar o enviar un correo.",
+    "remove": "Quitar {action}",
+    "removeTitle": "¿Quitar «{action}»?",
+    "removeConfirm": "Quitar",
+    "removeText": "Los agentes lo harán sin preguntar.",
+    "effect": {
+      "delete": "Eliminar",
+      "send": "Enviar fuera",
+      "write": "Cambiar"
+    }
+  },
+  "card": {
+    "deleted": "También se elimina: {list}",
+    "archived": "También se archiva: {list}",
+    "kept": "Se conserva: {list}",
+    "more": "y {count} más",
+    "previous": "Texto anterior",
+    "empty": "Vacío",
+    "cut": "Solo se muestra el principio de un texto largo.",
+    "notes": {
+      "added": "Notas añadidas: {count}",
+      "changed": "Notas modificadas: {count}",
+      "removed": "Notas eliminadas: {count}",
+      "linked": "Conexiones añadidas: {count}",
+      "unlinked": "Conexiones eliminadas: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, one {# subtarea} other {# subtareas}}",
+      "comments": "{count, plural, one {# comentario} other {# comentarios}}",
+      "replies": "{count, plural, one {# respuesta} other {# respuestas}}",
+      "files": "{count, plural, one {# fichero} other {# ficheros}}",
+      "canvases": "{count, plural, one {# lienzo} other {# lienzos}}",
+      "members": "{count, plural, one {# miembro} other {# miembros}}",
+      "labels": "{count, plural, one {# etiqueta} other {# etiquetas}}",
+      "values": "{count, plural, one {# valor rellenado} other {# valores rellenados}}",
+      "schedules": "{count, plural, one {# programación} other {# programaciones}}",
+      "agents": "{count, plural, one {# agente} other {# agentes}}",
+      "charts": "{count, plural, one {# gráfico} other {# gráficos}}",
+      "checkItems": "{count, plural, one {# elemento de lista} other {# elementos de lista}}",
+      "items": "{count, plural, one {# elemento de trabajo} other {# elementos de trabajo}}",
+      "pages": "{count, plural, one {# página} other {# páginas}}",
+      "notes": "{count, plural, one {# nota} other {# notas}}"
+    }
+  }
+}

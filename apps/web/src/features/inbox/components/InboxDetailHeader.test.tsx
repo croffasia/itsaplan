@@ -41,7 +41,6 @@ function render({
           <InboxDetailHeader
             refs={{ project: projectKey, team: teamRef }}
             notification={{
-              type: 'assigned',
               projectId,
               documentTeamId,
               issueSeq,
@@ -51,8 +50,6 @@ function render({
               joinRequestId,
               initiativeId: null,
               initiativeTitle: null,
-              extensionId: null,
-              extensionTitle: null,
             }}
             isMobile={isMobile}
             onBack={() => {

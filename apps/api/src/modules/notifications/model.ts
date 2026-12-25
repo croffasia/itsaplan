@@ -39,10 +39,6 @@ const NotificationResponse = t.Object({
   joinRequestId: t.Nullable(
     t.Number({ description: 'The request to join the workspace a join_request event is about.' }),
   ),
-  extensionId: t.Nullable(
-    t.Number({ description: 'What an event of an extension is about; null otherwise.' }),
-  ),
-  extensionTitle: t.Nullable(t.String()),
 });
 
 export const NotificationPageResponse = t.Object({
@@ -110,10 +106,17 @@ export const markAllReadBody = t.Optional(
       t.Integer({ minimum: 1, description: 'Only the notifications of this workspace.' }),
     ),
     types: t.Optional(
-      t.Array(t.String(), {
-        minItems: 1,
-        description: 'Only these notification types, as the list gives them.',
-      }),
+      t.Array(
+        t.Union([
+          t.Literal('assigned'),
+          t.Literal('mentioned'),
+          t.Literal('commented'),
+          t.Literal('state_changed'),
+          t.Literal('reacted'),
+          t.Literal('join_request'),
+        ]),
+        { minItems: 1 },
+      ),
     ),
     from: t.Optional(t.String()),
     includeRead: t.Optional(t.Boolean()),

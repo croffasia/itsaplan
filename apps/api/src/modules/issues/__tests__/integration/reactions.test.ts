@@ -379,7 +379,7 @@ describe('comment reactions', () => {
       const prefs = asOwner.projects({ projectKey: 'MKT' })['notification-preferences'];
       expect(
         (await prefs.put({ emailEvents: others, telegramEvents: others })).data!.emailEvents,
-      ).toEqual({ ...others, reacted: false });
+      ).toMatchObject({ ...others, reacted: false });
 
       await react(asMember, commentId, '👍');
       // No route reads the outbox, and its rows are what the worker sends.

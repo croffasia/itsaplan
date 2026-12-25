@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "Menção em comentário de documento"
       },
+      "memberRequestReceived": {
+        "name": "Nova solicitação, para o time"
+      },
+      "memberRequestAssigned": {
+        "name": "Solicitação atribuída, para o responsável"
+      },
+      "memberRequestDecided": {
+        "name": "Decisão sobre uma solicitação, para o responsável"
+      },
       "test": {
         "name": "E-mail de teste",
         "hint": "Enviado pelo botão de teste da página do provedor de e-mail."

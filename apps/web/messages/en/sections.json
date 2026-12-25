@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Requests",
-      "description": "How people outside the team send the project requests."
+      "description": "Channels for requests from people outside the team and from AI agents."
     },
     "git": {
       "label": "Repositories",
@@ -219,14 +219,18 @@
       }
     },
     "forms": {
-      "channels": "Channels",
       "channelsHint": "A form on a link or your site, or the API.",
+      "publicLocked": "A link, the widget and the portal come with Pro",
       "queueHint": "A project page to reply to requests and turn them into issues.",
-      "queueTabs": {
-        "queued": "Waiting",
-        "snoozed": "Snoozed",
-        "decided": "Decided"
-      },
+      "title": "Contact support",
+      "name": "Your name",
+      "email": "Email",
+      "subject": "Subject",
+      "subjectValue": "The invoice opens blank",
+      "details": "Details",
+      "detailsValue": "I download the PDF, but every page is white.",
+      "send": "Send",
+      "waiting": "Waiting",
       "dock": {
         "reply": "Reply",
         "accept": "Accept",
@@ -234,22 +238,15 @@
         "decline": "Decline",
         "snooze": "Snooze"
       },
-      "name": "Your name",
-      "email": "Email"
-    },
-    "requests": {
-      "description": "Requests from people outside the team to every project, in one queue.",
-      "inProgress": "In progress",
-      "waiting": "Waiting · {age}",
-      "sender": "Sender",
-      "notify": "Gets an email for each reply and the decision",
-      "request": "Request",
-      "received": "Received",
-      "cameThrough": "Came through",
-      "space": "Space",
-      "workspace": "Workspace",
-      "team": "Team",
-      "project": "Project"
+      "replyTo": "Reply to {name}…",
+      "agents": {
+        "nameValue": "Payments",
+        "descriptionValue": "Refunds, invoices and anything that spends money",
+        "actionValues": {
+          "refund": "Refund a payment",
+          "payInvoice": "Pay an invoice"
+        }
+      }
     },
     "workflows": {
       "steps": "Steps",
@@ -310,6 +307,45 @@
         "risks": "Risks and mitigations",
         "checklist": "Release checklist"
       }
+    }
+  },
+  "channels": {
+    "new": "New channel",
+    "types": {
+      "form": "Form",
+      "agents": "Agents"
+    },
+    "typeHints": {
+      "form": "People outside the team fill it in, or send it through the API.",
+      "agents": "A person approves the actions that agents send here."
+    },
+    "columns": {
+      "channel": "Channel",
+      "type": "Type",
+      "details": "Details",
+      "enabled": "Takes requests"
+    },
+    "agentsHint": "Every request from AI agents comes here.",
+    "always": "Always",
+    "decides": "Decides: {name}",
+    "rules": {
+      "initiator": "Person the agent works for",
+      "owner": "Project owner"
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "descriptionHint": "Agents pick the channel by it.",
+      "incoming": "What comes here",
+      "actions": "These actions, always",
+      "actionsHint": "The agent does not choose.",
+      "conditions": "Only these work items",
+      "conditionsHint": "Leave empty to take any.",
+      "decider": "Who decides",
+      "person": "Person",
+      "deadline": "If no one decides within",
+      "deadlinePlans": "Pro and Cloud Business",
+      "passTo": "pass to"
     }
   }
 }

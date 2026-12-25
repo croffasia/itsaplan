@@ -18,6 +18,9 @@ export const zhTW: EmailLocaleTexts = {
     stateChanged: '{actor} 將狀態從 {from} 更改為 {to}',
     stateChangedPlain: '{actor} 更改了狀態',
     reacted: '{actor} 用 {emoji} 回應了你的留言',
+    requestReceived: '來自 {actor} 的新請求',
+    requestAssigned: '{actor} 將請求指派給你',
+    requestDecided: '{actor} 對請求作出了決定',
   },
   templates: {
     reset: {
@@ -89,6 +92,21 @@ export const zhTW: EmailLocaleTexts = {
       subject: '{document}：有人提及了你',
       body: '{actor} 在此文件的留言中提及了你。\n\n{document}',
       button: '開啟文件',
+    },
+    memberRequestReceived: {
+      subject: '新請求：{title}',
+      body: '{actor} 送出了一個請求。\n\n{title}',
+      button: '開啟請求',
+    },
+    memberRequestAssigned: {
+      subject: '已指派給你：{title}',
+      body: '{actor} 將此請求指派給你。\n\n{title}',
+      button: '開啟請求',
+    },
+    memberRequestDecided: {
+      subject: '請求已有決定：{title}',
+      body: '{actor} 對此請求作出了決定。\n\n{title}',
+      button: '開啟請求',
     },
     test: {
       subject: '{site_name} 電子郵件測試',

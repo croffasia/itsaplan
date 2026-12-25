@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "Mentioned in a document comment"
       },
+      "memberRequestReceived": {
+        "name": "New request, to the team"
+      },
+      "memberRequestAssigned": {
+        "name": "Request assigned, to the assignee"
+      },
+      "memberRequestDecided": {
+        "name": "Decision on a request, to the assignee"
+      },
       "test": {
         "name": "Test email",
         "hint": "Sent by the test button on the Email provider page."

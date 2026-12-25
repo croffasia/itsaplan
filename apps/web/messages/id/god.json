@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "Disebut di komentar dokumen"
       },
+      "memberRequestReceived": {
+        "name": "Permintaan baru, untuk tim"
+      },
+      "memberRequestAssigned": {
+        "name": "Permintaan ditugaskan, untuk penanggung jawab"
+      },
+      "memberRequestDecided": {
+        "name": "Keputusan atas permintaan, untuk penanggung jawab"
+      },
       "test": {
         "name": "Email tes",
         "hint": "Dikirim oleh tombol tes di halaman penyedia email."

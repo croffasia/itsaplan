@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "نام‌بردن در دیدگاه سند"
       },
+      "memberRequestReceived": {
+        "name": "درخواست جدید، برای تیم"
+      },
+      "memberRequestAssigned": {
+        "name": "ارجاع درخواست، برای مسئول"
+      },
+      "memberRequestDecided": {
+        "name": "تصمیم دربارهٔ درخواست، برای مسئول"
+      },
       "test": {
         "name": "ایمیل آزمایشی",
         "hint": "با دکمه آزمایش در صفحه ارائه‌دهنده ایمیل ارسال می‌شود."

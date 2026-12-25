@@ -60,6 +60,11 @@
     "open": "打开收件箱",
     "empty": "没有未读通知。"
   },
+  "requests": {
+    "title": "请求",
+    "open": "所有请求",
+    "empty": "没有等待处理的请求。"
+  },
   "discussions": {
     "open": "打开讨论"
   },

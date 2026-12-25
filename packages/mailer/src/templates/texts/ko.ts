@@ -19,6 +19,9 @@ export const ko: EmailLocaleTexts = {
     stateChanged: '{actor}님이 상태를 {from}에서 {to}(으)로 변경했습니다',
     stateChangedPlain: '{actor}님이 상태를 변경했습니다',
     reacted: '{actor}님이 내 댓글에 {emoji} 반응을 남겼습니다',
+    requestReceived: '{actor}님의 새 요청',
+    requestAssigned: '{actor}님이 나를 요청 담당자로 지정했습니다',
+    requestDecided: '{actor}님이 요청을 처리했습니다',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const ko: EmailLocaleTexts = {
       subject: '{document}: 멘션되었습니다',
       body: '{actor}님이 이 문서의 댓글에서 나를 멘션했습니다.\n\n{document}',
       button: '문서 열기',
+    },
+    memberRequestReceived: {
+      subject: '새 요청: {title}',
+      body: '{actor}님이 요청을 보냈습니다.\n\n{title}',
+      button: '요청 열기',
+    },
+    memberRequestAssigned: {
+      subject: '나에게 배정됨: {title}',
+      body: '{actor}님이 이 요청을 나에게 배정했습니다.\n\n{title}',
+      button: '요청 열기',
+    },
+    memberRequestDecided: {
+      subject: '요청 처리됨: {title}',
+      body: '{actor}님이 이 요청을 처리했습니다.\n\n{title}',
+      button: '요청 열기',
     },
     test: {
       subject: '{site_name} 이메일 테스트',

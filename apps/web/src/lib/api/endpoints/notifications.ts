@@ -6,14 +6,11 @@ import type { StateType } from '@/lib/api/endpoints/columns';
 export type NotificationType =
   'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted' | 'join_request';
 
-// A type of the core's, or one of a kind an extension adds (`useNotificationKinds` of `@/cloud`).
-export type AnyNotificationType = NotificationType | (string & {});
-
 // The issue fields are set on an issue's notification, the document fields on a
 // document's.
 export interface Notification {
   id: number;
-  type: AnyNotificationType;
+  type: NotificationType;
   actorUserId: string | null;
   actorName: string | null;
   // The actor's current avatar, a person's or an agent's.
@@ -50,9 +47,6 @@ export interface Notification {
   reactionEmoji: string | null;
   // Only a 'join_request' notification has it: the request to join the workspace.
   joinRequestId: number | null;
-  // Only a notification of an extension's kind has them: what it is about.
-  extensionId: number | null;
-  extensionTitle: string | null;
 }
 
 export interface NotificationCursor {
@@ -66,7 +60,7 @@ export interface NotificationPage {
 }
 
 export interface NotificationFilters {
-  types?: AnyNotificationType[];
+  types?: NotificationType[];
   from?: string;
   includeRead?: boolean;
   includeSnoozed?: boolean;

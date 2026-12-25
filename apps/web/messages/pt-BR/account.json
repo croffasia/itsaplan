@@ -209,7 +209,7 @@
   "notifications": {
     "label": "Notificações",
     "title": "Notificações",
-    "description": "Sua caixa de entrada recebe todos os eventos. Escolha quais também são enviados para fora do app.",
+    "description": "Todos os eventos chegam à sua caixa de entrada ou a Solicitações. Escolha quais também são enviados para fora do app.",
     "saved": "Salvo",
     "defaults": "Padrão",
     "defaultsDescription": "Para cada projeto que você não alterou, inclusive os novos.",
@@ -223,7 +223,10 @@
       "mentioned": "Menções",
       "commented": "Comentários em issues que você acompanha",
       "state_changed": "Mudanças de estado em issues que você acompanha",
-      "reacted": "Reações aos seus comentários"
+      "reacted": "Reações aos seus comentários",
+      "request_received": "Novas solicitações",
+      "request_assigned": "Solicitações atribuídas a você",
+      "request_decided": "Decisões sobre solicitações"
     },
     "channels": "Canais",
     "email": "E-mail",

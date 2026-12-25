@@ -209,7 +209,7 @@
   "notifications": {
     "label": "通知",
     "title": "通知",
-    "description": "收件箱会收到所有事件。选择哪些事件还要发送到应用之外。",
+    "description": "所有事件都会出现在收件箱或请求中。选择哪些事件还要发送到应用之外。",
     "saved": "已保存",
     "defaults": "默认设置",
     "defaultsDescription": "适用于所有未单独更改的项目，包括新项目。",
@@ -223,7 +223,10 @@
       "mentioned": "提及",
       "commented": "关注的工作项的评论",
       "state_changed": "关注的工作项的状态变化",
-      "reacted": "对你评论的回应"
+      "reacted": "对你评论的回应",
+      "request_received": "新请求",
+      "request_assigned": "指派给你的请求",
+      "request_decided": "请求的处理决定"
     },
     "channels": "渠道",
     "email": "邮件",

@@ -1,0 +1,138 @@
+{
+  "nobody": "Ніхто",
+  "giveTo": "Передати…",
+  "comment": "Коментар",
+  "commentPlaceholder": "Додайте коментар",
+  "commentHint": "Агент прочитає ваш коментар.",
+  "approve": "Підтвердити",
+  "reject": "Відхилити",
+  "gone": "Ця заявка вам недоступна.",
+  "loadFailed": "Не вдалося завантажити заявку. Спробуйте ще раз.",
+  "waitsFor": "Чекає на рішення: {name}",
+  "waitsForTeam": "Чекає на рішення",
+  "received": "Нова заявка. Відправник: {actor}",
+  "agentsChannel": "Агенти",
+  "deletedChannel": "Видалений канал",
+  "openRequests": "Відкрити заявки",
+  "issueTitle": "Заявки агентів",
+  "status": {
+    "pending": "Чекає · {age}",
+    "approved": "Підтверджена",
+    "rejected": "Відхилена",
+    "canceled": "Скасована",
+    "failed": "Підтверджена, але з помилкою"
+  },
+  "toast": {
+    "assigned": "Передано: {name}"
+  },
+  "facts": {
+    "assignee": "Вирішує",
+    "project": "Проєкт",
+    "issue": "Задача",
+    "requestedBy": "Агент працює для",
+    "channel": "Канал",
+    "asked": "Створена",
+    "decidedBy": "Хто вирішив",
+    "decided": "Рішення прийнято"
+  },
+  "open": "Відкрити {key}",
+  "thread": {
+    "worksFor": "працює для {name}",
+    "approved": "<b>{name}</b>: дію підтверджено",
+    "rejected": "<b>{name}</b>: дію відхилено",
+    "canceled": "Заявку скасовано",
+    "failed": "Дію не виконано через помилку"
+  },
+  "rail": {
+    "label": "Деталі",
+    "request": "Заявка",
+    "space": "Простір",
+    "team": "Команда",
+    "outcome": "Підсумок",
+    "session": "Сесія"
+  },
+  "chat": {
+    "approved": "Підтверджено: {action} (заявка #{id})",
+    "rejected": "Відхилено: {action} (заявка #{id})",
+    "continue": "Вже вирішено, продовжуй"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "Для мене",
+      "open": "Усі відкриті",
+      "decided": "Вирішені"
+    },
+    "empty": {
+      "mine": "На вас нічого не чекає",
+      "open": "Відкритих заявок немає",
+      "decided": "Вирішених заявок ще немає"
+    },
+    "select": "Виберіть заявку",
+    "loadFailed": "Не вдалося завантажити заявки. Спробуйте ще раз.",
+    "back": "До списку заявок",
+    "number": "Заявка #{id}",
+    "blank": {
+      "title": "Заявок ще немає",
+      "text": "Коли агенту потрібне підтвердження дії, його заявка з'явиться тут. Ви вирішуєте, і агент продовжує роботу.",
+      "choose": "Вибрати дії для підтвердження"
+    }
+  },
+  "actions": {
+    "title": "Підтвердження",
+    "description": "Перед цими діями агенти запитують людину. Усе інше вони роблять самі.",
+    "action": "Дія",
+    "tool": "Інструмент",
+    "app": "Вбудовані",
+    "search": "Пошук дій",
+    "noMatches": "Нічого не знайдено",
+    "selected": "Вибрано: {count}",
+    "add": "Додати дії",
+    "addCount": "{count, plural, =0 {Додати дії} one {Додати # дію} few {Додати # дії} many {Додати # дій} other {Додати # дії}}",
+    "count": "{count, plural, one {# дія} few {# дії} many {# дій} other {# дії}}",
+    "nothingFound": "Нічого не знайдено",
+    "empty": "Агенти поки ні про що не запитують",
+    "emptyHint": "Агенти самі роблять усе, до чого мають доступ. Додайте дії, які спершу має підтвердити людина, наприклад видалення або надсилання листа.",
+    "remove": "Прибрати: {action}",
+    "removeTitle": "Прибрати «{action}»?",
+    "removeConfirm": "Прибрати",
+    "removeText": "Агенти робитимуть це без запитання.",
+    "effect": {
+      "delete": "Видалення",
+      "send": "Надсилання назовні",
+      "write": "Зміна"
+    }
+  },
+  "card": {
+    "deleted": "Також буде видалено: {list}",
+    "archived": "Також піде в архів: {list}",
+    "kept": "Залишиться: {list}",
+    "more": "і ще {count}",
+    "previous": "Попередній текст",
+    "empty": "Порожньо",
+    "cut": "Показано лише початок довгого тексту.",
+    "notes": {
+      "added": "Додано нотаток: {count}",
+      "changed": "Змінено нотаток: {count}",
+      "removed": "Видалено нотаток: {count}",
+      "linked": "Додано зв’язків: {count}",
+      "unlinked": "Видалено зв’язків: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, one {# підзадача} few {# підзадачі} many {# підзадач} other {# підзадачі}}",
+      "comments": "{count, plural, one {# коментар} few {# коментарі} many {# коментарів} other {# коментарі}}",
+      "replies": "{count, plural, one {# відповідь} few {# відповіді} many {# відповідей} other {# відповіді}}",
+      "files": "{count, plural, one {# файл} few {# файли} many {# файлів} other {# файли}}",
+      "canvases": "{count, plural, one {# полотно} few {# полотна} many {# полотен} other {# полотна}}",
+      "members": "{count, plural, one {# учасник} few {# учасники} many {# учасників} other {# учасники}}",
+      "labels": "{count, plural, one {# мітка} few {# мітки} many {# міток} other {# мітки}}",
+      "values": "{count, plural, one {# заповнене значення} few {# заповнені значення} many {# заповнених значень} other {# заповнені значення}}",
+      "schedules": "{count, plural, one {# розклад} few {# розклади} many {# розкладів} other {# розклади}}",
+      "agents": "{count, plural, one {# агент} few {# агенти} many {# агентів} other {# агенти}}",
+      "charts": "{count, plural, one {# графік} few {# графіки} many {# графіків} other {# графіки}}",
+      "checkItems": "{count, plural, one {# пункт чекліста} few {# пункти чекліста} many {# пунктів чекліста} other {# пункти чекліста}}",
+      "items": "{count, plural, one {# задача} few {# задачі} many {# задач} other {# задачі}}",
+      "pages": "{count, plural, one {# сторінка} few {# сторінки} many {# сторінок} other {# сторінки}}",
+      "notes": "{count, plural, one {# нотатка} few {# нотатки} many {# нотаток} other {# нотатки}}"
+    }
+  }
+}

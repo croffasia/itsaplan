@@ -60,6 +60,11 @@
     "open": "Apri inbox",
     "empty": "Nessuna notifica non letta."
   },
+  "requests": {
+    "title": "Richieste",
+    "open": "Tutte le richieste",
+    "empty": "Nessuna richiesta in attesa."
+  },
   "discussions": {
     "open": "Apri discussioni"
   },

@@ -1,22 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolResultSchema, type CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { auth } from '@repo/auth';
 import { app, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { buildMcpServer } from '../../server';
+import { callTool } from '../helpers';
 
 // An assistant reads the caller's own inbox through MCP: the list, the unread count, and
 // marking one or all read. Every call acts as the key's user, so another user's
 // notifications are neither listed nor writable.
 
 const clients: Client[] = [];
-
-async function callTool(client: Client, params: CallToolRequest['params']) {
-  return CallToolResultSchema.parse(await client.callTool(params));
-}
 
 async function connect(userId: string) {
   const { key } = await auth.api.createApiKey({ body: { userId, name: 'mcp-notifications' } });

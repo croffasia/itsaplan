@@ -3,9 +3,10 @@ import { errorMessage } from '#modules/agents/core/helpers/errors';
 import { agentOfUser } from '#modules/agents/core/service';
 import { agentToolSet, type RunnableTool } from '#modules/agents/tools/service';
 import { teamMcpEnabled } from '#modules/teams/service';
+import { HttpError } from '#shared/lib';
 import { isTeamLocked } from '#shared/workspace-locks';
 import type { McpInputSchema, ViewedAttachments } from './generate';
-import { imageContent, toolFailure } from './result';
+import { imageContent, refusal, toolFailure } from './result';
 
 // The configured tools enabled on the agent a key belongs to, which an external agent
 // calls over MCP as an internal one calls them in its runs. A person's key has none, nor an
@@ -39,6 +40,7 @@ export async function callConfiguredTool(tool: RunnableTool, args: Record<string
     if (tool.images) return { content: imageContent(result as ViewedAttachments) };
     return { content: [{ type: 'text' as const, text: JSON.stringify(result ?? null) }] };
   } catch (err) {
+    if (err instanceof HttpError) return refusal(err);
     return toolFailure(502, errorMessage(err, 'Tool call failed'));
   }
 }

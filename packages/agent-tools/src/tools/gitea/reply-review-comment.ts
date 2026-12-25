@@ -4,6 +4,7 @@ import { giteaReviewCommentRequest, numberRef, pullInput, repoInput, repoPath } 
 
 export const giteaReplyReviewComment: CustomToolEntry = {
   key: 'gitea_reply_review_comment',
+  effect: 'send',
   group: 'Pull requests',
   label: 'Gitea Reply Review Comment',
   description:

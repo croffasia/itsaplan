@@ -63,6 +63,7 @@ const SENT_NOTE =
 
 export const sendTool = (names: MailNames): CustomToolEntry => ({
   key: `${names.prefix}_send`,
+  effect: 'send',
   group: 'Sending',
   label: `${names.label} Send`,
   description: `Send a new plain-text email from the mailbox. To answer a message, use ${names.prefix}_reply so the answer stays in its thread. ${SENT_NOTE}`,
@@ -91,6 +92,7 @@ function addresses(list: MessageAddressObject[] | undefined): MessageAddressObje
 
 export const replyTool = (names: MailNames): CustomToolEntry => ({
   key: `${names.prefix}_reply`,
+  effect: 'send',
   group: 'Sending',
   label: `${names.label} Reply`,
   description: `Reply to a message in plain text. The reply goes to the Reply-To address, else the sender, and stays in the message's thread; the message is marked as answered. ${SENT_NOTE}`,

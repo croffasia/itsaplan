@@ -1,0 +1,138 @@
+{
+  "nobody": "No one",
+  "giveTo": "Give to…",
+  "comment": "Comment",
+  "commentPlaceholder": "Add a comment",
+  "commentHint": "The agent reads your comment.",
+  "approve": "Approve",
+  "reject": "Reject",
+  "gone": "This request is not available to you.",
+  "loadFailed": "The request could not be loaded. Try again.",
+  "waitsFor": "Waiting for {name}",
+  "waitsForTeam": "Waiting for a decision",
+  "received": "New request from {actor}",
+  "agentsChannel": "Agents",
+  "deletedChannel": "Deleted channel",
+  "openRequests": "Open requests",
+  "issueTitle": "Agent requests",
+  "status": {
+    "pending": "Waiting · {age}",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "canceled": "Canceled",
+    "failed": "Approved, but failed"
+  },
+  "toast": {
+    "assigned": "Given to {name}"
+  },
+  "facts": {
+    "assignee": "Approver",
+    "project": "Project",
+    "issue": "Work item",
+    "requestedBy": "Agent works for",
+    "channel": "Channel",
+    "asked": "Requested",
+    "decidedBy": "Decided by",
+    "decided": "Decided"
+  },
+  "open": "Open {key}",
+  "thread": {
+    "worksFor": "works for {name}",
+    "approved": "<b>{name}</b> approved it",
+    "rejected": "<b>{name}</b> rejected it",
+    "canceled": "The request was canceled",
+    "failed": "The action failed"
+  },
+  "rail": {
+    "label": "Details",
+    "request": "Request",
+    "space": "Space",
+    "team": "Team",
+    "outcome": "Outcome",
+    "session": "Session"
+  },
+  "chat": {
+    "approved": "Approved: {action} (request #{id})",
+    "rejected": "Rejected: {action} (request #{id})",
+    "continue": "Already decided, go on"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "For me",
+      "open": "All open",
+      "decided": "Decided"
+    },
+    "empty": {
+      "mine": "Nothing waits for you",
+      "open": "No open requests",
+      "decided": "No decided requests yet"
+    },
+    "select": "Select a request",
+    "loadFailed": "Requests could not be loaded. Try again.",
+    "back": "Back to requests",
+    "number": "Request #{id}",
+    "blank": {
+      "title": "No requests yet",
+      "text": "When an agent needs approval for an action, its request shows up here. You decide, and the agent continues.",
+      "choose": "Choose actions to approve"
+    }
+  },
+  "actions": {
+    "title": "Approvals",
+    "description": "Agents ask a person before these actions. Everything else they do on their own.",
+    "action": "Action",
+    "tool": "Tool",
+    "app": "Built-in",
+    "search": "Search actions",
+    "noMatches": "No actions match",
+    "selected": "{count} selected",
+    "add": "Add actions",
+    "addCount": "{count, plural, =0 {Add actions} one {Add # action} other {Add # actions}}",
+    "count": "{count, plural, one {# action} other {# actions}}",
+    "nothingFound": "Nothing found",
+    "empty": "Nothing needs approval yet",
+    "emptyHint": "Agents do everything they have access to on their own. Add the actions a person should approve first, such as deleting or sending an email.",
+    "remove": "Remove {action}",
+    "removeTitle": "Remove \"{action}\"?",
+    "removeConfirm": "Remove",
+    "removeText": "Agents will do this without asking.",
+    "effect": {
+      "delete": "Delete",
+      "send": "Send outside",
+      "write": "Change"
+    }
+  },
+  "card": {
+    "deleted": "Will also be deleted: {list}",
+    "archived": "Will also be archived: {list}",
+    "kept": "Stays in place: {list}",
+    "more": "and {count} more",
+    "previous": "Previous text",
+    "empty": "Empty",
+    "cut": "Only the start of a long text is shown.",
+    "notes": {
+      "added": "Added notes: {count}",
+      "changed": "Changed notes: {count}",
+      "removed": "Removed notes: {count}",
+      "linked": "Added connections: {count}",
+      "unlinked": "Removed connections: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, one {# subtask} other {# subtasks}}",
+      "comments": "{count, plural, one {# comment} other {# comments}}",
+      "replies": "{count, plural, one {# reply} other {# replies}}",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "canvases": "{count, plural, one {# canvas} other {# canvases}}",
+      "members": "{count, plural, one {# member} other {# members}}",
+      "labels": "{count, plural, one {# label} other {# labels}}",
+      "values": "{count, plural, one {# filled-in value} other {# filled-in values}}",
+      "schedules": "{count, plural, one {# schedule} other {# schedules}}",
+      "agents": "{count, plural, one {# agent} other {# agents}}",
+      "charts": "{count, plural, one {# chart} other {# charts}}",
+      "checkItems": "{count, plural, one {# checklist item} other {# checklist items}}",
+      "items": "{count, plural, one {# work item} other {# work items}}",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "notes": "{count, plural, one {# note} other {# notes}}"
+    }
+  }
+}

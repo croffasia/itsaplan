@@ -1,0 +1,138 @@
+{
+  "nobody": "Tidak ada",
+  "giveTo": "Berikan ke…",
+  "comment": "Komentar",
+  "commentPlaceholder": "Tambahkan komentar",
+  "commentHint": "Agen membaca komentar Anda.",
+  "approve": "Setujui",
+  "reject": "Tolak",
+  "gone": "Permintaan ini tidak tersedia untuk Anda.",
+  "loadFailed": "Permintaan tidak dapat dimuat. Coba lagi.",
+  "waitsFor": "Menunggu {name}",
+  "waitsForTeam": "Menunggu keputusan",
+  "received": "Permintaan baru dari {actor}",
+  "agentsChannel": "Agen",
+  "deletedChannel": "Kanal yang dihapus",
+  "openRequests": "Buka permintaan",
+  "issueTitle": "Permintaan agen",
+  "status": {
+    "pending": "Menunggu · {age}",
+    "approved": "Disetujui",
+    "rejected": "Ditolak",
+    "canceled": "Dibatalkan",
+    "failed": "Disetujui, tetapi gagal"
+  },
+  "toast": {
+    "assigned": "Diberikan ke {name}"
+  },
+  "facts": {
+    "assignee": "Pemutus",
+    "project": "Proyek",
+    "issue": "Item pekerjaan",
+    "requestedBy": "Agen bekerja untuk",
+    "channel": "Kanal",
+    "asked": "Diminta",
+    "decidedBy": "Diputuskan oleh",
+    "decided": "Diputuskan"
+  },
+  "open": "Buka {key}",
+  "thread": {
+    "worksFor": "bekerja untuk {name}",
+    "approved": "<b>{name}</b> menyetujuinya",
+    "rejected": "<b>{name}</b> menolaknya",
+    "canceled": "Permintaan dibatalkan",
+    "failed": "Tindakan gagal"
+  },
+  "rail": {
+    "label": "Detail",
+    "request": "Permintaan",
+    "space": "Ruang",
+    "team": "Tim",
+    "outcome": "Hasil",
+    "session": "Sesi"
+  },
+  "chat": {
+    "approved": "Disetujui: {action} (permintaan #{id})",
+    "rejected": "Ditolak: {action} (permintaan #{id})",
+    "continue": "Sudah diputuskan, lanjutkan"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "Untuk saya",
+      "open": "Semua yang terbuka",
+      "decided": "Diputuskan"
+    },
+    "empty": {
+      "mine": "Tidak ada yang menunggu Anda",
+      "open": "Tidak ada permintaan terbuka",
+      "decided": "Belum ada permintaan yang diputuskan"
+    },
+    "select": "Pilih permintaan",
+    "loadFailed": "Permintaan tidak dapat dimuat. Coba lagi.",
+    "back": "Kembali ke permintaan",
+    "number": "Permintaan #{id}",
+    "blank": {
+      "title": "Belum ada permintaan",
+      "text": "Saat agen membutuhkan persetujuan untuk suatu tindakan, permintaannya muncul di sini. Anda memutuskan, lalu agen melanjutkan.",
+      "choose": "Pilih tindakan yang perlu disetujui"
+    }
+  },
+  "actions": {
+    "title": "Persetujuan",
+    "description": "Agen bertanya kepada seseorang sebelum tindakan ini. Selebihnya mereka lakukan sendiri.",
+    "action": "Tindakan",
+    "tool": "Alat",
+    "app": "Bawaan",
+    "search": "Cari tindakan",
+    "noMatches": "Tidak ada tindakan yang cocok",
+    "selected": "{count} dipilih",
+    "add": "Tambah tindakan",
+    "addCount": "{count, plural, =0 {Tambah tindakan} other {Tambah # tindakan}}",
+    "count": "{count, plural, other {# tindakan}}",
+    "nothingFound": "Tidak ada hasil",
+    "empty": "Agen belum bertanya apa pun",
+    "emptyHint": "Agen melakukan sendiri semua yang dapat mereka akses. Tambahkan tindakan yang harus disetujui seseorang lebih dulu, seperti menghapus atau mengirim email.",
+    "remove": "Hapus {action} dari daftar",
+    "removeTitle": "Hapus \"{action}\" dari daftar?",
+    "removeConfirm": "Hapus",
+    "removeText": "Agen akan melakukannya tanpa bertanya.",
+    "effect": {
+      "delete": "Menghapus",
+      "send": "Mengirim ke luar",
+      "write": "Mengubah"
+    }
+  },
+  "card": {
+    "deleted": "Ikut dihapus: {list}",
+    "archived": "Ikut diarsipkan: {list}",
+    "kept": "Tetap ada: {list}",
+    "more": "dan {count} lainnya",
+    "previous": "Teks sebelumnya",
+    "empty": "Kosong",
+    "cut": "Hanya bagian awal teks panjang yang ditampilkan.",
+    "notes": {
+      "added": "Catatan ditambahkan: {count}",
+      "changed": "Catatan diubah: {count}",
+      "removed": "Catatan dihapus: {count}",
+      "linked": "Koneksi ditambahkan: {count}",
+      "unlinked": "Koneksi dihapus: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, other {# subtugas}}",
+      "comments": "{count, plural, other {# komentar}}",
+      "replies": "{count, plural, other {# balasan}}",
+      "files": "{count, plural, other {# file}}",
+      "canvases": "{count, plural, other {# kanvas}}",
+      "members": "{count, plural, other {# anggota}}",
+      "labels": "{count, plural, other {# label}}",
+      "values": "{count, plural, other {# nilai terisi}}",
+      "schedules": "{count, plural, other {# jadwal}}",
+      "agents": "{count, plural, other {# agen}}",
+      "charts": "{count, plural, other {# grafik}}",
+      "checkItems": "{count, plural, other {# item daftar periksa}}",
+      "items": "{count, plural, other {# item kerja}}",
+      "pages": "{count, plural, other {# halaman}}",
+      "notes": "{count, plural, one {# catatan} other {# catatan}}"
+    }
+  }
+}

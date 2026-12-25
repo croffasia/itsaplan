@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolResultSchema, type CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { auth } from '@repo/auth';
 import { app, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { buildMcpServer } from '../../server';
+import { callTool } from '../helpers';
 
 // An assistant reads attachments through MCP: every url it is handed is the api's
 // public download route, and an image comes back as an image it can look at. The
@@ -25,10 +24,6 @@ const PDF_FIXTURES = new URL(
   import.meta.url,
 ).pathname;
 const clients: Client[] = [];
-
-async function callTool(client: Client, params: CallToolRequest['params']) {
-  return CallToolResultSchema.parse(await client.callTool(params));
-}
 
 // The text block an image tool puts before its images.
 function named(result: Awaited<ReturnType<typeof callTool>>) {

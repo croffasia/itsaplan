@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "إشارة في تعليق على مستند"
       },
+      "memberRequestReceived": {
+        "name": "طلب جديد، إلى الفريق"
+      },
+      "memberRequestAssigned": {
+        "name": "إسناد طلب، إلى المسؤول"
+      },
+      "memberRequestDecided": {
+        "name": "قرار بشأن طلب، إلى المسؤول"
+      },
       "test": {
         "name": "رسالة اختبار",
         "hint": "بتتبعت من زر الاختبار في صفحة مزوّد البريد."

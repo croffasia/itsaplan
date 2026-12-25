@@ -38,6 +38,9 @@ const off = {
   commented: false,
   state_changed: false,
   reacted: false,
+  request_received: false,
+  request_assigned: false,
+  request_decided: false,
 };
 const none: NotificationPreferences = {
   emailEvents: off,
@@ -256,6 +259,17 @@ describe('AccountNotificationsPage', () => {
     assert.equal(row('Billing').textContent, 'Billing');
     assert.equal(row('Mobile').textContent, `Mobile${labels.custom}`);
     assert.equal(row('Website').textContent, `Website${labels.off}`);
+  });
+
+  it('offers the events of requests beside those of issues', async () => {
+    await render();
+    await click(button(labels.defaults));
+
+    const { request_received, request_assigned, request_decided } = labels.events;
+    for (const event of [request_received, request_assigned, request_decided])
+      assert.equal(box(labels.defaults, event, labels.email)?.ariaChecked, 'false');
+    await click(box(labels.defaults, request_received, labels.email));
+    assert.equal(stored.defaults.emailEvents.request_received, true);
   });
 
   it('has a column only for a connected channel', async () => {

@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import type { Discussion, DiscussionMessage } from '@/lib/api/endpoints/discussions';
+import { useCommentApprovals } from '@/hooks/useCommentApprovals';
 import { cn } from '@/lib/utils';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
 import { reactedEmojis } from '@/utils/reactions';
+import ApprovalCardList from '@/components/common/agent-approvals/ApprovalCardList';
 import DocumentChangesDialog from '@/components/common/document-changes/DocumentChangesDialog';
 import DiscussionComment from './DiscussionComment';
 import DiscussionComposer from './DiscussionComposer';
@@ -13,6 +16,9 @@ import DiscussionEventRun from './DiscussionEventRun';
 import DiscussionMessages from './DiscussionMessages';
 import { discussionMentions } from './discussionMentions';
 import { useDiscussionThread } from './useDiscussionThread';
+
+const commentOf = ({ commentId, documentCommentId }: DiscussionMessage) =>
+  commentId != null ? String(commentId) : documentCommentId;
 
 // The chat of an issue, a Docs page or an initiative: its messages and events, and the box that
 // writes a comment on it. `flush` leaves out the side padding, for a column that has its own.
@@ -27,11 +33,20 @@ export default function DiscussionThread({
 }) {
   const t = useTranslations('discussions');
   const tDocuments = useTranslations('documents');
+  const tApprovals = useTranslations('approvals.status');
   const { query, messages, viewerId, send, edit, remove, react, resolve, uploadTo } =
     useDiscussionThread(discussion, workspaceId);
   const [replyTo, setReplyTo] = useState<DiscussionMessage | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [changesOf, setChangesOf] = useState<DiscussionMessage | null>(null);
+
+  const pageKey = `${discussion.kind}Id`;
+  const { approvals, byComment } = useCommentApprovals({ [pageKey]: discussion.id });
+  const shown = new Set(messages.map(commentOf));
+  // A request that waits stays in sight when no message on screen tells of it.
+  const waiting = approvals.filter(
+    ({ status, commentId }) => status === 'pending' && !(commentId && shown.has(commentId)),
+  );
 
   const name = discussion.key ?? (discussion.title || tDocuments('untitled'));
   const mentions = discussionMentions(discussion, workspaceId, replyTo);
@@ -64,6 +79,7 @@ export default function DiscussionThread({
     return (
       <DiscussionComment
         message={message}
+        approvals={byComment.get(commentOf(message) ?? '')}
         viewerId={viewerId}
         canComment={discussion.canComment}
         editor={
@@ -102,7 +118,16 @@ export default function DiscussionThread({
               onLoadEarlier={() => void query.fetchNextPage()}
               renderRow={renderRow}
               flush={flush}
-            />
+            >
+              <ApprovalCardList
+                approvals={waiting}
+                className="ps-8.5 pt-3"
+                onDecided={({ status, failed }) => {
+                  if (!failed)
+                    toast.success(tApprovals(status === 'approved' ? 'approved' : 'rejected'));
+                }}
+              />
+            </DiscussionMessages>
           )}
         </div>
         <div

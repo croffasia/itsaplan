@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Permintaan",
-      "description": "Cara orang di luar tim mengirim permintaan ke proyek."
+      "description": "Kanal untuk permintaan dari orang di luar tim dan dari agen AI."
     },
     "git": {
       "label": "Repositori",
@@ -219,14 +219,18 @@
       }
     },
     "forms": {
-      "channels": "Kanal",
       "channelsHint": "Formulir di tautan atau di situs Anda, atau API.",
+      "publicLocked": "Tautan, widget, dan portal tersedia di Pro",
       "queueHint": "Halaman proyek untuk membalas permintaan dan menjadikannya issue.",
-      "queueTabs": {
-        "queued": "Menunggu",
-        "snoozed": "Ditunda",
-        "decided": "Diputuskan"
-      },
+      "title": "Hubungi dukungan",
+      "name": "Nama Anda",
+      "email": "Email",
+      "subject": "Subjek",
+      "subjectValue": "Faktur terbuka kosong",
+      "details": "Detail",
+      "detailsValue": "Saya mengunduh PDF-nya, tetapi semua halamannya putih.",
+      "send": "Kirim",
+      "waiting": "Menunggu",
       "dock": {
         "reply": "Balas",
         "accept": "Terima",
@@ -234,22 +238,15 @@
         "decline": "Tolak",
         "snooze": "Tunda"
       },
-      "name": "Nama Anda",
-      "email": "Email"
-    },
-    "requests": {
-      "description": "Permintaan dari orang di luar tim ke semua proyek, dalam satu antrean.",
-      "inProgress": "Dikerjakan",
-      "waiting": "Menunggu · {age}",
-      "sender": "Pengirim",
-      "notify": "Menerima email untuk setiap balasan dan keputusan",
-      "request": "Permintaan",
-      "received": "Diterima",
-      "cameThrough": "Masuk lewat",
-      "space": "Ruang",
-      "workspace": "Workspace",
-      "team": "Tim",
-      "project": "Proyek"
+      "replyTo": "Balas ke {name}…",
+      "agents": {
+        "nameValue": "Pembayaran",
+        "descriptionValue": "Pengembalian dana, faktur, dan semua yang mengeluarkan uang",
+        "actionValues": {
+          "refund": "Kembalikan pembayaran",
+          "payInvoice": "Bayar faktur"
+        }
+      }
     },
     "workflows": {
       "steps": "Langkah",
@@ -310,6 +307,45 @@
         "risks": "Risiko dan mitigasi",
         "checklist": "Daftar periksa rilis"
       }
+    }
+  },
+  "channels": {
+    "new": "Kanal baru",
+    "types": {
+      "form": "Formulir",
+      "agents": "Agen"
+    },
+    "typeHints": {
+      "form": "Diisi orang di luar tim, atau dikirim melalui API.",
+      "agents": "Seseorang menyetujui tindakan yang dikirim agen ke sini."
+    },
+    "columns": {
+      "channel": "Kanal",
+      "type": "Jenis",
+      "details": "Detail",
+      "enabled": "Menerima permintaan"
+    },
+    "agentsHint": "Semua permintaan dari agen AI masuk ke sini.",
+    "always": "Selalu",
+    "decides": "Memutuskan: {name}",
+    "rules": {
+      "initiator": "Orang yang dibantu agen",
+      "owner": "Pemilik proyek"
+    },
+    "fields": {
+      "name": "Nama",
+      "description": "Deskripsi",
+      "descriptionHint": "Agen memilih kanal berdasarkan ini.",
+      "incoming": "Yang masuk ke sini",
+      "actions": "Selalu tindakan ini",
+      "actionsHint": "Agen tidak memilih.",
+      "conditions": "Hanya issue ini",
+      "conditionsHint": "Kosongkan untuk menerima semua.",
+      "decider": "Siapa yang memutuskan",
+      "person": "Orang",
+      "deadline": "Jika tidak ada keputusan dalam",
+      "deadlinePlans": "Pro dan Cloud Business",
+      "passTo": "alihkan ke"
     }
   }
 }

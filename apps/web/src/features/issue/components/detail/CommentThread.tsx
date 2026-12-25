@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
+import type { AgentApproval } from '@/lib/api/endpoints/agentApprovals';
 import { useSession } from '@/lib/auth-client';
+import ApprovalCardList from '@/components/common/agent-approvals/ApprovalCardList';
 import { usePermissions } from '@/hooks/usePermissions';
 import { readCommentDraft } from '@/utils/commentDrafts';
 import CommentItem from './CommentItem';
@@ -24,12 +26,15 @@ export default function CommentThread({
   repliesByParent,
   imageByUserId,
   composer,
+  approvals,
 }: {
   root: FeedItem;
   repliesByParent: Map<number, FeedItem[]>;
   // Uploaded avatar per actor id (a feed entry stores the name, not the picture).
   imageByUserId: Map<string, string | null>;
   composer?: ComposerContext;
+  // The requests of agents by the comment that tells of them.
+  approvals: Map<string, AgentApproval[]>;
 }) {
   // The row the open box answers, null while it is closed.
   const [replyTo, setReplyTo] = useState<(Row & { restored?: boolean }) | null>(null);
@@ -72,6 +77,10 @@ export default function CommentThread({
             canDelete={manages(row.item)}
             viewer={viewer}
             composer={composer}
+          />
+          <ApprovalCardList
+            approvals={approvals.get(String(row.item.id))}
+            className="ms-8.5 mt-2"
           />
         </div>
       ))}

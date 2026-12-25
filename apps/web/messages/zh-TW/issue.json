@@ -553,7 +553,8 @@
       "manual": "手動",
       "api": "API",
       "status": "狀態變更",
-      "event": "事件"
+      "event": "事件",
+      "approval": "核准"
     },
     "queued": "等待中",
     "running": "執行中",

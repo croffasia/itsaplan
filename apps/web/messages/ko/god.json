@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "문서 댓글에서 멘션"
       },
+      "memberRequestReceived": {
+        "name": "새 요청(팀에게)"
+      },
+      "memberRequestAssigned": {
+        "name": "요청 담당자 지정(담당자에게)"
+      },
+      "memberRequestDecided": {
+        "name": "요청 처리됨(담당자에게)"
+      },
       "test": {
         "name": "테스트 이메일",
         "hint": "이메일 서비스 공급자 페이지의 테스트 버튼으로 보냅니다."

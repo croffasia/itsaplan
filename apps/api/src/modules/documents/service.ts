@@ -1222,6 +1222,17 @@ function assertUnlocked(row: { isLocked: boolean }): void {
   }
 }
 
+export function assertDeletable(
+  row: { version: number; isLocked: boolean; archivedAt: Date | null },
+  expected: number,
+): void {
+  assertExpectedVersion(row, expected);
+  assertUnlocked(row);
+  if (row.archivedAt === null) {
+    throw new HttpError(409, 'Archive this document before deleting it.');
+  }
+}
+
 const MAX_DOCUMENT_JSON_BYTES = 1_000_000;
 const MAX_DOCUMENT_JSON_NODES = 10_000;
 const MAX_DOCUMENT_JSON_DEPTH = 100;
@@ -1960,7 +1971,7 @@ export async function moveDocumentToSpace(input: {
   previousSiblingId: number | null;
   nextSiblingId: number | null;
   version: number;
-}): Promise<{ document: DocumentRow; canceledRunIds: number[] } | null> {
+}): Promise<{ document: DocumentRow; movedIds: number[]; canceledRunIds: number[] } | null> {
   const { space, target, documentId, userId } = input;
   if (sameSpace(space, target)) throw new HttpError(400, 'The document is already in this space');
   if (space.workspaceId !== target.workspaceId) {
@@ -2096,6 +2107,7 @@ export async function moveDocumentToSpace(input: {
     await applySiblingPositions(tx, target, documentId, plan);
     return {
       document: await mapDocumentForUser(tx, row, userId),
+      movedIds: ids,
       canceledRunIds: canceledRuns.map((run) => run.id),
     };
   });
@@ -2622,11 +2634,7 @@ export async function deleteDocument(
     await lockDocumentTrees(tx, [space]);
     const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
-    assertExpectedVersion(current, version);
-    assertUnlocked(current);
-    if (current.archivedAt === null) {
-      throw new HttpError(409, 'Archive this document before deleting it.');
-    }
+    assertDeletable(current, version);
     await tx
       .update(projectDocument)
       .set({

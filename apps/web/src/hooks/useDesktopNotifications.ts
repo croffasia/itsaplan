@@ -1,9 +1,8 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useNotificationKinds } from '@/cloud';
-import { useSyncSubscribe } from '@/context/syncContext';
+import { useRequestAlerts } from '@/cloud';
 import { listNotifications } from '@/lib/api/endpoints/notifications';
 import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
@@ -15,6 +14,7 @@ import {
   notificationSubject,
 } from '@/utils/inboxNotification';
 import { homeInboxPath } from '@/utils/paths';
+import type { RequestAlert } from '@/utils/requestAlerts';
 import { revScope } from '@/utils/revScopes';
 import {
   NOTIFICATION_SETTINGS_EVENT,
@@ -22,6 +22,9 @@ import {
   keepNotificationsAnswer,
   notificationsAnswered,
 } from '@/utils/browserNotifications';
+import { useApprovalAlerts } from './useApprovalAlerts';
+import { useLiveRefresh } from './useLiveRefresh';
+import { useNewRequests } from './useNewRequests';
 
 // Desktop notifications are turned on per browser: the choice is stored in this
 // browser's localStorage, next to the permission the browser keeps for the site. They
@@ -170,25 +173,23 @@ function anotherTabInFront() {
   }
 }
 
-// Shows a desktop notification for each new inbox item, from every project, while the
-// app is open but not in front: a browser tab in the background, or a desktop shell
-// that forwards the Notifications API. While it is on, the sync poll keeps reading the
-// inbox in a hidden tab. An item is shown only when it is unread and was created after the
-// newest item read since the notifications came on, so older items, an item marked unread
-// again and one back from a snooze are not. Nothing is shown while the app shell is in
-// front, in this tab or in another, and an ordinary tab shows nothing while an installed
-// app window is open. Clicking a notification opens its item.
+// Shows a desktop notification for each new inbox item and each request that came to wait for
+// the member, from every project, while the app is open but not in front: a browser tab in
+// the background, or a desktop shell that forwards the Notifications API. While it is on,
+// both are kept up to date in a hidden tab. An inbox item is shown only when it is unread and
+// was created after the newest item read since the notifications came on, so older items, an
+// item marked unread again and one back from a snooze are not. Nothing is shown while the app
+// shell is in front, in this tab or in another, and an ordinary tab shows nothing while an
+// installed app window is open. Clicking a notification opens its item or request.
 export function useDesktopNotifications() {
   const on = useDesktopNotificationsState() === 'on';
   const appWindow = useSyncExternalStore(subscribeAppWindow, readAppWindow, () => false);
-  const subscribe = useSyncSubscribe();
   const router = useRouter();
   const te = useTranslations('inbox.event');
   const tDocuments = useTranslations('documents');
   const { data: projects } = useProjectsQuery();
   const { data: teams } = useTeamsQuery();
   const { data: workspaces } = useWorkspacesQuery();
-  const kinds = useNotificationKinds();
   // The createdAt of the newest item read since the notifications came on ('' when the
   // member had none); null until the first read.
   const newest = useRef<string | null>(null);
@@ -231,14 +232,12 @@ export function useDesktopNotifications() {
     return () => done.abort();
   }, [on, appWindow]);
 
-  useEffect(() => {
-    if (!on) return;
-    return subscribe({
-      scope: revScope.inboxAll,
-      targets: [qk.notificationsLatest],
-      background: true,
-    });
-  }, [on, subscribe]);
+  useLiveRefresh({
+    scope: revScope.inboxAll,
+    targets: [qk.notificationsLatest],
+    enabled: on,
+    background: true,
+  });
 
   const { data: latest, dataUpdatedAt } = useQuery({
     queryKey: qk.notificationsLatest,
@@ -246,6 +245,39 @@ export function useDesktopNotifications() {
     enabled: on,
     select: (d) => d.items,
   });
+
+  const show = useCallback(
+    (alerts: Omit<RequestAlert, 'createdAt'>[]) => {
+      // In front, here or in another tab, the app itself shows what is new.
+      if (alerts.length === 0 || inFront() || anotherTabInFront()) return;
+      const showAll = () => {
+        for (const { tag, title, body, path } of alerts) {
+          try {
+            const shown = new Notification(title, { body, tag, icon: '/icon-192.png' });
+            shown.onclick = () => {
+              window.focus();
+              if (path) router.push(path);
+              shown.close();
+            };
+          } catch {
+            // A browser that shows notifications only from a service worker (Chrome on
+            // Android) throws here; the app still has the item.
+          }
+        }
+      };
+      if (appWindow) {
+        showAll();
+        return;
+      }
+      void appWindowOpen().then((open) => {
+        if (!open) showAll();
+      });
+    },
+    [appWindow, router],
+  );
+
+  useNewRequests(on, useApprovalAlerts(on), show);
+  useNewRequests(on, useRequestAlerts(on), show);
 
   useEffect(() => {
     if (!on) {
@@ -262,53 +294,22 @@ export function useDesktopNotifications() {
     const fresh = latest.filter(
       (n) => n.createdAt > start && n.readAt == null && n.snoozedUntil == null,
     );
-    // In front, here or in another tab, the inbox itself shows the new item.
-    if (fresh.length === 0 || inFront() || anotherTabInFront()) return;
-    const show = () => {
-      for (const n of fresh) {
+    show(
+      fresh.map((n) => {
         const project = projects?.find((p) => p.id === n.projectId);
         const team = teams?.find((one) => one.id === n.documentTeamId);
         const ws = workspaces?.find((one) => one.id === n.workspaceId)?.slug;
         // A request to join has no page of its own: it is answered in the inbox.
         let path: string | null = null;
         if (ws && n.joinRequestId != null) path = `${homeInboxPath(ws)}?notification=${n.id}`;
-        else if (ws)
-          path = notificationPath(n, ws, { project: project?.ref, team: team?.ref }, kinds);
-        try {
-          const shown = new Notification(notificationSubject(n, tDocuments('untitled')), {
-            body: notificationEventText(n, te),
-            tag: `inbox-${n.id}`,
-            icon: '/icon-192.png',
-          });
-          shown.onclick = () => {
-            window.focus();
-            if (path) router.push(path);
-            shown.close();
-          };
-        } catch {
-          // A browser that shows notifications only from a service worker (Chrome on
-          // Android) throws here; the inbox still has the item.
-        }
-      }
-    };
-    if (appWindow) {
-      show();
-      return;
-    }
-    void appWindowOpen().then((open) => {
-      if (!open) show();
-    });
-  }, [
-    on,
-    appWindow,
-    latest,
-    dataUpdatedAt,
-    projects,
-    teams,
-    workspaces,
-    kinds,
-    router,
-    te,
-    tDocuments,
-  ]);
+        else if (ws) path = notificationPath(n, ws, { project: project?.ref, team: team?.ref });
+        return {
+          tag: `inbox-${n.id}`,
+          title: notificationSubject(n, tDocuments('untitled')),
+          body: notificationEventText(n, te),
+          path,
+        };
+      }),
+    );
+  }, [on, latest, dataUpdatedAt, projects, teams, workspaces, show, te, tDocuments]);
 }

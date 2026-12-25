@@ -1,6 +1,8 @@
 import { createTool } from '@mastra/core/tools';
+import { HttpError, errorAnswer } from '#shared/lib';
 import type { RunnableTool } from '../../../tools/service';
 import { errorMessage } from '../../helpers/errors';
+import { actFor, type AgentWork } from '../../run-initiator';
 import { imageModelOutput } from './route-tools';
 
 // Builds Mastra tools for the configured tools enabled on an agent. Each one already has
@@ -10,6 +12,7 @@ import { imageModelOutput } from './route-tools';
 export function buildCustomTools(
   items: RunnableTool[],
   taken: Set<string>,
+  work: AgentWork,
 ): Record<string, ReturnType<typeof createTool>> {
   const tools: Record<string, ReturnType<typeof createTool>> = {};
   for (const item of items) {
@@ -21,8 +24,9 @@ export function buildCustomTools(
       toModelOutput: item.images ? imageModelOutput : undefined,
       execute: async (input) => {
         try {
-          return await item.run(input as Record<string, unknown>);
+          return await actFor(work, () => item.run(input as Record<string, unknown>));
         } catch (err) {
+          if (err instanceof HttpError) return { error: errorAnswer(undefined, err).body };
           // Surface the failure to the model as a result rather than aborting the run.
           return { error: errorMessage(err, 'Tool call failed') };
         }

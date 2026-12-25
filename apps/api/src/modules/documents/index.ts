@@ -16,6 +16,7 @@ import { getProjectById, getProjectsByIds } from '#modules/projects/service';
 import { teamParams } from '#modules/teams/model';
 import { workspaceParams } from '#modules/workspaces/model';
 import { spaceSharingEnabled } from '#modules/workspaces/service';
+import { cancelMovedApprovals } from '#modules/agents/approvals/decide';
 import { emitRunsCanceled } from '#modules/agents/core/run-finished';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
@@ -1288,6 +1289,7 @@ export const documentRoutes = new Elysia({
       });
       if (!moved) throw new HttpError(404, 'Document not found');
       await emitRunsCanceled(moved.canceledRunIds, userId);
+      await cancelMovedApprovals({ documentIds: moved.movedIds }, userId);
       return moved.document;
     },
     {

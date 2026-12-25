@@ -27,17 +27,14 @@ import {
   snoozeNotification,
   deleteNotification,
   deleteNotifications,
+  NOTIFICATION_TYPES,
+  type NotificationType,
   type NotificationFilters,
   type DeleteScope,
 } from './service';
-import { isNotificationType } from './extension';
 
-function requireTypes(types: string[]): string[] {
-  if (!types.every(isNotificationType)) throw new HttpError(400, 'Invalid notification type');
-  return types;
-}
-
-// The query pattern admits only a list of positive ids.
+const isNotificationType = (value: string): value is NotificationType =>
+  (NOTIFICATION_TYPES as readonly string[]).includes(value);
 
 // Inbox: the session user's own notifications across every project they are a
 // member of. Every route is scoped to that user (no project permission needed to
@@ -121,7 +118,7 @@ export const notificationRoutes = new Elysia({
         projectIds: body?.projectIds,
         teamIds: body?.teamIds,
         workspaceId: body?.workspaceId,
-        types: body?.types && requireTypes(body.types),
+        types: body?.types,
         fromUserId: body?.from,
         includeRead: body?.includeRead,
         includeSnoozed: body?.includeSnoozed ?? true,
@@ -131,7 +128,7 @@ export const notificationRoutes = new Elysia({
     },
     {
       body: markAllReadBody,
-      response: { 200: AffectedCountResponse, ...errors(400, 401) },
+      response: { 200: AffectedCountResponse, ...errors(401) },
       detail: {
         summary: 'Mark all notifications read',
         description:
@@ -148,7 +145,14 @@ export const notificationRoutes = new Elysia({
       const userId = requireUser(user).id;
       const scope = (query.scope ?? 'read') as DeleteScope;
       const projectId = query.projectId ? Number(query.projectId) : undefined;
-      const types = query.types == null ? undefined : requireTypes(query.types.split(','));
+      let types: NotificationType[] | undefined;
+      if (query.types != null) {
+        const supplied = query.types.split(',');
+        if (!supplied.every(isNotificationType)) {
+          throw new HttpError(400, 'Invalid notification type');
+        }
+        types = supplied;
+      }
       const count = await deleteNotifications(userId, scope, projectId, {
         projectIds: idList(query.projectIds),
         teamIds: idList(query.teamIds),

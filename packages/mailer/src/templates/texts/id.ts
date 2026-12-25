@@ -19,6 +19,9 @@ export const id: EmailLocaleTexts = {
     stateChanged: '{actor} mengubah status dari {from} ke {to}',
     stateChangedPlain: '{actor} mengubah status',
     reacted: '{actor} bereaksi pada komentar Anda dengan {emoji}',
+    requestReceived: 'Permintaan baru dari {actor}',
+    requestAssigned: '{actor} menugaskan permintaan ini kepada Anda',
+    requestDecided: '{actor} mengambil keputusan atas permintaan',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const id: EmailLocaleTexts = {
       subject: '{document}: Anda disebut',
       body: '{actor} menyebut Anda dalam komentar di dokumen ini.\n\n{document}',
       button: 'Buka dokumen',
+    },
+    memberRequestReceived: {
+      subject: 'Permintaan baru: {title}',
+      body: '{actor} mengirim permintaan.\n\n{title}',
+      button: 'Buka permintaan',
+    },
+    memberRequestAssigned: {
+      subject: 'Ditugaskan kepada Anda: {title}',
+      body: '{actor} menugaskan permintaan ini kepada Anda.\n\n{title}',
+      button: 'Buka permintaan',
+    },
+    memberRequestDecided: {
+      subject: 'Keputusan permintaan: {title}',
+      body: '{actor} mengambil keputusan atas permintaan ini.\n\n{title}',
+      button: 'Buka permintaan',
     },
     test: {
       subject: 'Tes email {site_name}',

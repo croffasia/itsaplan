@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolResultSchema, type CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { auth } from '@repo/auth';
 import { app, authedApi, type Api, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -9,6 +7,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { routeTools } from '../../generate';
 import { buildMcpServer } from '../../server';
+import { callTool } from '../helpers';
 
 const clients: Client[] = [];
 
@@ -21,10 +20,6 @@ async function connect(userId: string) {
   await client.connect(clientTransport);
   clients.push(client);
   return client;
-}
-
-async function callTool(client: Client, params: CallToolRequest['params']) {
-  return CallToolResultSchema.parse(await client.callTool(params));
 }
 
 async function addTeamMember(api: Api, teamId: number, role: 'manager' | 'member') {

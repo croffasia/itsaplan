@@ -1,3 +1,4 @@
+import { errorAnswer, type HttpError } from '#shared/lib';
 import type { ViewedAttachments } from './generate';
 
 export type JsonSchema = Record<string, unknown>;
@@ -58,6 +59,17 @@ export function toolFailure(status: number, text: string) {
     content: [{ type: 'text' as const, text }],
     isError: true,
     structuredContent: toolError(status, text),
+  };
+}
+
+// The result of a call the api refused outside a route, shaped as the route would answer it.
+export function refusal(error: HttpError) {
+  const { status, body } = errorAnswer(undefined, error);
+  const text = JSON.stringify(body);
+  return {
+    content: [{ type: 'text' as const, text }],
+    isError: true,
+    structuredContent: structuredResult(Response.json(body, { status }), text, 'POST'),
   };
 }
 

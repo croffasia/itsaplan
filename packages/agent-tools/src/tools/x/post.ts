@@ -5,6 +5,7 @@ import { uploadImage } from './media';
 
 export const xPost: CustomToolEntry = {
   key: 'x_post',
+  effect: 'send',
   group: 'Publishing',
   label: 'X Publish Post',
   description:

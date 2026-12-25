@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { useNotificationKinds } from '@/cloud';
+import { useNotificationEvents } from '@/cloud';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { NotificationPreferences } from '@/lib/api/endpoints/notificationPreferences';
 import {
@@ -23,11 +23,7 @@ export default function AccountNotificationEvents({
   onChange: (value: NotificationPreferences) => void;
 }) {
   const t = useTranslations('account.notifications');
-  const kinds = useNotificationKinds();
-  const events = [
-    ...NOTIFICATION_EVENTS,
-    ...kinds.flatMap((kind) => kind.types.map(({ type }) => type)),
-  ];
+  const events = [...NOTIFICATION_EVENTS, ...useNotificationEvents()];
   const labelOf = (event: string) => t(`events.${event}` as Parameters<typeof t>[0]);
   return (
     <div>

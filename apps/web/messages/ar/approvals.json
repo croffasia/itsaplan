@@ -1,0 +1,138 @@
+{
+  "nobody": "لا أحد",
+  "giveTo": "تسليم إلى…",
+  "comment": "تعليق",
+  "commentPlaceholder": "أضف تعليقًا",
+  "commentHint": "يقرأ الوكيل تعليقك.",
+  "approve": "موافقة",
+  "reject": "رفض",
+  "gone": "هذا الطلب غير متاح لك.",
+  "loadFailed": "تعذر تحميل الطلب. حاول مرة أخرى.",
+  "waitsFor": "في انتظار {name}",
+  "waitsForTeam": "في انتظار قرار",
+  "received": "طلب جديد من {actor}",
+  "agentsChannel": "الوكلاء",
+  "deletedChannel": "قناة محذوفة",
+  "openRequests": "فتح الطلبات",
+  "issueTitle": "طلبات الوكلاء",
+  "status": {
+    "pending": "في الانتظار · {age}",
+    "approved": "تمت الموافقة",
+    "rejected": "مرفوض",
+    "canceled": "ملغى",
+    "failed": "تمت الموافقة لكنه فشل"
+  },
+  "toast": {
+    "assigned": "سُلّم إلى {name}"
+  },
+  "facts": {
+    "assignee": "صاحب القرار",
+    "project": "المشروع",
+    "issue": "عنصر العمل",
+    "requestedBy": "يعمل الوكيل لأجل",
+    "channel": "القناة",
+    "asked": "وقت الطلب",
+    "decidedBy": "قرر بشأنه",
+    "decided": "وقت القرار"
+  },
+  "open": "فتح {key}",
+  "thread": {
+    "worksFor": "يعمل لصالح {name}",
+    "approved": "وافق <b>{name}</b>",
+    "rejected": "رفض <b>{name}</b>",
+    "canceled": "أُلغي الطلب",
+    "failed": "فشل الإجراء"
+  },
+  "rail": {
+    "label": "التفاصيل",
+    "request": "الطلب",
+    "space": "المساحة",
+    "team": "الفريق",
+    "outcome": "النتيجة",
+    "session": "الجلسة"
+  },
+  "chat": {
+    "approved": "تمت الموافقة: {action} (الطلب #{id})",
+    "rejected": "مرفوض: {action} (الطلب #{id})",
+    "continue": "تم اتخاذ القرار، تابع"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "لي",
+      "open": "كل المفتوحة",
+      "decided": "المقررة"
+    },
+    "empty": {
+      "mine": "لا شيء ينتظرك",
+      "open": "لا توجد طلبات مفتوحة",
+      "decided": "لا توجد طلبات مقررة بعد"
+    },
+    "select": "اختر طلبًا",
+    "loadFailed": "تعذر تحميل الطلبات. حاول مرة أخرى.",
+    "back": "العودة إلى الطلبات",
+    "number": "الطلب #{id}",
+    "blank": {
+      "title": "لا توجد طلبات بعد",
+      "text": "عندما يحتاج وكيل إلى الموافقة على إجراء، يظهر طلبه هنا. أنت تقرر، ثم يتابع الوكيل.",
+      "choose": "اختيار الإجراءات التي تحتاج موافقة"
+    }
+  },
+  "actions": {
+    "title": "الموافقات",
+    "description": "يسأل الوكلاء شخصًا قبل هذه الإجراءات، وينفذون كل ما عداها بأنفسهم.",
+    "action": "الإجراء",
+    "tool": "الأداة",
+    "app": "مدمج",
+    "search": "البحث في الإجراءات",
+    "noMatches": "لا توجد إجراءات مطابقة",
+    "selected": "المحدد: {count}",
+    "add": "إضافة إجراءات",
+    "addCount": "{count, plural, =0 {إضافة إجراءات} zero {إضافة إجراءات} one {إضافة إجراء واحد} two {إضافة إجراءين} few {إضافة # إجراءات} many {إضافة # إجراءً} other {إضافة # إجراء}}",
+    "count": "{count, plural, zero {لا إجراءات} one {إجراء واحد} two {إجراءان} few {# إجراءات} many {# إجراءً} other {# إجراء}}",
+    "nothingFound": "لا توجد نتائج",
+    "empty": "لا يسأل الوكلاء عن أي إجراء بعد",
+    "emptyHint": "ينفذ الوكلاء بأنفسهم كل ما لديهم صلاحية عليه. أضف الإجراءات التي يجب أن يوافق عليها شخص أولًا، مثل الحذف أو إرسال بريد إلكتروني.",
+    "remove": "إزالة {action}",
+    "removeTitle": "إزالة \"{action}\"؟",
+    "removeConfirm": "إزالة",
+    "removeText": "سينفذ الوكلاء هذا الإجراء دون سؤال.",
+    "effect": {
+      "delete": "الحذف",
+      "send": "الإرسال إلى الخارج",
+      "write": "التعديل"
+    }
+  },
+  "card": {
+    "deleted": "سيُحذف أيضًا: {list}",
+    "archived": "سيُؤرشف أيضًا: {list}",
+    "kept": "سيبقى: {list}",
+    "more": "و{count} غيرها",
+    "previous": "النص السابق",
+    "empty": "فارغ",
+    "cut": "لا يظهر سوى بداية النص الطويل.",
+    "notes": {
+      "added": "الملاحظات المضافة: {count}",
+      "changed": "الملاحظات المعدّلة: {count}",
+      "removed": "الملاحظات المحذوفة: {count}",
+      "linked": "الروابط المضافة بين الملاحظات: {count}",
+      "unlinked": "الروابط المحذوفة بين الملاحظات: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, zero {# مهمة فرعية} one {مهمة فرعية واحدة} two {مهمتان فرعيتان} few {# مهام فرعية} many {# مهمة فرعية} other {# مهمة فرعية}}",
+      "comments": "{count, plural, zero {# تعليقًا} one {تعليق واحد} two {تعليقان} few {# تعليقات} many {# تعليقًا} other {# تعليقًا}}",
+      "replies": "{count, plural, zero {# ردًا} one {رد واحد} two {ردان} few {# ردود} many {# ردًا} other {# ردًا}}",
+      "files": "{count, plural, zero {# ملفًا} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملفًا}}",
+      "canvases": "{count, plural, zero {# سبورة} one {سبورة واحدة} two {سبورتان} few {# سبورات} many {# سبورة} other {# سبورة}}",
+      "members": "{count, plural, zero {# عضوًا} one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضوًا}}",
+      "labels": "{count, plural, zero {# وسمًا} one {وسم واحد} two {وسمان} few {# وسوم} many {# وسمًا} other {# وسمًا}}",
+      "values": "{count, plural, zero {# قيمة معبأة} one {قيمة معبأة واحدة} two {قيمتان معبأتان} few {# قيم معبأة} many {# قيمة معبأة} other {# قيمة معبأة}}",
+      "schedules": "{count, plural, zero {# جدولًا} one {جدول واحد} two {جدولان} few {# جداول} many {# جدولًا} other {# جدولًا}}",
+      "agents": "{count, plural, zero {# وكيلًا} one {وكيل واحد} two {وكيلان} few {# وكلاء} many {# وكيلًا} other {# وكيلًا}}",
+      "charts": "{count, plural, zero {# مخططًا} one {مخطط واحد} two {مخططان} few {# مخططات} many {# مخططًا} other {# مخططًا}}",
+      "checkItems": "{count, plural, zero {# عنصرًا في قائمة التحقق} one {عنصر واحد في قائمة التحقق} two {عنصران في قائمة التحقق} few {# عناصر في قائمة التحقق} many {# عنصرًا في قائمة التحقق} other {# عنصرًا في قائمة التحقق}}",
+      "items": "{count, plural, zero {# عنصر عمل} one {عنصر عمل واحد} two {عنصرا عمل} few {# عناصر عمل} many {# عنصر عمل} other {# عنصر عمل}}",
+      "pages": "{count, plural, zero {لا صفحات} one {صفحة واحدة} two {صفحتان} few {# صفحات} many {# صفحة} other {# صفحة}}",
+      "notes": "{count, plural, zero {لا ملاحظات} one {ملاحظة واحدة} two {ملاحظتان} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}}"
+    }
+  }
+}

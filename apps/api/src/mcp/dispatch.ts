@@ -3,6 +3,7 @@ import type { McpRouteTool } from './generate';
 import {
   AGENT_PROJECT_HEADER,
   MCP_LOOPBACK_HEADER,
+  setActingUser,
   setMcpClientRequest,
   setMcpOAuthToken,
   workedProjectsOf,
@@ -96,6 +97,7 @@ export async function dispatchTool(
     body,
   });
   if (credential.kind === 'oauth') setMcpOAuthToken(request, credential.accessToken);
+  if (credential.kind === 'agent') setActingUser(request, credential.userId);
   if (opts.clientRequest) setMcpClientRequest(request, opts.clientRequest);
   const response = await app.handle(request);
   let text = withPublicAttachmentUrls(await response.text());

@@ -2,7 +2,7 @@ import { db, agentRun, agentSchedule, aiAgent, issue, project, projectColumn } f
 import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import { emitRunsCanceled } from '../core/run-finished';
 import { runOrigin } from '../core/run-initiator';
-import { rootRunOf } from '../core/run-queue';
+import { rootRunOf, threadIn } from '../core/run-queue';
 import { runThreadId } from '../core/runtime/thread-ids';
 import { filterScheduleIssues, isScheduleSupported, type ScheduleForExtension } from './extension';
 
@@ -202,7 +202,11 @@ async function insertIssueRuns(
           issueId: row.id,
           scheduleId: schedule.id,
           trigger: schedule.type === 'status' ? 'status' : 'event',
-          threadId: runThreadId({ agentId: schedule.agentId, issueId: row.id }),
+          threadId: threadIn(
+            row.projectId,
+            schedule.agentId,
+            runThreadId({ agentId: schedule.agentId, issueId: row.id }),
+          ),
           startedByUserId,
           parentRunId,
           rootRunId: rootRunOf(parentRunId),

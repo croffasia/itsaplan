@@ -190,6 +190,10 @@ export const app = new Elysia()
                 name: 'Agent Tools',
                 description: 'Tools configured on a credential and given to agents',
               },
+              {
+                name: 'Agent Approvals',
+                description: 'Actions of agents that wait for a person, and which actions do',
+              },
               { name: 'Custom Fields', description: 'Global and type-scoped custom fields' },
               { name: 'Issue Templates', description: 'Presets a new issue can be created from' },
               { name: 'Issues', description: 'Issues, their fields, feed, and comments' },

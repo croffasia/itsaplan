@@ -15,6 +15,16 @@ export const qk = {
   joinableWorkspaces: ['joinableWorkspaces'] as const,
   joinableWorkspacesSearch: (search: string) => ['joinableWorkspaces', search] as const,
   joinRequest: (id: number) => ['joinRequest', id] as const,
+  agentApprovals: ['agentApprovals'] as const,
+  agentApprovalList: (params: unknown) => ['agentApprovals', 'list', params] as const,
+  agentApprovalCounts: (scope: unknown, channel: unknown) =>
+    ['agentApprovals', 'counts', scope, channel] as const,
+  agentApproval: (id: number) => ['agentApprovals', 'one', id] as const,
+  agentApprovalAssignees: (id: number) => ['agentApprovals', 'one', id, 'assignees'] as const,
+  approvalActions: (teamId: number) => ['approvalActions', teamId] as const,
+  approvalActionOptions: (teamId: number) => ['approvalActions', teamId, 'options'] as const,
+  approvalActionPage: (teamId: number, params: unknown) =>
+    ['approvalActions', teamId, params] as const,
   receivedInvitesPage: (userId: string, email: string, params: unknown) =>
     ['receivedInvites', userId, email, params] as const,
   runnerQueue: ['runnerQueue'] as const,

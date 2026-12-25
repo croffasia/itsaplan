@@ -141,6 +141,19 @@ export interface SubtaskDisposition {
   newParentId?: number;
 }
 
+// Refuses to delete or archive issues that have subtasks while the caller has not chosen what
+// happens to them. Returns the issues that have some.
+export async function assertSubtasksChosen(
+  projectId: number,
+  issueIds: number[],
+  choice: unknown,
+): Promise<number[]> {
+  const parents = await issuesWithSubtasks(projectId, issueIds);
+  if (parents.length > 0 && !choice)
+    throw new HttpError(409, 'Choose what happens to the subtasks: cascade, detach or reassign');
+  return parents;
+}
+
 // Applies the caller's choice to the subtasks of every issue about to be deleted or
 // archived. An issue with no subtasks needs no choice; one that has them and was
 // given none is rejected with a 409, so nothing is removed until the caller says
@@ -156,10 +169,8 @@ export async function disposeSubtasksOf(
   disposition: SubtaskDisposition | undefined,
   actorUserId?: string | null,
 ): Promise<AttachmentRow[]> {
-  const parents = await issuesWithSubtasks(projectId, issueIds);
-  if (parents.length === 0) return [];
-  if (!disposition)
-    throw new HttpError(409, 'Choose what happens to the subtasks: cascade, detach or reassign');
+  const parents = await assertSubtasksChosen(projectId, issueIds, disposition);
+  if (parents.length === 0 || !disposition) return [];
   // Resolved once, against the whole request, so a target the subtasks cannot move
   // to is rejected before anything is written.
   const newParentId =

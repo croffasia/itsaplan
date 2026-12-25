@@ -3,14 +3,17 @@ import type {
   NotificationPreferences,
 } from '@/lib/api/endpoints/notificationPreferences';
 
-// The core's events a channel can send, matching the inbox notification types. The label of an
-// event is a message under `account.notifications.events`.
+// The core's events a channel can send. The label of an event is a message under
+// `account.notifications.events`.
 export const NOTIFICATION_EVENTS = [
   'assigned',
   'mentioned',
   'commented',
   'state_changed',
   'reacted',
+  'request_received',
+  'request_assigned',
+  'request_decided',
 ] as const;
 
 // The channels in the order of their columns, with the field that holds their events.
@@ -30,6 +33,9 @@ const NO_EVENTS: NotificationEventToggles = {
   commented: false,
   state_changed: false,
   reacted: false,
+  request_received: false,
+  request_assigned: false,
+  request_decided: false,
 };
 
 export const NO_NOTIFICATIONS: NotificationPreferences = {

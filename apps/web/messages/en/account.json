@@ -209,7 +209,7 @@
   "notifications": {
     "label": "Notifications",
     "title": "Notifications",
-    "description": "Your Inbox gets every event. Choose which ones are also sent outside the app.",
+    "description": "Every event is in your Inbox or in Requests. Choose which ones are also sent outside the app.",
     "saved": "Saved",
     "defaults": "Defaults",
     "defaultsDescription": "For every project you have not changed, including new ones.",
@@ -223,7 +223,10 @@
       "mentioned": "Mentions",
       "commented": "Comments on watched issues",
       "state_changed": "Status changes on watched issues",
-      "reacted": "Reactions to your comments"
+      "reacted": "Reactions to your comments",
+      "request_received": "New requests",
+      "request_assigned": "Requests assigned to you",
+      "request_decided": "Decisions on requests"
     },
     "channels": "Channels",
     "email": "Email",

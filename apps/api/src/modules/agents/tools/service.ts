@@ -6,11 +6,13 @@ import {
   getTool,
   integrationDescriptors,
   type ToolConfig,
+  type ToolEffect,
   type ToolFile,
 } from '@repo/agent-tools';
 import { iso, HttpError, rethrowDuplicate } from '#shared/lib';
 import { decryptSecret } from '@repo/crypto';
 import { viewFileBytes } from '#modules/chat-attachments/service';
+import { holdToolCall } from '../approvals/gate';
 import { getCredentialById } from '../integrations/service';
 import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './extension';
 
@@ -34,6 +36,8 @@ export interface AgentToolRow {
   source: string | null;
   // False for a tool the instance does not have: its integration or its source is gone.
   supported: boolean;
+  // What a call of it changes, null for a tool that only reads.
+  effect: ToolEffect | null;
   createdAt: string;
 }
 
@@ -84,6 +88,7 @@ async function describeRows(teamId: number, rows: StoredRow[]): Promise<AgentToo
       description: catalog?.tool.description ?? sourced?.description ?? null,
       source: catalog ? null : sourceKeyOf(row.toolKey),
       supported: !!running || !!sourced?.supported,
+      effect: running?.tool.effect ?? sourced?.effect ?? null,
       createdAt: iso(row.createdAt),
     };
   });
@@ -247,13 +252,16 @@ export async function listAgentToolsForRun(
 }
 
 // A configured tool an agent can call, with its credential bound. One with `images`
-// answers as view_attachment does, with the images the model is shown as images.
+// answers as view_attachment does, with the images the model is shown as images. `run` stops a
+// call a person has to approve first (approvals/gate.ts); `runApproved` carries it out.
 export interface RunnableTool {
+  id: number;
   name: string;
   description: string;
   inputSchema: z.ZodType;
   images?: boolean;
   run: (input: Record<string, unknown>) => Promise<unknown>;
+  runApproved: (input: Record<string, unknown>) => Promise<unknown>;
 }
 
 // The tools enabled on an agent that the instance can run, for its runs and chat answers
@@ -266,29 +274,42 @@ export async function agentToolSet(
 ): Promise<RunnableTool[]> {
   const rows = await listAgentToolsForRun(agent.id);
   const defined = await sourceTools(agent.teamId, rows);
-  const tools: { id: number; tool: RunnableTool }[] = [];
-  const add = (id: number, tool: RunnableTool) => tools.push({ id, tool });
+  type Runnable = Omit<RunnableTool, 'run'> & {
+    action: string;
+    title: string;
+    effect?: ToolEffect;
+  };
+  const tools: Runnable[] = [];
   for (const row of rows) {
     const catalog = getTool(row.toolKey);
     const sourced = defined.get(row.id);
+    const { id, toolKey: action } = row;
     if (catalog) {
       const { tool } = catalog;
-      add(row.id, {
+      tools.push({
+        id,
+        action,
+        title: tool.label,
+        effect: tool.effect,
         name: tool.key,
         description: tool.description,
         inputSchema: tool.inputSchema,
         images: tool.returnsFile,
-        run: async (input) => {
+        runApproved: async (input) => {
           const result = await tool.execute(row.credential, input);
           return tool.returnsFile ? viewFileBytes(result as ToolFile) : result;
         },
       });
     } else if (sourced?.supported) {
-      add(row.id, {
+      tools.push({
+        id,
+        action,
+        title: sourced.label,
+        effect: sourced.effect,
         name: sourced.name,
         description: sourced.description,
         inputSchema: sourced.inputSchema,
-        run: (input) =>
+        runApproved: (input) =>
           sourced.execute(input, {
             ...context,
             agentId: agent.id,
@@ -299,14 +320,26 @@ export async function agentToolSet(
     }
   }
   const counts = new Map<string, number>();
-  for (const { tool } of tools) counts.set(tool.name, (counts.get(tool.name) ?? 0) + 1);
+  for (const tool of tools) counts.set(tool.name, (counts.get(tool.name) ?? 0) + 1);
   // A suffixed name can be one another tool has: the later of the two is left out.
   const used = new Set<string>();
-  return tools.flatMap(({ id, tool }) => {
-    const name = counts.get(tool.name)! > 1 ? `${tool.name}_${id}` : tool.name;
+  return tools.flatMap(({ action, title, effect, ...tool }) => {
+    const name = counts.get(tool.name)! > 1 ? `${tool.name}_${tool.id}` : tool.name;
     if (used.has(name)) return [];
     used.add(name);
-    return [{ ...tool, name }];
+    const run = async (input: Record<string, unknown>) => {
+      await holdToolCall({
+        agent,
+        action,
+        title,
+        effect,
+        tool: name,
+        agentToolId: tool.id,
+        args: input,
+      });
+      return tool.runApproved(input);
+    };
+    return [{ ...tool, name, run }];
   });
 }
 

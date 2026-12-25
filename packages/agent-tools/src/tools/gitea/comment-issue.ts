@@ -4,6 +4,7 @@ import { giteaRequest, numberRef, repoInput, repoPath } from './client';
 
 export const giteaCommentIssue: CustomToolEntry = {
   key: 'gitea_comment_issue',
+  effect: 'send',
   group: 'Issues',
   label: 'Gitea Comment Issue',
   description:

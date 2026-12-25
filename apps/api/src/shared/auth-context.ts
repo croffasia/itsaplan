@@ -11,7 +11,7 @@ import {
 } from '@repo/auth';
 import { HttpError } from './lib';
 import { countKeyRequests } from './key-rate-limit';
-import { getMcpClientRequest, getMcpOAuthToken } from './mcp-request';
+import { getActingUser, getMcpClientRequest, getMcpOAuthToken } from './mcp-request';
 
 // GET routes that need no session. The raw attachment and avatar bytes routes
 // must work in <img>/<video> and external fetches. The invite lookup
@@ -53,8 +53,11 @@ export const authContext = new Elysia({ name: 'auth-context' }).resolve(
 
 // The account the request's credentials belong to: a session or an API key, or the MCP
 // OAuth token of a tool call, which reaches the route beside the request rather than in
-// its headers. Whether the account may act is left to the caller.
+// its headers, as does the agent an approved call is carried out for. Whether the account
+// may act is left to the caller.
 export async function requestUser(request: Request): Promise<SessionUser | null> {
+  const actingUserId = getActingUser(request);
+  if (actingUserId) return userById(actingUserId);
   const session = await getSessionFromHeaders(request.headers);
   // A session made from a key carries the key's id. A tool call dispatched from POST /mcp
   // was counted there; the link to that request is not a header, so a client cannot fake it.
@@ -64,8 +67,11 @@ export async function requestUser(request: Request): Promise<SessionUser | null>
   if (session) return session.user;
   const mcpToken = getMcpOAuthToken(request);
   const mcpUserId = mcpToken ? await verifyMcpAccessToken(mcpToken) : null;
-  if (!mcpUserId) return null;
-  const user = await db.query.user.findFirst({ where: eq(users.id, mcpUserId) });
+  return mcpUserId ? userById(mcpUserId) : null;
+}
+
+async function userById(id: string): Promise<SessionUser | null> {
+  const user = await db.query.user.findFirst({ where: eq(users.id, id) });
   return (user as SessionUser | undefined) ?? null;
 }
 

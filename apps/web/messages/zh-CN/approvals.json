@@ -1,0 +1,138 @@
+{
+  "nobody": "无人",
+  "giveTo": "转交给…",
+  "comment": "评论",
+  "commentPlaceholder": "添加评论",
+  "commentHint": "代理会阅读您的评论。",
+  "approve": "批准",
+  "reject": "拒绝",
+  "gone": "您无法查看此请求。",
+  "loadFailed": "无法加载请求。请重试。",
+  "waitsFor": "等待 {name}",
+  "waitsForTeam": "等待决定",
+  "received": "来自 {actor} 的新请求",
+  "agentsChannel": "代理",
+  "deletedChannel": "已删除的渠道",
+  "openRequests": "打开请求",
+  "issueTitle": "代理请求",
+  "status": {
+    "pending": "等待中 · {age}",
+    "approved": "已批准",
+    "rejected": "已拒绝",
+    "canceled": "已取消",
+    "failed": "已批准，但执行失败"
+  },
+  "toast": {
+    "assigned": "已转交给 {name}"
+  },
+  "facts": {
+    "assignee": "决定人",
+    "project": "项目",
+    "issue": "工作项",
+    "requestedBy": "代理服务对象",
+    "channel": "渠道",
+    "asked": "请求时间",
+    "decidedBy": "决定者",
+    "decided": "决定时间"
+  },
+  "open": "打开 {key}",
+  "thread": {
+    "worksFor": "为 {name} 工作",
+    "approved": "<b>{name}</b> 已批准",
+    "rejected": "<b>{name}</b> 已拒绝",
+    "canceled": "请求已取消",
+    "failed": "操作失败"
+  },
+  "rail": {
+    "label": "详情",
+    "request": "请求",
+    "space": "空间",
+    "team": "团队",
+    "outcome": "结果",
+    "session": "会话"
+  },
+  "chat": {
+    "approved": "已批准：{action}（请求 #{id}）",
+    "rejected": "已拒绝：{action}（请求 #{id}）",
+    "continue": "已决定，继续吧"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "待我处理",
+      "open": "所有未处理",
+      "decided": "已决定"
+    },
+    "empty": {
+      "mine": "没有等待您处理的请求",
+      "open": "没有未处理的请求",
+      "decided": "还没有已决定的请求"
+    },
+    "select": "选择一个请求",
+    "loadFailed": "无法加载请求。请重试。",
+    "back": "返回请求列表",
+    "number": "请求 #{id}",
+    "blank": {
+      "title": "还没有请求",
+      "text": "当代理的操作需要批准时，请求会显示在这里。您做出决定后，代理会继续工作。",
+      "choose": "选择需要批准的操作"
+    }
+  },
+  "actions": {
+    "title": "批准",
+    "description": "代理在执行这些操作前会先询问人工。其他操作由代理自行完成。",
+    "action": "操作",
+    "tool": "工具",
+    "app": "内置",
+    "search": "搜索操作",
+    "noMatches": "没有匹配的操作",
+    "selected": "已选择 {count} 项",
+    "add": "添加操作",
+    "addCount": "{count, plural, =0 {添加操作} other {添加 # 个操作}}",
+    "count": "{count, plural, other {# 个操作}}",
+    "nothingFound": "未找到结果",
+    "empty": "代理暂时不会询问",
+    "emptyHint": "代理会自行完成有权限的所有操作。请添加需要先由人工批准的操作，例如删除或发送邮件。",
+    "remove": "移除 {action}",
+    "removeTitle": "移除“{action}”？",
+    "removeConfirm": "移除",
+    "removeText": "代理将不再询问，直接执行此操作。",
+    "effect": {
+      "delete": "删除",
+      "send": "对外发送",
+      "write": "更改"
+    }
+  },
+  "card": {
+    "deleted": "一并删除：{list}",
+    "archived": "一并归档：{list}",
+    "kept": "保留：{list}",
+    "more": "以及另外 {count} 个",
+    "previous": "之前的文本",
+    "empty": "空",
+    "cut": "仅显示长文本的开头部分。",
+    "notes": {
+      "added": "新增便签：{count}",
+      "changed": "更改便签：{count}",
+      "removed": "移除便签：{count}",
+      "linked": "新增连线：{count}",
+      "unlinked": "移除连线：{count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, other {# 个子任务}}",
+      "comments": "{count, plural, other {# 条评论}}",
+      "replies": "{count, plural, other {# 条回复}}",
+      "files": "{count, plural, other {# 个文件}}",
+      "canvases": "{count, plural, other {# 个画布}}",
+      "members": "{count, plural, other {# 位成员}}",
+      "labels": "{count, plural, other {# 个标签}}",
+      "values": "{count, plural, other {# 个已填写的值}}",
+      "schedules": "{count, plural, other {# 个计划}}",
+      "agents": "{count, plural, other {# 个代理}}",
+      "charts": "{count, plural, other {# 个图表}}",
+      "checkItems": "{count, plural, other {# 个检查清单项}}",
+      "items": "{count, plural, other {# 个工作项}}",
+      "pages": "{count, plural, other {# 个页面}}",
+      "notes": "{count, plural, other {# 张便签}}"
+    }
+  }
+}

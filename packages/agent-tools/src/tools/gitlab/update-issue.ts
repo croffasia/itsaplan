@@ -12,6 +12,7 @@ import {
 
 export const gitlabUpdateIssue: CustomToolEntry = {
   key: 'gitlab_update_issue',
+  effect: 'write',
   group: 'Issues',
   label: 'GitLab Update Issue',
   description:

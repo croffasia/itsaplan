@@ -19,6 +19,9 @@ export const fa: EmailLocaleTexts = {
     stateChanged: '{actor} وضعیت را از {from} به {to} تغییر داد',
     stateChangedPlain: '{actor} وضعیت را تغییر داد',
     reacted: '{actor} با {emoji} به دیدگاه شما واکنش نشان داد',
+    requestReceived: 'درخواست جدید از {actor}',
+    requestAssigned: '{actor} درخواست را به شما ارجاع داد',
+    requestDecided: '{actor} دربارهٔ درخواست تصمیم گرفت',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const fa: EmailLocaleTexts = {
       subject: '{document}: از شما نام برده شد',
       body: '{actor} در دیدگاهی روی این سند از شما نام برد.\n\n{document}',
       button: 'باز کردن سند',
+    },
+    memberRequestReceived: {
+      subject: 'درخواست جدید: {title}',
+      body: '{actor} درخواستی فرستاد.\n\n{title}',
+      button: 'باز کردن درخواست',
+    },
+    memberRequestAssigned: {
+      subject: 'به شما واگذار شد: {title}',
+      body: '{actor} این درخواست را به شما واگذار کرد.\n\n{title}',
+      button: 'باز کردن درخواست',
+    },
+    memberRequestDecided: {
+      subject: 'تصمیم دربارهٔ درخواست: {title}',
+      body: '{actor} دربارهٔ این درخواست تصمیم گرفت.\n\n{title}',
+      button: 'باز کردن درخواست',
     },
     test: {
       subject: 'آزمایش ایمیل {site_name}',

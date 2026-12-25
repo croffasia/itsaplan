@@ -310,7 +310,8 @@
       "api": "ran through the API",
       "schedule": "ran on schedule",
       "status": "ran on state change of",
-      "event": "ran on an event of"
+      "event": "ran on an event of",
+      "approval": "continued after a decision in"
     }
   },
   "agentHealth": {

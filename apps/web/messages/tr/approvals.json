@@ -1,0 +1,138 @@
+{
+  "nobody": "Kimse",
+  "giveTo": "Şuna devret…",
+  "comment": "Yorum",
+  "commentPlaceholder": "Yorum ekleyin",
+  "commentHint": "Ajan yorumunuzu okur.",
+  "approve": "Onayla",
+  "reject": "Reddet",
+  "gone": "Bu talep size açık değil.",
+  "loadFailed": "Talep yüklenemedi. Tekrar deneyin.",
+  "waitsFor": "Bekleniyor: {name}",
+  "waitsForTeam": "Karar bekleniyor",
+  "received": "Yeni talep. Gönderen: {actor}",
+  "agentsChannel": "Ajanlar",
+  "deletedChannel": "Silinmiş kanal",
+  "openRequests": "Talepleri aç",
+  "issueTitle": "Ajan talepleri",
+  "status": {
+    "pending": "Bekliyor · {age}",
+    "approved": "Onaylandı",
+    "rejected": "Reddedildi",
+    "canceled": "İptal edildi",
+    "failed": "Onaylandı ama başarısız oldu"
+  },
+  "toast": {
+    "assigned": "Devredildi: {name}"
+  },
+  "facts": {
+    "assignee": "Karar veren",
+    "project": "Proje",
+    "issue": "İş maddesi",
+    "requestedBy": "Ajan kimin için çalışıyor",
+    "channel": "Kanal",
+    "asked": "Talep tarihi",
+    "decidedBy": "Kararı veren",
+    "decided": "Karar tarihi"
+  },
+  "open": "{key} işini aç",
+  "thread": {
+    "worksFor": "{name} için çalışıyor",
+    "approved": "<b>{name}</b> onayladı",
+    "rejected": "<b>{name}</b> reddetti",
+    "canceled": "Talep iptal edildi",
+    "failed": "Eylem başarısız oldu"
+  },
+  "rail": {
+    "label": "Ayrıntılar",
+    "request": "Talep",
+    "space": "Alan",
+    "team": "Takım",
+    "outcome": "Sonuç",
+    "session": "Oturum"
+  },
+  "chat": {
+    "approved": "Onaylandı: {action} (talep #{id})",
+    "rejected": "Reddedildi: {action} (talep #{id})",
+    "continue": "Karar verildi, devam et"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "Benim için",
+      "open": "Tüm açıklar",
+      "decided": "Karara bağlananlar"
+    },
+    "empty": {
+      "mine": "Sizi bekleyen bir şey yok",
+      "open": "Açık talep yok",
+      "decided": "Henüz karara bağlanan talep yok"
+    },
+    "select": "Bir talep seçin",
+    "loadFailed": "Talepler yüklenemedi. Tekrar deneyin.",
+    "back": "Taleplere dön",
+    "number": "Talep #{id}",
+    "blank": {
+      "title": "Henüz talep yok",
+      "text": "Bir ajanın bir eylem için onaya ihtiyacı olduğunda talebi burada görünür. Siz karar verirsiniz, ajan devam eder.",
+      "choose": "Onaylanacak eylemleri seç"
+    }
+  },
+  "actions": {
+    "title": "Onaylar",
+    "description": "Ajanlar bu eylemlerden önce bir kişiye sorar. Geri kalan her şeyi kendileri yapar.",
+    "action": "Eylem",
+    "tool": "Araç",
+    "app": "Yerleşik",
+    "search": "Eylem ara",
+    "noMatches": "Eşleşen eylem yok",
+    "selected": "{count} seçildi",
+    "add": "Eylem ekle",
+    "addCount": "{count, plural, =0 {Eylem ekle} other {# eylem ekle}}",
+    "count": "{count, plural, other {# eylem}}",
+    "nothingFound": "Sonuç bulunamadı",
+    "empty": "Ajanlar henüz bir şey sormuyor",
+    "emptyHint": "Ajanlar erişebildikleri her şeyi kendileri yapar. Önce bir kişinin onaylaması gereken eylemleri ekleyin, örneğin silme veya e-posta gönderme.",
+    "remove": "Kaldır: {action}",
+    "removeTitle": "\"{action}\" kaldırılsın mı?",
+    "removeConfirm": "Kaldır",
+    "removeText": "Ajanlar bunu sormadan yapacak.",
+    "effect": {
+      "delete": "Silme",
+      "send": "Dışarı gönderme",
+      "write": "Değiştirme"
+    }
+  },
+  "card": {
+    "deleted": "Şunlar da silinir: {list}",
+    "archived": "Şunlar da arşivlenir: {list}",
+    "kept": "Yerinde kalır: {list}",
+    "more": "ve {count} tane daha",
+    "previous": "Önceki metin",
+    "empty": "Boş",
+    "cut": "Uzun metnin yalnızca başı gösteriliyor.",
+    "notes": {
+      "added": "Eklenen notlar: {count}",
+      "changed": "Değiştirilen notlar: {count}",
+      "removed": "Kaldırılan notlar: {count}",
+      "linked": "Eklenen bağlantılar: {count}",
+      "unlinked": "Kaldırılan bağlantılar: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, one {# alt iş} other {# alt iş}}",
+      "comments": "{count, plural, one {# yorum} other {# yorum}}",
+      "replies": "{count, plural, one {# yanıt} other {# yanıt}}",
+      "files": "{count, plural, one {# dosya} other {# dosya}}",
+      "canvases": "{count, plural, one {# tuval} other {# tuval}}",
+      "members": "{count, plural, one {# üye} other {# üye}}",
+      "labels": "{count, plural, one {# etiket} other {# etiket}}",
+      "values": "{count, plural, one {# doldurulmuş değer} other {# doldurulmuş değer}}",
+      "schedules": "{count, plural, one {# zamanlama} other {# zamanlama}}",
+      "agents": "{count, plural, one {# ajan} other {# ajan}}",
+      "charts": "{count, plural, one {# grafik} other {# grafik}}",
+      "checkItems": "{count, plural, one {# kontrol listesi öğesi} other {# kontrol listesi öğesi}}",
+      "items": "{count, plural, one {# iş maddesi} other {# iş maddesi}}",
+      "pages": "{count, plural, one {# sayfa} other {# sayfa}}",
+      "notes": "{count, plural, one {# not} other {# not}}"
+    }
+  }
+}

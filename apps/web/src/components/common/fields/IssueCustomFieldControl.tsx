@@ -2,13 +2,13 @@ import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import type { IssueFieldValueEntry, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
 import { formatDate, formatDateTimeRange } from '@/utils/dates';
+import { isHttpUrl } from '@/utils/fieldText';
 import { holdsMembers } from '@/utils/memberFields';
 import { Checkbox } from '@/components/ui/checkbox';
 import DatePill from '@/components/common/fields/DatePill';
 import DateTimePill from '@/components/common/fields/DateTimePill';
 import Avatar from '@/components/common/Avatar';
 import MemberSelect from './MemberSelect';
-import InlineUrlField from './InlineUrlField';
 import InlineTextField from './InlineTextField';
 import IssueCustomFieldOptionsPick from './IssueCustomFieldOptionsPick';
 import { useTranslations } from 'next-intl';
@@ -84,7 +84,23 @@ export default function IssueCustomFieldControl({
         <span className="text-sm">{formatDateTimeRange(String(v), current?.valueEnd ?? null)}</span>
       );
     }
-    return <span className="text-sm">{String(v)}</span>;
+    if (def.fieldType === 'url' && isHttpUrl(String(v))) {
+      return (
+        <a
+          href={String(v)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm break-all hover:underline"
+        >
+          {String(v)}
+        </a>
+      );
+    }
+    return (
+      <span className="text-sm break-words" dir="auto">
+        {String(v)}
+      </span>
+    );
   }
 
   if (def.fieldType === 'member') {
@@ -113,17 +129,6 @@ export default function IssueCustomFieldControl({
     );
   }
 
-  if (def.fieldType === 'url') {
-    return (
-      <InlineUrlField
-        value={(current?.value as string | null) ?? null}
-        saveKey={saveKey}
-        onSave={(v) => onChange({ value: v })}
-        defaultEditing={defaultOpen}
-      />
-    );
-  }
-
   if (def.fieldType === 'date') {
     return (
       <DatePill
@@ -148,12 +153,12 @@ export default function IssueCustomFieldControl({
     );
   }
 
-  if (def.fieldType === 'text' || def.fieldType === 'number') {
+  if (def.fieldType === 'text' || def.fieldType === 'number' || def.fieldType === 'url') {
     return (
       <InlineTextField
         value={(current?.value as string | number | null) ?? null}
         fieldType={def.fieldType}
-        saveKey={saveKey}
+        name={def.name}
         onSave={(v) => onChange({ value: v })}
         defaultEditing={defaultOpen}
       />

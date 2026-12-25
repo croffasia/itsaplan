@@ -556,6 +556,18 @@ describe('issues', () => {
       ).toBe(400);
     });
 
+    it('takes estimates up to 100 points and 1,000 hours', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const points = 100;
+      const minutes = 1000 * 60;
+      const create = (estimate: { estimatePoints?: number; estimateMinutes?: number }) =>
+        createIssue(asOwner, columnId, estimate).then((res) => res.status);
+
+      expect(await create({ estimatePoints: points, estimateMinutes: minutes })).toBe(201);
+      expect(await create({ estimatePoints: points + 1 })).toBe(400);
+      expect(await create({ estimateMinutes: minutes + 1 })).toBe(400);
+    });
+
     it('rejects a time estimate that is not a whole number of minutes', async () => {
       const { asOwner, columnId } = await setupProject();
       const res = await createIssue(asOwner, columnId, { estimateMinutes: 1.5 });

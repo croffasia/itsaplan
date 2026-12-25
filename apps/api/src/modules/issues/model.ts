@@ -117,7 +117,6 @@ export const IssueResponse = t.Object({
   title: t.String(),
   description: t.String(),
   priority: t.Nullable(t.String()),
-  // Time is in minutes; the UI enters and shows it as hours and minutes.
   estimatePoints: t.Nullable(t.Number()),
   estimateMinutes: t.Nullable(t.Number()),
   // The sum of the issue's logged time entries, 0 when nothing was logged.
@@ -252,11 +251,15 @@ export const NewParentIdSchema = t.Integer({
 // The estimate a create or an update sets. Time arrives as whole minutes: the
 // hours-and-minutes field is the UI's, and it sends what it parsed.
 export const EstimatePointsSchema = t.Nullable(
-  t.Number({ minimum: 0, description: 'Story points, or null to clear.' }),
+  t.Number({ minimum: 0, maximum: 100, description: 'Story points, or null to clear.' }),
 );
 
 export const EstimateMinutesSchema = t.Nullable(
-  t.Integer({ minimum: 0, description: 'Estimate in minutes, or null to clear.' }),
+  t.Integer({
+    minimum: 0,
+    maximum: 1000 * 60,
+    description: 'Estimate in minutes, at most 1,000 hours, or null to clear.',
+  }),
 );
 
 // IssueWatcherRow from watchers.ts: one member following the issue.
@@ -324,7 +327,7 @@ export const WorklogResponse = t.Object({
 export const createWorklogBody = t.Object({
   // Whole minutes: the hours-and-minutes field is the UI's, and it sends what it
   // parsed.
-  minutes: t.Integer({ minimum: 1 }),
+  minutes: t.Integer({ minimum: 1, maximum: 24 * 60, description: 'At most 24 hours.' }),
   spentOn: isoDate('Day of the work. Not in the future.'),
   note: t.Optional(t.Nullable(t.String({ maxLength: 500, description: 'What the time was for.' }))),
 });

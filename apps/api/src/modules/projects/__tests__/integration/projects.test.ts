@@ -474,6 +474,7 @@ describe('projects', () => {
         points: true,
         time: true,
         logging: true,
+        dailyLimitMinutes: 480,
       });
 
       await api.projects({ projectKey: 'SRC' }).copy.post({ key: 'DST', name: 'Destination' });
@@ -483,6 +484,7 @@ describe('projects', () => {
         pointsEstimateEnabled: true,
         timeEstimateEnabled: true,
         timeLoggingEnabled: true,
+        dailyLogLimitMinutes: 480,
       });
     });
 
@@ -1177,6 +1179,39 @@ describe('projects', () => {
         timeEstimateEnabled: false,
         timeLoggingEnabled: true,
       });
+    });
+
+    it('sets, keeps and clears the daily limit of logged time', async () => {
+      const { api } = await signUpClient();
+      const created = await createProject(api, { key: 'MKT', name: 'Marketing' });
+      expect(created.data).toMatchObject({ dailyLogLimitMinutes: null });
+      const kinds = { points: false, time: false, logging: true };
+
+      const set = await estimates(api).patch({ ...kinds, dailyLimitMinutes: 450 });
+      expect(set.data).toMatchObject({ dailyLimitMinutes: 450 });
+      expect((await estimates(api).patch(kinds)).data).toMatchObject({ dailyLimitMinutes: 450 });
+      expect((await viewOf(api, 'MKT')).data?.project).toMatchObject({ dailyLogLimitMinutes: 450 });
+
+      const cleared = await estimates(api).patch({ ...kinds, dailyLimitMinutes: null });
+      expect(cleared.data).toMatchObject({ dailyLimitMinutes: null });
+    });
+
+    it('takes a daily limit in half hours up to 24 hours', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const save = async (dailyLimitMinutes: number) =>
+        (
+          await estimates(api).patch({
+            points: false,
+            time: false,
+            logging: true,
+            dailyLimitMinutes,
+          })
+        ).status;
+
+      expect(await save(30)).toBe(200);
+      expect(await save(24 * 60)).toBe(200);
+      for (const refused of [0, 45, 24 * 60 + 30]) expect(await save(refused)).toBe(400);
     });
 
     it('keeps the estimates on the issues when a kind is turned off', async () => {

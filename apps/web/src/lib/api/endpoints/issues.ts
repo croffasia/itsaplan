@@ -56,7 +56,6 @@ export interface Issue {
   title: string;
   description: string;
   priority: string | null;
-  // Time is in minutes; the UI enters and shows it as hours and minutes.
   estimatePoints: number | null;
   estimateMinutes: number | null;
   // The sum of the issue's logged time entries, 0 when nothing was logged. The

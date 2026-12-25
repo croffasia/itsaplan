@@ -108,20 +108,26 @@ export function CustomFieldEditor({
               icon: colorDot(o.color),
               label: o.value,
               selected: selected.includes(o.id),
-              onSelect: () =>
-                onChange({
-                  optionIds: single
-                    ? [o.id]
-                    : selected.includes(o.id)
-                      ? selected.filter((id) => id !== o.id)
-                      : [...selected, o.id],
-                }),
+              onSelect: () => {
+                const on = selected.includes(o.id);
+                if (single && on) return;
+                if (single) onChange({ optionIds: [o.id] });
+                else
+                  onChange({
+                    optionIds: on ? selected.filter((id) => id !== o.id) : [...selected, o.id],
+                  });
+              },
             })),
           ]}
         />
       );
     }
-    default:
+    // Shown only, never edited in a cell.
+    case 'markdown':
+      return trigger;
+    case 'text':
+    case 'number':
+    case 'url':
       // A url cell shows its address as text: the link to open it is in the
       // editor, since a link cannot sit inside the button.
       return (
@@ -135,11 +141,10 @@ export function CustomFieldEditor({
               trigger
             )
           }
-          field={field}
-          entry={entry}
-          assignees={project.assignees}
-          saveKey={`${field.id}-${issue.updatedAt}`}
-          onChange={onChange}
+          name={field.name}
+          fieldType={field.fieldType}
+          value={raw as string | number | null}
+          onSave={(value) => onChange({ value })}
         />
       );
   }

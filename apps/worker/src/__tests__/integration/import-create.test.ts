@@ -339,6 +339,27 @@ describe('runCreate', () => {
     ]);
   });
 
+  it('leaves out estimates and time entries too large to store', async () => {
+    const job = await makeCreateJob();
+    const email = `ada-${job.id}@example.test`;
+    await addProjectMember(job.projectId, email);
+    const huge = { ...ISSUE, estimatePoints: 1.5e308, estimateMinutes: 3e9 };
+    await insertDiscoveredIds(job.id, 'issue', [huge.sourceId]);
+    const reader = readerForIssues([huge]);
+    reader.listIssueComments = async () => [];
+    reader.listIssueWorklogs = async () => [
+      { sourceId: 'w-1', authorEmail: email, minutes: 3e9, spentOn: '2026-01-03', note: null },
+    ];
+
+    await runCreate(job, reader, new ImportLogBuffer());
+
+    const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    expect(created).toMatchObject({ estimatePoints: null, estimateMinutes: null });
+    expect(
+      await db.select().from(issueWorklog).where(eq(issueWorklog.issueId, created!.id)),
+    ).toHaveLength(0);
+  });
+
   it('creates issue types, initiatives, estimates, time entries and the other field types', async () => {
     const job = await makeCreateJob();
     const adaEmail = `ada-${job.id}@example.test`;

@@ -34,12 +34,15 @@ async function settle() {
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
-async function openPicker() {
+async function openPicker(
+  value: string | null = null,
+  onChange: (v: string | null) => void = () => {},
+) {
   const { default: DatePill } = await import('./DatePill');
   await act(async () =>
     root.render(
       <NextIntlClientProvider locale="en" messages={{ common: messages }} timeZone="UTC">
-        <DatePill value={null} onChange={() => {}} />
+        <DatePill value={value} onChange={onChange} />
       </NextIntlClientProvider>,
     ),
   );
@@ -108,5 +111,20 @@ describe('DatePill', () => {
       assert.equal(document.querySelectorAll('.rdp-week').length, 6);
       await act(async () => next.click());
     }
+  });
+
+  it('keeps the date when the chosen day is clicked again', async () => {
+    const saved: (string | null)[] = [];
+    await openPicker('2026-12-10', (v) => saved.push(v));
+    const day = (n: number) =>
+      [...document.querySelectorAll<HTMLElement>('.rdp-day:not(.rdp-outside) button')].find(
+        (button) => button.textContent === String(n),
+      )!;
+    await act(async () => day(10).click());
+    assert.equal(saved.length, 0);
+
+    await openPicker('2026-12-10', (v) => saved.push(v));
+    await act(async () => day(11).click());
+    assert.deepEqual(saved, ['2026-12-11']);
   });
 });

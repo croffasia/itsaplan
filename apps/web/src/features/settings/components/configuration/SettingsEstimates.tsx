@@ -2,13 +2,15 @@ import { useTranslations } from 'next-intl';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import SettingsRow from '@/components/common/page/SettingsRow';
+import AutosaveInput from '@/components/common/fields/AutosaveInput';
 import { Switch } from '@/components/ui/switch';
 import type { EstimatesForm } from '../../hooks/useEstimatesForm';
+import { parseLimitHours } from '../../utils/dailyLimit';
 
 // The Estimates block of the Configuration page: which kinds of estimate the
 // issues of this project carry, and whether its members log the time they spend.
 // All off unless turned on here; a team can log time without estimating first, so
-// the third switch stands on its own.
+// the third switch stands on its own. The daily limit shows while it is on.
 export default function SettingsEstimates({ form }: { form: EstimatesForm }) {
   const t = useTranslations('settings.configuration');
 
@@ -44,6 +46,26 @@ export default function SettingsEstimates({ form }: { form: EstimatesForm }) {
             />
           }
         />
+        {form.logging && (
+          <SettingsRow
+            title={t('dailyLimit')}
+            description={t('dailyLimitHint')}
+            control={
+              <div className="flex shrink-0 items-center gap-3">
+                <AutosaveInput
+                  inputMode="decimal"
+                  aria-label={t('dailyLimit')}
+                  value={form.dailyLimit}
+                  valid={(draft) => parseLimitHours(draft) !== undefined}
+                  onSave={form.saveDailyLimit}
+                  disabled={!form.editable}
+                  className="h-8 w-20"
+                />
+                <span className="text-xs text-muted-foreground">{t('hours')}</span>
+              </div>
+            }
+          />
+        )}
       </SettingsCard>
     </SettingsSection>
   );

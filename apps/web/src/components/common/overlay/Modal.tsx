@@ -97,6 +97,13 @@ export default function Modal({
       <DialogContent
         showCloseButton={false}
         onOpenAutoFocus={onOpenAutoFocus}
+        // Radix sees Escape before the focused field does. A field that cancels its own
+        // edit on Escape carries data-own-escape, and the dialog stays open.
+        onEscapeKeyDown={(e) => {
+          if (e.target instanceof Element && e.target.closest('[data-own-escape]')) {
+            e.preventDefault();
+          }
+        }}
         className={cn(
           // DialogContent sets only transition-duration, so every property
           // transitions (transition-property defaults to `all`). Toggling

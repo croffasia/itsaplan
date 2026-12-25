@@ -90,6 +90,7 @@ export interface ProjectRow {
   pointsEstimateEnabled: boolean;
   timeEstimateEnabled: boolean;
   timeLoggingEnabled: boolean;
+  dailyLogLimitMinutes: number | null;
   requireClosedChecklists: boolean;
   // The sections this project may use at all. A section missing here is blocked for
   // the team that owns the project: its flag above reads as off and the settings page
@@ -181,6 +182,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     pointsEstimateEnabled: row.pointsEstimateEnabled,
     timeEstimateEnabled: row.timeEstimateEnabled,
     timeLoggingEnabled: row.timeLoggingEnabled,
+    dailyLogLimitMinutes: row.dailyLogLimitMinutes,
     requireClosedChecklists: row.requireClosedChecklists,
     availableFeatures: PROJECT_FEATURES.filter((feature) => !blockedFeatures.includes(feature)),
     archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
@@ -789,13 +791,16 @@ export interface EstimateSettings {
   points: boolean;
   time: boolean;
   logging: boolean;
+  // The most one person may log on one issue in a day, or null for no limit.
+  dailyLimitMinutes: number | null;
 }
 
 // Turns them on or off. One turned off keeps what the issues already carry — the
-// estimates, the logged entries — which show again when it is turned back on.
+// estimates, the logged entries — which show again when it is turned back on. A daily limit
+// left out stays as it is.
 export async function setEstimateSettings(
   projectId: number,
-  input: EstimateSettings,
+  input: Omit<EstimateSettings, 'dailyLimitMinutes'> & { dailyLimitMinutes?: number | null },
 ): Promise<EstimateSettings | null> {
   const [row] = await db
     .update(project)
@@ -803,6 +808,7 @@ export async function setEstimateSettings(
       pointsEstimateEnabled: input.points,
       timeEstimateEnabled: input.time,
       timeLoggingEnabled: input.logging,
+      dailyLogLimitMinutes: input.dailyLimitMinutes,
     })
     .where(eq(project.id, projectId))
     .returning();
@@ -811,6 +817,7 @@ export async function setEstimateSettings(
         points: row.pointsEstimateEnabled,
         time: row.timeEstimateEnabled,
         logging: row.timeLoggingEnabled,
+        dailyLimitMinutes: row.dailyLogLimitMinutes,
       }
     : null;
 }

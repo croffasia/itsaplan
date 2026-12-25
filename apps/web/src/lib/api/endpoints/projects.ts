@@ -55,6 +55,8 @@ export interface Project {
   // Whether members log the time they spend on the issues, set in the same place.
   // Independent of the time estimate.
   timeLoggingEnabled: boolean;
+  // The most minutes one person may log on one issue in a day, or null for no limit.
+  dailyLogLimitMinutes: number | null;
   // Set in the same place. The API refuses a move into a completed column while a
   // checklist item is open, with code checklist_open.
   requireClosedChecklists: boolean;

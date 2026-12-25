@@ -16,6 +16,8 @@ export interface EstimateSettings {
   points: boolean;
   time: boolean;
   logging: boolean;
+  // The most minutes one person may log on one issue in a day, or null for no limit.
+  dailyLimitMinutes: number | null;
 }
 
 export interface ChecklistSettings {

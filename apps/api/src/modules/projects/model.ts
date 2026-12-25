@@ -172,6 +172,7 @@ export const ProjectResponse = t.Object({
   pointsEstimateEnabled: t.Boolean(),
   timeEstimateEnabled: t.Boolean(),
   timeLoggingEnabled: t.Boolean(),
+  dailyLogLimitMinutes: t.Nullable(t.Integer()),
   requireClosedChecklists: t.Boolean(),
   availableFeatures: t.Array(t.UnionEnum([...PROJECT_FEATURES])),
   archivedAt: t.Nullable(
@@ -363,9 +364,23 @@ export const EstimatesResponse = t.Object({
   points: t.Boolean(),
   time: t.Boolean(),
   logging: t.Boolean(),
+  dailyLimitMinutes: t.Nullable(t.Integer()),
 });
 
-export const updateEstimatesBody = EstimatesResponse;
+// In half hours, which is what the settings field takes.
+export const dailyLogLimit = t.Nullable(
+  t.Integer({
+    minimum: 30,
+    maximum: 24 * 60,
+    multipleOf: 30,
+    description: 'The most minutes one person may log on one issue in a day, or null for no limit.',
+  }),
+);
+
+export const updateEstimatesBody = t.Object({
+  ...EstimatesResponse.properties,
+  dailyLimitMinutes: t.Optional(dailyLogLimit),
+});
 
 export const ChecklistSettingsResponse = t.Object({ requireClosedChecklists: t.Boolean() });
 

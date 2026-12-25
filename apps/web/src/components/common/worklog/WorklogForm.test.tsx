@@ -190,6 +190,16 @@ describe('WorklogForm', () => {
     assert.equal(submitted.length, 0);
   });
 
+  it('does not save more than 24 hours', async () => {
+    const { submitted } = await renderForm({
+      minutes: 24 * 60 + 1,
+      spentOn: '2026-12-25',
+      note: null,
+    });
+    await act(async () => press(document.querySelector('input')!, { key: 'Enter' }));
+    assert.equal(submitted.length, 0);
+  });
+
   it('keeps the line breaks of an entry being changed', async () => {
     await renderForm({ minutes: 30, spentOn: '2026-12-25', note: 'First step\nSecond step' });
     assert.equal(

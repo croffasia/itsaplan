@@ -9,6 +9,7 @@ import {
   RepositoryCommentResponse,
 } from '#modules/git/model';
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
+import { PG_INT_MAX } from '#shared/lib';
 import { instantQuery, isoDate, idListQuery } from '#shared/schemas';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
@@ -735,6 +736,16 @@ export const listIssuesQuery = t.Object({
   dir: t.Optional(
     t.Union([t.Literal('asc'), t.Literal('desc')], {
       description: 'Default asc. Issues without a value are last in both directions.',
+    }),
+  ),
+  startingAfter: t.Optional(
+    t.Numeric({
+      minimum: 1,
+      maximum: PG_INT_MAX,
+      multipleOf: 1,
+      description:
+        'Last issue id from the previous page. Keep the same filters and sort. ' +
+        'Use a limit of 1-500 (default 50) and continue until fewer than that limit are returned.',
     }),
   ),
   limit: t.Optional(t.Numeric({ description: '1-500. Default 50.' })),

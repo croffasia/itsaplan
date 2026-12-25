@@ -118,6 +118,13 @@ export async function buildMcpServer(
 
   const callRouteTool = async (tool: McpRouteTool, input: Record<string, unknown>) => {
     const args = { ...input };
+    if (
+      tool.name === 'list_issues' &&
+      'startingAfter' in args &&
+      typeof args.startingAfter !== 'number'
+    ) {
+      return toolFailure(400, 'startingAfter must be a number');
+    }
     if (needsTeam(tool)) {
       if (teamId !== null) args[TEAM_PARAM] = teamId;
       else if (args[TEAM_PARAM] == null) {

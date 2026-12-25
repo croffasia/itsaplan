@@ -50,7 +50,7 @@ describe('enqueueDueSchedules', () => {
       .select({ scheduleId: agentRun.scheduleId, threadId: agentRun.threadId })
       .from(agentRun)
       .where(inArray(agentRun.scheduleId, [active, archived]));
-    expect(runs).toEqual([{ scheduleId: active, threadId: `schedule:${active}` }]);
+    expect(runs).toEqual([{ scheduleId: active, threadId: `schedule:${active}:${agent!.id}` }]);
     const [skipped] = await db
       .select({ lastRunAt: agentSchedule.lastRunAt })
       .from(agentSchedule)

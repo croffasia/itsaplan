@@ -67,11 +67,13 @@
 - **A list route either pages or answers with the whole list, never both.** A list a picker needs
   entire gets an `/options` route returning a plain array. A whole-list read only the server needs
   is a service function of its own.
-- A paged route takes `...pageQueryFields`, answers with `pageResponse(...)` and wraps its service
-  in `paginate` (`shared/pagination.ts`). The service takes a required `{ limit, offset }` and
+- Use `page`/`pageSize` for paged lists by default: `...pageQueryFields`, `pageResponse(...)` and
+  `paginate` (`shared/pagination.ts`). The service takes a required `{ limit, offset }` and
   returns `{ items, total }`.
-- **A feed pages by cursor**: `limit` + `cursor`/`before` → `{ items, nextCursor }`. Rows arrive
-  at its head while a reader is paging. Everything else uses `page`/`pageSize`.
+- Page feeds with `limit` + `cursor`/`before` → `{ items, nextCursor }` because new rows arrive
+  at the head while a reader is paging.
+- Keep the array response for `list_issues` to preserve existing clients. Use `limit` and
+  `startingAfter` (last issue id) and break ties by id in the selected sort direction.
 
 ## Auth and access
 

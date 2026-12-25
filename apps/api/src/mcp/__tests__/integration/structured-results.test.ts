@@ -351,6 +351,63 @@ describe('MCP structured results through the SDK client', () => {
       ]);
     });
 
+    it('pages list_issues with startingAfter in compact and full results', async () => {
+      const { api, client, columns, issue } = await setup();
+      const last = (
+        await api
+          .projects({ projectKey: 'MKT' })
+          .issues.post({ columnId: columns[0].id, title: 'Next issue' })
+      ).data!;
+      const list = (args: Record<string, unknown> = {}) =>
+        callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', sort: 'position', limit: 1, ...args },
+        });
+
+      const first = await list();
+      expect(first.structuredContent).toEqual({ ok: true, status: 200, data: dataOf(first) });
+      expect(dataOf(first)).toEqual([
+        { id: issue.id, identifier: issue.identifier, title: 'Release', columnId: columns[0].id },
+      ]);
+      for (const startingAfter of [0, '', null]) {
+        const page = await list({ startingAfter });
+        expect(page.structuredContent).toEqual(first.structuredContent);
+      }
+      const next = await list({ startingAfter: issue.id, view: 'full' });
+      expect(next.isError).toBe(false);
+      expect(dataOf(next)).toEqual([
+        expect.objectContaining({ id: last.id, column: expect.any(Object), parentId: null }),
+      ]);
+      const end = await list({ startingAfter: last.id });
+      expect(end.structuredContent).toEqual({ ok: true, status: 200, data: [] });
+      expect(dataOf(end)).toEqual([]);
+    });
+
+    it('rejects malformed startingAfter values before query serialization', async () => {
+      const { client, issue } = await setup();
+      for (const startingAfter of [false, [issue.id], String(issue.id)]) {
+        const result = await callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', startingAfter },
+        });
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toMatchObject({ ok: false, status: 400 });
+      }
+    });
+
+    it('returns an MCP error instead of restarting for an invalid startingAfter', async () => {
+      const { api, client, issue } = await setup();
+      expect((await api.issues({ issueId: issue.id }).archive.post()).status).toBe(200);
+      for (const startingAfter of [issue.id, -1, 1.5, 2_147_483_648]) {
+        const result = await callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', startingAfter },
+        });
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toMatchObject({ ok: false, status: 400 });
+      }
+    });
+
     it('cuts every row of the project list unless the call sets view full', async () => {
       const { api, client } = await setup();
       const { project } = (await api.projects({ projectKey: 'MKT' }).get()).data!;

@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "İşte bahsedildi"
       },
+      "commentMentioned": {
+        "name": "Yorumda bahsedildi"
+      },
       "commented": {
         "name": "Yeni yorum"
       },
@@ -564,19 +567,28 @@
         "name": "Yoruma tepki"
       },
       "documentMentioned": {
-        "name": "Belgede bahsedildi"
+        "name": "Sayfada bahsedildi"
       },
       "documentCommentMentioned": {
-        "name": "Belge yorumunda bahsedildi"
+        "name": "Sayfa yorumunda bahsedildi"
       },
-      "memberRequestReceived": {
-        "name": "Yeni talep, takıma"
+      "approvalReceived": {
+        "name": "Ajan onay bekliyor"
       },
-      "memberRequestAssigned": {
-        "name": "Talep atandı, sorumluya"
+      "approvalAssigned": {
+        "name": "Ajan talebi size devredildi"
       },
-      "memberRequestDecided": {
-        "name": "Talep hakkında karar, sorumluya"
+      "approvalApproved": {
+        "name": "Ajan talebi onaylandı"
+      },
+      "approvalRejected": {
+        "name": "Ajan talebi reddedildi"
+      },
+      "approvalCanceled": {
+        "name": "Ajan talebi artık gerekmiyor"
+      },
+      "approvalPassedOn": {
+        "name": "Ajan talebi başkasına devredildi"
       },
       "test": {
         "name": "Test e-postası",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "İşlemi yapan",
+      "agent": "Ajanın adı",
+      "person": "Şimdi karar veren kişi",
       "ref": "İş numarası",
-      "title": "İş başlığı",
+      "title": "İşin veya talebin başlığı",
       "from": "Önceki durum",
       "to": "Yeni durum",
+      "comment": "Yorum metni",
+      "due": "Bitiş tarihi, örneğin \"Bitiş tarihi: 30 Ara\"",
       "document": "Belge başlığı",
       "inviter": "Daveti gönderen",
       "project": "Proje adı",

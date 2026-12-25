@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "Menzionato in un'issue"
       },
+      "commentMentioned": {
+        "name": "Menzione in un commento"
+      },
       "commented": {
         "name": "Nuovo commento"
       },
@@ -564,19 +567,28 @@
         "name": "Reazione a un commento"
       },
       "documentMentioned": {
-        "name": "Menzionato in un documento"
+        "name": "Menzione in una pagina"
       },
       "documentCommentMentioned": {
-        "name": "Menzionato in un commento a un documento"
+        "name": "Menzione in un commento a una pagina"
       },
-      "memberRequestReceived": {
-        "name": "Nuova richiesta, alla squadra"
+      "approvalReceived": {
+        "name": "Un agente ha bisogno di un'approvazione"
       },
-      "memberRequestAssigned": {
-        "name": "Richiesta assegnata, al responsabile"
+      "approvalAssigned": {
+        "name": "Richiesta di un agente passata a te"
       },
-      "memberRequestDecided": {
-        "name": "Decisione su una richiesta, al responsabile"
+      "approvalApproved": {
+        "name": "Richiesta di un agente approvata"
+      },
+      "approvalRejected": {
+        "name": "Richiesta di un agente rifiutata"
+      },
+      "approvalCanceled": {
+        "name": "Richiesta di un agente non più necessaria"
+      },
+      "approvalPassedOn": {
+        "name": "Richiesta di un agente passata ad altri"
       },
       "test": {
         "name": "Email di test",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "Chi l'ha fatto",
+      "agent": "Nome dell'agente",
+      "person": "Chi decide ora",
       "ref": "Numero issue",
-      "title": "Titolo issue",
+      "title": "Titolo dell'issue o della richiesta",
       "from": "Stato precedente",
       "to": "Nuovo stato",
+      "comment": "Testo del commento",
+      "due": "Scadenza, ad esempio \"Scadenza: 30 dic\"",
       "document": "Titolo documento",
       "inviter": "Chi ha inviato l'invito",
       "project": "Nome progetto",

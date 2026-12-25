@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { db, agentRun } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { db, agentRun, notificationDelivery } from '@repo/db';
+import { desc, eq } from 'drizzle-orm';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
+import { ownTeamSettings } from '#tests/helpers/notification-settings';
 import { createRole } from '#tests/helpers/roles';
 import { claimDueRuns } from '#modules/agents/core/run-queue';
 import { addDocumentComment } from '../../comments';
@@ -111,6 +112,33 @@ describe('document mentions', () => {
       projectKey: 'DOC',
     });
     expect(await mentions(owner)).toHaveLength(0);
+  });
+
+  it('mails a member mentioned in a comment, with a link to the comment', async () => {
+    const { owner } = await setup();
+    const member = await addMember(owner);
+    const { id, doc, rootId } = await documentWithThread(owner);
+    const { data } = await owner.api.projects({ projectKey: 'DOC' }).get();
+    await ownTeamSettings(data!.project.teamId, { resend: { enabled: true, apiKey: 're_test' } });
+    const none = { assigned: false, mentioned: false, commented: false, state_changed: false };
+    await member.api.account['notification-preferences'].patch({
+      defaults: {
+        emailEvents: { ...none, mentioned: true },
+        telegramEvents: none,
+        slackEvents: none,
+        discordEvents: none,
+        pushEvents: none,
+      },
+    });
+
+    const reply = await doc.comments.post({ parentId: rootId, body: `@${member.username} look` });
+    const [mail] = await db
+      .select()
+      .from(notificationDelivery)
+      .orderBy(desc(notificationDelivery.id))
+      .limit(1);
+    expect(mail.payload.subject).toBe('You were mentioned: Plan');
+    expect(mail.payload.url).toEndWith(`/docs/${id}?comment=${reply.data!.id}`);
   });
 
   it('notifies only the handles an edit of a comment adds', async () => {

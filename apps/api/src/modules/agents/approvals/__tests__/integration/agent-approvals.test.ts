@@ -16,6 +16,7 @@ import { enqueueAgentRun, markRunSuccess } from '../../../core/run-queue';
 import { processAgentRuns } from '../../../core/run-poller';
 import { getMastra } from '../../../core/runtime/observability';
 import { continueInterruptedRuns, runDecisions } from '../../continue';
+import { assign, cancelMovedApprovals } from '../../decide';
 
 async function setup() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -60,6 +61,40 @@ const openRequests = async (api: Api) =>
 
 const issueStatus = async (api: Api, issueId: number) =>
   (await api.issues({ issueId }).get()).status as number;
+
+const turnMailOn = async (api: Api) =>
+  api.workspaces({ workspaceId: await ownWorkspaceId(api) })['notification-settings'].put({
+    smtp: {
+      enabled: true,
+      host: 'smtp.example.com',
+      port: 587,
+      encryption: 'none',
+      username: 'mailer@example.com',
+      password: 'secret',
+      timeout: null,
+    },
+  });
+
+// Turns the emails about requests on, and no other.
+async function emailRequests(api: Api) {
+  const none = { assigned: false, mentioned: false, commented: false, state_changed: false };
+  await api.account['notification-preferences'].patch({
+    defaults: {
+      emailEvents: {
+        ...none,
+        request_received: true,
+        request_assigned: true,
+        request_decided: true,
+      },
+      telegramEvents: none,
+      slackEvents: none,
+      discordEvents: none,
+      pushEvents: none,
+    },
+  });
+}
+
+const outbox = () => db.select().from(notificationDelivery).orderBy(asc(notificationDelivery.id));
 
 describe('agent approvals', () => {
   beforeEach(resetDb);
@@ -442,53 +477,64 @@ describe('agent approvals', () => {
     const { owner, asOwner, issueId } = await setup();
     const { apiKey } = await externalAgent(asOwner);
     const ann = await joinProject(asOwner, 'MKT', { name: 'Ann' });
-    await asOwner
-      .workspaces({ workspaceId: await ownWorkspaceId(asOwner) })
-      ['notification-settings'].put({
-        smtp: {
-          enabled: true,
-          host: 'smtp.example.com',
-          port: 587,
-          encryption: 'none',
-          username: 'mailer@example.com',
-          password: 'secret',
-          timeout: null,
-        },
-      });
-    const none = { assigned: false, mentioned: false, commented: false, state_changed: false };
-    const requests = {
-      ...none,
-      request_received: true,
-      request_assigned: true,
-      request_decided: true,
-    };
-    for (const api of [asOwner, ann.api])
-      await api.account['notification-preferences'].patch({
-        defaults: {
-          emailEvents: requests,
-          telegramEvents: none,
-          slackEvents: none,
-          discordEvents: none,
-          pushEvents: none,
-        },
-      });
+    await turnMailOn(asOwner);
+    for (const api of [asOwner, ann.api]) await emailRequests(api);
 
     await db.delete(notificationDelivery);
     const { body } = await askToDelete(apiKey, issueId);
     const request = asOwner['agent-approvals']({ approvalId: body.approvalId as number });
     await request.assignee.put({ userId: ann.userId });
-    await request.decision.post({ approve: false });
+    await request.decision.post({ approve: false, comment: 'Keep it' });
 
-    const sent = await db.select().from(notificationDelivery).orderBy(asc(notificationDelivery.id));
-    const title = 'Delete an issue: MKT-1 Fix login';
+    const sent = await outbox();
+    const title = 'Delete an issue - MKT-1 Fix login';
     expect(sent.map(({ recipient, payload }) => [recipient, payload.subject])).toEqual([
-      [owner.email, `New request: ${title}`],
-      [ann.email, `Assigned to you: ${title}`],
-      [ann.email, `Decided: ${title}`],
+      [owner.email, `Needs your approval: ${title}`],
+      [ann.email, `Needs your approval: ${title}`],
+      [ann.email, `Rejected: ${title}`],
     ]);
+    expect(sent[1]!.payload.text).toStartWith('Owner passed you a request from Bot\n');
+    expect(sent[2]!.payload.text).toStartWith(
+      `Owner rejected a request from Bot\n\n${title}\nMarketing\n\nKeep it\n\nYou no longer need to decide.\n`,
+    );
     expect(sent[0]!.payload.url).toEndWith(`/-/requests?approval=${body.approvalId}`);
     for (const api of [asOwner, ann.api])
       expect((await api.notifications.get({ query: {} })).data!.items).toEqual([]);
+  });
+
+  it('tells the one it waited for that another person decides, or that nobody has to', async () => {
+    const { owner, asOwner, teamId, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const ann = await joinProject(asOwner, 'MKT', { name: 'Ann' });
+    await turnMailOn(asOwner);
+    for (const api of [asOwner, ann.api]) await emailRequests(api);
+    const { body } = await askToDelete(apiKey, issueId);
+    await db.delete(notificationDelivery);
+
+    // As a deadline does it: nobody passes it on.
+    await assign(body.approvalId as number, ann.userId, null);
+    await cancelMovedApprovals({ issueIds: [issueId] }, owner.userId);
+
+    const title = 'Delete an issue - MKT-1 Fix login';
+    const sent = await outbox();
+    expect(sent.map((row) => [row.recipient, row.payload.subject])).toEqual([
+      [ann.email, `Needs your approval: ${title}`],
+      [owner.email, `Passed to Ann: ${title}`],
+      [ann.email, `No longer needed: ${title}`],
+    ]);
+    expect(sent[1]!.payload.url).toEndWith('/-/requests');
+
+    await askFirst(asOwner, teamId, ['bulk_delete_issues']);
+    const ids = [issueId, await addIssue(asOwner, 'Second'), await addIssue(asOwner, 'Third')];
+    await db.delete(notificationDelivery);
+    await mcpRpc(apiKey, 'tools/call', {
+      name: 'bulk_delete_issues',
+      arguments: { projectKey: 'MKT', ids },
+    });
+    const [bulk] = await outbox();
+    expect(bulk!.payload.subject).toMatch(
+      /^Needs your approval: .+ - MKT-\d .+, MKT-\d .+ and 1 more$/,
+    );
   });
 
   it('moves the live-refresh marker of the people of its team alone', async () => {

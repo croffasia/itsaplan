@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "Mención en un ticket"
       },
+      "commentMentioned": {
+        "name": "Mención en un comentario"
+      },
       "commented": {
         "name": "Comentario nuevo"
       },
@@ -564,19 +567,28 @@
         "name": "Reacción a un comentario"
       },
       "documentMentioned": {
-        "name": "Mención en un documento"
+        "name": "Mención en una página"
       },
       "documentCommentMentioned": {
-        "name": "Mención en un comentario de documento"
+        "name": "Mención en un comentario de una página"
       },
-      "memberRequestReceived": {
-        "name": "Solicitud nueva, al equipo"
+      "approvalReceived": {
+        "name": "Un agente necesita aprobación"
       },
-      "memberRequestAssigned": {
-        "name": "Solicitud asignada, al responsable"
+      "approvalAssigned": {
+        "name": "Solicitud de un agente pasada a ti"
       },
-      "memberRequestDecided": {
-        "name": "Decisión sobre una solicitud, al responsable"
+      "approvalApproved": {
+        "name": "Solicitud de un agente aprobada"
+      },
+      "approvalRejected": {
+        "name": "Solicitud de un agente rechazada"
+      },
+      "approvalCanceled": {
+        "name": "Solicitud de un agente ya no necesaria"
+      },
+      "approvalPassedOn": {
+        "name": "Solicitud de un agente pasada a otra persona"
       },
       "test": {
         "name": "Correo de prueba",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "Quién lo hizo",
+      "agent": "Nombre del agente",
+      "person": "Quién decide ahora",
       "ref": "Número del ticket",
-      "title": "Título del ticket",
+      "title": "Título del ticket o de la solicitud",
       "from": "Estado anterior",
       "to": "Estado nuevo",
+      "comment": "Texto del comentario",
+      "due": "Vencimiento, por ejemplo \"Vence el 30 dic\"",
       "document": "Título del documento",
       "inviter": "Quién envió la invitación",
       "project": "Nombre del proyecto",

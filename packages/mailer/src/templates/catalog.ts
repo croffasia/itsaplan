@@ -1,5 +1,12 @@
 import { LOCALES, type Locale } from '../locale';
-import type { CoreEmailKey, EmailLocaleTexts, EmailText, EmailWords, EventPhrase } from './types';
+import type {
+  CoreNoticeKey,
+  CoreTextKey,
+  EmailLocaleTexts,
+  EmailText,
+  EmailWords,
+  NoticeText,
+} from './types';
 import { ar } from './texts/ar';
 import { de } from './texts/de';
 import { en } from './texts/en';
@@ -34,6 +41,8 @@ const LOCALE_TEXTS: Record<Locale, EmailLocaleTexts> = {
   tr,
 };
 
+type ByLocale<Text> = { en: Text } & Partial<Record<Locale, Text>>;
+
 // What makes an email editable in god mode. The god mode page reads its name and its group's
 // from the messages `god.emailTemplates.templates.<key>` and `.groups.<group>`.
 export interface EmailTemplate {
@@ -44,15 +53,45 @@ export interface EmailTemplate {
   // Where its link goes in the preview. Null for an email with no link and no button.
   samplePath: string | null;
   // English is required. A language with no text of its own sends the English one.
-  texts: { en: EmailText } & Partial<Record<Locale, EmailText>>;
+  texts: ByLocale<EmailText>;
+  // For the email of a notification: what the messengers and the push notification say.
+  notice?: Notice;
 }
 
-const ISSUE = { actor: 'Maria Lopez', ref: 'WEB-42', title: 'Fix the login redirect' };
-const DOCUMENT = { actor: 'Maria Lopez', document: 'Q3 launch plan' };
-const REQUEST = { actor: 'Triage agent', title: 'Delete an issue: WEB-42 Old banner' };
+export interface Notice {
+  // The emoji a message in the messengers begins with. Absent when the head brings its own.
+  emoji?: string;
+  // What it is about, in the variables of the email.
+  object: string;
+  // The variable that holds what a person wrote.
+  quote?: string;
+  texts: ByLocale<NoticeText>;
+}
+
+// The email of a notification, written from what the notification says.
+export function noticeTemplate({
+  notice,
+  ...template
+}: Omit<EmailTemplate, 'texts'> & { notice: Notice }): EmailTemplate {
+  const { object, quote, texts } = notice;
+  const emailText = ({ head, subject, button, detail, note }: NoticeText): EmailText => ({
+    subject,
+    body: [
+      `## ${head}`,
+      [`**${object}**`, '{project}', detail].filter(Boolean).join('\n'),
+      quote && `> {${quote}}`,
+      note,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    button,
+  });
+  const byLocale = Object.entries(texts).map(([locale, text]) => [locale, emailText(text)]);
+  return { ...template, notice, texts: Object.fromEntries(byLocale) as EmailTemplate['texts'] };
+}
 
 function core(
-  key: CoreEmailKey,
+  key: CoreTextKey,
   group: string,
   samples: Record<string, string>,
   samplePath: string | null,
@@ -60,6 +99,33 @@ function core(
   const texts = Object.fromEntries(LOCALES.map((l) => [l, LOCALE_TEXTS[l].templates[key]]));
   return { key, group, samples, samplePath, texts: texts as EmailTemplate['texts'] };
 }
+
+function coreNotice(
+  key: CoreNoticeKey,
+  samples: Record<string, string>,
+  samplePath: string,
+  notice: Omit<Notice, 'texts'>,
+): EmailTemplate {
+  const texts = Object.fromEntries(LOCALES.map((l) => [l, LOCALE_TEXTS[l].notices[key]]));
+  return noticeTemplate({
+    key,
+    group: 'notifications',
+    samples: { ...samples, project: 'Website redesign' },
+    samplePath,
+    notice: { ...notice, texts: texts as Notice['texts'] },
+  });
+}
+
+const ACTOR = { actor: 'Maria Lopez' };
+const ISSUE = { ...ACTOR, ref: 'WEB-42', title: 'Fix the login redirect' };
+const DOCUMENT = { ...ACTOR, document: 'Q3 launch plan' };
+const APPROVAL = { agent: 'Triage agent', title: 'Delete an issue - WEB-17 Old banner' };
+
+const ISSUE_PATH = '/acme/WEB/issue/42';
+const COMMENT_PATH = `${ISSUE_PATH}#comment-7`;
+const DOCUMENT_PATH = '/acme/WEB/docs/7';
+const REQUESTS_PATH = '/acme/-/requests';
+const APPROVAL_PATH = `${REQUESTS_PATH}?approval=41`;
 
 const CORE_TEMPLATES: EmailTemplate[] = [
   core('reset', 'signIn', {}, '/reset-password?token=example'),
@@ -89,21 +155,65 @@ const CORE_TEMPLATES: EmailTemplate[] = [
     { actor: 'Maria Lopez', workspace: 'Acme', project: 'Website redesign', role: 'member' },
     '/acme/ops/WEB',
   ),
-  core('assigned', 'notifications', ISSUE, '/acme/WEB/issue/42'),
-  core('mentioned', 'notifications', ISSUE, '/acme/WEB/issue/42'),
-  core('commented', 'notifications', ISSUE, '/acme/WEB/issue/42#comment-7'),
-  core(
-    'stateChanged',
-    'notifications',
-    { ...ISSUE, from: 'In progress', to: 'Done' },
-    '/acme/WEB/issue/42',
+  coreNotice('assigned', { ...ISSUE, due: 'Due Dec 30' }, ISSUE_PATH, {
+    object: '{ref} {title}',
+    emoji: '📌',
+  }),
+  coreNotice('mentioned', ISSUE, ISSUE_PATH, { object: '{ref} {title}', emoji: '💬' }),
+  coreNotice(
+    'commentMentioned',
+    { ...ISSUE, comment: '@andrew can you check this on Safari before we ship?' },
+    COMMENT_PATH,
+    { object: '{ref} {title}', emoji: '💬', quote: 'comment' },
   ),
-  core('reacted', 'notifications', { ...ISSUE, emoji: '👍' }, '/acme/WEB/issue/42#comment-7'),
-  core('documentMentioned', 'notifications', DOCUMENT, '/acme/WEB/documents/7'),
-  core('documentCommentMentioned', 'notifications', DOCUMENT, '/acme/WEB/documents/7'),
-  core('memberRequestReceived', 'notifications', REQUEST, '/acme/-/requests'),
-  core('memberRequestAssigned', 'notifications', REQUEST, '/acme/-/requests'),
-  core('memberRequestDecided', 'notifications', REQUEST, '/acme/-/requests'),
+  coreNotice(
+    'commented',
+    { ...ISSUE, comment: 'The redirect works now, only the mobile menu is left.' },
+    COMMENT_PATH,
+    { object: '{ref} {title}', emoji: '💬', quote: 'comment' },
+  ),
+  coreNotice('stateChanged', { ...ISSUE, from: 'In progress', to: 'Done' }, ISSUE_PATH, {
+    object: '{ref} {title}',
+    emoji: '🔄',
+  }),
+  coreNotice(
+    'reacted',
+    { ...ISSUE, emoji: '👍', comment: 'I will test it on Safari today.' },
+    COMMENT_PATH,
+    { object: '{ref} {title}', quote: 'comment' },
+  ),
+  coreNotice('documentMentioned', DOCUMENT, DOCUMENT_PATH, { object: '{document}', emoji: '💬' }),
+  coreNotice(
+    'documentCommentMentioned',
+    { ...DOCUMENT, comment: '@andrew is the date in the second section final?' },
+    DOCUMENT_PATH,
+    { object: '{document}', emoji: '💬', quote: 'comment' },
+  ),
+  coreNotice('approvalReceived', APPROVAL, APPROVAL_PATH, {
+    object: '{title}',
+    emoji: '📥',
+  }),
+  coreNotice('approvalAssigned', { ...ACTOR, ...APPROVAL }, APPROVAL_PATH, {
+    object: '{title}',
+    emoji: '📌',
+  }),
+  coreNotice(
+    'approvalApproved',
+    { ...ACTOR, ...APPROVAL, comment: 'The new banner is live.' },
+    APPROVAL_PATH,
+    { object: '{title}', emoji: '✅', quote: 'comment' },
+  ),
+  coreNotice(
+    'approvalRejected',
+    { ...ACTOR, ...APPROVAL, comment: 'Keep it until the new banner is live.' },
+    APPROVAL_PATH,
+    { object: '{title}', emoji: '❌', quote: 'comment' },
+  ),
+  coreNotice('approvalCanceled', APPROVAL, APPROVAL_PATH, { object: '{title}', emoji: '🚫' }),
+  coreNotice('approvalPassedOn', { person: 'Maria Lopez', ...APPROVAL }, REQUESTS_PATH, {
+    object: '{title}',
+    emoji: '↪️',
+  }),
   core('test', 'service', {}, null),
 ];
 
@@ -141,8 +251,4 @@ export function emailLinkHint(locale: Locale): string {
 
 export function emailWords(locale: Locale): EmailWords {
   return LOCALE_TEXTS[locale].words;
-}
-
-export function eventPhrases(locale: Locale): Record<EventPhrase, string> {
-  return LOCALE_TEXTS[locale].events;
 }

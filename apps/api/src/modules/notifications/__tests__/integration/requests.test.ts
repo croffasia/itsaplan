@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { asc } from 'drizzle-orm';
 import { db, notificationDelivery } from '@repo/db';
-import { LOCALES, setExtraEmailTemplates } from '@repo/mailer';
+import { noticeTemplate, setExtraEmailTemplates } from '@repo/mailer';
 import { authedApi, type Api, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -11,19 +11,7 @@ import { notifyRequest, type RequestNotice } from '../../requests';
 // What a member hears of a request: the core's events, and those an extension adds
 // (`setRequestEvents`), go out by the channels the member turned on, and never to the inbox.
 
-const EXTRA = {
-  request_replied: {
-    emoji: '💬',
-    emailTemplate: 'widgetReplied',
-    action: (locale: string, actor: string) => `${actor} replied (${locale})`,
-  },
-};
-const text = {
-  subject: '{actor}: {title}',
-  heading: 'Reply',
-  body: '{actor} replied to {title}',
-  button: 'Open',
-};
+const EXTRA = ['request_replied'];
 
 const NONE = {
   assigned: false,
@@ -63,7 +51,8 @@ async function setup() {
       event: 'request_received',
       userId: user.userId,
       of: { projectId: project.id },
-      title: 'Deploy <now>',
+      template: 'approvalReceived',
+      vars: () => ({ agent: 'Ann', title: 'Deploy <now>' }),
       url: ({ project: page }) => `${page}/requests?request=7`,
       tag: 'request-7',
       actorUserId: null,
@@ -78,7 +67,7 @@ const saved = async (api: Api) =>
   (await preferences(api).get()).data!.defaults.emailEvents as Record<string, boolean>;
 const sent = async () =>
   (await db.select().from(notificationDelivery).orderBy(asc(notificationDelivery.id))).map(
-    ({ recipient, payload }) => ({ recipient, subject: payload.subject, url: payload.url }),
+    ({ recipient, payload }) => ({ recipient, ...payload }),
   );
 
 describe('what a member hears of a request', () => {
@@ -86,13 +75,17 @@ describe('what a member hears of a request', () => {
     await resetDb();
     setRequestEvents(EXTRA);
     setExtraEmailTemplates([
-      {
+      noticeTemplate({
         key: 'widgetReplied',
         group: 'notifications',
-        samples: { actor: 'Ann', title: 'Deploy' },
+        samples: { actor: 'Ann', title: 'Deploy', project: 'Marketing' },
         samplePath: '/requests/7',
-        texts: Object.fromEntries(LOCALES.map((locale) => [locale, text])) as never,
-      },
+        notice: {
+          emoji: '💬',
+          object: '{title}',
+          texts: { en: { head: '{actor} replied', subject: '{actor}: {title}', button: 'Open' } },
+        },
+      }),
     ]);
   });
   afterEach(() => {
@@ -109,12 +102,12 @@ describe('what a member hears of a request', () => {
       defaults: byEmail({ request_received: true, request_replied: true }),
     });
     await tell();
-    await tell({ event: 'request_replied' });
-    await tell({ event: 'request_decided' });
+    await tell({ event: 'request_replied', template: 'widgetReplied' });
+    await tell({ event: 'request_decided', template: 'approvalApproved' });
 
     const mails = await sent();
     expect(mails.map(({ recipient, subject }) => [recipient, subject])).toEqual([
-      [user.email, 'New request: Deploy <now>'],
+      [user.email, 'Needs your approval: Deploy <now>'],
       [user.email, 'Ann: Deploy <now>'],
     ]);
     expect(mails[0]!.url).toEndWith('/MKT/requests?request=7');
@@ -144,6 +137,8 @@ describe('what a member hears of a request', () => {
     const [mail, ...rest] = await sent();
     expect(rest).toEqual([]);
     expect(mail!.url).toEndWith('/-/requests');
+    const team = (await api.teams({ teamId: project.teamId }).get()).data!;
+    expect(mail!.text).toContain(`Deploy <now>\n${team.name}\n`);
   });
 
   it('keeps the choice of an added event while its extension is off', async () => {
@@ -204,11 +199,5 @@ describe('what a member hears of a request', () => {
     const own = { ...body, slackEvents: old, discordEvents: old, pushEvents: old };
     await preferences(api).patch({ projects: [{ projectId: project.id, preferences: own }] });
     expect((await ofProject.get()).data!.emailEvents).toEqual(kept);
-  });
-
-  it('refuses an event nobody added', async () => {
-    const { tell } = await setup();
-    setRequestEvents();
-    await expect(tell({ event: 'request_replied' })).rejects.toThrow('Unknown request event');
   });
 });

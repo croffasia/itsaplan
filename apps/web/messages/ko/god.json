@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "이슈에서 멘션"
       },
+      "commentMentioned": {
+        "name": "댓글에서 멘션"
+      },
       "commented": {
         "name": "새 댓글"
       },
@@ -564,19 +567,28 @@
         "name": "댓글에 반응"
       },
       "documentMentioned": {
-        "name": "문서에서 멘션"
+        "name": "페이지에서 멘션"
       },
       "documentCommentMentioned": {
-        "name": "문서 댓글에서 멘션"
+        "name": "페이지 댓글에서 멘션"
       },
-      "memberRequestReceived": {
-        "name": "새 요청(팀에게)"
+      "approvalReceived": {
+        "name": "에이전트 승인 필요"
       },
-      "memberRequestAssigned": {
-        "name": "요청 담당자 지정(담당자에게)"
+      "approvalAssigned": {
+        "name": "에이전트 요청이 나에게 넘어옴"
       },
-      "memberRequestDecided": {
-        "name": "요청 처리됨(담당자에게)"
+      "approvalApproved": {
+        "name": "에이전트 요청 승인됨"
+      },
+      "approvalRejected": {
+        "name": "에이전트 요청 거절됨"
+      },
+      "approvalCanceled": {
+        "name": "에이전트 요청이 더 이상 필요 없음"
+      },
+      "approvalPassedOn": {
+        "name": "에이전트 요청이 다른 사람에게 넘어감"
       },
       "test": {
         "name": "테스트 이메일",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "작업한 사람",
+      "agent": "에이전트 이름",
+      "person": "이제 결정하는 사람",
       "ref": "이슈 번호",
-      "title": "이슈 제목",
+      "title": "이슈 또는 요청 제목",
       "from": "이전 상태",
       "to": "새 상태",
+      "comment": "댓글 내용",
+      "due": "마감일(예: \"마감일: 12월 30일\")",
       "document": "문서 제목",
       "inviter": "초대한 사람",
       "project": "프로젝트 이름",

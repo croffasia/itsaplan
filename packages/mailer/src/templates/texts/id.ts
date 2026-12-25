@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   'Buka undangan untuk masuk atau membuat akun. Jika Anda tidak mengharapkan undangan ini, abaikan email ini.';
 
+const DONE = 'Anda tidak perlu memutuskan lagi.';
+
 export const id: EmailLocaleTexts = {
   linkHint: 'Atau buka tautan ini:',
   words: {
@@ -11,17 +13,84 @@ export const id: EmailLocaleTexts = {
     owner: 'pemilik',
     manager: 'manajer',
     member: 'anggota',
+    due: 'Tenggat: {date}',
+    more: '{names} dan {count} lainnya',
   },
-  events: {
-    assigned: '{actor} menetapkan issue ini kepada Anda',
-    mentioned: '{actor} menyebut Anda',
-    commented: '{actor} berkomentar',
-    stateChanged: '{actor} mengubah status dari {from} ke {to}',
-    stateChangedPlain: '{actor} mengubah status',
-    reacted: '{actor} bereaksi pada komentar Anda dengan {emoji}',
-    requestReceived: 'Permintaan baru dari {actor}',
-    requestAssigned: '{actor} menugaskan permintaan ini kepada Anda',
-    requestDecided: '{actor} mengambil keputusan atas permintaan',
+  notices: {
+    assigned: {
+      head: '{actor} menugaskan sebuah issue kepada Anda',
+      subject: 'Ditugaskan kepada Anda: {ref} {title}',
+      button: 'Buka issue',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor} menyebut Anda di sebuah issue',
+      subject: 'Anda disebut: {ref} {title}',
+      button: 'Buka issue',
+    },
+    commentMentioned: {
+      head: '{actor} menyebut Anda dalam komentar',
+      subject: 'Anda disebut: {ref} {title}',
+      button: 'Balas',
+    },
+    commented: {
+      head: '{actor} mengomentari issue yang Anda ikuti',
+      subject: 'Komentar baru: {ref} {title}',
+      button: 'Buka komentar',
+    },
+    stateChanged: {
+      head: '{actor} memindahkan issue dari {from} ke {to}',
+      subject: 'Dipindahkan ke {to}: {ref} {title}',
+      button: 'Buka issue',
+    },
+    reacted: {
+      head: '{emoji} {actor} bereaksi pada komentar Anda',
+      subject: 'Reaksi pada komentar Anda: {ref} {title}',
+      button: 'Buka komentar',
+    },
+    documentMentioned: {
+      head: '{actor} menyebut Anda di sebuah halaman',
+      subject: 'Anda disebut: {document}',
+      button: 'Buka halaman',
+    },
+    documentCommentMentioned: {
+      head: '{actor} menyebut Anda dalam komentar di sebuah halaman',
+      subject: 'Anda disebut: {document}',
+      button: 'Balas',
+    },
+    approvalReceived: {
+      head: '{agent} memerlukan persetujuan Anda',
+      subject: 'Perlu persetujuan Anda: {title}',
+      button: 'Setujui atau tolak',
+    },
+    approvalAssigned: {
+      head: '{actor} meneruskan permintaan dari {agent} kepada Anda',
+      subject: 'Perlu persetujuan Anda: {title}',
+      button: 'Setujui atau tolak',
+    },
+    approvalApproved: {
+      head: '{actor} menyetujui permintaan dari {agent}',
+      subject: 'Disetujui: {title}',
+      button: 'Buka permintaan',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor} menolak permintaan dari {agent}',
+      subject: 'Ditolak: {title}',
+      button: 'Buka permintaan',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent} tidak lagi memerlukan persetujuan Anda',
+      subject: 'Tidak diperlukan lagi: {title}',
+      button: 'Buka permintaan',
+    },
+    approvalPassedOn: {
+      head: '{person} kini memutuskan permintaan dari {agent}',
+      subject: 'Diteruskan ke {person}: {title}',
+      button: 'Buka daftar permintaan',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -58,56 +127,6 @@ export const id: EmailLocaleTexts = {
       subject: 'Anda ditambahkan ke {workspace}',
       body: '{actor} menyetujui permintaan Anda untuk bergabung ke workspace {workspace} dan menambahkan Anda ke proyek {project} sebagai {role}.',
       button: 'Buka proyek',
-    },
-    assigned: {
-      subject: '{ref}: ditugaskan kepada Anda',
-      body: '{actor} menugaskan issue ini kepada Anda.\n\n{ref}: {title}',
-      button: 'Buka issue',
-    },
-    mentioned: {
-      subject: '{ref}: Anda disebut',
-      body: '{actor} menyebut Anda di issue ini.\n\n{ref}: {title}',
-      button: 'Buka issue',
-    },
-    commented: {
-      subject: '{ref}: komentar baru',
-      body: '{actor} mengomentari issue ini.\n\n{ref}: {title}',
-      button: 'Buka komentar',
-    },
-    stateChanged: {
-      subject: '{ref}: status diubah ke {to}',
-      body: '{actor} mengubah status issue ini dari {from} ke {to}.\n\n{ref}: {title}',
-      button: 'Buka issue',
-    },
-    reacted: {
-      subject: '{ref}: {actor} bereaksi pada komentar Anda',
-      body: '{actor} bereaksi pada komentar Anda dengan {emoji}.\n\n{ref}: {title}',
-      button: 'Buka komentar',
-    },
-    documentMentioned: {
-      subject: '{document}: Anda disebut',
-      body: '{actor} menyebut Anda di dokumen ini.\n\n{document}',
-      button: 'Buka dokumen',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: Anda disebut',
-      body: '{actor} menyebut Anda dalam komentar di dokumen ini.\n\n{document}',
-      button: 'Buka dokumen',
-    },
-    memberRequestReceived: {
-      subject: 'Permintaan baru: {title}',
-      body: '{actor} mengirim permintaan.\n\n{title}',
-      button: 'Buka permintaan',
-    },
-    memberRequestAssigned: {
-      subject: 'Ditugaskan kepada Anda: {title}',
-      body: '{actor} menugaskan permintaan ini kepada Anda.\n\n{title}',
-      button: 'Buka permintaan',
-    },
-    memberRequestDecided: {
-      subject: 'Keputusan permintaan: {title}',
-      body: '{actor} mengambil keputusan atas permintaan ini.\n\n{title}',
-      button: 'Buka permintaan',
     },
     test: {
       subject: 'Tes email {site_name}',

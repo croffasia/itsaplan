@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   "Apri l'invito per accedere o creare un account. Se non ti aspettavi questo invito, puoi ignorare questa email.";
 
+const DONE = 'Non devi più decidere.';
+
 export const it: EmailLocaleTexts = {
   linkHint: 'Oppure apri questo link:',
   words: {
@@ -11,17 +13,84 @@ export const it: EmailLocaleTexts = {
     owner: 'proprietario',
     manager: 'manager',
     member: 'membro',
+    due: 'Scadenza: {date}',
+    more: '{names} e altri {count}',
   },
-  events: {
-    assigned: "{actor} ti ha assegnato l'issue",
-    mentioned: '{actor} ti ha menzionato',
-    commented: '{actor} ha commentato',
-    stateChanged: '{actor} ha cambiato lo stato da {from} a {to}',
-    stateChangedPlain: '{actor} ha cambiato lo stato',
-    reacted: '{actor} ha reagito al tuo commento con {emoji}',
-    requestReceived: 'Nuova richiesta da {actor}',
-    requestAssigned: '{actor} ti ha assegnato la richiesta',
-    requestDecided: '{actor} ha preso una decisione sulla richiesta',
+  notices: {
+    assigned: {
+      head: '{actor} ti ha assegnato un issue',
+      subject: 'Assegnato a te: {ref} {title}',
+      button: "Apri l'issue",
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor} ti ha menzionato in un issue',
+      subject: 'Ti hanno menzionato: {ref} {title}',
+      button: "Apri l'issue",
+    },
+    commentMentioned: {
+      head: '{actor} ti ha menzionato in un commento',
+      subject: 'Ti hanno menzionato: {ref} {title}',
+      button: 'Rispondi',
+    },
+    commented: {
+      head: '{actor} ha commentato un issue che segui',
+      subject: 'Nuovo commento: {ref} {title}',
+      button: 'Apri il commento',
+    },
+    stateChanged: {
+      head: '{actor} ha spostato un issue da {from} a {to}',
+      subject: 'Spostato in {to}: {ref} {title}',
+      button: "Apri l'issue",
+    },
+    reacted: {
+      head: '{emoji} {actor} ha reagito al tuo commento',
+      subject: 'Reazione al tuo commento: {ref} {title}',
+      button: 'Apri il commento',
+    },
+    documentMentioned: {
+      head: '{actor} ti ha menzionato in una pagina',
+      subject: 'Ti hanno menzionato: {document}',
+      button: 'Apri la pagina',
+    },
+    documentCommentMentioned: {
+      head: '{actor} ti ha menzionato in un commento a una pagina',
+      subject: 'Ti hanno menzionato: {document}',
+      button: 'Rispondi',
+    },
+    approvalReceived: {
+      head: '{agent} ha bisogno della tua approvazione',
+      subject: 'Serve la tua approvazione: {title}',
+      button: 'Approva o rifiuta',
+    },
+    approvalAssigned: {
+      head: '{actor} ti ha passato una richiesta di {agent}',
+      subject: 'Serve la tua approvazione: {title}',
+      button: 'Approva o rifiuta',
+    },
+    approvalApproved: {
+      head: '{actor} ha approvato una richiesta di {agent}',
+      subject: 'Approvata: {title}',
+      button: 'Apri la richiesta',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor} ha rifiutato una richiesta di {agent}',
+      subject: 'Rifiutata: {title}',
+      button: 'Apri la richiesta',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent} non ha più bisogno della tua approvazione',
+      subject: 'Non più necessaria: {title}',
+      button: 'Apri la richiesta',
+    },
+    approvalPassedOn: {
+      head: 'Ora è {person} a decidere su una richiesta di {agent}',
+      subject: 'Passata a {person}: {title}',
+      button: 'Apri le richieste',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -58,56 +127,6 @@ export const it: EmailLocaleTexts = {
       subject: 'La tua richiesta di accesso a {workspace} è stata accettata',
       body: '{actor} ha accettato la tua richiesta di entrare nel workspace {workspace} e ti ha aggiunto al progetto {project} come {role}.',
       button: 'Apri il progetto',
-    },
-    assigned: {
-      subject: '{ref}: assegnato a te',
-      body: '{actor} ha assegnato questo issue a te.\n\n{ref}: {title}',
-      button: "Apri l'issue",
-    },
-    mentioned: {
-      subject: '{ref}: sei stato menzionato',
-      body: '{actor} ti ha menzionato in questo issue.\n\n{ref}: {title}',
-      button: "Apri l'issue",
-    },
-    commented: {
-      subject: '{ref}: nuovo commento',
-      body: '{actor} ha commentato questo issue.\n\n{ref}: {title}',
-      button: 'Apri il commento',
-    },
-    stateChanged: {
-      subject: '{ref}: stato cambiato in {to}',
-      body: '{actor} ha cambiato lo stato di questo issue da {from} a {to}.\n\n{ref}: {title}',
-      button: "Apri l'issue",
-    },
-    reacted: {
-      subject: '{ref}: {actor} ha reagito al tuo commento',
-      body: '{actor} ha reagito al tuo commento con {emoji}.\n\n{ref}: {title}',
-      button: 'Apri il commento',
-    },
-    documentMentioned: {
-      subject: '{document}: sei stato menzionato',
-      body: '{actor} ti ha menzionato in questo documento.\n\n{document}',
-      button: 'Apri il documento',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: sei stato menzionato',
-      body: '{actor} ti ha menzionato in un commento di questo documento.\n\n{document}',
-      button: 'Apri il documento',
-    },
-    memberRequestReceived: {
-      subject: 'Nuova richiesta: {title}',
-      body: '{actor} ha inviato una richiesta.\n\n{title}',
-      button: 'Apri la richiesta',
-    },
-    memberRequestAssigned: {
-      subject: 'Assegnata a te: {title}',
-      body: '{actor} ti ha assegnato questa richiesta.\n\n{title}',
-      button: 'Apri la richiesta',
-    },
-    memberRequestDecided: {
-      subject: 'Decisione sulla richiesta: {title}',
-      body: '{actor} ha preso una decisione su questa richiesta.\n\n{title}',
-      button: 'Apri la richiesta',
     },
     test: {
       subject: '{site_name}: test email',

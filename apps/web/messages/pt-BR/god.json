@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "Menção em issue"
       },
+      "commentMentioned": {
+        "name": "Menção em um comentário"
+      },
       "commented": {
         "name": "Novo comentário"
       },
@@ -564,19 +567,28 @@
         "name": "Reação a um comentário"
       },
       "documentMentioned": {
-        "name": "Menção em documento"
+        "name": "Menção em uma página"
       },
       "documentCommentMentioned": {
-        "name": "Menção em comentário de documento"
+        "name": "Menção em um comentário de uma página"
       },
-      "memberRequestReceived": {
-        "name": "Nova solicitação, para o time"
+      "approvalReceived": {
+        "name": "Um agente precisa de aprovação"
       },
-      "memberRequestAssigned": {
-        "name": "Solicitação atribuída, para o responsável"
+      "approvalAssigned": {
+        "name": "Solicitação de um agente passada para você"
       },
-      "memberRequestDecided": {
-        "name": "Decisão sobre uma solicitação, para o responsável"
+      "approvalApproved": {
+        "name": "Solicitação de um agente aprovada"
+      },
+      "approvalRejected": {
+        "name": "Solicitação de um agente recusada"
+      },
+      "approvalCanceled": {
+        "name": "Solicitação de um agente não é mais necessária"
+      },
+      "approvalPassedOn": {
+        "name": "Solicitação de um agente passada para outra pessoa"
       },
       "test": {
         "name": "E-mail de teste",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "Quem fez a ação",
+      "agent": "Nome do agente",
+      "person": "Quem decide agora",
       "ref": "Número da issue",
-      "title": "Título da issue",
+      "title": "Título da issue ou da solicitação",
       "from": "Status anterior",
       "to": "Novo status",
+      "comment": "Texto do comentário",
+      "due": "Vencimento, por exemplo \"Vencimento: 30 de dez.\"",
       "document": "Título do documento",
       "inviter": "Quem enviou o convite",
       "project": "Nome do projeto",

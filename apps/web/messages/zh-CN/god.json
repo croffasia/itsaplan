@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "在工作项中被提及"
       },
+      "commentMentioned": {
+        "name": "在评论中被提及"
+      },
       "commented": {
         "name": "新评论"
       },
@@ -564,19 +567,28 @@
         "name": "评论的回应"
       },
       "documentMentioned": {
-        "name": "在文档中被提及"
+        "name": "在页面中被提及"
       },
       "documentCommentMentioned": {
-        "name": "在文档评论中被提及"
+        "name": "在页面评论中被提及"
       },
-      "memberRequestReceived": {
-        "name": "新请求（发给团队）"
+      "approvalReceived": {
+        "name": "代理需要批准"
       },
-      "memberRequestAssigned": {
-        "name": "请求已指派（发给负责人）"
+      "approvalAssigned": {
+        "name": "代理的请求已转交给你"
       },
-      "memberRequestDecided": {
-        "name": "请求已有决定（发给负责人）"
+      "approvalApproved": {
+        "name": "代理的请求已批准"
+      },
+      "approvalRejected": {
+        "name": "代理的请求已拒绝"
+      },
+      "approvalCanceled": {
+        "name": "代理的请求不再需要"
+      },
+      "approvalPassedOn": {
+        "name": "代理的请求已转交给他人"
       },
       "test": {
         "name": "测试邮件",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "执行操作的人",
+      "agent": "代理名称",
+      "person": "现在由谁决定",
       "ref": "工作项编号",
-      "title": "工作项标题",
+      "title": "工作项或请求的标题",
       "from": "原状态",
       "to": "新状态",
+      "comment": "评论内容",
+      "due": "截止日期，例如“截止日期：12月30日”",
       "document": "文档标题",
       "inviter": "发送邀请的人",
       "project": "项目名称",

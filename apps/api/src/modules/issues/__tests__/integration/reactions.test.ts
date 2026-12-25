@@ -391,8 +391,9 @@ describe('comment reactions', () => {
       const queued = await db.select().from(notificationDelivery);
       expect(queued).toHaveLength(1);
       expect(queued[0]).toMatchObject({ channel: 'email' });
-      expect(queued[0].payload.subject).toContain('reacted to your comment');
-      expect(queued[0].payload.text).toContain('with 🚀');
+      expect(queued[0].payload.subject).toBe('Reaction to your comment: MKT-1 Task');
+      expect(queued[0].payload.text).toMatch(/^🚀 .+ reacted to your comment\n/);
+      expect(queued[0].payload.text).toContain('\n\nmore\n\n');
       expect(queued[0].payload.url).toEndWith(`/issue/MKT-1#comment-${second.id}`);
     });
   });

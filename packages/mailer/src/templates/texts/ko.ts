@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   '초대를 열어 로그인하거나 계정을 만드세요. 이 초대를 예상하지 못했다면 이 이메일을 무시해도 됩니다.';
 
+const DONE = '더 이상 결정하지 않아도 됩니다.';
+
 export const ko: EmailLocaleTexts = {
   linkHint: '또는 이 링크를 여세요:',
   words: {
@@ -11,17 +13,84 @@ export const ko: EmailLocaleTexts = {
     owner: '소유자',
     manager: '관리자',
     member: '멤버',
+    due: '마감일: {date}',
+    more: '{names} 외 {count}개',
   },
-  events: {
-    assigned: '{actor}님이 나를 담당자로 지정했습니다',
-    mentioned: '{actor}님이 나를 멘션했습니다',
-    commented: '{actor}님이 댓글을 작성했습니다',
-    stateChanged: '{actor}님이 상태를 {from}에서 {to}(으)로 변경했습니다',
-    stateChangedPlain: '{actor}님이 상태를 변경했습니다',
-    reacted: '{actor}님이 내 댓글에 {emoji} 반응을 남겼습니다',
-    requestReceived: '{actor}님의 새 요청',
-    requestAssigned: '{actor}님이 나를 요청 담당자로 지정했습니다',
-    requestDecided: '{actor}님이 요청을 처리했습니다',
+  notices: {
+    assigned: {
+      head: '{actor}님이 나에게 이슈를 배정했습니다',
+      subject: '나에게 배정됨: {ref} {title}',
+      button: '이슈 열기',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor}님이 이슈에서 나를 멘션했습니다',
+      subject: '멘션되었습니다: {ref} {title}',
+      button: '이슈 열기',
+    },
+    commentMentioned: {
+      head: '{actor}님이 댓글에서 나를 멘션했습니다',
+      subject: '멘션되었습니다: {ref} {title}',
+      button: '답글',
+    },
+    commented: {
+      head: '{actor}님이 구독 중인 이슈에 댓글을 작성했습니다',
+      subject: '새 댓글: {ref} {title}',
+      button: '댓글 열기',
+    },
+    stateChanged: {
+      head: '{actor}님이 이슈를 {from}에서 {to}(으)로 옮겼습니다',
+      subject: '{to}(으)로 이동됨: {ref} {title}',
+      button: '이슈 열기',
+    },
+    reacted: {
+      head: '{emoji} {actor}님이 내 댓글에 반응했습니다',
+      subject: '내 댓글에 대한 반응: {ref} {title}',
+      button: '댓글 열기',
+    },
+    documentMentioned: {
+      head: '{actor}님이 페이지에서 나를 멘션했습니다',
+      subject: '멘션되었습니다: {document}',
+      button: '페이지 열기',
+    },
+    documentCommentMentioned: {
+      head: '{actor}님이 페이지 댓글에서 나를 멘션했습니다',
+      subject: '멘션되었습니다: {document}',
+      button: '답글',
+    },
+    approvalReceived: {
+      head: '{agent}의 작업에 승인이 필요합니다',
+      subject: '승인 필요: {title}',
+      button: '승인 또는 거절',
+    },
+    approvalAssigned: {
+      head: '{actor}님이 {agent}의 요청을 나에게 넘겼습니다',
+      subject: '승인 필요: {title}',
+      button: '승인 또는 거절',
+    },
+    approvalApproved: {
+      head: '{actor}님이 {agent}의 요청을 승인했습니다',
+      subject: '승인됨: {title}',
+      button: '요청 열기',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor}님이 {agent}의 요청을 거절했습니다',
+      subject: '거절됨: {title}',
+      button: '요청 열기',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent}의 작업에 더 이상 승인이 필요하지 않습니다',
+      subject: '더 이상 필요 없음: {title}',
+      button: '요청 열기',
+    },
+    approvalPassedOn: {
+      head: '이제 {person}님이 {agent}의 요청을 결정합니다',
+      subject: '{person}님에게 넘어감: {title}',
+      button: '요청 목록 열기',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -58,56 +127,6 @@ export const ko: EmailLocaleTexts = {
       subject: '{workspace}에 추가되었습니다',
       body: '{actor}님이 워크스페이스 {workspace} 참여 요청을 수락하고 {role} 역할로 {project} 프로젝트에 추가했습니다.',
       button: '프로젝트 열기',
-    },
-    assigned: {
-      subject: '{ref}: 나에게 배정됨',
-      body: '{actor}님이 이 이슈를 나에게 배정했습니다.\n\n{ref}: {title}',
-      button: '이슈 열기',
-    },
-    mentioned: {
-      subject: '{ref}: 멘션되었습니다',
-      body: '{actor}님이 이 이슈에서 나를 멘션했습니다.\n\n{ref}: {title}',
-      button: '이슈 열기',
-    },
-    commented: {
-      subject: '{ref}: 새 댓글',
-      body: '{actor}님이 이 이슈에 댓글을 작성했습니다.\n\n{ref}: {title}',
-      button: '댓글 열기',
-    },
-    stateChanged: {
-      subject: '{ref}: 상태가 {to}(으)로 변경됨',
-      body: '{actor}님이 이 이슈의 상태를 {from}에서 {to}(으)로 변경했습니다.\n\n{ref}: {title}',
-      button: '이슈 열기',
-    },
-    reacted: {
-      subject: '{ref}: {actor}님이 내 댓글에 반응했습니다',
-      body: '{actor}님이 내 댓글에 {emoji} 반응을 남겼습니다.\n\n{ref}: {title}',
-      button: '댓글 열기',
-    },
-    documentMentioned: {
-      subject: '{document}: 멘션되었습니다',
-      body: '{actor}님이 이 문서에서 나를 멘션했습니다.\n\n{document}',
-      button: '문서 열기',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: 멘션되었습니다',
-      body: '{actor}님이 이 문서의 댓글에서 나를 멘션했습니다.\n\n{document}',
-      button: '문서 열기',
-    },
-    memberRequestReceived: {
-      subject: '새 요청: {title}',
-      body: '{actor}님이 요청을 보냈습니다.\n\n{title}',
-      button: '요청 열기',
-    },
-    memberRequestAssigned: {
-      subject: '나에게 배정됨: {title}',
-      body: '{actor}님이 이 요청을 나에게 배정했습니다.\n\n{title}',
-      button: '요청 열기',
-    },
-    memberRequestDecided: {
-      subject: '요청 처리됨: {title}',
-      body: '{actor}님이 이 요청을 처리했습니다.\n\n{title}',
-      button: '요청 열기',
     },
     test: {
       subject: '{site_name} 이메일 테스트',

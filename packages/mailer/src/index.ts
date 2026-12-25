@@ -7,7 +7,7 @@ export * from './locale';
 export * from './templates/catalog';
 export * from './templates/layout';
 export * from './templates/render';
-export type { CoreEmailKey, EmailText, EmailWords, EventPhrase } from './templates/types';
+export type { CoreEmailKey, EmailText, EmailWords, NoticeText } from './templates/types';
 
 // Outbound email transport, shared by the two senders in the app: project
 // notifications (credentials per project) and authentication mail (credentials per

@@ -554,6 +554,9 @@
       "mentioned": {
         "name": "Mention sur un ticket"
       },
+      "commentMentioned": {
+        "name": "Mention dans un commentaire"
+      },
       "commented": {
         "name": "Nouveau commentaire"
       },
@@ -564,19 +567,28 @@
         "name": "Réaction à un commentaire"
       },
       "documentMentioned": {
-        "name": "Mention dans un document"
+        "name": "Mention dans une page"
       },
       "documentCommentMentioned": {
-        "name": "Mention dans un commentaire de document"
+        "name": "Mention dans un commentaire de page"
       },
-      "memberRequestReceived": {
-        "name": "Nouvelle demande, à l’équipe"
+      "approvalReceived": {
+        "name": "Un agent a besoin d'une approbation"
       },
-      "memberRequestAssigned": {
-        "name": "Demande assignée, au responsable"
+      "approvalAssigned": {
+        "name": "Demande d'agent transmise à vous"
       },
-      "memberRequestDecided": {
-        "name": "Décision sur une demande, au responsable"
+      "approvalApproved": {
+        "name": "Demande d'agent approuvée"
+      },
+      "approvalRejected": {
+        "name": "Demande d'agent refusée"
+      },
+      "approvalCanceled": {
+        "name": "Demande d'agent plus nécessaire"
+      },
+      "approvalPassedOn": {
+        "name": "Demande d'agent transmise à une autre personne"
       },
       "test": {
         "name": "E-mail de test",
@@ -595,10 +607,14 @@
     },
     "variableText": {
       "actor": "Auteur de l'action",
+      "agent": "Nom de l'agent",
+      "person": "Qui décide maintenant",
       "ref": "Numéro du ticket",
-      "title": "Titre du ticket",
+      "title": "Titre du ticket ou de la demande",
       "from": "État précédent",
       "to": "Nouvel état",
+      "comment": "Texte du commentaire",
+      "due": "Échéance, par exemple « Échéance : 30 déc. »",
       "document": "Titre du document",
       "inviter": "Auteur de l'invitation",
       "project": "Nom du projet",

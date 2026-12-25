@@ -39,12 +39,12 @@ export function runRetryDelayMs(attempts: number): number {
 }
 
 // The condition a candidate run `q` of a claim meets when it is its turn. The runs of
-// one agent on one issue, document or initiative share the agent's conversation thread and
-// act on the same thing, so they go one at a time, oldest first: a run waits
-// while another of them holds a slot (claimed and inside its lease, or waiting out a
-// retry), and while an older one is due, which the same claim takes instead. So do the runs
-// an extension queues in one conversation of its own. The runs of a schedule on no issue share
-// a thread as well, but do not wait for each other.
+// one agent on one issue, document or initiative share the agent's conversation thread (an
+// issue's or a document's while it stays in one project) and act on the same thing, so they go
+// one at a time, oldest first: a run waits while another of them holds a slot (claimed and
+// inside its lease, or waiting out a retry), and while an older one is due, which the same
+// claim takes instead. So do the runs an extension queues in one conversation of its own. The
+// runs of a schedule on no issue share a thread as well, but do not wait for each other.
 export const runTurn = sql`NOT EXISTS (
   SELECT 1 FROM agent_run o
   WHERE o.agent_id = q.agent_id AND o.id <> q.id

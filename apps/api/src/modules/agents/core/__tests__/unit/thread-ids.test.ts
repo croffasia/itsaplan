@@ -7,14 +7,20 @@ import {
 } from '../../runtime/thread-ids';
 
 describe('runThreadId', () => {
-  const base = { agentId: 3, issueId: null, documentId: null, scheduleId: null };
+  const base = { agentId: 3, projectId: 7, issueId: null, documentId: null, scheduleId: null };
 
-  it('scopes an issue run to the (issue, agent) pair', () => {
-    expect(runThreadId({ ...base, issueId: 42 })).toBe('issue:42:3');
+  it('scopes an issue run to the (issue, project, agent) triple', () => {
+    expect(runThreadId({ ...base, issueId: 42 })).toBe('issue:42:7:3');
   });
 
-  it('scopes a document run to the (document, agent) pair', () => {
-    expect(runThreadId({ ...base, documentId: 12 })).toBe('document:12:3');
+  it('keeps the runs of an issue in two projects apart', () => {
+    expect(runThreadId({ ...base, issueId: 42, projectId: 8 })).not.toBe(
+      runThreadId({ ...base, issueId: 42 }),
+    );
+  });
+
+  it('scopes a document run to the (document, project, agent) triple', () => {
+    expect(runThreadId({ ...base, documentId: 12 })).toBe('document:12:7:3');
   });
 
   it('scopes an initiative run to the (initiative, project, agent) triple', () => {
@@ -35,7 +41,7 @@ describe('runThreadId', () => {
   });
 
   it('prefers the issue over the schedule', () => {
-    expect(runThreadId({ ...base, issueId: 42, scheduleId: 9 })).toBe('issue:42:3');
+    expect(runThreadId({ ...base, issueId: 42, scheduleId: 9 })).toBe('issue:42:7:3');
   });
 
   it('gives a run with neither a thread of its own', () => {
@@ -56,13 +62,13 @@ describe('chat thread ids', () => {
     expect(isOwnChatThread(mine, 3, 'user-1')).toBe(true);
     expect(isOwnChatThread(mine, 4, 'user-1')).toBe(false);
     expect(isOwnChatThread(mine, 3, 'user-2')).toBe(false);
-    expect(isOwnChatThread('issue:42:3', 3, 'user-1')).toBe(false);
+    expect(isOwnChatThread('issue:42:7:3', 3, 'user-1')).toBe(false);
     expect(isOwnChatThread('schedule:9', 3, 'user-1')).toBe(false);
   });
 
   it('separates a chat thread from a run thread', () => {
     expect(isChatThreadId(newChatThreadId(3, 'user-1'))).toBe(true);
-    expect(isChatThreadId('issue:42:3')).toBe(false);
+    expect(isChatThreadId('issue:42:7:3')).toBe(false);
     expect(isChatThreadId('schedule:9')).toBe(false);
     expect(isChatThreadId('run:7')).toBe(false);
   });

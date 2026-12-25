@@ -29,7 +29,7 @@ export default function WorklogRow({
   const name = entry.userName ?? '';
 
   return (
-    <div className="group flex min-h-9 items-center gap-2.5 rounded-md px-2 hover:bg-accent/50">
+    <div className="group flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-accent/50">
       {!brief && <Avatar name={name} image={entry.userImage} />}
       <span className="shrink-0 text-sm font-medium tabular-nums">
         {formatMinutes(entry.minutes)}
@@ -40,7 +40,10 @@ export default function WorklogRow({
         </span>
       )}
       {entry.note && (
-        <span dir="auto" className="min-w-0 truncate text-sm text-muted-foreground">
+        <span
+          dir="auto"
+          className="min-w-0 flex-1 text-sm break-words whitespace-pre-line text-muted-foreground"
+        >
           {entry.note}
         </span>
       )}

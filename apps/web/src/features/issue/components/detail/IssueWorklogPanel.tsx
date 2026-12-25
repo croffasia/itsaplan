@@ -89,10 +89,10 @@ export default function IssueWorklogPanel({
           )}
 
           {entries.length > 0 && (
-            <div className="-mx-2 flex flex-col">
+            <div className="-mx-2 grid grid-cols-[repeat(3,auto)_minmax(0,1fr)_fit-content(8rem)_auto] gap-x-2.5">
               {entries.map((entry) =>
                 entry.id === editingId ? (
-                  <div key={entry.id} className="mx-2 my-1">
+                  <div key={entry.id} className="col-span-full mx-2 my-1">
                     <WorklogForm
                       entry={entry}
                       saving={updateWorklog.isPending}

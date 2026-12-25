@@ -174,7 +174,7 @@
     "pointsEstimate": "Hikâye puanı",
     "pointsEstimateHint": "Her işte sade bir sayı.",
     "timeEstimate": "Süre",
-    "timeEstimateHint": "Saat ve dakika olarak girilir (örneğin 1sa 30dk).",
+    "timeEstimateHint": "Saat ve dakika olarak girilir (örneğin 1h 30m).",
     "timeLogging": "Zaman kaydı",
     "timeLoggingHint": "Üyeler bir işe harcadıkları zamanı kaydederler.",
     "checklists": "Kontrol listeleri",

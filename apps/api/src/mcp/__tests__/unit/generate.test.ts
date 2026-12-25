@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import { t } from 'elysia';
-import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
-import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation/types.js';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv';
+import type { JsonSchemaType } from '@modelcontextprotocol/server';
 import { routeTools, mcpTool, type McpToolHints } from '../../generate';
 import type { McpApp } from '../../types';
 import { vertexSchemaViolations } from './vertex-schema';

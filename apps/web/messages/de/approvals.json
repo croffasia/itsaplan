@@ -1,0 +1,138 @@
+{
+  "nobody": "Niemand",
+  "giveTo": "Weitergeben an…",
+  "comment": "Kommentar",
+  "commentPlaceholder": "Kommentar hinzufügen",
+  "commentHint": "Der Agent liest Ihren Kommentar.",
+  "approve": "Freigeben",
+  "reject": "Ablehnen",
+  "gone": "Diese Anfrage ist für Sie nicht verfügbar.",
+  "loadFailed": "Die Anfrage konnte nicht geladen werden. Versuchen Sie es erneut.",
+  "waitsFor": "Wartet auf {name}",
+  "waitsForTeam": "Wartet auf eine Entscheidung",
+  "received": "Neue Anfrage von {actor}",
+  "agentsChannel": "Agenten",
+  "deletedChannel": "Gelöschter Kanal",
+  "openRequests": "Anfragen öffnen",
+  "issueTitle": "Anfragen von Agenten",
+  "status": {
+    "pending": "Wartet · {age}",
+    "approved": "Freigegeben",
+    "rejected": "Abgelehnt",
+    "canceled": "Abgebrochen",
+    "failed": "Freigegeben, aber fehlgeschlagen"
+  },
+  "toast": {
+    "assigned": "An {name} weitergegeben"
+  },
+  "facts": {
+    "assignee": "Entscheidet",
+    "project": "Projekt",
+    "issue": "Arbeitselement",
+    "requestedBy": "Agent arbeitet für",
+    "channel": "Kanal",
+    "asked": "Angefragt",
+    "decidedBy": "Entschieden von",
+    "decided": "Entschieden"
+  },
+  "open": "{key} öffnen",
+  "thread": {
+    "worksFor": "arbeitet für {name}",
+    "approved": "<b>{name}</b> hat zugestimmt",
+    "rejected": "<b>{name}</b> hat abgelehnt",
+    "canceled": "Die Anfrage wurde abgebrochen",
+    "failed": "Die Aktion ist fehlgeschlagen"
+  },
+  "rail": {
+    "label": "Details",
+    "request": "Anfrage",
+    "space": "Bereich",
+    "team": "Team",
+    "outcome": "Ergebnis",
+    "session": "Sitzung"
+  },
+  "chat": {
+    "approved": "Freigegeben: {action} (Anfrage #{id})",
+    "rejected": "Abgelehnt: {action} (Anfrage #{id})",
+    "continue": "Schon entschieden, mach weiter"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "Für mich",
+      "open": "Alle offenen",
+      "decided": "Entschieden"
+    },
+    "empty": {
+      "mine": "Nichts wartet auf Sie",
+      "open": "Keine offenen Anfragen",
+      "decided": "Noch keine entschiedenen Anfragen"
+    },
+    "select": "Anfrage auswählen",
+    "loadFailed": "Die Anfragen konnten nicht geladen werden. Versuchen Sie es erneut.",
+    "back": "Zurück zu den Anfragen",
+    "number": "Anfrage #{id}",
+    "blank": {
+      "title": "Noch keine Anfragen",
+      "text": "Wenn ein Agent eine Freigabe für eine Aktion braucht, erscheint seine Anfrage hier. Sie entscheiden, und der Agent arbeitet weiter.",
+      "choose": "Aktionen zur Freigabe auswählen"
+    }
+  },
+  "actions": {
+    "title": "Freigaben",
+    "description": "Vor diesen Aktionen fragen Agenten eine Person. Alles andere erledigen sie selbst.",
+    "action": "Aktion",
+    "tool": "Werkzeug",
+    "app": "Integriert",
+    "search": "Aktionen suchen",
+    "noMatches": "Keine passenden Aktionen",
+    "selected": "{count} ausgewählt",
+    "add": "Aktionen hinzufügen",
+    "addCount": "{count, plural, =0 {Aktionen hinzufügen} one {# Aktion hinzufügen} other {# Aktionen hinzufügen}}",
+    "count": "{count, plural, one {# Aktion} other {# Aktionen}}",
+    "nothingFound": "Nichts gefunden",
+    "empty": "Agenten fragen noch nicht nach",
+    "emptyHint": "Agenten erledigen alles, worauf sie Zugriff haben, selbst. Fügen Sie die Aktionen hinzu, die eine Person zuerst freigeben soll, zum Beispiel Löschen oder das Senden einer E-Mail.",
+    "remove": "{action} entfernen",
+    "removeTitle": "„{action}“ entfernen?",
+    "removeConfirm": "Entfernen",
+    "removeText": "Agenten tun dies dann ohne Rückfrage.",
+    "effect": {
+      "delete": "Löschen",
+      "send": "Nach außen senden",
+      "write": "Ändern"
+    }
+  },
+  "card": {
+    "deleted": "Wird auch gelöscht: {list}",
+    "archived": "Wird auch archiviert: {list}",
+    "kept": "Bleibt erhalten: {list}",
+    "more": "und {count} weitere",
+    "previous": "Vorheriger Text",
+    "empty": "Leer",
+    "cut": "Von einem langen Text wird nur der Anfang angezeigt.",
+    "notes": {
+      "added": "Hinzugefügte Notizen: {count}",
+      "changed": "Geänderte Notizen: {count}",
+      "removed": "Entfernte Notizen: {count}",
+      "linked": "Hinzugefügte Verbindungen: {count}",
+      "unlinked": "Entfernte Verbindungen: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, one {# Unteraufgabe} other {# Unteraufgaben}}",
+      "comments": "{count, plural, one {# Kommentar} other {# Kommentare}}",
+      "replies": "{count, plural, one {# Antwort} other {# Antworten}}",
+      "files": "{count, plural, one {# Datei} other {# Dateien}}",
+      "canvases": "{count, plural, one {# Canvas} other {# Canvases}}",
+      "members": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
+      "labels": "{count, plural, one {# Label} other {# Labels}}",
+      "values": "{count, plural, one {# ausgefüllter Wert} other {# ausgefüllte Werte}}",
+      "schedules": "{count, plural, one {# Zeitplan} other {# Zeitpläne}}",
+      "agents": "{count, plural, one {# Agent} other {# Agenten}}",
+      "charts": "{count, plural, one {# Diagramm} other {# Diagramme}}",
+      "checkItems": "{count, plural, one {# Checklisteneintrag} other {# Checklisteneinträge}}",
+      "items": "{count, plural, one {# Arbeitselement} other {# Arbeitselemente}}",
+      "pages": "{count, plural, one {# Seite} other {# Seiten}}",
+      "notes": "{count, plural, one {# Notiz} other {# Notizen}}"
+    }
+  }
+}

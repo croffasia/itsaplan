@@ -41,6 +41,8 @@ export interface RunForPrompt {
   // Set on a mention in an initiative comment, which has no issue.
   initiativeId: number | null;
   initiativeTitle: string | null;
+  // What people decided on the actions the run before it asked to approve.
+  decisions: string | null;
 }
 
 // System-instruction block describing how this run was started, so the agent knows
@@ -76,10 +78,28 @@ export function runModePreamble(
       'make the most reasonable assumption and carry the work out with your tools.',
     );
   }
+  lines.push(
+    'Write about an action, in a comment or in your answer, only after its tool has answered,',
+    'and say what happened. When the tool answers that a person has to approve the action, say',
+    'that you sent a request for approval, never that it is done or will be done.',
+  );
   return [...lines, '', ''].join('\n');
 }
 
 export function framePrompt(run: RunForPrompt): string {
+  const task = frameTask(run.trigger === 'approval' ? { ...run, trigger: firstTrigger(run) } : run);
+  return run.decisions ? `${run.decisions}\n\n${task}` : task;
+}
+
+// A run after a decision goes on with the task of the run before it, whose target and prompt it
+// has: they say what kind of trigger the task came from.
+function firstTrigger(run: RunForPrompt): AgentRunTrigger {
+  if (run.sourceActivityId != null || run.threadRootId != null) return 'mention';
+  if (run.issueId == null) return 'api';
+  return run.prompt ? 'field' : 'delegation';
+}
+
+function frameTask(run: RunForPrompt): string {
   // What an extension queues on no issue carries its whole task in the prompt.
   const onNone = (run.trigger === 'event' || run.trigger === 'delegation') && run.issueId == null;
   if (run.trigger === 'schedule' || run.trigger === 'manual' || run.trigger === 'api' || onNone) {

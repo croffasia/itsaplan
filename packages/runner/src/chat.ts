@@ -54,6 +54,7 @@ export async function answer(
       systemPrompt: message.systemPrompt,
       sessionId: message.sessionId,
       env: {
+        ITSAPLAN_RUN_ID: `chat-${message.id}`,
         ITSAPLAN_TRIGGER: 'chat',
         ITSAPLAN_SYSTEM_PROMPT: message.systemPrompt,
         ITSAPLAN_THREAD_ID: message.threadId,

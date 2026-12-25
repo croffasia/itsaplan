@@ -150,19 +150,18 @@ export function toolRail<E extends { integration: ToolIntegration }>(
   return rows;
 }
 
-// The tools of an integration a search leaves. A query that matches the integration's
-// name keeps all of them.
+// The tools of an integration a search leaves, each word of it on its own. A query that matches
+// the integration's name keeps all of them.
 export function matchingTools(integration: ToolIntegration, query: string): ToolOption[] {
   const q = query.trim().toLowerCase();
   if (!q || [integration.label, integration.of?.label].some((l) => l?.toLowerCase().includes(q))) {
     return integration.tools;
   }
-  return integration.tools.filter(
-    (o) =>
-      o.label.toLowerCase().includes(q) ||
-      o.description.toLowerCase().includes(q) ||
-      o.scopes.some((s) => s.toLowerCase().includes(q)),
-  );
+  const words = q.split(/\s+/);
+  return integration.tools.filter((o) => {
+    const texts = [o.label, o.description, ...o.scopes].map((text) => text.toLowerCase());
+    return words.every((word) => texts.some((text) => text.includes(word)));
+  });
 }
 
 // Tools split by group in catalog order, the tools with no group first.

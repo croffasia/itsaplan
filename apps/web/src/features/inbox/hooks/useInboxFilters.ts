@@ -1,11 +1,19 @@
-import { useCallback, useMemo, useState } from 'react';
-import type { NotificationFilters } from '@/lib/api/endpoints/notifications';
-import { useInboxTypes } from './useInboxTypes';
+import { useCallback, useState } from 'react';
+import type { NotificationFilters, NotificationType } from '@/lib/api/endpoints/notifications';
 
 // The inbox toolbar's type filter and display toggles, kept per project in
 // localStorage so reopening the inbox restores the last choices.
 
 const STORE_KEY = 'planner_inbox_filters';
+
+// Comments are read in Discussions, so the Inbox has no 'commented'.
+export const INBOX_TYPES: NotificationType[] = [
+  'assigned',
+  'mentioned',
+  'state_changed',
+  'reacted',
+  'join_request',
+];
 
 type Store = Record<string, NotificationFilters>;
 
@@ -19,15 +27,15 @@ function readStore(): Store {
   }
 }
 
-export function useInboxFilters(projectKey: string) {
-  const known = useInboxTypes();
-  const [stored, setFilters] = useState<NotificationFilters>(() => readStore()[projectKey] ?? {});
+// A saved type the Inbox does not list would match nothing and offer no item to clear it.
+function storedFilters(projectKey: string): NotificationFilters {
+  const saved = readStore()[projectKey] ?? {};
+  const types = saved.types?.filter((type) => INBOX_TYPES.includes(type));
+  return { ...saved, types: types?.length ? types : undefined };
+}
 
-  // A saved type the Inbox does not list would match nothing and offer no item to clear it.
-  const filters = useMemo(() => {
-    const types = stored.types?.filter((type) => known.includes(type));
-    return { ...stored, types: types?.length ? types : undefined };
-  }, [stored, known]);
+export function useInboxFilters(projectKey: string) {
+  const [filters, setFilters] = useState<NotificationFilters>(() => storedFilters(projectKey));
 
   const changeFilters = useCallback(
     (next: NotificationFilters) => {

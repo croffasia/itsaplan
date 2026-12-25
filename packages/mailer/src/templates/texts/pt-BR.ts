@@ -19,6 +19,9 @@ export const ptBR: EmailLocaleTexts = {
     stateChanged: '{actor} alterou o status de {from} para {to}',
     stateChangedPlain: '{actor} alterou o status',
     reacted: '{actor} reagiu ao seu comentário com {emoji}',
+    requestReceived: 'Nova solicitação de {actor}',
+    requestAssigned: '{actor} atribuiu a solicitação a você',
+    requestDecided: '{actor} tomou uma decisão sobre a solicitação',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const ptBR: EmailLocaleTexts = {
       subject: '{document}: você foi mencionado',
       body: '{actor} mencionou você em um comentário neste documento.\n\n{document}',
       button: 'Abrir o documento',
+    },
+    memberRequestReceived: {
+      subject: 'Nova solicitação: {title}',
+      body: '{actor} enviou uma solicitação.\n\n{title}',
+      button: 'Abrir a solicitação',
+    },
+    memberRequestAssigned: {
+      subject: 'Atribuída a você: {title}',
+      body: '{actor} atribuiu esta solicitação a você.\n\n{title}',
+      button: 'Abrir a solicitação',
+    },
+    memberRequestDecided: {
+      subject: 'Decisão sobre a solicitação: {title}',
+      body: '{actor} tomou uma decisão sobre esta solicitação.\n\n{title}',
+      button: 'Abrir a solicitação',
     },
     test: {
       subject: 'Teste de e-mail do {site_name}',

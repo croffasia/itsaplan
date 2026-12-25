@@ -1,14 +1,16 @@
 import { request } from '@/lib/api/core/client';
 
-// The events match the inbox notification types; those of the kinds an extension adds come as
-// further keys.
+// The events an edition adds (`useNotificationEvents` of `@/cloud`) come as further keys.
 export interface NotificationEventToggles {
-  [type: string]: boolean;
+  [event: string]: boolean;
   assigned: boolean;
   mentioned: boolean;
   commented: boolean;
   state_changed: boolean;
   reacted: boolean;
+  request_received: boolean;
+  request_assigned: boolean;
+  request_decided: boolean;
 }
 
 // Which events go to each channel. Email is sent to the account address, Telegram to

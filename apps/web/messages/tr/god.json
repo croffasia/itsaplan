@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "Belge yorumunda bahsedildi"
       },
+      "memberRequestReceived": {
+        "name": "Yeni talep, takıma"
+      },
+      "memberRequestAssigned": {
+        "name": "Talep atandı, sorumluya"
+      },
+      "memberRequestDecided": {
+        "name": "Talep hakkında karar, sorumluya"
+      },
       "test": {
         "name": "Test e-postası",
         "hint": "E-posta Sağlayıcısı sayfasındaki test düğmesiyle gönderilir."

@@ -702,6 +702,9 @@ describe('push notifications', () => {
     commented: false,
     state_changed: false,
     reacted: false,
+    request_received: false,
+    request_assigned: false,
+    request_decided: false,
   };
   let saved: (string | undefined)[];
 
@@ -864,6 +867,9 @@ describe('slack notifications', () => {
     commented: false,
     state_changed: false,
     reacted: false,
+    request_received: false,
+    request_assigned: false,
+    request_decided: false,
   };
   const realFetch = globalThis.fetch;
   let nonce = '';
@@ -1027,6 +1033,9 @@ describe('discord notifications', () => {
     commented: false,
     state_changed: false,
     reacted: false,
+    request_received: false,
+    request_assigned: false,
+    request_decided: false,
   };
   const realFetch = globalThis.fetch;
   // The Discord account Discord confirms on the next connection.

@@ -19,6 +19,7 @@ interface Merged extends GitlabMergeRequest {
 
 export const gitlabAcceptMergeRequest: CustomToolEntry = {
   key: 'gitlab_accept_merge_request',
+  effect: 'send',
   group: 'Merge requests',
   label: 'GitLab Accept Merge Request',
   description:

@@ -258,6 +258,8 @@ function mcpField(node: unknown, unionDescription?: unknown): unknown {
     node.type === 'string' && (node.format === 'numeric' || node.format === 'integer');
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node)) {
+    // t.UnionEnum() sets `default: undefined`, which is not JSON.
+    if (value === undefined) continue;
     if (key === 'nullable' && !('type' in node)) continue;
     if (key === 'description' && value === unionDescription) continue;
     if (key === 'default' && numericString && value === 0) continue;

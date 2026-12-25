@@ -23,6 +23,8 @@ export interface TrackedAnswer {
   user: SessionUser | null;
   // The handler's value; undefined when it returned a raw Response or failed.
   value: unknown;
+  // The code of the error, where it has one.
+  code?: string;
 }
 
 type FinishTracking = (answer: TrackedAnswer) => Promise<void>;
@@ -91,9 +93,11 @@ export const requestTracking = new Elysia({ name: 'request-tracking' })
       answerOf(ctx.responseValue, ctx.set.status),
     ),
   )
-  .onError({ as: 'global' }, (ctx) =>
-    finishTracking(ctx.request, (ctx as { user?: SessionUser | null }).user, {
-      status: errorAnswer(ctx.code, ctx.error).status,
+  .onError({ as: 'global' }, (ctx) => {
+    const { status, body } = errorAnswer(ctx.code, ctx.error);
+    return finishTracking(ctx.request, (ctx as { user?: SessionUser | null }).user, {
+      status,
       value: undefined,
-    }),
-  );
+      code: body.code,
+    });
+  });

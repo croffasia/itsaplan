@@ -50,9 +50,7 @@ import { mentionReach } from '#modules/mentions/service';
 import { isAgentUser } from '#modules/agents/core/service';
 import { iso } from '#shared/lib';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
-import { notificationKindOf, notificationKinds } from './extension';
 import { enqueueOutbound } from './outbound';
-import type { AnyNotificationType, EventType } from './types';
 import { documentVisibleTo } from '#modules/documents/access';
 
 // Inbox notifications. A notification is one (recipient, event) row: a user is told
@@ -68,13 +66,22 @@ import { documentVisibleTo } from '#modules/documents/access';
 // readers of its space. An initiative has no project either: its notifications are read in
 // the app alone. 'commented' rows are read in Discussions; the Inbox leaves them out.
 // A request to join a workspace ('join_request') goes to those who answer the workspace's requests.
-// An extension of the api adds kinds of its own (`setNotificationKinds`, `./extension`), which it
-// sends with `notifyExtension`.
 
-// Points at an issue, a document, an initiative or an extension's object: then documentId,
-// initiativeId or extensionId is set and issueId is null. A page of a team or of the workspace and
-// an initiative have no project and name their workspace; the rest take the workspace of their
-// project.
+export const NOTIFICATION_TYPES = [
+  'assigned',
+  'mentioned',
+  'commented',
+  'state_changed',
+  'reacted',
+  'join_request',
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+// The events about an issue or a page: the ones the delivery channels carry.
+export type EventType = Exclude<NotificationType, 'join_request'>;
+
+// Points at an issue, a document or an initiative: then documentId or initiativeId is set and
+// issueId is null. A page of a team or of the workspace and an initiative have no project and
+// name their workspace; the rest take the workspace of their project.
 export interface NewNotificationRow {
   userId: string;
   projectId: number | null;
@@ -84,8 +91,7 @@ export interface NewNotificationRow {
   documentId?: number;
   documentCommentId?: string | null;
   initiativeId?: number;
-  extensionId?: number;
-  type: EventType | (string & {});
+  type: EventType;
   actorUserId: string | null;
   // The emoji of a 'reacted' row.
   reactionEmoji?: string;
@@ -122,16 +128,13 @@ async function projectWorkspaces(rows: NewNotificationRow[]): Promise<Map<number
   return new Map(found.map((row) => [row.id, row.workspaceId]));
 }
 
-// commentId names the comment the event is about, which its email and Telegram link to. An
-// extension's event can come from someone without an account, named by `actor`, and brings the text
-// it quotes itself.
+// commentId names the comment the event is about, which its email and Telegram link to.
 async function insertNotifications(
   rows: NewNotificationRow[],
   commentId: number | null = null,
-  { actor = null, quote = null }: { actor?: string | null; quote?: string | null } = {},
 ): Promise<void> {
   if (rows.length === 0) return;
-  const name = (await actorName(rows[0].actorUserId)) ?? actor;
+  const name = await actorName(rows[0].actorUserId);
   const workspaces = await projectWorkspaces(rows);
   // Postgres returns the rows of a multi-row VALUES insert in the order of its VALUES.
   const values = rows.map((r) => ({
@@ -163,7 +166,6 @@ async function insertNotifications(
       rows.map((r, i) => ({ ...r, id: inserted[i]!.id })),
       name,
       commentId,
-      quote,
     );
   } catch (err) {
     console.error('[notifications] outbound enqueue failed:', err);
@@ -573,40 +575,6 @@ export async function notifyJoinRequest(input: {
     .returning({ id: notification.id, userId: notification.userId });
 }
 
-// Tells members about an object of an extension's kind in a project. The one who did it and those
-// who are not members of the project are left out.
-export async function notifyExtension(input: {
-  type: string;
-  projectId: number;
-  extensionId: number;
-  recipientIds: string[];
-  actorUserId: string | null;
-  // Who did it, when they have no account.
-  actorName?: string | null;
-  // What they wrote, quoted in the Slack and Discord messages.
-  quote?: string | null;
-}): Promise<void> {
-  const { type, projectId, extensionId, actorUserId } = input;
-  if (!notificationKindOf(type)) throw new Error(`Unknown notification type '${type}'`);
-  const members = await keepProjectMembers(
-    projectId,
-    input.recipientIds.filter((id) => id !== actorUserId),
-  );
-  await insertNotifications(
-    [...members].map((userId) => ({
-      userId,
-      projectId,
-      issueId: null,
-      sourceActivityId: null,
-      extensionId,
-      type,
-      actorUserId,
-    })),
-    null,
-    { actor: input.actorName, quote: input.quote },
-  );
-}
-
 // --- Inbox read + mutations ------------------------------------------------------
 
 // A notification enriched with the issue or the document and the project it points at,
@@ -616,7 +584,7 @@ export async function notifyExtension(input: {
 // in names it, or nothing for the workspace's own pages.
 export interface NotificationRow {
   id: number;
-  type: AnyNotificationType;
+  type: NotificationType;
   actorUserId: string | null;
   actorName: string | null;
   // The actor's current avatar, a person's or an agent's.
@@ -651,9 +619,6 @@ export interface NotificationRow {
   reactionEmoji: string | null;
   // Only a 'join_request' event has it.
   joinRequestId: number | null;
-  // Only an event of an extension's kind has them.
-  extensionId: number | null;
-  extensionTitle: string | null;
 }
 
 export interface NotificationCursor {
@@ -667,7 +632,7 @@ export interface NotificationPage {
 }
 
 export interface NotificationFilters {
-  types?: AnyNotificationType[];
+  types?: NotificationType[];
   fromUserId?: string;
   projectId?: number;
   projectIds?: number[];
@@ -854,12 +819,11 @@ function mapRow(r: {
   payload: ActivityPayload | null;
   reactionEmoji: string | null;
   joinRequestId: number | null;
-  extensionId: number | null;
 }): NotificationRow {
   const stateChange = r.type === 'state_changed';
   return {
     id: r.id,
-    type: r.type,
+    type: r.type as NotificationType,
     actorUserId: r.actorUserId,
     actorName: r.actorName,
     actorImage: r.actorImage,
@@ -887,20 +851,7 @@ function mapRow(r: {
     toState: stateChange ? (r.payload?.to?.value ?? null) : null,
     reactionEmoji: r.reactionEmoji,
     joinRequestId: r.joinRequestId,
-    extensionId: r.extensionId,
-    extensionTitle: null,
   };
-}
-
-async function withExtensionTitles(rows: NotificationRow[]): Promise<NotificationRow[]> {
-  const titles = new Map<NotificationRow, string>();
-  for (const kind of notificationKinds()) {
-    const own = rows.filter((row) => Object.hasOwn(kind.events, row.type));
-    if (own.length === 0) continue;
-    const found = await kind.titles([...new Set(own.map((row) => row.extensionId!))]);
-    for (const row of own) titles.set(row, found.get(row.extensionId!) ?? '');
-  }
-  return rows.map((row) => ({ ...row, extensionTitle: titles.get(row) ?? null }));
 }
 
 // The document of a notification, joined only while the user may still open it: a page
@@ -924,22 +875,13 @@ async function visibleInitiative(userId: string): Promise<SQL> {
   return and(eq(initiative.id, notification.initiativeId), or(...seen) ?? sql`false`)!;
 }
 
-// A notification whose issue, document, initiative, join request or extension's object the user
-// can still see.
-async function hasTarget(userId: string): Promise<SQL> {
-  const extensions = await Promise.all(
-    notificationKinds().map(async (kind) =>
-      and(inArray(notification.type, Object.keys(kind.events)), await kind.readable(userId)),
-    ),
-  );
-  return or(
-    isNotNull(notification.issueId),
-    isNotNull(projectDocument.id),
-    isNotNull(initiative.id),
-    isNotNull(notification.joinRequestId),
-    ...extensions,
-  )!;
-}
+// A notification whose issue, document, initiative or join request the user can still see.
+const hasTarget = or(
+  isNotNull(notification.issueId),
+  isNotNull(projectDocument.id),
+  isNotNull(initiative.id),
+  isNotNull(notification.joinRequestId),
+);
 
 // One page of a user's inbox, newest first, keyset-paged on (created_at, id).
 // Only projects and spaces the user still reads: the row carries the issue title, its
@@ -955,10 +897,9 @@ export async function listNotifications(
   const before = opts.before ?? null;
   const f = opts.filters ?? {};
   const conds = await notificationConditions(userId, f);
-  const [open, initiativeSeen, target] = await Promise.all([
+  const [open, initiativeSeen] = await Promise.all([
     outsideLockedWorkspaces(),
     visibleInitiative(userId),
-    hasTarget(userId),
   ]);
   if (before)
     conds.push(
@@ -997,7 +938,6 @@ export async function listNotifications(
       payload: issueActivity.payload,
       reactionEmoji: notification.reactionEmoji,
       joinRequestId: notification.joinRequestId,
-      extensionId: notification.extensionId,
     })
     .from(notification)
     .leftJoin(projectMember, memberOfProject(userId))
@@ -1009,7 +949,7 @@ export async function listNotifications(
     .leftJoin(initiative, initiativeSeen)
     .leftJoin(issueActivity, eq(issueActivity.id, notification.sourceActivityId))
     .leftJoin(user, eq(user.id, notification.actorUserId))
-    .where(and(...conds, open, target, stillReads(userId)))
+    .where(and(...conds, open, hasTarget, stillReads(userId)))
     .orderBy(desc(notification.createdAt), desc(notification.id))
     .limit(limit + 1);
 
@@ -1017,7 +957,7 @@ export async function listNotifications(
   const page = hasMore ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];
   return {
-    items: await withExtensionTitles(page.map(mapRow)),
+    items: page.map(mapRow),
     nextCursor: hasMore && last ? { ts: last.cursorTs, id: last.id } : null,
   };
 }
@@ -1052,10 +992,9 @@ export async function unreadCount(
   >,
 ): Promise<number> {
   const conds = await notificationConditions(userId, { ...filters, includeRead: false });
-  const [open, initiativeSeen, target] = await Promise.all([
+  const [open, initiativeSeen] = await Promise.all([
     outsideLockedWorkspaces(),
     visibleInitiative(userId),
-    hasTarget(userId),
   ]);
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -1063,7 +1002,7 @@ export async function unreadCount(
     .leftJoin(projectMember, memberOfProject(userId))
     .leftJoin(projectDocument, visibleDocument(userId))
     .leftJoin(initiative, initiativeSeen)
-    .where(and(...conds, open, target, stillReads(userId)));
+    .where(and(...conds, open, hasTarget, stillReads(userId)));
   return row?.n ?? 0;
 }
 

@@ -13,6 +13,7 @@ import {
   Plug,
   Radio,
   ShieldCheck,
+  ShieldQuestionMark,
   Users,
   Wrench,
   type LucideIcon,
@@ -40,6 +41,7 @@ export default function TeamSectionNav({
 }) {
   const t = useTranslations('teams.sections');
   const tNav = useTranslations('nav');
+  const tApprovals = useTranslations('approvals.actions');
   const tScreens = useTranslations('meta.screens');
   const pathname = usePathname();
   const permissions = useTeamQuery(team.id).data?.permissions;
@@ -80,7 +82,10 @@ export default function TeamSectionNav({
       ? [section('agent-skills', t('agentSkills.title'), BookText, team.skillCount)]
       : []),
     ...(permissions?.agent_tools.read
-      ? [section('agent-tools', t('agentTools.title'), Wrench, team.toolCount)]
+      ? [
+          section('agent-tools', t('agentTools.title'), Wrench, team.toolCount),
+          section('approvals', tApprovals('title'), ShieldQuestionMark),
+        ]
       : []),
     // The runs of every project, for whoever runs the team or its workspace; everyone else
     // reads them in each project.

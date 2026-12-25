@@ -19,6 +19,9 @@ export const ru: EmailLocaleTexts = {
     stateChanged: '{actor} изменил(а) статус с {from} на {to}',
     stateChangedPlain: '{actor} изменил(а) статус',
     reacted: '{actor}: реакция {emoji} на ваш комментарий',
+    requestReceived: 'Новая заявка. Отправитель: {actor}',
+    requestAssigned: '{actor} назначил(а) заявку вам',
+    requestDecided: '{actor} принял(а) решение по заявке',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const ru: EmailLocaleTexts = {
       subject: '{document}: вас упомянули',
       body: '{actor}: вас упомянули в комментарии к этому документу.\n\n{document}',
       button: 'Открыть документ',
+    },
+    memberRequestReceived: {
+      subject: 'Новая заявка: {title}',
+      body: 'Отправитель: {actor}.\n\n{title}',
+      button: 'Открыть заявку',
+    },
+    memberRequestAssigned: {
+      subject: 'Назначено вам: {title}',
+      body: '{actor}: вы назначены ответственным за эту заявку.\n\n{title}',
+      button: 'Открыть заявку',
+    },
+    memberRequestDecided: {
+      subject: 'Решение по заявке: {title}',
+      body: '{actor}: принято решение по этой заявке.\n\n{title}',
+      button: 'Открыть заявку',
     },
     test: {
       subject: 'Проверка почты {site_name}',

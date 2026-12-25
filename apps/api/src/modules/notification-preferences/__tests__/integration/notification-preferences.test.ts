@@ -13,6 +13,9 @@ const none = {
   commented: false,
   state_changed: false,
   reacted: false,
+  request_received: false,
+  request_assigned: false,
+  request_decided: false,
 };
 const off = {
   emailEvents: none,

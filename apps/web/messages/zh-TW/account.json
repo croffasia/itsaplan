@@ -209,7 +209,7 @@
   "notifications": {
     "label": "通知",
     "title": "通知",
-    "description": "收件匣會收到所有事件。選擇哪些事件還要傳送到應用程式之外。",
+    "description": "所有事件都會出現在收件匣或請求中。選擇哪些事件還要傳送到應用程式之外。",
     "saved": "已儲存",
     "defaults": "預設設定",
     "defaultsDescription": "適用於所有未個別變更的專案，包括新專案。",
@@ -223,7 +223,10 @@
       "mentioned": "提及",
       "commented": "關注的工作項目的留言",
       "state_changed": "關注的工作項目的狀態變化",
-      "reacted": "對你留言的回應"
+      "reacted": "對你留言的回應",
+      "request_received": "新請求",
+      "request_assigned": "指派給你的請求",
+      "request_decided": "請求的處理決定"
     },
     "channels": "管道",
     "email": "郵件",

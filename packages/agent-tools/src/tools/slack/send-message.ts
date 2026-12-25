@@ -4,6 +4,7 @@ import { slackCall } from './client';
 
 export const slackSendMessage: CustomToolEntry = {
   key: 'slack_send_message',
+  effect: 'send',
   label: 'Slack Send Message',
   group: 'Messages',
   description:

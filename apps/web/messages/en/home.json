@@ -60,6 +60,11 @@
     "open": "Open inbox",
     "empty": "No unread notifications."
   },
+  "requests": {
+    "title": "Requests",
+    "open": "All requests",
+    "empty": "No requests are waiting."
+  },
   "discussions": {
     "open": "Open discussions"
   },

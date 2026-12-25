@@ -18,6 +18,9 @@ export const zhCN: EmailLocaleTexts = {
     stateChanged: '{actor} 将状态从 {from} 更改为 {to}',
     stateChangedPlain: '{actor} 更改了状态',
     reacted: '{actor} 用 {emoji} 回应了你的评论',
+    requestReceived: '来自 {actor} 的新请求',
+    requestAssigned: '{actor} 将请求指派给你',
+    requestDecided: '{actor} 对请求作出了决定',
   },
   templates: {
     reset: {
@@ -89,6 +92,21 @@ export const zhCN: EmailLocaleTexts = {
       subject: '{document}：有人提及了你',
       body: '{actor} 在此文档的评论中提及了你。\n\n{document}',
       button: '打开文档',
+    },
+    memberRequestReceived: {
+      subject: '新请求：{title}',
+      body: '{actor} 发送了一个请求。\n\n{title}',
+      button: '打开请求',
+    },
+    memberRequestAssigned: {
+      subject: '已分配给你：{title}',
+      body: '{actor} 将此请求分配给了你。\n\n{title}',
+      button: '打开请求',
+    },
+    memberRequestDecided: {
+      subject: '请求已有决定：{title}',
+      body: '{actor} 对此请求作出了决定。\n\n{title}',
+      button: '打开请求',
     },
     test: {
       subject: '{site_name} 邮件测试',

@@ -310,7 +310,8 @@
       "api": "avviata tramite API",
       "schedule": "avviata su pianificazione",
       "status": "avviata dal cambio di stato di",
-      "event": "avviata da un evento di"
+      "event": "avviata da un evento di",
+      "approval": "ha continuato dopo la decisione in"
     }
   },
   "agentHealth": {

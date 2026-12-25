@@ -310,7 +310,8 @@
       "api": "dijalankan lewat API",
       "schedule": "berjalan sesuai jadwal",
       "status": "berjalan saat perubahan status",
-      "event": "berjalan saat peristiwa pada"
+      "event": "berjalan saat peristiwa pada",
+      "approval": "berlanjut setelah keputusan di"
     }
   },
   "agentHealth": {

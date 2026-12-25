@@ -17,8 +17,8 @@ export function authedApi(cookie: string, headers?: Record<string, string>) {
 
 // Treaty client that authenticates with an API key instead of a session cookie —
 // how an external agent and its runner call the API.
-export function apiKeyApi(apiKey: string) {
-  return treaty(app, { headers: { 'x-api-key': apiKey } });
+export function apiKeyApi(apiKey: string, headers?: Record<string, string>) {
+  return treaty(app, { headers: { ...headers, 'x-api-key': apiKey } });
 }
 
 // Treaty client that authenticates with the instance SCIM token — how an identity

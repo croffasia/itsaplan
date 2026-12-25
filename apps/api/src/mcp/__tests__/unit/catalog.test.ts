@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
-import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
-import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation/types.js';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv';
+import type { JsonSchemaType } from '@modelcontextprotocol/server';
 import { app } from '#tests/helpers/app';
 import {
   ALIASES,

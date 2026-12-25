@@ -19,6 +19,9 @@ export const tr: EmailLocaleTexts = {
     stateChanged: '{actor} durumu {from} değerinden {to} değerine değiştirdi',
     stateChangedPlain: '{actor} durumu değiştirdi',
     reacted: '{actor}, yorumunuza {emoji} ile tepki verdi',
+    requestReceived: 'Yeni talep. Gönderen: {actor}',
+    requestAssigned: '{actor} talebi size atadı',
+    requestDecided: '{actor} talep hakkında karar verdi',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const tr: EmailLocaleTexts = {
       subject: '{document}: sizden bahsedildi',
       body: '{actor} bu belgedeki bir yorumda sizden bahsetti.\n\n{document}',
       button: 'Belgeyi aç',
+    },
+    memberRequestReceived: {
+      subject: 'Yeni talep: {title}',
+      body: '{actor} bir talep gönderdi.\n\n{title}',
+      button: 'Talebi aç',
+    },
+    memberRequestAssigned: {
+      subject: 'Size atandı: {title}',
+      body: '{actor} bu talebi size atadı.\n\n{title}',
+      button: 'Talebi aç',
+    },
+    memberRequestDecided: {
+      subject: 'Talep hakkında karar: {title}',
+      body: '{actor} bu talep hakkında karar verdi.\n\n{title}',
+      button: 'Talebi aç',
     },
     test: {
       subject: '{site_name} e-posta testi',

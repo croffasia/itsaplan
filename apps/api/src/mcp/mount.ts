@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import {
   getSessionFromHeaders,
   isAccountDeactivated,
@@ -25,9 +25,10 @@ function extractApiKey(request: Request): string | null {
 // requests the tools make. `app` is captured so the tool generator can read
 // app.routes and each tool call can dispatch through app.handle.
 //
-// Stateless transport (sessionIdGenerator undefined): a fresh server and transport
-// per request. Personal API keys remain supported for existing integrations; native
-// OAuth is the default route for clients that discover this resource, such as ChatGPT.
+// Stateless: a fresh server per request. The handler answers clients of protocol revision
+// 2026-07-28 and older ones, which open with `initialize`, at the same address. Personal
+// API keys remain supported for existing integrations; native OAuth is the default route
+// for clients that discover this resource, such as ChatGPT.
 // Typed as `any` because it is the composition root: it needs Elysia's route methods to
 // register the routes, and Elysia's generics are invariant, so a precise parameter
 // type would reject the concrete app. The captured `app` is passed on as McpApp.
@@ -51,13 +52,15 @@ export function mountMcp(app: any): void {
           request,
           tools === 'catalog',
         );
-        const transport = new WebStandardStreamableHTTPServerTransport({
-          sessionIdGenerator: undefined,
+        // `sse` for both protocol revisions: the heartbeat runs only on a stream, and a tool
+        // call can stay quiet for longer than the idle timeout.
+        const handler = createMcpHandler(() => server, {
+          responseMode: 'sse',
           keepAliveMs: SSE_HEARTBEAT_MS,
+          maxSubscriptions: 0,
         });
-        await server.connect(transport);
         // Pass the body Elysia already parsed so the request stream is not read twice.
-        return transport.handleRequest(request, { parsedBody: body });
+        return handler.fetch(request, { parsedBody: body });
       };
 
       const apiKey = extractApiKey(request);

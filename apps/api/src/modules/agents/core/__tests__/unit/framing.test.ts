@@ -62,7 +62,19 @@ const run: RunForPrompt = {
   threadRootId: null,
   initiativeId: null,
   initiativeTitle: null,
+  decisions: null,
 };
+
+describe('runModePreamble', () => {
+  it.each(['mention', 'delegation', 'schedule', 'api', 'approval'] as const)(
+    'has a run of %s tell of an action once it is made, and of a request as one',
+    (trigger) => {
+      const text = runModePreamble({ ...run, trigger });
+      expect(text).toContain('only after its tool has answered');
+      expect(text).toContain('you sent a request for approval, never that it is done');
+    },
+  );
+});
 
 describe('framePrompt', () => {
   it('frames a document mention as a reply in its thread, with the thread for context', () => {

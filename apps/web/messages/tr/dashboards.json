@@ -310,7 +310,8 @@
       "api": "API ile çalıştırıldı",
       "schedule": "zamanlamaya göre çalıştı",
       "status": "durum değişikliği üzerine çalıştı:",
-      "event": "olay üzerine çalıştı:"
+      "event": "olay üzerine çalıştı:",
+      "approval": "karardan sonra devam etti:"
     }
   },
   "agentHealth": {

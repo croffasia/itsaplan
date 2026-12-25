@@ -11,6 +11,7 @@ import {
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import { getCredentialSecret } from '../../integrations/service';
 import { listAgentSkills } from '../../skills/service';
+import { chatDecisions } from '../../approvals/continue';
 import { agentToolSet } from '../../tools/service';
 import { buildCustomTools } from './tools/custom-tools';
 import { ACROSS_PROJECT_TOOLS, buildNamedRouteTools, buildRouteTools } from './tools/route-tools';
@@ -151,7 +152,10 @@ async function buildAgent(
     // the real API with its key, so its role applies; get_current_date is the one
     // tool with no route; read_skill loads any enabled skills on demand; custom tools
     // are the tools configured on the team and enabled here.
-    tools: { ...coreTools, ...buildCustomTools(customTools, new Set(Object.keys(coreTools))) },
+    tools: {
+      ...coreTools,
+      ...buildCustomTools(customTools, new Set(Object.keys(coreTools)), work),
+    },
     // Conversation memory (last N messages of a thread) when enabled.
     ...(remembers(row, opts)
       ? { memory: buildMemory(row.memoryLastMessages ?? DEFAULT_LAST_MESSAGES) }
@@ -351,6 +355,8 @@ async function prepareRun(
   const threadId = remembers(row, opts)
     ? (opts.threadId ?? newChatThreadId(row.id, opts.callerUserId))
     : null;
+  work.projectIds = open;
+  if (opts.runId == null) work.threadId = threadId;
   const agent = await buildAgent(row, open, opts, threadId ?? randomUUID(), work);
 
   // Mastra's generate/stream have overloaded options; type the shape we use. In
@@ -400,6 +406,8 @@ async function prepareRun(
       prompt,
     );
     options.memory = { thread: threadId, resource: opts.callerUserId };
+    const decisions = opts.runId == null ? await chatDecisions(threadId) : null;
+    if (decisions) options.context = [{ role: 'user', content: decisions }];
   }
   return { agent, row, options, threadId };
 }
@@ -440,6 +448,8 @@ type RunOptions = {
   modelSettings?: { temperature: number };
   providerOptions?: ProviderOptions;
   memory?: { thread: string; resource: string };
+  // Read by this answer only: the memory does not keep it.
+  context?: AgentExecutionOptions['context'];
   abortSignal?: AbortSignal;
 };
 

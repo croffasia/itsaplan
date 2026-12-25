@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Solicitudes",
-      "description": "Cómo envía solicitudes al proyecto la gente de fuera del equipo."
+      "description": "Canales para las solicitudes de gente de fuera del equipo y de los agentes de IA."
     },
     "git": {
       "label": "Repositorios",
@@ -219,14 +219,18 @@
       }
     },
     "forms": {
-      "channels": "Canales",
       "channelsHint": "Un formulario en un enlace o en tu web, o la API.",
+      "publicLocked": "El enlace, el widget y el portal se incluyen en Pro",
       "queueHint": "Una página del proyecto para responder solicitudes y convertirlas en tickets.",
-      "queueTabs": {
-        "queued": "En espera",
-        "snoozed": "Pospuestas",
-        "decided": "Resueltas"
-      },
+      "title": "Contactar con soporte",
+      "name": "Tu nombre",
+      "email": "Correo",
+      "subject": "Asunto",
+      "subjectValue": "La factura se abre en blanco",
+      "details": "Detalles",
+      "detailsValue": "Descargo el PDF, pero todas las páginas están en blanco.",
+      "send": "Enviar",
+      "waiting": "En espera",
       "dock": {
         "reply": "Responder",
         "accept": "Aceptar",
@@ -234,22 +238,15 @@
         "decline": "Rechazar",
         "snooze": "Posponer"
       },
-      "name": "Tu nombre",
-      "email": "Correo"
-    },
-    "requests": {
-      "description": "Las solicitudes de gente de fuera del equipo a todos los proyectos, en una sola cola.",
-      "inProgress": "En curso",
-      "waiting": "En espera · {age}",
-      "sender": "Remitente",
-      "notify": "Recibe un correo por cada respuesta y por la decisión",
-      "request": "Solicitud",
-      "received": "Recibida",
-      "cameThrough": "Llegó por",
-      "space": "Espacio",
-      "workspace": "Espacio de trabajo",
-      "team": "Equipo",
-      "project": "Proyecto"
+      "replyTo": "Responder a {name}…",
+      "agents": {
+        "nameValue": "Pagos",
+        "descriptionValue": "Reembolsos, facturas y todo lo que gasta dinero",
+        "actionValues": {
+          "refund": "Reembolsar un pago",
+          "payInvoice": "Pagar una factura"
+        }
+      }
     },
     "workflows": {
       "steps": "Pasos",
@@ -310,6 +307,45 @@
         "risks": "Riesgos y mitigaciones",
         "checklist": "Lista de verificación del lanzamiento"
       }
+    }
+  },
+  "channels": {
+    "new": "Nuevo canal",
+    "types": {
+      "form": "Formulario",
+      "agents": "Agentes"
+    },
+    "typeHints": {
+      "form": "Lo rellena gente de fuera del equipo o llega por la API.",
+      "agents": "Una persona aprueba las acciones que los agentes envían aquí."
+    },
+    "columns": {
+      "channel": "Canal",
+      "type": "Tipo",
+      "details": "Detalles",
+      "enabled": "Acepta solicitudes"
+    },
+    "agentsHint": "Aquí llegan todas las solicitudes de los agentes de IA.",
+    "always": "Siempre",
+    "decides": "Decide: {name}",
+    "rules": {
+      "initiator": "Persona para la que trabaja el agente",
+      "owner": "Propietario del proyecto"
+    },
+    "fields": {
+      "name": "Nombre",
+      "description": "Descripción",
+      "descriptionHint": "Los agentes eligen el canal según ella.",
+      "incoming": "Qué llega aquí",
+      "actions": "Siempre estas acciones",
+      "actionsHint": "El agente no elige.",
+      "conditions": "Solo estos tickets",
+      "conditionsHint": "Déjalo vacío para aceptar todos.",
+      "decider": "Quién decide",
+      "person": "Persona",
+      "deadline": "Si nadie decide en",
+      "deadlinePlans": "Pro y Cloud Business",
+      "passTo": "pasar a"
     }
   }
 }

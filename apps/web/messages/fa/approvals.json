@@ -1,0 +1,138 @@
+{
+  "nobody": "هیچ‌کس",
+  "giveTo": "سپردن به…",
+  "comment": "دیدگاه",
+  "commentPlaceholder": "دیدگاهی بنویسید",
+  "commentHint": "ایجنت دیدگاه شما را می‌خواند.",
+  "approve": "تأیید",
+  "reject": "رد",
+  "gone": "این درخواست در دسترس شما نیست.",
+  "loadFailed": "درخواست بارگیری نشد. دوباره تلاش کنید.",
+  "waitsFor": "در انتظار {name}",
+  "waitsForTeam": "در انتظار تصمیم",
+  "received": "درخواست جدید از {actor}",
+  "agentsChannel": "ایجنت‌ها",
+  "deletedChannel": "کانال حذف‌شده",
+  "openRequests": "باز کردن درخواست‌ها",
+  "issueTitle": "درخواست‌های ایجنت‌ها",
+  "status": {
+    "pending": "در انتظار · {age}",
+    "approved": "تأیید شد",
+    "rejected": "رد شد",
+    "canceled": "لغو شد",
+    "failed": "تأیید شد، اما ناموفق بود"
+  },
+  "toast": {
+    "assigned": "به {name} سپرده شد"
+  },
+  "facts": {
+    "assignee": "تصمیم‌گیرنده",
+    "project": "پروژه",
+    "issue": "تسک",
+    "requestedBy": "ایجنت برای چه کسی کار می‌کند",
+    "channel": "کانال",
+    "asked": "زمان درخواست",
+    "decidedBy": "تصمیم از",
+    "decided": "زمان تصمیم"
+  },
+  "open": "باز کردن {key}",
+  "thread": {
+    "worksFor": "برای {name} کار می‌کند",
+    "approved": "<b>{name}</b> تأیید کرد",
+    "rejected": "<b>{name}</b> رد کرد",
+    "canceled": "درخواست لغو شد",
+    "failed": "اقدام ناموفق بود"
+  },
+  "rail": {
+    "label": "جزئیات",
+    "request": "درخواست",
+    "space": "فضا",
+    "team": "تیم",
+    "outcome": "نتیجه",
+    "session": "نشست"
+  },
+  "chat": {
+    "approved": "تأیید شد: {action} (درخواست #{id})",
+    "rejected": "رد شد: {action} (درخواست #{id})",
+    "continue": "تصمیم گرفته شد، ادامه بده"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "برای من",
+      "open": "همه بازها",
+      "decided": "تصمیم‌گرفته‌شده"
+    },
+    "empty": {
+      "mine": "چیزی منتظر شما نیست",
+      "open": "درخواست بازی نیست",
+      "decided": "هنوز درباره درخواستی تصمیم گرفته نشده است"
+    },
+    "select": "یک درخواست انتخاب کنید",
+    "loadFailed": "درخواست‌ها بارگیری نشدند. دوباره تلاش کنید.",
+    "back": "بازگشت به درخواست‌ها",
+    "number": "درخواست #{id}",
+    "blank": {
+      "title": "هنوز درخواستی نیست",
+      "text": "وقتی ایجنتی برای اقدامی به تأیید نیاز دارد، درخواستش اینجا دیده می‌شود. شما تصمیم می‌گیرید و ایجنت ادامه می‌دهد.",
+      "choose": "انتخاب اقدام‌های نیازمند تأیید"
+    }
+  },
+  "actions": {
+    "title": "تأییدها",
+    "description": "ایجنت‌ها پیش از این اقدام‌ها از یک نفر می‌پرسند. بقیه کارها را خودشان انجام می‌دهند.",
+    "action": "اقدام",
+    "tool": "ابزار",
+    "app": "داخلی",
+    "search": "جستجوی اقدام‌ها",
+    "noMatches": "اقدامی مطابقت ندارد",
+    "selected": "{count} انتخاب شد",
+    "add": "افزودن اقدام",
+    "addCount": "{count, plural, =0 {افزودن اقدام} other {افزودن # اقدام}}",
+    "count": "{count, plural, other {# اقدام}}",
+    "nothingFound": "چیزی پیدا نشد",
+    "empty": "ایجنت‌ها هنوز چیزی نمی‌پرسند",
+    "emptyHint": "ایجنت‌ها هر کاری را که به آن دسترسی دارند خودشان انجام می‌دهند. اقدام‌هایی را که اول باید یک نفر تأیید کند اضافه کنید، مثل حذف یا فرستادن ایمیل.",
+    "remove": "برداشتن {action}",
+    "removeTitle": "«{action}» برداشته شود؟",
+    "removeConfirm": "برداشتن",
+    "removeText": "ایجنت‌ها این کار را بدون پرسیدن انجام می‌دهند.",
+    "effect": {
+      "delete": "حذف",
+      "send": "ارسال به بیرون",
+      "write": "تغییر"
+    }
+  },
+  "card": {
+    "deleted": "این‌ها هم حذف می‌شوند: {list}",
+    "archived": "این‌ها هم بایگانی می‌شوند: {list}",
+    "kept": "باقی می‌ماند: {list}",
+    "more": "و {count} مورد دیگر",
+    "previous": "متن قبلی",
+    "empty": "خالی",
+    "cut": "فقط ابتدای متن طولانی نشان داده می‌شود.",
+    "notes": {
+      "added": "یادداشت‌های افزوده‌شده: {count}",
+      "changed": "یادداشت‌های تغییریافته: {count}",
+      "removed": "یادداشت‌های حذف‌شده: {count}",
+      "linked": "اتصال‌های افزوده‌شده: {count}",
+      "unlinked": "اتصال‌های حذف‌شده: {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, one {# زیرتسک} other {# زیرتسک}}",
+      "comments": "{count, plural, one {# نظر} other {# نظر}}",
+      "replies": "{count, plural, one {# پاسخ} other {# پاسخ}}",
+      "files": "{count, plural, one {# فایل} other {# فایل}}",
+      "canvases": "{count, plural, one {# بوم} other {# بوم}}",
+      "members": "{count, plural, one {# عضو} other {# عضو}}",
+      "labels": "{count, plural, one {# برچسب} other {# برچسب}}",
+      "values": "{count, plural, one {# مقدار پرشده} other {# مقدار پرشده}}",
+      "schedules": "{count, plural, one {# زمان‌بندی} other {# زمان‌بندی}}",
+      "agents": "{count, plural, one {# ایجنت} other {# ایجنت}}",
+      "charts": "{count, plural, one {# نمودار} other {# نمودار}}",
+      "checkItems": "{count, plural, one {# آیتم چک‌لیست} other {# آیتم چک‌لیست}}",
+      "items": "{count, plural, one {# تسک} other {# تسک}}",
+      "pages": "{count, plural, one {# صفحه} other {# صفحه}}",
+      "notes": "{count, plural, one {# یادداشت} other {# یادداشت}}"
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { gitlabRequest, issueInput, issueRef, projectInput, projectPath } from '
 
 export const gitlabCommentIssue: CustomToolEntry = {
   key: 'gitlab_comment_issue',
+  effect: 'send',
   group: 'Issues',
   label: 'GitLab Comment Issue',
   description:

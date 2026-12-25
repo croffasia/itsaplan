@@ -60,6 +60,11 @@
     "open": "Posteingang öffnen",
     "empty": "Keine ungelesenen Benachrichtigungen."
   },
+  "requests": {
+    "title": "Anfragen",
+    "open": "Alle Anfragen",
+    "empty": "Keine wartenden Anfragen."
+  },
   "discussions": {
     "open": "Diskussionen öffnen"
   },

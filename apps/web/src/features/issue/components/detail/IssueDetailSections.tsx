@@ -5,6 +5,7 @@ import type { IssueWithWatchers } from '@/lib/api/endpoints/issues';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { IssueSectionExtras } from '@/cloud';
+import IssueApprovals from './IssueApprovals';
 import type { IssueAddTarget } from './IssueAddBar';
 import IssueAttachmentsPanel from './IssueAttachmentsPanel';
 import IssueChecklistsPanel from './IssueChecklistsPanel';
@@ -99,6 +100,8 @@ export default function IssueDetailSections({
           onAddingChange={(on) => onAddingChange(on ? { section: 'worklog' } : null)}
         />
       )}
+
+      <IssueApprovals issueId={issue.id} />
 
       <IssueSectionExtras project={project} issue={issue} />
     </>

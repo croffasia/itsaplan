@@ -209,7 +209,7 @@
   "notifications": {
     "label": "Notifications",
     "title": "Notifications",
-    "description": "Votre boîte de réception reçoit tous les événements. Choisissez ceux à envoyer aussi hors de l'app.",
+    "description": "Tous les événements arrivent dans votre boîte de réception ou dans Demandes. Choisissez ceux à envoyer aussi hors de l'app.",
     "saved": "Enregistré",
     "defaults": "Par défaut",
     "defaultsDescription": "Pour chaque projet que vous n'avez pas modifié, y compris les nouveaux.",
@@ -223,7 +223,10 @@
       "mentioned": "Mentions",
       "commented": "Commentaires sur les tickets que vous suivez",
       "state_changed": "Changements d'état des tickets que vous suivez",
-      "reacted": "Réactions à vos commentaires"
+      "reacted": "Réactions à vos commentaires",
+      "request_received": "Nouvelles demandes",
+      "request_assigned": "Demandes qui vous sont assignées",
+      "request_decided": "Décisions sur les demandes"
     },
     "channels": "Canaux",
     "email": "E-mail",

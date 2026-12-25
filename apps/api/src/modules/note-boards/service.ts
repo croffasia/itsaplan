@@ -86,7 +86,7 @@ const hasMembers = () =>
 
 // The boards a user may see: every public board, their own, and the private boards they were
 // granted.
-function visibleTo(userId: string) {
+export function noteBoardVisibleTo(userId: string) {
   return or(
     isNull(noteBoard.ownerUserId),
     eq(noteBoard.ownerUserId, userId),
@@ -127,7 +127,7 @@ export async function listNoteBoards(
     .where(
       and(
         eq(noteBoard.projectId, projectId),
-        visibleTo(userId),
+        noteBoardVisibleTo(userId),
         opts.q ? ilike(noteBoard.name, likePattern(opts.q)) : undefined,
       ),
     )
@@ -268,7 +268,7 @@ export async function pageNoteBoards(
   const search = opts.search?.trim();
   const where = and(
     inArray(noteBoard.projectId, [...accesses.keys()]),
-    visibleTo(userId),
+    noteBoardVisibleTo(userId),
     search ? ilike(noteBoard.name, likePattern(search)) : undefined,
     opts.visibility?.length ? or(...opts.visibility.map(visibilityIs)) : undefined,
     opts.createdBy?.length ? inArray(noteBoard.createdByUserId, opts.createdBy) : undefined,
@@ -332,7 +332,7 @@ export function listNoteBoardCreatorOptions(userId: string, projectIds: number[]
     .selectDistinct({ id: user.id, name: user.name, image: user.image })
     .from(noteBoard)
     .innerJoin(user, eq(user.id, noteBoard.createdByUserId))
-    .where(and(inArray(noteBoard.projectId, projectIds), visibleTo(userId)))
+    .where(and(inArray(noteBoard.projectId, projectIds), noteBoardVisibleTo(userId)))
     .orderBy(user.name, user.id);
 }
 

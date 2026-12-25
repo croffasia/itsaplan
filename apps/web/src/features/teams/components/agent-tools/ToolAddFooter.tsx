@@ -2,15 +2,19 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { ToolIntegrationEntry } from '../../hooks/useAddTools';
 
-// The bottom row of the add-tool dialog: what is selected across integrations and the
-// button that adds it.
+// The bottom row of a dialog that adds tools or actions: what is selected across integrations and
+// the button that adds it.
 export function ToolAddFooter({
+  selectedLabel,
+  addLabel,
   pending,
   busy,
   onClear,
   onCancel,
   onSubmit,
 }: {
+  selectedLabel: (count: number) => string;
+  addLabel: (count: number) => string;
   pending: ToolIntegrationEntry[];
   busy: boolean;
   onClear: () => void;
@@ -26,7 +30,7 @@ export function ToolAddFooter({
       {total > 0 && (
         <>
           <span className="shrink-0 text-xs font-medium text-foreground">
-            {t('selectedCount', { count: total })}
+            {selectedLabel(total)}
           </span>
           {pending.length > 1 && (
             <span className="min-w-0 truncate text-xs text-muted-foreground">
@@ -47,7 +51,7 @@ export function ToolAddFooter({
           {tCommon('cancel')}
         </Button>
         <Button onClick={onSubmit} disabled={total === 0 || busy}>
-          {t('addCount', { count: total })}
+          {addLabel(total)}
         </Button>
       </div>
     </div>

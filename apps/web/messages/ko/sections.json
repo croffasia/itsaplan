@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "요청",
-      "description": "팀 외부 사람이 프로젝트에 요청을 보내는 방법입니다."
+      "description": "팀 외부 사람과 AI 에이전트의 요청을 받는 채널입니다."
     },
     "git": {
       "label": "저장소",
@@ -219,14 +219,18 @@
       }
     },
     "forms": {
-      "channels": "채널",
       "channelsHint": "링크나 사이트에 넣는 양식, 또는 API.",
+      "publicLocked": "링크, 위젯, 포털은 Pro에 포함됩니다",
       "queueHint": "요청에 답하고 이슈로 만드는 프로젝트 페이지.",
-      "queueTabs": {
-        "queued": "대기 중",
-        "snoozed": "나중에",
-        "decided": "처리됨"
-      },
+      "title": "지원팀에 문의",
+      "name": "이름",
+      "email": "이메일",
+      "subject": "제목",
+      "subjectValue": "청구서가 빈 화면으로 열려요",
+      "details": "세부 정보",
+      "detailsValue": "PDF를 내려받았는데 모든 페이지가 하얗게 보여요.",
+      "send": "보내기",
+      "waiting": "대기 중",
       "dock": {
         "reply": "답장",
         "accept": "수락",
@@ -234,22 +238,15 @@
         "decline": "거절",
         "snooze": "나중에 알림"
       },
-      "name": "이름",
-      "email": "이메일"
-    },
-    "requests": {
-      "description": "팀 외부 사람이 모든 프로젝트에 보낸 요청이 하나의 대기열에 모입니다.",
-      "inProgress": "진행 중",
-      "waiting": "대기 중 · {age}",
-      "sender": "보낸 사람",
-      "notify": "답장과 결정마다 이메일을 받습니다",
-      "request": "요청",
-      "received": "받은 시간",
-      "cameThrough": "경로",
-      "space": "공간",
-      "workspace": "워크스페이스",
-      "team": "팀",
-      "project": "프로젝트"
+      "replyTo": "{name} 님에게 답장…",
+      "agents": {
+        "nameValue": "결제",
+        "descriptionValue": "환불, 청구서 등 돈을 쓰는 모든 일",
+        "actionValues": {
+          "refund": "결제 환불",
+          "payInvoice": "청구서 결제"
+        }
+      }
     },
     "workflows": {
       "steps": "단계",
@@ -310,6 +307,45 @@
         "risks": "위험 요소와 완화 방안",
         "checklist": "릴리스 체크리스트"
       }
+    }
+  },
+  "channels": {
+    "new": "새 채널",
+    "types": {
+      "form": "양식",
+      "agents": "에이전트"
+    },
+    "typeHints": {
+      "form": "팀 외부 사람이 작성하거나 API로 보냅니다.",
+      "agents": "에이전트가 여기로 보낸 동작을 사람이 승인합니다."
+    },
+    "columns": {
+      "channel": "채널",
+      "type": "유형",
+      "details": "세부 정보",
+      "enabled": "요청 받기"
+    },
+    "agentsHint": "AI 에이전트의 모든 요청이 여기로 옵니다.",
+    "always": "항상",
+    "decides": "결정: {name}",
+    "rules": {
+      "initiator": "에이전트에게 일을 맡긴 사람",
+      "owner": "프로젝트 소유자"
+    },
+    "fields": {
+      "name": "이름",
+      "description": "설명",
+      "descriptionHint": "에이전트가 이 설명을 보고 채널을 고릅니다.",
+      "incoming": "여기로 오는 요청",
+      "actions": "항상 이 동작",
+      "actionsHint": "에이전트가 고르지 않습니다.",
+      "conditions": "이 이슈만",
+      "conditionsHint": "비워 두면 모두 받습니다.",
+      "decider": "결정하는 사람",
+      "person": "사람",
+      "deadline": "이 시간 안에 결정하지 않으면",
+      "deadlinePlans": "Pro와 Cloud Business",
+      "passTo": "넘길 사람"
     }
   }
 }

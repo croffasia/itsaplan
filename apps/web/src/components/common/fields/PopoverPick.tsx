@@ -1,5 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import {
   Command,
   CommandEmpty,
@@ -60,6 +62,7 @@ export default function PopoverPick({
   onCloseAutoFocus,
   footer,
   collapsible = false,
+  onClear,
 }: {
   trigger: ReactNode;
   inputPlaceholder: string;
@@ -88,7 +91,10 @@ export default function PopoverPick({
   // A note under the list, such as what the choice decides.
   footer?: ReactNode;
   collapsible?: boolean;
+  // Takes every pick off at once, for a list that several are picked in.
+  onClear?: () => void;
 }) {
+  const t = useTranslations('common');
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const open = openProp ?? ownOpen;
   const [query, setQuery] = useState('');
@@ -113,6 +119,10 @@ export default function PopoverPick({
     });
 
   if (readOnly) return <ReadOnlyPill>{trigger}</ReadOnlyPill>;
+
+  const anyPicked = [...(items ?? []), ...(groups ?? []).flatMap((group) => group.items)].some(
+    (it) => it.selected,
+  );
 
   const renderItem = (it: PickItem, className?: string) => {
     const row = (
@@ -155,6 +165,23 @@ export default function PopoverPick({
       >
         <Command>
           <CommandInput placeholder={inputPlaceholder} value={query} onValueChange={setQuery} />
+          {onClear && (
+            <div className="flex justify-end px-1 pt-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 px-2 text-xs"
+                disabled={!anyPicked}
+                // The focus stays in the search, and Enter here does not pick the row the list marks.
+                onMouseDown={(event) => event.preventDefault()}
+                onKeyDown={(event) => event.key === 'Enter' && event.stopPropagation()}
+                onClick={onClear}
+              >
+                {t('clearAll')}
+              </Button>
+            </div>
+          )}
           <CommandList>
             {emptyText && <CommandEmpty>{emptyText}</CommandEmpty>}
             {items && items.length > 0 && (

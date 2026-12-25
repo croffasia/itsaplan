@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Talepler",
-      "description": "Ekip dışındaki kişilerin projeye nasıl talep gönderdiği."
+      "description": "Ekip dışındaki kişilerin ve yapay zekâ ajanlarının talepleri için kanallar."
     },
     "git": {
       "label": "Kod Depoları",
@@ -219,14 +219,18 @@
       }
     },
     "forms": {
-      "channels": "Kanallar",
       "channelsHint": "Bir bağlantıda veya sitenizde bir form ya da API.",
+      "publicLocked": "Bağlantı, widget ve portal Pro ile gelir",
       "queueHint": "Talepleri yanıtlayıp işe dönüştürmek için bir proje sayfası.",
-      "queueTabs": {
-        "queued": "Bekleyen",
-        "snoozed": "Ertelenen",
-        "decided": "Karara bağlanan"
-      },
+      "title": "Destekle iletişime geç",
+      "name": "Adınız",
+      "email": "E-posta",
+      "subject": "Konu",
+      "subjectValue": "Fatura boş açılıyor",
+      "details": "Ayrıntılar",
+      "detailsValue": "PDF'yi indiriyorum ama bütün sayfalar beyaz.",
+      "send": "Gönder",
+      "waiting": "Bekliyor",
       "dock": {
         "reply": "Yanıtla",
         "accept": "Kabul et",
@@ -234,22 +238,15 @@
         "decline": "Reddet",
         "snooze": "Ertele"
       },
-      "name": "Adınız",
-      "email": "E-posta"
-    },
-    "requests": {
-      "description": "Ekip dışındaki kişilerin tüm projelere gönderdiği talepler, tek bir kuyrukta.",
-      "inProgress": "Devam eden",
-      "waiting": "Bekliyor · {age}",
-      "sender": "Gönderen",
-      "notify": "Her yanıt ve karar için e-posta alır",
-      "request": "Talep",
-      "received": "Alındı",
-      "cameThrough": "Geldiği yer",
-      "space": "Alan",
-      "workspace": "Çalışma alanı",
-      "team": "Takım",
-      "project": "Proje"
+      "replyTo": "{name} kişisine yanıt yazın…",
+      "agents": {
+        "nameValue": "Ödemeler",
+        "descriptionValue": "İadeler, faturalar ve para harcayan her şey",
+        "actionValues": {
+          "refund": "Ödemeyi iade et",
+          "payInvoice": "Faturayı öde"
+        }
+      }
     },
     "workflows": {
       "steps": "Adımlar",
@@ -310,6 +307,45 @@
         "risks": "Riskler ve önlemler",
         "checklist": "Sürüm kontrol listesi"
       }
+    }
+  },
+  "channels": {
+    "new": "Yeni kanal",
+    "types": {
+      "form": "Form",
+      "agents": "Ajanlar"
+    },
+    "typeHints": {
+      "form": "Ekip dışındaki kişiler doldurur ya da API üzerinden gelir.",
+      "agents": "Ajanların buraya gönderdiği eylemleri bir kişi onaylar."
+    },
+    "columns": {
+      "channel": "Kanal",
+      "type": "Tür",
+      "details": "Ayrıntılar",
+      "enabled": "Talep alıyor"
+    },
+    "agentsHint": "Yapay zekâ ajanlarının tüm talepleri buraya gelir.",
+    "always": "Her zaman",
+    "decides": "Karar veren: {name}",
+    "rules": {
+      "initiator": "Ajanın adına çalıştığı kişi",
+      "owner": "Proje sahibi"
+    },
+    "fields": {
+      "name": "Ad",
+      "description": "Açıklama",
+      "descriptionHint": "Ajanlar kanalı buna göre seçer.",
+      "incoming": "Buraya gelenler",
+      "actions": "Her zaman bu eylemler",
+      "actionsHint": "Ajan kanal seçmez.",
+      "conditions": "Yalnızca bu işler",
+      "conditionsHint": "Hepsini almak için boş bırakın.",
+      "decider": "Kim karar verir",
+      "person": "Kişi",
+      "deadline": "Şu süre içinde karar verilmezse",
+      "deadlinePlans": "Pro ve Cloud Business",
+      "passTo": "şuna aktar"
     }
   }
 }

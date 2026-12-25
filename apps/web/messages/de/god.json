@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "In einem Dokumentkommentar erwähnt"
       },
+      "memberRequestReceived": {
+        "name": "Neue Anfrage, an das Team"
+      },
+      "memberRequestAssigned": {
+        "name": "Anfrage zugewiesen, an die zuständige Person"
+      },
+      "memberRequestDecided": {
+        "name": "Entscheidung zur Anfrage, an die zuständige Person"
+      },
       "test": {
         "name": "Test-E-Mail",
         "hint": "Wird über die Testschaltfläche auf der Seite „E-Mail-Anbieter“ gesendet."

@@ -553,7 +553,8 @@
       "manual": "Manuel",
       "api": "API",
       "status": "Durum değişikliği",
-      "event": "Olay"
+      "event": "Olay",
+      "approval": "Onay"
     },
     "queued": "Bekliyor",
     "running": "Çalışıyor",

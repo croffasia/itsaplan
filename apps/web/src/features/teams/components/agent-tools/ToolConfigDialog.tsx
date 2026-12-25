@@ -103,6 +103,8 @@ export function ToolConfigDialog({
 
         <div className="border-t px-6 py-3.5">
           <ToolAddFooter
+            selectedLabel={(count) => t('selectedCount', { count })}
+            addLabel={(count) => t('addCount', { count })}
             pending={tools.pending}
             busy={tools.busy}
             onClear={tools.clear}

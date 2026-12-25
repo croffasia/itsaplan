@@ -243,7 +243,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         description:
           'Queue an email for a pending project invite. Returns false if the instance has no ' +
           'email provider. An expired invite is refused: use renew_invite.',
-        ...mcpTool('send_invite_email'),
+        ...mcpTool('send_invite_email', { openWorldHint: true }),
       },
     },
   )

@@ -16,6 +16,7 @@ import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 
 import { getAgentSettings } from '#modules/settings/service';
 import { iso } from '#shared/lib';
 import type { AgentRunTrigger } from '../model';
+import { runDecisions } from '../approvals/continue';
 import { limitAnswer, limitError } from './answer-limit';
 import { equalJitterBackoffMs } from './helpers/backoff';
 import type { Conversation } from './conversations';
@@ -236,6 +237,8 @@ export interface ClaimedRun {
   // The comments the source comment replies to, oldest first, when it is a reply.
   // Null for a top-level mention or a delegation.
   threadContext: string | null;
+  // What people decided on the actions the run before it asked to approve.
+  decisions: string | null;
   // A mention in a document comment: the document, the comment, and the thread it is in.
   // All null for any other run.
   documentId: number | null;
@@ -358,7 +361,17 @@ type ThreadField = 'threadContext' | 'documentTitle' | 'documentQuote' | 'thread
 type RunThread = Pick<ClaimedRun, ThreadField> &
   Partial<Pick<ClaimedRun, 'requesterName' | 'requesterUsername' | 'requesterUserId'>>;
 
-export async function loadRunThread(run: {
+export async function loadRunThread(
+  run: Parameters<typeof loadThread>[0] & { id: number; trigger: AgentRunTrigger },
+): Promise<RunThread & Pick<ClaimedRun, 'decisions'>> {
+  const [thread, decisions] = await Promise.all([
+    loadThread(run),
+    run.trigger === 'approval' ? runDecisions(run.id) : null,
+  ]);
+  return { ...thread, decisions };
+}
+
+async function loadThread(run: {
   sourceActivityId: number | null;
   documentId: number | null;
   sourceDocumentCommentId: string | null;

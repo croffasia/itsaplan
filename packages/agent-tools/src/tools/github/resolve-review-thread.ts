@@ -6,6 +6,7 @@ type Payload = { thread: { id: string; isResolved: boolean } | null } | null;
 
 export const githubResolveReviewThread: CustomToolEntry = {
   key: 'github_resolve_review_thread',
+  effect: 'write',
   group: 'Pull requests',
   label: 'GitHub Resolve Review Thread',
   description:

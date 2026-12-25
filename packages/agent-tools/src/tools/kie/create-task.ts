@@ -4,6 +4,7 @@ import { MAX_WAIT_SECONDS, kieRequest, waitForTask } from './client';
 
 export const kieCreateTask: CustomToolEntry = {
   key: 'kie_create_task',
+  effect: 'write',
   label: 'Kie Create task',
   description:
     'Start a Kie generation task (an image, a video, music or speech) and wait for its result. Get the model id and the input fields from kie_model_docs first. Pass input files as URLs that Kie can download, for example the url of an issue attachment. On success, result holds the URLs of the output files. Kie deletes output files after 14 days: to keep a file, attach it to the issue. A video often takes longer than the wait: if the state is still waiting, queuing or generating, or the result could not be read, call kie_get_task later with the taskId. Each task spends credits of the Kie account.',

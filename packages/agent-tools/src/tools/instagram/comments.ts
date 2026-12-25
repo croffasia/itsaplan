@@ -33,6 +33,7 @@ export const instagramListComments: CustomToolEntry = {
 // Posts a top-level comment on a media object.
 export const instagramCreateComment: CustomToolEntry = {
   key: 'instagram_create_comment',
+  effect: 'send',
   group: 'Comments',
   scopes: ['instagram_basic', 'instagram_manage_comments'],
   label: 'Instagram Create Comment',
@@ -101,6 +102,7 @@ export const instagramListCommentReplies: CustomToolEntry = {
 // Replies to a comment.
 export const instagramReplyToComment: CustomToolEntry = {
   key: 'instagram_reply_to_comment',
+  effect: 'send',
   group: 'Comments',
   scopes: ['instagram_basic', 'instagram_manage_comments'],
   label: 'Instagram Reply To Comment',
@@ -120,6 +122,7 @@ export const instagramReplyToComment: CustomToolEntry = {
 // Hides or unhides a comment on the account's own media.
 export const instagramHideComment: CustomToolEntry = {
   key: 'instagram_hide_comment',
+  effect: 'write',
   group: 'Comments',
   scopes: ['instagram_basic', 'instagram_manage_comments'],
   label: 'Instagram Hide Comment',
@@ -139,6 +142,7 @@ export const instagramHideComment: CustomToolEntry = {
 // Deletes a comment on the account's own media.
 export const instagramDeleteComment: CustomToolEntry = {
   key: 'instagram_delete_comment',
+  effect: 'delete',
   group: 'Comments',
   scopes: ['instagram_basic', 'instagram_manage_comments'],
   label: 'Instagram Delete Comment',

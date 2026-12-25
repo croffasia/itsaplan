@@ -1,4 +1,5 @@
 import { getJobSettings, type JobSettings } from '@repo/db';
+import { continueInterruptedRuns } from '#modules/agents/approvals/continue';
 import { processAgentRuns } from '#modules/agents/core/run-poller';
 import { dispatchInvocations } from '#modules/agents/invocation/service';
 import { pruneAgentTraces } from '#modules/agents/core/runtime/trace-retention';
@@ -29,6 +30,7 @@ export function startBackgroundJobs(): void {
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
   // A cycle ends at midnight UTC; checking once a minute moves its issues on soon after.
   startLoop('cycle-rollover', rollOver, () => minutes(1));
+  startLoop('agent-approvals', continueInterruptedRuns, () => minutes(1));
 }
 
 function minutes(value: number): number {

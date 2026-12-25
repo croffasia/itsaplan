@@ -19,6 +19,9 @@ export const uk: EmailLocaleTexts = {
     stateChanged: '{actor} змінив(ла) статус з {from} на {to}',
     stateChangedPlain: '{actor} змінив(ла) статус',
     reacted: '{actor}: реакція {emoji} на ваш коментар',
+    requestReceived: 'Нова заявка. Відправник: {actor}',
+    requestAssigned: '{actor} призначив(ла) заявку вам',
+    requestDecided: '{actor} прийняв(ла) рішення щодо заявки',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const uk: EmailLocaleTexts = {
       subject: '{document}: вас згадали',
       body: '{actor}: вас згадали в коментарі до цього документа.\n\n{document}',
       button: 'Відкрити документ',
+    },
+    memberRequestReceived: {
+      subject: 'Нова заявка: {title}',
+      body: 'Відправник: {actor}.\n\n{title}',
+      button: 'Відкрити заявку',
+    },
+    memberRequestAssigned: {
+      subject: 'Призначено вам: {title}',
+      body: '{actor}: вас призначено відповідальним за цю заявку.\n\n{title}',
+      button: 'Відкрити заявку',
+    },
+    memberRequestDecided: {
+      subject: 'Рішення щодо заявки: {title}',
+      body: '{actor}: ухвалено рішення щодо цієї заявки.\n\n{title}',
+      button: 'Відкрити заявку',
     },
     test: {
       subject: 'Перевірка пошти {site_name}',

@@ -209,7 +209,7 @@
   "notifications": {
     "label": "Benachrichtigungen",
     "title": "Benachrichtigungen",
-    "description": "Ihr Posteingang erhält jedes Ereignis. Wählen Sie, welche zusätzlich außerhalb der App gesendet werden.",
+    "description": "Jedes Ereignis erscheint in Ihrem Posteingang oder unter Anfragen. Wählen Sie, welche zusätzlich außerhalb der App gesendet werden.",
     "saved": "Gespeichert",
     "defaults": "Standards",
     "defaultsDescription": "Für jedes Projekt, das Sie nicht geändert haben, auch für neue.",
@@ -223,7 +223,10 @@
       "mentioned": "Erwähnungen",
       "commented": "Kommentare zu beobachteten Vorgängen",
       "state_changed": "Statusänderungen bei beobachteten Vorgängen",
-      "reacted": "Reaktionen auf Ihre Kommentare"
+      "reacted": "Reaktionen auf Ihre Kommentare",
+      "request_received": "Neue Anfragen",
+      "request_assigned": "Ihnen zugewiesene Anfragen",
+      "request_decided": "Entscheidungen zu Anfragen"
     },
     "channels": "Kanäle",
     "email": "E-Mail",

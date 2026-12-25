@@ -19,6 +19,9 @@ export const ar: EmailLocaleTexts = {
     stateChanged: '{actor} غيّر الحالة من {from} لـ {to}',
     stateChangedPlain: 'غيّر {actor} الحالة',
     reacted: 'تفاعل {actor} مع تعليقك بـ {emoji}',
+    requestReceived: 'طلب جديد من {actor}',
+    requestAssigned: 'أسنَد {actor} الطلب إليك',
+    requestDecided: 'اتخذ {actor} قرارًا بشأن الطلب',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const ar: EmailLocaleTexts = {
       subject: '{document}: حد أشار إليك',
       body: '{actor} أشار إليك في تعليق على المستند ده.\n\n{document}',
       button: 'افتح المستند',
+    },
+    memberRequestReceived: {
+      subject: 'طلب جديد: {title}',
+      body: 'أرسل {actor} طلبًا.\n\n{title}',
+      button: 'فتح الطلب',
+    },
+    memberRequestAssigned: {
+      subject: 'أُسند إليك: {title}',
+      body: 'أسنَد {actor} هذا الطلب إليك.\n\n{title}',
+      button: 'فتح الطلب',
+    },
+    memberRequestDecided: {
+      subject: 'قرار بشأن الطلب: {title}',
+      body: 'اتخذ {actor} قرارًا بشأن هذا الطلب.\n\n{title}',
+      button: 'فتح الطلب',
     },
     test: {
       subject: 'اختبار بريد {site_name}',

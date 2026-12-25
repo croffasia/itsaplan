@@ -1828,6 +1828,13 @@
       "when": 1798118909541,
       "tag": "0260_notification_extension",
       "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1798157655002,
+      "tag": "0261_agent_approvals",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,7 @@ export default function DiscussionMessages({
   loadingEarlier,
   onLoadEarlier,
   renderRow,
+  children,
   flush = false,
 }: {
   messages: DiscussionMessage[];
@@ -34,6 +35,8 @@ export default function DiscussionMessages({
   loadingEarlier: boolean;
   onLoadEarlier: () => void;
   renderRow: (row: DiscussionMessage[]) => ReactNode;
+  // Under the newest message.
+  children?: ReactNode;
   flush?: boolean;
 }) {
   const t = useTranslations('discussions');
@@ -79,6 +82,7 @@ export default function DiscussionMessages({
               </div>
             </MessageScrollerItem>
           ))}
+          {children}
         </MessageScrollerContent>
       </MessageScrollerViewport>
       <MessageScrollerButton />

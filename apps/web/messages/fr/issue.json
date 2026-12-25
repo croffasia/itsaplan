@@ -553,7 +553,8 @@
       "manual": "Manuel",
       "api": "API",
       "status": "Changement de statut",
-      "event": "Événement"
+      "event": "Événement",
+      "approval": "Approbation"
     },
     "queued": "En attente",
     "running": "En cours",

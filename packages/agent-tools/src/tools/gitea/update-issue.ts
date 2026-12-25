@@ -12,6 +12,7 @@ import {
 // Edits an issue's title, body, or state.
 export const giteaUpdateIssue: CustomToolEntry = {
   key: 'gitea_update_issue',
+  effect: 'write',
   group: 'Issues',
   label: 'Gitea Update Issue',
   description:

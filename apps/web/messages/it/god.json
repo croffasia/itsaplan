@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "Menzionato in un commento a un documento"
       },
+      "memberRequestReceived": {
+        "name": "Nuova richiesta, alla squadra"
+      },
+      "memberRequestAssigned": {
+        "name": "Richiesta assegnata, al responsabile"
+      },
+      "memberRequestDecided": {
+        "name": "Decisione su una richiesta, al responsabile"
+      },
       "test": {
         "name": "Email di test",
         "hint": "Inviata dal pulsante di test nella pagina Provider email."

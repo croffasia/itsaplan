@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "在文件留言中被提及"
       },
+      "memberRequestReceived": {
+        "name": "新請求（寄給團隊）"
+      },
+      "memberRequestAssigned": {
+        "name": "請求已指派（寄給負責人）"
+      },
+      "memberRequestDecided": {
+        "name": "請求已有決定（寄給負責人）"
+      },
       "test": {
         "name": "測試電子郵件",
         "hint": "由郵件服務供應商頁面的測試按鈕傳送。"

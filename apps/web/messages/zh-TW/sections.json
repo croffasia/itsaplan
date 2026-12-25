@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "請求",
-      "description": "團隊外的人如何向專案提交請求。"
+      "description": "接收團隊外人員與 AI 代理請求的管道。"
     },
     "git": {
       "label": "存放庫",
@@ -219,14 +219,18 @@
       }
     },
     "forms": {
-      "channels": "管道",
       "channelsHint": "連結或你網站上的表單，或 API。",
+      "publicLocked": "連結、小工具和入口網站包含在 Pro 中",
       "queueHint": "專案頁面，用於回覆請求並將其轉為工作項目。",
-      "queueTabs": {
-        "queued": "待處理",
-        "snoozed": "已延後",
-        "decided": "已處理"
-      },
+      "title": "聯絡支援",
+      "name": "你的姓名",
+      "email": "電子郵件",
+      "subject": "主旨",
+      "subjectValue": "發票打開是空白的",
+      "details": "詳細資訊",
+      "detailsValue": "我下載了 PDF，但每一頁都是白的。",
+      "send": "送出",
+      "waiting": "待處理",
       "dock": {
         "reply": "回覆",
         "accept": "接受",
@@ -234,22 +238,15 @@
         "decline": "拒絕",
         "snooze": "稍後提醒"
       },
-      "name": "你的姓名",
-      "email": "電子郵件"
-    },
-    "requests": {
-      "description": "團隊外的人向所有專案提交的請求，集中在一個佇列中。",
-      "inProgress": "進行中",
-      "waiting": "待處理 · {age}",
-      "sender": "寄件人",
-      "notify": "每次回覆和做出決定時都會收到電子郵件",
-      "request": "請求",
-      "received": "收到時間",
-      "cameThrough": "來源",
-      "space": "空間",
-      "workspace": "工作區",
-      "team": "團隊",
-      "project": "專案"
+      "replyTo": "回覆 {name}…",
+      "agents": {
+        "nameValue": "付款",
+        "descriptionValue": "退款、發票以及任何花錢的操作",
+        "actionValues": {
+          "refund": "退還付款",
+          "payInvoice": "支付發票"
+        }
+      }
     },
     "workflows": {
       "steps": "步驟",
@@ -310,6 +307,45 @@
         "risks": "風險與因應措施",
         "checklist": "發布檢查清單"
       }
+    }
+  },
+  "channels": {
+    "new": "新增管道",
+    "types": {
+      "form": "表單",
+      "agents": "代理"
+    },
+    "typeHints": {
+      "form": "由團隊外的人填寫，或透過 API 提交。",
+      "agents": "由人工核准代理傳送到此處的操作。"
+    },
+    "columns": {
+      "channel": "管道",
+      "type": "類型",
+      "details": "詳細資料",
+      "enabled": "接收請求"
+    },
+    "agentsHint": "AI 代理的所有請求都會到這裡。",
+    "always": "一律",
+    "decides": "決定人：{name}",
+    "rules": {
+      "initiator": "代理為其工作的人",
+      "owner": "專案擁有者"
+    },
+    "fields": {
+      "name": "名稱",
+      "description": "說明",
+      "descriptionHint": "代理依說明選擇管道。",
+      "incoming": "哪些請求會到這裡",
+      "actions": "一律接收這些操作",
+      "actionsHint": "代理不做選擇。",
+      "conditions": "僅限這些工作項目",
+      "conditionsHint": "留空則全部接收。",
+      "decider": "由誰決定",
+      "person": "人員",
+      "deadline": "若在此時間內無人決定",
+      "deadlinePlans": "Pro 和 Cloud Business",
+      "passTo": "轉交給"
     }
   }
 }

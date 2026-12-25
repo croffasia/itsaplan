@@ -60,6 +60,11 @@
     "open": "開啟收件匣",
     "empty": "沒有未讀通知。"
   },
+  "requests": {
+    "title": "請求",
+    "open": "所有請求",
+    "empty": "沒有等待處理的請求。"
+  },
   "discussions": {
     "open": "開啟討論"
   },

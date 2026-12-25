@@ -90,6 +90,7 @@ async function publishReview(
 
 export const gitlabReviewMergeRequest: CustomToolEntry = {
   key: 'gitlab_review_merge_request',
+  effect: 'send',
   group: 'Merge requests',
   label: 'GitLab Review Merge Request',
   description:

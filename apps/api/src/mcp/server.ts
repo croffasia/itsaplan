@@ -1,5 +1,11 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import {
+  McpServer,
+  type CallToolRequest,
+  type CallToolResult,
+  type Server,
+  type Tool,
+} from '@modelcontextprotocol/server';
+import { declaresTasksExtension, TasksExtension } from '@modelcontextprotocol/server/ext/tasks';
 import { agentTeam } from '#modules/agents/core/service';
 import { actFor, namedRunWork, type AgentWork } from '#modules/agents/core/run-initiator';
 import { getAppVersion } from '#modules/settings/updates';
@@ -9,6 +15,7 @@ import { routeTools, withoutFields, type McpRouteTool } from './generate';
 import { dispatchTool } from './dispatch';
 import { CATALOG_INSTRUCTIONS, SERVER_INSTRUCTIONS } from './instructions';
 import type { McpCredential } from './credential';
+import { approvalTasks, waitingRequest } from './approval-tasks';
 import { imageContent, toolFailure } from './result';
 import { agentMcpTools, callConfiguredTool, mcpInputSchema } from './configured-tools';
 import { PRIMARY_TOOLS, callCatalogTool, catalogTools } from './catalog';
@@ -36,9 +43,10 @@ function withDeleteHintOnly(tool: McpRouteTool): McpRouteTool {
 // A low-level MCP Server for one request. tools/list returns every route tagged
 // with x-mcp, and for an agent's key the configured tools enabled on it; tools/call
 // dispatches to the real route via app.handle with the caller's API key, or runs the
-// configured tool. The low-level Server (not McpServer) is used so the route's
-// TypeBox JSON Schema can be served as the tool inputSchema without converting to
-// Zod. Arguments are validated by the route itself, not here.
+// configured tool. The tools are served by the low-level Server, so the route's
+// TypeBox JSON Schema can be the tool inputSchema without converting to Zod; McpServer
+// around it only sets up the tasks extension. Arguments are validated by the route itself,
+// not here.
 //
 // With `catalog` (POST /mcp without ?tools=all), tools/list returns the catalog tools and
 // the primary route tools in place of the whole table, whose definitions cost a client that
@@ -52,7 +60,8 @@ export async function buildMcpServer(
   clientRequest?: Request,
   catalog = false,
 ): Promise<Server> {
-  const server = new Server(
+  const tasks = new TasksExtension(approvalTasks, { principal: () => userId });
+  const { server } = new McpServer(
     // `name` is the stable programmatic identifier; `title` is the human-readable
     // display name a client shows to the user (per the MCP Implementation spec).
     { name: 'itsaplan', title: "It's a Plan", version: getAppVersion() },
@@ -61,6 +70,7 @@ export async function buildMcpServer(
     // "work on an issue" goes.
     {
       capabilities: { tools: {} },
+      extensions: [tasks],
       instructions: catalog ? CATALOG_INSTRUCTIONS : SERVER_INSTRUCTIONS,
     },
   );
@@ -87,8 +97,8 @@ export async function buildMcpServer(
   const workOf = () =>
     (work ??= clientRequest ? namedRunWork(userId, clientRequest.headers) : Promise.resolve(null));
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: [
+  server.setRequestHandler('tools/list', async () => {
+    const tools = [
       ...catalogDefs,
       ...listed.map((t) => ({
         name: t.name,
@@ -102,8 +112,9 @@ export async function buildMcpServer(
         description: t.description,
         inputSchema: mcpInputSchema(t),
       })),
-    ],
-  }));
+    ];
+    return { tools: tools as Tool[] };
+  });
 
   const callRouteTool = async (tool: McpRouteTool, input: Record<string, unknown>) => {
     const args = { ...input };
@@ -124,19 +135,28 @@ export async function buildMcpServer(
     return { content: [{ type: 'text' as const, text }], isError, structuredContent };
   };
 
-  server.setRequestHandler(CallToolRequestSchema, async (req) => {
-    const { name } = req.params;
-    const args = req.params.arguments ?? {};
+  const callTool = async ({
+    name,
+    arguments: args = {},
+  }: CallToolRequest['params']): Promise<CallToolResult> => {
     if (catalogDefs.some((t) => t.name === name)) {
       return callCatalogTool(name, args, { table, inputSchemaOf, call: callRouteTool });
     }
     const tool = byName.get(name);
     if (!tool) {
       const own = (await configured()).find((t) => t.name === name);
-      if (own) return callConfiguredTool(own, { ...args });
+      if (own) return actFor(await workOf(), () => callConfiguredTool(own, { ...args }));
       return toolFailure(404, `Unknown tool: ${name}`);
     }
     return callRouteTool(tool, args);
+  };
+
+  server.setRequestHandler('tools/call', async (req, ctx) => {
+    const result = await callTool(req.params);
+    const approvalId = waitingRequest(result);
+    // A run is started again with the decision, so its client does not wait for it.
+    if (approvalId === null || !declaresTasksExtension(ctx) || (await workOf())) return result;
+    return tasks.create(ctx, { context: { approvalId } });
   });
 
   return server;

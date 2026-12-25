@@ -28,7 +28,7 @@
     "@mastra/memory": "^1.43.0",
     "@mastra/observability": "^1.25.0",
     "@mastra/pg": "^1.40.0",
-    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@modelcontextprotocol/server": "2.6.0",
     "@repo/agent-tools": "workspace:*",
     "@repo/auth": "workspace:*",
     "@repo/crypto": "workspace:*",
@@ -51,6 +51,7 @@
   },
   "devDependencies": {
     "@elysiajs/eden": "^1.4.9",
+    "@modelcontextprotocol/client": "2.6.0",
     "@repo/eslint-config": "workspace:*",
     "@types/bun": "latest",
     "@types/jsdom": "^30.0.0",

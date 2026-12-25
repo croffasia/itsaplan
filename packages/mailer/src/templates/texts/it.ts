@@ -19,6 +19,9 @@ export const it: EmailLocaleTexts = {
     stateChanged: '{actor} ha cambiato lo stato da {from} a {to}',
     stateChangedPlain: '{actor} ha cambiato lo stato',
     reacted: '{actor} ha reagito al tuo commento con {emoji}',
+    requestReceived: 'Nuova richiesta da {actor}',
+    requestAssigned: '{actor} ti ha assegnato la richiesta',
+    requestDecided: '{actor} ha preso una decisione sulla richiesta',
   },
   templates: {
     reset: {
@@ -90,6 +93,21 @@ export const it: EmailLocaleTexts = {
       subject: '{document}: sei stato menzionato',
       body: '{actor} ti ha menzionato in un commento di questo documento.\n\n{document}',
       button: 'Apri il documento',
+    },
+    memberRequestReceived: {
+      subject: 'Nuova richiesta: {title}',
+      body: '{actor} ha inviato una richiesta.\n\n{title}',
+      button: 'Apri la richiesta',
+    },
+    memberRequestAssigned: {
+      subject: 'Assegnata a te: {title}',
+      body: '{actor} ti ha assegnato questa richiesta.\n\n{title}',
+      button: 'Apri la richiesta',
+    },
+    memberRequestDecided: {
+      subject: 'Decisione sulla richiesta: {title}',
+      body: '{actor} ha preso una decisione su questa richiesta.\n\n{title}',
+      button: 'Apri la richiesta',
     },
     test: {
       subject: '{site_name}: test email',

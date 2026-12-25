@@ -11,6 +11,7 @@ function uidsInput(names: MailNames) {
 
 export const markTool = (names: MailNames): CustomToolEntry => ({
   key: `${names.prefix}_mark`,
+  effect: 'write',
   group: 'Organizing',
   label: `${names.label} Mark`,
   description: 'Mark messages as read or unread, flagged or not flagged.',
@@ -41,6 +42,7 @@ export const markTool = (names: MailNames): CustomToolEntry => ({
 
 export const moveTool = (names: MailNames): CustomToolEntry => ({
   key: `${names.prefix}_move`,
+  effect: 'write',
   group: 'Organizing',
   label: `${names.label} Move`,
   description: `Move messages to another folder. To delete messages, move them to the folder whose role is trash in ${names.prefix}_list_folders.`,

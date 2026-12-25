@@ -19,6 +19,9 @@ export type CoreEmailKey =
   | 'reacted'
   | 'documentMentioned'
   | 'documentCommentMentioned'
+  | 'memberRequestReceived'
+  | 'memberRequestAssigned'
+  | 'memberRequestDecided'
   | 'test';
 
 // Words a message fills in by itself: a role name, or a value that has no name of its own.
@@ -31,9 +34,17 @@ export interface EmailWords {
 }
 
 // What happened, in one line: the Telegram, Slack and Discord messages and the push
-// notification say it under the issue or the document.
+// notification say it under the issue, the document or the request.
 export type EventPhrase =
-  'assigned' | 'mentioned' | 'commented' | 'stateChanged' | 'stateChangedPlain' | 'reacted';
+  | 'assigned'
+  | 'mentioned'
+  | 'commented'
+  | 'stateChanged'
+  | 'stateChangedPlain'
+  | 'reacted'
+  | 'requestReceived'
+  | 'requestAssigned'
+  | 'requestDecided';
 
 export interface EmailLocaleTexts {
   // Stands before the address under the button.

@@ -10,6 +10,7 @@ import {
 
 export const gitlabCommentMergeRequest: CustomToolEntry = {
   key: 'gitlab_comment_merge_request',
+  effect: 'send',
   group: 'Merge requests',
   label: 'GitLab Comment Merge Request',
   description:

@@ -14,7 +14,7 @@ import {
 } from '@xyflow/react';
 import type { NoteSticker } from '@/lib/api/endpoints/noteBoards';
 import { useShell } from '@/context/shellContext';
-import { stickerTint } from '../utils/stickerColors';
+import { stickerTint } from '@/utils/stickerColors';
 import { stickerToIssue } from '../utils/stickerToIssue';
 import StickerEditor from './StickerEditor';
 import { useNoteBoardAccess } from '../hooks/useNoteBoardAccess';

@@ -310,7 +310,8 @@
       "api": "se ha ejecutado por la API",
       "schedule": "se ha ejecutado según la programación",
       "status": "se ha ejecutado por un cambio de estado de",
-      "event": "se ha ejecutado por un evento de"
+      "event": "se ha ejecutado por un evento de",
+      "approval": "ha continuado tras la decisión en"
     }
   },
   "agentHealth": {

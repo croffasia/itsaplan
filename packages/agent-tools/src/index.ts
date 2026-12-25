@@ -6,6 +6,7 @@ export type {
   IntegrationIcon,
   IntegrationGroup,
   CustomToolEntry,
+  ToolEffect,
   ToolFile,
   Integration,
   IntegrationKind,

@@ -16,6 +16,7 @@ export const AGENT_PROJECT_HEADER = 'x-agent-project';
 const oauthTokens = new WeakMap<Request, string>();
 const clientRequests = new WeakMap<Request, Request>();
 const workedProjects = new WeakMap<Headers, Set<number>>();
+const actingUsers = new WeakMap<Request, string>();
 
 // True when the request came from an MCP tool dispatch.
 export function isMcpRequest(headers: Headers): boolean {
@@ -61,4 +62,14 @@ export function setMcpClientRequest(request: Request, client: Request): void {
 
 export function getMcpClientRequest(request: Request): Request | undefined {
   return clientRequests.get(request);
+}
+
+// The agent whose approved call the api carries out itself (agents/approvals/decide.ts): the
+// api has no key of an external agent, only its hash. Like the links above, no client can set it.
+export function setActingUser(request: Request, userId: string): void {
+  actingUsers.set(request, userId);
+}
+
+export function getActingUser(request: Request): string | undefined {
+  return actingUsers.get(request);
 }

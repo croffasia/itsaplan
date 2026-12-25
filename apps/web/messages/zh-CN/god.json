@@ -569,6 +569,15 @@
       "documentCommentMentioned": {
         "name": "在文档评论中被提及"
       },
+      "memberRequestReceived": {
+        "name": "新请求（发给团队）"
+      },
+      "memberRequestAssigned": {
+        "name": "请求已指派（发给负责人）"
+      },
+      "memberRequestDecided": {
+        "name": "请求已有决定（发给负责人）"
+      },
       "test": {
         "name": "测试邮件",
         "hint": "由邮件服务商页面的测试按钮发送。"

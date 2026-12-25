@@ -553,7 +553,8 @@
       "manual": "수동",
       "api": "API",
       "status": "상태 변경",
-      "event": "이벤트"
+      "event": "이벤트",
+      "approval": "승인"
     },
     "queued": "대기 중",
     "running": "실행 중",

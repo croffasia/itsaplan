@@ -171,6 +171,10 @@ export const homePath = (ws: string) => workspaceRootPath(ws) || '/';
 export const homeSectionPath = (ws: string, section: string) =>
   `${workspaceRootPath(ws)}/-/${section}`;
 
+// A request of an agent for approval, opened in the workspace's requests.
+export const approvalPath = (ws: string, id: number) =>
+  `${homeSectionPath(ws, 'requests')}?approval=${id}`;
+
 // The API reference is instance-wide, so it sits under the home page.
 export const apiDocsPath = (ws: string) => homeSectionPath(ws, 'api');
 // The inbox of the workspace's projects.
@@ -219,6 +223,7 @@ export type TeamSection =
   | 'queue'
   | 'agent-skills'
   | 'agent-tools'
+  | 'approvals'
   | 'analytics'
   | 'notifications';
 

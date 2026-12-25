@@ -310,7 +310,8 @@
       "api": "über die API ausgeführt",
       "schedule": "lief nach Zeitplan",
       "status": "lief bei Statusänderung von",
-      "event": "lief bei Ereignis von"
+      "event": "lief bei Ereignis von",
+      "approval": "lief weiter nach Entscheidung in"
     }
   },
   "agentHealth": {

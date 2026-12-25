@@ -1,0 +1,138 @@
+{
+  "nobody": "Personne",
+  "giveTo": "Confier à…",
+  "comment": "Commentaire",
+  "commentPlaceholder": "Ajouter un commentaire",
+  "commentHint": "L'agent lit votre commentaire.",
+  "approve": "Approuver",
+  "reject": "Refuser",
+  "gone": "Cette demande ne vous est pas accessible.",
+  "loadFailed": "La demande n'a pas pu être chargée. Réessayez.",
+  "waitsFor": "En attente de {name}",
+  "waitsForTeam": "En attente d'une décision",
+  "received": "Nouvelle demande de {actor}",
+  "agentsChannel": "Agents",
+  "deletedChannel": "Canal supprimé",
+  "openRequests": "Ouvrir les demandes",
+  "issueTitle": "Demandes des agents",
+  "status": {
+    "pending": "En attente · {age}",
+    "approved": "Approuvée",
+    "rejected": "Refusée",
+    "canceled": "Annulée",
+    "failed": "Approuvée, mais en échec"
+  },
+  "toast": {
+    "assigned": "Confiée à {name}"
+  },
+  "facts": {
+    "assignee": "Décide",
+    "project": "Projet",
+    "issue": "Ticket",
+    "requestedBy": "L'agent travaille pour",
+    "channel": "Canal",
+    "asked": "Demandée",
+    "decidedBy": "Décidée par",
+    "decided": "Décidée"
+  },
+  "open": "Ouvrir {key}",
+  "thread": {
+    "worksFor": "travaille pour {name}",
+    "approved": "<b>{name}</b> a approuvé",
+    "rejected": "<b>{name}</b> a refusé",
+    "canceled": "La demande a été annulée",
+    "failed": "L'action a échoué"
+  },
+  "rail": {
+    "label": "Détails",
+    "request": "Demande",
+    "space": "Espace",
+    "team": "Équipe",
+    "outcome": "Résultat",
+    "session": "Session"
+  },
+  "chat": {
+    "approved": "Approuvée : {action} (demande #{id})",
+    "rejected": "Refusée : {action} (demande #{id})",
+    "continue": "Déjà décidé, continue"
+  },
+  "queue": {
+    "tabs": {
+      "mine": "Pour moi",
+      "open": "Toutes les demandes ouvertes",
+      "decided": "Traitées"
+    },
+    "empty": {
+      "mine": "Rien ne vous attend",
+      "open": "Aucune demande ouverte",
+      "decided": "Aucune demande traitée pour l'instant"
+    },
+    "select": "Sélectionnez une demande",
+    "loadFailed": "Les demandes n'ont pas pu être chargées. Réessayez.",
+    "back": "Retour aux demandes",
+    "number": "Demande #{id}",
+    "blank": {
+      "title": "Aucune demande pour l'instant",
+      "text": "Quand un agent a besoin d'une approbation pour une action, sa demande apparaît ici. Vous décidez, et l'agent continue.",
+      "choose": "Choisir les actions à approuver"
+    }
+  },
+  "actions": {
+    "title": "Approbations",
+    "description": "Les agents demandent à une personne avant ces actions. Ils font tout le reste seuls.",
+    "action": "Action",
+    "tool": "Outil",
+    "app": "Intégré",
+    "search": "Rechercher des actions",
+    "noMatches": "Aucune action ne correspond",
+    "selected": "Sélection : {count}",
+    "add": "Ajouter des actions",
+    "addCount": "{count, plural, =0 {Ajouter des actions} one {Ajouter # action} other {Ajouter # actions}}",
+    "count": "{count, plural, one {# action} other {# actions}}",
+    "nothingFound": "Aucun résultat",
+    "empty": "Les agents ne demandent encore rien",
+    "emptyHint": "Les agents font seuls tout ce à quoi ils ont accès. Ajoutez les actions qu'une personne doit d'abord approuver, comme supprimer ou envoyer un e-mail.",
+    "remove": "Retirer {action}",
+    "removeTitle": "Retirer « {action} » ?",
+    "removeConfirm": "Retirer",
+    "removeText": "Les agents le feront sans demander.",
+    "effect": {
+      "delete": "Supprimer",
+      "send": "Envoyer à l'extérieur",
+      "write": "Modifier"
+    }
+  },
+  "card": {
+    "deleted": "Également supprimé : {list}",
+    "archived": "Également archivé : {list}",
+    "kept": "Conservé : {list}",
+    "more": "et {count} de plus",
+    "previous": "Texte précédent",
+    "empty": "Vide",
+    "cut": "Seul le début d’un long texte est affiché.",
+    "notes": {
+      "added": "Notes ajoutées : {count}",
+      "changed": "Notes modifiées : {count}",
+      "removed": "Notes supprimées : {count}",
+      "linked": "Liaisons ajoutées : {count}",
+      "unlinked": "Liaisons supprimées : {count}"
+    },
+    "of": {
+      "subtasks": "{count, plural, one {# sous-tâche} other {# sous-tâches}}",
+      "comments": "{count, plural, one {# commentaire} other {# commentaires}}",
+      "replies": "{count, plural, one {# réponse} other {# réponses}}",
+      "files": "{count, plural, one {# fichier} other {# fichiers}}",
+      "canvases": "{count, plural, one {# canevas} other {# canevas}}",
+      "members": "{count, plural, one {# membre} other {# membres}}",
+      "labels": "{count, plural, one {# étiquette} other {# étiquettes}}",
+      "values": "{count, plural, one {# valeur renseignée} other {# valeurs renseignées}}",
+      "schedules": "{count, plural, one {# planification} other {# planifications}}",
+      "agents": "{count, plural, one {# agent} other {# agents}}",
+      "charts": "{count, plural, one {# graphique} other {# graphiques}}",
+      "checkItems": "{count, plural, one {# élément de checklist} other {# éléments de checklist}}",
+      "items": "{count, plural, one {# tâche} other {# tâches}}",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "notes": "{count, plural, one {# note} other {# notes}}"
+    }
+  }
+}

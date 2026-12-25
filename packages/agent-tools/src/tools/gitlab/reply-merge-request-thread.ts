@@ -10,6 +10,7 @@ import {
 
 export const gitlabReplyMergeRequestThread: CustomToolEntry = {
   key: 'gitlab_reply_merge_request_thread',
+  effect: 'send',
   group: 'Merge requests',
   label: 'GitLab Reply Merge Request Thread',
   description:

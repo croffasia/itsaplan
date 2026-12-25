@@ -310,7 +310,8 @@
       "api": "API로 실행됨",
       "schedule": "예약 일정으로 실행됨",
       "status": "상태 변경으로 실행됨:",
-      "event": "이벤트로 실행됨:"
+      "event": "이벤트로 실행됨:",
+      "approval": "결정 후 계속됨:"
     }
   },
   "agentHealth": {

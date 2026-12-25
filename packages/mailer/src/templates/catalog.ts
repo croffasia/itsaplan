@@ -49,6 +49,7 @@ export interface EmailTemplate {
 
 const ISSUE = { actor: 'Maria Lopez', ref: 'WEB-42', title: 'Fix the login redirect' };
 const DOCUMENT = { actor: 'Maria Lopez', document: 'Q3 launch plan' };
+const REQUEST = { actor: 'Triage agent', title: 'Delete an issue: WEB-42 Old banner' };
 
 function core(
   key: CoreEmailKey,
@@ -100,6 +101,9 @@ const CORE_TEMPLATES: EmailTemplate[] = [
   core('reacted', 'notifications', { ...ISSUE, emoji: '👍' }, '/acme/WEB/issue/42#comment-7'),
   core('documentMentioned', 'notifications', DOCUMENT, '/acme/WEB/documents/7'),
   core('documentCommentMentioned', 'notifications', DOCUMENT, '/acme/WEB/documents/7'),
+  core('memberRequestReceived', 'notifications', REQUEST, '/acme/-/requests'),
+  core('memberRequestAssigned', 'notifications', REQUEST, '/acme/-/requests'),
+  core('memberRequestDecided', 'notifications', REQUEST, '/acme/-/requests'),
   core('test', 'service', {}, null),
 ];
 

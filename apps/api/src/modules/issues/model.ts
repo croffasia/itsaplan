@@ -744,8 +744,10 @@ export const listIssuesQuery = t.Object({
       maximum: PG_INT_MAX,
       multipleOf: 1,
       description:
-        'Last issue id from the previous page. Keep the same filters and sort. ' +
-        'Use a limit of 1-500 (default 50) and continue until fewer than that limit are returned.',
+        'Last issue id from the previous page. For a full scan, use sort=created from the first page. ' +
+        'The default order (most recently updated first) can skip issues edited between pages. ' +
+        'Keep the same filters, sort and direction. Stop when a page has fewer issues than the ' +
+        'limit (1-500, default 50).',
     }),
   ),
   limit: t.Optional(t.Numeric({ description: '1-500. Default 50.' })),

@@ -1531,6 +1531,11 @@ describe('issues', () => {
       const page1 = await list(asOwner, query);
       expect(page1.status).toBe(200);
       expect(page1.data!.map((i) => i.id)).toEqual([first.id]);
+      for (const startingAfter of [0, '', 'null']) {
+        const page = await list(asOwner, { ...query, startingAfter });
+        expect(page.status).toBe(200);
+        expect(page.data).toEqual(page1.data);
+      }
       const page2 = await list(asOwner, { ...query, startingAfter: page1.data![0].id });
       expect(page2.status).toBe(200);
       expect(page2.data!.map((i) => i.id)).toEqual([last.id]);
@@ -1541,7 +1546,7 @@ describe('issues', () => {
 
     it('rejects invalid startingAfter ids', async () => {
       const { asOwner } = await setupProject();
-      for (const startingAfter of ['abc', '', -1, 0, 1.5, 2_147_483_648]) {
+      for (const startingAfter of ['abc', -1, 1.5, 2_147_483_648]) {
         expect((await list(asOwner, { startingAfter })).status).toBe(400);
       }
     });

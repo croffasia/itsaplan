@@ -369,6 +369,10 @@ describe('MCP structured results through the SDK client', () => {
       expect(dataOf(first)).toEqual([
         { id: issue.id, identifier: issue.identifier, title: 'Release', columnId: columns[0].id },
       ]);
+      for (const startingAfter of [0, '', null]) {
+        const page = await list({ startingAfter });
+        expect(page.structuredContent).toEqual(first.structuredContent);
+      }
       const next = await list({ startingAfter: issue.id, view: 'full' });
       expect(next.isError).toBe(false);
       expect(dataOf(next)).toEqual([
@@ -381,7 +385,7 @@ describe('MCP structured results through the SDK client', () => {
 
     it('rejects malformed startingAfter values before query serialization', async () => {
       const { client, issue } = await setup();
-      for (const startingAfter of ['', null, [issue.id], String(issue.id)]) {
+      for (const startingAfter of [false, [issue.id], String(issue.id)]) {
         const result = await callTool(client, {
           name: 'list_issues',
           arguments: { projectKey: 'MKT', startingAfter },
@@ -394,7 +398,7 @@ describe('MCP structured results through the SDK client', () => {
     it('returns an MCP error instead of restarting for an invalid startingAfter', async () => {
       const { api, client, issue } = await setup();
       expect((await api.issues({ issueId: issue.id }).archive.post()).status).toBe(200);
-      for (const startingAfter of [issue.id, 0, 1.5, 2_147_483_648]) {
+      for (const startingAfter of [issue.id, -1, 1.5, 2_147_483_648]) {
         const result = await callTool(client, {
           name: 'list_issues',
           arguments: { projectKey: 'MKT', startingAfter },

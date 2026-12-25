@@ -631,7 +631,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           blocked: query.blocked === 'true',
           sort: query.sort ?? 'updated',
           dir: query.sort ? query.dir : 'desc',
-          startingAfter: query.startingAfter,
+          startingAfter:
+            typeof query.startingAfter === 'number' ? posId(query.startingAfter) : undefined,
           limit,
         },
         { includeArchived: query.includeArchived === 'true' },

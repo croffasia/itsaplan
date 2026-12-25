@@ -90,6 +90,7 @@ The issue writes, the issue lists and the project list return the compact form b
    `{"projectKey":"ENG","sort":"created","limit":50,"startingAfter":42}`.
 3. Keep the same filters and sort. Stop when a page has fewer than 50 issues, including an empty page.
 
+Omit `startingAfter` for the first page. `0`, `""` and `null` also mean no cursor.
 The API returns 400 if the cursor issue is missing or no longer matches the request. Changes to
 issues between calls can change the order and which issues appear.
 

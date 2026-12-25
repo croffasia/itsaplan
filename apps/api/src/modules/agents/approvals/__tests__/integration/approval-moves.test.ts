@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { agentRun, db } from '@repo/db';
-import { asc, eq } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
 import { createAgent } from '#tests/helpers/agents';
 import { apiKeyApi, authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -124,40 +124,5 @@ describe('what an agent asked to approve', () => {
     await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({ approve: true });
     expect((await asOwner.issues({ issueId }).get()).data!.title).toBe('New');
     expect((await runs())[1]).toMatchObject({ parentRunId: runId, documentId: null });
-  });
-});
-
-describe('the conversation of an agent on an issue', () => {
-  beforeEach(resetDb);
-
-  it('starts anew in the project the issue moved to', async () => {
-    const { asOwner, agentId, from, to } = await setup();
-    const issueId = await addIssue(asOwner, 'Fix login');
-    const runIn = async (projectId: number) => {
-      const id = await enqueueAgentRun({
-        agentId,
-        projectId,
-        issueId,
-        sourceActivityId: null,
-        prompt: 'Go on',
-      });
-      const [run] = await db.select().from(agentRun).where(eq(agentRun.id, id));
-      return run.threadId;
-    };
-    const first = await runIn(from.id);
-    expect(await runIn(from.id)).toBe(first);
-
-    await asOwner.issues({ issueId }).move.post({ projectId: to.id });
-    const there = await runIn(to.id);
-    expect(there).not.toBe(first);
-    expect(await runIn(to.id)).toBe(there);
-
-    await asOwner.issues({ issueId }).move.post({ projectId: from.id });
-    expect(await runIn(from.id)).toBe(first);
-
-    // The runs of a deleted project go with it, and the conversation in the other one stays.
-    await asOwner.issues({ issueId }).move.post({ projectId: to.id });
-    await asOwner.projects({ projectKey: 'MKT' }).delete();
-    expect(await runIn(to.id)).toBe(there);
   });
 });

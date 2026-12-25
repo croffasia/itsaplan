@@ -40,12 +40,12 @@ export function runRetryDelayMs(attempts: number): number {
 }
 
 // The condition a candidate run `q` of a claim meets when it is its turn. The runs of
-// one agent on one issue, document or initiative share the agent's conversation thread and
-// act on the same thing, so they go one at a time, oldest first: a run waits
-// while another of them holds a slot (claimed and inside its lease, or waiting out a
-// retry), and while an older one is due, which the same claim takes instead. So do the runs
-// an extension queues in one conversation of its own. The runs of a schedule on no issue share
-// a thread as well, but do not wait for each other.
+// one agent on one issue, document or initiative share the agent's conversation thread (an
+// issue's or a document's while it stays in one project) and act on the same thing, so they go
+// one at a time, oldest first: a run waits while another of them holds a slot (claimed and
+// inside its lease, or waiting out a retry), and while an older one is due, which the same
+// claim takes instead. So do the runs an extension queues in one conversation of its own. The
+// runs of a schedule on no issue share a thread as well, but do not wait for each other.
 export const runTurn = sql`NOT EXISTS (
   SELECT 1 FROM agent_run o
   WHERE o.agent_id = q.agent_id AND o.id <> q.id
@@ -135,17 +135,6 @@ export function rootRunOf(parentRunId: number | null | undefined) {
     : sql<number>`(SELECT coalesce(root_run_id, id) FROM agent_run WHERE id = ${parentRunId})`;
 }
 
-// The conversation a run goes on in by itself, as `id` names it. What moved from another project
-// gets one of its own in this project, so an agent does not recall here what it read there.
-export function threadIn(projectId: number, agentId: number, id: string) {
-  const own = `${id}:${projectId}`;
-  return sql<string>`CASE WHEN EXISTS (
-    SELECT 1 FROM agent_run
-    WHERE thread_id IN (${id}, ${own}) AND agent_id = ${agentId}
-      AND (thread_id = ${own} OR project_id <> ${projectId})
-  ) THEN ${own} ELSE ${id} END`;
-}
-
 export async function enqueueAgentRun(
   input: {
     agentId: number;
@@ -176,7 +165,6 @@ export async function enqueueAgentRun(
   executor: DbExecutor = db,
 ): Promise<number> {
   const delay = Math.max(0, Math.trunc(input.delaySeconds ?? 0));
-  const { conversation, projectId, agentId } = input;
   const [run] = await executor
     .insert(agentRun)
     .values({
@@ -192,10 +180,16 @@ export async function enqueueAgentRun(
       sourceDocumentCommentId: input.sourceDocumentCommentId,
       initiativeId: input.initiativeId,
       prompt: input.prompt,
-      threadId: conversation?.continues
-        ? conversation.id
-        : threadIn(projectId, agentId, conversation?.id ?? runThreadId(input)),
-      continuesThread: conversation?.continues ?? false,
+      threadId:
+        input.conversation?.id ??
+        runThreadId({
+          agentId: input.agentId,
+          issueId: input.issueId,
+          documentId: input.documentId,
+          initiativeId: input.initiativeId,
+          projectId: input.projectId,
+        }),
+      continuesThread: input.conversation?.continues ?? false,
       trigger: input.trigger ?? (input.sourceActivityId == null ? 'delegation' : 'mention'),
       nextAttemptAt: delay > 0 ? sql`now() + make_interval(secs => ${delay})` : undefined,
     })

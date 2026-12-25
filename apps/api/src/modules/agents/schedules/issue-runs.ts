@@ -2,7 +2,7 @@ import { db, agentRun, agentSchedule, aiAgent, issue, project, projectColumn } f
 import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import { emitRunsCanceled } from '../core/run-finished';
 import { runOrigin } from '../core/run-initiator';
-import { rootRunOf, threadIn } from '../core/run-queue';
+import { rootRunOf } from '../core/run-queue';
 import { runThreadId } from '../core/runtime/thread-ids';
 import { filterScheduleIssues, isScheduleSupported, type ScheduleForExtension } from './extension';
 
@@ -144,7 +144,11 @@ export async function queueScheduleRunsOnNone(
       scheduleId: schedule.id,
       documentId,
       trigger: 'event',
-      threadId: runThreadId({ agentId: schedule.agentId, scheduleId: schedule.id }),
+      threadId: runThreadId({
+        agentId: schedule.agentId,
+        projectId: schedule.projectId,
+        scheduleId: schedule.id,
+      }),
       startedByUserId,
       parentRunId,
       rootRunId: rootRunOf(parentRunId),
@@ -202,11 +206,11 @@ async function insertIssueRuns(
           issueId: row.id,
           scheduleId: schedule.id,
           trigger: schedule.type === 'status' ? 'status' : 'event',
-          threadId: threadIn(
-            row.projectId,
-            schedule.agentId,
-            runThreadId({ agentId: schedule.agentId, issueId: row.id }),
-          ),
+          threadId: runThreadId({
+            agentId: schedule.agentId,
+            projectId: row.projectId,
+            issueId: row.id,
+          }),
           startedByUserId,
           parentRunId,
           rootRunId: rootRunOf(parentRunId),

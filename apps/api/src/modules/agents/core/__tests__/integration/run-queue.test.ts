@@ -67,7 +67,7 @@ describe('agent_run queue store', () => {
     const { asOwner, columnId } = await setup();
     const { agent, issue, runId } = await enqueueRun(asOwner, columnId);
     expect(await readRun(runId)).toMatchObject({
-      threadId: `issue:${issue.id}:${agent.id}`,
+      threadId: `issue:${issue.id}:${agent.projects[0].id}:${agent.id}`,
       continuesThread: false,
     });
     const own = await enqueueAgentRun({
@@ -82,7 +82,7 @@ describe('agent_run queue store', () => {
 
     const claimed = await claimDueRuns();
     expect(claimed.find((r) => r.id === runId)).toMatchObject({
-      threadId: `issue:${issue.id}:${agent.id}`,
+      threadId: `issue:${issue.id}:${agent.projects[0].id}:${agent.id}`,
       continuesThread: false,
     });
   });

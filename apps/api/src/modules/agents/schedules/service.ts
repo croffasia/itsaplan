@@ -403,7 +403,7 @@ export async function enqueueManualScheduleRun(
       projectId,
       scheduleId,
       trigger: 'manual',
-      threadId: runThreadId({ agentId: schedule.agentId, scheduleId }),
+      threadId: runThreadId({ agentId: schedule.agentId, projectId, scheduleId }),
       startedByUserId,
       parentRunId,
       rootRunId: rootRunOf(parentRunId),

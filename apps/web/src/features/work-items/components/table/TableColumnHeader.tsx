@@ -32,6 +32,7 @@ export function TableColumnHeader({
   const columnLabel = useColumnLabel();
   return (
     <div
+      data-pinned-row={inBlock ? undefined : ''}
       className={cn(
         'grid items-center gap-3 border-b border-divider pe-4 text-xs font-medium text-subtle-foreground',
         inBlock ? 'ps-9' : 'sticky top-0 z-10 bg-background ps-4',

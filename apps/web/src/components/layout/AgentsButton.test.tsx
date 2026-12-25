@@ -5,7 +5,8 @@ import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import { SyncProvider } from '@/context/syncContext';
 import { qk } from '@/services/queryKeys';
 import nav from '../../../messages/en/nav.json';
@@ -56,9 +57,9 @@ async function renderButton({
       <QueryClientProvider client={client}>
         <SyncProvider>
           <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ nav }}>
-            <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
+            <ShellProvider value={{ project } as unknown as ShellContext}>
               <AgentsButton open={false} home={false} onToggle={() => {}} />
-            </ShellCtx.Provider>
+            </ShellProvider>
           </NextIntlClientProvider>
         </SyncProvider>
       </QueryClientProvider>,

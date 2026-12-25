@@ -31,8 +31,6 @@ export const BoardCard = memo(function BoardCard({
   maps: Maps;
   properties: PropertyKey[];
   onOpen: (id: number) => void;
-  // Passed in rather than read with usePermissions: that reads the Shell context,
-  // which changes on every Shell render, and the card would render with it.
   canEdit: boolean;
   // In a read-only share a click always opens the issue; multi-select is off.
   readOnly?: boolean;

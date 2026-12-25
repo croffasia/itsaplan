@@ -110,6 +110,8 @@ export type TimelineRow =
   | {
       kind: 'issue';
       issue: BoardIssue;
+      // The key of the section the row is in.
+      key: string;
       span: Span;
       index: number;
       assign: GroupAssign | null;
@@ -117,7 +119,7 @@ export type TimelineRow =
     }
   // The last row of an expanded section: creates an issue in it. `key` is the
   // section's key.
-  | { kind: 'add'; key: string; assign: GroupAssign | null };
+  | { kind: 'add'; key: string; assign: GroupAssign | null; bucket: BoardIssue[] };
 
 // The span covering a section's bars, shown on its header row when collapsed.
 function sectionSpan(issueRows: { span: Span }[]): Span | null {
@@ -205,21 +207,36 @@ export function buildTimeline({
       });
       if (collapsed) continue;
       issueRows.forEach(({ issue, span }, index) => {
-        rows.push({ kind: 'issue', issue, span, index, assign: issueGroup.assign, bucket });
+        rows.push({
+          kind: 'issue',
+          issue,
+          key: issueGroup.key,
+          span,
+          index,
+          assign: issueGroup.assign,
+          bucket,
+        });
       });
       // The single group of an ungrouped timeline has no assign and takes any issue.
       if ((group === 'none' || issueGroup.assign) && canAddTo(issueGroup.assign)) {
-        rows.push({ kind: 'add', key: issueGroup.key, assign: issueGroup.assign });
+        rows.push({ kind: 'add', key: issueGroup.key, assign: issueGroup.assign, bucket });
       }
     }
   } else {
     const nested = nestIssues(groups, subGroups, sorted, group, subgroup);
+    const bySubGroup = groupIssues(subGroups, sorted, subgroup);
     for (const issueGroup of groups) {
       const inner = nested.get(issueGroup.key)!;
       const bySub = subGroups.map((sub) => ({ sub, issueRows: spanned(inner.get(sub.key) ?? []) }));
       const count = bySub.reduce((sum, s) => sum + s.issueRows.length, 0);
       if (!showEmptyGroups && count === 0) continue;
       const collapsed = collapsedGroups.has(issueGroup.key);
+      // Appending to a collapsed group lands after its last issue whichever
+      // sub-group that one sits in, so the bucket is the whole group in
+      // position order.
+      const groupBucket = subGroups
+        .flatMap((sub) => inner.get(sub.key) ?? [])
+        .sort((a, b) => a.position - b.position);
       rows.push({
         kind: 'group',
         group: issueGroup,
@@ -227,19 +244,17 @@ export function buildTimeline({
         collapsed,
         aggregateSpan: sectionSpan(bySub.flatMap((s) => s.issueRows)),
         assign: issueGroup.assign,
-        // Appending to a collapsed group lands after its last issue whichever
-        // sub-group that one sits in, so the bucket is the whole group in
-        // position order.
-        bucket: subGroups
-          .flatMap((sub) => inner.get(sub.key) ?? [])
-          .sort((a, b) => a.position - b.position),
+        bucket: groupBucket,
       });
       if (collapsed) continue;
       for (const { sub, issueRows } of bySub) {
         if (!showEmptyGroups && issueRows.length === 0) continue;
         const key = subgroupKey(issueGroup.key, sub.key);
         const subCollapsed = isSubgroupFolded(collapsedGroups, key, issueRows.length);
-        const assign = mergeAssign(issueGroup.assign, sub.assign);
+        const assign = mergeAssign(
+          { assign: issueGroup.assign, issues: groupBucket },
+          { assign: sub.assign, issues: bySubGroup.get(sub.key) ?? [] },
+        );
         const bucket = issueRows.map((r) => r.issue);
         rows.push({
           kind: 'subgroup',
@@ -254,10 +269,10 @@ export function buildTimeline({
         });
         if (subCollapsed) continue;
         issueRows.forEach(({ issue, span }, index) => {
-          rows.push({ kind: 'issue', issue, span, index, assign, bucket });
+          rows.push({ kind: 'issue', issue, key, span, index, assign, bucket });
         });
         if (issueGroup.assign && sub.assign && canAddTo(assign)) {
-          rows.push({ kind: 'add', key, assign });
+          rows.push({ kind: 'add', key, assign, bucket });
         }
       }
     }

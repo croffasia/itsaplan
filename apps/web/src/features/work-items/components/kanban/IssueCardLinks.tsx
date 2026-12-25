@@ -29,7 +29,7 @@ export function IssueCardLinks({
   if (links.length === 0) return null;
 
   return (
-    <div className="mt-2 flex flex-col border-t border-border/50 pt-1.5">
+    <div className="mt-3 -mb-1 flex flex-col border-t border-border/50 pt-2">
       {links.map((link, index) => {
         const Icon = LINK_RELATION_ICONS[link.relation];
         const column = maps.columnById.get(link.issue.columnId);
@@ -59,11 +59,11 @@ export function IssueCardLinks({
                     onOpen?.(link.issue.id);
                   }}
                   className={cn(
-                    '-mx-1.5 flex items-center justify-between gap-2 rounded px-1.5 py-0.5 text-start',
+                    '-mx-1.5 flex items-center justify-between gap-2 rounded px-1.5 py-1 text-start text-xs leading-4',
                     onOpen && 'cursor-pointer hover:bg-foreground/8',
                   )}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5 text-[10px] tracking-wide text-subtle-foreground">
+                  <span className="flex min-w-0 items-center gap-2 text-subtle-foreground">
                     {named && (
                       <>
                         {/* Being blocked is the one relation that holds the issue
@@ -80,7 +80,7 @@ export function IssueCardLinks({
                       </>
                     )}
                   </span>
-                  <span className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                  <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
                     {column && (
                       <span
                         className="size-1.5 shrink-0 rounded-full"

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { useDraggable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
@@ -8,15 +8,17 @@ import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
+import { DropHighlight } from '../shared/DropHighlight';
 import { DropLine } from '../shared/DropLine';
 import { useIsBlocked } from '../../context/useIssueLinks';
+import { useRowDrop } from '../../hooks/useRowDrop';
 import { useSelectableIssue } from '../../hooks/useSelectableIssue';
-import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
+import { DRAGGABLE_FOCUS } from '../../utils/dnd';
 import { type OrderedColumn } from '../../utils/table';
 import { TableRowBody } from './TableRowBody';
 
-// A draggable, droppable table row. Dragging it starts a move; dropping other rows
-// on it inserts them before this one (onDrop). A click (no drag) opens it or
+// A draggable, droppable table row. Dragging it starts a move; other rows are dropped
+// before it or into its section (useRowDrop). A click (no drag) opens it or
 // toggles its selection (useSelectableIssue), except on a cell that edits the
 // issue in place. It renders again each time a drag moves onto another row, so what
 // it holds is TableRowBody, which then keeps its render.
@@ -30,7 +32,7 @@ export function TableRow({
   indented,
   alignTop,
   gridTemplate,
-  dropDisabled,
+  dropSection,
   readOnly,
   selectable,
   onDrop,
@@ -47,10 +49,8 @@ export function TableRow({
   // Top-align cells (a tall markdown cell is present) instead of centering.
   alignTop: boolean;
   gridTemplate: string;
-  // Dropping between rows only holds under manual ordering. With any other sort
-  // the row stops being a drop target so the pointer falls through to the section
-  // header, which refuses the move and explains why.
-  dropDisabled: boolean;
+  // The section a drop on the row goes to; null where it lands before the row.
+  dropSection: string | null;
   // In a read-only share, or without work_items edit, the cells only show values.
   readOnly: boolean;
   selectable: boolean;
@@ -75,17 +75,10 @@ export function TableRow({
   });
   const {
     setNodeRef: dropRef,
-    isOver,
-    active,
-  } = useDroppable({
-    id: `row:${issue.id}`,
-    disabled: dropDisabled,
-    data: { onDrop: (ids: number[]) => !ids.includes(issue.id) && onDrop(ids) },
-  });
-  const isDragging = draggedIds(active).includes(issue.id);
-  // The insertion marker sits at this row's top edge: a drop inserts before it.
-  // Dropping rows on one of themselves is a no-op, so it gets no marker.
-  const showDropLine = isOver && !isDragging;
+    isDragging,
+    insertsHere,
+    inSection,
+  } = useRowDrop({ issueId: issue.id, section: dropSection, onDrop });
   const mergedRef = useCallback(
     (el: HTMLElement | null) => {
       dragRef(el);
@@ -111,7 +104,8 @@ export function TableRow({
         )}
         style={{ gridTemplateColumns: gridTemplate }}
       >
-        {showDropLine && <DropLine className="top-0" />}
+        {insertsHere && <DropLine className="top-0" />}
+        {inSection && <DropHighlight />}
         <TableRowBody
           project={project}
           issue={issue}

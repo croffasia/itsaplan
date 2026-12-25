@@ -1,10 +1,6 @@
 import { memo, useCallback, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useIconHover } from '@animateicons/react';
-import { ChevronsRightLeftIcon } from '@animateicons/react/lucide/chevrons-right-left-icon';
-import { EyeOffIcon } from '@animateicons/react/lucide/eye-off-icon';
-import { PinIcon } from '@animateicons/react/lucide/pin-icon';
-import { PinOffIcon } from '@animateicons/react/lucide/pin-off-icon';
 import { PlusIcon } from '@animateicons/react/lucide/plus-icon';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -14,18 +10,15 @@ import { cn } from '@/lib/utils';
 import type { PropertyKey } from '@/utils/viewSettings';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { GroupDot } from '../shared/GroupDot';
-import { HeaderIconButton } from '../shared/HeaderIconButton';
 import { BoardCard } from './BoardCard';
 import { CardDropSlot } from './CardDropSlot';
-import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { useClosedToDrag } from '../../hooks/useClosedToDrag';
 import { useNearScreen } from '../../hooks/useNearScreen';
 import { BoardColumnDropArea } from './BoardColumnDropArea';
+import { BoardColumnHeader } from './BoardColumnHeader';
 import { BoardColumnZones } from './BoardColumnZones';
-import { COLUMN_WIDTH, PINNED_COLUMN, SHOW_ON_COLUMN_HOVER } from '../../utils/kanban';
+import { COLUMN_WIDTH, PINNED_COLUMN } from '../../utils/kanban';
 import { wipAllows, wipFullColor, WIP_FULL_TINT, type WipState } from '../../utils/wipLimit';
-import { WipCount } from './WipCount';
 
 // The add button sits under the last card, outside the measured cards. It carries
 // its own copy of the gap that CardDropSlot puts above a card (pt-2).
@@ -98,8 +91,6 @@ export const BoardColumn = memo(function BoardColumn({
   // Every issue that the board holds. It tells which of a drag's cards are already
   // in this column when only some of them are on screen.
   boardIssues: BoardIssue[];
-  // Passed in rather than read with usePermissions: that reads the Shell context,
-  // which changes on every Shell render, and the column would render with it.
   canCreate: boolean;
   canEdit: boolean;
   readOnly?: boolean;
@@ -146,53 +137,19 @@ export const BoardColumn = memo(function BoardColumn({
       )}
       style={{ width: COLUMN_WIDTH }}
     >
-      <div
-        className="mb-2 flex items-center justify-between ps-1"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <GroupDot group={group} />
-          {group.name}
-          <WipCount
-            filteredCount={issues.length}
-            wip={showLimit ? wip : null}
-            filtered={filtered}
-          />
-        </div>
-        <div className="flex items-center gap-1">
-          {!readOnly && (
-            <>
-              <SelectAllToggle ids={issues.map((i) => i.id)} />
-              <HeaderIconButton
-                icon={pinned ? PinOffIcon : PinIcon}
-                label={pinned ? t('unpin') : t('pin')}
-                onClick={() => onTogglePin(group)}
-                // A pinned column keeps its unpin icon in view, so the pin reads at a glance.
-                className={cn('hidden md:inline-flex', !pinned && SHOW_ON_COLUMN_HOVER)}
-              />
-              <HeaderIconButton
-                icon={ChevronsRightLeftIcon}
-                label={t('collapse')}
-                onClick={() => onCollapse(group)}
-                className={SHOW_ON_COLUMN_HOVER}
-              />
-              <HeaderIconButton
-                icon={EyeOffIcon}
-                label={t('hide')}
-                onClick={() => onHide(group)}
-                className={SHOW_ON_COLUMN_HOVER}
-              />
-            </>
-          )}
-          {canCreateIssue && (
-            <HeaderIconButton
-              icon={PlusIcon}
-              label={t('newIssue')}
-              onClick={() => onAddIssue(group)}
-            />
-          )}
-        </div>
-      </div>
+      <BoardColumnHeader
+        group={group}
+        issues={issues}
+        wip={showLimit ? wip : null}
+        filtered={filtered}
+        pinned={pinned}
+        canCreateIssue={canCreateIssue}
+        readOnly={readOnly}
+        onTogglePin={onTogglePin}
+        onCollapse={onCollapse}
+        onHide={onHide}
+        onAddIssue={onAddIssue}
+      />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <BoardColumnDropArea

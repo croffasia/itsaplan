@@ -58,9 +58,14 @@ export type ChatRequest = { agentId: number; prompt: string | null };
 export const ShellCtx = createContext<ShellContext | null>(null);
 
 // The Shell's onOpenIssue on its own. ShellCtx changes on every Shell render, while
-// this changes only with the project and the open-mode preference, so a component
-// that every card mounts reads this one.
+// this never does, so a component that every card mounts reads this one.
 export const IssueOpenerCtx = createContext<ShellContext['onOpenIssue'] | null>(null);
+
+// What the current user may do in the Shell's project, on its own for the same reason: every
+// card and row checks it (usePermissions). ShellProvider fills it.
+export const ProjectAccessCtx = createContext<Pick<ProjectDetail, 'viewer' | 'permissions'> | null>(
+  null,
+);
 
 export function useShell(): ShellContext {
   const ctx = useContext(ShellCtx);

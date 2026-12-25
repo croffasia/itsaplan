@@ -1,6 +1,7 @@
 import { useContext, useMemo, type ReactNode } from 'react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { ShellCtx } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 
 // On a board the Shell's project is several projects merged. What acts on one issue sits
 // under the issue's own project here, so its permissions, sections and fields come from
@@ -18,5 +19,5 @@ export default function IssueProjectProvider({
     [shell, project],
   );
   if (!value) return children;
-  return <ShellCtx.Provider value={value}>{children}</ShellCtx.Provider>;
+  return <ShellProvider value={value}>{children}</ShellProvider>;
 }

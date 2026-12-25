@@ -2,12 +2,11 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { isTypingTarget } from '@/utils/hotkeys';
@@ -19,22 +18,53 @@ import { useHotkeyMatch } from '@/context/useHotkeys';
 // layout is shown.
 const BOARD_SELECT_ALL_EVENT = 'board:select-all';
 
+type SelectedIds = ReadonlySet<number>;
+
+const NONE: SelectedIds = new Set();
+
 // Multi-select state for a board layout: the set of selected issue ids plus the
 // operations the group headers, cards, rows and bulk-action bar use to change it.
 // Selection mode is simply "at least one issue selected" — there is no separate
-// on/off flag.
-interface SelectionApi {
-  selected: Set<number>;
-  isSelecting: boolean;
-  isSelected: (id: number) => boolean;
-  toggle: (id: number) => void;
-  add: (ids: number[]) => void;
-  remove: (ids: number[]) => void;
-  selectAll: () => void;
-  clear: () => void;
+// on/off flag. Kept outside React state, so selecting one card renders that card and not
+// every card of the layout: a component reads the part it shows with useSelected.
+function createSelection() {
+  let selected = NONE;
+  const listeners = new Set<() => void>();
+  const set = (next: SelectedIds) => {
+    if (next.size === 0 && selected.size === 0) return;
+    selected = next;
+    for (const listener of listeners) listener();
+  };
+  return {
+    current: () => selected,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    toggle: (id: number) => {
+      const next = new Set(selected);
+      if (!next.delete(id)) next.add(id);
+      set(next);
+    },
+    add: (ids: Iterable<number>) => set(new Set([...selected, ...ids])),
+    remove: (ids: number[]) => {
+      const next = new Set(selected);
+      for (const id of ids) next.delete(id);
+      set(next);
+    },
+    keepOnly: (validIds: SelectedIds) => {
+      const next = [...selected].filter((id) => validIds.has(id));
+      if (next.length < selected.size) set(new Set(next));
+    },
+    clear: () => set(NONE),
+  };
 }
 
-const SelectionContext = createContext<SelectionApi | null>(null);
+type Selection = ReturnType<typeof createSelection>;
+
+const SelectionContext = createContext<Selection | null>(null);
 
 // Holds the selection for one layout instance. `validIds` are the ids it lets the
 // user select; ids that leave them (deleted, archived, filtered out) are pruned so
@@ -46,27 +76,15 @@ export function SelectionProvider({
   validIds: Set<number>;
   children: ReactNode;
 }) {
-  const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  const [selection] = useState(createSelection);
   const matches = useHotkeyMatch();
 
   // Latest selectable ids, read by the keyboard/event handlers without re-binding them.
   const validIdsRef = useRef(validIds);
-  validIdsRef.current = validIds;
-
   useEffect(() => {
-    setSelected((prev) => {
-      let changed = false;
-      const next = new Set<number>();
-      for (const id of prev) {
-        if (validIds.has(id)) next.add(id);
-        else changed = true;
-      }
-      return changed ? next : prev;
-    });
-  }, [validIds]);
-
-  const clear = useCallback(() => setSelected((prev) => (prev.size ? new Set() : prev)), []);
-  const selectAll = useCallback(() => setSelected(new Set(validIdsRef.current)), []);
+    validIdsRef.current = validIds;
+    selection.keepOnly(validIds);
+  }, [selection, validIds]);
 
   // Escape clears; the select-all shortcut takes every selectable issue (unless a
   // text field is focused, or nothing is selectable, as on a read-only share: the
@@ -75,9 +93,10 @@ export function SelectionProvider({
   // shortcut is active only while a layout is shown. The combination itself comes
   // from the shared hotkey map.
   useEffect(() => {
+    const selectAll = () => selection.add(validIdsRef.current);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        clear();
+        selection.clear();
         return;
       }
       if (matches(e, 'board.select-all')) {
@@ -92,43 +111,23 @@ export function SelectionProvider({
       window.removeEventListener('keydown', onKey);
       window.removeEventListener(BOARD_SELECT_ALL_EVENT, selectAll);
     };
-  }, [clear, selectAll, matches]);
+  }, [selection, matches]);
 
-  const api = useMemo<SelectionApi>(
-    () => ({
-      selected,
-      isSelecting: selected.size > 0,
-      isSelected: (id) => selected.has(id),
-      toggle: (id) =>
-        setSelected((prev) => {
-          const next = new Set(prev);
-          if (next.has(id)) next.delete(id);
-          else next.add(id);
-          return next;
-        }),
-      add: (ids) =>
-        setSelected((prev) => {
-          const next = new Set(prev);
-          ids.forEach((id) => next.add(id));
-          return next;
-        }),
-      remove: (ids) =>
-        setSelected((prev) => {
-          const next = new Set(prev);
-          ids.forEach((id) => next.delete(id));
-          return next;
-        }),
-      selectAll,
-      clear,
-    }),
-    [selected, selectAll, clear],
-  );
-
-  return <SelectionContext.Provider value={api}>{children}</SelectionContext.Provider>;
+  return <SelectionContext.Provider value={selection}>{children}</SelectionContext.Provider>;
 }
 
-export function useSelection(): SelectionApi {
+// The operations on the selection. The component does not render again when the selection
+// changes: what it shows of it comes from useSelected.
+export function useSelection(): Selection {
   const ctx = useContext(SelectionContext);
   if (!ctx) throw new Error('useSelection must be used within a SelectionProvider');
   return ctx;
+}
+
+// What `read` takes from the selected ids. The component renders again only when that
+// changes, so `read` returns a primitive or the set itself.
+export function useSelected<T>(read: (ids: SelectedIds) => T): T {
+  const { subscribe, current } = useSelection();
+  const snapshot = () => read(current());
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 }

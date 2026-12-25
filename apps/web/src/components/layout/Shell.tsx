@@ -23,6 +23,7 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useOverlays } from '@/hooks/useOverlays';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { useShellProject } from '@/hooks/useShellProject';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
@@ -40,11 +41,11 @@ import { IssueRefsProvider } from '@/context/issueRefs';
 import { IssueOrderCtx } from '@/context/issueOrderContext';
 import {
   IssueOpenerCtx,
-  ShellCtx,
   type AgentEditorTarget,
   type ChatRequest,
   type ShellContext,
 } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import AgentsPanel from '@/components/layout/AgentsPanel';
 import AppSidebar from '@/components/layout/AppSidebar';
@@ -69,7 +70,7 @@ const SIDEBAR_WIDTHS = {
 // the settings pages), and for the workspace's home pages, which have no project. It owns
 // the project data, the view editor and the project-level overlays, renders the sidebar +
 // header chrome, and passes the project state to the active child through React context
-// (see lib/shellContext). On a home page the project is the one a page focuses: the inbox
+// (see context/shellContext). On a home page the project is the one a page focuses: the inbox
 // of the workspace's projects opens a notification in it. The chrome that belongs to the
 // routed project (its agents panel, new issue, settings, the stored last project) stays off
 // there.
@@ -168,7 +169,7 @@ export default function Shell({
     [projects, teamId],
   );
 
-  const initiativeOptions = useInitiativeOptionsQuery(routeProjectKey).data ?? [];
+  const initiativeOptions = useInitiativeOptionsQuery(routeProjectKey).data;
   const { issueOpenMode, showChatByDefault } = useAccountPreferences();
   const panelKey = routeProjectKey ?? (route.home ? HOME_PANEL : null);
   // The home page opens its chat from the ask box, so the preference does not open it there.
@@ -224,14 +225,23 @@ export default function Shell({
 
   // Only the work items routes: a cycle or an initiative board carries its own
   // filters and merges them itself.
-  const filterDefaults = route.onBoard
-    ? defaultsFromFilters(editor.effectiveFilters, {
-        cycles: project?.plannedCycles ?? [],
-        initiatives: initiativeOptions,
-      })
-    : {};
-  const addIssue = (defaults: NewIssueDefaults, onCreated?: (created: Issue) => void) =>
-    overlays.setNewIssue({ defaults: { ...filterDefaults, ...defaults }, onCreated });
+  const { onBoard } = route;
+  const { effectiveFilters } = editor;
+  const plannedCycles = project?.plannedCycles;
+  const filterDefaults = useMemo<NewIssueDefaults>(
+    () =>
+      onBoard
+        ? defaultsFromFilters(effectiveFilters, {
+            cycles: plannedCycles ?? [],
+            initiatives: initiativeOptions ?? [],
+          })
+        : {},
+    [onBoard, effectiveFilters, plannedCycles, initiativeOptions],
+  );
+  const addIssue = useStableCallback(
+    (defaults: NewIssueDefaults, onCreated?: (created: Issue) => void) =>
+      overlays.setNewIssue({ defaults: { ...filterDefaults, ...defaults }, onCreated }),
+  );
 
   const openNewIssue = () => addIssue({});
 
@@ -254,7 +264,7 @@ export default function Shell({
 
   useKeyboardShortcuts({
     hasProject: !!routedProject,
-    onBoard: route.onBoard,
+    onBoard,
     hasAgents,
     overlayOpen: overlays.anyOpen || agentEditor != null,
     onToggleCommand: () => overlays.setShowCommand((v) => !v),
@@ -281,26 +291,19 @@ export default function Shell({
   // while the URL addresses an issue by its project-scoped number, so the page route
   // resolves the number first and falls back to the panel when the issue is not on
   // the loaded board.
-  // A stable callback: the views memoize their cards, and opening or closing the
-  // panel renders the Shell again.
-  const openIssue = useCallback(
-    (id: number, mode: IssueOpenMode = issueOpenMode) => {
-      // On a board the page is the issue's own project's.
-      const issue = project?.issues.find((i) => i.id === id);
-      const ref =
-        project?.merged && issue
-          ? projectOfIssue(project, issue.projectId).project.ref
-          : projectKey;
-      if (mode === 'page' && ref && issue) {
-        router.push(issuePath(ws, ref, issue.sequenceNumber));
-        return;
-      }
-      // The issue the panel already shows closes it, so the card that opened the
-      // panel is the one that puts it away.
-      setOpenIssueId((current) => (current === id ? null : id));
-    },
-    [issueOpenMode, projectKey, project, ws, router, setOpenIssueId],
-  );
+  const openIssue = useStableCallback((id: number, mode: IssueOpenMode = issueOpenMode) => {
+    // On a board the page is the issue's own project's.
+    const issue = project?.issues.find((i) => i.id === id);
+    const ref =
+      project?.merged && issue ? projectOfIssue(project, issue.projectId).project.ref : projectKey;
+    if (mode === 'page' && ref && issue) {
+      router.push(issuePath(ws, ref, issue.sequenceNumber));
+      return;
+    }
+    // The issue the panel already shows closes it, so the card that opened the
+    // panel is the one that puts it away.
+    setOpenIssueId((current) => (current === id ? null : id));
+  });
 
   const context: ShellContext = {
     project,
@@ -333,7 +336,7 @@ export default function Shell({
   };
 
   return (
-    <ShellCtx.Provider value={context}>
+    <ShellProvider value={context}>
       <IssueOpenerCtx.Provider value={openIssue}>
         <SidebarProvider
           defaultOpen={defaultSidebarOpen}
@@ -411,7 +414,7 @@ export default function Shell({
             onOpenChange={overlays.setShowCommand}
             projects={projects}
             currentProjectKey={routeProjectKey}
-            onBoard={route.onBoard}
+            onBoard={onBoard}
             view={editor.view}
             currentIssueId={currentIssueId}
             onViewChange={editor.changeView}
@@ -444,6 +447,6 @@ export default function Shell({
           </IssueRefsProvider>
         </SidebarProvider>
       </IssueOpenerCtx.Provider>
-    </ShellCtx.Provider>
+    </ShellProvider>
   );
 }

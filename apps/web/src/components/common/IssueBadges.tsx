@@ -12,7 +12,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 // initiatives list.
 
 // One fact in a row of them: a label, a date, an estimate. Its icon is quieter than its value.
-export const FACT = 'border-0 p-0 text-[10px] text-muted-foreground [&>svg]:text-subtle-foreground';
+export const FACT =
+  'border-0 p-0 text-xs leading-4 font-normal text-muted-foreground [&>svg]:text-subtle-foreground';
 
 // Priority glyph with a "<priority> priority" tooltip.
 export function PriorityBadge({
@@ -37,9 +38,17 @@ export function PriorityBadge({
 }
 
 // A single label behind its colored dot.
-export function LabelBadge({ color, name }: { color: string; name: string }) {
+export function LabelBadge({
+  color,
+  name,
+  className,
+}: {
+  color: string;
+  name: string;
+  className?: string;
+}) {
   return (
-    <Badge variant="outline" className={FACT}>
+    <Badge variant="outline" className={cn(FACT, className)}>
       <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
       {name}
     </Badge>
@@ -62,10 +71,7 @@ export function DateBadge({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge
-          variant="outline"
-          className={cn(FACT, overdue && 'text-destructive-text [&>svg]:text-destructive-text')}
-        >
+        <Badge variant="outline" className={cn(FACT, overdue && 'text-destructive-text')}>
           {icon}
           {formatShortDate(date)}
         </Badge>

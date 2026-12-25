@@ -2,16 +2,16 @@ import { useDroppable } from '@dnd-kit/core';
 import { cn } from '@/lib/utils';
 import { COLUMN_WIDTH } from '../../utils/kanban';
 
-// A folded swimlane's part of one column: a card dropped on it goes to the end of the cell it
+// One column's part of a swimlane header: a card dropped on it goes to the end of the cell it
 // stands for.
-export function SwimlaneFoldedCell({
+export function SwimlaneHeaderCell({
   cellKey,
   onDrop,
 }: {
   cellKey: string;
   onDrop: (issueIds: number[]) => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `col:${cellKey}`, data: { onDrop } });
+  const { setNodeRef, isOver } = useDroppable({ id: `head:${cellKey}`, data: { onDrop } });
   return (
     <div
       ref={setNodeRef}

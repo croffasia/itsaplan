@@ -216,8 +216,8 @@ export interface WorkItemsViewProps {
   scoped?: boolean;
 }
 
-// Lookup maps over a project's reference data, built once per render and shared by
-// every column/row/cell so each render is a map get instead of an array find.
+// Lookup maps over a project's reference data, shared by every column/row/cell so each
+// render is a map get instead of an array find. A layout reads them with useMaps.
 export interface Maps {
   typeById: Map<number, IssueType>;
   labelById: Map<number, Label>;
@@ -227,7 +227,9 @@ export interface Maps {
   projectById: Map<number, Project>;
 }
 
-export function buildMaps(project: ProjectDetail): Maps {
+export function buildMaps(
+  project: Pick<ProjectDetail, 'issueTypes' | 'labels' | 'assignees' | 'columns' | 'merged'>,
+): Maps {
   return {
     typeById: new Map(project.issueTypes.map((t) => [t.id, t])),
     labelById: new Map(project.labels.map((l) => [l.id, l])),
@@ -344,6 +346,8 @@ export interface GroupAssign {
   projectId?: number;
   // A state type group: the column depends on the issue's project (see columnOfStateType).
   stateType?: StateType;
+  // The only issues the drop may carry, when one of two levels takes none from elsewhere.
+  only?: Issue[];
 }
 
 // The column a drop into a state type group gives an issue: the one it is in when that is
@@ -398,8 +402,8 @@ export interface GroupLabels {
 }
 
 // The groups for a project under the chosen grouping field, in display order.
-// Every nullable field gets a "No …" group so an unset issue still has a home
-// (and a drop target that clears the field). `filters` drops the groups its own
+// Every nullable field gets a "No …" group, the last one, so an unset issue still has
+// a home (and a drop target that clears the field). `filters` drops the groups its own
 // conditions exclude: a filter on the grouping field makes those unreachable — no
 // issue can show there and a drop into one would hide the card it moved.
 export function buildGroups(
@@ -525,8 +529,8 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
     case 'initiative': {
       // Lanes come from the initiatives the loaded issues are linked to (each issue
       // carries its initiative). Initiatives with no issue on the board get no lane;
-      // the full list is fetched on demand only where a picker needs it. "No
-      // initiative" leads, then the lanes by status, by title within one status.
+      // the full list is fetched on demand only where a picker needs it. The
+      // lanes come by status, by title within one status.
       const options = issueInitiatives(project).map((i) => ({
         key: `i${i.id}`,
         name: i.title,
@@ -534,23 +538,22 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
         values: [i.id, statusValue(i.status)],
       }));
       return [
+        ...options,
         {
           key: 'i-none',
           name: labels.noInitiative,
           assign: patchOnly({ initiativeId: null }),
           values: [null],
         },
-        ...options,
       ];
     }
     case 'cycle': {
-      // "No cycle" leads, then the cycles the board plans into: the upcoming ones
-      // from the nearest to the last, then the running one (the API orders the list
-      // by start date, so filtering by status keeps that order). Last come the
-      // cycles only the issues name — the finished ones — so the work they carry
-      // stays reachable; they take no drop, a finished cycle records what it
-      // delivered. A public share carries no cycle list, so all of its columns come
-      // from the issues.
+      // First the cycles the board plans into: the upcoming ones from the nearest to
+      // the last, then the running one (the API orders the list by start date, so
+      // filtering by status keeps that order). Then the cycles only the issues name
+      // — the finished ones — so the work they carry stays reachable; they take no
+      // drop, a finished cycle records what it delivered. A public share carries no
+      // cycle list, so all of its groups come from the issues.
       const namedByIssues = new Map<number, string>();
       for (const issue of project.issues)
         if (issue.cycle) namedByIssues.set(issue.cycle.id, issue.cycle.name);
@@ -560,12 +563,6 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
         ...project.plannedCycles.filter((c) => c.status !== 'upcoming'),
       ];
       return [
-        {
-          key: 'y-none',
-          name: labels.noCycle,
-          assign: patchOnly({ cycleId: null }),
-          values: [null],
-        },
         ...upcomingFirst.map((c) => ({
           key: `y${c.id}`,
           name: c.name,
@@ -581,6 +578,12 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
             assign: null,
             values: [id, statusValue('completed')],
           })),
+        {
+          key: 'y-none',
+          name: labels.noCycle,
+          assign: patchOnly({ cycleId: null }),
+          values: [null],
+        },
       ];
     }
     case 'source': {
@@ -790,17 +793,21 @@ export function groupDefaults(assign: GroupAssign | null): NewIssueDefaults {
   };
 }
 
-// The patch that reassigns a issue dropped into a two-level cell: the primary
-// group's assign combined with the sub-group's assign. Either may be null (the
-// 'none' group / a Table with no sub-grouping), in which case only the other
-// applies; both null means the cell is not a drop target.
-export function mergeAssign(a: GroupAssign | null, b: GroupAssign | null): GroupAssign | null {
-  if (!a) return b;
-  if (!b) return a;
+// One level of a two-level cell: what its group assigns, and every issue the group holds.
+interface CellLevel {
+  assign: GroupAssign | null;
+  issues: Issue[];
+}
+
+// What a drop into a two-level cell writes: the assigns of both groups combined. A group that
+// takes no drop, such as a finished cycle, leaves the other one's assign, for its own issues only.
+export function mergeAssign(a: CellLevel, b: CellLevel): GroupAssign | null {
+  if (!a.assign) return b.assign && { ...b.assign, only: a.issues };
+  if (!b.assign) return { ...a.assign, only: b.issues };
   return {
-    patch: { ...a.patch, ...b.patch },
-    fields: [...a.fields, ...b.fields],
-    projectId: b.projectId ?? a.projectId,
-    stateType: b.stateType ?? a.stateType,
+    patch: { ...a.assign.patch, ...b.assign.patch },
+    fields: [...a.assign.fields, ...b.assign.fields],
+    projectId: b.assign.projectId ?? a.assign.projectId,
+    stateType: b.assign.stateType ?? a.assign.stateType,
   };
 }

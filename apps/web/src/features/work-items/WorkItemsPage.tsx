@@ -7,6 +7,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useShellRoute } from '@/hooks/useShellRoute';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { canManageSources } from '@/utils/projectSources';
@@ -70,6 +71,10 @@ export default function WorkItemsPage() {
   // issue in it rather than the ones the active filters leave on screen.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
 
+  const changeSettings = useStableCallback((next: ViewSettings) =>
+    editor.changeSettings(restoreHiddenSections(next, editor.settings, features)),
+  );
+
   if (!project || !filteredProject) {
     return noProjects && routedBoardId != null ? (
       <BoardEmpty boardId={routedBoardId} onEdit={editor.beginEditView} />
@@ -84,9 +89,6 @@ export default function WorkItemsPage() {
   const canSaveView = board
     ? canManageSources(board, workspaces)
     : !editor.activeView || editor.activeView.isPrivate || can('views', 'edit');
-
-  const changeSettings = (next: ViewSettings) =>
-    editor.changeSettings(restoreHiddenSections(next, editor.settings, features));
 
   const viewProps = {
     project: filteredProject,

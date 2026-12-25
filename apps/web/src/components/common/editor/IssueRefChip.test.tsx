@@ -10,7 +10,8 @@ import * as auth from '@/lib/auth-client';
 import type { SharedDocumentIssue } from '@/lib/api/endpoints/share';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import { IssuePanelOpenerCtx } from '@/context/issuePanelContext';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 
 const spyOn = createRequire(import.meta.url)('bun:test').spyOn as (
   target: object,
@@ -127,13 +128,13 @@ describe('IssueRefChip in the issue side panel', () => {
     await act(() =>
       root.render(
         <QueryClientProvider client={new QueryClient()}>
-          <ShellCtx.Provider value={shell}>
+          <ShellProvider value={shell}>
             <IssuePanelOpenerCtx.Provider value={(id) => opened.push(id)}>
               <IssueRefsProvider refs={['eng.ENG']}>
                 <IssueRefChip projectRef="eng.ENG" sequence={7} />
               </IssueRefsProvider>
             </IssuePanelOpenerCtx.Provider>
-          </ShellCtx.Provider>
+          </ShellProvider>
         </QueryClientProvider>,
       ),
     );

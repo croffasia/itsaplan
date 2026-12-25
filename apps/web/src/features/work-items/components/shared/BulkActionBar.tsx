@@ -27,7 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import StateIcon from '@/components/common/StateIcon';
 import AgentIcon from '@/components/common/agent-chat/AgentIcon';
-import { useSelection } from '../../context/useSelection';
+import { useSelected, useSelection } from '../../context/useSelection';
 import { useBulkActions } from '../../hooks/useBulkActions';
 import { BarMenu } from './BarMenu';
 import { BulkRemovalDialog } from './BulkRemovalDialog';
@@ -43,21 +43,20 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
   const tCommon = useTranslations('common');
   const priorityLabel = usePriorityLabel();
   const selection = useSelection();
+  const selected = useSelected((ids) => ids);
   const { can } = usePermissions();
   const bulk = useBulkActions(project);
   const [confirming, setConfirming] = useState<'delete' | 'archive' | null>(null);
   const [pickingInitiative, setPickingInitiative] = useState(false);
 
-  if (!selection.isSelecting) return null;
+  if (selected.size === 0) return null;
 
-  const ids = [...selection.selected];
+  const ids = [...selected];
   const subtasks = subtaskCount(project.issues, ids);
   const canEdit = can('work_items', 'edit');
   const canDelete = can('work_items', 'delete');
   const members = assignableMembers(project.assignees);
-  const hasAssigned = project.issues.some(
-    (i) => selection.selected.has(i.id) && i.assigneeUserId != null,
-  );
+  const hasAssigned = project.issues.some((i) => selected.has(i.id) && i.assigneeUserId != null);
   const agents = project.assignees.filter((a) => a.kind === 'agent');
   const disabled = bulk.pending;
 

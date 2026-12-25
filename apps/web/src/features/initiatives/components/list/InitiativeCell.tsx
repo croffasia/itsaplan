@@ -69,7 +69,12 @@ export default function InitiativeCell({
       return initiative.labels.length > 0 ? (
         <span className="flex min-w-0 flex-wrap gap-x-2.5 gap-y-1">
           {initiative.labels.map((label) => (
-            <LabelBadge key={label.id} color={label.color} name={label.name} />
+            <LabelBadge
+              key={label.id}
+              color={label.color}
+              name={label.name}
+              className="text-[10px] font-medium"
+            />
           ))}
         </span>
       ) : (

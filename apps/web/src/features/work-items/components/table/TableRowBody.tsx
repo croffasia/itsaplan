@@ -12,6 +12,7 @@ import { EditableCustomCell } from '../shared/EditableCustomCell';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 import { useSubtaskFold } from '../../context/useSubtasks';
+import { useScaffold } from '../../hooks/useScaffold';
 import { columnKey, type OrderedColumn } from '../../utils/table';
 import { TableBuiltinCell } from './TableBuiltinCell';
 import { TableRowLinks } from './TableRowLinks';
@@ -44,9 +45,11 @@ export const TableRowBody = memo(function TableRowBody({
   const subtasks = useSubtaskFold();
   // On a board the cells edit the issue in its own project.
   const own = projectOfIssue(project, issue.projectId);
-  const updateIssue = useUpdateIssue(own.project.ref);
-  const setFieldValue = useSetFieldValue(own.project.ref);
-  const patch = (fields: IssuePatch) => updateIssue.mutate({ id: issue.id, patch: fields });
+  const scaffold = useScaffold(own);
+  // Only `mutate` keeps its identity between renders, and the cells take it.
+  const { mutate: updateIssue } = useUpdateIssue(own.project.ref);
+  const { mutate: setFieldValue } = useSetFieldValue(own.project.ref);
+  const patch = (fields: IssuePatch) => updateIssue({ id: issue.id, patch: fields });
   return (
     <>
       <div className="flex min-w-0 items-center gap-2">
@@ -84,7 +87,7 @@ export const TableRowBody = memo(function TableRowBody({
               key={columnKey(c)}
               column={c.col}
               issue={issue}
-              project={own}
+              project={scaffold}
               readOnly={readOnly}
               onPatch={patch}
             >
@@ -95,12 +98,10 @@ export const TableRowBody = memo(function TableRowBody({
               key={columnKey(c)}
               field={c.field}
               issue={issue}
-              project={own}
+              project={scaffold}
               maps={maps}
               readOnly={readOnly}
-              onChange={(value) =>
-                setFieldValue.mutate({ issueId: issue.id, fieldId: c.field.id, value })
-              }
+              onChange={(value) => setFieldValue({ issueId: issue.id, fieldId: c.field.id, value })}
             />
           ),
         )}

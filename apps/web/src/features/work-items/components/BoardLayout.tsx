@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { WorkItemsViewProps } from '@/utils/project';
 import type { WorkItemsView } from '@/utils/viewTypes';
@@ -44,17 +45,22 @@ export default function BoardLayout({
   // own rows — unless the display asks for them separately, or the Subtasks section
   // is off and nothing renders the hierarchy.
   const hideSubtaskRows = subtasksEnabled && !settings.separateSubtasks;
-  const layoutProps: WorkItemsViewProps = hideSubtaskRows
-    ? { ...viewProps, project: { ...project, issues: withoutShownSubtasks(project.issues) } }
-    : viewProps;
-  const timeline = useTimelineCollapse(layoutProps.project, filters, settings, viewId);
+  // Memoized apart from the other props: every card takes the project, and a new object
+  // renders every card again.
+  const layoutProject = useMemo(
+    () =>
+      hideSubtaskRows ? { ...project, issues: withoutShownSubtasks(project.issues) } : project,
+    [project, hideSubtaskRows],
+  );
+  const layoutProps: WorkItemsViewProps = { ...viewProps, project: layoutProject };
+  const timeline = useTimelineCollapse(layoutProject, filters, settings, viewId);
 
   function renderLayout() {
     switch (view) {
       case 'table':
         return <TableView {...layoutProps} widthScope={widthScope} />;
       case 'timeline':
-        if (layoutProps.project.issues.length === 0) {
+        if (layoutProject.issues.length === 0) {
           return <WorkItemsEmpty filters={layoutProps.filters} />;
         }
         return (

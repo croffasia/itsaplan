@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { DndContext } from '@dnd-kit/core';
 import {
   buildGroups,
-  buildMaps,
   groupDefaults,
   sortIssues,
   type GroupAssign,
@@ -13,6 +12,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useTableColumnWidths } from '../../hooks/useTableColumnWidths';
 import { useIssueReorder } from '../../hooks/useIssueReorder';
+import { useMaps } from '../../hooks/useMaps';
 import { useQuickCreate } from '../../hooks/useQuickCreate';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
@@ -28,6 +28,7 @@ import {
 } from '../../utils/table';
 import { wipAllows, wipStateFor } from '../../utils/wipLimit';
 import { isSubgroupFolded, toggleSubgroup } from '../../utils/subgroupFold';
+import { AddRowDropZone } from '../shared/AddRowDropZone';
 import { BulkSelection } from '../shared/BulkSelection';
 import { IssueDragOverlay } from '../shared/IssueDragOverlay';
 import { WorkItemsEmpty } from '../shared/WorkItemsEmpty';
@@ -59,7 +60,7 @@ export default function TableView({
   const { can } = usePermissions();
   const cellsReadOnly = !!readOnly || !can('work_items', 'edit');
   const reorder = useIssueReorder({ project, sort: settings.sort, columnCounts, readOnly });
-  const quickCreate = useQuickCreate(project);
+  const quickCreate = useQuickCreate(project, onAddIssue);
   const canCreate = !readOnly && can('work_items', 'create');
   const canAddTo = (assign: GroupAssign | null) =>
     canCreate && wipAllows(wipStateFor(assign, project.columns, columnCounts), 1);
@@ -76,7 +77,7 @@ export default function TableView({
   const sorted = sortIssues(project.issues, settings.sort, project);
   const groups = buildGroups(project, settings.group, groupLabels, filters);
   const subGroups = subgrouped ? buildGroups(project, settings.subgroup, groupLabels, filters) : [];
-  const maps = buildMaps(project);
+  const maps = useMaps(project);
 
   const { columns, gridTemplate, minWidth, alignTop } = resolveColumns(
     settings.properties,
@@ -107,6 +108,11 @@ export default function TableView({
     />
   );
 
+  // Sorted by a field, a group takes a drop anywhere on it: the sort places the issue.
+  const dropSection = (dropKey: string) => (grouped && !reorder.manualOrder ? dropKey : null);
+  const append = (item: FlatItem) => (ids: number[]) =>
+    reorder.moveIssues(ids, item.assign, item.bucket, item.bucket.length);
+
   function renderItem(item: FlatItem) {
     switch (item.kind) {
       case 'header': {
@@ -120,7 +126,8 @@ export default function TableView({
             collapsed={isCollapsed}
             disabled={subgrouped && !isCollapsed}
             dropId={`sec:${item.dropKey}`}
-            onDrop={(ids) => reorder.moveIssues(ids, item.assign, item.bucket, item.bucket.length)}
+            section={dropSection(item.dropKey)}
+            onDrop={append(item)}
             onToggle={() => collapsed.toggle(item.group.key)}
             selectIds={readOnly ? null : item.bucket.map((i) => i.id)}
             onAddIssue={() => onAddIssue(groupDefaults(item.group.assign))}
@@ -138,9 +145,8 @@ export default function TableView({
               separate={separate}
               collapsed={isCollapsed}
               dropId={`sec:${item.dropKey}`}
-              onDrop={(ids) =>
-                reorder.moveIssues(ids, item.assign, item.bucket, item.bucket.length)
-              }
+              section={dropSection(item.dropKey)}
+              onDrop={append(item)}
               onToggle={() =>
                 collapsed.update((marks) => toggleSubgroup(marks, item.dropKey, item.count))
               }
@@ -149,7 +155,8 @@ export default function TableView({
           </div>
         );
       }
-      case 'row':
+      case 'row': {
+        const section = dropSection(item.dropKey);
         return (
           <TableRow
             project={project}
@@ -161,23 +168,34 @@ export default function TableView({
             alignTop={alignTop}
             indented={subgrouped}
             gridTemplate={gridTemplate}
-            dropDisabled={!reorder.manualOrder && grouped}
+            dropSection={section}
             readOnly={cellsReadOnly}
             selectable={!readOnly}
-            onDrop={(ids) => reorder.moveIssues(ids, item.assign, item.bucket, item.index)}
+            onDrop={
+              section == null
+                ? (ids) => reorder.moveIssues(ids, item.assign, item.bucket, item.index)
+                : append(item)
+            }
             onOpenIssue={onOpenIssue}
           />
         );
+      }
       case 'add':
         return (
-          <TableQuickAdd
-            indented={subgrouped}
-            gridTemplate={gridTemplate}
-            defaults={groupDefaults(item.assign)}
-            onAdd={async (title) => {
-              await quickCreate({ ...newIssueDefaults, ...groupDefaults(item.assign), title });
-            }}
-          />
+          <AddRowDropZone
+            dropKey={item.dropKey}
+            section={dropSection(item.dropKey)}
+            onDrop={append(item)}
+          >
+            <TableQuickAdd
+              indented={subgrouped}
+              gridTemplate={gridTemplate}
+              defaults={groupDefaults(item.assign)}
+              onAdd={async (title) => {
+                await quickCreate({ ...newIssueDefaults, ...groupDefaults(item.assign), title });
+              }}
+            />
+          </AddRowDropZone>
         );
     }
   }

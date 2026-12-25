@@ -10,6 +10,7 @@ import { TimelineGroupShell } from '@/components/common/timeline/TimelineGroupSh
 import type { TimelineTrack } from '@/components/common/timeline/TimelineBoard';
 import { GroupDot } from '../shared/GroupDot';
 import { SelectAllToggle } from '../shared/SelectAllToggle';
+import { isOverSection } from '../../utils/dnd';
 
 // A group header row. A row dropped onto it is appended to the group, which
 // reassigns the selected grouping field. `selectIds` are the group's issues for its
@@ -21,6 +22,7 @@ export function TimelineGroupRow({
   aggregateRect,
   track,
   disabled,
+  section,
   onDrop,
   onToggle,
   selectIds,
@@ -33,17 +35,18 @@ export function TimelineGroupRow({
   // When sub-grouped, issues live under the sub-headers, so the group header is
   // only a drop target while the group is collapsed and they are hidden.
   disabled: boolean;
+  section: string | null;
   onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
   selectIds: number[] | null;
 }) {
   const t = useTranslations('workItems.timeline');
-  const { setNodeRef, isOver } = useDroppable({
+  const { setNodeRef, isOver, over } = useDroppable({
     id: `sec:${group.key}`,
-    data: { onDrop },
+    data: { onDrop, section },
     disabled,
   });
-  const isDrop = isOver && !disabled;
+  const isDrop = (isOver && !disabled) || isOverSection(over, section);
   const empty = count === 0;
   const { ref, triggerProps } = useIconHover();
   const Chevron = collapsed ? ChevronRightIcon : ChevronDownIcon;

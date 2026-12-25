@@ -18,6 +18,7 @@ export function TableSectionHeader({
   collapsed,
   disabled,
   dropId,
+  section,
   onDrop,
   onToggle,
   onAddIssue,
@@ -29,6 +30,7 @@ export function TableSectionHeader({
   collapsed: boolean;
   disabled: boolean;
   dropId: string;
+  section: string | null;
   onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
   onAddIssue: () => void;
@@ -41,6 +43,7 @@ export function TableSectionHeader({
   return (
     <TableDropZone
       id={dropId}
+      section={section}
       disabled={disabled}
       onDrop={onDrop}
       className="group/column flex items-center justify-between bg-group-row px-4 py-1.5"

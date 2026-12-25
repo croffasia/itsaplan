@@ -108,7 +108,7 @@ export type FlatItem =
     }
   // The last row of an expanded section: creates an issue in it. `assign` is what
   // the new issue takes to land there.
-  | { kind: 'add'; assign: GroupAssign | null; dropKey: string };
+  | { kind: 'add'; assign: GroupAssign | null; bucket: Issue[]; dropKey: string };
 
 export function tableItemKey(item: FlatItem): string {
   switch (item.kind) {
@@ -156,7 +156,7 @@ export function buildTableItems({
     sorted.forEach((issue, index) =>
       items.push({ kind: 'row', issue, index, assign: null, bucket: sorted, dropKey: 'all' }),
     );
-    if (canAddTo(null)) items.push({ kind: 'add', assign: null, dropKey: 'all' });
+    if (canAddTo(null)) items.push({ kind: 'add', assign: null, bucket: sorted, dropKey: 'all' });
   } else if (!subgrouped) {
     const issuesByGroup = groupIssues(groups, sorted, settings.group);
     for (const group of groups) {
@@ -182,12 +182,13 @@ export function buildTableItems({
           }),
         );
         if (group.assign && canAddTo(group.assign)) {
-          items.push({ kind: 'add', assign: group.assign, dropKey: group.key });
+          items.push({ kind: 'add', assign: group.assign, bucket: issues, dropKey: group.key });
         }
       }
     }
   } else {
     const nested = nestIssues(groups, subGroups, sorted, settings.group, settings.subgroup);
+    const bySubGroup = groupIssues(subGroups, sorted, settings.subgroup);
     for (const group of groups) {
       const inner = nested.get(group.key)!;
       // The bucket a drop onto the collapsed group header appends to: every
@@ -210,7 +211,10 @@ export function buildTableItems({
         const issues = inner.get(sg.key) ?? [];
         if (!settings.showEmptyGroups && issues.length === 0) continue;
         const key = subgroupKey(group.key, sg.key);
-        const assign = mergeAssign(group.assign, sg.assign);
+        const assign = mergeAssign(
+          { assign: group.assign, issues: allIssues },
+          { assign: sg.assign, issues: bySubGroup.get(sg.key) ?? [] },
+        );
         items.push({
           kind: 'subheader',
           sub: sg,
@@ -225,7 +229,7 @@ export function buildTableItems({
           items.push({ kind: 'row', issue, index, assign, bucket: issues, dropKey: key }),
         );
         if (group.assign && sg.assign && canAddTo(assign)) {
-          items.push({ kind: 'add', assign, dropKey: key });
+          items.push({ kind: 'add', assign, bucket: issues, dropKey: key });
         }
       }
     }

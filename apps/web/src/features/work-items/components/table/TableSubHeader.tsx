@@ -14,6 +14,7 @@ export function TableSubHeader({
   separate,
   collapsed,
   dropId,
+  section,
   onDrop,
   onToggle,
 }: {
@@ -22,13 +23,19 @@ export function TableSubHeader({
   separate: boolean;
   collapsed: boolean;
   dropId: string;
+  section: string | null;
   onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
 }) {
   const { ref, triggerProps } = useIconHover();
   const Chevron = collapsed ? ChevronRightIcon : ChevronDownIcon;
   return (
-    <TableDropZone id={dropId} onDrop={onDrop} className="flex items-center py-1 ps-9 pe-4">
+    <TableDropZone
+      id={dropId}
+      section={section}
+      onDrop={onDrop}
+      className="flex items-center py-1 ps-9 pe-4"
+    >
       <button
         type="button"
         {...triggerProps}

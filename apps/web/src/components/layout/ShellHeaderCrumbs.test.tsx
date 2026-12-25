@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import ShellHeaderCrumbs from './ShellHeaderCrumbs';
 
@@ -26,7 +27,7 @@ function Harness({ crumbs }: { crumbs: boolean }) {
   const header = useHeaderSlot();
   const shell = { header: { slot: header.slot, claim: header.claim } } as unknown as ShellContext;
   return (
-    <ShellCtx.Provider value={shell}>
+    <ShellProvider value={shell}>
       <header>
         <span ref={header.setSlot} className="contents" />
         {!header.claimed && <span>Workflows</span>}
@@ -38,7 +39,7 @@ function Harness({ crumbs }: { crumbs: boolean }) {
           </ShellHeaderCrumbs>
         )}
       </main>
-    </ShellCtx.Provider>
+    </ShellProvider>
   );
 }
 

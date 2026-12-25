@@ -6,7 +6,8 @@ import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import type { HomeChatAgent } from '@/lib/api/endpoints/agents';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import { qk } from '@/services/queryKeys';
 import teams from '../../../messages/en/teams.json';
 
@@ -49,11 +50,11 @@ async function renderItem({ edit, canManage }: { edit: boolean; canManage: boole
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ teams }}>
-          <ShellCtx.Provider value={shell}>
+          <ShellProvider value={shell}>
             <SidebarProvider>
               <SidebarAgentItem agent={agent} />
             </SidebarProvider>
-          </ShellCtx.Provider>
+          </ShellProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),

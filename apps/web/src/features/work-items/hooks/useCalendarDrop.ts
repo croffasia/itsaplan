@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
-import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { WeekStart } from '@/utils/viewSettings';
 import { dropDay } from '../utils/calendar';
@@ -18,15 +17,16 @@ export function useCalendarDrop({
   schedule: ReturnType<typeof useCalendarSchedule>;
   weekStart: WeekStart;
 }) {
-  const [active, setActive] = useState<{ id: number; count: number } | null>(null);
-  const find = (id: number): Issue | null => project.issues.find((i) => i.id === id) ?? null;
+  // Kept from the start of the drag, for the reason given in useBoardDnd.
+  const carried = useRef<number[]>([]);
 
-  function onDragEnd(e: DragEndEvent) {
-    setActive(null);
-    const { over } = e;
+  const onDragStart = ({ active }: DragStartEvent) => {
+    carried.current = draggedIds(active);
+  };
+  const onDragEnd = ({ over }: DragEndEvent) => {
     if (!over) return;
-    for (const id of draggedIds(e.active)) {
-      const issue = find(id);
+    for (const id of carried.current) {
+      const issue = project.issues.find((i) => i.id === id);
       if (!issue) continue;
       const current = schedule.dayOf(issue);
       const day = dropDay(over.id, current, weekStart);
@@ -34,14 +34,7 @@ export function useCalendarDrop({
       // place writes nothing.
       if (day !== undefined && day !== current) schedule.reschedule(issue, day);
     }
-  }
-
-  return {
-    activeIssue: active ? find(active.id) : null,
-    activeCount: active?.count ?? 0,
-    onDragStart: (e: DragStartEvent) =>
-      setActive({ id: Number(e.active.id), count: draggedIds(e.active).length }),
-    onDragCancel: () => setActive(null),
-    onDragEnd,
   };
+
+  return { onDragStart, onDragEnd };
 }

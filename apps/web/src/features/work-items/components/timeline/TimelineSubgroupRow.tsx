@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { TimelineGroupShell } from '@/components/common/timeline/TimelineGroupShell';
 import type { TimelineTrack } from '@/components/common/timeline/TimelineBoard';
 import { GroupDot } from '../shared/GroupDot';
+import { isOverSection } from '../../utils/dnd';
 import { SUBGROUP_H } from '../../utils/timeline';
 
 // A sub-group header row (only present when sub-grouped). A row dropped onto it
@@ -21,6 +22,7 @@ export function TimelineSubgroupRow({
   collapsed,
   aggregateRect,
   track,
+  section,
   onDrop,
   onToggle,
 }: {
@@ -31,11 +33,16 @@ export function TimelineSubgroupRow({
   collapsed: boolean;
   aggregateRect: { left: number; width: number } | null;
   track: TimelineTrack;
+  section: string | null;
   onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
 }) {
   const t = useTranslations('workItems.timeline');
-  const { setNodeRef, isOver: isDrop } = useDroppable({ id: `sec:${groupKey}`, data: { onDrop } });
+  const { setNodeRef, isOver, over } = useDroppable({
+    id: `sec:${groupKey}`,
+    data: { onDrop, section },
+  });
+  const isDrop = isOver || isOverSection(over, section);
   const { ref, triggerProps } = useIconHover();
   const separate = gap > 0;
   const Chevron = collapsed ? ChevronRightIcon : ChevronDownIcon;

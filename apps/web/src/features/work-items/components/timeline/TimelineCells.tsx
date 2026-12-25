@@ -4,12 +4,12 @@ import { type Maps } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
 import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
-import { columnKey, type TableColumn } from '../../utils/table';
+import { useScaffold } from '../../hooks/useScaffold';
+import { columnKey } from '../../utils/table';
 import { type TimelineColumn } from '../../utils/timeline';
 import { EditableBuiltinCell } from '../shared/EditableBuiltinCell';
 import { EditableCustomCell } from '../shared/EditableCustomCell';
-import { PersonValue } from '../shared/PersonValue';
-import { TableBuiltinCell } from '../table/TableBuiltinCell';
+import { TimelineBuiltinValue } from './TimelineBuiltinValue';
 
 // The property cells of one timeline row, after its title. They sit outside the
 // title, which drags the row and opens the issue, so an edit in a cell does neither.
@@ -28,9 +28,11 @@ export function TimelineCells({
 }) {
   // On a board the cells edit the issue in its own project.
   const own = projectOfIssue(project, issue.projectId);
-  const updateIssue = useUpdateIssue(own.project.ref);
-  const setFieldValue = useSetFieldValue(own.project.ref);
-  const patch = (fields: IssuePatch) => updateIssue.mutate({ id: issue.id, patch: fields });
+  const scaffold = useScaffold(own);
+  // Only `mutate` keeps its identity between renders, and the cells take it.
+  const { mutate: updateIssue } = useUpdateIssue(own.project.ref);
+  const { mutate: setFieldValue } = useSetFieldValue(own.project.ref);
+  const patch = (fields: IssuePatch) => updateIssue({ id: issue.id, patch: fields });
 
   return (
     <IssueProjectProvider project={own}>
@@ -44,21 +46,21 @@ export function TimelineCells({
             <EditableBuiltinCell
               column={column.col}
               issue={issue}
-              project={own}
+              project={scaffold}
               readOnly={readOnly}
               onPatch={patch}
             >
-              <BuiltinValue column={column.col} issue={issue} maps={maps} />
+              <TimelineBuiltinValue column={column.col} issue={issue} maps={maps} />
             </EditableBuiltinCell>
           ) : (
             <EditableCustomCell
               field={column.field}
               issue={issue}
-              project={own}
+              project={scaffold}
               maps={maps}
               readOnly={readOnly}
               onChange={(value) =>
-                setFieldValue.mutate({ issueId: issue.id, fieldId: column.field.id, value })
+                setFieldValue({ issueId: issue.id, fieldId: column.field.id, value })
               }
             />
           )}
@@ -66,14 +68,4 @@ export function TimelineCells({
       ))}
     </IssueProjectProvider>
   );
-}
-
-// A built-in value as the Table shows it, except that the assignee and the
-// delegate are named.
-function BuiltinValue({ column, issue, maps }: { column: TableColumn; issue: Issue; maps: Maps }) {
-  if (column !== 'assignee' && column !== 'delegate') {
-    return <TableBuiltinCell column={column} issue={issue} maps={maps} />;
-  }
-  const personId = column === 'assignee' ? issue.assigneeUserId : issue.delegateUserId;
-  return <PersonValue person={personId != null ? maps.assigneeById.get(personId) : undefined} />;
 }

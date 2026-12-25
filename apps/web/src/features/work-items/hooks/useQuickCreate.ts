@@ -1,7 +1,5 @@
-import { useContext } from 'react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
-import { ShellCtx } from '@/context/shellContext';
 import { newIssueInput, type NewIssueDefaults } from '@/utils/project';
 import { createTargets, localDefaults } from '@/utils/mergedProjects';
 import { useCreateIssue, useSetFieldValue } from '@/services/issues.service';
@@ -13,9 +11,11 @@ import { quickAddTarget, readQuickAddProject } from '../utils/quickAddProject';
 // goes to the project its group names, or to the one the quick add shows (see
 // useQuickAddProject). When no project of the board takes these defaults the dialog opens
 // instead, to ask for the project, and the result is null.
-export function useQuickCreate(project: ProjectDetail) {
+export function useQuickCreate(
+  project: ProjectDetail,
+  onAddIssue: (defaults: NewIssueDefaults) => void,
+) {
   const { data: session } = useSession();
-  const shell = useContext(ShellCtx);
   const reachable = useMoveToProject()?.projects;
   const createIssue = useCreateIssue();
   const setFieldValue = useSetFieldValue(project.project.ref);
@@ -29,7 +29,7 @@ export function useQuickCreate(project: ProjectDetail) {
         readQuickAddProject(project.project.id),
       );
       if (!own) {
-        shell?.onAddIssue(defaults);
+        onAddIssue(defaults);
         return null;
       }
       target = own;

@@ -13,6 +13,7 @@ export function VirtualRows<R>({
   rows,
   rowKey,
   rowHeight,
+  overscan = 12,
   pinnedRow,
   pinnedTop,
   scrollRef,
@@ -21,6 +22,8 @@ export function VirtualRows<R>({
   rows: R[];
   rowKey: (row: R) => string;
   rowHeight: (row: R) => number;
+  // How many rows past the viewport are rendered on each side; fewer when a row is heavy.
+  overscan?: number;
   pinnedRow?: (row: R) => PinnedRow | null;
   pinnedTop: number;
   // The scroll area. It, or a wrapper of all it holds, is positioned.
@@ -36,7 +39,7 @@ export function VirtualRows<R>({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => rowHeight(rows[index]),
-    overscan: 12,
+    overscan,
     // A scroll step renders in a normal React update, not in flushSync inside the
     // scroll event, which blocks every scroll event on a slow CPU.
     useFlushSync: false,

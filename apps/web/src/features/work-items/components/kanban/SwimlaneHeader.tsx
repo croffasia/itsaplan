@@ -29,14 +29,16 @@ export function SwimlaneHeader({
         onToggle();
       }}
       className={cn(
-        'flex w-full items-center gap-2 px-4 py-1.5 text-sm font-medium text-foreground',
+        'flex w-full px-4 py-1.5 text-sm font-medium text-foreground',
         !separate && 'bg-group-row',
       )}
     >
-      <Chevron ref={ref} size={14} className="text-subtle-foreground" />
-      <GroupDot group={swimlane} />
-      {swimlane.name}
-      <span className="text-xs font-normal text-subtle-foreground">{count}</span>
+      <span className="sticky start-4 flex items-center gap-2">
+        <Chevron ref={ref} size={14} className="text-subtle-foreground" />
+        <GroupDot group={swimlane} />
+        {swimlane.name}
+        <span className="text-xs font-normal text-subtle-foreground">{count}</span>
+      </span>
     </button>
   );
 }

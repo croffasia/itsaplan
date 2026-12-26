@@ -136,9 +136,7 @@
     "moveChooseProject": "Bir proje seçin",
     "moveColumn": "Durum",
     "moveColumnMatching": "Eşleşen durum",
-    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü ve bu projedeki işlerle olan bağlantılar kaldırılır. Girişim korunur.",
-    "deleteQuestion": "{issue} silinsin mi?",
-    "archiveQuestion": "{issue} arşivlensin mi?"
+    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü ve bu projedeki işlerle olan bağlantılar kaldırılır. Girişim korunur."
   },
   "create": {
     "title": "Yeni iş",
@@ -152,7 +150,8 @@
     "applyTemplate": "Şablon uygula…",
     "noTemplates": "Şablon yok.",
     "pickProject": "Bir proje seçin",
-    "noProject": "Proje bulunamadı"
+    "subtaskTitle": "{issue} için yeni alt iş",
+    "submitShort": "Oluştur"
   },
   "addBar": {
     "subtask": "Alt iş",
@@ -181,7 +180,7 @@
     "downloadFile": "{name} indir",
     "deleteFile": "{name} sil",
     "deleteTitle": "Eki sil",
-    "deleteConfirmation": "{name} silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz.",
+    "deleteConfirmation": "<b>{name}</b> silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz.",
     "inComments": "{count, plural, one {Bir yorumda kullanılıyor. Dosyayı silmek için önce yorumdan kaldırın.} other {# yorumda kullanılıyor. Dosyayı silmek için önce yorumlardan kaldırın.}}",
     "preview": "{name} önizle",
     "remove": "{name} kaldır",
@@ -230,7 +229,6 @@
     "addExisting": "Mevcut bir işi alt iş olarak ekle",
     "detach": "{subtask} bağını ayır",
     "detachFromParent": "{parent} ana işinden ayır",
-    "subtaskOf": "{issue} alt işi",
     "existingIssue": "Mevcut iş",
     "searchPrompt": "Alt iş olarak eklenecek işleri arayın…",
     "filter": "Duruma göre filtrele",
@@ -278,7 +276,6 @@
     "edit": "Düzenle",
     "edited": "düzenlendi",
     "deleteComment": "Yorumu sil",
-    "deleteCommentTitle": "Bu yorum silinsin mi?",
     "deleteCommentConfirmation": "Yorum ve yanıtları kalıcı olarak silinecektir.",
     "deleteSyncedCommentConfirmation": "Yorum kalıcı olarak silinecektir. Yanıtları kalır.",
     "reactions": "Tepkiler",

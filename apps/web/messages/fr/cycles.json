@@ -35,9 +35,10 @@
     "saveFailed": "Impossible d'enregistrer le cycle"
   },
   "weeks": "{count, plural, one {# semaine} other {# semaines}}",
+  "days": "{count, plural, one {# jour} other {# jours}}",
   "transfer": {
     "title": "Déplacer les tickets non terminés",
-    "description": "Les tickets non terminés sont déplacés vers le cycle que vous choisissez. Les tickets terminés et annulés restent ici.",
+    "description": "Les tickets non terminés de <b>{cycle}</b> sont déplacés vers le cycle que vous choisissez. Les tickets terminés et annulés restent ici.",
     "moveTo": "Déplacer vers",
     "noCycle": "Aucun cycle",
     "submit": "Déplacer les tickets",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Terminer le cycle",
     "title": "Terminer le cycle en avance",
-    "description": "{cycle} se clôt aujourd'hui au lieu du {date}. Vous ne pourrez pas le réouvrir. {count, plural, =0 {Rien ne reste inachevé.} one {# ticket non terminé y reste.} other {# tickets non terminés y restent.}}",
+    "description": "<b>{cycle}</b> se clôt aujourd'hui au lieu du {date}. Vous ne pourrez pas le réouvrir. {count, plural, =0 {Rien ne reste inachevé.} one {# ticket non terminé y reste.} other {# tickets non terminés y restent.}}",
     "submit": "Terminer le cycle"
   },
   "startNext": {
     "action": "Démarrer le cycle suivant aujourd'hui",
     "title": "Démarrer le cycle suivant aujourd'hui",
-    "description": "{cycle} se clôt aujourd'hui et vous ne pourrez pas le réouvrir. {next} démarre aujourd'hui et se termine toujours le {date}. {count, plural, =0 {Rien n'est reporté.} one {# ticket non terminé y est déplacé.} other {# tickets non terminés y sont déplacés.}} Les tickets terminés et annulés restent sur {cycle}.",
+    "description": "<b>{cycle}</b> se clôt aujourd'hui et vous ne pourrez pas le réouvrir. <b>{next}</b> démarre aujourd'hui et se termine toujours le {date}. {count, plural, =0 {Rien n'est reporté.} one {# ticket non terminé y est déplacé.} other {# tickets non terminés y sont déplacés.}} Les tickets terminés et annulés restent sur {cycle}.",
     "submit": "Démarrer le cycle suivant",
     "started": "{cycle} a démarré. {count, plural, =0 {Aucun ticket reporté.} one {# ticket reporté.} other {# tickets reportés.}}"
   },
   "delete": {
     "title": "Supprimer le cycle",
-    "description": "{cycle} est supprimé définitivement. {count, plural, =0 {Il ne contient aucun ticket.} one {# ticket reste sans cycle.} other {# tickets restent sans cycle.}}"
+    "description": "<b>{cycle}</b> est supprimé définitivement. {count, plural, =0 {Il ne contient aucun ticket.} one {# ticket reste sans cycle.} other {# tickets restent sans cycle.}}"
   },
   "dragFailed": "Impossible de déplacer le cycle",
   "notFound": "Cycle introuvable.",
@@ -158,7 +159,6 @@
     "label": "Équipe ou projet",
     "find": "Trouver une équipe ou un projet",
     "empty": "Aucune équipe ni aucun projet trouvé.",
-    "teams": "Équipes",
-    "projects": "Projets"
+    "wholeTeam": "Toute l’équipe"
   }
 }

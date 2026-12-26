@@ -35,9 +35,10 @@
     "saveFailed": "Gagal menyimpan cycle"
   },
   "weeks": "{count, plural, one {# minggu} other {# minggu}}",
+  "days": "{count, plural, other {# hari}}",
   "transfer": {
     "title": "Pindahkan issue belum selesai",
-    "description": "Issue yang belum selesai berpindah ke cycle yang Anda pilih. Issue yang sudah selesai dan dibatalkan tetap di sini.",
+    "description": "Issue yang belum selesai di <b>{cycle}</b> berpindah ke cycle yang Anda pilih. Issue yang sudah selesai dan dibatalkan tetap di sini.",
     "moveTo": "Pindahkan ke",
     "noCycle": "Tanpa cycle",
     "submit": "Pindahkan issue",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Selesaikan cycle",
     "title": "Selesaikan cycle lebih awal",
-    "description": "{cycle} ditutup hari ini bukan {date}. Anda tidak dapat membukanya kembali. {count, plural, =0 {Tidak ada yang belum selesai.} one {# issue belum selesai tetap ada di dalamnya.} other {# issue belum selesai tetap ada di dalamnya.}}",
+    "description": "<b>{cycle}</b> ditutup hari ini bukan {date}. Anda tidak dapat membukanya kembali. {count, plural, =0 {Tidak ada yang belum selesai.} one {# issue belum selesai tetap ada di dalamnya.} other {# issue belum selesai tetap ada di dalamnya.}}",
     "submit": "Selesaikan cycle"
   },
   "startNext": {
     "action": "Mulai cycle berikutnya hari ini",
     "title": "Mulai cycle berikutnya hari ini",
-    "description": "{cycle} ditutup hari ini dan Anda tidak dapat membukanya kembali. {next} dimulai hari ini dan tetap berakhir pada {date}. {count, plural, =0 {Tidak ada yang dialihkan.} one {# issue belum selesai dipindahkan ke sana.} other {# issue belum selesai dipindahkan ke sana.}} Issue yang selesai dan dibatalkan tetap berada di {cycle}.",
+    "description": "<b>{cycle}</b> ditutup hari ini dan Anda tidak dapat membukanya kembali. <b>{next}</b> dimulai hari ini dan tetap berakhir pada {date}. {count, plural, =0 {Tidak ada yang dialihkan.} one {# issue belum selesai dipindahkan ke sana.} other {# issue belum selesai dipindahkan ke sana.}} Issue yang selesai dan dibatalkan tetap berada di {cycle}.",
     "submit": "Mulai cycle berikutnya",
     "started": "{cycle} dimulai. {count, plural, =0 {Tidak ada issue yang dialihkan.} one {# issue dialihkan.} other {# issue dialihkan.}}"
   },
   "delete": {
     "title": "Hapus cycle",
-    "description": "{cycle} dihapus secara permanen. {count, plural, =0 {Tidak ada issue di dalamnya.} one {# issue tetap ada, tanpa cycle.} other {# issue tetap ada, tanpa cycle.}}"
+    "description": "<b>{cycle}</b> dihapus secara permanen. {count, plural, =0 {Tidak ada issue di dalamnya.} one {# issue tetap ada, tanpa cycle.} other {# issue tetap ada, tanpa cycle.}}"
   },
   "dragFailed": "Gagal memindahkan cycle",
   "notFound": "Cycle tidak ditemukan.",
@@ -158,7 +159,6 @@
     "label": "Tim atau proyek",
     "find": "Cari tim atau proyek",
     "empty": "Tidak ada tim atau proyek yang ditemukan.",
-    "teams": "Tim",
-    "projects": "Proyek"
+    "wholeTeam": "Seluruh tim"
   }
 }

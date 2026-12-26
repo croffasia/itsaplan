@@ -85,7 +85,6 @@
       "blockedPages": "Move or delete the team's Docs pages first, or ask the workspace owner.",
       "pagesDeleted": "Its Docs pages are deleted too: {count}.",
       "pagesPrivate": "Private ones, seen only by their authors: {count}.",
-      "title": "Delete {name}?",
       "description": "<strong>{name}</strong> and its settings are deleted. Members keep their accounts and other teams. This cannot be undone.",
       "deleted": "Team deleted"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "Send email",
     "resendingEmail": "Sending…",
     "revokeAction": "Revoke invite",
-    "revokeTitle": "Revoke invite for {email}?",
     "revokeConfirm": "Revoke invite",
-    "revokeDescription": "The link stops working. You can invite them again later.",
+    "revokeDescription": "The link for <b>{email}</b> stops working. You can invite them again later.",
     "pending": "Invited",
     "expiredAt": "expired {date}",
     "renew": "Renew",
@@ -161,9 +159,8 @@
     "default": "Default",
     "system": "System",
     "deleteAction": "Delete role",
-    "deleteTitle": "Delete role \"{name}\"",
-    "deleteDescription": "Nothing is on this role. This cannot be undone.",
-    "deleteInUse": "This role is still in use. Pick the role everything on it is moved to.",
+    "deleteDescription": "Nothing is on <b>{name}</b>. This cannot be undone.",
+    "deleteInUse": "<b>{name}</b> is still in use. Pick the role everything on it is moved to.",
     "usageLoading": "Checking what is on this role…",
     "usageMembers": "Members",
     "usageAgents": "Agents",
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Leave {name}?",
     "confirm": "Leave team",
     "description": "You leave <strong>{name}</strong> and all its projects. The projects stay with the team. To come back, ask an owner to invite you."
   },
@@ -338,7 +334,6 @@
       "title": "This section will be removed",
       "description": "Email and Telegram are now set up in the workspace settings. These team settings work until a future version.",
       "switch": "Use workspace settings",
-      "switchTitle": "Use the workspace settings?",
       "switchWarning": "The team's email provider and Telegram bot are deleted. Its notifications are sent the way the workspace is set up.",
       "switched": "The team now uses the workspace settings"
     }
@@ -350,7 +345,6 @@
     "editLabel": "Edit {integration} credential",
     "delete": "Delete credential",
     "deleteLabel": "Delete {integration} credential",
-    "deleteTitle": "Delete the {integration} credential?",
     "label": "Label (optional)",
     "labelPlaceholder": "e.g. Team account",
     "labelHint": "Tells this credential apart from others of the same integration. Secrets are stored encrypted.",
@@ -402,9 +396,8 @@
     "newSkill": "New skill",
     "create": "Create skill",
     "delete": "Delete skill",
-    "deleteTitle": "Delete the skill?",
     "deleteLabel": "Delete {name}",
-    "deleteMessage": "“{name}” will be deleted and taken off every agent that uses it. This cannot be undone.",
+    "deleteMessage": "<b>{name}</b> will be deleted and taken off every agent that uses it. This cannot be undone.",
     "editLabel": "Edit {name}",
     "empty": "No skills yet",
     "emptyHint": "A skill is an instruction an internal agent opens when it needs it. For example, how to review code or write a report. Write it here, upload a file or take it from GitHub.",
@@ -452,7 +445,6 @@
     "add": "Add tool",
     "delete": "Delete tool",
     "deleteLabel": "Delete {tool}",
-    "deleteTitle": "Delete {tool}?",
     "tool": "Tool",
     "scopes": "Token permissions",
     "dateAdded": "Added",
@@ -470,7 +462,7 @@
     "noCredential": "No {integration} credential yet",
     "noCredentialHint": "Add one to select these tools.",
     "noCredentialAsk": "Ask someone who manages the team's integrations to add one.",
-    "deleteMessage": "Agents that use it will no longer be able to call it.",
+    "deleteMessage": "Agents that use <b>{name}</b> will no longer be able to call it.",
     "selectGroup": "Select all",
     "clearGroup": "Clear",
     "selectedCount": "{count, plural, one {# tool selected} other {# tools selected}}",
@@ -521,13 +513,11 @@
     "create": "Create AI agent",
     "save": "Save AI agent",
     "delete": "Delete AI agent",
-    "deleteTitle": "Delete the AI agent?",
     "edit": "Edit AI agent",
     "empty": "No AI agents yet",
     "emptyHint": "An agent is an AI member of the team. Give it work now or on a schedule, build workflows with it, and talk to it in comments or chat.",
     "emptyAsk": "Ask a team owner or manager to add an agent.",
     "agent": "AI agent",
-    "sheetSubtitle": "A bot user you can delegate issues to",
     "kind": "Kind",
     "kindLabel": {
       "external": "External",
@@ -589,7 +579,6 @@
     "invocationSecretHint": "Use it to check the X-Itsaplan-Signature header.",
     "invocationSecretRotated": "Signing secret regenerated",
     "invocationRotate": "Regenerate secret",
-    "invocationRotateTitle": "Regenerate the signing secret?",
     "invocationRotateMessage": "Requests for <v>{name}</v> switch to the new secret right away. Update your endpoint, or it will refuse the next tasks.",
     "invocationTest": "Test request",
     "invocationTestHint": "Sends a signed ping to the saved URL.",
@@ -731,7 +720,6 @@
     "hideKey": "Hide key",
     "copyKey": "Copy key",
     "dismiss": "Dismiss",
-    "regenerateTitle": "Regenerate the API key?",
     "regenerateConfirm": "Regenerate key",
     "apiKey": "API key",
     "apiKeyValue": "API key {start}…",
@@ -805,9 +793,8 @@
   "members": {
     "roleSaved": "{name} is now {role}",
     "removeAction": "Remove from team",
-    "removeTitle": "Remove {name} from the team?",
     "removeConfirm": "Remove from team",
-    "removeDescription": "They leave the team and all its projects. Their issues stay assigned to them. You can invite them again later.",
+    "removeDescription": "<b>{name}</b> leaves the team and all its projects. Their issues stay assigned to them. You can invite them again later.",
     "removed": "Removed {name} from the team"
   },
   "memberProjects": {
@@ -817,8 +804,7 @@
     "submit": "{count, plural, =0 {Add} one {Add to # project} other {Add to # projects}}",
     "added": "{count, plural, one {Added to # project} other {Added to # projects}}",
     "remove": "Remove from project",
-    "removeTitle": "Remove {name} from {project}?",
-    "removeDescription": "{rank, select, owner {Team owners keep full access to every project.} manager {Team managers can still view every project.} other {They lose access to this project. You can add them again later.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> is a team owner and keeps full access to every project.} manager {<b>{name}</b> is a team manager and can still view every project.} other {<b>{name}</b> loses access to this project. You can add them again later.}}",
     "emptyTitle": "No projects yet",
     "rank": {
       "owner": "Team owners have full access to every project.",

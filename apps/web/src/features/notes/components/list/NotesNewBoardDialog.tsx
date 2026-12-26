@@ -9,7 +9,7 @@ import { noteBoardPath } from '../../utils/noteBoardPath';
 import NoteBoardNameDialog from '../NoteBoardNameDialog';
 
 // A new board in one of the projects where the user may create boards; under Home the project is
-// picked in the dialog's title. It stays open until the board exists, then opens it.
+// picked in the dialog's header. It stays open until the board exists, then opens it.
 export default function NotesNewBoardDialog({
   home,
   projects,
@@ -41,9 +41,7 @@ export default function NotesNewBoardDialog({
             label={t('columns.project')}
             onChange={setPicked}
           />
-        ) : (
-          picked.key
-        )
+        ) : undefined
       }
       pending={create.isPending}
       onClose={onClose}

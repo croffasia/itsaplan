@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {Arquivar # issue?} other {Arquivar # issues?}}",
       "confirm": "{count, plural, one {Arquivar # issue} other {Arquivar # issues}}",
       "description": "{count, plural, one {Ela sai do quadro e pode ser restaurada depois.} other {Elas saem do quadro e podem ser restauradas depois.}}"
     },
     "delete": {
-      "title": "{count, plural, one {Excluir # issue?} other {Excluir # issues?}}",
       "confirm": "{count, plural, one {Excluir # issue} other {Excluir # issues}}",
       "description": "{count, plural, one {Seus comentários, atividade e anexos também serão excluídos.} other {Os comentários, atividade e anexos delas também serão excluídos.}} Isso não pode ser desfeito."
     }
@@ -151,8 +149,7 @@
     "edit": "Editar filtros e exibição",
     "settings": "Configurações do quadro",
     "delete": "Excluir quadro",
-    "deleteTitle": "Excluir o quadro?",
-    "deleteText": "“{name}” é excluído para todos que o veem. Os itens continuam nos seus projetos.",
+    "deleteText": "<b>{name}</b> é excluído para todos que o veem. Os itens continuam nos seus projetos.",
     "deleted": "Quadro excluído",
     "saved": "Quadro salvo",
     "created": "Quadro criado",

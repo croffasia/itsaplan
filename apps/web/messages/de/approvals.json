@@ -93,9 +93,9 @@
     "empty": "Agenten fragen noch nicht nach",
     "emptyHint": "Agenten erledigen alles, worauf sie Zugriff haben, selbst. Fügen Sie die Aktionen hinzu, die eine Person zuerst freigeben soll, zum Beispiel Löschen oder das Senden einer E-Mail.",
     "remove": "{action} entfernen",
-    "removeTitle": "„{action}“ entfernen?",
+    "removeTitle": "Aktion entfernen",
     "removeConfirm": "Entfernen",
-    "removeText": "Agenten tun dies dann ohne Rückfrage.",
+    "removeText": "Agenten tun dies dann ohne Rückfrage: <b>{action}</b>.",
     "effect": {
       "delete": "Löschen",
       "send": "Nach außen senden",

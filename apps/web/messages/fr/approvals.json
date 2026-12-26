@@ -93,9 +93,9 @@
     "empty": "Les agents ne demandent encore rien",
     "emptyHint": "Les agents font seuls tout ce à quoi ils ont accès. Ajoutez les actions qu'une personne doit d'abord approuver, comme supprimer ou envoyer un e-mail.",
     "remove": "Retirer {action}",
-    "removeTitle": "Retirer « {action} » ?",
+    "removeTitle": "Retirer l'action",
     "removeConfirm": "Retirer",
-    "removeText": "Les agents le feront sans demander.",
+    "removeText": "Les agents le feront sans demander: <b>{action}</b>.",
     "effect": {
       "delete": "Supprimer",
       "send": "Envoyer à l'extérieur",

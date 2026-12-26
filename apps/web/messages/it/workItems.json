@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {Archivia # issue?} other {Archivia # issue?}}",
       "confirm": "{count, plural, one {Archivia # issue} other {Archivia # issue}}",
       "description": "{count, plural, one {Lascia la bacheca e può essere ripristinata in seguito.} other {Lasciano la bacheca e possono essere ripristinate in seguito.}}"
     },
     "delete": {
-      "title": "{count, plural, one {Elimina # issue?} other {Elimina # issue?}}",
       "confirm": "{count, plural, one {Elimina # issue} other {Elimina # issue}}",
       "description": "{count, plural, one {I suoi commenti, attività e allegati verranno eliminati anch'essi.} other {I loro commenti, attività e allegati verranno eliminati anch'essi.}} Non è possibile annullare."
     }
@@ -151,8 +149,7 @@
     "edit": "Modifica filtri e visualizzazione",
     "settings": "Impostazioni della board",
     "delete": "Elimina board",
-    "deleteTitle": "Eliminare la board?",
-    "deleteText": "«{name}» viene eliminata per tutti quelli che la vedono. I suoi elementi restano nei loro progetti.",
+    "deleteText": "<b>{name}</b> viene eliminata per tutti quelli che la vedono. I suoi elementi restano nei loro progetti.",
     "deleted": "Board eliminata",
     "saved": "Board salvata",
     "created": "Board creata",

@@ -120,7 +120,7 @@ export default function DocumentCommentMessage({
       </div>
       {confirming && (
         <ConfirmDialog
-          title={t('deleteTitle')}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={onDelete}
           onClose={() => setConfirming(false)}

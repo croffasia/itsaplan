@@ -6,6 +6,7 @@ import { useDeleteConfiguredTool } from '@/services/customTools.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { integrationOf } from '@/utils/integrationLabels';
+import { emphasis } from '@/utils/emphasis';
 import type { ToolSourceEntry } from '../../types/toolSource';
 import { ToolConfigRow } from './ToolConfigRow';
 
@@ -93,7 +94,7 @@ export default function TeamAgentTools({
 
       {deleting && (
         <ConfirmDialog
-          title={t('deleteTitle', { tool: deleting.label })}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={async () => {
             await deleteTool.mutateAsync(deleting.id);
@@ -101,7 +102,9 @@ export default function TeamAgentTools({
           }}
           onClose={() => setDeleting(null)}
         >
-          <div className="text-sm text-muted-foreground">{t('deleteMessage')}</div>
+          <div className="text-sm text-muted-foreground">
+            {t.rich('deleteMessage', { name: deleting.label, ...emphasis })}
+          </div>
         </ConfirmDialog>
       )}
     </div>

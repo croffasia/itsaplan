@@ -136,9 +136,7 @@
     "moveChooseProject": "اختر مشروعًا",
     "moveColumn": "الحالة",
     "moveColumnMatching": "الحالة المطابقة",
-    "moveCarriedOver": "يُحتفظ بالنوع والتسميات والحقول المخصصة إذا كان في المشروع الهدف ما يحمل الاسم نفسه. تُزال الدورة والروابط إلى مهام هذا المشروع. تبقى المبادرة.",
-    "deleteQuestion": "حذف {issue}؟",
-    "archiveQuestion": "أرشفة {issue}؟"
+    "moveCarriedOver": "يُحتفظ بالنوع والتسميات والحقول المخصصة إذا كان في المشروع الهدف ما يحمل الاسم نفسه. تُزال الدورة والروابط إلى مهام هذا المشروع. تبقى المبادرة."
   },
   "create": {
     "title": "مهمة جديدة",
@@ -152,7 +150,8 @@
     "applyTemplate": "تطبيق قالب…",
     "noTemplates": "لا توجد قوالب.",
     "pickProject": "اختر مشروعًا",
-    "noProject": "لم يُعثر على مشروع"
+    "subtaskTitle": "مهمة فرعية جديدة من {issue}",
+    "submitShort": "إنشاء"
   },
   "addBar": {
     "subtask": "مهمة فرعية",
@@ -181,7 +180,7 @@
     "downloadFile": "تنزيل {name}",
     "deleteFile": "حذف {name}",
     "deleteTitle": "حذف المرفق",
-    "deleteConfirmation": "حذف {name}؟ سيُزال أيضًا من الوصف في كل موضع مضمَّن فيه. لا يمكن التراجع عن ذلك.",
+    "deleteConfirmation": "حذف <b>{name}</b>؟ سيُزال أيضًا من الوصف في كل موضع مضمَّن فيه. لا يمكن التراجع عن ذلك.",
     "inComments": "{count, plural, one {الملف في تعليق. أزِله من التعليق لتتمكن من حذفه.} two {الملف في تعليقين. أزِله منهما لتتمكن من حذفه.} few {الملف في # تعليقات. أزِله منها لتتمكن من حذفه.} many {الملف في # تعليقًا. أزِله منها لتتمكن من حذفه.} other {الملف في # تعليق. أزِله منها لتتمكن من حذفه.}}",
     "preview": "معاينة {name}",
     "remove": "إزالة {name}",
@@ -230,7 +229,6 @@
     "addExisting": "إضافة مهمة موجودة كمهمة فرعية",
     "detach": "فصل {subtask}",
     "detachFromParent": "الفصل عن {parent}",
-    "subtaskOf": "مهمة فرعية من {issue}",
     "existingIssue": "مهمة موجودة",
     "searchPrompt": "ابحث عن مهام لإضافتها كمهمة فرعية…",
     "filter": "التصفية حسب الحالة",
@@ -278,7 +276,6 @@
     "edit": "تعديل",
     "edited": "تم التعديل",
     "deleteComment": "حذف التعليق",
-    "deleteCommentTitle": "حذف هذا التعليق؟",
     "deleteCommentConfirmation": "سيتم حذف التعليق وجميع ردوده نهائيًا.",
     "deleteSyncedCommentConfirmation": "سيتم حذف التعليق نهائيًا. تبقى ردوده.",
     "reactions": "التفاعلات",

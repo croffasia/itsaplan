@@ -429,8 +429,7 @@
     "created": "Übersicht erstellt",
     "saved": "Übersicht gespeichert",
     "delete": "Übersicht löschen",
-    "deleteTitle": "Übersicht löschen?",
-    "deleteText": "„{name}“ wird für alle gelöscht, die sie sehen. Die Projekte bleiben unverändert.",
+    "deleteText": "<b>{name}</b> wird für alle gelöscht, die sie sehen. Die Projekte bleiben unverändert.",
     "deleted": "Übersicht gelöscht",
     "noProjectsTitle": "Keine Projekte zum Anzeigen",
     "noProjectsDescription": "Du hast in keinem der Projekte Zugriff auf Übersichten."

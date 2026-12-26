@@ -16,7 +16,7 @@
   "noHistory": "L'agent ne conserve pas d'historique. Ce chat sera perdu au rechargement.",
   "untitledThread": "Nouvelle conversation",
   "deleteThread": "Supprimer la conversation",
-  "deleteThreadConfirm": "« {title} » et ses messages seront définitivement supprimés.",
+  "deleteThreadConfirm": "<b>{title}</b> et ses messages seront définitivement supprimés.",
   "noThreads": "Aucune conversation pour l'instant. Envoyez un message pour en démarrer une.",
   "searchThreads": "Rechercher une conversation",
   "noMatches": "Aucun résultat.",

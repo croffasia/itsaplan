@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { projectLabel } from '@/utils/mergedProjects';
-import NewIssueProjectPick from '@/features/issue/components/create/NewIssueProjectPick';
+import ProjectPick from '@/components/common/fields/ProjectPick';
 
 // The project a quick add on a board creates in, after its title input: its key. The list
 // names the projects.
@@ -21,10 +21,10 @@ export function QuickAddProjectPick({
   onCloseAutoFocus: (event: Event) => void;
 }) {
   return (
-    <NewIssueProjectPick
-      project={picked}
-      choices={targets}
-      onChange={onPick}
+    <ProjectPick
+      value={picked.project}
+      projects={targets.map((target) => target.project)}
+      onChange={(project) => onPick(project.id)}
       align="end"
       open={open}
       onOpenChange={onOpenChange}

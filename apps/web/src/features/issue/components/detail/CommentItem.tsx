@@ -201,7 +201,7 @@ export default function CommentItem({
 
       {confirmingDelete && (
         <ConfirmDialog
-          title={t('deleteCommentTitle')}
+          title={t('deleteComment')}
           confirmLabel={t('deleteComment')}
           onConfirm={async () => {
             await deleteComment.mutateAsync({ issueId: item.issueId, commentId: item.id });

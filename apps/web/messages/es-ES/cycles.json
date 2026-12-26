@@ -35,9 +35,10 @@
     "saveFailed": "No se ha podido guardar el ciclo"
   },
   "weeks": "{count, plural, one {# semana} other {# semanas}}",
+  "days": "{count, plural, one {# día} other {# días}}",
   "transfer": {
     "title": "Mover los tickets sin terminar",
-    "description": "Los tickets sin terminar se mueven al ciclo que elijas. Los terminados y cancelados se quedan aquí.",
+    "description": "Los tickets sin terminar de <b>{cycle}</b> se mueven al ciclo que elijas. Los terminados y cancelados se quedan aquí.",
     "moveTo": "Mover a",
     "noCycle": "Sin ciclo",
     "submit": "Mover tickets",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Terminar el ciclo",
     "title": "Terminar el ciclo antes de tiempo",
-    "description": "{cycle} se cierra hoy en lugar del {date}. No puedes reabrirlo. {count, plural, =0 {No queda nada sin terminar.} one {# ticket sin terminar se queda en él.} other {# tickets sin terminar se quedan en él.}}",
+    "description": "<b>{cycle}</b> se cierra hoy en lugar del {date}. No puedes reabrirlo. {count, plural, =0 {No queda nada sin terminar.} one {# ticket sin terminar se queda en él.} other {# tickets sin terminar se quedan en él.}}",
     "submit": "Terminar el ciclo"
   },
   "startNext": {
     "action": "Empezar el siguiente ciclo hoy",
     "title": "Empezar el siguiente ciclo hoy",
-    "description": "{cycle} se cierra hoy y no puedes reabrirlo. {next} empieza hoy y todavía termina el {date}. {count, plural, =0 {Nada se arrastra.} one {# ticket sin terminar se mueve a él.} other {# tickets sin terminar se mueven a él.}} Los tickets terminados y cancelados se quedan en {cycle}.",
+    "description": "<b>{cycle}</b> se cierra hoy y no puedes reabrirlo. <b>{next}</b> empieza hoy y todavía termina el {date}. {count, plural, =0 {Nada se arrastra.} one {# ticket sin terminar se mueve a él.} other {# tickets sin terminar se mueven a él.}} Los tickets terminados y cancelados se quedan en {cycle}.",
     "submit": "Empezar el siguiente ciclo",
     "started": "{cycle} ha empezado. {count, plural, =0 {Ningún ticket se ha arrastrado.} one {# ticket arrastrado.} other {# tickets arrastrados.}}"
   },
   "delete": {
     "title": "Eliminar ciclo",
-    "description": "{cycle} se elimina de forma definitiva. {count, plural, =0 {No contiene tickets.} one {# ticket se queda sin ciclo.} other {# tickets se quedan sin ciclo.}}"
+    "description": "<b>{cycle}</b> se elimina de forma definitiva. {count, plural, =0 {No contiene tickets.} one {# ticket se queda sin ciclo.} other {# tickets se quedan sin ciclo.}}"
   },
   "dragFailed": "No se ha podido mover el ciclo",
   "notFound": "No se ha encontrado el ciclo.",
@@ -158,7 +159,6 @@
     "label": "Equipo o proyecto",
     "find": "Buscar un equipo o proyecto",
     "empty": "No se encontraron equipos ni proyectos.",
-    "teams": "Equipos",
-    "projects": "Proyectos"
+    "wholeTeam": "Todo el equipo"
   }
 }

@@ -93,9 +93,9 @@
     "empty": "Ajanlar henüz bir şey sormuyor",
     "emptyHint": "Ajanlar erişebildikleri her şeyi kendileri yapar. Önce bir kişinin onaylaması gereken eylemleri ekleyin, örneğin silme veya e-posta gönderme.",
     "remove": "Kaldır: {action}",
-    "removeTitle": "\"{action}\" kaldırılsın mı?",
+    "removeTitle": "Eylemi kaldır",
     "removeConfirm": "Kaldır",
-    "removeText": "Ajanlar bunu sormadan yapacak.",
+    "removeText": "Ajanlar bunu sormadan yapacak: <b>{action}</b>.",
     "effect": {
       "delete": "Silme",
       "send": "Dışarı gönderme",

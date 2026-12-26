@@ -93,9 +93,9 @@
     "empty": "Agen belum bertanya apa pun",
     "emptyHint": "Agen melakukan sendiri semua yang dapat mereka akses. Tambahkan tindakan yang harus disetujui seseorang lebih dulu, seperti menghapus atau mengirim email.",
     "remove": "Hapus {action} dari daftar",
-    "removeTitle": "Hapus \"{action}\" dari daftar?",
+    "removeTitle": "Hapus tindakan dari daftar",
     "removeConfirm": "Hapus",
-    "removeText": "Agen akan melakukannya tanpa bertanya.",
+    "removeText": "Agen akan melakukannya tanpa bertanya: <b>{action}</b>.",
     "effect": {
       "delete": "Menghapus",
       "send": "Mengirim ke luar",

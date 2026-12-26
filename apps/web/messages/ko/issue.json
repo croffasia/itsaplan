@@ -136,9 +136,7 @@
     "moveChooseProject": "프로젝트 선택",
     "moveColumn": "상태",
     "moveColumnMatching": "일치하는 상태",
-    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 사이클 및 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다. 이니셔티브는 유지됩니다.",
-    "deleteQuestion": "{issue} 이슈를 삭제하시겠습니까?",
-    "archiveQuestion": "{issue} 이슈를 보관하시겠습니까?"
+    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 사이클 및 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다. 이니셔티브는 유지됩니다."
   },
   "create": {
     "title": "새 이슈",
@@ -152,7 +150,8 @@
     "applyTemplate": "템플릿 적용…",
     "noTemplates": "템플릿이 없습니다.",
     "pickProject": "프로젝트 선택",
-    "noProject": "프로젝트를 찾을 수 없습니다"
+    "subtaskTitle": "{issue}의 새 하위 이슈",
+    "submitShort": "생성"
   },
   "addBar": {
     "subtask": "하위 이슈",
@@ -181,7 +180,7 @@
     "downloadFile": "{name} 다운로드",
     "deleteFile": "{name} 삭제",
     "deleteTitle": "첨부 파일 삭제",
-    "deleteConfirmation": "{name}을(를) 삭제하시겠습니까? 설명에 삽입된 해당 파일도 모두 제거됩니다. 이 작업은 되돌릴 수 없습니다.",
+    "deleteConfirmation": "<b>{name}</b>을(를) 삭제하시겠습니까? 설명에 삽입된 해당 파일도 모두 제거됩니다. 이 작업은 되돌릴 수 없습니다.",
     "inComments": "{count, plural, one {댓글에 삽입된 파일입니다. 파일을 삭제하려면 댓글에서 먼저 제거하세요.} other {댓글 #개에 삽입된 파일입니다. 파일을 삭제하려면 댓글에서 먼저 제거하세요.}}",
     "preview": "{name} 미리보기",
     "remove": "{name} 제거",
@@ -230,7 +229,6 @@
     "addExisting": "기존 이슈를 하위 이슈로 추가",
     "detach": "{subtask} 연결 해제",
     "detachFromParent": "{parent}에서 연결 해제",
-    "subtaskOf": "{issue}의 하위 이슈",
     "existingIssue": "기존 이슈",
     "searchPrompt": "하위 이슈로 추가할 이슈 검색…",
     "filter": "상태별 필터",
@@ -278,7 +276,6 @@
     "edit": "편집",
     "edited": "편집됨",
     "deleteComment": "댓글 삭제",
-    "deleteCommentTitle": "이 댓글을 삭제하시겠습니까?",
     "deleteCommentConfirmation": "댓글과 해당 답글이 영구적으로 삭제됩니다.",
     "deleteSyncedCommentConfirmation": "댓글이 영구적으로 삭제됩니다. 답글은 남습니다.",
     "reactions": "반응",

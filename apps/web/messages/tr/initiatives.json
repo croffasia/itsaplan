@@ -160,7 +160,7 @@
     "downloadFile": "{name} dosyasını indir",
     "deleteFile": "{name} dosyasını sil",
     "deleteTitle": "Eki sil",
-    "deleteConfirmation": "{name} silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz."
+    "deleteConfirmation": "<b>{name}</b> silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz."
   },
   "documents": {
     "title": "Belgeler",

@@ -2,7 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
+import { useDocumentPlace } from '../../hooks/useDocumentPlace';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { ApiError } from '@/lib/api/core/client';
 import { qk } from '@/services/queryKeys';
@@ -45,6 +47,7 @@ export default function DocumentView({
   const links = useDocumentLinks();
   const router = useRouter();
   const space = useDocumentSpace();
+  const place = useDocumentPlace(spaceKey);
   const { can, isOwner } = useDocumentPermissions();
   const documentQuery = useDocumentQuery(spaceKey, documentId);
   const allDocumentsQuery = useDocumentsQuery(spaceKey);
@@ -123,39 +126,41 @@ export default function DocumentView({
   };
 
   return (
-    <DocumentEditor
-      key={document.id}
-      spaceKey={spaceKey}
-      projectName={space.name}
-      document={document}
-      ancestors={documentAncestors(document, [
-        ...(allDocumentsQuery.data ?? []),
-        ...(allArchivedDocumentsQuery.data ?? []),
-      ])}
-      documents={allDocumentsQuery.data ?? []}
-      owner={owner ? { name: owner.name, image: owner.image } : null}
-      authorNames={authorNames}
-      canEdit={canEdit}
-      canShare={canEdit}
-      sharingEnabled={space.sharingEnabled}
-      canReadWorkItems={ownSpace || can('work_items', 'read')}
-      canLinkWorkItems={canEdit && (ownSpace || can('work_items', 'edit'))}
-      isProjectOwner={isOwner}
-      canCreate={can('documents', 'create')}
-      canDelete={can('documents', 'delete')}
-      commentId={commentId}
-      onBack={onBack}
-      onCreate={(parentId, isPrivate) => void create(parentId, isPrivate)}
-      onDuplicate={duplicate}
-      onDelete={async (version) => {
-        await deleteDocument.mutateAsync({ documentId: document.id, version });
-        onDeleted();
-      }}
-      onReload={async () => {
-        const result = await documentQuery.refetch();
-        if (result.isError) throw result.error;
-        return result.data ?? null;
-      }}
-    />
+    <DialogPlaceProvider value={place}>
+      <DocumentEditor
+        key={document.id}
+        spaceKey={spaceKey}
+        projectName={space.name}
+        document={document}
+        ancestors={documentAncestors(document, [
+          ...(allDocumentsQuery.data ?? []),
+          ...(allArchivedDocumentsQuery.data ?? []),
+        ])}
+        documents={allDocumentsQuery.data ?? []}
+        owner={owner ? { name: owner.name, image: owner.image } : null}
+        authorNames={authorNames}
+        canEdit={canEdit}
+        canShare={canEdit}
+        sharingEnabled={space.sharingEnabled}
+        canReadWorkItems={ownSpace || can('work_items', 'read')}
+        canLinkWorkItems={canEdit && (ownSpace || can('work_items', 'edit'))}
+        isProjectOwner={isOwner}
+        canCreate={can('documents', 'create')}
+        canDelete={can('documents', 'delete')}
+        commentId={commentId}
+        onBack={onBack}
+        onCreate={(parentId, isPrivate) => void create(parentId, isPrivate)}
+        onDuplicate={duplicate}
+        onDelete={async (version) => {
+          await deleteDocument.mutateAsync({ documentId: document.id, version });
+          onDeleted();
+        }}
+        onReload={async () => {
+          const result = await documentQuery.refetch();
+          if (result.isError) throw result.error;
+          return result.data ?? null;
+        }}
+      />
+    </DialogPlaceProvider>
   );
 }

@@ -54,7 +54,6 @@ export function SettingsWebhookDialog({
     <Modal
       title={t(initial ? 'dialogEdit' : 'dialogNew')}
       description={t('dialogHint')}
-      scope={projectKey}
       onClose={onClose}
       wide="xl"
     >

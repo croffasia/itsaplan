@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { emphasis } from '@/utils/emphasis';
 import HomeDashboardDialog from './HomeDashboardDialog';
 
 // A Home dashboard's tab. When active it shows a "…" menu to whoever may change it. Once the
@@ -63,7 +64,7 @@ export default function HomeDashboardTab({
       )}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title={t('home.deleteTitle')}
+          title={t('home.delete')}
           confirmLabel={t('home.delete')}
           onConfirm={async () => {
             await deleteDashboard.mutateAsync(dashboard.id);
@@ -72,7 +73,9 @@ export default function HomeDashboardTab({
           }}
           onClose={() => setDialog(null)}
         >
-          {t('home.deleteText', { name: dashboard.name })}
+          <p className="text-sm text-muted-foreground">
+            {t.rich('home.deleteText', { name: dashboard.name, ...emphasis })}
+          </p>
         </ConfirmDialog>
       )}
     </ViewTabChrome>

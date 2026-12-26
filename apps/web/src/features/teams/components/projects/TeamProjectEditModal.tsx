@@ -1,21 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { TeamProject } from '@/lib/api/endpoints/teams';
 import { useUpdateTeamProject } from '@/services/projects.service';
-import { useTeam } from '@/services/teams.service';
 import Modal from '@/components/common/overlay/Modal';
-import TeamMark from '@/components/common/TeamMark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { isValidKey, normalizeKey } from '@/utils/projectKey';
 
-// Renames a project the team owns and edits what it is for. The key trails the
-// title, and is a field only while it is not a valid key (see isValidKey).
+// Renames a project the team owns and edits what it is for. The key is a field only while it is
+// not a valid key (see isValidKey).
 export default function TeamProjectEditModal({
   teamId,
   project,
@@ -31,8 +28,6 @@ export default function TeamProjectEditModal({
   const keyEditable = !isValidKey(project.key);
   const [key, setKey] = useState(() => normalizeKey(project.key));
   const updateProject = useUpdateTeamProject();
-  // Names the team in the header, the same as when the project was created.
-  const team = useTeam(teamId);
   const canSubmit = !updateProject.isPending && name.trim() !== '' && key !== '';
 
   function submit() {
@@ -55,22 +50,12 @@ export default function TeamProjectEditModal({
   return (
     <Modal
       title={t('title')}
-      scope={
-        team && (
-          <>
-            <TeamMark
-              name={team.name}
-              image={team.image}
-              icon={<Users className="size-3.5" />}
-              className="size-3.5"
-            />
-            {team.name}
-          </>
-        )
-      }
-      crumb={project.key}
       onClose={onClose}
-      className="pb-3"
+      footer={
+        <Button disabled={!canSubmit} onClick={submit}>
+          {t('submit')}
+        </Button>
+      }
     >
       <div className="flex flex-col gap-3">
         {keyEditable && (
@@ -99,12 +84,6 @@ export default function TeamProjectEditModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-        </div>
-
-        <div className="mt-1 flex justify-end border-t pt-3">
-          <Button disabled={!canSubmit} onClick={submit}>
-            {t('submit')}
-          </Button>
         </div>
       </div>
     </Modal>

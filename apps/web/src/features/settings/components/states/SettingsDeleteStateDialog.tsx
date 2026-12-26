@@ -4,6 +4,7 @@ import type { Column } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import RadioOptions, { type RadioOption } from '@/components/common/inputs/RadioOptions';
+import { emphasis } from '@/utils/emphasis';
 import { useColumnIssueCountQuery, useDeleteColumn } from '../../services/settings.service';
 import SettingsDeleteStateTarget from './SettingsDeleteStateTarget';
 
@@ -73,7 +74,7 @@ export default function SettingsDeleteStateDialog({
 
   return (
     <ConfirmDialog
-      title={t('deleteTitle', { name: column.name })}
+      title={t('delete')}
       confirmLabel={confirmLabel}
       confirmDisabled={!ready}
       destructive={deleting}
@@ -82,14 +83,21 @@ export default function SettingsDeleteStateDialog({
     >
       {counts &&
         (total === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('deleteNoIssues')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t.rich('deleteNoIssues', { name: column.name, ...emphasis })}
+          </p>
         ) : (
           <RadioOptions
             name="state-issues"
             legend={
               counts.archived > 0
-                ? t('deleteHasArchived', { count: total, archived: counts.archived })
-                : t('deleteHasIssues', { count: total })
+                ? t.rich('deleteHasArchived', {
+                    name: column.name,
+                    count: total,
+                    archived: counts.archived,
+                    ...emphasis,
+                  })
+                : t.rich('deleteHasIssues', { name: column.name, count: total, ...emphasis })
             }
             legendClassName="mb-3 font-normal text-muted-foreground"
             options={options}

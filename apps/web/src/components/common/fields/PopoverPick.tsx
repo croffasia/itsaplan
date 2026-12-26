@@ -13,11 +13,12 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { matchWords } from '@/utils/filterFields';
 import ReadOnlyPill from './ReadOnlyPill';
 
 export interface PickItem {
   key: string;
-  // What cmdk filters the row against as the user types.
+  // The text the search looks in.
   search: string;
   icon: ReactNode;
   label: string;
@@ -36,6 +37,7 @@ export interface PickItem {
 // no bare heading shows.
 export interface PickGroup {
   heading: string;
+  icon?: ReactNode;
   items: PickItem[];
 }
 
@@ -44,7 +46,8 @@ export interface PickGroup {
 // renders as one flat group without a heading (the default). `groups` renders one
 // headed group each, after the flat items — pass either or both. `collapsible` turns the
 // groups into rows that open and close; a lone group and the one holding the selected item
-// start open, and a search shows every match under its heading.
+// start open, and a search shows every match under its heading. An item among the groups is a
+// row in line with their headings, picked itself.
 export default function PopoverPick({
   trigger,
   inputPlaceholder,
@@ -68,7 +71,7 @@ export default function PopoverPick({
   inputPlaceholder: string;
   emptyText?: string;
   items?: PickItem[];
-  groups?: PickGroup[];
+  groups?: (PickGroup | PickItem)[];
   closeOnSelect?: boolean;
   // Which trigger edge the list lines up with: 'end' for a trigger near the right
   // of the screen, so the list opens inward instead of off-screen.
@@ -102,7 +105,9 @@ export default function PopoverPick({
   const startOpened = () =>
     new Set(
       (groups ?? []).flatMap((group, i) =>
-        groups?.length === 1 || group.items.some((it) => it.selected) ? [i] : [],
+        'items' in group && (groups?.length === 1 || group.items.some((it) => it.selected))
+          ? [i]
+          : [],
       ),
     );
   const [opened, setOpened] = useState(startOpened);
@@ -120,15 +125,17 @@ export default function PopoverPick({
 
   if (readOnly) return <ReadOnlyPill>{trigger}</ReadOnlyPill>;
 
-  const anyPicked = [...(items ?? []), ...(groups ?? []).flatMap((group) => group.items)].some(
-    (it) => it.selected,
-  );
+  const anyPicked = [
+    ...(items ?? []),
+    ...(groups ?? []).flatMap((group) => ('items' in group ? group.items : [group])),
+  ].some((it) => it.selected);
 
   const renderItem = (it: PickItem, className?: string) => {
     const row = (
       <CommandItem
         key={it.key}
-        value={it.search}
+        value={it.key}
+        keywords={[it.search]}
         disabled={it.disabled}
         className={className}
         onSelect={() => {
@@ -155,6 +162,57 @@ export default function PopoverPick({
     );
   };
 
+  const renderOpenable = (group: PickGroup | PickItem, i: number) => {
+    if (!('items' in group)) {
+      const icon = (
+        <>
+          <span aria-hidden className="size-4 shrink-0" />
+          {group.icon}
+        </>
+      );
+      return renderItem({ ...group, icon }, 'font-medium');
+    }
+    if (group.items.length === 0) return null;
+    return (
+      <Fragment key={i}>
+        <CommandItem
+          value={`group-${i}`}
+          keywords={[group.heading]}
+          aria-expanded={opened.has(i)}
+          onSelect={() => toggleGroup(i)}
+          className="font-medium"
+        >
+          <ChevronRight className={opened.has(i) ? 'rotate-90' : 'rtl:rotate-180'} />
+          {group.icon}
+          <span dir="auto" className="flex-1 truncate">
+            {group.heading}
+          </span>
+        </CommandItem>
+        {opened.has(i) && group.items.map((it) => renderItem(it, 'ps-8'))}
+      </Fragment>
+    );
+  };
+
+  const renderHeaded = (group: PickGroup | PickItem, i: number) => {
+    if (!('items' in group)) return <CommandGroup key={i}>{renderItem(group)}</CommandGroup>;
+    if (group.items.length === 0) return null;
+    return (
+      <CommandGroup
+        key={i}
+        heading={
+          <span className="flex items-center gap-2">
+            {group.icon}
+            <span dir="auto" className="truncate">
+              {group.heading}
+            </span>
+          </span>
+        }
+      >
+        {group.items.map((it) => renderItem(it))}
+      </CommandGroup>
+    );
+  };
+
   return (
     <Popover modal={modal} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
@@ -163,7 +221,7 @@ export default function PopoverPick({
         align={align}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <Command>
+        <Command filter={matchWords}>
           <CommandInput placeholder={inputPlaceholder} value={query} onValueChange={setQuery} />
           {onClear && (
             <div className="flex justify-end px-1 pt-1">
@@ -188,38 +246,9 @@ export default function PopoverPick({
               <CommandGroup>{items.map((it) => renderItem(it))}</CommandGroup>
             )}
             {collapsible && query.trim() === '' ? (
-              <CommandGroup>
-                {groups?.map(
-                  (group, i) =>
-                    group.items.length > 0 && (
-                      <Fragment key={i}>
-                        <CommandItem
-                          value={`group-${i}`}
-                          aria-expanded={opened.has(i)}
-                          onSelect={() => toggleGroup(i)}
-                          className="font-medium"
-                        >
-                          <ChevronRight
-                            className={opened.has(i) ? 'rotate-90' : 'rtl:rotate-180'}
-                          />
-                          <span dir="auto" className="flex-1 truncate">
-                            {group.heading}
-                          </span>
-                        </CommandItem>
-                        {opened.has(i) && group.items.map((it) => renderItem(it, 'ps-8'))}
-                      </Fragment>
-                    ),
-                )}
-              </CommandGroup>
+              <CommandGroup>{groups?.map(renderOpenable)}</CommandGroup>
             ) : (
-              groups?.map(
-                (group, i) =>
-                  group.items.length > 0 && (
-                    <CommandGroup key={i} heading={group.heading}>
-                      {group.items.map((it) => renderItem(it))}
-                    </CommandGroup>
-                  ),
-              )
+              groups?.map(renderHeaded)
             )}
           </CommandList>
         </Command>

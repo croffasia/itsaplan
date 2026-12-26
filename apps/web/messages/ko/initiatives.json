@@ -160,7 +160,7 @@
     "downloadFile": "{name} 다운로드",
     "deleteFile": "{name} 삭제",
     "deleteTitle": "첨부 파일 삭제",
-    "deleteConfirmation": "{name}을(를) 삭제하시겠습니까? 설명에 삽입된 해당 파일도 모두 제거됩니다. 이 작업은 되돌릴 수 없습니다."
+    "deleteConfirmation": "<b>{name}</b>을(를) 삭제하시겠습니까? 설명에 삽입된 해당 파일도 모두 제거됩니다. 이 작업은 되돌릴 수 없습니다."
   },
   "documents": {
     "title": "문서",

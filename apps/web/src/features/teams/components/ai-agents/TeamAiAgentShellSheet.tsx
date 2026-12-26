@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useAiAgentsQuery } from '@/services/aiAgents.service';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useTeamQuery } from '@/services/teams.service';
 import { AgentSectionProvider } from '../../context/agentSection';
 import { TeamAiAgentSheet } from './TeamAiAgentSheet';
@@ -18,7 +19,7 @@ export default function TeamAiAgentShellSheet({
   agentId: number | null;
   onClose: () => void;
 }) {
-  const permissions = useTeamQuery(teamId).data?.permissions.ai_agents;
+  const team = useTeamQuery(teamId).data;
   const agents = useAiAgentsQuery(agentId == null ? null : teamId).data;
   const agent = agents?.find((one) => one.id === agentId) ?? null;
   const deleted = agentId != null && agents != null && !agent;
@@ -26,10 +27,12 @@ export default function TeamAiAgentShellSheet({
     if (deleted) onClose();
   }, [deleted, onClose]);
 
-  if (!permissions || (agentId != null && !agent)) return null;
+  if (!team || (agentId != null && !agent)) return null;
   return (
-    <AgentSectionProvider teamId={teamId} permissions={permissions}>
-      <TeamAiAgentSheet open agent={agent} onClose={onClose} />
+    <AgentSectionProvider teamId={teamId} permissions={team.permissions.ai_agents}>
+      <DialogPlaceProvider value={{ team }}>
+        <TeamAiAgentSheet open agent={agent} onClose={onClose} />
+      </DialogPlaceProvider>
     </AgentSectionProvider>
   );
 }

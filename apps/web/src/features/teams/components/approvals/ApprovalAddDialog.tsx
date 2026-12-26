@@ -21,12 +21,10 @@ import ApprovalAddPane from './ApprovalAddPane';
 // Picks the actions a person approves first. A selection may span several groups.
 export default function ApprovalAddDialog({
   teamId,
-  teamName,
   groups,
   onClose,
 }: {
   teamId: number;
-  teamName: string;
   groups: ApprovalGroup[];
   onClose: () => void;
 }) {
@@ -87,9 +85,25 @@ export default function ApprovalAddDialog({
   }
 
   return (
-    <Modal title={t('add')} scope={teamName} onClose={onClose} wide="xl" flush>
+    <Modal
+      title={t('add')}
+      onClose={onClose}
+      wide="xl"
+      flush
+      footer={
+        <ToolAddFooter
+          selectedLabel={(count) => t('selected', { count })}
+          addLabel={(count) => t('addCount', { count })}
+          pending={all.filter((entry) => entry.pending.length > 0)}
+          busy={save.isPending}
+          onClear={() => setSelected([])}
+          onCancel={onClose}
+          onSubmit={() => save.mutate({ actions: selected, ask: true }, { onSuccess: onClose })}
+        />
+      }
+    >
       <div className="flex h-[min(680px,72vh)] min-h-0 flex-col">
-        <div className="relative mx-6 mb-4">
+        <div className="relative mx-6 my-4">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             autoFocus
@@ -102,18 +116,6 @@ export default function ApprovalAddDialog({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col border-t sm:flex-row">{content}</div>
-
-        <div className="border-t px-6 py-3.5">
-          <ToolAddFooter
-            selectedLabel={(count) => t('selected', { count })}
-            addLabel={(count) => t('addCount', { count })}
-            pending={all.filter((entry) => entry.pending.length > 0)}
-            busy={save.isPending}
-            onClear={() => setSelected([])}
-            onCancel={onClose}
-            onSubmit={() => save.mutate({ actions: selected, ask: true }, { onSuccess: onClose })}
-          />
-        </div>
       </div>
     </Modal>
   );

@@ -39,12 +39,10 @@ function countOccurrences(haystack: string, needle: string): number {
 // picked skill is imported as its own row (SKILL.md plus its markdown references).
 export function SkillCreateDialog({
   teamId,
-  teamName,
   onCreated,
   onClose,
 }: {
   teamId: number;
-  teamName: string;
   // Given the skills the dialog created, before it closes.
   onCreated?: (skills: AgentSkill[]) => void;
   onClose: () => void;
@@ -175,7 +173,7 @@ export function SkillCreateDialog({
         />
       </div>
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose} disabled={busy}>
+        <Button variant="ghost" onClick={onClose} disabled={busy}>
           {tCommon('cancel')}
         </Button>
         <Button onClick={submitInline} disabled={busy || markdown.trim() === ''}>
@@ -188,7 +186,7 @@ export function SkillCreateDialog({
   // The GitHub selection step replaces the rest of the form once skills are found.
   if (source === 'github' && candidates) {
     return (
-      <Modal title={t('importTitle')} scope={teamName} onClose={onClose} wide>
+      <Modal title={t('importTitle')} onClose={onClose} wide>
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground">
@@ -261,7 +259,7 @@ export function SkillCreateDialog({
               {tCommon('back')}
             </Button>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={onClose} disabled={busy}>
+              <Button variant="ghost" onClick={onClose} disabled={busy}>
                 {tCommon('cancel')}
               </Button>
               <Button onClick={importSelected} disabled={busy || selected.size === 0}>
@@ -275,7 +273,7 @@ export function SkillCreateDialog({
   }
 
   return (
-    <Modal title={t('newSkill')} scope={teamName} onClose={onClose} wide>
+    <Modal title={t('newSkill')} onClose={onClose} wide>
       <Tabs value={source} onValueChange={(v) => setSource(v as Source)}>
         <TabsList variant="line">
           <TabsTrigger value="inline">{t('tabInline')}</TabsTrigger>
@@ -335,7 +333,7 @@ export function SkillCreateDialog({
           </div>
 
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose} disabled={busy}>
+            <Button variant="ghost" onClick={onClose} disabled={busy}>
               {tCommon('cancel')}
             </Button>
             <Button onClick={runDiscover} disabled={busy || sourceUrl.trim() === ''}>

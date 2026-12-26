@@ -35,9 +35,10 @@
     "saveFailed": "Could not save the cycle"
   },
   "weeks": "{count, plural, one {# week} other {# weeks}}",
+  "days": "{count, plural, one {# day} other {# days}}",
   "transfer": {
     "title": "Move unfinished issues",
-    "description": "Unfinished issues move to the cycle you pick. Finished and canceled ones stay here.",
+    "description": "Unfinished issues of <b>{cycle}</b> move to the cycle you pick. Finished and canceled ones stay here.",
     "moveTo": "Move to",
     "noCycle": "No cycle",
     "submit": "Move issues",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Finish cycle",
     "title": "Finish cycle early",
-    "description": "{cycle} closes today instead of {date}. You can't reopen it. {count, plural, =0 {Nothing is left unfinished.} one {# unfinished issue stays on it.} other {# unfinished issues stay on it.}}",
+    "description": "<b>{cycle}</b> closes today instead of {date}. You can't reopen it. {count, plural, =0 {Nothing is left unfinished.} one {# unfinished issue stays on it.} other {# unfinished issues stay on it.}}",
     "submit": "Finish cycle"
   },
   "startNext": {
     "action": "Start next cycle today",
     "title": "Start the next cycle today",
-    "description": "{cycle} closes today and you can't reopen it. {next} starts today and still ends on {date}. {count, plural, =0 {Nothing carries over.} one {# unfinished issue moves to it.} other {# unfinished issues move to it.}} Finished and canceled issues stay on {cycle}.",
+    "description": "<b>{cycle}</b> closes today and you can't reopen it. <b>{next}</b> starts today and still ends on {date}. {count, plural, =0 {Nothing carries over.} one {# unfinished issue moves to it.} other {# unfinished issues move to it.}} Finished and canceled issues stay on {cycle}.",
     "submit": "Start next cycle",
     "started": "{cycle} started. {count, plural, =0 {No issues carried over.} one {# issue carried over.} other {# issues carried over.}}"
   },
   "delete": {
     "title": "Delete cycle",
-    "description": "{cycle} is deleted for good. {count, plural, =0 {It holds no issues.} one {# issue is left without a cycle.} other {# issues are left without a cycle.}}"
+    "description": "<b>{cycle}</b> is deleted for good. {count, plural, =0 {It holds no issues.} one {# issue is left without a cycle.} other {# issues are left without a cycle.}}"
   },
   "dragFailed": "Could not move the cycle",
   "notFound": "Cycle not found.",
@@ -158,7 +159,6 @@
     "label": "Team or project",
     "find": "Find a team or project",
     "empty": "No teams or projects found.",
-    "teams": "Teams",
-    "projects": "Projects"
+    "wholeTeam": "Whole team"
   }
 }

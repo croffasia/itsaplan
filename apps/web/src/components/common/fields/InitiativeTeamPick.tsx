@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Globe, Users } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { LeadTeam } from '@/hooks/useInitiativeLeadTeams';
 import TeamMark from '@/components/common/TeamMark';
@@ -14,6 +14,7 @@ export default function InitiativeTeamPick({
   onChange,
   trigger,
   readOnly,
+  contentClassName = 'w-80',
 }: {
   value: LeadTeam | null;
   teams: LeadTeam[];
@@ -21,6 +22,7 @@ export default function InitiativeTeamPick({
   onChange: (team: LeadTeam | null) => void;
   trigger: ReactNode;
   readOnly?: boolean;
+  contentClassName?: string;
 }) {
   const t = useTranslations('initiatives');
   if (readOnly || teams.length + (global ? 1 : 0) < 2) return trigger;
@@ -30,7 +32,7 @@ export default function InitiativeTeamPick({
       trigger={trigger}
       inputPlaceholder={t('team.find')}
       emptyText={t('team.empty')}
-      contentClassName="w-72"
+      contentClassName={contentClassName}
       footer={t('team.hint')}
       items={[
         ...(global
@@ -52,7 +54,7 @@ export default function InitiativeTeamPick({
         ...teams.map((team) => ({
           key: String(team.id),
           search: team.name,
-          icon: <TeamMark name={team.name} image={team.image} icon={<Users />} small />,
+          icon: <TeamMark name={team.name} image={team.image} small />,
           label: team.name,
           selected: value?.id === team.id,
           onSelect: () => onChange(team),

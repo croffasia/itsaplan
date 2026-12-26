@@ -2,7 +2,9 @@ import { HelpCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { API_URL } from '@/lib/api/core/client';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import SheetBar, { SHEET_CLASS } from '@/components/common/overlay/SheetBar';
+import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AgentRunnerCodeBlock } from './AgentRunnerCodeBlock';
 import { AgentRunnerHelpStep } from './AgentRunnerHelpStep';
@@ -96,11 +98,9 @@ export function AgentInvocationHelpSheet() {
           {t('invocationHelpOpen')}
         </Button>
       </SheetTrigger>
-      <SheetContent side="bottom" className="flex h-dvh flex-col">
-        <SheetHeader>
-          <SheetTitle>{t('invocationHelpTitle')}</SheetTitle>
-        </SheetHeader>
-        <div className="mx-auto w-full max-w-[720px] flex-1 space-y-6 overflow-y-auto px-4 pb-8">
+      <SheetContent side="bottom" className={cn(SHEET_CLASS, 'h-dvh')}>
+        <SheetBar title={t('invocationHelpTitle')} />
+        <div className="mx-auto w-full max-w-[720px] flex-1 space-y-6 overflow-y-auto px-4 py-8">
           <AgentRunnerHelpStep n={1} title={t('invocationHelpVerify')}>
             <p className="text-xs text-muted-foreground">{t('invocationHelpVerifyHint')}</p>
             <AgentRunnerCodeBlock code={VERIFY} />

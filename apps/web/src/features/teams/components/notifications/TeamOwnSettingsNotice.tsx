@@ -29,7 +29,7 @@ export default function TeamOwnSettingsNotice({ team }: { team: Team }) {
       </Alert>
       {confirming && (
         <ConfirmDialog
-          title={t('switchTitle')}
+          title={t('switch')}
           confirmLabel={t('switch')}
           onClose={() => setConfirming(false)}
           onConfirm={async () => {

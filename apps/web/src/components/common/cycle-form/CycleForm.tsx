@@ -7,7 +7,6 @@ import type { Cycle, NewCycleInput } from '@/lib/api/endpoints/cycles';
 import { ApiError } from '@/lib/api/core/client';
 import { addDays, daysBetween, parseDate, toDateStr } from '@/utils/dates';
 import Modal from '@/components/common/overlay/Modal';
-import DatePill from '@/components/common/fields/DatePill';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,8 +14,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCreateCycle, useUpdateCycle, type CycleTarget } from '@/services/cycles.service';
 import type { CycleDefaults } from '@/utils/cycleDefaults';
 import { busyRanges, endLimit } from '@/utils/cycleRanges';
+import CycleDateField from './CycleDateField';
 import CycleLengthPicker from './CycleLengthPicker';
-import FixedDate from './FixedDate';
 
 // The fields of a cycle: name, goal, and the range. A new cycle opens already filled
 // in from `defaults`, so creating one takes a single click. The API rejects dates
@@ -54,7 +53,7 @@ export default function CycleForm({
   const [goal, setGoal] = useState(cycle?.goal ?? '');
   const [startDate, setStartDate] = useState(cycle?.startDate ?? defaults.startDate);
   const [endDate, setEndDate] = useState(cycle?.endDate ?? defaults.endDate);
-  // A new cycle under Home moves with the team or project picked in the title: a field still
+  // A new cycle under Home moves with the team or project picked in the header: a field still
   // holding the last one's default takes the new one's, one the person changed stays.
   const owner = target && ('teamId' in target ? `team:${target.teamId}` : target.projectKey);
   const [filled, setFilled] = useState({ owner, defaults });
@@ -130,7 +129,7 @@ export default function CycleForm({
     >
       <div className="flex flex-col gap-5">
         {children}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="cycle-name">{t('form.name')}</Label>
           <Input
             id="cycle-name"
@@ -140,51 +139,40 @@ export default function CycleForm({
             onKeyDown={(e) => e.key === 'Enter' && name.trim() && void submit()}
           />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+          {!endLocked && (
+            <div className="flex min-w-0 flex-col gap-2 max-sm:col-span-2">
+              <Label htmlFor="cycle-length">{t('form.length')}</Label>
+              <CycleLengthPicker id="cycle-length" days={length} onChange={changeLength} />
+            </div>
+          )}
+          <CycleDateField
+            label={t('form.starts')}
+            value={startDate}
+            locked={startLocked}
+            disabled={busy}
+            onChange={changeStart}
+          />
+          <CycleDateField
+            label={t('form.ends')}
+            value={endDate}
+            locked={endLocked}
+            disabled={[
+              ...(start ? [{ before: start }] : []),
+              ...(lastDay ? [{ after: lastDay }] : []),
+            ]}
+            onChange={setEndDate}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
           <Label htmlFor="cycle-goal">{t('form.goal')}</Label>
           <Textarea
             id="cycle-goal"
             value={goal}
             placeholder={t('form.goalPlaceholder')}
+            className="min-h-20 resize-none"
             onChange={(e) => setGoal(e.target.value)}
           />
-        </div>
-        {!endLocked && (
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('form.length')}</Label>
-            <CycleLengthPicker days={length} onChange={changeLength} />
-          </div>
-        )}
-        <div className="flex items-center gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('form.starts')}</Label>
-            {startLocked ? (
-              <FixedDate value={startDate} />
-            ) : (
-              <DatePill
-                value={startDate}
-                clearable={false}
-                disabled={busy}
-                onChange={(v) => v && changeStart(v)}
-              />
-            )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('form.ends')}</Label>
-            {endLocked ? (
-              <FixedDate value={endDate} />
-            ) : (
-              <DatePill
-                value={endDate}
-                clearable={false}
-                disabled={[
-                  ...(start ? [{ before: start }] : []),
-                  ...(lastDay ? [{ after: lastDay }] : []),
-                ]}
-                onChange={(v) => v && setEndDate(v)}
-              />
-            )}
-          </div>
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>

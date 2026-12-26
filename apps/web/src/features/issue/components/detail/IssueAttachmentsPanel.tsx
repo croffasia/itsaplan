@@ -18,6 +18,7 @@ import IssueSectionHeading from './IssueSectionHeading';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { attachmentAccept, attachmentError, attachmentLimitHint } from '@/utils/uploadLimits';
 import { useTranslations } from 'next-intl';
+import { emphasis } from '@/utils/emphasis';
 
 // Attachments for one issue, as a list of rows: upload, look at,
 // annotate, download, delete, and insert into the description. onInsert hands the
@@ -151,7 +152,7 @@ export default function IssueAttachmentsPanel({
           onClose={() => setDeleting(null)}
         >
           <p className="text-sm text-muted-foreground">
-            {t('deleteConfirmation', { name: deleting.filename })}
+            {t.rich('deleteConfirmation', { name: deleting.filename, ...emphasis })}
           </p>
         </ConfirmDialog>
       )}

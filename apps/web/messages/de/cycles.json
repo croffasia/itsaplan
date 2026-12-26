@@ -35,9 +35,10 @@
     "saveFailed": "Zyklus konnte nicht gespeichert werden"
   },
   "weeks": "{count, plural, one {# Woche} other {# Wochen}}",
+  "days": "{count, plural, one {# Tag} other {# Tage}}",
   "transfer": {
     "title": "Unerledigte Vorgänge verschieben",
-    "description": "Unerledigte Vorgänge werden in den von Ihnen gewählten Zyklus verschoben. Abgeschlossene und abgebrochene bleiben hier.",
+    "description": "Unerledigte Vorgänge aus <b>{cycle}</b> werden in den von Ihnen gewählten Zyklus verschoben. Abgeschlossene und abgebrochene bleiben hier.",
     "moveTo": "Verschieben nach",
     "noCycle": "Kein Zyklus",
     "submit": "Vorgänge verschieben",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Zyklus beenden",
     "title": "Zyklus früh beenden",
-    "description": "{cycle} schließt heute statt {date}. Sie können ihn nicht wieder öffnen. {count, plural, =0 {Nichts bleibt unerledigt.} one {# unerledigter Vorgang bleibt darauf.} other {# unerledigte Vorgänge bleiben darauf.}}",
+    "description": "<b>{cycle}</b> schließt heute statt {date}. Sie können ihn nicht wieder öffnen. {count, plural, =0 {Nichts bleibt unerledigt.} one {# unerledigter Vorgang bleibt darauf.} other {# unerledigte Vorgänge bleiben darauf.}}",
     "submit": "Zyklus beenden"
   },
   "startNext": {
     "action": "Nächsten Zyklus heute starten",
     "title": "Nächsten Zyklus heute starten",
-    "description": "{cycle} schließt heute und kann nicht wieder geöffnet werden. {next} startet heute und endet weiterhin am {date}. {count, plural, =0 {Nichts wird übernommen.} one {# unerledigter Vorgang wird übernommen.} other {# unerledigte Vorgänge werden übernommen.}} Abgeschlossene und abgebrochene Vorgänge bleiben auf {cycle}.",
+    "description": "<b>{cycle}</b> schließt heute und kann nicht wieder geöffnet werden. <b>{next}</b> startet heute und endet weiterhin am {date}. {count, plural, =0 {Nichts wird übernommen.} one {# unerledigter Vorgang wird übernommen.} other {# unerledigte Vorgänge werden übernommen.}} Abgeschlossene und abgebrochene Vorgänge bleiben auf {cycle}.",
     "submit": "Nächsten Zyklus starten",
     "started": "{cycle} gestartet. {count, plural, =0 {Keine Vorgänge übernommen.} one {# Vorgang übernommen.} other {# Vorgänge übernommen.}}"
   },
   "delete": {
     "title": "Zyklus löschen",
-    "description": "{cycle} wird endgültig gelöscht. {count, plural, =0 {Er enthält keine Vorgänge.} one {# Vorgang bleibt ohne Zyklus.} other {# Vorgänge bleiben ohne Zyklus.}}"
+    "description": "<b>{cycle}</b> wird endgültig gelöscht. {count, plural, =0 {Er enthält keine Vorgänge.} one {# Vorgang bleibt ohne Zyklus.} other {# Vorgänge bleiben ohne Zyklus.}}"
   },
   "dragFailed": "Zyklus konnte nicht verschoben werden",
   "notFound": "Zyklus nicht gefunden.",
@@ -158,7 +159,6 @@
     "label": "Team oder Projekt",
     "find": "Team oder Projekt suchen",
     "empty": "Keine Teams oder Projekte gefunden.",
-    "teams": "Teams",
-    "projects": "Projekte"
+    "wholeTeam": "Ganzes Team"
   }
 }

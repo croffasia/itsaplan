@@ -43,10 +43,8 @@
   "leaveProject": "مغادرة المشروع",
   "revokeAccess": "إلغاء الوصول",
   "lastOwner": "لازم يفضل للمشروع مالك واحد على الأقل",
-  "leaveTitle": "مغادرة هذا المشروع",
   "leaveDescription": "هتفقد الوصول للمشروع ده ولمهامه. أي مالك يقدر يدعوك تاني بعدين.",
-  "revokeTitle": "إلغاء وصول {name}",
-  "revokeDescription": "{name} هيفقد الوصول للمشروع ده. تقدر تدعوه تاني بعدين.",
+  "revokeDescription": "<b>{name}</b> هيفقد الوصول للمشروع ده. تقدر تدعوه تاني بعدين.",
   "selectRole": "اختيار الدور",
   "editDescription": "تعديل الوصف",
   "descriptionQuestionSelf": "إنت بتعمل إيه في المشروع ده؟",
@@ -79,9 +77,8 @@
       "rejected": "مرفوضة",
       "expired": "منتهية"
     },
-    "revokeTitle": "إلغاء الدعوة إلى {email}",
     "revokeConfirm": "إلغاء الدعوة",
-    "revokeDescription": "رابط الدعوة هيبطّل يشتغل. تقدر تبعت دعوة تانية لنفس البريد بعدين."
+    "revokeDescription": "رابط الدعوة الخاص بـ <b>{email}</b> هيبطّل يشتغل. تقدر تبعت دعوة تانية لنفس البريد بعدين."
   },
   "promoted": "تمت ترقية العضو إلى مالك",
   "roleUpdated": "تم تحديث دور العضو",

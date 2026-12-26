@@ -35,9 +35,10 @@
     "saveFailed": "无法保存周期"
   },
   "weeks": "{count, plural, other {# 周}}",
+  "days": "{count, plural, other {# 天}}",
   "transfer": {
     "title": "转移未完成的工作项",
-    "description": "未完成的工作项会移至所选周期，已完成和已取消的留在这里。",
+    "description": "<b>{cycle}</b> 中未完成的工作项会移至所选周期，已完成和已取消的留在这里。",
     "moveTo": "移至",
     "noCycle": "不属于任何周期",
     "submit": "移动工作项",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "结束周期",
     "title": "提前结束周期",
-    "description": "{cycle} 将于今天结束，而不是 {date}，且无法重新打开。{count, plural, =0 {没有未完成的工作项。} other {# 个未完成的工作项会留在这里。}}",
+    "description": "<b>{cycle}</b> 将于今天结束，而不是 {date}，且无法重新打开。{count, plural, =0 {没有未完成的工作项。} other {# 个未完成的工作项会留在这里。}}",
     "submit": "结束周期"
   },
   "startNext": {
     "action": "今天开始下一个周期",
     "title": "今天开始下一个周期",
-    "description": "{cycle} 将于今天结束，且无法重新打开。{next} 从今天开始，结束日期仍为 {date}。{count, plural, =0 {没有需要转移的工作项。} other {# 个未完成的工作项会转移过去。}}已完成和已取消的工作项留在 {cycle}。",
+    "description": "<b>{cycle}</b> 将于今天结束，且无法重新打开。<b>{next}</b> 从今天开始，结束日期仍为 {date}。{count, plural, =0 {没有需要转移的工作项。} other {# 个未完成的工作项会转移过去。}}已完成和已取消的工作项留在 {cycle}。",
     "submit": "开始周期",
     "started": "{cycle} 已开始。{count, plural, =0 {没有转移工作项。} other {已转移 # 个工作项。}}"
   },
   "delete": {
     "title": "删除周期",
-    "description": "{cycle} 将被永久删除。{count, plural, =0 {里面没有工作项。} other {# 个工作项会保留，但不再属于任何周期。}}"
+    "description": "<b>{cycle}</b> 将被永久删除。{count, plural, =0 {里面没有工作项。} other {# 个工作项会保留，但不再属于任何周期。}}"
   },
   "dragFailed": "无法移动周期",
   "notFound": "未找到周期。",
@@ -158,7 +159,6 @@
     "label": "团队或项目",
     "find": "查找团队或项目",
     "empty": "未找到团队或项目。",
-    "teams": "团队",
-    "projects": "项目"
+    "wholeTeam": "整个团队"
   }
 }

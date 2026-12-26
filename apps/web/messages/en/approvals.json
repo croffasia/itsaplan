@@ -93,9 +93,9 @@
     "empty": "Nothing needs approval yet",
     "emptyHint": "Agents do everything they have access to on their own. Add the actions a person should approve first, such as deleting or sending an email.",
     "remove": "Remove {action}",
-    "removeTitle": "Remove \"{action}\"?",
+    "removeTitle": "Remove action",
     "removeConfirm": "Remove",
-    "removeText": "Agents will do this without asking.",
+    "removeText": "Agents will do this without asking: <b>{action}</b>.",
     "effect": {
       "delete": "Delete",
       "send": "Send outside",

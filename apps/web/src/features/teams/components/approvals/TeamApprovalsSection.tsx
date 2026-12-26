@@ -132,13 +132,8 @@ export default function TeamApprovalsSection({ teamId }: { teamId: number }) {
       }
     >
       {content}
-      {adding && team && (
-        <ApprovalAddDialog
-          teamId={teamId}
-          teamName={team.name}
-          groups={groups}
-          onClose={() => setAdding(false)}
-        />
+      {adding && (
+        <ApprovalAddDialog teamId={teamId} groups={groups} onClose={() => setAdding(false)} />
       )}
     </SectionPageView>
   );

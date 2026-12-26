@@ -14,7 +14,8 @@ import { SettingsScheduleProjectNotice } from './SettingsScheduleProjectNotice';
 
 // A schedule created or changed under Home, in its own project. A new one is created in one of
 // `projects`, those of the scope where the person may create schedules, picked in the dialog's
-// title as a cycle's place is, starting at `initialProject`; an edited one stays in its project.
+// header as a cycle's place is, starting at `initialProject`; an edited one stays in its project,
+// the only one of `projects`.
 // The project is loaded as the Shell's while the dialog is open, so the dialog reads its agents,
 // columns and labels and the person's rights there as on its own page.
 export default function SettingsScheduleHomeEditor({
@@ -96,14 +97,12 @@ export default function SettingsScheduleHomeEditor({
     <ScheduleDialog
       projectKey={project.ref}
       scope={
-        schedule ? undefined : (
-          <ProjectTitlePick
-            value={project}
-            projects={projects}
-            label={t('home.project')}
-            onChange={setProject}
-          />
-        )
+        <ProjectTitlePick
+          value={project}
+          projects={projects}
+          label={t('home.project')}
+          onChange={setProject}
+        />
       }
       notice={notice()}
       agents={agents ?? []}

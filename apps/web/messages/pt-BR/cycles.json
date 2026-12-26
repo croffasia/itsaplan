@@ -35,9 +35,10 @@
     "saveFailed": "Não foi possível salvar o ciclo"
   },
   "weeks": "{count, plural, one {# semana} other {# semanas}}",
+  "days": "{count, plural, one {# dia} other {# dias}}",
   "transfer": {
     "title": "Mover issues não concluídas",
-    "description": "Issues não concluídas mudam para o ciclo que você escolher. Concluídas e canceladas ficam aqui.",
+    "description": "Issues não concluídas de <b>{cycle}</b> mudam para o ciclo que você escolher. Concluídas e canceladas ficam aqui.",
     "moveTo": "Mover para",
     "noCycle": "Nenhum ciclo",
     "submit": "Mover issues",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Concluir ciclo",
     "title": "Concluir ciclo antes do prazo",
-    "description": "{cycle} fecha hoje em vez de {date}. Você não pode reabri-lo. {count, plural, =0 {Nada ficou não concluído.} one {# issue não concluída permanece nele.} other {# issues não concluídas permanecem nele.}}",
+    "description": "<b>{cycle}</b> fecha hoje em vez de {date}. Você não pode reabri-lo. {count, plural, =0 {Nada ficou não concluído.} one {# issue não concluída permanece nele.} other {# issues não concluídas permanecem nele.}}",
     "submit": "Concluir ciclo"
   },
   "startNext": {
     "action": "Iniciar o próximo ciclo hoje",
     "title": "Iniciar o próximo ciclo hoje",
-    "description": "{cycle} fecha hoje e você não pode reabri-lo. {next} começa hoje e ainda termina em {date}. {count, plural, =0 {Nada é transferido.} one {# issue não concluída muda para ele.} other {# issues não concluídas mudam para ele.}} Issues concluídas e canceladas ficam em {cycle}.",
+    "description": "<b>{cycle}</b> fecha hoje e você não pode reabri-lo. <b>{next}</b> começa hoje e ainda termina em {date}. {count, plural, =0 {Nada é transferido.} one {# issue não concluída muda para ele.} other {# issues não concluídas mudam para ele.}} Issues concluídas e canceladas ficam em {cycle}.",
     "submit": "Iniciar próximo ciclo",
     "started": "{cycle} iniciado. {count, plural, =0 {Nenhuma issue transferida.} one {# issue transferida.} other {# issues transferidas.}}"
   },
   "delete": {
     "title": "Excluir ciclo",
-    "description": "{cycle} é excluído permanentemente. {count, plural, =0 {Ele não contém issues.} one {# issue fica sem ciclo.} other {# issues ficam sem ciclo.}}"
+    "description": "<b>{cycle}</b> é excluído permanentemente. {count, plural, =0 {Ele não contém issues.} one {# issue fica sem ciclo.} other {# issues ficam sem ciclo.}}"
   },
   "dragFailed": "Não foi possível mover o ciclo",
   "notFound": "Ciclo não encontrado.",
@@ -158,7 +159,6 @@
     "label": "Equipe ou projeto",
     "find": "Encontrar uma equipe ou projeto",
     "empty": "Nenhuma equipe ou projeto encontrado.",
-    "teams": "Equipes",
-    "projects": "Projetos"
+    "wholeTeam": "Toda a equipe"
   }
 }

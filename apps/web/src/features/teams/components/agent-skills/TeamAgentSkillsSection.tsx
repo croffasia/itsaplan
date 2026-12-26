@@ -27,11 +27,10 @@ export default function TeamAgentSkillsSection({ teamId }: { teamId: number }) {
 
   return (
     <>
-      {team && permissions?.read ? (
+      {permissions?.read ? (
         <TeamAgentSkills
           header={header}
           teamId={teamId}
-          teamName={team.name}
           permissions={permissions}
           hasSkills={hasSkills}
           onCreate={onCreate}
@@ -55,13 +54,7 @@ export default function TeamAgentSkillsSection({ teamId }: { teamId: number }) {
         </SectionPageView>
       )}
 
-      {creating && team && (
-        <SkillCreateDialog
-          teamId={teamId}
-          teamName={team.name}
-          onClose={() => setCreating(false)}
-        />
-      )}
+      {creating && <SkillCreateDialog teamId={teamId} onClose={() => setCreating(false)} />}
     </>
   );
 }

@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {归档 # 个工作项？}}",
       "confirm": "{count, plural, other {归档 # 个工作项}}",
       "description": "它们将离开看板，之后可以恢复。"
     },
     "delete": {
-      "title": "{count, plural, other {删除 # 个工作项？}}",
       "confirm": "{count, plural, other {删除 # 个工作项}}",
       "description": "其评论、活动记录和附件也会被删除。此操作无法撤销。"
     }
@@ -151,8 +149,7 @@
     "edit": "编辑筛选和显示",
     "settings": "看板设置",
     "delete": "删除看板",
-    "deleteTitle": "删除看板？",
-    "deleteText": "“{name}”将对所有能看到它的人删除。工作项保留在各自的项目中。",
+    "deleteText": "<b>{name}</b>将对所有能看到它的人删除。工作项保留在各自的项目中。",
     "deleted": "看板已删除",
     "saved": "看板已保存",
     "created": "看板已创建",

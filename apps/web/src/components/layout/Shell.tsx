@@ -39,6 +39,8 @@ import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import { IssueOrderCtx } from '@/context/issueOrderContext';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
+import { projectPlace } from '@/utils/dialogPlace';
 import {
   IssueOpenerCtx,
   type AgentEditorTarget,
@@ -313,6 +315,7 @@ export default function Shell({
     customFields,
     onOpenIssue: openIssue,
     onAddIssue: addIssue,
+    home: route.home,
     newIssueDefaults: filterDefaults,
     noProjects,
     onChatWithAgent: (agentId, open) => {
@@ -387,9 +390,11 @@ export default function Shell({
                   projectsLoaded={projectsLoaded}
                   projectCount={projects.length}
                 >
-                  <IssueOrderCtx.Provider value={publishIssueOrder}>
-                    <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
-                  </IssueOrderCtx.Provider>
+                  <DialogPlaceProvider value={routedProject && projectPlace(routedProject.project)}>
+                    <IssueOrderCtx.Provider value={publishIssueOrder}>
+                      <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
+                    </IssueOrderCtx.Provider>
+                  </DialogPlaceProvider>
                 </ShellBody>
               </div>
 

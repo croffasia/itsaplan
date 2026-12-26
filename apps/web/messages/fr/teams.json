@@ -85,7 +85,6 @@
       "blockedPages": "Déplacez ou supprimez d'abord les pages Documents de l'équipe, ou demandez au propriétaire de l'espace.",
       "pagesDeleted": "Ses pages Documents sont aussi supprimées : {count}.",
       "pagesPrivate": "Privées, visibles seulement par leurs auteurs : {count}.",
-      "title": "Supprimer {name} ?",
       "description": "<strong>{name}</strong> est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes. Cette action est irréversible.",
       "deleted": "Équipe supprimée"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "Envoyer l'e-mail",
     "resendingEmail": "Envoi…",
     "revokeAction": "Révoquer l'invitation",
-    "revokeTitle": "Révoquer l'invitation de {email} ?",
     "revokeConfirm": "Révoquer l'invitation",
-    "revokeDescription": "Le lien cesse de fonctionner. Vous pourrez réinviter cette personne plus tard.",
+    "revokeDescription": "Le lien de <b>{email}</b> cesse de fonctionner. Vous pourrez réinviter cette personne plus tard.",
     "pending": "Invité",
     "expiredAt": "expirée le {date}",
     "renew": "Renouveler",
@@ -161,9 +159,8 @@
     "default": "Par défaut",
     "system": "Système",
     "deleteAction": "Supprimer le rôle",
-    "deleteTitle": "Supprimer le rôle « {name} »",
-    "deleteDescription": "Rien n'est rattaché à ce rôle. Cette action est irréversible.",
-    "deleteInUse": "Ce rôle est encore utilisé. Choisissez le rôle vers lequel tout est déplacé.",
+    "deleteDescription": "Rien n'est rattaché au rôle <b>{name}</b>. Cette action est irréversible.",
+    "deleteInUse": "Le rôle <b>{name}</b> est encore utilisé. Choisissez le rôle vers lequel tout est déplacé.",
     "usageLoading": "Vérification de ce qui est rattaché à ce rôle…",
     "usageMembers": "Membres",
     "usageAgents": "Agents",
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Quitter {name} ?",
     "confirm": "Quitter l'équipe",
     "description": "Vous quittez <strong>{name}</strong> et tous ses projets. Les projets restent à l'équipe. Pour revenir, demandez à un propriétaire de vous inviter."
   },
@@ -338,7 +334,6 @@
       "title": "Cette section sera supprimée",
       "description": "L'e-mail et Telegram se configurent désormais dans l'espace de travail. Ces paramètres d'équipe fonctionnent jusqu'à une prochaine version.",
       "switch": "Utiliser les paramètres de l'espace de travail",
-      "switchTitle": "Utiliser les paramètres de l'espace de travail ?",
       "switchWarning": "Le fournisseur d'e-mail et le bot Telegram de l'équipe sont supprimés. Ses notifications partent selon les paramètres de l'espace de travail.",
       "switched": "L'équipe utilise les paramètres de l'espace de travail"
     }
@@ -350,7 +345,6 @@
     "editLabel": "Modifier les identifiants {integration}",
     "delete": "Supprimer les identifiants",
     "deleteLabel": "Supprimer les identifiants {integration}",
-    "deleteTitle": "Supprimer les identifiants {integration} ?",
     "label": "Libellé (facultatif)",
     "labelPlaceholder": "ex. Compte de l'équipe",
     "labelHint": "Distingue ces identifiants des autres pour la même intégration. Les secrets sont stockés chiffrés.",
@@ -402,9 +396,8 @@
     "newSkill": "Nouvelle compétence",
     "create": "Créer la compétence",
     "delete": "Supprimer la compétence",
-    "deleteTitle": "Supprimer la compétence ?",
     "deleteLabel": "Supprimer {name}",
-    "deleteMessage": "« {name} » sera supprimée et retirée de tous les agents qui l'utilisent. Cette action est irréversible.",
+    "deleteMessage": "<b>{name}</b> sera supprimée et retirée de tous les agents qui l'utilisent. Cette action est irréversible.",
     "editLabel": "Modifier {name}",
     "empty": "Aucune compétence pour l'instant",
     "emptyHint": "Une compétence est une instruction qu'un agent interne ouvre quand il en a besoin. Par exemple, comment relire du code ou rédiger un rapport. Écrivez-la ici, importez un fichier ou récupérez-la sur GitHub.",
@@ -452,7 +445,6 @@
     "add": "Ajouter un outil",
     "delete": "Supprimer l'outil",
     "deleteLabel": "Supprimer {tool}",
-    "deleteTitle": "Supprimer {tool} ?",
     "tool": "Outil",
     "scopes": "Permissions du token",
     "dateAdded": "Ajouté",
@@ -470,7 +462,7 @@
     "noCredential": "Aucun identifiant {integration} pour l'instant",
     "noCredentialHint": "Ajoutez-en pour sélectionner ces outils.",
     "noCredentialAsk": "Demandez à la personne qui gère les intégrations de l'équipe d'en ajouter.",
-    "deleteMessage": "Les agents qui l'utilisent ne pourront plus l'appeler.",
+    "deleteMessage": "Les agents qui utilisent l'outil <b>{name}</b> ne pourront plus l'appeler.",
     "selectGroup": "Tout sélectionner",
     "clearGroup": "Effacer",
     "selectedCount": "{count, plural, one {# outil sélectionné} other {# outils sélectionnés}}",
@@ -521,13 +513,11 @@
     "create": "Créer l'agent IA",
     "save": "Enregistrer l'agent IA",
     "delete": "Supprimer l'agent IA",
-    "deleteTitle": "Supprimer l'agent IA ?",
     "edit": "Modifier l'agent IA",
     "empty": "Aucun agent IA pour l'instant",
     "emptyHint": "Un agent est un membre IA de l'équipe. Confiez-lui du travail tout de suite ou selon une planification, créez des flux avec lui et échangez dans les commentaires ou le chat.",
     "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe d'ajouter un agent.",
     "agent": "Agent IA",
-    "sheetSubtitle": "Un compte bot auquel vous pouvez déléguer des tickets",
     "kind": "Type",
     "kindLabel": {
       "external": "Externe",
@@ -589,7 +579,6 @@
     "invocationSecretHint": "Utilisez-le pour vérifier l'en-tête X-Itsaplan-Signature.",
     "invocationSecretRotated": "Secret de signature régénéré",
     "invocationRotate": "Régénérer le secret",
-    "invocationRotateTitle": "Régénérer le secret de signature ?",
     "invocationRotateMessage": "Les requêtes pour <v>{name}</v> passent tout de suite au nouveau secret. Mettez à jour votre endpoint, sinon il refusera les prochaines tâches.",
     "invocationTest": "Requête de test",
     "invocationTestHint": "Envoie un ping signé à l'URL enregistrée.",
@@ -731,7 +720,6 @@
     "hideKey": "Masquer la clé",
     "copyKey": "Copier la clé",
     "dismiss": "Fermer",
-    "regenerateTitle": "Régénérer la clé d'API ?",
     "regenerateConfirm": "Régénérer la clé",
     "apiKey": "Clé d'API",
     "apiKeyValue": "Clé d'API {start}…",
@@ -805,9 +793,8 @@
   "members": {
     "roleSaved": "{name} est maintenant {role}",
     "removeAction": "Retirer de l'équipe",
-    "removeTitle": "Retirer {name} de l'équipe ?",
     "removeConfirm": "Retirer de l'équipe",
-    "removeDescription": "Cette personne quitte l'équipe et tous ses projets. Ses tickets lui restent assignés. Vous pourrez la réinviter plus tard.",
+    "removeDescription": "<b>{name}</b> quitte l'équipe et tous ses projets. Ses tickets lui restent assignés. Vous pourrez la réinviter plus tard.",
     "removed": "{name} retiré de l'équipe"
   },
   "memberProjects": {
@@ -817,8 +804,7 @@
     "submit": "{count, plural, =0 {Ajouter} one {Ajouter à # projet} other {Ajouter à # projets}}",
     "added": "{count, plural, one {Ajout à # projet effectué} other {Ajout à # projets effectué}}",
     "remove": "Retirer du projet",
-    "removeTitle": "Retirer {name} de {project} ?",
-    "removeDescription": "{rank, select, owner {Les propriétaires de l'équipe gardent un accès complet à tous les projets.} manager {Les responsables de l'équipe peuvent toujours consulter tous les projets.} other {Cette personne perdra l'accès à ce projet. Vous pourrez l'ajouter de nouveau plus tard.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> fait partie des propriétaires de l'équipe et garde un accès complet à tous les projets.} manager {<b>{name}</b> fait partie des responsables de l'équipe et peut toujours consulter tous les projets.} other {<b>{name}</b> perdra l'accès à ce projet. Vous pourrez ajouter cette personne de nouveau plus tard.}}",
     "emptyTitle": "Pas encore de projets",
     "rank": {
       "owner": "Les propriétaires de l'équipe ont un accès complet à tous les projets.",

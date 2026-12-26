@@ -12,6 +12,8 @@ import type { useViewEditor } from '@/hooks/useViewEditor';
 // view editor and the project-level overlays; children read them here instead of
 // re-querying.
 export type ShellContext = {
+  // On the home pages, which belong to no project.
+  home: boolean;
   project: ProjectDetail | null;
   filteredProject: ProjectDetail | null;
   views: View[];

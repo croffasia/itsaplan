@@ -6,6 +6,7 @@ import type { ApprovalAction } from '@/lib/api/endpoints/agentApprovals';
 import { useSetApprovalActions } from '@/services/agentApprovals.service';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { emphasis } from '@/utils/emphasis';
 import { approvalGroupOf, type ApprovalGroup } from '../../utils/approvalActions';
 import ApprovalActionRow from './ApprovalActionRow';
 
@@ -57,7 +58,7 @@ export default function ApprovalActionsTable({
       </Table>
       {removing && (
         <ConfirmDialog
-          title={t('removeTitle', { action: removing.title })}
+          title={t('removeTitle')}
           confirmLabel={t('removeConfirm')}
           onConfirm={async () => {
             await save.mutateAsync({ actions: [removing.action], ask: false });
@@ -65,7 +66,9 @@ export default function ApprovalActionsTable({
           }}
           onClose={() => setRemoving(null)}
         >
-          <p className="text-sm text-muted-foreground">{t('removeText')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t.rich('removeText', { action: removing.title, ...emphasis })}
+          </p>
         </ConfirmDialog>
       )}
     </div>

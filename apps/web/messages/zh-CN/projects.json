@@ -31,13 +31,11 @@
   "archived": "已归档 {name}",
   "restored": "已恢复 {name}",
   "deleteDialog": {
-    "title": "删除 {name}？",
     "confirm": "永久删除",
     "description": "<strong>{name}</strong> 及其全部内容将被删除。此操作无法撤销。",
     "typeToConfirm": "输入 <code>{key}</code> 以确认。"
   },
   "leaveDialog": {
-    "title": "退出 {name}？",
     "confirm": "退出项目",
     "description": "你将失去对 <strong>{name}</strong> 及其工作项的访问权限。如需重新加入，需要项目所有者重新邀请。"
   },

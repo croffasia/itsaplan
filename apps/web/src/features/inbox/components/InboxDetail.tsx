@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Notification } from '@/lib/api/endpoints/notifications';
 import { useTeam } from '@/services/teams.service';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
+import IssueProjectProvider from '@/context/IssueProjectProvider';
+import { projectPlace } from '@/utils/dialogPlace';
 import { notificationSpaceKey } from '@/utils/inboxNotification';
 import DocumentSpaceView from '@/features/documents/components/page/DocumentSpaceView';
 import IssueDetailContent from '@/features/issue/components/detail/IssueDetailContent';
@@ -30,7 +33,7 @@ export default function InboxDetail({
   onDeleted: () => void;
 }) {
   const projectRef = project?.project.ref;
-  const teamRef = useTeam(notification.documentTeamId ?? 0)?.ref;
+  const team = useTeam(notification.documentTeamId ?? 0);
 
   let content: ReactNode = null;
   if (notification.joinRequestId != null) {
@@ -45,24 +48,28 @@ export default function InboxDetail({
   } else if (notification.documentId != null) {
     content = (
       <div className="flex min-h-0 flex-1">
-        <DocumentSpaceView
-          spaceKey={notificationSpaceKey(notification, projectRef ?? '')}
-          documentId={notification.documentId}
-          commentId={notification.documentCommentId}
-          onDeleted={onDeleted}
-        />
+        <DialogPlaceProvider value={project ? projectPlace(project.project) : team && { team }}>
+          <DocumentSpaceView
+            spaceKey={notificationSpaceKey(notification, projectRef ?? '')}
+            documentId={notification.documentId}
+            commentId={notification.documentCommentId}
+            onDeleted={onDeleted}
+          />
+        </DialogPlaceProvider>
       </div>
     );
   } else if (project) {
     content = (
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 xl:px-10">
-        <IssueDetailContent
-          project={project}
-          issueId={notification.issueId!}
-          layout={isMobile ? 'panel' : 'split'}
-          onDeleted={onDeleted}
-          commentId={notification.issueCommentId}
-        />
+        <IssueProjectProvider project={project}>
+          <IssueDetailContent
+            project={project}
+            issueId={notification.issueId!}
+            layout={isMobile ? 'panel' : 'split'}
+            onDeleted={onDeleted}
+            commentId={notification.issueCommentId}
+          />
+        </IssueProjectProvider>
       </div>
     );
   }
@@ -70,7 +77,7 @@ export default function InboxDetail({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <InboxDetailHeader
-        refs={{ project: projectRef, team: teamRef }}
+        refs={{ project: projectRef, team: team?.ref }}
         notification={notification}
         isMobile={isMobile}
         onBack={onBack}

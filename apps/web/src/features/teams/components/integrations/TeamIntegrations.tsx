@@ -14,14 +14,12 @@ import TeamIntegrationsNoMatch from './TeamIntegrationsNoMatch';
 // deleting confirms first. Adding is done from the tab header.
 export default function TeamIntegrations({
   teamId,
-  teamName,
   catalog,
   credentials,
   permissions,
   searchTerm,
 }: {
   teamId: number;
-  teamName: string;
   catalog: IntegrationMeta[];
   credentials: IntegrationCredential[];
   permissions: ResourcePermissions;
@@ -78,7 +76,6 @@ export default function TeamIntegrations({
       {editing && (
         <CredentialDialog
           teamId={teamId}
-          teamName={teamName}
           catalog={catalog}
           existing={editing}
           onClose={() => setEditing(null)}
@@ -87,9 +84,7 @@ export default function TeamIntegrations({
 
       {deleting && (
         <ConfirmDialog
-          title={t('deleteTitle', {
-            integration: integrationOf(catalog, deleting.integrationKey).label,
-          })}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={async () => {
             await deleteCredential.mutateAsync(deleting.id);
@@ -97,6 +92,12 @@ export default function TeamIntegrations({
           }}
           onClose={() => setDeleting(null)}
         >
+          <p className="text-sm">
+            <span className="font-medium">
+              {integrationOf(catalog, deleting.integrationKey).label}
+            </span>{' '}
+            <bdi className="text-muted-foreground">{deleting.label}</bdi>
+          </p>
           <div className="text-sm text-muted-foreground">
             {t('deleteMessage', { kind: integrationOf(catalog, deleting.integrationKey).kind })}
           </div>

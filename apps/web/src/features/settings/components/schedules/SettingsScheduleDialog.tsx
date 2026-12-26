@@ -27,13 +27,12 @@ import { SettingsScheduleTaskField } from './SettingsScheduleTaskField';
 import { SettingsScheduleTypeField } from './SettingsScheduleTypeField';
 import { useTranslations } from 'next-intl';
 
-// The dialog that creates or edits a schedule of the project `projectKey`, which its title names,
-// or `scope` in its place: under Home, the picker of the project a new schedule is created in.
+// The dialog that creates or edits a schedule of a project. Under Home the page does not name the
+// project, so the header shows `scope`: for a new schedule, the project's picker.
 // When that project changes, what was written stays, and the agent and the column are the new
 // project's first until one of its own is picked. `notice` shows over the fields why it cannot be
 // saved yet, as when the project picked has no agent.
 export function SettingsScheduleDialog({
-  projectKey,
   scope,
   notice,
   agents,
@@ -43,6 +42,7 @@ export function SettingsScheduleDialog({
   onSave,
   onClose,
 }: {
+  // Read by the hosted build's dialog, which takes the same props.
   projectKey: string;
   scope?: ReactNode;
   notice?: ReactNode;
@@ -111,7 +111,7 @@ export function SettingsScheduleDialog({
     <Modal
       title={initial ? t('editTitle') : t('newTitle')}
       description={t('dialogDescription')}
-      scope={scope ?? projectKey}
+      scope={scope}
       onClose={onClose}
       wide
     >

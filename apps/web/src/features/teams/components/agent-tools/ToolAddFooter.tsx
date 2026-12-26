@@ -26,7 +26,7 @@ export function ToolAddFooter({
   const total = pending.reduce((sum, e) => sum + e.pending.length, 0);
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 flex-1 items-center gap-3">
       {total > 0 && (
         <>
           <span className="shrink-0 text-xs font-medium text-foreground">

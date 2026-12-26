@@ -93,9 +93,9 @@
     "empty": "Los agentes todavía no preguntan",
     "emptyHint": "Los agentes hacen solos todo aquello a lo que tienen acceso. Añade las acciones que una persona debe aprobar antes, como eliminar o enviar un correo.",
     "remove": "Quitar {action}",
-    "removeTitle": "¿Quitar «{action}»?",
+    "removeTitle": "Quitar acción",
     "removeConfirm": "Quitar",
-    "removeText": "Los agentes lo harán sin preguntar.",
+    "removeText": "Los agentes lo harán sin preguntar: <b>{action}</b>.",
     "effect": {
       "delete": "Eliminar",
       "send": "Enviar fuera",

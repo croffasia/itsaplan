@@ -52,7 +52,7 @@
     "reply": "Responder",
     "edit": "Editar",
     "delete": "Eliminar",
-    "deleteTitle": "¿Eliminar este mensaje?",
+    "deleteTitle": "Eliminar mensaje",
     "deleteText": "El comentario y sus respuestas se eliminan para todos."
   },
   "composer": {

@@ -6,6 +6,7 @@ import { useInvocationSecretQuery, useRotateInvocationSecret } from '@/services/
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import { emphasis } from '@/utils/emphasis';
 import { useAgentSection } from '../../context/agentSection';
 import AgentKeyValue from './AgentKeyValue';
 
@@ -43,7 +44,7 @@ export default function AgentInvocationSecret({ agent }: { agent: AiAgent }) {
 
       {confirming && (
         <ConfirmDialog
-          title={t('invocationRotateTitle')}
+          title={t('invocationRotate')}
           confirmLabel={t('invocationRotate')}
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
@@ -54,7 +55,7 @@ export default function AgentInvocationSecret({ agent }: { agent: AiAgent }) {
           <p className="text-sm text-muted-foreground">
             {t.rich('invocationRotateMessage', {
               name: agent.name,
-              v: (chunks) => <span className="font-medium">{chunks}</span>,
+              v: emphasis.b,
             })}
           </p>
         </ConfirmDialog>

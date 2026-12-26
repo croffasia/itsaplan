@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {¿Archivar # ticket?} other {¿Archivar # tickets?}}",
       "confirm": "{count, plural, one {Archivar # ticket} other {Archivar # tickets}}",
       "description": "{count, plural, one {Deja el tablero y se puede restaurar más tarde.} other {Dejan el tablero y se pueden restaurar más tarde.}}"
     },
     "delete": {
-      "title": "{count, plural, one {¿Eliminar # ticket?} other {¿Eliminar # tickets?}}",
       "confirm": "{count, plural, one {Eliminar # ticket} other {Eliminar # tickets}}",
       "description": "También se eliminarán sus comentarios, actividad y adjuntos. No se puede deshacer."
     }
@@ -151,8 +149,7 @@
     "edit": "Editar filtros y vista",
     "settings": "Ajustes del tablero",
     "delete": "Eliminar tablero",
-    "deleteTitle": "¿Eliminar el tablero?",
-    "deleteText": "«{name}» se elimina para todos los que lo ven. Sus elementos se quedan en sus proyectos.",
+    "deleteText": "<b>{name}</b> se elimina para todos los que lo ven. Sus elementos se quedan en sus proyectos.",
     "deleted": "Tablero eliminado",
     "saved": "Tablero guardado",
     "created": "Tablero creado",

@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {Archive # issue?} other {Archive # issues?}}",
       "confirm": "{count, plural, one {Archive # issue} other {Archive # issues}}",
       "description": "{count, plural, one {It leaves the board and can be restored later.} other {They leave the board and can be restored later.}}"
     },
     "delete": {
-      "title": "{count, plural, one {Delete # issue?} other {Delete # issues?}}",
       "confirm": "{count, plural, one {Delete # issue} other {Delete # issues}}",
       "description": "{count, plural, one {Its comments, activity and attachments will be deleted too.} other {Their comments, activity and attachments will be deleted too.}} This cannot be undone."
     }
@@ -151,8 +149,7 @@
     "edit": "Edit filters and display",
     "settings": "Board settings",
     "delete": "Delete board",
-    "deleteTitle": "Delete board?",
-    "deleteText": "“{name}” is deleted for everyone who sees it. Its issues stay in their projects.",
+    "deleteText": "<b>{name}</b> is deleted for everyone who sees it. Its issues stay in their projects.",
     "deleted": "Board deleted",
     "saved": "Board saved",
     "created": "Board created",

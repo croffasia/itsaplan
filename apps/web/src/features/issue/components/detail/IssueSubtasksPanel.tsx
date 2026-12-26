@@ -47,6 +47,7 @@ export default function IssueSubtasksPanel({
 }) {
   const tCommon = useTranslations('common');
   const t = useTranslations('issue.subtasks');
+  const tCreate = useTranslations('issue.create');
   const { can } = usePermissions();
   const canEdit = !readOnly && can('work_items', 'edit');
   const canCreate = !readOnly && can('work_items', 'create');
@@ -134,7 +135,7 @@ export default function IssueSubtasksPanel({
             delegateUserId: null,
             priority: issue.priority,
           }}
-          crumb={t('subtaskOf', { issue: issue.identifier })}
+          heading={tCreate('subtaskTitle', { issue: issue.identifier })}
           onClose={close}
           onCreated={close}
         />

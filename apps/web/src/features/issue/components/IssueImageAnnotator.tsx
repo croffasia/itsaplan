@@ -84,32 +84,8 @@ export default function IssueImageAnnotator({
       wide="xl"
       fullscreen={fullscreen}
       onToggleFullscreen={() => setFullscreen((v) => !v)}
-      className="pb-3"
-    >
-      <div className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1 overflow-hidden')}>
-        <div
-          className={cn(
-            'flex min-h-0 items-center justify-center overflow-auto',
-            fullscreen && 'flex-1',
-          )}
-        >
-          {failed && <p className="text-sm text-destructive">{t('loadFailed')}</p>}
-          {!failed && !image && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
-          {image && (
-            <IssueImageAnnotatorCanvas
-              canvasRef={canvasRef}
-              // Outside fullscreen the dialog grows with the image, up to a cap;
-              // in fullscreen the image is scaled down to the room it has.
-              className={fullscreen ? 'max-h-full' : 'max-h-[60vh]'}
-              image={image}
-              tool={tool}
-              color={color}
-              annotations={annotations}
-              onDraw={(annotation) => setAnnotations((prev) => [...prev, annotation])}
-            />
-          )}
-        </div>
-
+      scope={null}
+      footer={
         <IssueImageAnnotatorToolbar
           tool={tool}
           onToolChange={setTool}
@@ -119,6 +95,29 @@ export default function IssueImageAnnotator({
           onUndo={undo}
           onSave={save}
         />
+      }
+    >
+      <div
+        className={cn(
+          'flex min-h-0 items-center justify-center overflow-auto',
+          fullscreen && 'flex-1',
+        )}
+      >
+        {failed && <p className="text-sm text-destructive">{t('loadFailed')}</p>}
+        {!failed && !image && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
+        {image && (
+          <IssueImageAnnotatorCanvas
+            canvasRef={canvasRef}
+            // Outside fullscreen the dialog grows with the image, up to a cap;
+            // in fullscreen the image is scaled down to the room it has.
+            className={fullscreen ? 'max-h-full' : 'max-h-[60vh]'}
+            image={image}
+            tool={tool}
+            color={color}
+            annotations={annotations}
+            onDraw={(annotation) => setAnnotations((prev) => [...prev, annotation])}
+          />
+        )}
       </div>
     </Modal>
   );

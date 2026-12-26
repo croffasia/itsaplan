@@ -16,7 +16,7 @@
   "noHistory": "The agent keeps no history. This chat is lost on reload.",
   "untitledThread": "New conversation",
   "deleteThread": "Delete conversation",
-  "deleteThreadConfirm": "“{title}” and its messages are deleted permanently.",
+  "deleteThreadConfirm": "<b>{title}</b> and its messages are deleted permanently.",
   "noThreads": "No conversations yet. Send a message to start one.",
   "searchThreads": "Search conversations",
   "noMatches": "Nothing found.",

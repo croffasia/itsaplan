@@ -4,10 +4,13 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useSession } from '@/lib/auth-client';
 import { useDocumentsQuery } from '@/services/documents.service';
+import { emphasis } from '@/utils/emphasis';
 import { useDocumentLinks, useHomeDocumentSpaces } from '../context/documentLinks';
+import { useDocumentPlace } from '../hooks/useDocumentPlace';
 import type { WorkspaceDocumentsSpace } from '../hooks/useDocumentsOfWorkspace';
 import { useMoveDocumentToSpace, useSharedDocumentIds } from '../services/documents.service';
 import { documentSubpages, type DocumentPlacement } from '../utils/documentMove';
@@ -30,6 +33,7 @@ export default function DocumentMoveSpaceDialog({
   const t = useTranslations('documents');
   const router = useRouter();
   const links = useDocumentLinks();
+  const place = useDocumentPlace(spaceKey);
   const openId = Number(useParams<{ documentId?: string }>().documentId);
   const source = useHomeDocumentSpaces().find((space) => space.key === spaceKey);
   const userId = useSession().data?.user.id ?? null;
@@ -53,7 +57,8 @@ export default function DocumentMoveSpaceDialog({
 
   return (
     <ConfirmDialog
-      title={t('moveToProject.title', { project: target.name })}
+      title={t('moveToProject.title')}
+      scope={place && <DialogPlaceName {...place} />}
       confirmLabel={t('moveToProject.confirm')}
       destructive={false}
       onConfirm={async () => {
@@ -78,7 +83,7 @@ export default function DocumentMoveSpaceDialog({
           title,
           count: subpages.length,
           target: target.name,
-          b: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+          ...emphasis,
         })}
         {moved.some((page) => page.isPinned) && ` ${t('moveToProject.unpinned')}`}
         {shared && ` ${t('moveToProject.unshared')}`}

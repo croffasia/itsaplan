@@ -52,7 +52,7 @@
     "reply": "رد",
     "edit": "تعديل",
     "delete": "حذف",
-    "deleteTitle": "حذف هذه الرسالة؟",
+    "deleteTitle": "حذف الرسالة",
     "deleteText": "يُحذف التعليق والردود عليه لدى الجميع."
   },
   "composer": {

@@ -85,7 +85,6 @@
       "blockedPages": "Mova ou exclua primeiro as páginas de Documentos da equipe, ou peça ao proprietário do workspace.",
       "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
       "pagesPrivate": "Privadas, que só os autores veem: {count}.",
-      "title": "Excluir {name}?",
       "description": "<strong>{name}</strong> é excluído com suas configurações. Os membros mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Equipe excluída"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "Enviar e-mail",
     "resendingEmail": "Enviando…",
     "revokeAction": "Revogar convite",
-    "revokeTitle": "Revogar convite de {email}?",
     "revokeConfirm": "Revogar convite",
-    "revokeDescription": "O link deixa de funcionar. Você pode convidá-lo de novo depois.",
+    "revokeDescription": "O link de <b>{email}</b> deixa de funcionar. Você pode convidá-lo de novo depois.",
     "pending": "Convidado",
     "expiredAt": "expirou em {date}",
     "renew": "Renovar",
@@ -161,9 +159,8 @@
     "default": "Padrão",
     "system": "Do sistema",
     "deleteAction": "Excluir função",
-    "deleteTitle": "Excluir função \"{name}\"",
-    "deleteDescription": "Nada está nesta função. Isso não pode ser desfeito.",
-    "deleteInUse": "Esta função ainda está em uso. Escolha a função para a qual tudo nela será movido.",
+    "deleteDescription": "Nada está na função <b>{name}</b>. Isso não pode ser desfeito.",
+    "deleteInUse": "A função <b>{name}</b> ainda está em uso. Escolha a função para a qual tudo nela será movido.",
     "usageLoading": "Verificando o que está nesta função…",
     "usageMembers": "Membros",
     "usageAgents": "Agentes",
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Sair de {name}?",
     "confirm": "Sair do time",
     "description": "Você sai de <strong>{name}</strong> e de todos os seus projetos. Os projetos ficam com o time. Para voltar, peça a um dono para convidá-lo."
   },
@@ -338,7 +334,6 @@
       "title": "Esta seção será removida",
       "description": "E-mail e Telegram agora são configurados no workspace. Estas configurações do time funcionam até uma versão futura.",
       "switch": "Usar as configurações do workspace",
-      "switchTitle": "Usar as configurações do workspace?",
       "switchWarning": "O provedor de e-mail e o bot do Telegram do time são excluídos. As notificações passam a seguir as configurações do workspace.",
       "switched": "O time agora usa as configurações do workspace"
     }
@@ -350,7 +345,6 @@
     "editLabel": "Editar credencial de {integration}",
     "delete": "Excluir credencial",
     "deleteLabel": "Excluir credencial de {integration}",
-    "deleteTitle": "Excluir a credencial de {integration}?",
     "label": "Rótulo (opcional)",
     "labelPlaceholder": "ex. Conta do time",
     "labelHint": "Diferencia esta credencial de outras da mesma integração. Os segredos são armazenados criptografados.",
@@ -402,9 +396,8 @@
     "newSkill": "Nova habilidade",
     "create": "Criar habilidade",
     "delete": "Excluir habilidade",
-    "deleteTitle": "Excluir a habilidade?",
     "deleteLabel": "Excluir {name}",
-    "deleteMessage": "“{name}” será excluída e retirada de todos os agentes que a usam. Isso não pode ser desfeito.",
+    "deleteMessage": "<b>{name}</b> será excluída e retirada de todos os agentes que a usam. Isso não pode ser desfeito.",
     "editLabel": "Editar {name}",
     "empty": "Nenhuma habilidade ainda",
     "emptyHint": "Uma habilidade é uma instrução que um agente interno abre quando precisa. Por exemplo, como revisar código ou escrever um relatório. Escreva aqui, envie um arquivo ou traga do GitHub.",
@@ -452,7 +445,6 @@
     "add": "Adicionar ferramenta",
     "delete": "Excluir ferramenta",
     "deleteLabel": "Excluir {tool}",
-    "deleteTitle": "Excluir {tool}?",
     "tool": "Ferramenta",
     "scopes": "Permissões do token",
     "dateAdded": "Adicionada",
@@ -470,7 +462,7 @@
     "noCredential": "Nenhuma credencial de {integration} ainda",
     "noCredentialHint": "Adicione uma para selecionar estas ferramentas.",
     "noCredentialAsk": "Peça a quem gerencia as integrações do time para adicionar uma.",
-    "deleteMessage": "Os agentes que a usam não poderão mais chamá-la.",
+    "deleteMessage": "Os agentes que usam a ferramenta <b>{name}</b> não poderão mais chamá-la.",
     "selectGroup": "Selecionar tudo",
     "clearGroup": "Limpar",
     "selectedCount": "{count, plural, one {# ferramenta selecionada} other {# ferramentas selecionadas}}",
@@ -521,13 +513,11 @@
     "create": "Criar agente de IA",
     "save": "Salvar agente de IA",
     "delete": "Excluir agente de IA",
-    "deleteTitle": "Excluir o agente de IA?",
     "edit": "Editar agente de IA",
     "empty": "Nenhum agente de IA ainda",
     "emptyHint": "Um agente é um membro de IA da equipe. Passe trabalho a ele na hora ou com agendamento, monte fluxos com ele e converse nos comentários ou no chat.",
     "emptyAsk": "Peça ao proprietário ou a um gerente da equipe para adicionar um agente.",
     "agent": "Agente de IA",
-    "sheetSubtitle": "Um usuário bot para quem você pode delegar issues",
     "kind": "Tipo",
     "kindLabel": {
       "external": "Externo",
@@ -589,7 +579,6 @@
     "invocationSecretHint": "Use-o para conferir o cabeçalho X-Itsaplan-Signature.",
     "invocationSecretRotated": "Segredo de assinatura regenerado",
     "invocationRotate": "Regenerar segredo",
-    "invocationRotateTitle": "Regenerar o segredo de assinatura?",
     "invocationRotateMessage": "As requisições para <v>{name}</v> passam a usar o novo segredo na hora. Atualize seu endpoint, ou ele vai recusar as próximas tarefas.",
     "invocationTest": "Requisição de teste",
     "invocationTestHint": "Envia um ping assinado para a URL salva.",
@@ -731,7 +720,6 @@
     "hideKey": "Ocultar chave",
     "copyKey": "Copiar chave",
     "dismiss": "Dispensar",
-    "regenerateTitle": "Regenerar a chave de API?",
     "regenerateConfirm": "Regenerar chave",
     "apiKey": "Chave de API",
     "apiKeyValue": "Chave de API {start}…",
@@ -805,9 +793,8 @@
   "members": {
     "roleSaved": "{name} agora é {role}",
     "removeAction": "Remover do time",
-    "removeTitle": "Remover {name} do time?",
     "removeConfirm": "Remover do time",
-    "removeDescription": "Eles saem do time e de todos os seus projetos. Suas issues continuam atribuídas a eles. Você pode convidá-los de novo depois.",
+    "removeDescription": "<b>{name}</b> sai do time e de todos os seus projetos. Suas issues continuam atribuídas a essa pessoa. Você pode convidá-la de novo depois.",
     "removed": "{name} removido do time"
   },
   "memberProjects": {
@@ -817,8 +804,7 @@
     "submit": "{count, plural, =0 {Adicionar} one {Adicionar a # projeto} other {Adicionar a # projetos}}",
     "added": "{count, plural, one {Acesso adicionado em # projeto} other {Acesso adicionado em # projetos}}",
     "remove": "Remover do projeto",
-    "removeTitle": "Remover {name} de {project}?",
-    "removeDescription": "{rank, select, owner {Donos do time mantêm acesso total a todos os projetos.} manager {Gerentes do time ainda podem ver todos os projetos.} other {Essa pessoa perderá acesso a este projeto. Você pode adicioná-la de novo depois.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> faz parte dos donos do time e mantém acesso total a todos os projetos.} manager {<b>{name}</b> faz parte dos gerentes do time e ainda pode ver todos os projetos.} other {<b>{name}</b> perderá acesso a este projeto. Você pode adicionar essa pessoa de novo depois.}}",
     "emptyTitle": "Nenhum projeto ainda",
     "rank": {
       "owner": "Donos do time têm acesso total a todos os projetos.",

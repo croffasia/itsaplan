@@ -12,19 +12,15 @@ import SettingsFormsFormExample from './SettingsFormsFormExample';
 // as an example.
 export default function SettingsFormsLockedDialog({
   type,
-  projectName,
   onClose,
 }: {
   type: ChannelType;
-  projectName: string;
   onClose: () => void;
 }) {
   const t = useTranslations('sections.channels');
   return (
     <Modal
-      title={t('new')}
-      crumb={t(`types.${type}`)}
-      scope={projectName}
+      title={`${t('new')}: ${t(`types.${type}`)}`}
       description={t(`typeHints.${type}`)}
       wide={type === 'form' ? '2xl' : true}
       onClose={onClose}

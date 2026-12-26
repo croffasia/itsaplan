@@ -136,9 +136,7 @@
     "moveChooseProject": "Choisir un projet",
     "moveColumn": "Statut",
     "moveColumnMatching": "Statut correspondant",
-    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle et les liens vers des tickets de ce projet sont supprimés. L’initiative est conservée.",
-    "deleteQuestion": "Supprimer {issue} ?",
-    "archiveQuestion": "Archiver {issue} ?"
+    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle et les liens vers des tickets de ce projet sont supprimés. L’initiative est conservée."
   },
   "create": {
     "title": "Nouveau ticket",
@@ -152,7 +150,8 @@
     "applyTemplate": "Appliquer un modèle…",
     "noTemplates": "Aucun modèle.",
     "pickProject": "Choisir un projet",
-    "noProject": "Aucun projet trouvé"
+    "subtaskTitle": "Nouvelle sous-tâche de {issue}",
+    "submitShort": "Créer"
   },
   "addBar": {
     "subtask": "Sous-tâche",
@@ -181,7 +180,7 @@
     "downloadFile": "Télécharger {name}",
     "deleteFile": "Supprimer {name}",
     "deleteTitle": "Supprimer la pièce jointe",
-    "deleteConfirmation": "Supprimer {name} ? Le fichier est aussi retiré de la description partout où il est intégré. Cette action est irréversible.",
+    "deleteConfirmation": "Supprimer <b>{name}</b> ? Le fichier est aussi retiré de la description partout où il est intégré. Cette action est irréversible.",
     "inComments": "{count, plural, one {Dans un commentaire. Retirez-le du commentaire pour supprimer le fichier.} other {Dans # commentaires. Retirez-le de ces commentaires pour supprimer le fichier.}}",
     "preview": "Aperçu de {name}",
     "remove": "Retirer {name}",
@@ -230,7 +229,6 @@
     "addExisting": "Ajouter un ticket existant comme sous-tâche",
     "detach": "Détacher {subtask}",
     "detachFromParent": "Détacher de {parent}",
-    "subtaskOf": "Sous-tâche de {issue}",
     "existingIssue": "Ticket existant",
     "searchPrompt": "Rechercher un ticket à ajouter comme sous-tâche…",
     "filter": "Filtrer par état",
@@ -278,7 +276,6 @@
     "edit": "Modifier",
     "edited": "modifié",
     "deleteComment": "Supprimer le commentaire",
-    "deleteCommentTitle": "Supprimer ce commentaire ?",
     "deleteCommentConfirmation": "Le commentaire et ses réponses seront définitivement supprimés.",
     "deleteSyncedCommentConfirmation": "Le commentaire sera définitivement supprimé. Ses réponses sont conservées.",
     "reactions": "Réactions",

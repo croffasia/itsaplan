@@ -85,7 +85,6 @@
       "blockedPages": "Pindahkan atau hapus dulu halaman Dokumen milik tim, atau minta pemilik workspace.",
       "pagesDeleted": "Halaman Dokumen miliknya juga dihapus: {count}.",
       "pagesPrivate": "Halaman pribadi yang hanya dilihat penulisnya: {count}.",
-      "title": "Hapus {name}?",
       "description": "<strong>{name}</strong> dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Tim dihapus"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "Kirim email",
     "resendingEmail": "Mengirim…",
     "revokeAction": "Cabut undangan",
-    "revokeTitle": "Cabut undangan untuk {email}?",
     "revokeConfirm": "Cabut undangan",
-    "revokeDescription": "Tautan tidak akan berfungsi lagi. Anda dapat mengundangnya lagi nanti.",
+    "revokeDescription": "Tautan untuk <b>{email}</b> tidak akan berfungsi lagi. Anda dapat mengundangnya lagi nanti.",
     "pending": "Diundang",
     "expiredAt": "kedaluwarsa {date}",
     "renew": "Perbarui",
@@ -161,9 +159,8 @@
     "default": "Bawaan",
     "system": "Sistem",
     "deleteAction": "Hapus peran",
-    "deleteTitle": "Hapus peran \"{name}\"",
-    "deleteDescription": "Tidak ada yang menggunakan peran ini. Tindakan ini tidak dapat dibatalkan.",
-    "deleteInUse": "Peran ini masih digunakan. Pilih peran tujuan untuk memindahkan semua yang menggunakannya.",
+    "deleteDescription": "Tidak ada yang menggunakan peran <b>{name}</b>. Tindakan ini tidak dapat dibatalkan.",
+    "deleteInUse": "Peran <b>{name}</b> masih digunakan. Pilih peran tujuan untuk memindahkan semua yang menggunakannya.",
     "usageLoading": "Memeriksa apa saja yang menggunakan peran ini…",
     "usageMembers": "Anggota",
     "usageAgents": "Agen",
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Tinggalkan {name}?",
     "confirm": "Tinggalkan tim",
     "description": "Anda akan meninggalkan <strong>{name}</strong> dan semua proyeknya. Proyek tetap berada di tim. Untuk bergabung kembali, minta pemilik untuk mengundang Anda."
   },
@@ -338,7 +334,6 @@
       "title": "Bagian ini akan dihapus",
       "description": "Email dan Telegram kini diatur di workspace. Pengaturan tim ini berlaku sampai versi mendatang.",
       "switch": "Pakai pengaturan workspace",
-      "switchTitle": "Pakai pengaturan workspace?",
       "switchWarning": "Penyedia email dan bot Telegram tim akan dihapus. Notifikasinya dikirim sesuai pengaturan workspace.",
       "switched": "Tim kini memakai pengaturan workspace"
     }
@@ -350,7 +345,6 @@
     "editLabel": "Edit kredensial {integration}",
     "delete": "Hapus kredensial",
     "deleteLabel": "Hapus kredensial {integration}",
-    "deleteTitle": "Hapus kredensial {integration}?",
     "label": "Label (opsional)",
     "labelPlaceholder": "cth. Akun tim",
     "labelHint": "Membedakan kredensial ini dari kredensial lain untuk integrasi yang sama. Rahasia disimpan secara terenkripsi.",
@@ -402,9 +396,8 @@
     "newSkill": "Keahlian baru",
     "create": "Buat keahlian",
     "delete": "Hapus keahlian",
-    "deleteTitle": "Hapus keahlian?",
     "deleteLabel": "Hapus {name}",
-    "deleteMessage": "“{name}” akan dihapus dan dilepas dari setiap agen yang menggunakannya. Tindakan ini tidak dapat dibatalkan.",
+    "deleteMessage": "<b>{name}</b> akan dihapus dan dilepas dari setiap agen yang menggunakannya. Tindakan ini tidak dapat dibatalkan.",
     "editLabel": "Ubah {name}",
     "empty": "Belum ada keahlian",
     "emptyHint": "Keahlian adalah instruksi yang dibuka agen internal saat dibutuhkan. Misalnya, cara meninjau kode atau menulis laporan. Tulis di sini, unggah berkas, atau ambil dari GitHub.",
@@ -452,7 +445,6 @@
     "add": "Tambah alat",
     "delete": "Hapus alat",
     "deleteLabel": "Hapus {tool}",
-    "deleteTitle": "Hapus {tool}?",
     "tool": "Alat",
     "scopes": "Izin token",
     "dateAdded": "Ditambahkan",
@@ -470,7 +462,7 @@
     "noCredential": "Belum ada kredensial {integration}",
     "noCredentialHint": "Tambahkan satu untuk memilih alat ini.",
     "noCredentialAsk": "Minta orang yang mengelola integrasi tim untuk menambahkannya.",
-    "deleteMessage": "Agen yang menggunakannya tidak dapat memanggilnya lagi.",
+    "deleteMessage": "Agen yang menggunakan alat <b>{name}</b> tidak dapat memanggilnya lagi.",
     "selectGroup": "Pilih semua",
     "clearGroup": "Hapus pilihan",
     "selectedCount": "{count, plural, one {# alat dipilih} other {# alat dipilih}}",
@@ -521,13 +513,11 @@
     "create": "Buat agen AI",
     "save": "Simpan agen AI",
     "delete": "Hapus agen AI",
-    "deleteTitle": "Hapus agen AI?",
     "edit": "Ubah agen AI",
     "empty": "Belum ada agen AI",
     "emptyHint": "Agen adalah anggota AI di tim. Beri dia pekerjaan sekarang atau sesuai jadwal, susun alur dengannya, dan mengobrol di komentar atau chat.",
     "emptyAsk": "Minta pemilik atau manajer tim untuk menambahkan agen.",
     "agent": "Agen AI",
-    "sheetSubtitle": "Pengguna bot yang dapat didelegasikan issue",
     "kind": "Jenis",
     "kindLabel": {
       "external": "Eksternal",
@@ -589,7 +579,6 @@
     "invocationSecretHint": "Gunakan untuk memeriksa header X-Itsaplan-Signature.",
     "invocationSecretRotated": "Rahasia tanda tangan dibuat ulang",
     "invocationRotate": "Buat ulang rahasia",
-    "invocationRotateTitle": "Buat ulang rahasia tanda tangan?",
     "invocationRotateMessage": "Permintaan untuk <v>{name}</v> langsung memakai rahasia baru. Perbarui endpoint Anda, atau endpoint akan menolak tugas berikutnya.",
     "invocationTest": "Permintaan uji",
     "invocationTestHint": "Mengirim ping bertanda tangan ke URL yang disimpan.",
@@ -731,7 +720,6 @@
     "hideKey": "Sembunyikan kunci",
     "copyKey": "Salin kunci",
     "dismiss": "Tutup",
-    "regenerateTitle": "Buat ulang kunci API?",
     "regenerateConfirm": "Buat ulang kunci",
     "apiKey": "Kunci API",
     "apiKeyValue": "Kunci API {start}…",
@@ -805,9 +793,8 @@
   "members": {
     "roleSaved": "{name} sekarang menjadi {role}",
     "removeAction": "Hapus dari tim",
-    "removeTitle": "Hapus {name} dari tim?",
     "removeConfirm": "Hapus dari tim",
-    "removeDescription": "Mereka akan meninggalkan tim dan semua proyeknya. Issue mereka tetap ditetapkan kepada mereka. Anda dapat mengundang mereka lagi nanti.",
+    "removeDescription": "<b>{name}</b> akan meninggalkan tim dan semua proyeknya. Issue miliknya tetap ditetapkan kepadanya. Anda dapat mengundangnya lagi nanti.",
     "removed": "Berhasil menghapus {name} dari tim"
   },
   "memberProjects": {
@@ -817,8 +804,7 @@
     "submit": "{count, plural, =0 {Tambah} other {Tambahkan ke # proyek}}",
     "added": "{count, plural, other {Ditambahkan ke # proyek}}",
     "remove": "Hapus dari proyek",
-    "removeTitle": "Hapus {name} dari {project}?",
-    "removeDescription": "{rank, select, owner {Pemilik tim tetap memiliki akses penuh ke semua proyek.} manager {Manajer tim tetap dapat melihat semua proyek.} other {Orang ini akan kehilangan akses ke proyek ini. Anda dapat menambahkannya lagi nanti.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> adalah pemilik tim dan tetap memiliki akses penuh ke semua proyek.} manager {<b>{name}</b> adalah manajer tim dan tetap dapat melihat semua proyek.} other {<b>{name}</b> akan kehilangan akses ke proyek ini. Anda dapat menambahkannya lagi nanti.}}",
     "emptyTitle": "Belum ada proyek",
     "rank": {
       "owner": "Pemilik tim memiliki akses penuh ke semua proyek.",

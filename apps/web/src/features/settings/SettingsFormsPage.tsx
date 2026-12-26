@@ -28,13 +28,7 @@ export default function SettingsFormsPage() {
       wide
     >
       <SettingsFormsTable teamRef={project.project.teamRef} agentsHint={t('agentsHint')} />
-      {locked && (
-        <SettingsFormsLockedDialog
-          type={locked}
-          projectName={project.project.name}
-          onClose={() => setLocked(undefined)}
-        />
-      )}
+      {locked && <SettingsFormsLockedDialog type={locked} onClose={() => setLocked(undefined)} />}
     </SectionPageView>
   );
 }

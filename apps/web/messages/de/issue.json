@@ -136,9 +136,7 @@
     "moveChooseProject": "Projekt wählen",
     "moveColumn": "Status",
     "moveColumnMatching": "Passender Status",
-    "moveCarriedOver": "Typ, Labels und benutzerdefinierte Felder bleiben erhalten, wenn das Zielprojekt welche mit demselben Namen hat. Zyklus und Verknüpfungen mit Vorgängen in diesem Projekt werden entfernt. Die Initiative bleibt.",
-    "deleteQuestion": "{issue} löschen?",
-    "archiveQuestion": "{issue} archivieren?"
+    "moveCarriedOver": "Typ, Labels und benutzerdefinierte Felder bleiben erhalten, wenn das Zielprojekt welche mit demselben Namen hat. Zyklus und Verknüpfungen mit Vorgängen in diesem Projekt werden entfernt. Die Initiative bleibt."
   },
   "create": {
     "title": "Neuer Vorgang",
@@ -152,7 +150,8 @@
     "applyTemplate": "Vorlage anwenden…",
     "noTemplates": "Keine Vorlagen.",
     "pickProject": "Projekt wählen",
-    "noProject": "Kein Projekt gefunden"
+    "subtaskTitle": "Neue Unteraufgabe von {issue}",
+    "submitShort": "Erstellen"
   },
   "addBar": {
     "subtask": "Unteraufgabe",
@@ -181,7 +180,7 @@
     "downloadFile": "{name} herunterladen",
     "deleteFile": "{name} löschen",
     "deleteTitle": "Anhang löschen",
-    "deleteConfirmation": "{name} löschen? Er wird auch aus der Beschreibung entfernt, wo er eingebettet ist. Dies kann nicht rückgängig gemacht werden.",
+    "deleteConfirmation": "<b>{name}</b> löschen? Er wird auch aus der Beschreibung entfernt, wo er eingebettet ist. Dies kann nicht rückgängig gemacht werden.",
     "inComments": "{count, plural, one {In einem Kommentar. Entfernen Sie die Datei aus dem Kommentar, um sie zu löschen.} other {In # Kommentaren. Entfernen Sie die Datei aus ihnen, um sie zu löschen.}}",
     "preview": "{name} vorschauen",
     "remove": "{name} entfernen",
@@ -230,7 +229,6 @@
     "addExisting": "Bestehenden Vorgang als Unteraufgabe hinzufügen",
     "detach": "{subtask} abtrennen",
     "detachFromParent": "Von {parent} abtrennen",
-    "subtaskOf": "Unteraufgabe von {issue}",
     "existingIssue": "Bestehender Vorgang",
     "searchPrompt": "Vorgänge suchen, um sie als Unteraufgabe hinzuzufügen…",
     "filter": "Nach Status filtern",
@@ -278,7 +276,6 @@
     "edit": "Bearbeiten",
     "edited": "bearbeitet",
     "deleteComment": "Kommentar löschen",
-    "deleteCommentTitle": "Diesen Kommentar löschen?",
     "deleteCommentConfirmation": "Der Kommentar und seine Antworten werden dauerhaft gelöscht.",
     "deleteSyncedCommentConfirmation": "Der Kommentar wird endgültig gelöscht. Seine Antworten bleiben erhalten.",
     "reactions": "Reaktionen",

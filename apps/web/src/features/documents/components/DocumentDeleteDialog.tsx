@@ -1,5 +1,6 @@
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { useTranslations } from 'next-intl';
+import { emphasis } from '@/utils/emphasis';
 
 export default function DocumentDeleteDialog({
   title,
@@ -20,7 +21,7 @@ export default function DocumentDeleteDialog({
       onConfirm={onDelete}
     >
       <p className="text-sm text-muted-foreground">
-        {t('deletePageDescription', { title: title.trim() || t('untitled') })}
+        {t.rich('deletePageDescription', { title: title.trim() || t('untitled'), ...emphasis })}
       </p>
     </ConfirmDialog>
   );

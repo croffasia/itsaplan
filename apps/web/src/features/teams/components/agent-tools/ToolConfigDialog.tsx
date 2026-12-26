@@ -24,14 +24,12 @@ import { ToolRailSection } from './ToolRailSection';
 // edition is listed last, its tools shown and not selectable.
 export function ToolConfigDialog({
   teamId,
-  teamName,
   canAddCredential,
   catalog,
   onAdded,
   onClose,
 }: {
   teamId: number;
-  teamName: string;
   canAddCredential: boolean;
   catalog: IntegrationMeta[];
   // Given the configured tools the dialog added, before it closes.
@@ -57,9 +55,25 @@ export function ToolConfigDialog({
   const missing = rows.filter((r) => !r.entries[0].ready && !r.entries[0].integration.locked);
 
   return (
-    <Modal title={t('add')} scope={teamName} onClose={onClose} wide="xl" flush>
+    <Modal
+      title={t('add')}
+      onClose={onClose}
+      wide="xl"
+      flush
+      footer={
+        <ToolAddFooter
+          selectedLabel={(count) => t('selectedCount', { count })}
+          addLabel={(count) => t('addCount', { count })}
+          pending={tools.pending}
+          busy={tools.busy}
+          onClear={tools.clear}
+          onCancel={onClose}
+          onSubmit={tools.submit}
+        />
+      }
+    >
       <div className="flex h-[min(680px,72vh)] min-h-0 flex-col">
-        <div className="relative mx-6 mb-4">
+        <div className="relative mx-6 my-4">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             autoFocus
@@ -100,23 +114,10 @@ export function ToolConfigDialog({
             </>
           )}
         </div>
-
-        <div className="border-t px-6 py-3.5">
-          <ToolAddFooter
-            selectedLabel={(count) => t('selectedCount', { count })}
-            addLabel={(count) => t('addCount', { count })}
-            pending={tools.pending}
-            busy={tools.busy}
-            onClear={tools.clear}
-            onCancel={onClose}
-            onSubmit={tools.submit}
-          />
-        </div>
       </div>
       {connecting && (
         <CredentialDialog
           teamId={teamId}
-          teamName={teamName}
           catalog={catalog}
           existing={null}
           integration={connecting}

@@ -1,13 +1,7 @@
 import { useState } from 'react';
 import { Check, Code, Copy, Maximize2, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from 'next-intl';
 import AgentInstructionsEditor from './AgentInstructionsEditor';
@@ -101,22 +95,14 @@ export function AgentInstructionsField({
           />
         ))}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          showCloseButton={false}
-          className="flex h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-4 sm:max-w-none"
+      {open && (
+        <Modal
+          title={t('instructions')}
+          headerAction={controls}
+          onClose={() => setOpen(false)}
+          fullscreen
+          footer={<Button onClick={() => setOpen(false)}>{t('done')}</Button>}
         >
-          <DialogHeader className="flex-row items-center justify-between space-y-0">
-            <DialogTitle>{t('instructions')}</DialogTitle>
-            <div className="flex items-center gap-3">
-              {open && controls}
-              <DialogClose asChild>
-                <Button type="button" size="sm">
-                  {t('done')}
-                </Button>
-              </DialogClose>
-            </div>
-          </DialogHeader>
           {source ? (
             <Textarea
               autoFocus
@@ -137,8 +123,8 @@ export function AgentInstructionsField({
               className="flex min-h-0 flex-1 flex-col overflow-y-auto text-base leading-relaxed"
             />
           )}
-        </DialogContent>
-      </Dialog>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -429,8 +429,7 @@
     "created": "儀表板已建立",
     "saved": "儀表板已儲存",
     "delete": "刪除儀表板",
-    "deleteTitle": "刪除儀表板？",
-    "deleteText": "「{name}」將對所有能看到它的人刪除。其中的專案保持不變。",
+    "deleteText": "<b>{name}</b>將對所有能看到它的人刪除。其中的專案保持不變。",
     "deleted": "儀表板已刪除",
     "noProjectsTitle": "沒有可顯示的專案",
     "noProjectsDescription": "您無權查看其任何專案的儀表板。"

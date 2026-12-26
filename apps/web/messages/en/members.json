@@ -43,10 +43,8 @@
   "leaveProject": "Leave project",
   "revokeAccess": "Revoke access",
   "lastOwner": "A project must keep at least one owner",
-  "leaveTitle": "Leave this project",
   "leaveDescription": "You will lose access to this project and its issues. An owner can invite you back later.",
-  "revokeTitle": "Revoke access for {name}",
-  "revokeDescription": "{name} will lose access to this project. They can be invited back later.",
+  "revokeDescription": "<b>{name}</b> will lose access to this project. They can be invited back later.",
   "selectRole": "Select role",
   "editDescription": "Edit description",
   "descriptionQuestionSelf": "What do you do in this project?",
@@ -79,9 +77,8 @@
       "rejected": "Rejected",
       "expired": "Expired"
     },
-    "revokeTitle": "Revoke invite for {email}",
     "revokeConfirm": "Revoke invite",
-    "revokeDescription": "The invite link will stop working. You can invite this email again later."
+    "revokeDescription": "The invite link for <b>{email}</b> will stop working. You can invite them again later."
   },
   "promoted": "Member promoted to owner",
   "roleUpdated": "Member role updated",

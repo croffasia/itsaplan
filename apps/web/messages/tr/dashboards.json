@@ -429,8 +429,7 @@
     "created": "Gösterge paneli oluşturuldu",
     "saved": "Gösterge paneli kaydedildi",
     "delete": "Gösterge panelini sil",
-    "deleteTitle": "Gösterge paneli silinsin mi?",
-    "deleteText": "“{name}” onu gören herkes için silinir. Projeleri olduğu gibi kalır.",
+    "deleteText": "<b>{name}</b> onu gören herkes için silinir. Projeleri olduğu gibi kalır.",
     "deleted": "Gösterge paneli silindi",
     "noProjectsTitle": "Gösterilecek proje yok",
     "noProjectsDescription": "Projelerinin hiçbirinde gösterge panellerine erişiminiz yok."

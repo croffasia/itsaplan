@@ -52,7 +52,7 @@
     "reply": "Yanıtla",
     "edit": "Düzenle",
     "delete": "Sil",
-    "deleteTitle": "Bu mesaj silinsin mi?",
+    "deleteTitle": "Mesajı sil",
     "deleteText": "Yorum ve yanıtları herkes için silinir."
   },
   "composer": {

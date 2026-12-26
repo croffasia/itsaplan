@@ -429,8 +429,7 @@
     "created": "Dasbor dibuat",
     "saved": "Dasbor disimpan",
     "delete": "Hapus dasbor",
-    "deleteTitle": "Hapus dasbor?",
-    "deleteText": "“{name}” dihapus untuk semua yang melihatnya. Proyek-proyeknya tidak berubah.",
+    "deleteText": "<b>{name}</b> dihapus untuk semua yang melihatnya. Proyek-proyeknya tidak berubah.",
     "deleted": "Dasbor dihapus",
     "noProjectsTitle": "Tidak ada proyek untuk ditampilkan",
     "noProjectsDescription": "Anda tidak memiliki akses ke dasbor di satu pun proyeknya."

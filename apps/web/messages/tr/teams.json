@@ -85,7 +85,6 @@
       "blockedPages": "Önce takımın Belgeler sayfalarını taşıyın veya silin ya da çalışma alanı sahibinden isteyin.",
       "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
       "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
-      "title": "{name} silinsin mi?",
       "description": "<strong>{name}</strong> takımı ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Takım silindi"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "E-posta gönder",
     "resendingEmail": "Gönderiliyor…",
     "revokeAction": "Daveti iptal et",
-    "revokeTitle": "{email} için davet iptal edilsin mi?",
     "revokeConfirm": "Daveti iptal et",
-    "revokeDescription": "Bağlantı çalışmayı durdurur. Daha sonra tekrar davet edebilirsiniz.",
+    "revokeDescription": "<b>{email}</b> için bağlantı çalışmayı durdurur. Daha sonra tekrar davet edebilirsiniz.",
     "pending": "Davet edildi",
     "expiredAt": "süresi {date} tarihinde doldu",
     "renew": "Yenile",
@@ -161,9 +159,8 @@
     "default": "Varsayılan",
     "system": "Sistem",
     "deleteAction": "Rolü sil",
-    "deleteTitle": "\"{name}\" rolünü sil",
-    "deleteDescription": "Bu role bağlı hiçbir varlık yok. Bu işlem geri alınamaz.",
-    "deleteInUse": "Bu rol hala kullanımda. Bu roldeki her şeyin taşınacağı yeni rolü seçin.",
+    "deleteDescription": "<b>{name}</b> rolüne bağlı hiçbir varlık yok. Bu işlem geri alınamaz.",
+    "deleteInUse": "<b>{name}</b> rolü hala kullanımda. Bu roldeki her şeyin taşınacağı yeni rolü seçin.",
     "usageLoading": "Bu roldeki varlıklar denetleniyor…",
     "usageMembers": "Üyeler",
     "usageAgents": "Ajanlar",
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "{name} takımından ayrıl?",
     "confirm": "Takımdan ayrıl",
     "description": "<strong>{name}</strong> takımından ve tüm projelerinden ayrılacaksınız. Projeler takımda kalır. Geri dönmek için bir takımdan davet almanız gerekir."
   },
@@ -338,7 +334,6 @@
       "title": "Bu bölüm kaldırılacak",
       "description": "E-posta ve Telegram artık çalışma alanında ayarlanıyor. Bu takım ayarları gelecek bir sürüme kadar çalışır.",
       "switch": "Çalışma alanı ayarlarını kullan",
-      "switchTitle": "Çalışma alanı ayarları kullanılsın mı?",
       "switchWarning": "Takımın e-posta sağlayıcısı ve Telegram botu silinir. Bildirimler çalışma alanında ayarlandığı şekilde gönderilir.",
       "switched": "Takım artık çalışma alanı ayarlarını kullanıyor"
     }
@@ -350,7 +345,6 @@
     "editLabel": "{integration} kimlik bilgisini düzenle",
     "delete": "Kimlik bilgisini sil",
     "deleteLabel": "{integration} kimlik bilgisini sil",
-    "deleteTitle": "{integration} kimlik bilgisi silinsin mi?",
     "label": "Etiket (isteğe bağlı)",
     "labelPlaceholder": "Örn. Takım hesabı",
     "labelHint": "Bu kimlik bilgisini aynı entegrasyonun diğer kimlik bilgilerinden ayırt eder. Gizli anahtarlar şifrelenmiş olarak saklanır.",
@@ -402,9 +396,8 @@
     "newSkill": "Yeni yetenek",
     "create": "Yetenek oluştur",
     "delete": "Yeteneği sil",
-    "deleteTitle": "Yetenek silinsin mi?",
     "deleteLabel": "{name} yeteneğini sil",
-    "deleteMessage": "“{name}” silinecek ve onu kullanan tüm ajanlardan kaldırılacak. Bu işlem geri alınamaz.",
+    "deleteMessage": "<b>{name}</b> silinecek ve onu kullanan tüm ajanlardan kaldırılacak. Bu işlem geri alınamaz.",
     "editLabel": "{name} yeteneğini düzenle",
     "empty": "Henüz yetenek yok",
     "emptyHint": "Yetenek, dahili bir ajanın gerektiğinde açtığı talimattır. Örneğin kodun nasıl inceleneceği veya raporun nasıl yazılacağı. Burada yazın, dosya yükleyin veya GitHub'dan alın.",
@@ -452,7 +445,6 @@
     "add": "Araç ekle",
     "delete": "Aracı sil",
     "deleteLabel": "{tool} aracını sil",
-    "deleteTitle": "{tool} silinsin mi?",
     "tool": "Araç",
     "scopes": "Belirteç izinleri",
     "dateAdded": "Eklendi",
@@ -470,7 +462,7 @@
     "noCredential": "Henüz {integration} kimlik bilgisi yok",
     "noCredentialHint": "Bu araçları seçmek için bir tane ekleyin.",
     "noCredentialAsk": "Takımın entegrasyonlarını yöneten kişiden bir tane eklemesini isteyin.",
-    "deleteMessage": "Bunu kullanan ajanlar artık onu çağıramaz.",
+    "deleteMessage": "<b>{name}</b> aracını kullanan ajanlar artık onu çağıramaz.",
     "selectGroup": "Tümünü seç",
     "clearGroup": "Temizle",
     "selectedCount": "{count, plural, one {# araç seçildi} other {# araç seçildi}}",
@@ -521,13 +513,11 @@
     "create": "Ajan oluştur",
     "save": "Ajanı kaydet",
     "delete": "Ajanı sil",
-    "deleteTitle": "Yapay zekâ ajanı silinsin mi?",
     "edit": "Ajanı düzenle",
     "empty": "Henüz yapay zekâ ajanı yok",
     "emptyHint": "Ajan, takımın yapay zekâ üyesidir. Ona hemen veya zamanlanmış iş verin, onunla akışlar kurun, yorumlarda ya da sohbette konuşun.",
     "emptyAsk": "Bir ajan eklemesi için takım sahibine veya yöneticisine danışın.",
     "agent": "Yapay zekâ ajanı",
-    "sheetSubtitle": "İş devredebileceğiniz bir bot kullanıcı",
     "kind": "Tür",
     "kindLabel": {
       "external": "Harici",
@@ -589,7 +579,6 @@
     "invocationSecretHint": "X-Itsaplan-Signature başlığını bununla kontrol edin.",
     "invocationSecretRotated": "İmza gizli anahtarı yeniden oluşturuldu",
     "invocationRotate": "Gizli anahtarı yeniden oluştur",
-    "invocationRotateTitle": "İmza gizli anahtarı yeniden oluşturulsun mu?",
     "invocationRotateMessage": "<v>{name}</v> için istekler hemen yeni anahtara geçer. Endpoint'inizi güncelleyin, yoksa sonraki görevleri reddeder.",
     "invocationTest": "Test isteği",
     "invocationTestHint": "Kayıtlı URL'ye imzalı bir ping gönderir.",
@@ -731,7 +720,6 @@
     "hideKey": "Anahtarı gizle",
     "copyKey": "Anahtarı kopyala",
     "dismiss": "Kapat",
-    "regenerateTitle": "API anahtarı yeniden oluşturulsun mu?",
     "regenerateConfirm": "Anahtarı yenile",
     "apiKey": "API anahtarı",
     "apiKeyValue": "API anahtarı {start}…",
@@ -805,9 +793,8 @@
   "members": {
     "roleSaved": "{name} artık {role}",
     "removeAction": "Takımdan çıkar",
-    "removeTitle": "{name} takımdan çıkarılsın mı?",
     "removeConfirm": "Takımdan çıkar",
-    "removeDescription": "Takımdan ve tüm projelerinden ayrılırlar. İşleri kendilerine atanmış olarak kalır. Daha sonra tekrar davet edebilirsiniz.",
+    "removeDescription": "<b>{name}</b> takımdan ve tüm projelerinden ayrılır. İşleri kendisine atanmış olarak kalır. Daha sonra tekrar davet edebilirsiniz.",
     "removed": "{name} takımdan çıkarıldı"
   },
   "memberProjects": {
@@ -817,8 +804,7 @@
     "submit": "{count, plural, =0 {Ekle} one {# projeye ekle} other {# projeye ekle}}",
     "added": "{count, plural, one {# projeye eklendi} other {# projeye eklendi}}",
     "remove": "Projeden çıkar",
-    "removeTitle": "{name}, {project} projesinden çıkarılsın mı?",
-    "removeDescription": "{rank, select, owner {Takım sahipleri tüm projelere tam erişimini korur.} manager {Takım yöneticileri tüm projeleri görüntülemeye devam eder.} other {Bu projeye erişimini kaybeder. Daha sonra yeniden ekleyebilirsiniz.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> takım sahibidir ve tüm projelere tam erişimini korur.} manager {<b>{name}</b> takım yöneticisidir ve tüm projeleri görüntülemeye devam eder.} other {<b>{name}</b> bu projeye erişimini kaybeder. Daha sonra yeniden ekleyebilirsiniz.}}",
     "emptyTitle": "Henüz proje yok",
     "rank": {
       "owner": "Takım sahiplerinin tüm projelere tam erişimi vardır.",

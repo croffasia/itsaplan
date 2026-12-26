@@ -16,7 +16,7 @@
   "noHistory": "Agen tidak menyimpan riwayat. Obrolan ini akan hilang saat dimuat ulang.",
   "untitledThread": "Percakapan baru",
   "deleteThread": "Hapus percakapan",
-  "deleteThreadConfirm": "“{title}” dan pesan-pesannya akan dihapus secara permanen.",
+  "deleteThreadConfirm": "<b>{title}</b> dan pesan-pesannya akan dihapus secara permanen.",
   "noThreads": "Belum ada percakapan. Kirim pesan untuk memulainya.",
   "searchThreads": "Cari percakapan",
   "noMatches": "Tidak ada yang ditemukan.",

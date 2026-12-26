@@ -43,10 +43,8 @@
   "leaveProject": "退出專案",
   "revokeAccess": "撤銷存取權限",
   "lastOwner": "專案必須至少保留一名所有者",
-  "leaveTitle": "退出此專案",
   "leaveDescription": "你將失去對此專案及其工作項目的存取權限。專案所有者之後可以重新邀請你。",
-  "revokeTitle": "撤銷 {name} 的存取權限",
-  "revokeDescription": "{name} 將失去對此專案的存取權限，之後可以重新邀請。",
+  "revokeDescription": "<b>{name}</b> 將失去對此專案的存取權限，之後可以重新邀請。",
   "selectRole": "選擇角色",
   "editDescription": "編輯描述",
   "descriptionQuestionSelf": "你在此專案中負責什麼？",
@@ -79,9 +77,8 @@
       "rejected": "已拒絕",
       "expired": "已過期"
     },
-    "revokeTitle": "撤銷傳送至 {email} 的邀請",
     "revokeConfirm": "撤銷邀請",
-    "revokeDescription": "邀請連結將失效，之後仍可再次邀請此電子郵件。"
+    "revokeDescription": "<b>{email}</b> 的邀請連結將失效，之後仍可再次邀請此電子郵件。"
   },
   "promoted": "成員已晉升為所有者",
   "roleUpdated": "成員角色已更新",

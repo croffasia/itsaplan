@@ -136,9 +136,7 @@
     "moveChooseProject": "انتخاب یک پروژه",
     "moveColumn": "وضعیت",
     "moveColumnMatching": "وضعیت منطبق",
-    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل و لینک‌های تسک‌های این پروژه حذف می‌شوند. ابتکار باقی می‌ماند.",
-    "deleteQuestion": "حذف {issue}؟",
-    "archiveQuestion": "بایگانی {issue}؟"
+    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل و لینک‌های تسک‌های این پروژه حذف می‌شوند. ابتکار باقی می‌ماند."
   },
   "create": {
     "title": "تسک جدید",
@@ -152,7 +150,8 @@
     "applyTemplate": "اعمال قالب…",
     "noTemplates": "قالبی نیست.",
     "pickProject": "یک پروژه انتخاب کنید",
-    "noProject": "پروژه‌ای پیدا نشد"
+    "subtaskTitle": "زیرتسک جدید {issue}",
+    "submitShort": "ایجاد"
   },
   "addBar": {
     "subtask": "زیرتسک",
@@ -181,7 +180,7 @@
     "downloadFile": "دانلود {name}",
     "deleteFile": "حذف {name}",
     "deleteTitle": "حذف پیوست",
-    "deleteConfirmation": "{name} حذف شود؟ از توضیحات نیز در هر جا که درج شده حذف می‌شود. این کار قابل بازگشت نیست.",
+    "deleteConfirmation": "<b>{name}</b> حذف شود؟ از توضیحات نیز در هر جا که درج شده حذف می‌شود. این کار قابل بازگشت نیست.",
     "inComments": "{count, plural, one {این فایل در یک دیدگاه است. برای حذف فایل، آن را از دیدگاه بردارید.} other {این فایل در # دیدگاه است. برای حذف فایل، آن را از دیدگاه‌ها بردارید.}}",
     "preview": "پیش‌نمایش {name}",
     "remove": "حذف {name}",
@@ -230,7 +229,6 @@
     "addExisting": "افزودن یک تسک موجود به‌عنوان زیرتسک",
     "detach": "جدا کردن {subtask}",
     "detachFromParent": "جدا کردن از {parent}",
-    "subtaskOf": "زیرتسکِ {issue}",
     "existingIssue": "تسک موجود",
     "searchPrompt": "جستجوی تسک‌ها برای افزودن به‌عنوان زیرتسک…",
     "filter": "فیلتر بر اساس وضعیت",
@@ -278,7 +276,6 @@
     "edit": "ویرایش",
     "edited": "ویرایش‌شده",
     "deleteComment": "حذف دیدگاه",
-    "deleteCommentTitle": "این دیدگاه حذف شود؟",
     "deleteCommentConfirmation": "دیدگاه و پاسخ‌هایش برای همیشه حذف می‌شوند.",
     "deleteSyncedCommentConfirmation": "دیدگاه برای همیشه حذف می‌شود. پاسخ‌هایش می‌مانند.",
     "reactions": "واکنش‌ها",

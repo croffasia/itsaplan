@@ -93,9 +93,9 @@
     "empty": "代理目前不會詢問",
     "emptyHint": "代理會自行完成有權限的所有操作。請新增需要先由人工核准的操作，例如刪除或傳送郵件。",
     "remove": "移除 {action}",
-    "removeTitle": "移除「{action}」？",
+    "removeTitle": "移除操作",
     "removeConfirm": "移除",
-    "removeText": "代理將不再詢問，直接執行此操作。",
+    "removeText": "代理將不再詢問，直接執行此操作：<b>{action}</b>。",
     "effect": {
       "delete": "刪除",
       "send": "對外傳送",

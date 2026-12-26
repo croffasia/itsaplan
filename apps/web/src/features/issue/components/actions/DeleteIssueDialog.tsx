@@ -36,7 +36,7 @@ export function DeleteIssueDialog({
 
   return (
     <ConfirmDialog
-      title={t('deleteQuestion', { issue: issue.identifier })}
+      title={t('deleteTitle')}
       confirmLabel={removed > 1 ? tr('delete.confirm', { count: removed }) : t('deleteTitle')}
       wide={subtasks > 0 && 'xl'}
       confirmDisabled={!detail.data || (subtasks > 0 && !dispositionReady(disposition))}
@@ -47,6 +47,10 @@ export function DeleteIssueDialog({
       }}
       onClose={onClose}
     >
+      <p className="text-sm">
+        <span className="text-muted-foreground">{issue.identifier}</span>{' '}
+        <bdi className="font-medium">{issue.title}</bdi>
+      </p>
       <p className="text-sm text-muted-foreground">
         {t('deleteDescription')} {t('cannotBeUndone')}
       </p>

@@ -35,9 +35,10 @@
     "saveFailed": "Impossibile salvare il ciclo"
   },
   "weeks": "{count, plural, one {# settimana} other {# settimane}}",
+  "days": "{count, plural, one {# giorno} other {# giorni}}",
   "transfer": {
     "title": "Sposta le issue non completate",
-    "description": "Le issue non completate si spostano nel ciclo che scegli. Quelle completate e annullate restano qui.",
+    "description": "Le issue non completate di <b>{cycle}</b> si spostano nel ciclo che scegli. Quelle completate e annullate restano qui.",
     "moveTo": "Sposta in",
     "noCycle": "Nessun ciclo",
     "submit": "Sposta issue",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Concludi ciclo",
     "title": "Concludi il ciclo in anticipo",
-    "description": "{cycle} si chiude oggi invece del {date}. Non puoi riaprirlo. {count, plural, =0 {Niente è rimasto non completato.} one {# issue non completata resta su di esso.} other {# issue non completate restano su di esso.}}",
+    "description": "<b>{cycle}</b> si chiude oggi invece del {date}. Non puoi riaprirlo. {count, plural, =0 {Niente è rimasto non completato.} one {# issue non completata resta su di esso.} other {# issue non completate restano su di esso.}}",
     "submit": "Concludi ciclo"
   },
   "startNext": {
     "action": "Avvia il prossimo ciclo oggi",
     "title": "Avvia il prossimo ciclo oggi",
-    "description": "{cycle} si chiude oggi e non puoi riaprirlo. {next} inizia oggi e finisce ancora il {date}. {count, plural, =0 {Niente passa oltre.} one {# issue non completata si sposta in esso.} other {# issue non completate si spostano in esso.}} Le issue completate e annullate restano su {cycle}.",
+    "description": "<b>{cycle}</b> si chiude oggi e non puoi riaprirlo. <b>{next}</b> inizia oggi e finisce ancora il {date}. {count, plural, =0 {Niente passa oltre.} one {# issue non completata si sposta in esso.} other {# issue non completate si spostano in esso.}} Le issue completate e annullate restano su {cycle}.",
     "submit": "Avvia prossimo ciclo",
     "started": "{cycle} avviato. {count, plural, =0 {Nessuna issue passata oltre.} one {# issue passata oltre.} other {# issue passate oltre.}}"
   },
   "delete": {
     "title": "Elimina ciclo",
-    "description": "{cycle} viene eliminato per sempre. {count, plural, =0 {Non contiene issue.} one {# issue resta senza ciclo.} other {# issue restano senza ciclo.}}"
+    "description": "<b>{cycle}</b> viene eliminato per sempre. {count, plural, =0 {Non contiene issue.} one {# issue resta senza ciclo.} other {# issue restano senza ciclo.}}"
   },
   "dragFailed": "Impossibile spostare il ciclo",
   "notFound": "Ciclo non trovato.",
@@ -158,7 +159,6 @@
     "label": "Team o progetto",
     "find": "Trova un team o un progetto",
     "empty": "Nessun team o progetto trovato.",
-    "teams": "Team",
-    "projects": "Progetti"
+    "wholeTeam": "Tutto il team"
   }
 }

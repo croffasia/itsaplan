@@ -136,9 +136,7 @@
     "moveChooseProject": "选择项目",
     "moveColumn": "状态",
     "moveColumnMatching": "匹配的状态",
-    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期以及与本项目事项的关联会被移除。计划会保留。",
-    "deleteQuestion": "删除 {issue}？",
-    "archiveQuestion": "归档 {issue}？"
+    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期以及与本项目事项的关联会被移除。计划会保留。"
   },
   "create": {
     "title": "新建工作项",
@@ -152,7 +150,8 @@
     "applyTemplate": "套用模板…",
     "noTemplates": "没有模板。",
     "pickProject": "选择项目",
-    "noProject": "未找到项目"
+    "subtaskTitle": "新建 {issue} 的子任务",
+    "submitShort": "新建"
   },
   "addBar": {
     "subtask": "子任务",
@@ -181,7 +180,7 @@
     "downloadFile": "下载 {name}",
     "deleteFile": "删除 {name}",
     "deleteTitle": "删除附件",
-    "deleteConfirmation": "删除 {name}？它也会从描述中所有嵌入的位置移除。此操作无法撤销。",
+    "deleteConfirmation": "删除 <b>{name}</b>？它也会从描述中所有嵌入的位置移除。此操作无法撤销。",
     "inComments": "{count, plural, other {已插入 # 条评论。要删除此文件，请先从评论中移除。}}",
     "preview": "预览 {name}",
     "remove": "移除 {name}",
@@ -230,7 +229,6 @@
     "addExisting": "将现有工作项添加为子任务",
     "detach": "分离 {subtask}",
     "detachFromParent": "从 {parent} 分离",
-    "subtaskOf": "{issue} 的子任务",
     "existingIssue": "现有工作项",
     "searchPrompt": "搜索要添加为子任务的工作项…",
     "filter": "按状态筛选",
@@ -278,7 +276,6 @@
     "edit": "编辑",
     "edited": "已编辑",
     "deleteComment": "删除评论",
-    "deleteCommentTitle": "删除此评论？",
     "deleteCommentConfirmation": "该评论及其所有回复将被永久删除。",
     "deleteSyncedCommentConfirmation": "该评论将被永久删除，其回复会保留。",
     "reactions": "回应",

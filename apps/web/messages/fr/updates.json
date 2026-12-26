@@ -6,7 +6,7 @@
   "badgeNew": "Nouveau",
   "check": "Rechercher des mises à jour",
   "checking": "Recherche",
-  "lastChecked": "Dernière vérification {date}",
+  "lastChecked": "Dernière vérification",
   "allReleases": "Toutes les versions",
   "noNotes": "Cette version n'a pas de notes."
 }

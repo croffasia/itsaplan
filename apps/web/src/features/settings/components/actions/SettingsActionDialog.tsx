@@ -20,7 +20,6 @@ import { SettingsActionAdd, SettingsActionField } from './SettingsActionField';
 // extensions (useActionExtensions), then the action as an issue shows it. Edits are local
 // until Save; the parent decides create vs update.
 export function SettingsActionDialog({
-  projectKey,
   project,
   customFields,
   mode,
@@ -33,7 +32,6 @@ export function SettingsActionDialog({
   onSave,
   onClose,
 }: {
-  projectKey: string;
   project: ProjectDetail;
   customFields: CustomField[];
   mode: 'new' | 'edit';
@@ -80,12 +78,7 @@ export function SettingsActionDialog({
   const Icon = actionIcon(icon);
 
   return (
-    <Modal
-      title={t(mode === 'edit' ? 'dialogEdit' : 'dialogNew')}
-      scope={projectKey}
-      onClose={onClose}
-      wide
-    >
+    <Modal title={t(mode === 'edit' ? 'dialogEdit' : 'dialogNew')} onClose={onClose} wide>
       <form
         className="space-y-6"
         onSubmit={(event) => {

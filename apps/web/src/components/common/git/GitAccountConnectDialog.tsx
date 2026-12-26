@@ -91,7 +91,7 @@ export default function GitAccountConnectDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-[560px]">
         <form onSubmit={(event) => void submit(event)} className="space-y-5">
           <DialogHeader>
             <DialogTitle>{t('accountConnectTitle')}</DialogTitle>

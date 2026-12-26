@@ -43,10 +43,8 @@
   "leaveProject": "Tinggalkan proyek",
   "revokeAccess": "Cabut akses",
   "lastOwner": "Proyek harus mempertahankan setidaknya satu pemilik",
-  "leaveTitle": "Tinggalkan proyek ini",
   "leaveDescription": "Anda akan kehilangan akses ke proyek ini dan semua issue di dalamnya. Pemilik dapat mengundang Anda kembali nanti.",
-  "revokeTitle": "Cabut akses untuk {name}",
-  "revokeDescription": "{name} akan kehilangan akses ke proyek ini. Mereka dapat diundang kembali nanti.",
+  "revokeDescription": "<b>{name}</b> akan kehilangan akses ke proyek ini. Mereka dapat diundang kembali nanti.",
   "selectRole": "Pilih peran",
   "editDescription": "Ubah deskripsi",
   "descriptionQuestionSelf": "Apa yang Anda lakukan dalam proyek ini?",
@@ -79,9 +77,8 @@
       "rejected": "Ditolak",
       "expired": "Kedaluwarsa"
     },
-    "revokeTitle": "Cabut undangan untuk {email}",
     "revokeConfirm": "Cabut undangan",
-    "revokeDescription": "Tautan undangan tidak akan berfungsi lagi. Anda dapat mengundang email ini lagi nanti."
+    "revokeDescription": "Tautan undangan untuk <b>{email}</b> tidak akan berfungsi lagi. Anda dapat mengundang email ini lagi nanti."
   },
   "promoted": "Anggota dipromosikan menjadi pemilik",
   "roleUpdated": "Peran anggota diperbarui",

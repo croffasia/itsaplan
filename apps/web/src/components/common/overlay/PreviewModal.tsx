@@ -22,7 +22,7 @@ export default function PreviewModal({
   title: string;
   caption?: string;
   wide?: 'xl' | '2xl';
-  // Icon buttons shown before the fullscreen and close buttons.
+  // An icon button shown before the fullscreen and close buttons.
   controls?: ReactNode;
   onStep?: (direction: 1 | -1) => void;
   onClose: () => void;
@@ -84,7 +84,7 @@ export default function PreviewModal({
       controls={controls}
     >
       <div className={cn('flex flex-col', fullscreen ? 'min-h-0 flex-1' : 'h-[80vh]')}>
-        <div className="flex h-13 shrink-0 items-center gap-1 ps-3 pe-28">
+        <div className="flex h-14 shrink-0 items-center gap-1 ps-3 pe-31">
           {onStep && stepButton(-1)}
           {onStep && stepButton(1)}
           {caption && (

@@ -429,8 +429,7 @@
     "created": "仪表盘已创建",
     "saved": "仪表盘已保存",
     "delete": "删除仪表盘",
-    "deleteTitle": "删除仪表盘？",
-    "deleteText": "“{name}”将对所有能看到它的人删除。其中的项目保持不变。",
+    "deleteText": "<b>{name}</b>将对所有能看到它的人删除。其中的项目保持不变。",
     "deleted": "仪表盘已删除",
     "noProjectsTitle": "没有可显示的项目",
     "noProjectsDescription": "您无权查看其任何项目的仪表盘。"

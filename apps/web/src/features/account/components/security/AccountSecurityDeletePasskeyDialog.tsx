@@ -43,7 +43,7 @@ export default function AccountSecurityDeletePasskeyDialog({
         </span>
         {accountEmail && <span className="text-muted-foreground"> · {accountEmail}</span>}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">{t('deleteWarning')}</p>
+      <p className="text-sm text-muted-foreground">{t('deleteWarning')}</p>
     </ConfirmDialog>
   );
 }

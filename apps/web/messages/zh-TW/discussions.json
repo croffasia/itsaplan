@@ -52,7 +52,7 @@
     "reply": "回覆",
     "edit": "編輯",
     "delete": "刪除",
-    "deleteTitle": "刪除這則訊息？",
+    "deleteTitle": "刪除訊息",
     "deleteText": "留言及其回覆將對所有人刪除。"
   },
   "composer": {

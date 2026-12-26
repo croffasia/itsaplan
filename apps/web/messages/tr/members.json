@@ -43,10 +43,8 @@
   "leaveProject": "Projeden ayrıl",
   "revokeAccess": "Erişimi kaldır",
   "lastOwner": "Bir projede en az bir sahip bulunmalıdır",
-  "leaveTitle": "Bu projeden ayrıl",
   "leaveDescription": "Bu projeye ve işlerine erişiminizi kaybedeceksiniz. Bir proje sahibi sizi daha sonra tekrar davet edebilir.",
-  "revokeTitle": "{name} için erişimi kaldır",
-  "revokeDescription": "{name} bu projeye erişimini kaybedecek. Daha sonra tekrar davet edilebilir.",
+  "revokeDescription": "<b>{name}</b> bu projeye erişimini kaybedecek. Daha sonra tekrar davet edilebilir.",
   "selectRole": "Rol seçin",
   "editDescription": "Açıklamayı düzenle",
   "descriptionQuestionSelf": "Bu projede ne yapıyorsunuz?",
@@ -79,9 +77,8 @@
       "rejected": "Reddedildi",
       "expired": "Süresi doldu"
     },
-    "revokeTitle": "{email} için daveti iptal et",
     "revokeConfirm": "Daveti iptal et",
-    "revokeDescription": "Davet bağlantısı geçersiz hale gelecektir. Bu e-posta adresini daha sonra tekrar davet edebilirsiniz."
+    "revokeDescription": "<b>{email}</b> için davet bağlantısı geçersiz hale gelecektir. Bu e-posta adresini daha sonra tekrar davet edebilirsiniz."
   },
   "promoted": "Üye sahip (owner) rolüne yükseltildi",
   "roleUpdated": "Üye rolü güncellendi",

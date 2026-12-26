@@ -93,9 +93,9 @@
     "empty": "아직 에이전트가 묻는 동작이 없습니다",
     "emptyHint": "에이전트는 접근할 수 있는 모든 일을 스스로 합니다. 삭제나 이메일 보내기처럼 사람이 먼저 승인해야 하는 동작을 추가하세요.",
     "remove": "{action} 제거",
-    "removeTitle": "\"{action}\" 동작을 제거할까요?",
+    "removeTitle": "동작 제거",
     "removeConfirm": "제거",
-    "removeText": "에이전트가 묻지 않고 이 동작을 합니다.",
+    "removeText": "에이전트가 묻지 않고 이 동작을 합니다: <b>{action}</b>.",
     "effect": {
       "delete": "삭제",
       "send": "외부로 보내기",

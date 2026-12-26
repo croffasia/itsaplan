@@ -136,9 +136,7 @@
     "moveChooseProject": "Pilih proyek",
     "moveColumn": "Status",
     "moveColumnMatching": "Status yang sesuai",
-    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Cycle dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada.",
-    "deleteQuestion": "Hapus {issue}?",
-    "archiveQuestion": "Arsipkan {issue}?"
+    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Cycle dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada."
   },
   "create": {
     "title": "Issue baru",
@@ -152,7 +150,8 @@
     "applyTemplate": "Terapkan templat…",
     "noTemplates": "Tidak ada templat.",
     "pickProject": "Pilih proyek",
-    "noProject": "Proyek tidak ditemukan"
+    "subtaskTitle": "Subtugas baru dari {issue}",
+    "submitShort": "Buat"
   },
   "addBar": {
     "subtask": "Subtugas",
@@ -181,7 +180,7 @@
     "downloadFile": "Unduh {name}",
     "deleteFile": "Hapus {name}",
     "deleteTitle": "Hapus lampiran",
-    "deleteConfirmation": "Hapus {name}? Berkas ini juga akan dihapus dari deskripsi di mana pun disematkan. Tindakan ini tidak dapat dibatalkan.",
+    "deleteConfirmation": "Hapus <b>{name}</b>? Berkas ini juga akan dihapus dari deskripsi di mana pun disematkan. Tindakan ini tidak dapat dibatalkan.",
     "inComments": "{count, plural, one {Ada di komentar. Hapus dari komentar untuk menghapus berkas ini.} other {Ada di # komentar. Hapus dari komentar tersebut untuk menghapus berkas ini.}}",
     "preview": "Pratinjau {name}",
     "remove": "Hapus {name}",
@@ -230,7 +229,6 @@
     "addExisting": "Tambahkan issue yang ada sebagai subtugas",
     "detach": "Lepaskan {subtask}",
     "detachFromParent": "Lepaskan dari {parent}",
-    "subtaskOf": "Subtugas dari {issue}",
     "existingIssue": "Issue yang ada",
     "searchPrompt": "Cari issue untuk ditambahkan sebagai subtugas…",
     "filter": "Filter menurut status",
@@ -278,7 +276,6 @@
     "edit": "Ubah",
     "edited": "diedit",
     "deleteComment": "Hapus komentar",
-    "deleteCommentTitle": "Hapus komentar ini?",
     "deleteCommentConfirmation": "Komentar dan balasannya akan dihapus secara permanen.",
     "deleteSyncedCommentConfirmation": "Komentar akan dihapus secara permanen. Balasannya tetap ada.",
     "reactions": "Reaksi",

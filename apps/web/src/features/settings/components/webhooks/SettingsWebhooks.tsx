@@ -12,6 +12,7 @@ import {
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import { emphasis } from '@/utils/emphasis';
 import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsWebhookDialog, type WebhookFormValue } from './SettingsWebhookDialog';
 import { SettingsWebhooksTable } from './SettingsWebhooksTable';
@@ -95,7 +96,7 @@ export default function SettingsWebhooks({
 
       {rotating && (
         <ConfirmDialog
-          title={t('rotateSecretTitle')}
+          title={t('rotateSecret')}
           confirmLabel={t('rotateSecret')}
           onClose={() => setRotating(null)}
           onConfirm={async () => {
@@ -106,7 +107,7 @@ export default function SettingsWebhooks({
           <p className="text-sm text-muted-foreground">
             {t.rich('rotateSecretMessage', {
               url: rotating.url,
-              v: (chunks) => <span className="font-medium">{chunks}</span>,
+              v: emphasis.b,
             })}
           </p>
         </ConfirmDialog>
@@ -118,7 +119,7 @@ export default function SettingsWebhooks({
           confirmLabel={t('delete')}
           message={t.rich('deleteMessage', {
             url: deleting.url,
-            v: (chunks) => <span className="font-medium">{chunks}</span>,
+            v: emphasis.b,
           })}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {

@@ -136,9 +136,7 @@
     "moveChooseProject": "選擇專案",
     "moveColumn": "狀態",
     "moveColumnMatching": "匹配的狀態",
-    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期以及與本專案工作項目的關聯會被移除。計畫會保留。",
-    "deleteQuestion": "刪除 {issue}？",
-    "archiveQuestion": "封存 {issue}？"
+    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期以及與本專案工作項目的關聯會被移除。計畫會保留。"
   },
   "create": {
     "title": "新建工作項目",
@@ -152,7 +150,8 @@
     "applyTemplate": "套用範本…",
     "noTemplates": "沒有範本。",
     "pickProject": "選擇專案",
-    "noProject": "找不到專案"
+    "subtaskTitle": "新建 {issue} 的子任務",
+    "submitShort": "新建"
   },
   "addBar": {
     "subtask": "子任務",
@@ -181,7 +180,7 @@
     "downloadFile": "下載 {name}",
     "deleteFile": "刪除 {name}",
     "deleteTitle": "刪除附件",
-    "deleteConfirmation": "刪除 {name}？它也會從描述中所有嵌入的位置移除。此操作無法復原。",
+    "deleteConfirmation": "刪除 <b>{name}</b>？它也會從描述中所有嵌入的位置移除。此操作無法復原。",
     "inComments": "{count, plural, other {已插入 # 則留言。若要刪除此檔案，請先從留言中移除。}}",
     "preview": "預覽 {name}",
     "remove": "移除 {name}",
@@ -230,7 +229,6 @@
     "addExisting": "將現有工作項目新增為子任務",
     "detach": "分離 {subtask}",
     "detachFromParent": "從 {parent} 分離",
-    "subtaskOf": "{issue} 的子任務",
     "existingIssue": "現有工作項目",
     "searchPrompt": "搜尋要新增為子任務的工作項目…",
     "filter": "按狀態篩選",
@@ -278,7 +276,6 @@
     "edit": "編輯",
     "edited": "已編輯",
     "deleteComment": "刪除留言",
-    "deleteCommentTitle": "刪除此留言？",
     "deleteCommentConfirmation": "該留言及其所有回覆將被永久刪除。",
     "deleteSyncedCommentConfirmation": "該留言將被永久刪除，其回覆會保留。",
     "reactions": "回應",

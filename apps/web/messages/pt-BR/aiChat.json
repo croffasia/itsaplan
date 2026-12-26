@@ -16,7 +16,7 @@
   "noHistory": "O agente não mantém histórico. Esta conversa se perde ao recarregar.",
   "untitledThread": "Nova conversa",
   "deleteThread": "Excluir conversa",
-  "deleteThreadConfirm": "“{title}” e suas mensagens são excluídas permanentemente.",
+  "deleteThreadConfirm": "<b>{title}</b> e suas mensagens são excluídas permanentemente.",
   "noThreads": "Nenhuma conversa ainda. Envie uma mensagem para começar uma.",
   "searchThreads": "Buscar conversas",
   "noMatches": "Nada encontrado.",

@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {# Vorgang archivieren?} other {# Vorgänge archivieren?}}",
       "confirm": "{count, plural, one {# Vorgang archivieren} other {# Vorgänge archivieren}}",
       "description": "{count, plural, one {Er verlässt das Board und kann später wiederhergestellt werden.} other {Sie verlassen das Board und können später wiederhergestellt werden.}}"
     },
     "delete": {
-      "title": "{count, plural, one {# Vorgang löschen?} other {# Vorgänge löschen?}}",
       "confirm": "{count, plural, one {# Vorgang löschen} other {# Vorgänge löschen}}",
       "description": "{count, plural, one {Seine Kommentare, Aktivität und Anhänge werden ebenfalls gelöscht.} other {Ihre Kommentare, Aktivität und Anhänge werden ebenfalls gelöscht.}} Dies kann nicht rückgängig gemacht werden."
     }
@@ -151,8 +149,7 @@
     "edit": "Filter und Anzeige bearbeiten",
     "settings": "Board-Einstellungen",
     "delete": "Board löschen",
-    "deleteTitle": "Board löschen?",
-    "deleteText": "„{name}“ wird für alle gelöscht, die es sehen. Die Vorgänge bleiben in ihren Projekten.",
+    "deleteText": "<b>{name}</b> wird für alle gelöscht, die es sehen. Die Vorgänge bleiben in ihren Projekten.",
     "deleted": "Board gelöscht",
     "saved": "Board gespeichert",
     "created": "Board erstellt",

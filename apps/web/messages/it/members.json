@@ -43,10 +43,8 @@
   "leaveProject": "Lascia il progetto",
   "revokeAccess": "Revoca accesso",
   "lastOwner": "Un progetto deve mantenere almeno un proprietario",
-  "leaveTitle": "Lascia questo progetto",
   "leaveDescription": "Perderai l'accesso a questo progetto e alle sue issue. Un proprietario potrà invitarti di nuovo in seguito.",
-  "revokeTitle": "Revoca l'accesso di {name}",
-  "revokeDescription": "{name} perderà l'accesso a questo progetto. Potrà essere invitato di nuovo in seguito.",
+  "revokeDescription": "<b>{name}</b> perderà l'accesso a questo progetto. Potrà essere invitato di nuovo in seguito.",
   "selectRole": "Seleziona ruolo",
   "editDescription": "Modifica descrizione",
   "descriptionQuestionSelf": "Cosa fai in questo progetto?",
@@ -79,9 +77,8 @@
       "rejected": "Rifiutato",
       "expired": "Scaduto"
     },
-    "revokeTitle": "Revoca l'invito per {email}",
     "revokeConfirm": "Revoca invito",
-    "revokeDescription": "Il link di invito smetterà di funzionare. Potrai invitare di nuovo questa email in seguito."
+    "revokeDescription": "Il link di invito per <b>{email}</b> smetterà di funzionare. Potrai invitare di nuovo questa email in seguito."
   },
   "promoted": "Membro promosso a proprietario",
   "roleUpdated": "Ruolo del membro aggiornato",

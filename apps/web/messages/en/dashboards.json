@@ -429,8 +429,7 @@
     "created": "Dashboard created",
     "saved": "Dashboard saved",
     "delete": "Delete dashboard",
-    "deleteTitle": "Delete dashboard?",
-    "deleteText": "“{name}” is deleted for everyone who sees it. Its projects stay as they are.",
+    "deleteText": "<b>{name}</b> is deleted for everyone who sees it. Its projects stay as they are.",
     "deleted": "Dashboard deleted",
     "noProjectsTitle": "No projects to show",
     "noProjectsDescription": "You do not have access to dashboards in any of its projects."

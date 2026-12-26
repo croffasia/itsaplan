@@ -49,7 +49,6 @@
     "schedules": "Pianificazioni"
   },
   "title": "Nuovo progetto",
-  "copyTitle": "Copia progetto \"{name}\"",
   "create": "Crea progetto",
   "copyAction": "Copia progetto",
   "defaultAgents": "Agenti che entrano in questo progetto: {names}",

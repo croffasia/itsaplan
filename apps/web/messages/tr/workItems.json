@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {# iş arşivlensin mi?}}",
       "confirm": "{count, plural, one {# işi arşivle} other {# işi arşivle}}",
       "description": "Panodan kaldırılır ve daha sonra geri yüklenebilir."
     },
     "delete": {
-      "title": "{count, plural, other {# iş silinsin mi?}}",
       "confirm": "{count, plural, one {# işi sil} other {# işi sil}}",
       "description": "Yorumları, etkinlik geçmişi ve ekleri de silinecek. Bu işlem geri alınamaz."
     }
@@ -151,8 +149,7 @@
     "edit": "Filtreleri ve görünümü düzenle",
     "settings": "Pano ayarları",
     "delete": "Panoyu sil",
-    "deleteTitle": "Pano silinsin mi?",
-    "deleteText": "“{name}” onu gören herkes için silinir. İş maddeleri projelerinde kalır.",
+    "deleteText": "<b>{name}</b> onu gören herkes için silinir. İş maddeleri projelerinde kalır.",
     "deleted": "Pano silindi",
     "saved": "Pano kaydedildi",
     "created": "Pano oluşturuldu",

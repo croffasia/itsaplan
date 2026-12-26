@@ -429,8 +429,7 @@
     "created": "Tableau de bord créé",
     "saved": "Tableau de bord enregistré",
     "delete": "Supprimer le tableau de bord",
-    "deleteTitle": "Supprimer le tableau de bord ?",
-    "deleteText": "« {name} » est supprimé pour tous ceux qui le voient. Ses projets ne changent pas.",
+    "deleteText": "<b>{name}</b> est supprimé pour tous ceux qui le voient. Ses projets ne changent pas.",
     "deleted": "Tableau de bord supprimé",
     "noProjectsTitle": "Aucun projet à afficher",
     "noProjectsDescription": "Vous n’avez accès aux tableaux de bord dans aucun de ses projets."

@@ -85,7 +85,6 @@
       "blockedPages": "請先移動或刪除該團隊的文件頁面，或請工作區所有者處理。",
       "pagesDeleted": "其文件頁面也會一併刪除：{count}。",
       "pagesPrivate": "其中僅作者可見的私人頁面：{count}。",
-      "title": "刪除 {name}？",
       "description": "<strong>{name}</strong> 及其設定將被刪除。成員會保留自己的帳號和其他團隊。此操作無法復原。",
       "deleted": "團隊已刪除"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "傳送郵件",
     "resendingEmail": "正在傳送…",
     "revokeAction": "撤銷邀請",
-    "revokeTitle": "撤銷 {email} 的邀請？",
     "revokeConfirm": "撤銷邀請",
-    "revokeDescription": "連結將失效。之後可以重新邀請。",
+    "revokeDescription": "<b>{email}</b> 的連結將失效。之後可以重新邀請。",
     "pending": "已邀請",
     "expiredAt": "已於 {date} 過期",
     "renew": "續期",
@@ -161,9 +159,8 @@
     "default": "預設",
     "system": "系統",
     "deleteAction": "刪除角色",
-    "deleteTitle": "刪除角色「{name}」",
-    "deleteDescription": "此角色上沒有任何成員。此操作無法復原。",
-    "deleteInUse": "此角色仍在使用中。請選擇要把角色上的所有成員遷移到的角色。",
+    "deleteDescription": "角色 <b>{name}</b> 上沒有任何成員。此操作無法復原。",
+    "deleteInUse": "角色 <b>{name}</b> 仍在使用中。請選擇要把角色上的所有成員遷移到的角色。",
     "usageLoading": "正在檢查此角色上有誰…",
     "usageMembers": "成員",
     "usageAgents": "代理",
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "退出 {name}？",
     "confirm": "退出團隊",
     "description": "你將離開 <strong>{name}</strong> 和它的全部專案。專案仍歸團隊所有。若要回來，請讓所有者邀請你。"
   },
@@ -338,7 +334,6 @@
       "title": "此區段將被移除",
       "description": "郵件和 Telegram 現在在工作區中設定。這些團隊設定在日後的版本移除前仍然有效。",
       "switch": "使用工作區設定",
-      "switchTitle": "使用工作區設定？",
       "switchWarning": "團隊的郵件服務供應商和 Telegram 機器人將被刪除。通知將依工作區的設定傳送。",
       "switched": "團隊現在使用工作區設定"
     }
@@ -350,7 +345,6 @@
     "editLabel": "編輯 {integration} 認證資訊",
     "delete": "刪除認證資訊",
     "deleteLabel": "刪除 {integration} 認證資訊",
-    "deleteTitle": "刪除 {integration} 認證資訊？",
     "label": "標籤（可選）",
     "labelPlaceholder": "例如：團隊帳號",
     "labelHint": "用於將此認證資訊與同一整合的其他認證資訊區分開來。金鑰會加密儲存。",
@@ -402,9 +396,8 @@
     "newSkill": "新建技能",
     "create": "新建技能",
     "delete": "刪除技能",
-    "deleteTitle": "刪除技能？",
     "deleteLabel": "刪除 {name}",
-    "deleteMessage": "「{name}」將被刪除，並從所有使用它的代理中移除。此操作無法復原。",
+    "deleteMessage": "<b>{name}</b>將被刪除，並從所有使用它的代理中移除。此操作無法復原。",
     "editLabel": "編輯 {name}",
     "empty": "暫無技能",
     "emptyHint": "技能是內建代理在需要時開啟的指令，例如如何審查程式碼或撰寫報告。可以在這裡撰寫、上傳檔案或從 GitHub 取得。",
@@ -452,7 +445,6 @@
     "add": "新增工具",
     "delete": "刪除工具",
     "deleteLabel": "刪除 {tool}",
-    "deleteTitle": "刪除 {tool}？",
     "tool": "工具",
     "scopes": "權杖權限",
     "dateAdded": "新增時間",
@@ -470,7 +462,7 @@
     "noCredential": "尚無 {integration} 認證資訊",
     "noCredentialHint": "新增認證資訊後即可選擇這些工具。",
     "noCredentialAsk": "請聯絡管理團隊整合的人員新增。",
-    "deleteMessage": "使用它的代理將無法再呼叫此工具。",
+    "deleteMessage": "使用工具 <b>{name}</b> 的代理將無法再呼叫它。",
     "selectGroup": "全選",
     "clearGroup": "清除",
     "selectedCount": "{count, plural, other {已選擇 # 個工具}}",
@@ -521,13 +513,11 @@
     "create": "建立 AI 代理",
     "save": "儲存 AI 代理",
     "delete": "刪除 AI 代理",
-    "deleteTitle": "刪除 AI 代理？",
     "edit": "編輯 AI 代理",
     "empty": "暫無 AI 代理",
     "emptyHint": "代理是團隊中的 AI 成員。你可以立即或按排程指派工作給它，用它建立工作流程，並在留言或聊天中與它交流。",
     "emptyAsk": "請團隊所有者或管理者新增一個代理。",
     "agent": "AI 代理",
-    "sheetSubtitle": "可以接受工作項目委派的 AI 代理",
     "kind": "類型",
     "kindLabel": {
       "external": "外部",
@@ -589,7 +579,6 @@
     "invocationSecretHint": "用它驗證 X-Itsaplan-Signature 請求標頭。",
     "invocationSecretRotated": "簽章金鑰已重新生成",
     "invocationRotate": "重新生成金鑰",
-    "invocationRotateTitle": "重新生成簽章金鑰？",
     "invocationRotateMessage": "發給 <v>{name}</v> 的請求會立即改用新金鑰簽章。請更新你的端點，否則它會拒絕後續任務。",
     "invocationTest": "測試請求",
     "invocationTestHint": "向已儲存的 URL 傳送一個簽章的 ping。",
@@ -731,7 +720,6 @@
     "hideKey": "隱藏金鑰",
     "copyKey": "複製金鑰",
     "dismiss": "關閉",
-    "regenerateTitle": "重新生成 API 金鑰？",
     "regenerateConfirm": "重新生成金鑰",
     "apiKey": "API 金鑰",
     "apiKeyValue": "API 金鑰 {start}…",
@@ -805,9 +793,8 @@
   "members": {
     "roleSaved": "{name} 現在是{role}",
     "removeAction": "移出團隊",
-    "removeTitle": "將 {name} 移出團隊？",
     "removeConfirm": "移出團隊",
-    "removeDescription": "該成員會離開團隊及其所有專案，原本指派給該成員的工作項目不變。之後可以再邀請回來。",
+    "removeDescription": "<b>{name}</b> 會離開團隊及其所有專案，原本指派給該成員的工作項目不變。之後可以再邀請回來。",
     "removed": "{name} 已不在團隊中"
   },
   "memberProjects": {
@@ -817,8 +804,7 @@
     "submit": "{count, plural, =0 {新增} other {新增到 # 個專案}}",
     "added": "{count, plural, other {已新增到 # 個專案}}",
     "remove": "移出專案",
-    "removeTitle": "將 {name} 移出 {project}？",
-    "removeDescription": "{rank, select, owner {團隊所有者仍可完整存取所有專案。} manager {團隊管理者仍可檢視所有專案。} other {此人將無法存取此專案，之後可以重新新增。}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> 是團隊所有者，仍可完整存取所有專案。} manager {<b>{name}</b> 是團隊管理者，仍可檢視所有專案。} other {<b>{name}</b> 將無法存取此專案，之後可以重新新增。}}",
     "emptyTitle": "還沒有專案",
     "rank": {
       "owner": "團隊所有者可完整存取所有專案。",

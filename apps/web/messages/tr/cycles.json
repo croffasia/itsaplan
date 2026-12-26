@@ -35,9 +35,10 @@
     "saveFailed": "Döngü kaydedilemedi"
   },
   "weeks": "{count, plural, one {# hafta} other {# hafta}}",
+  "days": "{count, plural, one {# gün} other {# gün}}",
   "transfer": {
     "title": "Tamamlanmamış işleri taşı",
-    "description": "Tamamlanmamış işler seçtiğiniz döngüye taşınır. Tamamlanan ve iptal edilen işler bu döngüde kalır.",
+    "description": "<b>{cycle}</b> içindeki tamamlanmamış işler seçtiğiniz döngüye taşınır. Tamamlanan ve iptal edilen işler bu döngüde kalır.",
     "moveTo": "Şuraya taşı:",
     "noCycle": "Döngü yok",
     "submit": "İşleri taşı",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "Döngüyü tamamla",
     "title": "Döngüyü erken tamamla",
-    "description": "{cycle} planlanan {date} tarihi yerine bugün kapatılıyor. Döngüyü tekrar açamazsınız. {count, plural, =0 {Tamamlanmamış iş kalmadı.} one {# tamamlanmamış iş bu döngüde kalır.} other {# tamamlanmamış iş bu döngüde kalır.}}",
+    "description": "<b>{cycle}</b> planlanan {date} tarihi yerine bugün kapatılıyor. Döngüyü tekrar açamazsınız. {count, plural, =0 {Tamamlanmamış iş kalmadı.} one {# tamamlanmamış iş bu döngüde kalır.} other {# tamamlanmamış iş bu döngüde kalır.}}",
     "submit": "Döngüyü tamamla"
   },
   "startNext": {
     "action": "Sonraki döngüyü bugün başlat",
     "title": "Sonraki döngüyü bugün başlat",
-    "description": "{cycle} bugün kapatılacak ve tekrar açılamayacak. {next} bugün başlar ve yine {date} tarihinde biter. {count, plural, =0 {Aktarılan iş yok.} one {# tamamlanmamış iş bu döngüye taşınır.} other {# tamamlanmamış iş bu döngüye taşınır.}} Tamamlanan ve iptal edilen işler {cycle} üzerinde kalır.",
+    "description": "<b>{cycle}</b> bugün kapatılacak ve tekrar açılamayacak. <b>{next}</b> bugün başlar ve yine {date} tarihinde biter. {count, plural, =0 {Aktarılan iş yok.} one {# tamamlanmamış iş bu döngüye taşınır.} other {# tamamlanmamış iş bu döngüye taşınır.}} Tamamlanan ve iptal edilen işler {cycle} üzerinde kalır.",
     "submit": "Sonraki döngüyü başlat",
     "started": "{cycle} başlatıldı. {count, plural, =0 {Aktarılan iş olmadı.} one {# iş aktarıldı.} other {# iş aktarıldı.}}"
   },
   "delete": {
     "title": "Döngüyü sil",
-    "description": "{cycle} kalıcı olarak silinecektir. {count, plural, =0 {İçinde iş bulunmuyor.} one {# iş döngüsüz kalır.} other {# iş döngüsüz kalır.}}"
+    "description": "<b>{cycle}</b> kalıcı olarak silinecektir. {count, plural, =0 {İçinde iş bulunmuyor.} one {# iş döngüsüz kalır.} other {# iş döngüsüz kalır.}}"
   },
   "dragFailed": "Döngü taşınamadı",
   "notFound": "Döngü bulunamadı.",
@@ -158,7 +159,6 @@
     "label": "Takım veya proje",
     "find": "Ekip veya proje bul",
     "empty": "Takım veya proje bulunamadı.",
-    "teams": "Ekipler",
-    "projects": "Projeler"
+    "wholeTeam": "Tüm takım"
   }
 }

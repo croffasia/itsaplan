@@ -47,7 +47,7 @@ export default function TeamDeleteSection({ team }: { team: Team }) {
 
       {deleting && (
         <ConfirmDialog
-          title={t('title', { name: team.name })}
+          title={t('action')}
           confirmLabel={t('action')}
           onClose={() => setDeleting(false)}
           onConfirm={async () => {

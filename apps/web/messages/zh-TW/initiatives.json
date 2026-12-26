@@ -160,7 +160,7 @@
     "downloadFile": "下載 {name}",
     "deleteFile": "刪除 {name}",
     "deleteTitle": "刪除附件",
-    "deleteConfirmation": "刪除 {name}？它也會從描述中所有嵌入的位置移除。此操作無法復原。"
+    "deleteConfirmation": "刪除 <b>{name}</b>？它也會從描述中所有嵌入的位置移除。此操作無法復原。"
   },
   "documents": {
     "title": "文件",

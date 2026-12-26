@@ -136,9 +136,7 @@
     "moveChooseProject": "Choose a project",
     "moveColumn": "Status",
     "moveColumnMatching": "Matching status",
-    "moveCarriedOver": "Type, labels and custom fields are kept where the target project has one of the same name. Cycle and links to issues in this project are removed. The initiative stays.",
-    "deleteQuestion": "Delete {issue}?",
-    "archiveQuestion": "Archive {issue}?"
+    "moveCarriedOver": "Type, labels and custom fields are kept where the target project has one of the same name. Cycle and links to issues in this project are removed. The initiative stays."
   },
   "create": {
     "title": "New issue",
@@ -152,7 +150,8 @@
     "applyTemplate": "Apply template…",
     "noTemplates": "No templates.",
     "pickProject": "Pick a project",
-    "noProject": "No project found"
+    "subtaskTitle": "New subtask of {issue}",
+    "submitShort": "Create"
   },
   "addBar": {
     "subtask": "Subtask",
@@ -181,7 +180,7 @@
     "downloadFile": "Download {name}",
     "deleteFile": "Delete {name}",
     "deleteTitle": "Delete attachment",
-    "deleteConfirmation": "Delete {name}? It is also removed from the description wherever it is embedded. This cannot be undone.",
+    "deleteConfirmation": "Delete <b>{name}</b>? It is also removed from the description wherever it is embedded. This cannot be undone.",
     "inComments": "{count, plural, one {In a comment. Remove it from the comment to delete the file.} other {In # comments. Remove it from them to delete the file.}}",
     "preview": "Preview {name}",
     "remove": "Remove {name}",
@@ -230,7 +229,6 @@
     "addExisting": "Add an existing issue as a subtask",
     "detach": "Detach {subtask}",
     "detachFromParent": "Detach from {parent}",
-    "subtaskOf": "Subtask of {issue}",
     "existingIssue": "Existing issue",
     "searchPrompt": "Search issues to add as a subtask…",
     "filter": "Filter by state",
@@ -278,7 +276,6 @@
     "edit": "Edit",
     "edited": "edited",
     "deleteComment": "Delete comment",
-    "deleteCommentTitle": "Delete this comment?",
     "deleteCommentConfirmation": "The comment and its replies will be permanently deleted.",
     "deleteSyncedCommentConfirmation": "The comment will be permanently deleted. Its replies stay.",
     "reactions": "Reactions",

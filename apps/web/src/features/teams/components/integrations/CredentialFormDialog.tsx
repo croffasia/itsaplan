@@ -9,13 +9,11 @@ import { CredentialFormFooter } from './CredentialFormFooter';
 // Edit a credential, or add one for an integration chosen elsewhere: its form alone.
 export function CredentialFormDialog({
   teamId,
-  teamName,
   meta,
   existing,
   onClose,
 }: {
   teamId: number;
-  teamName: string;
   meta: IntegrationMeta;
   existing: IntegrationCredential | null;
   onClose: (created?: IntegrationCredential) => void;
@@ -29,19 +27,11 @@ export function CredentialFormDialog({
   return (
     <Modal
       title={existing ? t('edit') : t('add')}
-      scope={teamName}
       onClose={() => onClose()}
       wide
-      flush
+      footer={<CredentialFormFooter form={form} onCancel={() => onClose()} />}
     >
-      <div className="flex min-h-0 flex-col">
-        <div className="min-h-0 overflow-y-auto px-6 pb-6">
-          <CredentialFields meta={meta} existing={existing} form={form} connected={connected} />
-        </div>
-        <div className="border-t px-6 py-3.5">
-          <CredentialFormFooter form={form} onCancel={() => onClose()} />
-        </div>
-      </div>
+      <CredentialFields meta={meta} existing={existing} form={form} connected={connected} />
     </Modal>
   );
 }

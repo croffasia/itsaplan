@@ -136,9 +136,7 @@
     "moveChooseProject": "Elige un proyecto",
     "moveColumn": "Estado",
     "moveColumnMatching": "Estado equivalente",
-    "moveCarriedOver": "El tipo, las etiquetas y los campos personalizados se conservan si el proyecto de destino tiene uno con el mismo nombre. Se quitan el ciclo y los enlaces a incidencias de este proyecto. La iniciativa se mantiene.",
-    "deleteQuestion": "¿Eliminar {issue}?",
-    "archiveQuestion": "¿Archivar {issue}?"
+    "moveCarriedOver": "El tipo, las etiquetas y los campos personalizados se conservan si el proyecto de destino tiene uno con el mismo nombre. Se quitan el ciclo y los enlaces a incidencias de este proyecto. La iniciativa se mantiene."
   },
   "create": {
     "title": "Nuevo ticket",
@@ -152,7 +150,8 @@
     "applyTemplate": "Aplicar la plantilla…",
     "noTemplates": "Sin plantillas.",
     "pickProject": "Elige un proyecto",
-    "noProject": "No se encontró ningún proyecto"
+    "subtaskTitle": "Nueva subtarea de {issue}",
+    "submitShort": "Crear"
   },
   "addBar": {
     "subtask": "Subtarea",
@@ -181,7 +180,7 @@
     "downloadFile": "Descargar {name}",
     "deleteFile": "Eliminar {name}",
     "deleteTitle": "Eliminar el archivo adjunto",
-    "deleteConfirmation": "¿Eliminar {name}? También se quitará de la descripción allí donde esté incrustado. No se puede deshacer.",
+    "deleteConfirmation": "¿Eliminar <b>{name}</b>? También se quitará de la descripción allí donde esté incrustado. No se puede deshacer.",
     "inComments": "{count, plural, one {Está en un comentario. Quítalo del comentario para eliminar el archivo.} other {Está en # comentarios. Quítalo de ellos para eliminar el archivo.}}",
     "preview": "Previsualizar {name}",
     "remove": "Quitar {name}",
@@ -230,7 +229,6 @@
     "addExisting": "Añadir un ticket existente como subtarea",
     "detach": "Desvincular {subtask}",
     "detachFromParent": "Desvincular de {parent}",
-    "subtaskOf": "Subtarea de {issue}",
     "existingIssue": "Ticket existente",
     "searchPrompt": "Buscar tickets para añadir como subtarea…",
     "filter": "Filtrar por estado",
@@ -278,7 +276,6 @@
     "edit": "Editar",
     "edited": "editado",
     "deleteComment": "Eliminar comentario",
-    "deleteCommentTitle": "¿Eliminar este comentario?",
     "deleteCommentConfirmation": "El comentario y sus respuestas se eliminarán permanentemente.",
     "deleteSyncedCommentConfirmation": "El comentario se eliminará permanentemente. Sus respuestas se mantienen.",
     "reactions": "Reacciones",

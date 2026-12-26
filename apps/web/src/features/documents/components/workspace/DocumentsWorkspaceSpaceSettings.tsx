@@ -4,14 +4,10 @@ import { useState } from 'react';
 import { UserCheck, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
+import Modal from '@/components/common/overlay/Modal';
 import { Skeleton } from '@/components/ui/skeleton';
+import { documentSpacePlace } from '../../hooks/useDocumentPlace';
 import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
 import {
   useDocumentSpaceSettingsQuery,
@@ -37,54 +33,52 @@ export default function DocumentsWorkspaceSpaceSettings({
   const selected = settings?.editors === 'selected';
   const team = space.kind === 'team';
   const title = t(team ? 'spaceSettings.teamTitle' : 'spaceSettings.workspaceTitle');
+  const place = documentSpacePlace(space);
   const save = (editors: 'everyone' | 'selected', editorIds: string[]) =>
     update.mutate({ editors, editorIds });
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {t(team ? 'spaceSettings.teamHint' : 'spaceSettings.workspaceHint')}
-          </DialogDescription>
-        </DialogHeader>
-        {settings ? (
-          <div role="radiogroup" aria-label={title} className="flex flex-col">
+    <Modal
+      title={title}
+      scope={place && <DialogPlaceName {...place} />}
+      description={t(team ? 'spaceSettings.teamHint' : 'spaceSettings.workspaceHint')}
+      onClose={onClose}
+    >
+      {settings ? (
+        <div role="radiogroup" aria-label={title} className="flex flex-col">
+          <DocumentAccessOption
+            icon={Users}
+            label={t(team ? 'spaceSettings.teamEveryone' : 'spaceSettings.workspaceEveryone')}
+            checked={!selected}
+            disabled={update.isPending}
+            onSelect={() => save('everyone', settings.editorIds)}
+          />
+          <div className={cn(selected && '-mx-1.5 rounded-md bg-muted/60 px-1.5 pb-1.5')}>
             <DocumentAccessOption
-              icon={Users}
-              label={t(team ? 'spaceSettings.teamEveryone' : 'spaceSettings.workspaceEveryone')}
-              checked={!selected}
+              icon={UserCheck}
+              label={t('spaceSettings.selected')}
+              checked={selected}
               disabled={update.isPending}
-              onSelect={() => save('everyone', settings.editorIds)}
+              onSelect={() => save('selected', settings.editorIds)}
             />
-            <div className={cn(selected && '-mx-1.5 rounded-md bg-muted/60 px-1.5 pb-1.5')}>
-              <DocumentAccessOption
-                icon={UserCheck}
-                label={t('spaceSettings.selected')}
-                checked={selected}
+            {selected && (
+              <DocumentAccessPeople
+                candidates={settings.people.filter((person) => person.kind === 'member')}
+                memberIds={settings.editorIds}
                 disabled={update.isPending}
-                onSelect={() => save('selected', settings.editorIds)}
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+                onChange={(editorIds) => save('selected', editorIds)}
               />
-              {selected && (
-                <DocumentAccessPeople
-                  candidates={settings.people.filter((person) => person.kind === 'member')}
-                  memberIds={settings.editorIds}
-                  disabled={update.isPending}
-                  open={pickerOpen}
-                  onOpenChange={setPickerOpen}
-                  onChange={(editorIds) => save('selected', editorIds)}
-                />
-              )}
-            </div>
+            )}
           </div>
-        ) : (
-          <Skeleton className="h-20 w-full" />
-        )}
-        <p className="text-xs text-muted-foreground">
-          {t(team ? 'spaceSettings.teamAdmins' : 'spaceSettings.workspaceAdmins')}
-        </p>
-      </DialogContent>
-    </Dialog>
+        </div>
+      ) : (
+        <Skeleton className="h-20 w-full" />
+      )}
+      <p className="mt-4 text-xs text-muted-foreground">
+        {t(team ? 'spaceSettings.teamAdmins' : 'spaceSettings.workspaceAdmins')}
+      </p>
+    </Modal>
   );
 }

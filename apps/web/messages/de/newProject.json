@@ -49,7 +49,6 @@
     "schedules": "Zeitpläne"
   },
   "title": "Neues Projekt",
-  "copyTitle": "Projekt „{name}“ kopieren",
   "create": "Projekt erstellen",
   "copyAction": "Projekt kopieren",
   "defaultAgents": "Agenten, die diesem Projekt beitreten: {names}",

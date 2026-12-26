@@ -16,7 +16,7 @@
   "noHistory": "該代理不儲存歷史記錄。重新整理後此對話會丟失。",
   "untitledThread": "新對話",
   "deleteThread": "刪除對話",
-  "deleteThreadConfirm": "將永久刪除「{title}」及其中的訊息。",
+  "deleteThreadConfirm": "將永久刪除<b>{title}</b>及其中的訊息。",
   "noThreads": "暫無對話。傳送訊息以開始對話。",
   "searchThreads": "搜尋對話",
   "noMatches": "未找到結果。",

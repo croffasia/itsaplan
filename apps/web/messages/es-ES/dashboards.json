@@ -429,8 +429,7 @@
     "created": "Panel creado",
     "saved": "Panel guardado",
     "delete": "Eliminar panel",
-    "deleteTitle": "¿Eliminar el panel?",
-    "deleteText": "«{name}» se elimina para todos los que lo ven. Sus proyectos no cambian.",
+    "deleteText": "<b>{name}</b> se elimina para todos los que lo ven. Sus proyectos no cambian.",
     "deleted": "Panel eliminado",
     "noProjectsTitle": "No hay proyectos que mostrar",
     "noProjectsDescription": "No tienes acceso a los paneles en ninguno de sus proyectos."

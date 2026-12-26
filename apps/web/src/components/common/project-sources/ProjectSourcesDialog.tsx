@@ -60,7 +60,7 @@ export default function ProjectSourcesDialog({
     });
 
   return (
-    <Modal title={title} onClose={onClose} className="sm:max-w-[520px]">
+    <Modal title={title} onClose={onClose}>
       <div className="space-y-6">
         <div className="space-y-2">
           <Label htmlFor={nameId}>{tCommon('name')}</Label>

@@ -5,14 +5,7 @@ import type { GitConnectionProvider } from '@/lib/api/endpoints/git';
 import GitHostPicker from '@/components/common/git/GitHostPicker';
 import GitTokenLabel from '@/components/common/git/GitTokenLabel';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useConnectGitProvider } from '@/services/gitConnections.service';
@@ -67,74 +60,75 @@ export default function TeamGitProviderConnectDialog({
     }
   }
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <form onSubmit={(event) => void submit(event)} className="space-y-5">
-          <DialogHeader>
-            <DialogTitle>{t('nativeConnectHostTitle')}</DialogTitle>
-            <DialogDescription>{t('nativeConnectHostHint')}</DialogDescription>
-          </DialogHeader>
-          <GitHostPicker
-            id="git-provider-host"
-            hosts={GIT_CONNECTION_PROVIDERS}
-            value={provider}
-            onChange={pick}
-          />
-          {/* The API accepts Bitbucket Cloud only, so its address is fixed. */}
-          {provider !== 'bitbucket' && (
-            <div className="space-y-2">
-              <Label htmlFor="git-provider-url">{t('accountAddress')}</Label>
-              <Input
-                id="git-provider-url"
-                type="url"
-                dir="ltr"
-                value={baseUrl}
-                placeholder={GIT_PROVIDER_CONFIG[provider].placeholder}
-                onChange={(event) => setBaseUrl(event.target.value)}
-                required
-              />
-            </div>
-          )}
+    <Modal
+      title={t('nativeConnectHostTitle')}
+      description={t('nativeConnectHostHint')}
+      onClose={() => onOpenChange(false)}
+      wide
+    >
+      <form onSubmit={(event) => void submit(event)} className="space-y-5">
+        <GitHostPicker
+          id="git-provider-host"
+          hosts={GIT_CONNECTION_PROVIDERS}
+          value={provider}
+          onChange={pick}
+        />
+        {/* The API accepts Bitbucket Cloud only, so its address is fixed. */}
+        {provider !== 'bitbucket' && (
           <div className="space-y-2">
-            <GitTokenLabel htmlFor="git-provider-token" provider={provider} baseUrl={baseUrl} />
+            <Label htmlFor="git-provider-url">{t('accountAddress')}</Label>
             <Input
-              id="git-provider-token"
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
+              id="git-provider-url"
+              type="url"
+              dir="ltr"
+              value={baseUrl}
+              placeholder={GIT_PROVIDER_CONFIG[provider].placeholder}
+              onChange={(event) => setBaseUrl(event.target.value)}
               required
             />
-            <p className="text-xs text-muted-foreground">
-              {t(`nativeTokenHint.${provider}`, { scopes: BITBUCKET_API_TOKEN_SCOPES.join(', ') })}{' '}
-              {t('nativeTokenStored')}
-            </p>
           </div>
-          {provider === 'bitbucket' && (
-            <div className="space-y-2">
-              <Label htmlFor="git-provider-workspace">{t('bitbucketWorkspace')}</Label>
-              <Input
-                id="git-provider-workspace"
-                dir="ltr"
-                autoComplete="off"
-                value={workspace}
-                placeholder="acme"
-                onChange={(event) => setWorkspace(event.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">{t('bitbucketWorkspaceHint')}</p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              {t('nativeCancel')}
-            </Button>
-            <Button type="submit" disabled={connect.isPending || !token.trim()}>
-              {connect.isPending ? t('nativeConnecting') : t('nativeConnect')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        )}
+        <div className="space-y-2">
+          <GitTokenLabel htmlFor="git-provider-token" provider={provider} baseUrl={baseUrl} />
+          <Input
+            id="git-provider-token"
+            type="password"
+            autoComplete="off"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            required
+          />
+          <p className="text-xs text-muted-foreground">
+            {t(`nativeTokenHint.${provider}`, { scopes: BITBUCKET_API_TOKEN_SCOPES.join(', ') })}{' '}
+            {t('nativeTokenStored')}
+          </p>
+        </div>
+        {provider === 'bitbucket' && (
+          <div className="space-y-2">
+            <Label htmlFor="git-provider-workspace">{t('bitbucketWorkspace')}</Label>
+            <Input
+              id="git-provider-workspace"
+              dir="ltr"
+              autoComplete="off"
+              value={workspace}
+              placeholder="acme"
+              onChange={(event) => setWorkspace(event.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{t('bitbucketWorkspaceHint')}</p>
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            {t('nativeCancel')}
+          </Button>
+          <Button type="submit" disabled={connect.isPending || !token.trim()}>
+            {connect.isPending ? t('nativeConnecting') : t('nativeConnect')}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

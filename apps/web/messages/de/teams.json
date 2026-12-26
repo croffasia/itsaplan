@@ -85,7 +85,6 @@
       "blockedPages": "Verschieben oder löschen Sie zuerst die Dokumentseiten des Teams oder fragen Sie den Workspace-Inhaber.",
       "pagesDeleted": "Seine Dokumentseiten werden ebenfalls gelöscht: {count}.",
       "pagesPrivate": "Private, die nur ihre Autoren sehen: {count}.",
-      "title": "{name} löschen?",
       "description": "<strong>{name}</strong> und seine Einstellungen werden gelöscht. Mitglieder behalten ihre Konten und andere Teams. Dies kann nicht rückgängig gemacht werden.",
       "deleted": "Team gelöscht"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "E-Mail senden",
     "resendingEmail": "Wird gesendet…",
     "revokeAction": "Einladung widerrufen",
-    "revokeTitle": "Einladung für {email} widerrufen?",
     "revokeConfirm": "Einladung widerrufen",
-    "revokeDescription": "Der Link funktioniert nicht mehr. Sie können die Person später erneut einladen.",
+    "revokeDescription": "Der Link für <b>{email}</b> funktioniert nicht mehr. Sie können die Person später erneut einladen.",
     "pending": "Eingeladen",
     "expiredAt": "abgelaufen {date}",
     "renew": "Erneuern",
@@ -161,9 +159,8 @@
     "default": "Standard",
     "system": "System",
     "deleteAction": "Rolle löschen",
-    "deleteTitle": "Rolle „{name}“ löschen",
-    "deleteDescription": "Diese Rolle wird nicht verwendet. Dies kann nicht rückgängig gemacht werden.",
-    "deleteInUse": "Diese Rolle wird noch verwendet. Wählen Sie die Rolle, auf die alles übertragen wird.",
+    "deleteDescription": "Die Rolle <b>{name}</b> wird nicht verwendet. Dies kann nicht rückgängig gemacht werden.",
+    "deleteInUse": "Die Rolle <b>{name}</b> wird noch verwendet. Wählen Sie die Rolle, auf die alles übertragen wird.",
     "usageLoading": "Prüfe, was auf dieser Rolle liegt…",
     "usageMembers": "Mitglieder",
     "usageAgents": "Agenten",
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "{name} verlassen?",
     "confirm": "Team verlassen",
     "description": "Sie verlassen <strong>{name}</strong> und alle seine Projekte. Die Projekte bleiben beim Team. Um zurückzukehren, bitten Sie einen Inhaber, Sie erneut einzuladen."
   },
@@ -338,7 +334,6 @@
       "title": "Dieser Bereich wird entfernt",
       "description": "E-Mail und Telegram werden jetzt in den Workspace-Einstellungen eingerichtet. Diese Team-Einstellungen gelten bis zu einer künftigen Version.",
       "switch": "Workspace-Einstellungen verwenden",
-      "switchTitle": "Workspace-Einstellungen verwenden?",
       "switchWarning": "E-Mail-Anbieter und Telegram-Bot des Teams werden gelöscht. Benachrichtigungen werden so gesendet, wie es im Workspace eingestellt ist.",
       "switched": "Das Team verwendet jetzt die Workspace-Einstellungen"
     }
@@ -350,7 +345,6 @@
     "editLabel": "Zugangsdaten für {integration} bearbeiten",
     "delete": "Zugangsdaten löschen",
     "deleteLabel": "Zugangsdaten für {integration} löschen",
-    "deleteTitle": "Zugangsdaten für {integration} löschen?",
     "label": "Bezeichnung (optional)",
     "labelPlaceholder": "z. B. Team-Konto",
     "labelHint": "Unterscheidet diese Zugangsdaten von anderen derselben Integration. Secrets werden verschlüsselt gespeichert.",
@@ -402,9 +396,8 @@
     "newSkill": "Neue Fähigkeit",
     "create": "Fähigkeit erstellen",
     "delete": "Fähigkeit löschen",
-    "deleteTitle": "Fähigkeit löschen?",
     "deleteLabel": "{name} löschen",
-    "deleteMessage": "„{name}“ wird gelöscht und von jedem Agenten entfernt, der sie nutzt. Dies kann nicht rückgängig gemacht werden.",
+    "deleteMessage": "<b>{name}</b> wird gelöscht und von jedem Agenten entfernt, der sie nutzt. Dies kann nicht rückgängig gemacht werden.",
     "editLabel": "{name} bearbeiten",
     "empty": "Noch keine Fähigkeiten",
     "emptyHint": "Eine Fähigkeit ist eine Anweisung, die ein interner Agent öffnet, wenn er sie braucht. Zum Beispiel, wie man Code prüft oder einen Bericht schreibt. Schreiben Sie sie hier, laden Sie eine Datei hoch oder holen Sie sie von GitHub.",
@@ -452,7 +445,6 @@
     "add": "Werkzeug hinzufügen",
     "delete": "Werkzeug löschen",
     "deleteLabel": "{tool} löschen",
-    "deleteTitle": "{tool} löschen?",
     "tool": "Werkzeug",
     "scopes": "Token-Berechtigungen",
     "dateAdded": "Hinzugefügt",
@@ -470,7 +462,7 @@
     "noCredential": "Noch keine Zugangsdaten für {integration}",
     "noCredentialHint": "Fügen Sie welche hinzu, um diese Werkzeuge auszuwählen.",
     "noCredentialAsk": "Bitten Sie jemanden, der die Integrationen des Teams verwaltet, welche hinzuzufügen.",
-    "deleteMessage": "Agenten, die es nutzen, können es nicht mehr aufrufen.",
+    "deleteMessage": "Agenten, die das Tool <b>{name}</b> nutzen, können es nicht mehr aufrufen.",
     "selectGroup": "Alle auswählen",
     "clearGroup": "Leeren",
     "selectedCount": "{count, plural, one {# Werkzeug ausgewählt} other {# Werkzeuge ausgewählt}}",
@@ -521,13 +513,11 @@
     "create": "KI-Agent erstellen",
     "save": "KI-Agent speichern",
     "delete": "KI-Agent löschen",
-    "deleteTitle": "KI-Agenten löschen?",
     "edit": "KI-Agent bearbeiten",
     "empty": "Noch keine KI-Agenten",
     "emptyHint": "Ein Agent ist ein KI-Mitglied des Teams. Geben Sie ihm Aufgaben sofort oder nach Zeitplan, bauen Sie Workflows mit ihm und schreiben Sie ihm in Kommentaren oder im Chat.",
     "emptyAsk": "Bitten Sie einen Team-Inhaber oder -Manager, einen Agenten hinzuzufügen.",
     "agent": "KI-Agent",
-    "sheetSubtitle": "Ein Bot-Benutzer, dem Sie Vorgänge delegieren können",
     "kind": "Art",
     "kindLabel": {
       "external": "Extern",
@@ -589,7 +579,6 @@
     "invocationSecretHint": "Prüfen Sie damit den Header X-Itsaplan-Signature.",
     "invocationSecretRotated": "Signatur-Secret neu generiert",
     "invocationRotate": "Secret neu generieren",
-    "invocationRotateTitle": "Signatur-Secret neu generieren?",
     "invocationRotateMessage": "Anfragen für <v>{name}</v> verwenden sofort das neue Secret. Aktualisieren Sie Ihren Endpunkt, sonst lehnt er die nächsten Aufgaben ab.",
     "invocationTest": "Testanfrage",
     "invocationTestHint": "Sendet einen signierten Ping an die gespeicherte URL.",
@@ -731,7 +720,6 @@
     "hideKey": "Schlüssel ausblenden",
     "copyKey": "Schlüssel kopieren",
     "dismiss": "Schließen",
-    "regenerateTitle": "API-Schlüssel neu generieren?",
     "regenerateConfirm": "Schlüssel neu generieren",
     "apiKey": "API-Schlüssel",
     "apiKeyValue": "API-Schlüssel {start}…",
@@ -805,9 +793,8 @@
   "members": {
     "roleSaved": "{name} ist jetzt {role}",
     "removeAction": "Aus Team entfernen",
-    "removeTitle": "{name} aus dem Team entfernen?",
     "removeConfirm": "Aus Team entfernen",
-    "removeDescription": "Die Person verlässt das Team und alle seine Projekte. Ihre Vorgänge bleiben ihr zugewiesen. Sie können sie später erneut einladen.",
+    "removeDescription": "<b>{name}</b> verlässt das Team und alle seine Projekte. Ihre Vorgänge bleiben ihr zugewiesen. Sie können sie später erneut einladen.",
     "removed": "{name} aus dem Team entfernt"
   },
   "memberProjects": {
@@ -817,8 +804,7 @@
     "submit": "{count, plural, =0 {Hinzufügen} one {Zu # Projekt hinzufügen} other {Zu # Projekten hinzufügen}}",
     "added": "{count, plural, one {Zu # Projekt hinzugefügt} other {Zu # Projekten hinzugefügt}}",
     "remove": "Aus dem Projekt entfernen",
-    "removeTitle": "{name} aus {project} entfernen?",
-    "removeDescription": "{rank, select, owner {Team-Inhaber behalten vollen Zugriff auf alle Projekte.} manager {Team-Manager können weiterhin alle Projekte ansehen.} other {Die Person verliert den Zugriff auf dieses Projekt. Sie können sie später wieder hinzufügen.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> gehört zu den Team-Inhabern und behält vollen Zugriff auf alle Projekte.} manager {<b>{name}</b> gehört zu den Team-Managern und kann weiterhin alle Projekte ansehen.} other {<b>{name}</b> verliert den Zugriff auf dieses Projekt. Sie können die Person später wieder hinzufügen.}}",
     "emptyTitle": "Noch keine Projekte",
     "rank": {
       "owner": "Team-Inhaber haben vollen Zugriff auf alle Projekte.",

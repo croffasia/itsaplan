@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
-import ProjectMark from '@/components/common/ProjectMark';
+import TeamMark from '@/components/common/TeamMark';
 import PopoverPick from './PopoverPick';
 
 // One of `projects`, picked from their teams, which open and close, or by a search on the
@@ -11,15 +11,16 @@ export default function ProjectPick({
   value,
   projects,
   onChange,
-  trigger,
   contentClassName = 'w-80',
+  ...pick
 }: {
   value?: Project;
   projects: Project[];
   onChange: (project: Project) => void;
-  trigger: ReactNode;
-  contentClassName?: string;
-}) {
+} & Pick<
+  ComponentProps<typeof PopoverPick>,
+  'trigger' | 'contentClassName' | 'open' | 'onOpenChange' | 'align' | 'onCloseAutoFocus'
+>) {
   const t = useTranslations('common');
   const teams = new Map<number, Project[]>();
   for (const project of projects) {
@@ -28,17 +29,18 @@ export default function ProjectPick({
 
   return (
     <PopoverPick
+      {...pick}
       collapsible
-      trigger={trigger}
       inputPlaceholder={t('findProject')}
       emptyText={t('nothingFound')}
       contentClassName={contentClassName}
       groups={[...teams.values()].map((team) => ({
         heading: team[0].teamName,
+        icon: <TeamMark name={team[0].teamName} image={team[0].teamImage} small />,
         items: team.map((project) => ({
           key: String(project.id),
           search: `${project.name} ${project.key} ${project.teamName}`,
-          icon: <ProjectMark projectKey={project.key} />,
+          icon: null,
           label: project.name,
           selected: project.id === value?.id,
           onSelect: () => onChange(project),

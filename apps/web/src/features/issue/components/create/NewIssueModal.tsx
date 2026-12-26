@@ -12,6 +12,7 @@ import { useSession } from '@/lib/auth-client';
 import { useCreateIssue, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import { fieldDefsForType } from '@/utils/fieldDefs';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useFilePaste } from '../../hooks/useFilePaste';
 import { useNewIssueAttachments } from '../../hooks/useNewIssueAttachments';
 import {
@@ -53,13 +54,15 @@ import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
 import type { PickedInitiative } from '@/components/common/fields/IssueInitiativePicker';
 import { useInitiativeQuery } from '@/services/initiatives.service';
 import CycleSelect from '@/components/common/fields/CycleSelect';
-import NewIssueProjectPick from './NewIssueProjectPick';
+import ProjectTitlePick from '@/components/common/fields/ProjectTitlePick';
+import NewIssuePhoneBar from './NewIssuePhoneBar';
 import { useTranslations } from 'next-intl';
 
 export default function NewIssueModal({
   project,
   defaults,
-  crumb,
+  heading,
+  relation,
   projectChoices,
   onProjectChange,
   onClose,
@@ -67,9 +70,10 @@ export default function NewIssueModal({
 }: {
   project: ProjectDetail;
   defaults: NewIssueDefaults;
-  // What the issue is being created for, named in the header after the title
-  // ("Subtask of ISS-12", "Blocked by ISS-12").
-  crumb?: string;
+  // The header's words for an issue created from another one ("New subtask of ISS-12").
+  heading?: string;
+  // How it relates to the issue it is created from ("Blocked by ISS-12").
+  relation?: string;
   // On a board: the projects the issue can be created in. Picking another one opens the
   // dialog again for that project.
   projectChoices?: ProjectDetail[];
@@ -112,6 +116,7 @@ export default function NewIssueModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { fullscreen, onToggleFullscreen } = useModalFullscreen();
+  const isMobile = useIsMobile();
 
   // Custom fields for the selected type (project-wide + type-scoped), off the
   // scaffold every member already loads. Fields flagged "show in main info" get their
@@ -353,223 +358,265 @@ export default function NewIssueModal({
     return () => document.removeEventListener('keydown', onKeyDown);
   });
 
+  const place = (
+    <ProjectTitlePick
+      value={project.project}
+      projects={(projectChoices ?? []).map((choice) => choice.project)}
+      label={t('pickProject')}
+      onChange={(picked) => onProjectChange?.(picked.id)}
+    />
+  );
+  const templatePill = project.issueTemplates.length > 0 && (
+    <NewIssueTemplatePill
+      templates={project.issueTemplates}
+      applied={template}
+      onApply={applyTemplate}
+    />
+  );
+  const attachButton = (
+    <div className="-ms-2">
+      <IssueAttachButton onPick={attachments.attach} />
+    </div>
+  );
+  const attachmentStrip = attachments.pending.length > 0 && (
+    <NewIssueAttachmentStrip
+      items={attachments.pending}
+      onInsert={bodySection === OTHER_SECTION ? undefined : insertIntoBody}
+      onAnnotate={annotateAttachment}
+      onRemove={removeAttachment}
+    />
+  );
+
   return (
-    <Modal
-      title={t('title')}
-      crumb={crumb}
-      headerAction={
-        project.issueTemplates.length > 0 && (
-          <NewIssueTemplatePill
-            templates={project.issueTemplates}
-            applied={template}
-            onApply={applyTemplate}
-          />
-        )
-      }
-      scope={
-        projectChoices && onProjectChange && projectChoices.length > 1 ? (
-          <NewIssueProjectPick
-            project={project}
-            choices={projectChoices}
-            onChange={onProjectChange}
-          />
-        ) : (
-          project.project.ref
-        )
-      }
-      onClose={onClose}
-      // The template pill comes before the title in the DOM, so the title has to
-      // claim the focus itself.
-      onOpenAutoFocus={(event) => {
-        event.preventDefault();
-        titleRef.current?.focus();
-      }}
-      wide
-      fullscreen={fullscreen}
-      onToggleFullscreen={onToggleFullscreen}
-      // Halves the dialog's bottom padding: the footer then sits as far from the
-      // separator above it as from the dialog edge below.
-      className="pb-3"
-    >
-      <div
-        className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1 overflow-hidden')}
-        {...dragHandlers}
+    // React sends the dialog's events here through its portal, so files may be dropped anywhere
+    // on it, the header and the footer included.
+    <div className="contents" {...dragHandlers}>
+      <Modal
+        title={heading ?? t('title')}
+        description={relation}
+        bar={
+          isMobile ? (
+            <NewIssuePhoneBar
+              heading={heading}
+              place={place}
+              canSubmit={canSubmit}
+              onSubmit={() => void submit()}
+              onClose={onClose}
+            />
+          ) : undefined
+        }
+        headerAction={templatePill && <div className="max-w-40 shrink-0">{templatePill}</div>}
+        scope={place}
+        onClose={onClose}
+        // The controls of the header come before the title in the DOM, so the title has to
+        // claim the focus itself.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          titleRef.current?.focus();
+        }}
+        wide
+        fullscreen={fullscreen}
+        onToggleFullscreen={onToggleFullscreen}
+        footer={
+          !isMobile && (
+            <>
+              {attachButton}
+              {attachmentStrip && (
+                <>
+                  <span className="h-6 w-px shrink-0 bg-border" />
+                  {attachmentStrip}
+                </>
+              )}
+              <Button className="ms-auto" disabled={!canSubmit} onClick={submit}>
+                {t('submit')}
+              </Button>
+            </>
+          )
+        }
       >
-        {draggedFiles !== null && <NewIssueDropOverlay count={draggedFiles} />}
-        <input
-          ref={titleRef}
-          // `auto` once there is something to read, so a title keeps the script it
-          // was typed in. While the field is empty there is nothing to read from,
-          // and it would fall back to left-to-right and strand the placeholder.
-          dir={title ? 'auto' : undefined}
-          className="w-full bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground"
-          placeholder={t('titlePlaceholder')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <div className={cn('flex min-h-0 flex-col overflow-hidden', fullscreen && 'flex-1')}>
-          <NewIssueBody
-            key={applyCount}
-            section={bodySection}
-            onSectionChange={setBodySection}
-            fullscreen={fullscreen}
-            description={description}
-            onDescriptionChange={setDescription}
-            onDescriptionReady={setDescEditor}
-            bodyDefs={bodyDefs}
-            fieldValues={fieldValues}
-            projectKey={project.project.ref}
-            assignees={project.assignees}
-            onFieldValue={setFieldValue}
-            onFieldInvalid={setFieldInvalid}
-            onFieldEditorReady={(id, editor) => {
-              if (editor) fieldEditors.current.set(id, editor);
-              else fieldEditors.current.delete(id);
-            }}
-            uploadFile={attachments.uploadFile}
+        <div className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
+          {draggedFiles !== null && <NewIssueDropOverlay count={draggedFiles} />}
+          <input
+            ref={titleRef}
+            // `auto` once there is something to read, so a title keeps the script it
+            // was typed in. While the field is empty there is nothing to read from,
+            // and it would fall back to left-to-right and strand the placeholder.
+            dir={title ? 'auto' : undefined}
+            className="w-full bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground"
+            placeholder={t('titlePlaceholder')}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
           />
-        </div>
-
-        <div
-          className={`${bodyDefs.length > 0 ? 'mt-8' : 'mt-4'} flex flex-wrap items-center gap-2`}
-        >
-          <StatusSelect columns={project.columns} value={columnId} onChange={setColumnId} />
-
-          {(assignableMembers(project.assignees).length > 0 || assigneeUserId != null) && (
-            <AssigneeSelect
+          <div className={cn('flex min-h-0 flex-col overflow-hidden', fullscreen && 'flex-1')}>
+            <NewIssueBody
+              key={applyCount}
+              section={bodySection}
+              onSectionChange={setBodySection}
+              fullscreen={fullscreen}
+              description={description}
+              onDescriptionChange={setDescription}
+              onDescriptionReady={setDescEditor}
+              bodyDefs={bodyDefs}
+              fieldValues={fieldValues}
+              projectKey={project.project.ref}
               assignees={project.assignees}
-              value={assigneeUserId}
-              onChange={setAssigneeUserId}
-              placeholder={tFields('assignee')}
+              onFieldValue={setFieldValue}
+              onFieldInvalid={setFieldInvalid}
+              onFieldEditorReady={(id, editor) => {
+                if (editor) fieldEditors.current.set(id, editor);
+                else fieldEditors.current.delete(id);
+              }}
+              uploadFile={attachments.uploadFile}
             />
-          )}
+          </div>
 
-          {project.assignees.some((a) => a.kind === 'agent') && (
-            <DelegateSelect
-              assignees={project.assignees}
-              value={delegateUserId}
-              onChange={setDelegateUserId}
-              placeholder={tFields('delegate')}
+          {isMobile && attachmentStrip && <div className="mt-4 flex">{attachmentStrip}</div>}
+
+          <div
+            className={cn(
+              'flex items-center gap-2',
+              bodyDefs.length > 0 ? 'mt-8' : 'mt-4',
+              // One row on a phone, so the properties leave the height to the text.
+              isMobile
+                ? '-mx-4 scrollbar-none! overflow-x-auto px-4 **:data-pill:shrink-0 [&>*]:shrink-0'
+                : 'flex-wrap',
+            )}
+          >
+            {isMobile && (
+              <>
+                {attachButton}
+                {templatePill}
+              </>
+            )}
+            <StatusSelect columns={project.columns} value={columnId} onChange={setColumnId} />
+
+            {(assignableMembers(project.assignees).length > 0 || assigneeUserId != null) && (
+              <AssigneeSelect
+                assignees={project.assignees}
+                value={assigneeUserId}
+                onChange={setAssigneeUserId}
+                placeholder={tFields('assignee')}
+              />
+            )}
+
+            {project.assignees.some((a) => a.kind === 'agent') && (
+              <DelegateSelect
+                assignees={project.assignees}
+                value={delegateUserId}
+                onChange={setDelegateUserId}
+                placeholder={tFields('delegate')}
+              />
+            )}
+
+            <PrioritySelect value={priority} onChange={setPriority} />
+
+            {project.issueTypes.length > 0 && (
+              <TypeSelect issueTypes={project.issueTypes} value={typeId} onChange={setTypeId} />
+            )}
+
+            {project.project.initiativesEnabled && (
+              <InitiativeSelect
+                project={project}
+                value={initiative}
+                onChange={setPickedInitiative}
+              />
+            )}
+
+            {project.project.cyclesEnabled && (
+              <CycleSelect projectKey={project.project.ref} value={cycle} onChange={setCycle} />
+            )}
+
+            {project.labels.length > 0 && (
+              <LabelsSelect
+                labels={project.labels}
+                groups={project.labelGroups}
+                value={labelIds}
+                onToggle={toggleLabel}
+              />
+            )}
+
+            {project.project.pointsEstimateEnabled && (
+              <EstimatePill
+                kind="points"
+                value={estimatePoints}
+                onChange={setEstimatePoints}
+                onInvalidChange={setPointsInvalid}
+              />
+            )}
+
+            {project.project.timeEstimateEnabled && (
+              <EstimatePill
+                kind="time"
+                value={estimateMinutes}
+                onChange={setEstimateMinutes}
+                onInvalidChange={setMinutesInvalid}
+              />
+            )}
+
+            <DatePill
+              value={startDate || null}
+              placeholder={tFields('startDate')}
+              onChange={(v) => setStartDate(v ?? '')}
+              disabled={latestStart ? { after: latestStart } : undefined}
             />
-          )}
 
-          <PrioritySelect value={priority} onChange={setPriority} />
-
-          {project.issueTypes.length > 0 && (
-            <TypeSelect issueTypes={project.issueTypes} value={typeId} onChange={setTypeId} />
-          )}
-
-          {project.project.initiativesEnabled && (
-            <InitiativeSelect project={project} value={initiative} onChange={setPickedInitiative} />
-          )}
-
-          {project.project.cyclesEnabled && (
-            <CycleSelect projectKey={project.project.ref} value={cycle} onChange={setCycle} />
-          )}
-
-          {project.labels.length > 0 && (
-            <LabelsSelect
-              labels={project.labels}
-              groups={project.labelGroups}
-              value={labelIds}
-              onToggle={toggleLabel}
+            <DatePill
+              value={dueDate || null}
+              placeholder={tFields('dueDate')}
+              onChange={(v) => setDueDate(v ?? '')}
+              disabled={earliestDue ? { before: earliestDue } : undefined}
             />
-          )}
 
-          {project.project.pointsEstimateEnabled && (
-            <EstimatePill
-              kind="points"
-              value={estimatePoints}
-              onChange={setEstimatePoints}
-              onInvalidChange={setPointsInvalid}
-            />
-          )}
+            {activeDefs.map((def) => (
+              <IssueCustomFieldPill
+                key={def.id}
+                def={def}
+                value={fieldValues[def.id]}
+                assignees={project.assignees}
+                defaultOpen={def.id === justAddedId}
+                onChange={(v) => setFieldValue(def.id, v)}
+                onInvalidChange={(invalid) => setFieldInvalid(def.id, invalid)}
+              />
+            ))}
 
-          {project.project.timeEstimateEnabled && (
-            <EstimatePill
-              kind="time"
-              value={estimateMinutes}
-              onChange={setEstimateMinutes}
-              onInvalidChange={setMinutesInvalid}
-            />
-          )}
+            {availableDefs.length > 0 && (
+              <Popover open={addFieldOpen} onOpenChange={setAddFieldOpen}>
+                <PopoverTrigger asChild>
+                  <Pill>
+                    <MoreHorizontal />
+                  </Pill>
+                </PopoverTrigger>
+                <PopoverContent className="w-56 p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder={t('addFieldPlaceholder')} />
+                    <CommandList>
+                      <CommandEmpty>{t('noFields')}</CommandEmpty>
+                      <CommandGroup>
+                        {availableDefs.map((def) => (
+                          <CommandItem
+                            key={def.id}
+                            value={def.name}
+                            onSelect={() => {
+                              setActiveFieldIds((ids) => [...ids, def.id]);
+                              setJustAddedId(def.id);
+                              setAddFieldOpen(false);
+                            }}
+                          >
+                            <span className="flex-1">{def.name}</span>
+                            <span className="text-xs text-muted-foreground">{def.fieldType}</span>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            )}
+          </div>
 
-          <DatePill
-            value={startDate || null}
-            placeholder={tFields('startDate')}
-            onChange={(v) => setStartDate(v ?? '')}
-            disabled={latestStart ? { after: latestStart } : undefined}
-          />
-
-          <DatePill
-            value={dueDate || null}
-            placeholder={tFields('dueDate')}
-            onChange={(v) => setDueDate(v ?? '')}
-            disabled={earliestDue ? { before: earliestDue } : undefined}
-          />
-
-          {activeDefs.map((def) => (
-            <IssueCustomFieldPill
-              key={def.id}
-              def={def}
-              value={fieldValues[def.id]}
-              assignees={project.assignees}
-              defaultOpen={def.id === justAddedId}
-              onChange={(v) => setFieldValue(def.id, v)}
-              onInvalidChange={(invalid) => setFieldInvalid(def.id, invalid)}
-            />
-          ))}
-
-          {availableDefs.length > 0 && (
-            <Popover open={addFieldOpen} onOpenChange={setAddFieldOpen}>
-              <PopoverTrigger asChild>
-                <Pill>
-                  <MoreHorizontal />
-                </Pill>
-              </PopoverTrigger>
-              <PopoverContent className="w-56 p-0" align="start">
-                <Command>
-                  <CommandInput placeholder={t('addFieldPlaceholder')} />
-                  <CommandList>
-                    <CommandEmpty>{t('noFields')}</CommandEmpty>
-                    <CommandGroup>
-                      {availableDefs.map((def) => (
-                        <CommandItem
-                          key={def.id}
-                          value={def.name}
-                          onSelect={() => {
-                            setActiveFieldIds((ids) => [...ids, def.id]);
-                            setJustAddedId(def.id);
-                            setAddFieldOpen(false);
-                          }}
-                        >
-                          <span className="flex-1">{def.name}</span>
-                          <span className="text-xs text-muted-foreground">{def.fieldType}</span>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          )}
+          {errorMessage && <p className="mt-3 text-xs text-destructive">{errorMessage}</p>}
         </div>
-
-        {errorMessage && <p className="mt-3 text-xs text-destructive">{errorMessage}</p>}
-
-        <div className="mt-4 flex items-center gap-2 border-t pt-3">
-          <IssueAttachButton onPick={attachments.attach} />
-          <NewIssueAttachmentStrip
-            items={attachments.pending}
-            onInsert={bodySection === OTHER_SECTION ? undefined : insertIntoBody}
-            onAnnotate={annotateAttachment}
-            onRemove={removeAttachment}
-          />
-          <Button className="ms-auto" disabled={!canSubmit} onClick={submit}>
-            {t('submit')}
-          </Button>
-        </div>
-      </div>
-    </Modal>
+      </Modal>
+    </div>
   );
 }

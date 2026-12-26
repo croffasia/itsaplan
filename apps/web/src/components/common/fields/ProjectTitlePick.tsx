@@ -1,11 +1,12 @@
-import { ChevronDown } from 'lucide-react';
 import type { Project } from '@/lib/api/endpoints/projects';
-import ProjectMark from '@/components/common/ProjectMark';
+import DialogPlaceButton, { PLACE_LIST_CLASS } from '@/components/common/overlay/DialogPlaceButton';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
+import { projectPlace } from '@/utils/dialogPlace';
 import ProjectPick from './ProjectPick';
 
-// The project something new under Home is created in, in the dialog's title where a project's
-// dialog names the project, as a cycle's place is picked: a menu of `projects` by team, or only
-// the name when there is one. `label` names what is picked to a screen reader.
+// The project something new is created in, in the dialog's header where a project's dialog names
+// its place: a menu of `projects` by team, or only the name when there is one. `label` names what
+// is picked to a screen reader.
 export default function ProjectTitlePick({
   value,
   projects,
@@ -17,32 +18,16 @@ export default function ProjectTitlePick({
   label: string;
   onChange: (project: Project) => void;
 }) {
-  const name = (
-    <>
-      <ProjectMark projectKey={value.key} />
-      <span dir="auto" className="truncate">
-        {value.name}
-      </span>
-    </>
-  );
-  if (projects.length < 2) return <span className="flex items-center gap-1.5">{name}</span>;
+  const name = <DialogPlaceName {...projectPlace(value)} />;
+  if (projects.length < 2) return name;
 
   return (
     <ProjectPick
       value={value}
       projects={projects}
       onChange={onChange}
-      contentClassName="w-96"
-      trigger={
-        <button
-          type="button"
-          aria-label={label}
-          className="flex max-w-56 items-center gap-1.5 outline-none focus-visible:underline"
-        >
-          {name}
-          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-        </button>
-      }
+      contentClassName={PLACE_LIST_CLASS}
+      trigger={<DialogPlaceButton label={label}>{name}</DialogPlaceButton>}
     />
   );
 }

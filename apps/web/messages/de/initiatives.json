@@ -160,7 +160,7 @@
     "downloadFile": "{name} herunterladen",
     "deleteFile": "{name} löschen",
     "deleteTitle": "Anhang löschen",
-    "deleteConfirmation": "{name} löschen? Er wird auch aus der Beschreibung entfernt, wo er eingebettet ist. Dies kann nicht rückgängig gemacht werden."
+    "deleteConfirmation": "<b>{name}</b> löschen? Er wird auch aus der Beschreibung entfernt, wo er eingebettet ist. Dies kann nicht rückgängig gemacht werden."
   },
   "documents": {
     "title": "Dokumente",

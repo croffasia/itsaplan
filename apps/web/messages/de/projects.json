@@ -31,13 +31,11 @@
   "archived": "{name} archiviert",
   "restored": "{name} wiederhergestellt",
   "deleteDialog": {
-    "title": "{name} löschen?",
     "confirm": "Endgültig löschen",
     "description": "<strong>{name}</strong> wird mit dem gesamten Inhalt gelöscht. Dies kann nicht rückgängig gemacht werden.",
     "typeToConfirm": "Geben Sie <code>{key}</code> zur Bestätigung ein."
   },
   "leaveDialog": {
-    "title": "{name} verlassen?",
     "confirm": "Projekt verlassen",
     "description": "Sie verlieren den Zugriff auf <strong>{name}</strong> und seine Arbeitselemente. Um erneut beizutreten, benötigen Sie eine neue Einladung von einem Inhaber."
   },

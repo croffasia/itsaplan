@@ -16,7 +16,7 @@
   "noHistory": "该代理不保存历史记录。刷新后此对话会丢失。",
   "untitledThread": "新对话",
   "deleteThread": "删除对话",
-  "deleteThreadConfirm": "将永久删除“{title}”及其中的消息。",
+  "deleteThreadConfirm": "将永久删除<b>{title}</b>及其中的消息。",
   "noThreads": "暂无对话。发送消息以开始对话。",
   "searchThreads": "搜索对话",
   "noMatches": "未找到结果。",

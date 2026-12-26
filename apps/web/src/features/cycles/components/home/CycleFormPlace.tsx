@@ -1,22 +1,16 @@
-import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import ProjectMark from '@/components/common/ProjectMark';
+import DialogPlaceButton, { PLACE_LIST_CLASS } from '@/components/common/overlay/DialogPlaceButton';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
 import TeamMark from '@/components/common/TeamMark';
-import PopoverPick from '@/components/common/fields/PopoverPick';
+import PopoverPick, { type PickGroup, type PickItem } from '@/components/common/fields/PopoverPick';
+import { projectPlace } from '@/utils/dialogPlace';
 import type { CyclePlace } from '../../utils/cyclePlaces';
 
 const same = (a: CyclePlace, b: CyclePlace) => a.kind === b.kind && a.id === b.id;
 
-// A team's initials, or a project's key as a tile of the same size, as the Home filter marks a
-// stack of them, so the names line up.
-function mark(place: CyclePlace) {
-  if (place.kind === 'team') return <TeamMark name={place.name} image={place.image} small />;
-  return <ProjectMark projectKey={place.key} />;
-}
-
-// Where a new cycle under Home is created, in the dialog's title, as the initiative dialog
-// names its lead team: a menu of `places`, teams and projects apart, or only the name when
-// there is one.
+// Where a new cycle under Home is created, in the dialog's header: a menu of `places` by team, or
+// only the name when there is one. A team that runs team cycles is picked itself, the others open
+// to their projects.
 export default function CycleFormPlace({
   value,
   places,
@@ -27,52 +21,65 @@ export default function CycleFormPlace({
   onChange: (place: CyclePlace) => void;
 }) {
   const t = useTranslations('cycles');
-  const name = (
-    <>
-      {mark(value)}
-      <span dir="auto" className="truncate">
-        {value.name}
-      </span>
-    </>
-  );
-  if (places.length < 2) return <span className="flex items-center gap-1.5">{name}</span>;
+  const name =
+    value.kind === 'team' ? (
+      <DialogPlaceName team={value} />
+    ) : (
+      <DialogPlaceName {...projectPlace(value)} />
+    );
+  if (places.length < 2) return name;
 
-  const items = (kind: CyclePlace['kind']) =>
-    places
-      .filter((place) => place.kind === kind)
-      .map((place) => ({
-        key: `${place.kind}:${place.id}`,
-        search: place.kind === 'team' ? place.name : `${place.teamName} ${place.name} ${place.key}`,
-        icon: mark(place),
-        label: place.name,
-        trailing: place.kind === 'project' && (
-          <span dir="auto" className="max-w-40 truncate text-xs text-muted-foreground">
-            {place.teamName}
-          </span>
-        ),
-        selected: same(place, value),
-        onSelect: () => onChange(place),
-      }));
+  const pick = (place: CyclePlace) => ({
+    key: `${place.kind}:${place.id}`,
+    label: place.name,
+    selected: same(place, value),
+    onSelect: () => onChange(place),
+  });
+  const teams = new Map<number, PickGroup>();
+  const rows: { name: string; row: PickGroup | PickItem }[] = [];
+  for (const place of places) {
+    if (place.kind === 'team') {
+      rows.push({
+        name: place.name,
+        row: {
+          ...pick(place),
+          search: place.name,
+          icon: <TeamMark name={place.name} image={place.image} small />,
+          trailing: (
+            <span className="text-xs font-normal text-muted-foreground">
+              {t('place.wholeTeam')}
+            </span>
+          ),
+        },
+      });
+      continue;
+    }
+    let team = teams.get(place.teamId);
+    if (!team) {
+      team = {
+        heading: place.teamName,
+        icon: <TeamMark name={place.teamName} image={place.teamImage} small />,
+        items: [],
+      };
+      teams.set(place.teamId, team);
+      rows.push({ name: place.teamName, row: team });
+    }
+    team.items.push({
+      ...pick(place),
+      search: `${place.name} ${place.key} ${place.teamName}`,
+      icon: null,
+    });
+  }
+  rows.sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <PopoverPick
-      trigger={
-        <button
-          type="button"
-          aria-label={t('place.label')}
-          className="flex max-w-56 items-center gap-1.5 outline-none focus-visible:underline"
-        >
-          {name}
-          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-        </button>
-      }
+      collapsible
+      trigger={<DialogPlaceButton label={t('place.label')}>{name}</DialogPlaceButton>}
       inputPlaceholder={t('place.find')}
       emptyText={t('place.empty')}
-      contentClassName="w-96"
-      groups={[
-        { heading: t('place.teams'), items: items('team') },
-        { heading: t('place.projects'), items: items('project') },
-      ]}
+      contentClassName={PLACE_LIST_CLASS}
+      groups={rows.map(({ row }) => row)}
     />
   );
 }

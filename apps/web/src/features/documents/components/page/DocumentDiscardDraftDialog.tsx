@@ -12,7 +12,7 @@ export default function DocumentDiscardDraftDialog({
 
   return (
     <ConfirmDialog
-      title={t('discardTitle')}
+      title={t('discardAndReload')}
       confirmLabel={t('discardAndReload')}
       onClose={onClose}
       onConfirm={onDiscard}

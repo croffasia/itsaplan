@@ -7,11 +7,14 @@ import { MemberRoleControl } from '@/cloud';
 import type { Role } from '@/lib/api/endpoints/roles';
 import type { TeamMember, TeamMemberProject } from '@/lib/api/endpoints/teams';
 import { useRemoveMember } from '@/services/members.service';
+import { useDialogPlace } from '@/context/dialogPlace';
 import ArchivedBadge from '@/components/common/ArchivedBadge';
 import MemberProvisionedBadge from '@/components/common/MemberProvisionedBadge';
 import ProjectMark from '@/components/common/ProjectMark';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
 import RowAction from '@/components/common/RowAction';
+import { emphasis } from '@/utils/emphasis';
 
 // The role is only read where the API refuses a change: the reader's own, one the identity
 // provider manages, and any in an archived project.
@@ -28,6 +31,7 @@ export default function TeamMemberProjectRow({
 }) {
   const t = useTranslations('teams.memberProjects');
   const removeMember = useRemoveMember(project.ref);
+  const page = useDialogPlace();
   const [removing, setRemoving] = useState(false);
 
   const { membership } = project;
@@ -72,7 +76,8 @@ export default function TeamMemberProjectRow({
 
       {removing && (
         <ConfirmDialog
-          title={t('removeTitle', { name, project: project.name })}
+          title={t('remove')}
+          scope={page && <DialogPlaceName team={page.team} project={project.name} />}
           confirmLabel={t('remove')}
           onConfirm={async () => {
             await removeMember.mutateAsync(member.userId);
@@ -81,7 +86,7 @@ export default function TeamMemberProjectRow({
           onClose={() => setRemoving(false)}
         >
           <div className="text-sm text-muted-foreground">
-            {t('removeDescription', { rank: member.role })}
+            {t.rich('removeDescription', { name, rank: member.role, ...emphasis })}
           </div>
         </ConfirmDialog>
       )}

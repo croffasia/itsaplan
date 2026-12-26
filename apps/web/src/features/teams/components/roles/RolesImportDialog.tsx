@@ -73,9 +73,18 @@ export default function RolesImportDialog({
       description={t('summary', { count: applicable.length })}
       onClose={onClose}
       wide
-      className="pb-3"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {tCommon('cancel')}
+          </Button>
+          <Button onClick={apply} disabled={busy || applicable.length === 0}>
+            {t('apply', { count: applicable.length })}
+          </Button>
+        </>
+      }
     >
-      <div className="max-h-[46vh] space-y-2 overflow-y-auto">
+      <div className="space-y-2">
         {planned.map((role) => {
           const { Icon, tint } = ACTION_STYLE[role.action];
           const actionLabel = t(`actions.${role.action}`);
@@ -106,15 +115,6 @@ export default function RolesImportDialog({
             </div>
           );
         })}
-      </div>
-
-      <div className="mt-4 flex items-center justify-end gap-2 border-t pt-3">
-        <Button variant="outline" onClick={onClose} disabled={busy}>
-          {tCommon('cancel')}
-        </Button>
-        <Button onClick={apply} disabled={busy || applicable.length === 0}>
-          {t('apply', { count: applicable.length })}
-        </Button>
       </div>
     </Modal>
   );

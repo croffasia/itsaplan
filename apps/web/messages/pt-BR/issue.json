@@ -136,9 +136,7 @@
     "moveChooseProject": "Escolha um projeto",
     "moveColumn": "Status",
     "moveColumnMatching": "Status correspondente",
-    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Ciclo e links para issues deste projeto são removidos. A iniciativa é mantida.",
-    "deleteQuestion": "Excluir {issue}?",
-    "archiveQuestion": "Arquivar {issue}?"
+    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Ciclo e links para issues deste projeto são removidos. A iniciativa é mantida."
   },
   "create": {
     "title": "Nova issue",
@@ -152,7 +150,8 @@
     "applyTemplate": "Aplicar modelo…",
     "noTemplates": "Sem modelos.",
     "pickProject": "Escolha um projeto",
-    "noProject": "Nenhum projeto encontrado"
+    "subtaskTitle": "Nova subtarefa de {issue}",
+    "submitShort": "Criar"
   },
   "addBar": {
     "subtask": "Subtarefa",
@@ -181,7 +180,7 @@
     "downloadFile": "Baixar {name}",
     "deleteFile": "Excluir {name}",
     "deleteTitle": "Excluir anexo",
-    "deleteConfirmation": "Excluir {name}? Ele também será removido da descrição onde estiver incorporado. Isso não pode ser desfeito.",
+    "deleteConfirmation": "Excluir <b>{name}</b>? Ele também será removido da descrição onde estiver incorporado. Isso não pode ser desfeito.",
     "inComments": "{count, plural, one {Está em um comentário. Remova-o do comentário para excluir o arquivo.} other {Está em # comentários. Remova-o dos comentários para excluir o arquivo.}}",
     "preview": "Visualizar {name}",
     "remove": "Remover {name}",
@@ -230,7 +229,6 @@
     "addExisting": "Adicionar uma issue existente como subtarefa",
     "detach": "Desvincular {subtask}",
     "detachFromParent": "Desvincular de {parent}",
-    "subtaskOf": "Subtarefa de {issue}",
     "existingIssue": "Issue existente",
     "searchPrompt": "Buscar issues para adicionar como subtarefa…",
     "filter": "Filtrar por status",
@@ -278,7 +276,6 @@
     "edit": "Editar",
     "edited": "editado",
     "deleteComment": "Excluir comentário",
-    "deleteCommentTitle": "Excluir este comentário?",
     "deleteCommentConfirmation": "O comentário e suas respostas serão excluídos permanentemente.",
     "deleteSyncedCommentConfirmation": "O comentário será excluído permanentemente. Suas respostas permanecem.",
     "reactions": "Reações",

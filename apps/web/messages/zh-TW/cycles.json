@@ -35,9 +35,10 @@
     "saveFailed": "無法儲存週期"
   },
   "weeks": "{count, plural, other {# 週}}",
+  "days": "{count, plural, other {# 天}}",
   "transfer": {
     "title": "轉移未完成的工作項目",
-    "description": "未完成的工作項目會移至所選週期，已完成和已取消的留在這裡。",
+    "description": "<b>{cycle}</b> 中未完成的工作項目會移至所選週期，已完成和已取消的留在這裡。",
     "moveTo": "移至",
     "noCycle": "不屬於任何週期",
     "submit": "移動工作項目",
@@ -48,19 +49,19 @@
   "finish": {
     "action": "結束週期",
     "title": "提前結束週期",
-    "description": "{cycle} 將於今天結束，而不是 {date}，且無法重新開啟。{count, plural, =0 {沒有未完成的工作項目。} other {# 個未完成的工作項目會留在這裡。}}",
+    "description": "<b>{cycle}</b> 將於今天結束，而不是 {date}，且無法重新開啟。{count, plural, =0 {沒有未完成的工作項目。} other {# 個未完成的工作項目會留在這裡。}}",
     "submit": "結束週期"
   },
   "startNext": {
     "action": "今天開始下一個週期",
     "title": "今天開始下一個週期",
-    "description": "{cycle} 將於今天結束，且無法重新開啟。{next} 從今天開始，結束日期仍為 {date}。{count, plural, =0 {沒有需要轉移的工作項目。} other {# 個未完成的工作項目會轉移過去。}}已完成和已取消的工作項目留在 {cycle}。",
+    "description": "<b>{cycle}</b> 將於今天結束，且無法重新開啟。<b>{next}</b> 從今天開始，結束日期仍為 {date}。{count, plural, =0 {沒有需要轉移的工作項目。} other {# 個未完成的工作項目會轉移過去。}}已完成和已取消的工作項目留在 {cycle}。",
     "submit": "開始週期",
     "started": "{cycle} 已開始。{count, plural, =0 {沒有轉移工作項目。} other {已轉移 # 個工作項目。}}"
   },
   "delete": {
     "title": "刪除週期",
-    "description": "{cycle} 將被永久刪除。{count, plural, =0 {裡面沒有工作項目。} other {# 個工作項目會保留，但不再屬於任何週期。}}"
+    "description": "<b>{cycle}</b> 將被永久刪除。{count, plural, =0 {裡面沒有工作項目。} other {# 個工作項目會保留，但不再屬於任何週期。}}"
   },
   "dragFailed": "無法移動週期",
   "notFound": "未找到週期。",
@@ -158,7 +159,6 @@
     "label": "團隊或專案",
     "find": "尋找團隊或專案",
     "empty": "找不到團隊或專案。",
-    "teams": "團隊",
-    "projects": "專案"
+    "wholeTeam": "整個團隊"
   }
 }

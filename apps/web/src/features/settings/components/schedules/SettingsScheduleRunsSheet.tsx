@@ -6,13 +6,9 @@ import {
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+import SheetBar, { SHEET_CLASS } from '@/components/common/overlay/SheetBar';
+import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetDescription } from '@/components/ui/sheet';
 import { useScheduleTypeName } from '../../hooks/useScheduleTypeName';
 import { formatUtc, parseScheduleInput } from '../../utils/cronSchedule';
 import SettingsScheduleRunsList from './SettingsScheduleRunsList';
@@ -61,27 +57,30 @@ export function SettingsScheduleRunsSheet({
 
   return (
     <Sheet open={schedule != null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-xl">
-        <SheetHeader className="border-b bg-muted/30">
+      <SheetContent side="right" className={cn(SHEET_CLASS, 'w-full sm:max-w-xl')}>
+        <SheetBar title={t('runHistory')} />
+        <div className="space-y-1 border-b px-6 py-3">
           <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-sm font-medium" dir="auto">
+              {schedule?.name}
+            </span>
             <Badge
               variant={schedule?.status === 'active' ? 'secondary' : 'outline'}
               className="shrink-0 px-1.5 py-0 text-[10px] font-medium"
             >
               {t(schedule?.status === 'active' ? 'statusActive' : 'statusPaused')}
             </Badge>
-            <SheetTitle className="truncate text-base">{schedule?.name}</SheetTitle>
           </div>
           <SheetDescription className="flex flex-wrap items-center gap-x-2 text-xs">
             <span>{when}</span>
             <span>·</span>
             <span className="tabular-nums">{nextRun}</span>
           </SheetDescription>
-        </SheetHeader>
+        </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {query.isLoading && <ListSkeleton rows={4} className="p-4" rowClassName="h-12" />}
+          {query.isLoading && <ListSkeleton rows={4} className="px-6 py-4" rowClassName="h-12" />}
           {query.isError && (
-            <div className="space-y-2 p-4">
+            <div className="space-y-2 px-6 py-4">
               <p role="alert" className="text-xs text-destructive">
                 {tRun('loadError')}
               </p>

@@ -429,8 +429,7 @@
     "created": "Dashboard criado",
     "saved": "Dashboard salvo",
     "delete": "Excluir dashboard",
-    "deleteTitle": "Excluir o dashboard?",
-    "deleteText": "“{name}” é excluído para todos que o veem. Os projetos dele continuam como estão.",
+    "deleteText": "<b>{name}</b> é excluído para todos que o veem. Os projetos dele continuam como estão.",
     "deleted": "Dashboard excluído",
     "noProjectsTitle": "Nenhum projeto para mostrar",
     "noProjectsDescription": "Você não tem acesso aos dashboards em nenhum dos projetos dele."

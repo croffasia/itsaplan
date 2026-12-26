@@ -107,12 +107,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {Arsipkan # issue?}}",
       "confirm": "{count, plural, one {Arsipkan # issue} other {Arsipkan # issue}}",
       "description": "{count, plural, one {Issue ini akan meninggalkan papan dan dapat dipulihkan nanti.} other {Semua issue ini akan meninggalkan papan dan dapat dipulihkan nanti.}}"
     },
     "delete": {
-      "title": "{count, plural, other {Hapus # issue?}}",
       "confirm": "{count, plural, one {Hapus # issue} other {Hapus # issue}}",
       "description": "Komentar, aktivitas, dan lampirannya juga akan dihapus. Tindakan ini tidak dapat dibatalkan."
     }
@@ -151,8 +149,7 @@
     "edit": "Ubah filter dan tampilan",
     "settings": "Pengaturan papan",
     "delete": "Hapus papan",
-    "deleteTitle": "Hapus papan?",
-    "deleteText": "“{name}” dihapus untuk semua yang melihatnya. Item tetap ada di proyeknya.",
+    "deleteText": "<b>{name}</b> dihapus untuk semua yang melihatnya. Item tetap ada di proyeknya.",
     "deleted": "Papan dihapus",
     "saved": "Papan disimpan",
     "created": "Papan dibuat",

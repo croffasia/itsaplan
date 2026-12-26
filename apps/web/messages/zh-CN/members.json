@@ -43,10 +43,8 @@
   "leaveProject": "退出项目",
   "revokeAccess": "撤销访问权限",
   "lastOwner": "项目必须至少保留一名所有者",
-  "leaveTitle": "退出此项目",
   "leaveDescription": "你将失去对此项目及其工作项的访问权限。项目所有者之后可以重新邀请你。",
-  "revokeTitle": "撤销 {name} 的访问权限",
-  "revokeDescription": "{name} 将失去对此项目的访问权限，之后可以重新邀请。",
+  "revokeDescription": "<b>{name}</b> 将失去对此项目的访问权限，之后可以重新邀请。",
   "selectRole": "选择角色",
   "editDescription": "编辑描述",
   "descriptionQuestionSelf": "你在此项目中负责什么？",
@@ -79,9 +77,8 @@
       "rejected": "已拒绝",
       "expired": "已过期"
     },
-    "revokeTitle": "撤销发送至 {email} 的邀请",
     "revokeConfirm": "撤销邀请",
-    "revokeDescription": "邀请链接将失效，之后仍可再次邀请此邮箱。"
+    "revokeDescription": "<b>{email}</b> 的邀请链接将失效，之后仍可再次邀请此邮箱。"
   },
   "promoted": "成员已晋升为所有者",
   "roleUpdated": "成员角色已更新",

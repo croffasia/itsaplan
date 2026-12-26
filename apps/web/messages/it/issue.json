@@ -136,9 +136,7 @@
     "moveChooseProject": "Scegli un progetto",
     "moveColumn": "Stato",
     "moveColumnMatching": "Stato corrispondente",
-    "moveCarriedOver": "Tipo, etichette e campi personalizzati vengono mantenuti se il progetto di destinazione ne ha uno con lo stesso nome. Ciclo e link a issue di questo progetto vengono rimossi. L'iniziativa resta.",
-    "deleteQuestion": "Elimino {issue}?",
-    "archiveQuestion": "Archivio {issue}?"
+    "moveCarriedOver": "Tipo, etichette e campi personalizzati vengono mantenuti se il progetto di destinazione ne ha uno con lo stesso nome. Ciclo e link a issue di questo progetto vengono rimossi. L'iniziativa resta."
   },
   "create": {
     "title": "Nuova issue",
@@ -152,7 +150,8 @@
     "applyTemplate": "Applica modello…",
     "noTemplates": "Nessun modello.",
     "pickProject": "Scegli un progetto",
-    "noProject": "Nessun progetto trovato"
+    "subtaskTitle": "Nuovo sotto-task di {issue}",
+    "submitShort": "Crea"
   },
   "addBar": {
     "subtask": "Sotto-task",
@@ -181,7 +180,7 @@
     "downloadFile": "Scarica {name}",
     "deleteFile": "Elimina {name}",
     "deleteTitle": "Elimina allegato",
-    "deleteConfirmation": "Elimino {name}? Viene rimosso anche dalla descrizione ovunque sia incorporato. Non è possibile annullare.",
+    "deleteConfirmation": "Elimino <b>{name}</b>? Viene rimosso anche dalla descrizione ovunque sia incorporato. Non è possibile annullare.",
     "inComments": "{count, plural, one {È in un commento. Rimuovilo dal commento per eliminare il file.} other {È in # commenti. Rimuovilo dai commenti per eliminare il file.}}",
     "preview": "Anteprima di {name}",
     "remove": "Rimuovi {name}",
@@ -230,7 +229,6 @@
     "addExisting": "Aggiungi un'issue esistente come sotto-task",
     "detach": "Scollega {subtask}",
     "detachFromParent": "Scollega da {parent}",
-    "subtaskOf": "Sotto-task di {issue}",
     "existingIssue": "Issue esistente",
     "searchPrompt": "Cerca issue da aggiungere come sotto-task…",
     "filter": "Filtra per stato",
@@ -278,7 +276,6 @@
     "edit": "Modifica",
     "edited": "modificato",
     "deleteComment": "Elimina commento",
-    "deleteCommentTitle": "Elimino questo commento?",
     "deleteCommentConfirmation": "Il commento e le sue risposte verranno eliminati definitivamente.",
     "deleteSyncedCommentConfirmation": "Il commento verrà eliminato definitivamente. Le sue risposte restano.",
     "reactions": "Reazioni",

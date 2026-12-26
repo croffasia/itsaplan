@@ -130,6 +130,7 @@ export const BoardColumn = memo(function BoardColumn({
   return (
     <div
       ref={columnRef}
+      data-board-drop-layer=""
       className={cn(
         'group/column flex h-full shrink-0 flex-col rounded-md bg-kanban-column p-2',
         pinned && PINNED_COLUMN,

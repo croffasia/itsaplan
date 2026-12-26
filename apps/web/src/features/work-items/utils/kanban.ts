@@ -3,7 +3,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { hasValue, type FilterSet } from '@/utils/filters';
 import { buildGroups, type GroupLabels, type IssueGroup } from '@/utils/project';
 import type { GroupField } from '@/utils/viewSettings';
-import { pinnedRowTargets, preferPrefix } from './dnd';
+import { pinnedRowTargets } from './dnd';
 
 // Width of one board column, shared by the flat board and the swimlane grid so
 // the column header row lines up with the cells below it.
@@ -20,7 +20,19 @@ export const PINNED_COLUMN =
 export const SHOW_ON_COLUMN_HOVER =
   'opacity-0 group-hover/column:opacity-100 group-focus-within/column:opacity-100 pointer-coarse:opacity-100';
 
-export const boardCollision = preferPrefix('zone:', 'card:');
+// A pinned column or a project's drop zones can cover cards in another column.
+// The browser lists the visible card before its container and everything behind it.
+export const boardCollision: CollisionDetection = ({ pointerCoordinates, droppableContainers }) => {
+  if (!pointerCoordinates) return [];
+  const { x, y } = pointerCoordinates;
+  const targets = new Map(droppableContainers.map(({ node, id }) => [node.current, id]));
+  for (const element of document.elementsFromPoint(x, y)) {
+    if (element.hasAttribute('data-board-drop-layer')) break;
+    const id = targets.get(element as HTMLElement);
+    if (id !== undefined) return [{ id }];
+  }
+  return [];
+};
 
 // A swimlane header holds one drop target per column.
 export const swimlaneCollision: CollisionDetection = (args) => {

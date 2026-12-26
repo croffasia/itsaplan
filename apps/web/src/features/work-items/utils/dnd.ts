@@ -56,21 +56,6 @@ export function takesDrop(issueIds: number[], assign: GroupAssign | null, target
 export const DRAGGABLE_FOCUS =
   'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
 
-// Item drop targets sit inside their container target, so the pointer is always
-// over both. Prefer the item so hovering one inserts at it, while hovering the
-// empty container area falls through to the container (append). Of several
-// prefixes the first one hit wins.
-export function preferPrefix(...prefixes: string[]): CollisionDetection {
-  return (args) => {
-    const hits = pointerWithin(args);
-    for (const prefix of prefixes) {
-      const item = hits.find((h) => String(h.id).startsWith(prefix));
-      if (item) return [item];
-    }
-    return hits;
-  };
-}
-
 // The drop targets of the pinned header at the pointer, null when there is none. The header on top
 // takes the drop, not what is scrolled under it; the column headers have no targets, so a drop on
 // them does nothing. A header's measured place is the one it had when the drag started, so a

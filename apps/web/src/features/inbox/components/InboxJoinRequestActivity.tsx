@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { JoinRequest } from '@/lib/api/endpoints/joinRequests';
 import { useAnswerJoinRequest } from '../services/joinRequests.service';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import Avatar from '@/components/common/Avatar';
 import { Button } from '@/components/ui/button';
 
@@ -14,12 +14,11 @@ const b = (chunks: ReactNode) => <span className="font-medium text-foreground">{
 // back, which opens the request again.
 export default function InboxJoinRequestActivity({ request }: { request: JoinRequest }) {
   const t = useTranslations('inbox.joinRequest');
-  const relativeTime = useRelativeTime();
   const answer = useAnswerJoinRequest(request.id);
   const { requester } = request;
   const responder = request.respondedByName ?? t('someone');
   const answeredAt = request.respondedAt && (
-    <span className="shrink-0">{relativeTime(request.respondedAt)}</span>
+    <RelativeTime value={request.respondedAt} className="shrink-0" />
   );
 
   return (
@@ -31,7 +30,7 @@ export default function InboxJoinRequestActivity({ request }: { request: JoinReq
           <span className="min-w-0 flex-1">
             {t.rich('asked', { name: requester.name, workspace: request.workspaceName, b })}
           </span>
-          <span className="shrink-0">{relativeTime(request.createdAt)}</span>
+          <RelativeTime value={request.createdAt} className="shrink-0" />
         </li>
         {request.status === 'accepted' && request.project && (
           <li className="flex items-center gap-2.5">

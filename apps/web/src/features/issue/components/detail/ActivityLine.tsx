@@ -2,9 +2,8 @@ import { type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CircleDot } from 'lucide-react';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { formatDateTime } from '@/utils/dates';
 import { ACTION_ICON } from '@/utils/activityIcons';
 import { useActivityText } from '@/hooks/useActivityText';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
@@ -28,7 +27,6 @@ export default function ActivityLine({
   nested?: boolean;
 }) {
   const t = useTranslations('issue');
-  const relativeTime = useRelativeTime();
   const describeActivity = useActivityText();
   const Icon =
     (item.action && (ACTION_ICON[item.action] || activityActionIcons[item.action])) || CircleDot;
@@ -66,12 +64,10 @@ export default function ActivityLine({
         )}
         {trailing}
       </span>
-      <span
+      <RelativeTime
+        value={item.createdAt}
         className="shrink-0 pt-0.5 text-xs text-subtle-foreground tabular-nums"
-        title={formatDateTime(item.createdAt)}
-      >
-        {relativeTime(item.createdAt)}
-      </span>
+      />
     </li>
   );
 }

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import Avatar from '@/components/common/Avatar';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { useDocumentSpace } from '../../context/documentSpace';
 import { cn } from '@/lib/utils';
 import { useDocumentRevisionsQuery } from '../../services/documents.service';
@@ -25,7 +25,6 @@ export default function DocumentDetailsHistory({
   onOpen: (revisionId?: number) => void;
 }) {
   const t = useTranslations('documents');
-  const relativeTime = useRelativeTime();
   const space = useDocumentSpace();
   const revisions = useDocumentRevisionsQuery(spaceKey, documentId, true);
   const hint =
@@ -79,7 +78,7 @@ export default function DocumentDetailsHistory({
                     <span dir="auto">{name}</span>
                     <span className="text-muted-foreground">
                       {' '}
-                      · {relativeTime(revision.createdAt)}
+                      · <RelativeTime value={revision.createdAt} />
                     </span>
                   </span>
                   {revision.version === version ? (

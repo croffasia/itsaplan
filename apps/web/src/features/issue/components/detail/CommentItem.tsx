@@ -7,7 +7,7 @@ import GitHostMark from '@/components/common/git/GitHostMark';
 import Avatar from '@/components/common/Avatar';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { readCommentDraft } from '@/utils/commentDrafts';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { commentPath } from '@/utils/paths';
@@ -57,7 +57,6 @@ export default function CommentItem({
   const deleteComment = useDeleteComment();
   const link = useCommentLink();
   const ws = useWorkspaceSlug();
-  const relativeTime = useRelativeTime();
   const author = item.actorName ?? t('unknownAuthor');
   const [editing, setEditing] = useState<'clicked' | 'restored' | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -102,7 +101,7 @@ export default function CommentItem({
           {item.actorSource && <ActorSourceIcon source={item.actorSource} />}
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">
-          · {relativeTime(item.createdAt)}
+          · <RelativeTime value={item.createdAt} />
           {item.editedAt && ` · ${t('edited')}`}
         </span>
         {(onReply || canEdit || canDelete || toggle || item.repositoryComment) && (

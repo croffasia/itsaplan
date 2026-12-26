@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import Avatar from '@/components/common/Avatar';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { useSession } from '@/lib/auth-client';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useDocumentLinks } from '../../context/documentLinks';
@@ -26,7 +26,6 @@ export default function DocumentsHomeRecentRow({
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
-  const relativeTime = useRelativeTime();
   const space = useDocumentSpace();
   const userId = useSession().data?.user.id;
   const { document, at } = item;
@@ -66,12 +65,12 @@ export default function DocumentsHomeRecentRow({
           </span>
         </span>
       )}
-      <time
-        dateTime={new Date(at).toISOString()}
+      <RelativeTime
+        value={new Date(at).toISOString()}
         className="w-26 shrink-0 text-end text-[13px] whitespace-nowrap text-muted-foreground tabular-nums"
       >
-        {Date.now() - at < 60_000 ? t('home.justNow') : relativeTime(new Date(at))}
-      </time>
+        {Date.now() - at < 60_000 ? t('home.justNow') : undefined}
+      </RelativeTime>
     </Link>
   );
 }

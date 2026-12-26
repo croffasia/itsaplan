@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument } from '@/lib/api/endpoints/documents';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { useDocumentSpace } from '../../context/documentSpace';
 import { formatDate } from '@/utils/dates';
 import DocumentDetailsGroup from './DocumentDetailsGroup';
@@ -17,7 +17,6 @@ export default function DocumentDetailsInfoGroup({
   wordCount: number;
 }) {
   const t = useTranslations('documents');
-  const relativeTime = useRelativeTime();
   const space = useDocumentSpace();
   const by = (userId: string | null) =>
     t('inspector.by', {
@@ -41,7 +40,7 @@ export default function DocumentDetailsInfoGroup({
         [
           t('updatedAt'),
           <DocumentDetailsValue key="updated" interactive={false}>
-            {relativeTime(document.updatedAt)}
+            <RelativeTime value={document.updatedAt} />
             {sub(by(document.updatedByUserId))}
           </DocumentDetailsValue>,
         ],

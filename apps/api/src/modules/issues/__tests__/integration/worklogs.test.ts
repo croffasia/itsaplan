@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { db, issueWorklog } from '@repo/db';
+import { sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { addProjectMember } from '#tests/helpers/members';
@@ -368,6 +369,40 @@ describe('worklogs', () => {
       const { asOwner, issue } = await setupLimit(480);
       const both = await Promise.all([1, 2].map(() => log(asOwner, issue.id, { minutes: 300 })));
       expect(both.map((res) => res.status).sort()).toEqual([201, 400]);
+    });
+
+    it('checks the combined day and minutes when two edits overlap', async () => {
+      const { asOwner, issue } = await setupLimit(480);
+      await log(asOwner, issue.id, { minutes: 300 });
+      const entry = (await log(asOwner, issue.id, { minutes: 60, spentOn: dayFromToday(-1) }))
+        .data!;
+      const client = asOwner.worklogs({ worklogId: entry.id });
+
+      const edits = await db.transaction(async (tx) => {
+        // Keep both edits in flight until they have reached their first contended lock.
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${issue.id} FOR NO KEY UPDATE`);
+        const move = client.patch({ spentOn: today() });
+        const extend = client.patch({ minutes: 300 });
+        for (let n = 0; n < 200; n++) {
+          const [row] = await tx.execute(sql`
+            SELECT count(*) AS waiting FROM pg_locks WHERE NOT granted AND
+              (pg_backend_pid() = ANY(pg_blocking_pids(pid)) OR EXISTS (
+                SELECT 1 FROM unnest(pg_blocking_pids(pid)) AS blocker
+                WHERE pg_backend_pid() = ANY(pg_blocking_pids(blocker))
+              ))
+          `);
+          if (Number(row.waiting) >= 2) return { move, extend };
+          await Bun.sleep(10);
+        }
+        throw new Error('Expected both worklog edits to wait');
+      });
+      const results = await Promise.all([edits.move, edits.extend]);
+      expect(results.map((res) => res.status).sort()).toEqual([200, 400]);
+      const entries = await entriesOf(asOwner, issue.id);
+      const total = entries
+        .filter((e) => day(e.spentOn) === today())
+        .reduce((sum, e) => sum + e.minutes, 0);
+      expect(total).toBeLessThanOrEqual(480);
     });
 
     it('checks a changed entry against the rest of its day', async () => {

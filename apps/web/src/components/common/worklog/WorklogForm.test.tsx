@@ -53,7 +53,7 @@ async function renderForm(
   entry?: { minutes: number; spentOn: string; note: string | null },
   saving = false,
 ) {
-  const submitted: WorklogInput[] = [];
+  const submitted: Partial<WorklogInput>[] = [];
   let cancelled = 0;
   const { default: WorklogForm } = await import('./WorklogForm');
   await act(async () =>
@@ -63,7 +63,7 @@ async function renderForm(
           entry={entry}
           day="2026-12-25"
           saving={saving}
-          onSubmit={(input) => submitted.push(input)}
+          onSubmit={(input: Partial<WorklogInput>) => submitted.push(input)}
           onCancel={() => {
             cancelled++;
           }}
@@ -177,6 +177,35 @@ describe('WorklogForm', () => {
     });
   }
 
+  it('edits a note without restoring a day and duration changed elsewhere', async () => {
+    await renderForm({ minutes: 30, spentOn: '2026-12-21', note: 'Draft' });
+    const note = document.querySelector<HTMLTextAreaElement>('textarea')!;
+    await act(async () => setValue(note, 'Updated'));
+    const { submitted } = await renderForm({ minutes: 90, spentOn: '2026-12-22', note: 'Draft' });
+    await act(async () => press(note, { key: 'Enter', ctrlKey: true }));
+    assert.deepEqual(submitted, [{ note: 'Updated' }]);
+  });
+
+  it('keeps an untouched note when changing the duration', async () => {
+    const { submitted } = await renderForm({
+      minutes: 30,
+      spentOn: '2026-12-21',
+      note: 'One line',
+    });
+    const time = document.querySelector<HTMLInputElement>('input')!;
+    await act(async () => setValue(time, '45m'));
+    await act(async () => press(time, { key: 'Enter' }));
+    assert.deepEqual(submitted, [{ minutes: 45 }]);
+  });
+
+  it('sends null when a note is cleared', async () => {
+    const { submitted } = await renderForm({ minutes: 30, spentOn: '2026-12-21', note: 'Draft' });
+    const note = document.querySelector<HTMLTextAreaElement>('textarea')!;
+    await act(async () => setValue(note, ''));
+    await act(async () => press(note, { key: 'Enter', ctrlKey: true }));
+    assert.deepEqual(submitted, [{ note: null }]);
+  });
+
   it('does not save again while a save is pending', async () => {
     const { submitted } = await renderForm(
       { minutes: 30, spentOn: '2026-12-25', note: 'One line' },
@@ -185,6 +214,8 @@ describe('WorklogForm', () => {
     const time = document.querySelector<HTMLInputElement>('input')!;
     const note = document.querySelector<HTMLTextAreaElement>('textarea')!;
 
+    assert.equal(time.readOnly, true);
+    assert.equal(note.readOnly, true);
     await act(async () => press(time, { key: 'Enter' }));
     await act(async () => press(note, { key: 'Enter', ctrlKey: true }));
     assert.equal(submitted.length, 0);

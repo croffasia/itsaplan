@@ -202,7 +202,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
           "Update a project's name, description or key. The project's agents get the " +
           'description in their system prompt. Only a key that does not match the key pattern ' +
           'can change, for example one that starts with a digit. A key used by another team ' +
-          'project returns 409.',
+          'project returns 409. Its sections are turned on and off by update_project_features.',
         ...mcpTool('update_project'),
       },
     },
@@ -231,23 +231,28 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
   .patch(
     '/projects/:projectKey/settings',
     async ({ project, body }) => {
-      let current = project;
-      if (body.features !== undefined) {
-        const updated = await setProjectFeatures(project.id, body.features);
-        if (!updated) throw new HttpError(404, 'Project not found');
-        current = updated;
-      }
+      const updated = await setProjectFeatures(project.id, body.features);
+      if (!updated) throw new HttpError(404, 'Project not found');
       return {
-        mcpEnabled: current.mcpEnabled,
-        teamMcpEnabled: current.teamMcpEnabled,
-        features: projectFeatures(current),
+        mcpEnabled: updated.mcpEnabled,
+        teamMcpEnabled: updated.teamMcpEnabled,
+        features: projectFeatures(updated),
       };
     },
     {
       body: updateProjectSettingsBody,
       projectAdmin: true,
       response: { 200: ProjectSettingsResponse, ...commonErrors },
-      detail: { summary: "Update a project's settings" },
+      detail: {
+        summary: 'Turn project features on or off',
+        description:
+          'Turn the optional sections of a project on or off: initiatives, dashboards, ' +
+          'documents, notes, cycles, subtasks, checklists and issue stats. Send only the ones ' +
+          'to change. A section that is off is hidden, its routes return 403, and its content ' +
+          'shows again when it is turned back on. Needs an owner of the project, or an owner or ' +
+          'manager of its team. Turning on a section the team cannot use returns 400.',
+        ...mcpTool('update_project_features'),
+      },
     },
   )
 

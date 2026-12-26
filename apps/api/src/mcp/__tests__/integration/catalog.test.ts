@@ -268,6 +268,44 @@ describe('MCP catalog mode', () => {
     expect((await api.projects({ projectKey: 'CAT' }).get()).status).toBe(404);
   });
 
+  it('turns project features on and off', async () => {
+    const owner = await signUpTestUser();
+    await createProject(authedApi(owner.cookie), { key: 'CAT', name: 'Catalog' });
+    const client = await connect(owner.userId, true);
+    const update = (as: typeof client, features: Record<string, boolean>) =>
+      callTool(as, {
+        name: 'execute_write',
+        arguments: {
+          name: 'update_project_features',
+          arguments: { projectKey: 'CAT', features },
+        },
+      });
+
+    const off = await update(client, { cycles: false, notes: false });
+    expect(off.structuredContent).toMatchObject({
+      ok: true,
+      status: 200,
+      data: { features: { cycles: false, notes: false, documents: true } },
+    });
+
+    const read = await callTool(client, {
+      name: 'get_project',
+      arguments: { projectKey: 'CAT' },
+    });
+    expect(read.structuredContent).toMatchObject({
+      data: { project: { cyclesEnabled: false, notesEnabled: false, documentsEnabled: true } },
+    });
+
+    const on = await update(client, { cycles: true });
+    expect(on.structuredContent).toMatchObject({
+      data: { features: { cycles: true, notes: false } },
+    });
+
+    const outsider = await signUpTestUser();
+    const refused = await update(await connect(outsider.userId, true), { cycles: false });
+    expect(refused.structuredContent).toMatchObject({ ok: false, status: 403 });
+  });
+
   it('refuses a tool of another tier and names the execute tool to use', async () => {
     const user = await signUpTestUser();
     const api = authedApi(user.cookie);

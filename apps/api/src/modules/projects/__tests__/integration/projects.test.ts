@@ -793,13 +793,10 @@ describe('projects', () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'MKT', name: 'Marketing' });
 
-      // The field is gone from the body schema, so an old client sending it changes
-      // nothing rather than reopening the project from outside the team's settings.
       const res = await api.projects({ projectKey: 'MKT' }).settings.patch({
         mcpEnabled: false,
       } as never);
-      expect(res.status).toBe(200);
-      expect(res.data).toMatchObject({ mcpEnabled: true });
+      expect(res.status).toBe(400);
       expect((await viewOf(api, 'MKT')).data?.project.mcpEnabled).toBe(true);
     });
 
@@ -919,6 +916,22 @@ describe('projects', () => {
         .settings.patch({ features: { initiatives: true } });
       expect(on.data?.features).toMatchObject({ initiatives: true });
       expect((await viewOf(api, 'MKT')).data?.project.initiativesEnabled).toBe(true);
+    });
+
+    it('refuses a change that names no section', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+
+      for (const body of [
+        {},
+        { cycles: false },
+        { features: {} },
+        { features: { cycle: false } },
+      ]) {
+        const res = await api.projects({ projectKey: 'MKT' }).settings.patch(body as never);
+        expect(res.status).toBe(400);
+      }
+      expect((await viewOf(api, 'MKT')).data?.project.cyclesEnabled).toBe(true);
     });
 
     it('lets an owner turn off the sections of an issue', async () => {

@@ -320,11 +320,11 @@ export const FeaturesResponse = t.Object({
   initiatives: t.Boolean(),
   dashboards: t.Boolean(),
   documents: t.Boolean(),
-  notes: t.Boolean(),
+  notes: t.Boolean({ description: 'Freeform canvases of sticky notes.' }),
   cycles: t.Boolean(),
   subtasks: t.Boolean(),
   checklists: t.Boolean(),
-  issueStats: t.Boolean(),
+  issueStats: t.Boolean({ description: 'How long an issue spent in each state.' }),
 });
 
 // The project's settings: MCP reachability and the enabled sections. Reachability is
@@ -336,7 +336,7 @@ export const ProjectSettingsResponse = t.Object({
 });
 
 export const updateProjectSettingsBody = t.Object({
-  features: t.Optional(t.Partial(FeaturesResponse)),
+  features: t.Partial(FeaturesResponse, { minProperties: 1 }),
 });
 
 // Ten years, well inside the range make_interval and a timestamp can hold.

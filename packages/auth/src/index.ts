@@ -117,6 +117,11 @@ const apiHasPath = apiUrl.pathname !== '/';
 // writes __Secure-, so its automatic prefix is turned off and both prefixes are written
 // into the names here.
 const hostPrefixedCookies = baseURL.startsWith('https://') && !cookieDomain;
+
+// In production the session cookie is `Secure` on a plain HTTP origin too, where a browser
+// drops it everywhere but on localhost. The sign-in screens ask for HTTPS then.
+export const httpsRequired = hostPrefixedCookies || process.env.NODE_ENV === 'production';
+
 const SESSION_COOKIES = ['session_token', 'session_data', 'account_data', 'dont_remember'];
 
 // better-auth builds the links it hands to the mailers from the origin-only baseURL;
@@ -1139,7 +1144,7 @@ function createAuth() {
         : {}),
       defaultCookieAttributes: {
         sameSite: 'lax',
-        secure: hostPrefixedCookies || process.env.NODE_ENV === 'production',
+        secure: httpsRequired,
       },
       ipAddress: {
         ipAddressHeaders: clientIpHeader ? [clientIpHeader] : undefined,

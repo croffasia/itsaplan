@@ -88,6 +88,8 @@ export interface PublicAuthConfig {
   // OIDC is not offered, or when they left it blank.
   oidcLabel: string;
   hasUsers: boolean;
+  // Whether a browser keeps the session only over HTTPS (or on localhost).
+  httpsRequired: boolean;
 }
 
 // Project settings: MCP reachability and the enabled sections. Owner-only; the

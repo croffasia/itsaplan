@@ -9,6 +9,7 @@ import {
   hasConfiguredGoogle,
   hasConfiguredOidc,
   getOidcLabel,
+  httpsRequired,
   isAccountDeactivated,
   setAccountReadyHandler,
 } from '@repo/auth';
@@ -395,6 +396,8 @@ export const app = new Elysia()
         // given. Empty falls back to a translated default.
         oidcLabel: await getOidcLabel(),
         hasUsers: (await db.$count(user)) > 0,
+        // Whether a browser keeps the session only over HTTPS (or on localhost).
+        httpsRequired,
       };
     },
     {

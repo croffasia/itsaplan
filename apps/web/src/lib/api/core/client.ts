@@ -2,7 +2,7 @@
 // helper, and the failure path. The API is a separate service, so every request
 // sends credentials (the better-auth session cookie).
 
-import { signInPath } from '@/utils/signInReturn';
+import { isSignInScreen, signInPath } from '@/utils/signInReturn';
 import { runtimeEnv } from '@/utils/runtimeEnv';
 import { clearStoredChats } from '@/utils/storedChat';
 import { endPushInThisBrowser, waitForPushCleanup } from '@/utils/browserNotifications';
@@ -58,11 +58,14 @@ export function markSignedIn(): void {
 // whatever the sign-out answered — a cookie the server declines to clear must not
 // hold the browser in the app. This browser's push subscription goes as well, as on a
 // sign-out, so the ended session's notifications stop reaching it.
+// On a sign-in screen there is no session to end, and leaving for the expired screen from
+// itself would reload it without end.
 // The request is written out rather than calling `signOut()` from @/lib/auth-client:
 // that module reads API_URL from this one, so importing it back here would make a
 // cycle that evaluates auth-client before API_URL is assigned.
 function endSession(): void {
   if (typeof window === 'undefined' || signingOut) return;
+  if (isSignInScreen(window.location.pathname)) return;
   signingOut = true;
   void Promise.all([
     fetch(`${API_URL}/api/auth/sign-out`, { method: 'POST', credentials: 'include' }).catch(

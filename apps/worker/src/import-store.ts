@@ -422,26 +422,33 @@ export async function findImportRecord(
   return rows[0] ?? null;
 }
 
-// Resolves a cross-reference like "ROOMS-524" during the Rewrite phase: the
-// captured number is the source's own display id, not its sourceId (a UUID for
-// Plane), so this looks up by the column Create stashed it in instead.
-export async function findImportRecordByDisplayId(
-  jobId: number,
-  entityType: ImportEntityType,
-  sourceDisplayId: string,
-): Promise<{ localId: number | null } | null> {
-  const rows = await db
-    .select({ localId: importRecord.localId })
+// A moved issue keeps an alias in the import project. Its new number can belong
+// to a different issue there.
+export async function importedIssueReference(job: ClaimedImportJob, sourceDisplayId: string) {
+  const [row] = await db
+    .select({
+      id: issue.id,
+      key: project.key,
+      number: sql<number | null>`case when ${issue.projectId} = ${project.id}
+        then ${issue.sequenceNumber} else ${issueKeyAlias.sequenceNumber} end`,
+    })
     .from(importRecord)
+    .innerJoin(issue, eq(issue.id, importRecord.localId))
+    .innerJoin(project, eq(project.id, job.projectId))
+    .leftJoin(
+      issueKeyAlias,
+      and(eq(issueKeyAlias.issueId, issue.id), eq(issueKeyAlias.projectId, project.id)),
+    )
     .where(
       and(
-        eq(importRecord.importJobId, jobId),
-        eq(importRecord.sourceEntityType, entityType),
+        eq(importRecord.importJobId, job.id),
+        eq(importRecord.sourceEntityType, 'issue'),
         eq(importRecord.sourceDisplayId, sourceDisplayId),
       ),
     )
+    .orderBy(issueKeyAlias.sequenceNumber)
     .limit(1);
-  return rows[0] ?? null;
+  return row;
 }
 
 export interface ImportRecordRow {
@@ -566,23 +573,6 @@ export async function firstProjectColumnId(projectId: number): Promise<number | 
     .orderBy(projectColumn.position)
     .limit(1);
   return rows[0]?.id ?? null;
-}
-
-export async function getProjectKey(projectId: number): Promise<string> {
-  const [row] = await db
-    .select({ key: project.key })
-    .from(project)
-    .where(eq(project.id, projectId));
-  if (!row) throw new Error(`project ${projectId} not found`);
-  return row.key;
-}
-
-export async function getIssueSequenceNumber(issueId: number): Promise<number | null> {
-  const [row] = await db
-    .select({ sequenceNumber: issue.sequenceNumber })
-    .from(issue)
-    .where(eq(issue.id, issueId));
-  return row?.sequenceNumber ?? null;
 }
 
 // One piece of an issue's text: its description, a comment, or the value of a markdown
@@ -1455,6 +1445,15 @@ export async function createLocalComment(
 
 // An import mapping can outlive a move or deletion. Check both ends under the tree
 // lock and keep them from being deleted before the parent link is written.
+async function inImportProject(tx: ImportDbExecutor, projectId: number, ids: number[]) {
+  const rows = await tx
+    .select({ id: issue.id })
+    .from(issue)
+    .where(and(eq(issue.projectId, projectId), inArray(issue.id, ids)))
+    .for('key share');
+  return rows.length === ids.length;
+}
+
 async function importedParentProblem(
   tx: ImportDbExecutor,
   projectId: number,
@@ -1463,12 +1462,7 @@ async function importedParentProblem(
 ) {
   if (issueId === parentId) return 'cycle';
   const ids = issueId === null ? [parentId] : [issueId, parentId];
-  const rows = await tx
-    .select({ id: issue.id })
-    .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(issue.id, ids)))
-    .for('key share');
-  if (rows.length !== ids.length) return 'missing';
+  if (!(await inImportProject(tx, projectId, ids))) return 'missing';
   return parentLinkProblem(issueId, parentId, tx);
 }
 
@@ -1492,33 +1486,20 @@ export async function setIssueParentIfUnset(projectId: number, issueId: number, 
   });
 }
 
-// issue_link's unique index is on the unordered pair + kind, so re-running the
-// Link phase for an issue whose relations were already created is a no-op:
-// the duplicate insert is caught and dropped rather than failing the tick.
+// A move removes links to issues left behind. A later Link tick must not restore them.
 export async function createIssueLink(
+  projectId: number,
   sourceIssueId: number,
   targetIssueId: number,
   kind: string,
-): Promise<void> {
-  if (sourceIssueId === targetIssueId) return;
-  try {
-    await db.insert(issueLink).values({ sourceIssueId, targetIssueId, kind });
-  } catch (err) {
-    if (isUniqueViolation(err)) return;
-    throw err;
-  }
-}
-
-// drizzle wraps the driver error in a DrizzleQueryError and keeps the Postgres
-// error in `cause`, so the code is looked for down the cause chain (the api's
-// pgErrorCode does the same).
-function isUniqueViolation(err: unknown): boolean {
-  let current: unknown = err;
-  for (let depth = 0; current && typeof current === 'object' && depth < 5; depth++) {
-    if ((current as { code?: unknown }).code === '23505') return true;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return false;
+): Promise<boolean> {
+  if (sourceIssueId === targetIssueId) return false;
+  return db.transaction(async (tx) => {
+    await lockIssueTree(tx, projectId);
+    if (!(await inImportProject(tx, projectId, [sourceIssueId, targetIssueId]))) return false;
+    await tx.insert(issueLink).values({ sourceIssueId, targetIssueId, kind }).onConflictDoNothing();
+    return true;
+  });
 }
 
 // Only a user who already belongs to the project is matched: an import never

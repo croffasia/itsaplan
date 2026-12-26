@@ -152,9 +152,9 @@ attachment) are a distinct path, not covered by this — see "Inline images" in
   user created by hand before importing, not only a previous import's output. An issue or
   comment the same job already mapped is excluded from the lookup (`notMappedByJob`): it
   belongs to another source record, so two source issues with one title, or two comments
-  with one body and timestamp, stay apart within a job. `issue_link`
-  needs no equivalent logic — its `(pair, kind)` unique index rejects the duplicate insert
-  outright, caught by `isUniqueViolation` in `createIssueLink`.
+  with one body and timestamp, stay apart within a job. Link skips duplicate
+  relations and requires both issues to remain in the import project. For a moved issue,
+  Rewrite uses the old number that still resolves in that project.
   State/cycle name matching is exact (case-sensitive); issue title matching is not. Nothing
   currently makes the two consistent — worth revisiting if a Plane workspace turns out to
   use different casing than itsaplan's own default column names.

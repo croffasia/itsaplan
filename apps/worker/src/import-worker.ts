@@ -33,14 +33,12 @@ import {
   insertDiscoveredIds,
   upsertImportRecord,
   findImportRecord,
-  findImportRecordByDisplayId,
+  importedIssueReference,
   listImportRecords,
   listUncreatedImportRecords,
   listCreatedImportRecords,
   firstProjectColumnId,
   importStateColumns,
-  getProjectKey,
-  getIssueSequenceNumber,
   getIssueTexts,
   updateImportText,
   saveImportRewrites,
@@ -705,7 +703,10 @@ export async function runLink(
     for (const relation of relations) {
       const targetRecord = await findImportRecord(job.id, 'issue', relation.targetIssueSourceId);
       if (targetRecord?.localId == null) continue;
-      await createIssueLink(record.localId, targetRecord.localId, relation.kind);
+      if (
+        !(await createIssueLink(job.projectId, record.localId, targetRecord.localId, relation.kind))
+      )
+        log.warn('A relation was skipped because it needs two different issues in this project');
     }
   }
   const next: RecordCursor = { lastRecordId: pending[pending.length - 1]!.id };
@@ -721,9 +722,8 @@ export async function runLink(
 // A mention of the issue whose own text this is stays as written: it is how a
 // source records the issue's own identifier ("Imported from Linear: ATO-505").
 async function rewriteCrossReferences(
-  jobId: number,
+  job: ClaimedImportJob,
   sourceProjectKey: string,
-  localProjectKey: string,
   issueLocalId: number | null,
   text: string,
 ): Promise<string> {
@@ -732,11 +732,9 @@ async function rewriteCrossReferences(
 
   const replacements = new Map<string, string>();
   for (const { reference, sequenceId } of references) {
-    const record = await findImportRecordByDisplayId(jobId, 'issue', sequenceId);
-    if (record?.localId == null || record.localId === issueLocalId) continue;
-    const targetSequence = await getIssueSequenceNumber(record.localId);
-    if (targetSequence == null) continue;
-    replacements.set(reference, `${localProjectKey}-${targetSequence}`);
+    const target = await importedIssueReference(job, sequenceId);
+    if (target?.number == null || target.id === issueLocalId) continue;
+    replacements.set(reference, `${target.key}-${target.number}`);
   }
   return applyCrossReferenceReplacements(text, sourceProjectKey, replacements);
 }
@@ -765,13 +763,11 @@ export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise
   // text is left exactly as Create wrote it.
   const sourceProjectKey = sourceProjectKeyForJob(job);
   if (sourceProjectKey) {
-    const localProjectKey = await getProjectKey(job.projectId);
     for (const record of pending) {
       for (const piece of await getIssueTexts(job.id, record.localId)) {
         const next = await rewriteCrossReferences(
-          job.id,
+          job,
           sourceProjectKey,
-          localProjectKey,
           record.localId,
           piece.text,
         );
@@ -795,17 +791,10 @@ async function rewriteInitiatives(
     await startPhase(job, 'attachments', log);
     return;
   }
-  const localProjectKey = await getProjectKey(job.projectId);
   const edits: ImportText[] = [];
   for (const record of pending) {
     const description = await getInitiativeDescription(record.localId);
-    const next = await rewriteCrossReferences(
-      job.id,
-      sourceProjectKey,
-      localProjectKey,
-      null,
-      description,
-    );
+    const next = await rewriteCrossReferences(job, sourceProjectKey, null, description);
     if (next !== description)
       edits.push({ kind: 'initiative', id: record.localId, previous: description, text: next });
   }

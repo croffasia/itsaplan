@@ -406,8 +406,8 @@ describe('createIssueLink', () => {
 
     // Linear returns a "related" relation from both issues, so Link sees the
     // pair once from each side.
-    await createIssueLink(a, b, 'relates');
-    await createIssueLink(b, a, 'relates');
+    await createIssueLink(projectId, a, b, 'relates');
+    await createIssueLink(projectId, b, a, 'relates');
 
     const rows = await db.select().from(issueLink).where(eq(issueLink.sourceIssueId, a));
     expect(rows).toHaveLength(1);

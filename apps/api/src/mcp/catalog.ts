@@ -265,6 +265,8 @@ export const ALIASES: Record<string, string[]> = {
   abort: ['cancel'],
   hide: ['hidden'],
   unhide: ['hidden'],
+  disable: ['off', 'feature'],
+  enable: ['on', 'feature'],
   carry: ['transfer'],
   tick: ['update'],
   give: ['set', 'add'],

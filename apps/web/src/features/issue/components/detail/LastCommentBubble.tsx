@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import Avatar from '@/components/common/Avatar';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { cn } from '@/lib/utils';
 import { useLastComment } from '../../hooks/useLastComment';
 import type { ActivityFeedView } from '../../hooks/useActivityFeedView';
@@ -29,7 +29,6 @@ export default function LastCommentBubble({
 }) {
   const t = useTranslations('issue.comments');
   const tCommon = useTranslations('common');
-  const relativeTime = useRelativeTime();
   const comment = useLastComment(issueId, view);
   const preview = commentPreview(comment?.body ?? '');
   // One turn per mounted issue: it waits for the feed to leave the screen, runs its few
@@ -104,7 +103,7 @@ export default function LastCommentBubble({
                   <ActorSourceIcon source={comment.actorSource} className="self-center" />
                 )}
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  · {relativeTime(comment.createdAt)}
+                  · <RelativeTime value={comment.createdAt} />
                 </span>
               </span>
               <span dir="auto" className="line-clamp-2 text-sm text-foreground/85">

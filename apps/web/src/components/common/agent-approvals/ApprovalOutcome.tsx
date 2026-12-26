@@ -4,14 +4,13 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { AgentApproval } from '@/lib/api/endpoints/agentApprovals';
 import Avatar from '@/components/common/Avatar';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { approvalSubject, failureText } from '@/utils/agentApproval';
 
 const b = (chunks: ReactNode) => <b className="font-medium text-foreground">{chunks}</b>;
 
 export default function ApprovalOutcome({ approval }: { approval: AgentApproval }) {
   const t = useTranslations('approvals.thread');
-  const relativeTime = useRelativeTime();
   const { status, decidedBy, decidedAt, comment, failed, result } = approval;
   const subject = approvalSubject(approval);
   const isAnswered = decidedBy !== null && (status === 'approved' || status === 'rejected');
@@ -29,7 +28,12 @@ export default function ApprovalOutcome({ approval }: { approval: AgentApproval 
           <Avatar name={decidedBy.name} image={decidedBy.image} className="size-5 text-[9px]" />
           <span>
             {t.rich(status, { name: decidedBy.name, b })}
-            {decidedAt && ` · ${relativeTime(decidedAt)}`}
+            {decidedAt && (
+              <>
+                {' · '}
+                <RelativeTime value={decidedAt} />
+              </>
+            )}
           </span>
         </p>
       )}

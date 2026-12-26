@@ -3,8 +3,7 @@
 import type { ReactNode } from 'react';
 import { Mail } from 'lucide-react';
 import Avatar from '@/components/common/Avatar';
-import { useRelativeTime } from '@/context/relativeTimeContext';
-import { formatDateTime } from '@/utils/dates';
+import RelativeTime from '@/components/common/RelativeTime';
 
 // One message of a request's conversation. One from `outside` is on a card and under an outlined
 // avatar, so nobody takes it for a member's. `note` says where a member's message went, `mark`
@@ -32,7 +31,6 @@ export default function RequestMessage({
   mailed?: boolean;
   children: ReactNode;
 }) {
-  const relativeTime = useRelativeTime();
   return (
     <article className="flex items-start gap-3">
       {mark ?? (
@@ -53,13 +51,7 @@ export default function RequestMessage({
             {name}
           </span>
           {via && <span className="text-muted-foreground">{via}</span>}
-          <time
-            dateTime={at}
-            title={formatDateTime(at)}
-            className="text-xs text-muted-foreground/70 tabular-nums"
-          >
-            {relativeTime(at)}
-          </time>
+          <RelativeTime value={at} className="text-xs text-muted-foreground/70 tabular-nums" />
         </p>
         <div
           dir="auto"

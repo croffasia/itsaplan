@@ -139,6 +139,7 @@
   "uploadAsset": "Завантажити файл",
   "assetsLoadFailed": "Не вдалося завантажити файли.",
   "noAssets": "Файлів ще немає.",
+  "insertHtmlPreview": "Вставити попередній перегляд HTML для {name}",
   "insertAsset": "Вставити {name}",
   "copyAssetLink": "Копіювати посилання на {name}",
   "assetLinkCopied": "Посилання на файл скопійовано",

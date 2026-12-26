@@ -305,6 +305,7 @@
     "downloadFailed": "Le graphique n'a pas pu être enregistré"
   },
   "attachmentPreview": {
+    "htmlWarning": "Ouvrez uniquement des fichiers de confiance. Ne saisissez jamais de mot de passe. Les scripts du fichier peuvent transmettre vos saisies à des tiers.",
     "failed": "L’aperçu ne s’est pas ouvert. Téléchargez le fichier pour le consulter.",
     "tooLarge": "Ce fichier est trop volumineux pour l’aperçu. Téléchargez-le pour le consulter.",
     "empty": "Ce fichier est vide.",

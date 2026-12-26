@@ -139,6 +139,7 @@
   "uploadAsset": "رفع ملف",
   "assetsLoadFailed": "تعذر تحميل الملفات.",
   "noAssets": "لا توجد ملفات بعد.",
+  "insertHtmlPreview": "إدراج معاينة HTML للملف {name}",
   "insertAsset": "إدراج {name}",
   "copyAssetLink": "نسخ رابط {name}",
   "assetLinkCopied": "تم نسخ رابط الملف",

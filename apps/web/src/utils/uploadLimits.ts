@@ -6,6 +6,14 @@ import type { StorageSettings } from '@/lib/api/endpoints/settings';
 
 const MB = 1024 * 1024;
 
+function mediaType(type: string) {
+  return type.split(';')[0].trim().toLowerCase();
+}
+
+export function isHtmlAttachment(file: { contentType: string; filename: string }) {
+  return mediaType(file.contentType) === 'text/html' && /\.html?$/i.test(file.filename);
+}
+
 // The `accept` attribute for a file input, or undefined when any type is allowed.
 export function attachmentAccept(limits: StorageSettings | undefined): string | undefined {
   const types = limits?.attachmentMimeTypes ?? [];
@@ -60,7 +68,7 @@ export function attachmentError(file: File, limits: StorageSettings | undefined)
   }
   const types = limits.attachmentMimeTypes;
   if (types.length > 0) {
-    const ct = (file.type || '').toLowerCase();
+    const ct = mediaType(file.type || '');
     const ok = types.some((entry) => {
       const pattern = entry.trim().toLowerCase();
       return pattern.endsWith('/*') ? ct.startsWith(pattern.slice(0, -1)) : ct === pattern;

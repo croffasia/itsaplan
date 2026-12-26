@@ -124,6 +124,7 @@
   "uploadAsset": "Subir un recurso",
   "assetsLoadFailed": "No se han podido cargar los recursos.",
   "noAssets": "Todavía no hay recursos.",
+  "insertHtmlPreview": "Insertar vista previa HTML de {name}",
   "insertAsset": "Insertar {name}",
   "copyAssetLink": "Copiar el enlace a {name}",
   "assetLinkCopied": "Enlace del recurso copiado",

@@ -139,6 +139,7 @@
   "uploadAsset": "Загрузить файл",
   "assetsLoadFailed": "Не удалось загрузить файлы.",
   "noAssets": "Файлов пока нет.",
+  "insertHtmlPreview": "Вставить предпросмотр HTML для {name}",
   "insertAsset": "Вставить {name}",
   "copyAssetLink": "Копировать ссылку на {name}",
   "assetLinkCopied": "Ссылка на файл скопирована",

@@ -124,6 +124,7 @@
   "uploadAsset": "Datei hochladen",
   "assetsLoadFailed": "Dateien konnten nicht geladen werden.",
   "noAssets": "Noch keine Dateien.",
+  "insertHtmlPreview": "HTML-Vorschau für {name} einfügen",
   "insertAsset": "{name} einfügen",
   "copyAssetLink": "Link zu {name} kopieren",
   "assetLinkCopied": "Dateilink kopiert",

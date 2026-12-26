@@ -305,6 +305,7 @@
     "downloadFailed": "No se ha podido guardar el gráfico"
   },
   "attachmentPreview": {
+    "htmlWarning": "Abre solo archivos de confianza. Nunca introduzcas contraseñas. Los scripts del archivo pueden enviar lo que escribes a terceros.",
     "failed": "No se pudo abrir la vista previa. Descarga el archivo para verlo.",
     "tooLarge": "El archivo es demasiado grande para la vista previa. Descárgalo para verlo.",
     "empty": "El archivo está vacío.",

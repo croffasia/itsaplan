@@ -305,6 +305,7 @@
     "downloadFailed": "图表保存失败"
   },
   "attachmentPreview": {
+    "htmlWarning": "仅打开你信任的文件。切勿输入密码。文件中的脚本可能会将你输入的内容发送给他人。",
     "failed": "无法打开预览。请下载文件后查看。",
     "tooLarge": "文件太大，无法预览。请下载后查看。",
     "empty": "文件为空。",

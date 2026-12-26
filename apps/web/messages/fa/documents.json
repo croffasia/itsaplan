@@ -124,6 +124,7 @@
   "uploadAsset": "بارگذاری فایل",
   "assetsLoadFailed": "بارگذاری فایل‌ها ممکن نشد.",
   "noAssets": "هنوز فایلی نیست.",
+  "insertHtmlPreview": "درج پیش‌نمایش HTML برای {name}",
   "insertAsset": "درج {name}",
   "copyAssetLink": "کپی لینک {name}",
   "assetLinkCopied": "لینک فایل کپی شد",

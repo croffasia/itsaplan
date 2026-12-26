@@ -124,6 +124,7 @@
   "uploadAsset": "Unggah aset",
   "assetsLoadFailed": "Gagal memuat aset.",
   "noAssets": "Belum ada aset.",
+  "insertHtmlPreview": "Sisipkan pratinjau HTML untuk {name}",
   "insertAsset": "Sisipkan {name}",
   "copyAssetLink": "Salin tautan ke {name}",
   "assetLinkCopied": "Tautan aset disalin",

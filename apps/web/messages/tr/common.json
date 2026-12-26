@@ -305,6 +305,7 @@
     "downloadFailed": "Grafik kaydedilemedi"
   },
   "attachmentPreview": {
+    "htmlWarning": "Yalnızca güvendiğiniz dosyaları açın. Asla parola girmeyin. Dosyadaki betikler yazdıklarınızı başkalarına gönderebilir.",
     "failed": "Önizleme açılamadı. Görüntülemek için dosyayı indirin.",
     "tooLarge": "Dosya önizleme için çok büyük. Görüntülemek için indirin.",
     "empty": "Dosya boş.",

@@ -305,6 +305,7 @@
     "downloadFailed": "Grafik tidak dapat disimpan"
   },
   "attachmentPreview": {
+    "htmlWarning": "Hanya buka berkas yang Anda percaya. Jangan pernah memasukkan kata sandi. Skrip dalam berkas dapat mengirim apa yang Anda ketik kepada orang lain.",
     "failed": "Pratinjau tidak dapat dibuka. Unduh file untuk melihatnya.",
     "tooLarge": "File terlalu besar untuk pratinjau. Unduh untuk melihatnya.",
     "empty": "File ini kosong.",

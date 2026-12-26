@@ -139,6 +139,7 @@
   "uploadAsset": "上传附件",
   "assetsLoadFailed": "无法加载附件。",
   "noAssets": "暂无附件。",
+  "insertHtmlPreview": "插入 {name} 的 HTML 预览",
   "insertAsset": "插入 {name}",
   "copyAssetLink": "复制 {name} 的链接",
   "assetLinkCopied": "附件链接已复制",

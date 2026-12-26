@@ -13,11 +13,13 @@ const noop = () => {};
 // `wideColumn` for a dialog with room to spare, unless the page is set to full width;
 // `children` follow it in the same column.
 export default function DocumentReadView({
+  spaceKey,
   document,
   onReady = noop,
   wideColumn = false,
   children,
 }: {
+  spaceKey?: string;
   document: Pick<
     ProjectDocument,
     | 'id'
@@ -71,6 +73,8 @@ export default function DocumentReadView({
         )}
         <DocumentMarkdownEditor
           key={document.id}
+          spaceKey={spaceKey}
+          documentId={document.id}
           defaultValue={document.content}
           defaultJson={document.contentJson}
           editable={false}

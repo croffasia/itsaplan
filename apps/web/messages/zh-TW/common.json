@@ -305,6 +305,7 @@
     "downloadFailed": "圖表儲存失敗"
   },
   "attachmentPreview": {
+    "htmlWarning": "只開啟你信任的檔案。切勿輸入密碼。檔案中的指令碼可能會將你輸入的內容傳送給他人。",
     "failed": "無法開啟預覽。請下載檔案後查看。",
     "tooLarge": "檔案太大，無法預覽。請下載後查看。",
     "empty": "檔案是空的。",

@@ -1,6 +1,6 @@
 'use client';
 
-import { CornerDownLeft, Link2, Trash } from 'lucide-react';
+import { CodeXml, CornerDownLeft, Link2, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { DocumentAsset } from '@/lib/api/endpoints/documents';
@@ -10,10 +10,12 @@ import { copyText } from '@/utils/clipboard';
 // Insert, copy the link to, and delete one asset of the page.
 export default function DocumentAssetActions({
   asset,
+  onInsertPreview,
   onInsert,
   onDelete,
 }: {
   asset: DocumentAsset;
+  onInsertPreview?: () => void;
   onInsert?: () => void;
   onDelete?: () => void;
 }) {
@@ -28,6 +30,19 @@ export default function DocumentAssetActions({
 
   return (
     <>
+      {onInsertPreview && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className={button}
+          aria-label={t('insertHtmlPreview', { name: asset.filename })}
+          title={t('insertHtmlPreview', { name: asset.filename })}
+          onClick={onInsertPreview}
+        >
+          <CodeXml />
+        </Button>
+      )}
       {onInsert && (
         <Button
           type="button"

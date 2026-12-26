@@ -305,6 +305,7 @@
     "downloadFailed": "Il grafico non può essere salvato"
   },
   "attachmentPreview": {
+    "htmlWarning": "Apri solo file attendibili. Non inserire mai password. Gli script nel file possono inviare ad altri ciò che digiti.",
     "failed": "L'anteprima non si è aperta. Scarica il file per visualizzarlo.",
     "tooLarge": "Questo file è troppo grande per l'anteprima. Scaricalo per visualizzarlo.",
     "empty": "Questo file è vuoto.",

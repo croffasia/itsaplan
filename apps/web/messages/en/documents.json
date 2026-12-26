@@ -124,6 +124,7 @@
   "uploadAsset": "Upload an asset",
   "assetsLoadFailed": "Could not load assets.",
   "noAssets": "No assets yet.",
+  "insertHtmlPreview": "Insert HTML preview for {name}",
   "insertAsset": "Insert {name}",
   "copyAssetLink": "Copy link to {name}",
   "assetLinkCopied": "Asset link copied",

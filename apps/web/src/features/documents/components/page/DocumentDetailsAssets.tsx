@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { cn } from '@/lib/utils';
 import { useDocumentAssetsQuery, useUploadDocumentAsset } from '../../services/documents.service';
+import { isHtmlAttachment } from '@/utils/uploadLimits';
+import { insertHtmlBlock, removeHtmlBlocks } from '../../extensions/documentHtmlPreview';
 import DocumentAssetActions from './DocumentAssetActions';
 import DocumentAssetDeleteDialog from './DocumentAssetDeleteDialog';
 import DocumentAssetList from './DocumentAssetList';
@@ -66,6 +68,7 @@ export default function DocumentDetailsAssets({
     if (!editor?.isEditable) return;
     // An agent writes the API form of the path, so the asset id is what matches.
     const suffix = `/assets/${asset.id}/raw`.toLowerCase();
+    if (isHtmlAttachment(asset)) removeHtmlBlocks(editor, asset.id);
     removeEmbed(editor, (url) => url.toLowerCase().endsWith(suffix));
   };
 
@@ -117,6 +120,11 @@ export default function DocumentDetailsAssets({
         actions={(asset) => (
           <DocumentAssetActions
             asset={asset}
+            onInsertPreview={
+              canInsert && editor && isHtmlAttachment(asset)
+                ? () => insertHtmlBlock(editor, asset.id)
+                : undefined
+            }
             onInsert={canInsert ? () => insert(asset) : undefined}
             onDelete={canDelete ? () => setDeleting(asset) : undefined}
           />

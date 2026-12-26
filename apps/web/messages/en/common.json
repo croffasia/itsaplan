@@ -305,6 +305,7 @@
     "downloadFailed": "The chart could not be saved"
   },
   "attachmentPreview": {
+    "htmlWarning": "Only open files you trust. Never enter passwords. Scripts in the file can send what you type to others.",
     "failed": "The preview did not open. Download the file to view it.",
     "tooLarge": "This file is too large to preview. Download it to view it.",
     "empty": "This file is empty.",

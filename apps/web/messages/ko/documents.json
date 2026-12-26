@@ -124,6 +124,7 @@
   "uploadAsset": "파일 업로드",
   "assetsLoadFailed": "파일을 불러올 수 없습니다.",
   "noAssets": "아직 첨부된 파일이 없습니다.",
+  "insertHtmlPreview": "{name} HTML 미리보기 삽입",
   "insertAsset": "{name} 삽입",
   "copyAssetLink": "{name} 링크 복사",
   "assetLinkCopied": "파일 링크 복사됨",

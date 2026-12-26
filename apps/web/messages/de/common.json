@@ -305,6 +305,7 @@
     "downloadFailed": "Das Diagramm konnte nicht gespeichert werden"
   },
   "attachmentPreview": {
+    "htmlWarning": "Öffne nur Dateien, denen du vertraust. Gib niemals Passwörter ein. Skripte in der Datei können deine Eingaben an Dritte senden.",
     "failed": "Die Vorschau ließ sich nicht öffnen. Laden Sie die Datei herunter, um sie anzusehen.",
     "tooLarge": "Diese Datei ist zu groß für eine Vorschau. Laden Sie sie herunter, um sie anzusehen.",
     "empty": "Diese Datei ist leer.",

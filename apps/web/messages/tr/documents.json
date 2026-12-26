@@ -124,6 +124,7 @@
   "uploadAsset": "Dosya yükle",
   "assetsLoadFailed": "Dosyalar yüklenemedi.",
   "noAssets": "Henüz dosya yok.",
+  "insertHtmlPreview": "{name} için HTML önizlemesi ekle",
   "insertAsset": "{name} ekle",
   "copyAssetLink": "{name} bağlantısını kopyala",
   "assetLinkCopied": "Dosya bağlantısı kopyalandı",

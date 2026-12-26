@@ -105,7 +105,7 @@ export class AnswerStream {
   // call is narration on the way to it.
   private segment = '';
   private lastSegment = '';
-  // Claude Code opened a text block, so its text starts a new paragraph.
+  // A new text block opened, so the next text starts a new paragraph.
   private textBlockStarted = false;
   // Reasoning, held apart from the text so it never becomes the answer. A block gets an id
   // of its own as its first delta arrives.

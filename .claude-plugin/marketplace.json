@@ -1,0 +1,33 @@
+{
+  "name": "itsaplan",
+  "description": "Agent skills for It's a Plan",
+  "owner": {
+    "name": "croffasia",
+    "url": "https://itsaplan.dev"
+  },
+  "plugins": [
+    {
+      "name": "itsaplan",
+      "displayName": "It's a Plan",
+      "source": "./plugins/itsaplan",
+      "description": "Teaches coding agents to install, develop, and operate It's a Plan, work issues through its MCP server and API, and follow the repo's contribution skills.",
+      "author": {
+        "name": "croffasia",
+        "url": "https://itsaplan.dev"
+      },
+      "homepage": "https://itsaplan.dev",
+      "repository": "https://github.com/croffasia/itsaplan",
+      "license": "AGPL-3.0-only",
+      "category": "productivity",
+      "keywords": [
+        "itsaplan",
+        "issue-tracker",
+        "project-management",
+        "mcp",
+        "agents",
+        "self-hosted",
+        "coding-agents"
+      ]
+    }
+  ]
+}

@@ -22,7 +22,7 @@ interface Received {
   json: {
     event: string;
     agent: { id: number; username: string };
-    run?: { id: number; prompt: string };
+    run?: { id: number; prompt: string; requester: { userId: string } | null };
     message?: { id: number; prompt: string };
   };
 }
@@ -64,6 +64,7 @@ async function setup(invocationUrl?: string) {
     invocationUrl,
   });
   return {
+    owner,
     asOwner,
     teamId: await teamOf(asOwner, 'MKT'),
     columnId: view.data!.columns[0].id,
@@ -217,7 +218,7 @@ describe('agent invocation', () => {
 
   it('sends a queued run, which the endpoint finishes with the agent key', async () => {
     endpoint = fakeEndpoint();
-    const { asOwner, asAgent, teamId, columnId, agent } = await setup(endpoint.url);
+    const { owner, asOwner, asAgent, teamId, columnId, agent } = await setup(endpoint.url);
     const { secret } = (await agentOf(asOwner, teamId, agent.id)['invocation-secret'].get()).data!;
     const issue = await queueRun(asOwner, columnId);
 
@@ -225,7 +226,12 @@ describe('agent invocation', () => {
     expect(endpoint.received).toHaveLength(1);
     const sent = endpoint.received[0];
     expect(sent.event).toBe('agent.run');
-    expect(sent.json.run).toMatchObject({ trigger: 'mention', issueId: issue.id, attempts: 1 });
+    expect(sent.json.run).toMatchObject({
+      trigger: 'mention',
+      issueId: issue.id,
+      attempts: 1,
+      requester: { userId: owner.userId },
+    });
     expect(sent.json.run!.prompt).toContain('please review');
     expect(signedWith(secret!, sent)).toBe(true);
 
@@ -241,6 +247,30 @@ describe('agent invocation', () => {
     expect(await lastRun(asOwner, teamId, agent.id)).toMatchObject({
       status: 'success',
       output: 'Opened PR #12',
+    });
+  });
+
+  it('sends requester as null for a scheduled run', async () => {
+    endpoint = fakeEndpoint();
+    const { asOwner, agent } = await setup(endpoint.url);
+    const schedule = await asOwner.projects({ projectKey: 'MKT' })['agent-schedules'].post({
+      agentId: agent.id,
+      name: 'Nightly triage',
+      prompt: 'Triage the new issues.',
+      cron: '0 9 * * *',
+    });
+    expect(schedule.status).toBe(201);
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      ['agent-schedules']({ scheduleId: schedule.data!.id })
+      .run.post();
+
+    await dispatchInvocations();
+    expect(endpoint.received).toHaveLength(1);
+    expect(endpoint.received[0].json.run).toMatchObject({
+      trigger: 'manual',
+      issueId: null,
+      requester: null,
     });
   });
 

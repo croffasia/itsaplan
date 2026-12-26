@@ -5,6 +5,7 @@ import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/ap
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent, teamOf } from '#tests/helpers/agents';
+import { mcpRpc } from '#tests/helpers/mcp';
 import { conversationHolds } from '../../../core/conversations';
 import { enqueueAgentRun } from '../../../core/run-queue';
 
@@ -26,9 +27,11 @@ async function setup() {
     triggerOnMention: true,
   });
   return {
+    owner,
     asOwner,
     columnId,
     agent: created.data!.agent,
+    apiKey: created.data!.apiKey!,
     asRunner: apiKeyApi(created.data!.apiKey!),
   };
 }
@@ -48,7 +51,7 @@ describe('agent runner queue', () => {
   });
 
   it('claims a queued run with its issue and prompt', async () => {
-    const { asOwner, asRunner, agent, columnId } = await setup();
+    const { owner, asOwner, asRunner, agent, columnId } = await setup();
     const issue = await queueRun(asOwner, columnId, agent.username);
 
     const res = await asRunner['agent-runs'].claim.post();
@@ -57,6 +60,7 @@ describe('agent runner queue', () => {
       trigger: 'mention',
       issueId: issue.id,
       attempts: 1,
+      requester: { userId: owner.userId },
     });
     expect(res.data!.run!.issueIdentifier).toBe(`MKT-${issue.sequenceNumber}`);
     // The prompt is framed the way an internal agent's is: what happened, what to do
@@ -376,8 +380,56 @@ describe('agent runner queue', () => {
       .run.post();
 
     const run = (await asRunner['agent-runs'].claim.post()).data!.run!;
-    expect(run).toMatchObject({ trigger: 'manual', issueId: null, issueIdentifier: null });
+    expect(run).toMatchObject({
+      trigger: 'manual',
+      issueId: null,
+      issueIdentifier: null,
+      requester: null,
+    });
     expect(run.prompt).toContain('Triage the new issues.');
+  });
+
+  it('names the person who started a chain when another agent triggers the run, or null without one', async () => {
+    const { owner, asOwner, asRunner, agent, apiKey, columnId } = await setup();
+    const worker = (
+      await createAgent(asOwner, 'MKT', {
+        name: 'Worker',
+        username: 'worker',
+        kind: 'external',
+        triggerOnAssign: true,
+        delegationDelaySec: 0,
+      })
+    ).data!;
+    const asWorker = apiKeyApi(worker.apiKey!);
+    const chained = (
+      await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Chained' })
+    ).data!;
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      ['ai-agents']({ agentId: agent.id })
+      .run.post({ prompt: 'delegate this' });
+    const leadRun = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    expect(leadRun.requester).toEqual({ userId: owner.userId });
+
+    const mcpResult = await mcpRpc(
+      apiKey,
+      'tools/call',
+      {
+        name: 'update_issue',
+        arguments: { issueId: chained.id, delegateUserId: worker.agent.userId },
+      },
+      { 'x-itsaplan-run-id': String(leadRun.id) },
+    );
+    expect(mcpResult.isError).toBeFalsy();
+    const workerRun = (await asWorker['agent-runs'].claim.post()).data!.run!;
+    expect(workerRun.requester).toEqual({ userId: owner.userId });
+
+    const unchained = (
+      await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Unchained' })
+    ).data!;
+    await asRunner.issues({ issueId: unchained.id }).patch({ delegateUserId: worker.agent.userId });
+    const unchainedRun = (await asWorker['agent-runs'].claim.post()).data!.run!;
+    expect(unchainedRun.requester).toBeNull();
   });
 });
 

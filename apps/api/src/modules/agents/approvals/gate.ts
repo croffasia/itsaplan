@@ -1,4 +1,4 @@
-import { agentApproval, agentRun, aiAgent, db } from '@repo/db';
+import { agentApproval, agentRun, aiAgent, db, type DbExecutor } from '@repo/db';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { Elysia } from 'elysia';
 import type { ToolEffect } from '@repo/agent-tools';
@@ -147,6 +147,14 @@ async function hold(call: HeldCall): Promise<HttpError> {
     : null;
   const refs = await argumentNames(args, caller, subject?.kind);
   const created = await db.transaction(async (tx) => {
+    // Concurrent repeats can both pass the first lookup. Serialize the final check and insert.
+    await tx
+      .select({ id: aiAgent.id })
+      .from(aiAgent)
+      .where(eq(aiAgent.id, agent.id))
+      .for('no key update');
+    const existing = await openRequest(call, args, tx);
+    if (existing) return { id: existing.id, fresh: false };
     if (work?.runId != null) {
       // Whoever stops the run waits for this lock, and then cancels the request with it.
       const [now] = await tx
@@ -178,8 +186,9 @@ async function hold(call: HeldCall): Promise<HttpError> {
         boundProjectIds: caller.boundProjectIds,
       })
       .returning({ id: agentApproval.id });
-    return row;
+    return { id: row.id, fresh: true };
   });
+  if (!created.fresh) return needsApproval(created.id, work);
   await tellOf(
     created.id,
     assigneeUserId,
@@ -200,8 +209,9 @@ async function hold(call: HeldCall): Promise<HttpError> {
 async function openRequest(
   { agent, action, agentToolId, work }: HeldCall,
   args: Record<string, unknown>,
+  executor: DbExecutor = db,
 ): Promise<{ id: number } | undefined> {
-  const [same] = await db
+  const [same] = await executor
     .select({ id: agentApproval.id })
     .from(agentApproval)
     .where(

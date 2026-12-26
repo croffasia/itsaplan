@@ -122,6 +122,7 @@ export function decisionText(row: DecidedRow): string {
   const request = `Request ${row.id}, ${row.tool} ${cut(JSON.stringify(row.args))}`;
   if (row.status === 'rejected') return `${request}\nRejected${by}. It was not done.${said}`;
   if (row.result === null) {
+    if (!isSettled(row)) return `${request}\nApproved${by} and still in progress.${said}`;
     return `${request}\nApproved${by}, but it was cut off. Check whether it was done.${said}`;
   }
   const outcome = row.failed
@@ -171,8 +172,8 @@ export async function readDecision(id: number, agentUserId: string): Promise<Dec
 }
 
 const NOTE =
-  'An approved action is already done as you sent it, so do not call it again. Do not send a ' +
-  'rejected one again unless you changed what the comment asks for.';
+  'Do not call an approved action again. Do not send a rejected one again unless you changed ' +
+  'what the comment asks for.';
 
 // What a run queued by continueRun is told before its task.
 export async function runDecisions(runId: number): Promise<string | null> {
@@ -191,7 +192,7 @@ export async function runDecisions(runId: number): Promise<string | null> {
 
 const CHAT_DECISIONS = 5;
 
-// What the latest requests of a chat came to, for the answer to its next message.
+// A decision on an older request can be the latest one the chat needs to know about.
 export async function chatDecisions(threadId: string): Promise<string | null> {
   const rows = await decidedRows()
     .where(
@@ -200,7 +201,7 @@ export async function chatDecisions(threadId: string): Promise<string | null> {
         inArray(agentApproval.status, ['approved', 'rejected']),
       ),
     )
-    .orderBy(desc(agentApproval.id))
+    .orderBy(desc(agentApproval.decidedAt), desc(agentApproval.id))
     .limit(CHAT_DECISIONS);
   if (rows.length === 0) return null;
   return [

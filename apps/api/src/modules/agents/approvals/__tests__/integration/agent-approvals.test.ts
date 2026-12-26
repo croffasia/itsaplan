@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { agentApproval, agentRun, db, notificationDelivery } from '@repo/db';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
 import { apiKeyApi, authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -15,7 +15,7 @@ import { actFor } from '../../../core/run-initiator';
 import { enqueueAgentRun, markRunSuccess } from '../../../core/run-queue';
 import { processAgentRuns } from '../../../core/run-poller';
 import { getMastra } from '../../../core/runtime/observability';
-import { continueInterruptedRuns, runDecisions } from '../../continue';
+import { chatDecisions, continueInterruptedRuns, runDecisions } from '../../continue';
 import { assign, cancelMovedApprovals } from '../../decide';
 
 async function setup() {
@@ -184,6 +184,18 @@ describe('agent approvals', () => {
     const again = await request.decision.post({ approve: true });
     expect(again.status as number).toBe(409);
     expect(await issueStatus(asOwner, issueId)).toBe(200);
+  });
+
+  it('keeps one request and sends one notice for concurrent repeats', async () => {
+    const { asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    await turnMailOn(asOwner);
+    await emailRequests(asOwner);
+    const calls = await Promise.all(Array.from({ length: 4 }, () => askToDelete(apiKey, issueId)));
+    const requests = await openRequests(asOwner);
+    expect(requests).toHaveLength(1);
+    for (const call of calls) expect(call.body.approvalId).toBe(requests[0].id);
+    expect(await outbox()).toHaveLength(1);
   });
 
   it('holds the same call made with the key over REST, and keeps one request for a repeat', async () => {
@@ -630,6 +642,52 @@ describe('agent approvals', () => {
       (await api['agent-approvals'].get({ query: { issueId } })).data!.items;
     expect(await onIssue(ann.api)).toMatchObject([{ canOpen: true, canDecide: true }]);
     expect(await onIssue(asOwner)).toMatchObject([{ canOpen: false, canDecide: false }]);
+  });
+
+  it('includes the latest decision in a chat even when its request was the oldest', async () => {
+    const { owner, asOwner } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const asAgent = apiKeyApi(apiKey);
+    const work = { initiator: owner.userId, runId: null, threadId: 'chat-order' };
+    for (let i = 0; i < 6; i++) {
+      const issueId = await addIssue(asOwner, `Issue ${i}`);
+      await actFor(work, () => asAgent.issues({ issueId }).delete());
+    }
+    const requests = await openRequests(asOwner);
+    expect(requests).toHaveLength(6);
+    for (const request of requests) {
+      await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+        approve: false,
+        comment: `Keep request ${request.id}`,
+      });
+    }
+    const decisions = await chatDecisions(work.threadId);
+    expect(decisions).toContain(`Keep request ${requests.at(-1)!.id}`);
+    expect(decisions).not.toContain(`Keep request ${requests[0].id}`);
+  });
+
+  it('keeps an approved action in progress in chat while it runs', async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const work = { initiator: owner.userId, runId: null, threadId: 'chat-pending' };
+    await actFor(work, () => apiKeyApi(apiKey).issues({ issueId }).delete());
+    const [request] = await openRequests(asOwner);
+    const { approving, decisions } = await db.transaction(async (tx) => {
+      // Hold the deletion after the decision is recorded.
+      await tx.execute(sql`SELECT id FROM issue WHERE id = ${issueId} FOR UPDATE`);
+      const approving = asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+        approve: true,
+      });
+      for (let n = 0; n < 200; n++) {
+        const decisions = await chatDecisions(work.threadId);
+        if (decisions) return { approving, decisions };
+        await Bun.sleep(10);
+      }
+      throw new Error('Expected the approved action to start');
+    });
+    expect((await approving).status).toBe(200);
+    expect(decisions).toContain('still in progress');
+    expect(await chatDecisions(work.threadId)).toContain('Approved by Owner and done');
   });
 
   it('of a chat is told to the agent with the next message', async () => {

@@ -115,16 +115,19 @@ export interface RunnerRun {
   // The issue's human-readable key ("MKT-42"), so the runner can name the work in its
   // log. Null for a run with no issue, or a deleted one.
   issueIdentifier: string | null;
+  // The person who asked for the run, or the person who started the chain when another
+  // agent triggered it. Null when nobody asked, such as a scheduled run.
+  requester: { userId: string } | null;
   // The session to resume: the one the runner reported for an earlier run of the thread,
   // for a run that continues its thread. Null starts a new session.
   sessionId: string | null;
 }
 
-// The claim's raw row, before framing. The extra people columns exist only to build
-// the prompts and are not handed to the runner.
+// The claim's raw row, before framing. Names and usernames only build the prompts;
+// only requesterUserId is handed to the runner (as requester.userId).
 type ClaimedRow = Omit<
   RunnerRun,
-  'systemPrompt' | 'traceEvents' | 'thinkingEvents' | 'usageEvents'
+  'systemPrompt' | 'traceEvents' | 'thinkingEvents' | 'usageEvents' | 'requester'
 > & {
   // The project the run works in, which is what its system prompt names.
   projectId: number;
@@ -334,6 +337,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     attempts: row.attempts,
     issueId: row.issueId,
     issueIdentifier: row.issueIdentifier,
+    requester: row.requesterUserId ? { userId: row.requesterUserId } : null,
     sessionId: row.sessionId,
   };
   if (!(await markRunExecuting(row.id, row.attempts))) return null;

@@ -59,10 +59,15 @@ The body of an `agent.run` request:
     "usageEvents": true,
     "issueId": 678,
     "issueIdentifier": "MKT-42",
+    "requester": { "userId": "u_123" },
     "sessionId": null
   }
 }
 ```
+
+`requester` is `{ "userId": "..." }` for the person who asked for the run, or the person who
+started the chain when another agent triggered it. It is `null` when nobody asked, such as a
+scheduled run.
 
 `sessionId` is set for a run that continues a conversation of the agent: it is the session
 the result of an earlier run of that conversation named. Resume that session and send it the

@@ -295,6 +295,7 @@ describe('agent run initiator', () => {
     await overMcp(first.apiKey!, rootRun.id, { issueId, delegateUserId: middle.agent.userId });
     const middleRun = (await apiKeyApi(middle.apiKey!)['agent-runs'].claim.post()).data!.run!;
 
+    expect(middleRun.requester).toEqual({ userId: owner.userId });
     await overMcp(middle.apiKey!, middleRun.id, { issueId, delegateUserId: worker.userId });
 
     expect(await originOf(middle.agent.id)).toEqual({

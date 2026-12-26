@@ -26,6 +26,7 @@ async function setup() {
     triggerOnMention: true,
   });
   return {
+    owner,
     asOwner,
     columnId,
     agent: created.data!.agent,
@@ -48,7 +49,7 @@ describe('agent runner queue', () => {
   });
 
   it('claims a queued run with its issue and prompt', async () => {
-    const { asOwner, asRunner, agent, columnId } = await setup();
+    const { owner, asOwner, asRunner, agent, columnId } = await setup();
     const issue = await queueRun(asOwner, columnId, agent.username);
 
     const res = await asRunner['agent-runs'].claim.post();
@@ -57,6 +58,7 @@ describe('agent runner queue', () => {
       trigger: 'mention',
       issueId: issue.id,
       attempts: 1,
+      requester: { userId: owner.userId },
     });
     expect(res.data!.run!.issueIdentifier).toBe(`MKT-${issue.sequenceNumber}`);
     // The prompt is framed the way an internal agent's is: what happened, what to do
@@ -376,7 +378,12 @@ describe('agent runner queue', () => {
       .run.post();
 
     const run = (await asRunner['agent-runs'].claim.post()).data!.run!;
-    expect(run).toMatchObject({ trigger: 'manual', issueId: null, issueIdentifier: null });
+    expect(run).toMatchObject({
+      trigger: 'manual',
+      issueId: null,
+      issueIdentifier: null,
+      requester: null,
+    });
     expect(run.prompt).toContain('Triage the new issues.');
   });
 });

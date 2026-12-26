@@ -862,6 +862,32 @@ async function parentOf(issueId: number): Promise<number | null> {
 }
 
 describe('imported parents', () => {
+  it('creates a child without a stale parent and skips the same mapping on retry', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const other = await makeProject();
+    const parentId = await makeIssue(other.projectId, other.columnId);
+    const childId = await createLocalIssueAndRecord(jobId, 'child', '2', {
+      ...newIssue(projectId, columnId, 'Child'),
+      parentId,
+    });
+    expect(await parentOf(childId)).toBeNull();
+    await setIssueParentIfUnset(projectId, childId, parentId);
+    expect(await parentOf(childId)).toBeNull();
+  });
+
+  it('keeps the child when the mapped parent was deleted before Create', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const parentId = await makeIssue(projectId, columnId);
+    await db.delete(issue).where(eq(issue.id, parentId));
+    const childId = await createLocalIssueAndRecord(jobId, 'child', '2', {
+      ...newIssue(projectId, columnId, 'Child'),
+      parentId,
+    });
+    expect(await parentOf(childId)).toBeNull();
+  });
+
   it('creates an issue under a parent on level 7 and without one under level 8', async () => {
     const { projectId, columnId, userId } = await makeProject();
     const jobId = await makeImportJob(projectId, userId);

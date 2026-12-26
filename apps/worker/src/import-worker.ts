@@ -38,6 +38,7 @@ import {
   listUncreatedImportRecords,
   listCreatedImportRecords,
   firstProjectColumnId,
+  importStateColumns,
   getProjectKey,
   getIssueSequenceNumber,
   getIssueTexts,
@@ -459,15 +460,23 @@ async function createOneIssue(
   const attachments = await reader.listIssueAttachments(sourceId);
   const checklists = await reader.listIssueChecklists(sourceId);
   const worklogs = (await reader.listIssueWorklogs?.(sourceId)) ?? [];
-  const statusHistory = (await reader.listIssueStatusHistory?.(sourceId)) ?? [];
 
   const existing = await findImportRecord(job.id, 'issue', sourceId);
   let localId = existing?.localId;
   if (localId == null) {
-    const stateRecord = await findImportRecord(job.id, 'state', canonical.stateSourceId);
-    const columnId = stateRecord?.localId ?? (await firstProjectColumnId(job.projectId));
+    const statusHistory = (await reader.listIssueStatusHistory?.(sourceId)) ?? [];
+    const columns = await importStateColumns(job, [
+      canonical.stateSourceId,
+      ...statusHistory.map((s) => s.stateSourceId),
+    ]);
+    const mapped = columns.get(canonical.stateSourceId);
+    const columnId = mapped ?? (await firstProjectColumnId(job.projectId));
     if (columnId == null)
       throw new Error(`project ${job.projectId} has no workflow column to import into`);
+    if (mapped == null)
+      log.warn(
+        'An issue was placed in the first project column because its source state has no matching column',
+      );
 
     const cycleRecord = canonical.cycleSourceId
       ? await findImportRecord(job.id, 'cycle', canonical.cycleSourceId)
@@ -485,12 +494,12 @@ async function createOneIssue(
       ? await findImportRecord(job.id, 'initiative', canonical.initiativeSourceId)
       : null;
 
-    const history: { columnId: number; enteredAt: string }[] = [];
-    for (const stretch of statusHistory) {
-      const record = await findImportRecord(job.id, 'state', stretch.stateSourceId);
-      if (record?.localId != null)
-        history.push({ columnId: record.localId, enteredAt: stretch.enteredAt });
-    }
+    const history = statusHistory.map((stretch) => ({
+      columnId: columns.get(stretch.stateSourceId) ?? null,
+      enteredAt: stretch.enteredAt,
+    }));
+    if (history.slice(0, -1).some((stretch) => stretch.columnId === null))
+      log.warn('An issue kept its status dates without a matching column for part of its history');
 
     localId = await createLocalIssueAndRecord(job.id, sourceId, String(canonical.sequenceId), {
       projectId: job.projectId,
@@ -679,7 +688,17 @@ export async function runLink(
     if (canonical.parentSourceId) {
       const parentRecord = await findImportRecord(job.id, 'issue', canonical.parentSourceId);
       if (parentRecord?.localId != null) {
-        await setIssueParentIfUnset(job.projectId, record.localId, parentRecord.localId);
+        const problem = await setIssueParentIfUnset(
+          job.projectId,
+          record.localId,
+          parentRecord.localId,
+        );
+        if (problem === 'missing')
+          log.warn('A parent link was skipped because an issue is no longer in this project');
+        else if (problem)
+          log.warn(
+            'A parent link was skipped because it would create a cycle or exceed the depth limit',
+          );
       }
     }
     const relations = await reader.listIssueRelations(record.sourceId);

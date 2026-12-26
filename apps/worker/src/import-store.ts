@@ -541,6 +541,23 @@ export async function listCreatedImportRecords(
   return rows as CreatedImportRecordRow[];
 }
 
+// State mappings can point at columns deleted between import ticks.
+export async function importStateColumns(job: ClaimedImportJob, sourceIds: string[]) {
+  const rows = await db
+    .select({ sourceId: importRecord.sourceId, columnId: projectColumn.id })
+    .from(importRecord)
+    .innerJoin(projectColumn, eq(projectColumn.id, importRecord.localId))
+    .where(
+      and(
+        eq(importRecord.importJobId, job.id),
+        eq(importRecord.sourceEntityType, 'state'),
+        eq(projectColumn.projectId, job.projectId),
+        inArray(importRecord.sourceId, [...new Set(sourceIds)]),
+      ),
+    );
+  return new Map(rows.map((row) => [row.sourceId, row.columnId]));
+}
+
 export async function firstProjectColumnId(projectId: number): Promise<number | null> {
   const rows = await db
     .select({ id: projectColumn.id })
@@ -1013,7 +1030,8 @@ export async function createLocalIssueAndRecord(
       .from(issue)
       .where(eq(issue.columnId, input.columnId));
     const parentId =
-      input.parentId !== null && !(await parentLinkProblem(null, input.parentId, tx))
+      input.parentId !== null &&
+      !(await importedParentProblem(tx, input.projectId, null, input.parentId))
         ? input.parentId
         : null;
     const [row] = await tx
@@ -1088,16 +1106,21 @@ async function openIssueHistory(
   const columns = await tx
     .select({ id: projectColumn.id, name: projectColumn.name, stateType: projectColumn.stateType })
     .from(projectColumn)
-    .where(inArray(projectColumn.id, [...new Set(stretches.map((s) => s.columnId))]));
+    .where(
+      inArray(projectColumn.id, [
+        ...new Set(stretches.map((s) => s.columnId).filter((id) => id !== null)),
+      ]),
+    )
+    .for('key share');
   const byId = new Map(columns.map((c) => [c.id, c]));
   await tx.insert(issueStatus).values(
     stretches.map((stretch) => {
-      const column = byId.get(stretch.columnId)!;
+      const column = stretch.columnId === null ? null : byId.get(stretch.columnId);
       return {
         issueId,
-        columnId: stretch.columnId,
-        columnName: column.name,
-        stateType: column.stateType,
+        columnId: column?.id ?? null,
+        columnName: column?.name ?? null,
+        stateType: column?.stateType ?? null,
         enteredAt: stretch.enteredAt,
         leftAt: stretch.leftAt,
       };
@@ -1430,6 +1453,25 @@ export async function createLocalComment(
   return row!.id;
 }
 
+// An import mapping can outlive a move or deletion. Check both ends under the tree
+// lock and keep them from being deleted before the parent link is written.
+async function importedParentProblem(
+  tx: ImportDbExecutor,
+  projectId: number,
+  issueId: number | null,
+  parentId: number,
+) {
+  if (issueId === parentId) return 'cycle';
+  const ids = issueId === null ? [parentId] : [issueId, parentId];
+  const rows = await tx
+    .select({ id: issue.id })
+    .from(issue)
+    .where(and(eq(issue.projectId, projectId), inArray(issue.id, ids)))
+    .for('key share');
+  if (rows.length !== ids.length) return 'missing';
+  return parentLinkProblem(issueId, parentId, tx);
+}
+
 // Sets an issue's parent the first time one resolves. Create sets parentId from
 // whatever import_record knows at that moment, which misses a sub-issue processed
 // before its parent exists; Link revisits every issue a second time (see runLink)
@@ -1437,18 +1479,16 @@ export async function createLocalComment(
 // a retry a no-op and never overwrites a parent Create already got right. A parent
 // that would put the issue past MAX_SUBTASK_DEPTH, or under itself, is not set: the
 // issue is imported without one.
-export async function setIssueParentIfUnset(
-  projectId: number,
-  issueId: number,
-  parentId: number,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function setIssueParentIfUnset(projectId: number, issueId: number, parentId: number) {
+  return db.transaction(async (tx) => {
     await lockIssueTree(tx, projectId);
-    if (await parentLinkProblem(issueId, parentId, tx)) return;
+    const problem = await importedParentProblem(tx, projectId, issueId, parentId);
+    if (problem) return problem;
     await tx
       .update(issue)
       .set({ parentId })
       .where(and(eq(issue.id, issueId), isNull(issue.parentId)));
+    return null;
   });
 }
 

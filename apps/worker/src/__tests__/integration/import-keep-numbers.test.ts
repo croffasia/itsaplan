@@ -261,6 +261,35 @@ describe('an entire-team Linear import into an empty project', () => {
     expect(links.map((l) => [l.targetIssueId, l.kind])).toEqual([[one.id, 'blocks']]);
   });
 
+  for (const moved of ['issue-1', 'issue-2']) {
+    it(`skips and reports a parent link after ${moved} leaves the project before Link`, async () => {
+      const target = await makeProject();
+      const jobId = await makeJob(target, ALL);
+      const reader = teamReader([linearIssue(2, { parentSourceId: 'issue-1' }), linearIssue(1)]);
+      await runJob(jobId, reader, 'link');
+      const [other] = await db
+        .insert(project)
+        .values({ teamId: target.teamId, key: 'OPS', name: 'Ops' })
+        .returning();
+      const [column] = await db
+        .insert(projectColumn)
+        .values({ projectId: other!.id, name: 'Backlog', position: 1 })
+        .returning();
+      const movedIssue = await localIssue(jobId, moved);
+      await db
+        .update(issue)
+        .set({ projectId: other!.id, columnId: column!.id, parentId: null })
+        .where(eq(issue.id, movedIssue.id));
+
+      const warnings = new ImportLogBuffer();
+      await runLink(await loadJob(jobId), reader, warnings);
+      expect((await localIssue(jobId, 'issue-2')).parentId).toBeNull();
+      expect(warnings.drain()).toContainEqual(
+        expect.objectContaining({ level: 'warn', message: expect.stringContaining('parent') }),
+      );
+    });
+  }
+
   it('keeps the decision across a resume, and an issue made by hand mid-import takes a later number', async () => {
     const target = await makeProject();
     const jobId = await makeJob(target, ALL);

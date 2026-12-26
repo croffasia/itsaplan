@@ -305,7 +305,7 @@ describe('project templates', () => {
           teamIds: null,
           labels: [{ name: 'bug' }],
           issueTypes: [{ name: 'Task' }],
-          estimates: { points: false, time: false, logging: false },
+          estimates: { points: false, time: false, logging: false, dailyLimitMinutes: null },
           sections: [],
         });
         expect(detail.data?.columns.map((c) => c.name)).toEqual([

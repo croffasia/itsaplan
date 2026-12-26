@@ -140,7 +140,6 @@ export interface IssueRow {
   title: string;
   description: string;
   priority: string | null;
-  // Time is in minutes; the UI enters and shows it as hours and minutes.
   estimatePoints: number | null;
   estimateMinutes: number | null;
   // The time logged against the issue: the sum of its worklog entries, 0 when
@@ -338,8 +337,9 @@ const completedAt = sql<Date | null>`(
 const statusSince = sql<Date>`coalesce(
   (SELECT s.entered_at FROM ${issueStatus} s WHERE s.issue_id = ${issue}.id AND s.left_at IS NULL),
   ${issue}.created_at)`.mapWith(issueStatus.enteredAt);
+// float8, since the total of the entries can pass the int range.
 const loggedMinutes = sql<number>`(
-  SELECT coalesce(sum(w.minutes), 0)::int FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
+  SELECT coalesce(sum(w.minutes), 0)::float8 FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
 const labelIds = sql<number[]>`array(
   SELECT l.label_id FROM ${issueLabel} l WHERE l.issue_id = ${issue}.id)`;
 

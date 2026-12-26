@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import DatePill from '@/components/common/fields/DatePill';
 
 const NOTE_MAX = 500;
+const DAY_MINUTES = 24 * 60;
 
 // The form behind a time entry, used both for a new one and for changing one that
 // is there. The time is typed the way the estimate is ('1h 30m'), and text it
@@ -39,9 +40,10 @@ export default function WorklogForm({
   // Text the parser cannot read and a typed zero both come out as no time, which is
   // not an entry.
   const minutes = parseMinutes(time) ?? 0;
+  const canSave = minutes > 0 && minutes <= DAY_MINUTES && !saving;
 
   function submit() {
-    if (minutes <= 0 || saving) return;
+    if (!canSave) return;
     onSubmit({ minutes, spentOn, note: note.trim() || null });
   }
 
@@ -110,7 +112,7 @@ export default function WorklogForm({
           <Button variant="ghost" size="sm" onClick={onCancel}>
             {tCommon('cancel')}
           </Button>
-          <Button size="sm" disabled={minutes <= 0 || saving} onClick={submit}>
+          <Button size="sm" disabled={!canSave} onClick={submit}>
             {tCommon('save')}
           </Button>
         </div>

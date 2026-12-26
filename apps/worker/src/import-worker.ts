@@ -433,13 +433,18 @@ async function localLabelIds(jobId: number, sourceIds: string[]): Promise<number
   return ids;
 }
 
+// Minutes above this do not fit their column, and points near the end of the double range
+// would overflow the sum a cycle shows.
+const MAX_AMOUNT = 2_147_483_647;
+
 // A negative count is not an estimate an issue can hold, and minutes are whole.
 function points(value: number | null | undefined): number | null {
-  return value != null && Number.isFinite(value) && value >= 0 ? value : null;
+  return value != null && value >= 0 && value <= MAX_AMOUNT ? value : null;
 }
 
 function minutes(value: number | null | undefined): number | null {
-  return value != null && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
+  const amount = points(value);
+  return amount == null ? null : Math.round(amount);
 }
 
 async function createOneIssue(
@@ -580,7 +585,8 @@ async function createWorklogs(
 ): Promise<boolean> {
   let logged = false;
   for (const worklog of worklogs) {
-    if (worklog.minutes < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(worklog.spentOn)) continue;
+    if (worklog.minutes < 1 || worklog.minutes > MAX_AMOUNT) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(worklog.spentOn)) continue;
     if ((await findImportRecord(job.id, 'worklog', worklog.sourceId))?.localId != null) {
       logged = true;
       continue;

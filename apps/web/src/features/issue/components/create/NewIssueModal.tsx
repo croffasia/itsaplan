@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Editor } from '@tiptap/react';
 import { MoreHorizontal } from 'lucide-react';
+import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueTemplate } from '@/lib/api/endpoints/issueTemplates';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { CycleRef, Issue, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
@@ -103,6 +104,8 @@ export default function NewIssueModal({
   const [priority, setPriority] = useState(initial.priority ?? '');
   const [estimatePoints, setEstimatePoints] = useState<number | null>(null);
   const [estimateMinutes, setEstimateMinutes] = useState<number | null>(null);
+  const [pointsInvalid, setPointsInvalid] = useState(false);
+  const [minutesInvalid, setMinutesInvalid] = useState(false);
   const [startDate, setStartDate] = useState(initial.startDate ?? '');
   const [dueDate, setDueDate] = useState(initial.dueDate ?? '');
   const [labelIds, setLabelIds] = useState<number[]>(initial.labelIds ?? []);
@@ -125,6 +128,8 @@ export default function NewIssueModal({
   const [fieldValues, setFieldValues] = useState<Record<number, IssueFieldValueInput>>(() =>
     Object.fromEntries((defaults.fieldValues ?? []).map((f) => [f.fieldId, { value: f.userId }])),
   );
+  // The custom fields that hold text they cannot save, such as a broken link.
+  const [invalidFieldIds, setInvalidFieldIds] = useState<number[]>([]);
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
   // The template applied last, named on its pill, and how many times one has been
   // applied. Every apply remounts the body: its editors read their markdown once,
@@ -211,6 +216,13 @@ export default function NewIssueModal({
   const propertyDefs = fieldDefs.filter((d) => !d.showInBody);
   const activeDefs = propertyDefs.filter((d) => activeFieldIds.includes(d.id));
   const availableDefs = propertyDefs.filter((d) => !activeFieldIds.includes(d.id));
+  const isInvalid = (def: CustomField) => invalidFieldIds.includes(def.id);
+  const canSubmit =
+    !saving &&
+    title.trim() !== '' &&
+    !pointsInvalid &&
+    !minutesInvalid &&
+    !activeDefs.some(isInvalid);
 
   function toggleLabel(id: number) {
     setLabelIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -218,6 +230,13 @@ export default function NewIssueModal({
 
   function setFieldValue(id: number, patch: IssueFieldValueInput) {
     setFieldValues((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+  }
+
+  function setFieldInvalid(id: number, invalid: boolean) {
+    setInvalidFieldIds((ids) => {
+      if (ids.includes(id) === invalid) return ids;
+      return invalid ? [...ids, id] : ids.filter((x) => x !== id);
+    });
   }
 
   // Fills the dialog in from a template. A property the template leaves unset
@@ -240,6 +259,11 @@ export default function NewIssueModal({
   }
 
   async function submit() {
+    // The body shows one section at a time, so the field to correct may be off screen.
+    if (bodyDefs.some(isInvalid)) {
+      setBodySection(OTHER_SECTION);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -264,6 +288,9 @@ export default function NewIssueModal({
           labelIds,
         },
       });
+      // The issue exists from here on. A write below that fails is toasted and skipped:
+      // stopping would leave the dialog open, and sending it again makes a second issue.
+      //
       // Upload the pending files, then point every embed at its stored URL
       // instead of the local blob: one.
       const storedUrls = await attachments.uploadAll(created.id);
@@ -273,11 +300,13 @@ export default function NewIssueModal({
       if (body !== initialDescription) {
         // The new issue is already visible. If someone edited it during upload,
         // keep their description and leave the files in the attachments panel.
-        created = await updateIssue.mutateAsync({
-          id: created.id,
-          patch: { description: body },
-          onlyIfDescription: created.description,
-        });
+        created = await updateIssue
+          .mutateAsync({
+            id: created.id,
+            patch: { description: body },
+            onlyIfDescription: created.description,
+          })
+          .catch(() => created);
       }
 
       // Set custom field values on the freshly created issue. Body fields are
@@ -287,7 +316,9 @@ export default function NewIssueModal({
         const v = fieldValues[def.id];
         if (!hasFieldValue(v)) continue;
         const value = typeof v.value === 'string' ? { ...v, value: rewrite(v.value) } : v;
-        await setFieldValueMutation.mutateAsync({ issueId: created.id, fieldId: def.id, value });
+        await setFieldValueMutation
+          .mutateAsync({ issueId: created.id, fieldId: def.id, value })
+          .catch(() => null);
       }
       onCreated(created);
     } catch (err) {
@@ -301,8 +332,8 @@ export default function NewIssueModal({
   // focus: Radix then keeps focus on the dialog element itself. The handler ignores
   // focus inside the body editors or a nested dialog.
   const titleRef = useRef<HTMLInputElement>(null);
-  // No dependency array: the handler reads the title and the saving flag of the
-  // current render, so React registers it again after every render.
+  // No dependency array: the handler reads the state of the current render, so React
+  // registers it again after every render.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.isComposing)
@@ -315,7 +346,7 @@ export default function NewIssueModal({
         active.contains(titleRef.current);
       if (!isTitleFocused && !isDialogFocused) return;
       e.preventDefault();
-      if (saving || !title.trim()) return;
+      if (!canSubmit) return;
       void submit();
     }
     document.addEventListener('keydown', onKeyDown);
@@ -390,6 +421,7 @@ export default function NewIssueModal({
             projectKey={project.project.ref}
             assignees={project.assignees}
             onFieldValue={setFieldValue}
+            onFieldInvalid={setFieldInvalid}
             onFieldEditorReady={(id, editor) => {
               if (editor) fieldEditors.current.set(id, editor);
               else fieldEditors.current.delete(id);
@@ -445,11 +477,21 @@ export default function NewIssueModal({
           )}
 
           {project.project.pointsEstimateEnabled && (
-            <EstimatePill kind="points" value={estimatePoints} onChange={setEstimatePoints} />
+            <EstimatePill
+              kind="points"
+              value={estimatePoints}
+              onChange={setEstimatePoints}
+              onInvalidChange={setPointsInvalid}
+            />
           )}
 
           {project.project.timeEstimateEnabled && (
-            <EstimatePill kind="time" value={estimateMinutes} onChange={setEstimateMinutes} />
+            <EstimatePill
+              kind="time"
+              value={estimateMinutes}
+              onChange={setEstimateMinutes}
+              onInvalidChange={setMinutesInvalid}
+            />
           )}
 
           <DatePill
@@ -474,6 +516,7 @@ export default function NewIssueModal({
               assignees={project.assignees}
               defaultOpen={def.id === justAddedId}
               onChange={(v) => setFieldValue(def.id, v)}
+              onInvalidChange={(invalid) => setFieldInvalid(def.id, invalid)}
             />
           ))}
 
@@ -522,7 +565,7 @@ export default function NewIssueModal({
             onAnnotate={annotateAttachment}
             onRemove={removeAttachment}
           />
-          <Button className="ms-auto" disabled={saving || !title.trim()} onClick={submit}>
+          <Button className="ms-auto" disabled={!canSubmit} onClick={submit}>
             {t('submit')}
           </Button>
         </div>

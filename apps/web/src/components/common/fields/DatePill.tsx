@@ -54,7 +54,8 @@ export default function DatePill({
           selected={parseDate(value) ?? undefined}
           disabled={disabled}
           onSelect={(d) => {
-            onChange(d ? toDateStr(d) : null);
+            // A click on the chosen day comes as no day. The button below is what clears.
+            if (d) onChange(toDateStr(d));
             setOpen(false);
           }}
           autoFocus

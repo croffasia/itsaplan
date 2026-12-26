@@ -47,13 +47,15 @@ export default function MemberSelect({
 }) {
   const t = useTranslations('issue.fieldSelects');
   const none = t('noMember');
-  const options = candidates(assignees, scope);
-  const picked = values
-    ? values.flatMap((id) => assignees.find((a) => a.userId === id) ?? [])
-    : options.filter((a) => a.userId === value);
+  const held = values ?? (value == null ? [] : [value]);
+  // A deactivated account is offered only where the field already holds it.
+  const options = candidates(assignees, scope).filter(
+    (a) => a.canAssign || held.includes(a.userId),
+  );
+  const picked = held.flatMap((id) => assignees.find((a) => a.userId === id) ?? []);
   const pick = (userId: string) => {
     if (!values) {
-      onChange?.(userId);
+      if (userId !== value) onChange?.(userId);
     } else if (values.includes(userId)) {
       onValuesChange?.(values.filter((id) => id !== userId));
     } else {

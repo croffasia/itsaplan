@@ -29,6 +29,7 @@ export default function NewIssueBody({
   projectKey,
   assignees,
   onFieldValue,
+  onFieldInvalid,
   onFieldEditorReady,
   uploadFile,
 }: {
@@ -45,6 +46,7 @@ export default function NewIssueBody({
   projectKey: string;
   assignees: Assignee[];
   onFieldValue: (id: number, patch: IssueFieldValueInput) => void;
+  onFieldInvalid: (id: number, invalid: boolean) => void;
   onFieldEditorReady: (id: number, editor: Editor | null) => void;
   uploadFile: (file: File) => Promise<Embeddable>;
 }) {
@@ -131,6 +133,7 @@ export default function NewIssueBody({
             values={fieldValues}
             assignees={assignees}
             onChange={onFieldValue}
+            onInvalidChange={onFieldInvalid}
           />
         </div>
       )}

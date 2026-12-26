@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, initiative, issueStatus } from '@repo/db';
+import { db, initiative, issue, issueStatus } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -167,13 +167,15 @@ describe('initiative report', () => {
   it('sums minutes past the int range', async () => {
     const { owner, asOwner, col } = await setup();
     const launch = await createInitiative(asOwner);
-    const big = {
+    const estimated = {
       initiativeId: launch.id,
       assigneeUserId: owner.userId,
-      estimateMinutes: 2_000_000_000,
+      estimateMinutes: 1,
     };
-    await createIssue(asOwner, col.started, big);
-    await createIssue(asOwner, col.started, big);
+    await createIssue(asOwner, col.started, estimated);
+    await createIssue(asOwner, col.started, estimated);
+    // An import can bring estimates larger than the routes take.
+    await db.update(issue).set({ estimateMinutes: 2_000_000_000 });
     const res = await asOwner.initiatives({ initiativeId: launch.id }).report.get();
     expect(res.status).toBe(200);
     expect(res.data!.logged.total.estimateMinutes).toBe(4_000_000_000);

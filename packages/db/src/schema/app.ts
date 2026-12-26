@@ -225,6 +225,8 @@ export const project = pgTable(
     // the same place. Independent of the time estimate: a team can log time without
     // estimating first. Turning it off hides the entries and keeps them.
     timeLoggingEnabled: boolean('time_logging_enabled').notNull().default(false),
+    // The most minutes one person may log on one issue in a day. Null is no limit.
+    dailyLogLimitMinutes: integer('daily_log_limit_minutes'),
     // Whether an issue enters a completed column only once every item of its
     // checklists is ticked, set in Settings -> Configuration. Off by default, and
     // not enforced while checklists are turned off.
@@ -2193,7 +2195,6 @@ export const issue = pgTable(
     description: text('description').notNull().default(''),
     priority: text('priority'),
     // How big the work is, one column per estimate kind the project can turn on.
-    // Time is held in minutes; the UI enters and shows it as hours and minutes.
     estimatePoints: numeric('estimate_points'),
     estimateMinutes: integer('estimate_minutes'),
     startDate: date('start_date'),

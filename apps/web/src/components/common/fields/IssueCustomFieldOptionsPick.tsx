@@ -57,9 +57,9 @@ export default function IssueCustomFieldOptionsPick({
             label: o.value,
             selected,
             onSelect: () => {
-              if (!multi) onChange([o.id]);
-              else
+              if (multi)
                 onChange(selected ? optionIds.filter((id) => id !== o.id) : [...optionIds, o.id]);
+              else if (!selected) onChange([o.id]);
             },
           };
         }),

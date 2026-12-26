@@ -81,8 +81,11 @@ export default function IssueWorklogPanel({
                 saving={createWorklog.isPending}
                 onCancel={() => onAddingChange(false)}
                 onSubmit={(input) => {
-                  createWorklog.mutate({ issueId: issue.id, projectKey, input });
-                  onAddingChange(false);
+                  // A refused entry stays in the form, so the note is not typed again.
+                  createWorklog.mutate(
+                    { issueId: issue.id, projectKey, input },
+                    { onSuccess: () => onAddingChange(false) },
+                  );
                 }}
               />
             </div>
@@ -98,13 +101,10 @@ export default function IssueWorklogPanel({
                       saving={updateWorklog.isPending}
                       onCancel={() => setEditingId(null)}
                       onSubmit={(patch) => {
-                        updateWorklog.mutate({
-                          issueId: issue.id,
-                          projectKey,
-                          worklogId: entry.id,
-                          patch,
-                        });
-                        setEditingId(null);
+                        updateWorklog.mutate(
+                          { issueId: issue.id, projectKey, worklogId: entry.id, patch },
+                          { onSuccess: () => setEditingId(null) },
+                        );
                       }}
                     />
                   </div>

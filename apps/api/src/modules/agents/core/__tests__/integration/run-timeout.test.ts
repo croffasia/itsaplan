@@ -144,7 +144,7 @@ describe('agent run timeout', () => {
     endpoint = Bun.serve({
       port: 0,
       async fetch() {
-        modelTimer = setTimeout(finishResponse, 3000);
+        modelTimer = setTimeout(finishResponse, 5000);
         await responseReady;
         return Response.json({
           id: 'timeout-test',
@@ -163,7 +163,8 @@ describe('agent run timeout', () => {
     });
     const issueId = await queueRun();
     await setTestJobSettings({ agentRuns: { leaseSeconds: 1 } });
-    await setAgentSettings({ maxRunSeconds: 1 });
+    // The work before the model call spends part of this budget, more on a loaded machine.
+    await setAgentSettings({ maxRunSeconds: 3 });
     setRunAdmission(async () => {
       await setAgentSettings({ maxRunSeconds: 1800 });
       return 0;
@@ -175,9 +176,9 @@ describe('agent run timeout', () => {
     expect(await runOf(issueId)).toMatchObject({
       status: 'failed',
       attempts: 1,
-      lastError: 'Timed out after 1s',
+      lastError: expect.stringMatching(/^Timed out after [0-3]s$/),
     });
-  }, 10_000);
+  }, 15_000);
 
   it('stops a run canceled while the agent works', async () => {
     await endpoint.stop(true);

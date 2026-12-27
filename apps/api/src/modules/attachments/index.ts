@@ -5,6 +5,7 @@ import { assertMcpAllowed, entityGuard } from '#shared/guards';
 import { assertInitiativeAction } from '#modules/initiatives/access';
 import { assertPermission, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { isMcpRequest } from '#shared/mcp-request';
 import { inLockedWorkspace } from '#shared/workspace-locks';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -212,8 +213,8 @@ export const attachmentRoutes = new Elysia({
       detail: {
         summary: 'Add an attachment from a URL or base64',
         description:
-          'Attach a file to an issue from `url` or `contentBase64`. For local files, prefer ' +
-          '`create_attachment_upload` to avoid base64 overhead.',
+          'Attach a file to an issue from `url` or `contentBase64`. Over MCP, upload a local ' +
+          'file with `create_attachment_upload`.',
         ...mcpTool('add_attachment'),
       },
     },
@@ -221,7 +222,7 @@ export const attachmentRoutes = new Elysia({
 
   .post(
     '/issues/:issueId/attachments/upload-url',
-    async ({ params, body, set, projectId, user }) => {
+    async ({ params, body, set, projectId, user, request }) => {
       const filename = safeAttachmentFilename(body.filename);
       const contentType = inferAttachmentContentType(filename, body.contentType);
       await assertAttachmentUploadAllowed(projectId, body.sizeBytes ?? 1, contentType);
@@ -230,7 +231,9 @@ export const attachmentRoutes = new Elysia({
         userId: requireUser(user).id,
         filename,
         contentType,
+        sha256: body.sha256,
         sizeBytes: body.sizeBytes,
+        viaMcp: isMcpRequest(request.headers),
       });
       set.status = 201;
       return upload;
@@ -243,10 +246,11 @@ export const attachmentRoutes = new Elysia({
       detail: {
         summary: 'Create a signed upload URL for an issue attachment',
         description:
-          'Create a short-lived, single-use upload URL to attach a local file without base64. ' +
-          'Upload raw file bytes directly with `curl -fsS -T /path/to/file "<uploadUrl>"` ' +
-          '(or `curl -fsS --data-binary @/path/to/file "<uploadUrl>"`). The upload returns ' +
-          'the created attachment JSON.',
+          'Create a short-lived, single-use upload URL bound to the file `sha256` to attach a ' +
+          'local file without base64. Upload raw file bytes directly with ' +
+          '`curl -fsS -T /path/to/file "<uploadUrl>"` (or ' +
+          '`curl -fsS --data-binary @/path/to/file "<uploadUrl>"`). The upload returns the ' +
+          'created attachment JSON.',
         ...mcpTool('create_attachment_upload'),
       },
     },

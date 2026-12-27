@@ -1,12 +1,16 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { hmacWithAppKey } from '@repo/crypto';
 import { getStorageSettings, MB } from '@repo/db';
 import { HttpError } from '#shared/lib';
 import type { DocumentSpace } from '#modules/documents/space';
 
-const UPLOAD_TTL_MS = 5 * 60 * 1000;
-const MAX_CONSUMED_TICKETS = 10_000;
+const UPLOAD_TTL_MS = 15 * 60 * 1000;
 const HMAC_PURPOSE = 'attachment-upload-v1';
+const MAX_UPLOAD_TOKEN_LENGTH = 4096;
+const BASE64URL_SEGMENT = /^[A-Za-z0-9_-]+$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
   png: 'image/png',
@@ -40,28 +44,20 @@ export type UploadTarget =
   | { kind: 'document'; space: DocumentSpace; documentId: number }
   | { kind: 'chat'; projectId: number };
 
+// `jti` becomes the created row's `publicId` in Postgres (unique per table), enforcing
+// single-use across replicas and restarts without burning the link on a failed upload.
 export interface UploadTicketPayload {
   v: 1;
   jti: string;
   exp: number;
   userId: string;
+  viaMcp?: boolean;
   target: UploadTarget;
   filename: string;
   contentType: string;
+  sha256: string;
   expectedSizeBytes?: number;
   maxBytes: number;
-}
-
-// Process-local single-use tracking (matching lastNoted in auth-context.ts); multi-replica
-// deployments should back this with shared storage if strict cross-replica single-use is needed.
-const consumedTickets = new Map<string, number>();
-
-function pruneConsumedTickets(now: number): void {
-  // All tickets share a fixed UPLOAD_TTL_MS, so Map insertion order is non-decreasing in exp.
-  for (const [jti, exp] of consumedTickets) {
-    if (exp > now) break;
-    consumedTickets.delete(jti);
-  }
 }
 
 export function inferAttachmentContentType(filename: string, explicit?: string): string {
@@ -80,8 +76,17 @@ export async function mintAttachmentUpload(input: {
   userId: string;
   filename: string;
   contentType: string;
+  sha256: string;
   sizeBytes?: number;
+  viaMcp?: boolean;
 }) {
+  const sha256 = input.sha256.trim().toLowerCase();
+  if (!SHA256_HEX.test(sha256)) {
+    throw new HttpError(400, 'sha256 must be a 64-character hex SHA-256 digest');
+  }
+  if (sha256 === EMPTY_SHA256) {
+    throw new HttpError(400, 'Uploaded file is empty');
+  }
   const limits = await getStorageSettings();
   const maxBytes = limits.maxAttachmentMb * MB;
   const exp = Date.now() + UPLOAD_TTL_MS;
@@ -91,9 +96,11 @@ export async function mintAttachmentUpload(input: {
     jti: randomUUID(),
     exp,
     userId: input.userId,
+    ...(input.viaMcp ? { viaMcp: true } : {}),
     target: input.target,
     filename: input.filename,
     contentType: input.contentType,
+    sha256,
     ...(input.sizeBytes !== undefined ? { expectedSizeBytes: input.sizeBytes } : {}),
     maxBytes,
   };
@@ -112,16 +119,28 @@ export async function mintAttachmentUpload(input: {
   };
 }
 
-export function verifyAndClaimUploadToken(token: string): UploadTicketPayload {
+export function verifyUploadToken(token: string): UploadTicketPayload {
+  if (token.length === 0 || token.length > MAX_UPLOAD_TOKEN_LENGTH) {
+    throw new HttpError(401, 'Invalid upload URL');
+  }
   const parts = token.split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) {
     throw new HttpError(401, 'Invalid upload URL');
   }
 
   const [encoded, providedSig] = parts;
-  const expected = hmacWithAppKey(HMAC_PURPOSE, encoded);
-  const provided = Buffer.from(providedSig, 'base64url');
-  if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) {
+  if (!BASE64URL_SEGMENT.test(encoded) || !BASE64URL_SEGMENT.test(providedSig)) {
+    throw new HttpError(401, 'Invalid upload URL');
+  }
+
+  // Compare canonical base64url strings in constant time so trailing base64 padding bits
+  // cannot produce alternate valid signature strings for the same digest.
+  const expectedSig = Buffer.from(hmacWithAppKey(HMAC_PURPOSE, encoded).toString('base64url'));
+  const providedSigBuf = Buffer.from(providedSig);
+  if (
+    expectedSig.length !== providedSigBuf.length ||
+    !timingSafeEqual(expectedSig, providedSigBuf)
+  ) {
     throw new HttpError(401, 'Invalid upload URL');
   }
 
@@ -138,30 +157,23 @@ export function verifyAndClaimUploadToken(token: string): UploadTicketPayload {
     typeof candidate !== 'object' ||
     candidate.v !== 1 ||
     typeof candidate.jti !== 'string' ||
+    !UUID_PATTERN.test(candidate.jti) ||
     typeof candidate.exp !== 'number' ||
     typeof candidate.userId !== 'string' ||
     typeof candidate.maxBytes !== 'number' ||
     typeof candidate.filename !== 'string' ||
     typeof candidate.contentType !== 'string' ||
+    typeof candidate.sha256 !== 'string' ||
+    !SHA256_HEX.test(candidate.sha256) ||
     !candidate.target
   ) {
     throw new HttpError(401, 'Invalid upload URL');
   }
 
   const ticket = candidate as UploadTicketPayload;
-  const now = Date.now();
-  if (ticket.exp <= now) {
+  if (ticket.exp <= Date.now()) {
     throw new HttpError(401, 'Upload URL has expired');
   }
-
-  pruneConsumedTickets(now);
-  if (consumedTickets.has(ticket.jti)) {
-    throw new HttpError(410, 'Upload URL has already been used');
-  }
-  if (consumedTickets.size >= MAX_CONSUMED_TICKETS) {
-    throw new HttpError(503, 'Upload service is busy, try again shortly');
-  }
-  consumedTickets.set(ticket.jti, ticket.exp);
 
   return ticket;
 }
@@ -169,12 +181,17 @@ export function verifyAndClaimUploadToken(token: string): UploadTicketPayload {
 export async function readRawUploadBytes(
   request: Request,
   maxBytes: number,
+  expectedSha256: string,
   expectedSizeBytes?: number,
 ): Promise<Buffer> {
   const headerLength = request.headers.get('content-length');
   if (headerLength !== null && headerLength.trim() !== '') {
-    const contentLength = Number(headerLength);
-    if (!Number.isInteger(contentLength) || contentLength < 0) {
+    const trimmed = headerLength.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      throw new HttpError(400, 'Invalid Content-Length header');
+    }
+    const contentLength = Number(trimmed);
+    if (!Number.isSafeInteger(contentLength)) {
       throw new HttpError(400, 'Invalid Content-Length header');
     }
     if (contentLength === 0) {
@@ -191,6 +208,7 @@ export async function readRawUploadBytes(
     }
   }
 
+  const hash = createHash('sha256');
   let bytes: Buffer;
   if (request.body) {
     const reader = request.body.getReader();
@@ -206,6 +224,14 @@ export async function readRawUploadBytes(
           await reader.cancel();
           throw new HttpError(413, `File exceeds the ${Math.round(maxBytes / MB)} MB limit`);
         }
+        if (expectedSizeBytes !== undefined && total > expectedSizeBytes) {
+          await reader.cancel();
+          throw new HttpError(
+            400,
+            `Uploaded size exceeds declared sizeBytes (${expectedSizeBytes})`,
+          );
+        }
+        hash.update(value);
         chunks.push(value);
       }
     } finally {
@@ -218,6 +244,7 @@ export async function readRawUploadBytes(
       throw new HttpError(413, `File exceeds the ${Math.round(maxBytes / MB)} MB limit`);
     }
     bytes = Buffer.from(arrayBuffer);
+    hash.update(bytes);
   }
 
   if (bytes.length === 0) {
@@ -228,6 +255,10 @@ export async function readRawUploadBytes(
       400,
       `Uploaded size (${bytes.length} bytes) does not match declared sizeBytes (${expectedSizeBytes})`,
     );
+  }
+  const actualSha256 = hash.digest('hex');
+  if (actualSha256 !== expectedSha256) {
+    throw new HttpError(400, 'Uploaded file SHA-256 does not match declared sha256');
   }
   return bytes;
 }

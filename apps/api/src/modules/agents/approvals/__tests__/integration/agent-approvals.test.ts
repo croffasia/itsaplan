@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { agentApproval, agentRun, db, notificationDelivery } from '@repo/db';
 import { asc, eq, sql } from 'drizzle-orm';
@@ -240,6 +241,7 @@ describe('agent approvals', () => {
     const { apiKey } = await externalAgent(asOwner);
     const asAgent = apiKeyApi(apiKey);
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const sha256 = createHash('sha256').update(png).digest('hex');
 
     const options = await asOwner.teams({ teamId })['approval-actions'].options.get();
     const optionNames = new Set(options.data!.map((one) => one.action));
@@ -264,6 +266,7 @@ describe('agent approvals', () => {
     const issueHeld = await asAgent.issues({ issueId }).attachments['upload-url'].post({
       filename: 'shot.png',
       contentType: 'image/png',
+      sha256,
       sizeBytes: png.byteLength,
     });
     expect(issueHeld.status as number).toBe(403);
@@ -274,6 +277,7 @@ describe('agent approvals', () => {
       .attachments['upload-url'].post({
         filename: 'plan.png',
         contentType: 'image/png',
+        sha256,
         sizeBytes: png.byteLength,
       });
     expect(initiativeHeld.status as number).toBe(403);
@@ -282,6 +286,7 @@ describe('agent approvals', () => {
     const docHeld = await asAgent.documents({ documentId }).assets['upload-url'].post({
       filename: 'doc.png',
       contentType: 'image/png',
+      sha256,
       sizeBytes: png.byteLength,
     });
     expect(docHeld.status as number).toBe(403);
@@ -292,6 +297,7 @@ describe('agent approvals', () => {
       ['chat-attachments']['upload-url'].post({
         filename: 'note.png',
         contentType: 'image/png',
+        sha256,
         sizeBytes: png.byteLength,
       });
     expect(chatHeld.status as number).toBe(403);
@@ -307,6 +313,15 @@ describe('agent approvals', () => {
     const agentDecision = await asAgent['agent-approvals']({ approvalId: issueApprovalId }).get();
     expect(agentDecision.status as number).toBe(200);
     const { uploadUrl } = JSON.parse(agentDecision.data!.result!) as { uploadUrl: string };
+    const tamperedBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0b]);
+    const wrongPut = await app.handle(
+      new Request(`http://localhost${new URL(uploadUrl).pathname}`, {
+        method: 'PUT',
+        body: tamperedBytes,
+      }),
+    );
+    expect(wrongPut.status).toBe(400);
+
     const put = await app.handle(
       new Request(`http://localhost${new URL(uploadUrl).pathname}`, {
         method: 'PUT',
@@ -319,6 +334,7 @@ describe('agent approvals', () => {
     const allowed = await asAgent.issues({ issueId }).attachments['upload-url'].post({
       filename: 'shot-2.png',
       contentType: 'image/png',
+      sha256,
       sizeBytes: png.byteLength,
     });
     expect(allowed.status as number).toBe(201);

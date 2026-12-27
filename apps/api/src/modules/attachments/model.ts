@@ -67,6 +67,10 @@ export const rawAttachmentQuery = t.Object({ download: t.Optional(t.String()) })
 
 export const createAttachmentUploadBody = t.Object({
   filename: t.String({ minLength: 1, description: 'Original file name, e.g. "screenshot.png".' }),
+  sha256: t.String({
+    pattern: '^[0-9a-fA-F]{64}$',
+    description: 'Hex SHA-256 digest of the file bytes (64 hex characters).',
+  }),
   contentType: t.Optional(
     t.String({
       minLength: 1,
@@ -94,4 +98,4 @@ export const AttachmentUploadUrlResponse = t.Object({
   contentType: t.String({ description: 'Resolved MIME type that will be stored.' }),
 });
 
-export const uploadTokenParams = t.Object({ token: t.String({ minLength: 1 }) });
+export const uploadTokenParams = t.Object({ token: t.String({ minLength: 1, maxLength: 4096 }) });

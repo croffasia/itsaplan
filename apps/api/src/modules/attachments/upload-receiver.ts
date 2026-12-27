@@ -1,24 +1,35 @@
-import { Elysia } from 'elysia';
+import { Elysia, t } from 'elysia';
 import { eq } from 'drizzle-orm';
 import { isAccountDeactivated } from '@repo/auth';
 import { db, getStorageSettings, MB, user as users } from '@repo/db';
-import { assertPermission, assertWritable } from '#shared/access';
+import { assertPermission } from '#shared/access';
 import type { SessionUser } from '#shared/auth-context';
-import { HttpError, errorAnswer } from '#shared/lib';
+import { assertReachable } from '#shared/guards';
+import { HttpError, errorAnswer, pgErrorCode } from '#shared/lib';
+import { MCP_LOOPBACK_HEADER } from '#shared/mcp-request';
+import { withPublicAttachmentUrls } from '#mcp/attachment-urls';
 import { errors } from '#shared/responses';
 import { getIssueProjectId } from '#modules/issues/service';
 import { assertInitiativeAction, getInitiativeOwner } from '#modules/initiatives/access';
-import { createInitiativeAttachment } from '#modules/initiatives/attachments';
+import {
+  createInitiativeAttachment,
+  getInitiativeAttachment,
+} from '#modules/initiatives/attachments';
+import { DocumentAssetResponse } from '#modules/documents/model';
 import {
   assertDocumentAssetUploadTarget,
   documentAssetPath,
+  hasDocumentAssetPublicId,
   storeDocumentAsset,
 } from '#modules/documents/service';
 import { requireSpaceAccess } from '#modules/documents/space';
 import { pdfToMarkdown } from '#modules/chat-attachments/pdf';
-import { createChatAttachment } from '#modules/chat-attachments/service';
-import { uploadTokenParams } from './model';
-import { createAttachment } from './service';
+import {
+  createChatAttachment,
+  getChatAttachmentByPublicId,
+} from '#modules/chat-attachments/service';
+import { AttachmentResponse, uploadTokenParams } from './model';
+import { createAttachment, getAttachmentByPublicId } from './service';
 import {
   assertAttachmentFileAllowed,
   assertAttachmentUploadAllowed,
@@ -28,7 +39,29 @@ import {
   storeAttachmentObject,
   workspaceAttachmentObjectKey,
 } from './storage';
-import { readRawUploadBytes, verifyAndClaimUploadToken } from './uploads';
+import { readRawUploadBytes, verifyUploadToken } from './uploads';
+
+function alreadyUsed(): never {
+  throw new HttpError(410, 'Upload URL has already been used');
+}
+
+function rethrowUploadInsertError(error: unknown, notFoundMessage: string): never {
+  const code = pgErrorCode(error);
+  if (code === '23505') alreadyUsed();
+  if (code === '23503') throw new HttpError(404, notFoundMessage);
+  throw error;
+}
+
+function publicAttachmentUrl(rawPath: string, viaMcp?: boolean): string {
+  return viaMcp ? withPublicAttachmentUrls(rawPath) : rawPath;
+}
+
+function withMcpLoopback(request: Request, viaMcp?: boolean): Request {
+  if (!viaMcp) return request;
+  const headers = new Headers(request.headers);
+  headers.set(MCP_LOOPBACK_HEADER, '1');
+  return new Request(request.url, { method: request.method, headers });
+}
 
 async function receiveUpload({
   params,
@@ -39,7 +72,7 @@ async function receiveUpload({
   request: Request;
   set: { status?: number | string };
 }) {
-  const ticket = verifyAndClaimUploadToken(params.token);
+  const ticket = verifyUploadToken(params.token);
 
   const account = (await db.query.user.findFirst({
     where: eq(users.id, ticket.userId),
@@ -48,18 +81,25 @@ async function receiveUpload({
     throw new HttpError(401, 'This account is deactivated');
   }
 
+  const effectiveRequest = withMcpLoopback(request, ticket.viaMcp);
   const { maxAttachmentMb } = await getStorageSettings();
   const effectiveMaxBytes = Math.min(ticket.maxBytes, maxAttachmentMb * MB);
 
   if (ticket.target.kind === 'issue') {
     const { projectId, issueId } = ticket.target;
+    if (await getAttachmentByPublicId(ticket.jti)) alreadyUsed();
     if ((await getIssueProjectId(issueId)) !== projectId) {
       throw new HttpError(404, 'Issue not found');
     }
     const project = await assertPermission(projectId, account, 'work_items', 'edit');
-    assertWritable(project, 'POST');
+    assertReachable(project, effectiveRequest);
 
-    const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
+    const bytes = await readRawUploadBytes(
+      request,
+      effectiveMaxBytes,
+      ticket.sha256,
+      ticket.expectedSizeBytes,
+    );
     await assertAttachmentUploadAllowed(projectId, bytes.length, ticket.contentType);
     const key = attachmentObjectKey(projectId, 'attachments', issueId, ticket.filename);
     await storeAttachmentObject(key, bytes, ticket.contentType);
@@ -67,6 +107,7 @@ async function receiveUpload({
     let row;
     try {
       row = await createAttachment({
+        publicId: ticket.jti,
         projectId,
         issueId,
         s3Key: key,
@@ -76,7 +117,7 @@ async function receiveUpload({
       });
     } catch (error) {
       await deleteAttachmentObject(key);
-      throw error;
+      rethrowUploadInsertError(error, 'Issue not found');
     }
     set.status = 201;
     return {
@@ -85,19 +126,25 @@ async function receiveUpload({
       contentType: row.contentType,
       sizeBytes: row.sizeBytes,
       createdAt: row.createdAt,
-      url: `/attachments/${row.publicId}/raw`,
+      url: publicAttachmentUrl(`/attachments/${row.publicId}/raw`, ticket.viaMcp),
     };
   }
 
   if (ticket.target.kind === 'initiative') {
     const { workspaceId, initiativeId } = ticket.target;
+    if (await getInitiativeAttachment(ticket.jti)) alreadyUsed();
     const owner = await getInitiativeOwner(initiativeId);
     if (!owner || owner.workspaceId !== workspaceId) {
       throw new HttpError(404, 'Initiative not found');
     }
-    await assertInitiativeAction(owner, account, 'edit', request, 'Initiative not found');
+    await assertInitiativeAction(owner, account, 'edit', effectiveRequest, 'Initiative not found');
 
-    const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
+    const bytes = await readRawUploadBytes(
+      request,
+      effectiveMaxBytes,
+      ticket.sha256,
+      ticket.expectedSizeBytes,
+    );
     await assertAttachmentFileAllowed(bytes.length, ticket.contentType);
     await assertInitiativeStorageCapacity(owner.workspaceId, bytes.length);
     const key = workspaceAttachmentObjectKey(
@@ -111,6 +158,7 @@ async function receiveUpload({
     let row;
     try {
       row = await createInitiativeAttachment({
+        publicId: ticket.jti,
         workspaceId: owner.workspaceId,
         initiativeId,
         s3Key: key,
@@ -120,7 +168,7 @@ async function receiveUpload({
       });
     } catch (error) {
       await deleteAttachmentObject(key);
-      throw error;
+      rethrowUploadInsertError(error, 'Initiative not found');
     }
     set.status = 201;
     return {
@@ -129,26 +177,38 @@ async function receiveUpload({
       contentType: row.contentType,
       sizeBytes: row.sizeBytes,
       createdAt: row.createdAt,
-      url: `/initiative-attachments/${row.publicId}/raw`,
+      url: publicAttachmentUrl(`/initiative-attachments/${row.publicId}/raw`, ticket.viaMcp),
     };
   }
 
   if (ticket.target.kind === 'document') {
     const { space, documentId } = ticket.target;
-    await requireSpaceAccess(space, account, 'edit', request);
+    if (await hasDocumentAssetPublicId(ticket.jti)) alreadyUsed();
+    await requireSpaceAccess(space, account, 'edit', effectiveRequest);
     if (!(await assertDocumentAssetUploadTarget(space, documentId, account.id))) {
       throw new HttpError(404, 'Document not found');
     }
 
-    const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
-    const asset = await storeDocumentAsset({
-      space,
-      documentId,
-      userId: account.id,
-      filename: ticket.filename,
-      contentType: ticket.contentType,
-      bytes,
-    });
+    const bytes = await readRawUploadBytes(
+      request,
+      effectiveMaxBytes,
+      ticket.sha256,
+      ticket.expectedSizeBytes,
+    );
+    let asset;
+    try {
+      asset = await storeDocumentAsset({
+        publicId: ticket.jti,
+        space,
+        documentId,
+        userId: account.id,
+        filename: ticket.filename,
+        contentType: ticket.contentType,
+        bytes,
+      });
+    } catch (error) {
+      rethrowUploadInsertError(error, 'Document not found');
+    }
     const url = documentAssetPath(documentId, asset.publicId);
     set.status = 201;
     return {
@@ -164,10 +224,16 @@ async function receiveUpload({
   }
 
   const { projectId } = ticket.target;
+  if (await getChatAttachmentByPublicId(ticket.jti)) alreadyUsed();
   const project = await assertPermission(projectId, account, 'ai_agents', 'read');
-  assertWritable(project, 'POST');
+  assertReachable(project, effectiveRequest);
 
-  const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
+  const bytes = await readRawUploadBytes(
+    request,
+    effectiveMaxBytes,
+    ticket.sha256,
+    ticket.expectedSizeBytes,
+  );
   let filename = ticket.filename;
   let contentType = ticket.contentType;
   await assertAttachmentUploadAllowed(projectId, bytes.length, contentType);
@@ -186,6 +252,7 @@ async function receiveUpload({
   let row;
   try {
     row = await createChatAttachment({
+      publicId: ticket.jti,
       projectId,
       uploadedByUserId: account.id,
       s3Key: key,
@@ -195,7 +262,7 @@ async function receiveUpload({
     });
   } catch (error) {
     await deleteAttachmentObject(key);
-    throw error;
+    rethrowUploadInsertError(error, 'Project not found');
   }
   set.status = 201;
   return {
@@ -208,12 +275,15 @@ async function receiveUpload({
   };
 }
 
+// DocumentAssetResponse comes first so Elysia's union serializer preserves uploadedByUserId and embedUrl.
+const UploadCreatedResponse = t.Union([DocumentAssetResponse, AttachmentResponse]);
+
 const options = {
   // Accept raw binary bodies without JSON or urlencoded parsing (curl --data-binary
   // defaults to application/x-www-form-urlencoded).
   parse: 'none' as const,
   params: uploadTokenParams,
-  response: { ...errors(400, 401, 403, 404, 409, 410, 413, 502, 503) },
+  response: { 201: UploadCreatedResponse, ...errors(400, 401, 403, 404, 409, 410, 413, 502) },
   detail: {
     summary: 'Upload attachment bytes using a signed single-use URL',
     description:

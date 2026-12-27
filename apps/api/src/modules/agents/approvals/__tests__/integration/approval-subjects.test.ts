@@ -79,7 +79,7 @@ describe('what a request is about', () => {
     ).toEqual([]);
   });
 
-  it('maps upload-URL tools to existing approval actions', () => {
+  it('maps upload-URL tools to existing approval actions', async () => {
     const actions = new Set(
       routeTools(app)
         .filter(routeEffect)
@@ -90,6 +90,21 @@ describe('what a request is about', () => {
       expect(actions.has(target)).toBe(true);
       expect(target in ACTION_RULES).toBe(false);
     }
+
+    const { asOwner, asAgent, columns } = await setup('add_attachment');
+    const issueId = await addIssue(asOwner, columns[0].id, 'Fix login');
+    const subject = await subjectOf(
+      asOwner,
+      asAgent.issues({ issueId }).attachments['upload-url'].post({
+        filename: 'shot.png',
+        sha256: 'a'.repeat(64),
+      }),
+    );
+    expect(subject).toMatchObject({
+      kind: 'issue',
+      effect: 'change',
+      cards: [{ id: issueId, name: 'Fix login' }],
+    });
   });
 
   it('shows an issue with what is deleted along with it', async () => {

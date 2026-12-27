@@ -43,6 +43,7 @@ function mapRow(row: typeof chatAttachment.$inferSelect): ChatAttachmentRow {
 }
 
 export async function createChatAttachment(input: {
+  publicId?: string;
   projectId: number;
   uploadedByUserId: string | null;
   s3Key: string;
@@ -53,7 +54,11 @@ export async function createChatAttachment(input: {
   return db.transaction(async (tx) => {
     await lockAttachmentStorage(tx, input.projectId);
     await assertAttachmentStorageCapacity(input.projectId, input.sizeBytes, 0, tx);
-    const [row] = await tx.insert(chatAttachment).values(input).returning();
+    const { publicId, ...rest } = input;
+    const [row] = await tx
+      .insert(chatAttachment)
+      .values({ ...(publicId ? { publicId } : {}), ...rest })
+      .returning();
     return mapRow(row);
   });
 }

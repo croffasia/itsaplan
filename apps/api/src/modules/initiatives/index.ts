@@ -962,7 +962,7 @@ export const initiativeRoutes = new Elysia({
 
   .post(
     '/initiatives/:initiativeId/attachments/upload-url',
-    async ({ params, body, set, initiativeOwner, user }) => {
+    async ({ params, body, set, initiativeOwner, user, request }) => {
       const filename = safeAttachmentFilename(body.filename);
       const contentType = inferAttachmentContentType(filename, body.contentType);
       const sizeBytes = body.sizeBytes ?? 1;
@@ -977,7 +977,9 @@ export const initiativeRoutes = new Elysia({
         userId: requireUser(user).id,
         filename,
         contentType,
+        sha256: body.sha256,
         sizeBytes: body.sizeBytes,
+        viaMcp: isMcpRequest(request.headers),
       });
       set.status = 201;
       return upload;
@@ -990,8 +992,8 @@ export const initiativeRoutes = new Elysia({
       detail: {
         summary: 'Create a signed upload URL for an initiative attachment',
         description:
-          'Create a short-lived, single-use upload URL to attach a local file to an initiative ' +
-          'without base64. Upload raw file bytes directly with ' +
+          'Create a short-lived, single-use upload URL bound to the file `sha256` to attach a ' +
+          'local file to an initiative without base64. Upload raw file bytes directly with ' +
           '`curl -fsS -T /path/to/file "<uploadUrl>"` (or ' +
           '`curl -fsS --data-binary @/path/to/file "<uploadUrl>"`).',
         ...mcpTool('create_initiative_attachment_upload'),

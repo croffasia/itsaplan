@@ -768,6 +768,7 @@ export function documentObjectKey(
 }
 
 export async function storeDocumentAsset(input: {
+  publicId?: string;
   space: DocumentSpace;
   documentId: number;
   userId: string;
@@ -775,12 +776,13 @@ export async function storeDocumentAsset(input: {
   contentType: string;
   bytes: Buffer;
 }): Promise<DocumentAssetRow> {
-  const { space, documentId, userId, filename, contentType, bytes } = input;
+  const { publicId, space, documentId, userId, filename, contentType, bytes } = input;
   await assertDocumentUploadAllowed(space, bytes.length, contentType);
   const key = documentObjectKey(space, documentId, filename);
   await storeAttachmentObject(key, bytes, contentType);
   try {
     const asset = await createDocumentAsset({
+      publicId,
       space,
       documentId,
       userId,
@@ -798,6 +800,7 @@ export async function storeDocumentAsset(input: {
 }
 
 async function createDocumentAsset(input: {
+  publicId?: string;
   space: DocumentSpace;
   documentId: number;
   userId: string;
@@ -823,6 +826,7 @@ async function createDocumentAsset(input: {
     const [row] = await tx
       .insert(documentAsset)
       .values({
+        ...(input.publicId ? { publicId: input.publicId } : {}),
         documentId: input.documentId,
         uploadedByUserId: input.userId,
         s3Key: input.s3Key,
@@ -833,6 +837,15 @@ async function createDocumentAsset(input: {
       .returning();
     return mapAsset(row);
   });
+}
+
+export async function hasDocumentAssetPublicId(publicId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: documentAsset.id })
+    .from(documentAsset)
+    .where(eq(documentAsset.publicId, publicId))
+    .limit(1);
+  return Boolean(row);
 }
 
 export async function getDocumentAsset(

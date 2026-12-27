@@ -141,6 +141,7 @@ function gitlabPayload(
   headSha = 'gitlab-head-1',
   sourceBranch = 'feature/site',
   mergeCommitSha?: string,
+  state?: string,
 ) {
   return {
     object_kind: 'merge_request',
@@ -154,6 +155,7 @@ function gitlabPayload(
       target_branch: 'main',
       last_commit: { id: headSha },
       merge_commit_sha: mergeCommitSha,
+      state,
     },
     project: {
       path_with_namespace: 'acme/site',
@@ -1026,6 +1028,59 @@ describe('Repository webhook', () => {
       pipelineStatus: 'failed',
       pipelineUrl: 'https://gitlab.com/acme/site/-/pipelines/99',
     });
+  });
+
+  it('keeps a closed GitHub pull request closed when it is edited', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const body = `Refs MKT-${issue.sequenceNumber}`;
+    const closed = prPayload({ merged: false, body });
+    const edited = prPayload({ action: 'edited', merged: false, body, title: 'New title' });
+
+    await deliver(webhookId, secret, closed);
+    await deliver(webhookId, secret, {
+      ...edited,
+      pull_request: { ...edited.pull_request, state: 'closed' },
+    });
+
+    expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+      { title: 'New title', state: 'closed' },
+    ]);
+  });
+
+  it('keeps a merged GitLab merge request and its pipeline when it is edited', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const send = (payload: unknown, event = 'Merge Request Hook') =>
+      deliverRaw(webhookId, payload, {
+        'x-gitlab-event': event,
+        'x-gitlab-token': secret,
+        'idempotency-key': crypto.randomUUID(),
+      });
+    const mergeRequest = (action: string, state: string) =>
+      gitlabPayload(
+        `Refs MKT-${issue.sequenceNumber}`,
+        action,
+        'source-head',
+        'feature/site',
+        'merge-head',
+        state,
+      );
+
+    await send(mergeRequest('merge', 'merged'));
+    await send(
+      {
+        object_kind: 'pipeline',
+        object_attributes: { id: 100, status: 'success', ref: 'main', sha: 'merge-head' },
+        project: { path_with_namespace: 'acme/site', default_branch: 'main' },
+      },
+      'Pipeline Hook',
+    );
+    await send(mergeRequest('update', 'merged'));
+
+    expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+      { state: 'merged', headSha: 'merge-head', pipelineStatus: 'success' },
+    ]);
   });
 
   it('attaches a post-merge GitLab release pipeline to its work item', async () => {

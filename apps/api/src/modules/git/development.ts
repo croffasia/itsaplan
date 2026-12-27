@@ -59,12 +59,6 @@ export interface LinkablePullRequestPage {
   nextPage: number | null;
 }
 
-function pullRequestState(event: PullRequestEvent): PullRequestState {
-  if (event.action === 'merged') return 'merged';
-  if (event.action === 'closed') return 'closed';
-  return 'open';
-}
-
 function projectIssue(projectId: number) {
   return inArray(
     issueDevelopmentLink.issueId,
@@ -229,7 +223,7 @@ function pullRequestValues(event: PullRequestEvent, updatedAt: Date) {
     number: event.number,
     title: event.title,
     url: event.url,
-    state: pullRequestState(event),
+    state: event.state,
     draft: event.draft,
     sourceBranch: event.sourceBranch,
     targetBranch: event.targetBranch,
@@ -240,7 +234,7 @@ function pullRequestValues(event: PullRequestEvent, updatedAt: Date) {
 
 function pullRequestUpdateValues(event: PullRequestEvent, updatedAt: Date) {
   const values = pullRequestValues(event, updatedAt);
-  if (!event.headSha || event.action === 'merged') return values;
+  if (!event.headSha || event.state === 'merged') return values;
   return {
     ...values,
     pipelineStatus: sql<

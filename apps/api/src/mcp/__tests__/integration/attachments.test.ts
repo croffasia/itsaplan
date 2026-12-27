@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { auth } from '@repo/auth';
@@ -267,5 +268,83 @@ describe('MCP attachments', () => {
     });
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it('creates a signed upload URL via MCP and views the uploaded PNG', async () => {
+    const { asOwner, client, issueId } = await setup();
+    const sha256 = createHash('sha256').update(PNG).digest('hex');
+    const ticket = await callTool(client, {
+      name: 'create_attachment_upload',
+      arguments: {
+        issueId,
+        filename: 'signed-shot.png',
+        contentType: 'image/png',
+        sha256,
+        sizeBytes: PNG.byteLength,
+      },
+    });
+    expect(ticket.isError).toBe(false);
+    const { uploadUrl, method } = ticket.structuredContent?.data as {
+      uploadUrl: string;
+      method: string;
+    };
+    expect(method).toBe('PUT');
+
+    const pathname = new URL(uploadUrl).pathname;
+    const put = await app.handle(
+      new Request(`http://localhost${pathname}`, {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(put.status).toBe(201);
+    const created = (await put.json()) as { id: string; sizeBytes: number; url: string };
+    expect(created.sizeBytes).toBe(PNG.byteLength);
+    expect(created.url).toBe(`${API}/attachments/${created.id}/raw`);
+
+    const embedded = await callTool(client, {
+      name: 'update_issue',
+      arguments: { issueId, description: `![signed](${created.url})` },
+    });
+    expect(embedded.isError).toBe(false);
+    expect((await asOwner.issues({ issueId }).get()).data!.description).toBe(
+      `![signed](/media/attachments/${created.id}/raw)`,
+    );
+
+    const list = await callTool(client, { name: 'list_attachments', arguments: { issueId } });
+    expect(
+      (list.structuredContent?.data as { id: string }[]).some((item) => item.id === created.id),
+    ).toBe(true);
+
+    const viewed = await callTool(client, {
+      name: 'view_attachment',
+      arguments: { attachment: created.id },
+    });
+    expect(viewed.content[1]).toEqual(IMAGE_BLOCK);
+
+    const secondTicket = await callTool(client, {
+      name: 'create_attachment_upload',
+      arguments: {
+        issueId,
+        filename: 'revoked-mcp.png',
+        contentType: 'image/png',
+        sha256,
+        sizeBytes: PNG.byteLength,
+      },
+    });
+    expect(secondTicket.isError).toBe(false);
+    const secondUrl = (secondTicket.structuredContent?.data as { uploadUrl: string }).uploadUrl;
+    const project = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.project;
+    await asOwner
+      .teams({ teamId: project.teamId })
+      .mcp.patch({ projects: [{ projectId: project.id, enabled: false }] });
+
+    const blockedPut = await app.handle(
+      new Request(`http://localhost${new URL(secondUrl).pathname}`, {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(blockedPut.status).toBe(403);
   });
 });

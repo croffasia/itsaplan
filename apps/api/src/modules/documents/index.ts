@@ -20,9 +20,15 @@ import { cancelMovedApprovals } from '#modules/agents/approvals/decide';
 import { emitRunsCanceled } from '#modules/agents/core/run-finished';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
+import { isMcpRequest } from '#shared/mcp-request';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { importAttachmentBody, rawAttachmentQuery } from '#modules/attachments/model';
+import {
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
+  importAttachmentBody,
+  rawAttachmentQuery,
+} from '#modules/attachments/model';
 import {
   attachmentObjectResponse,
   deleteAttachmentObject,
@@ -30,6 +36,7 @@ import {
   safeAttachmentFilename,
   VIEWABLE_IMAGES,
 } from '#modules/attachments/storage';
+import { inferAttachmentContentType, mintAttachmentUpload } from '#modules/attachments/uploads';
 import {
   getChatAttachmentByPublicId,
   readAttachmentBytes,
@@ -90,6 +97,7 @@ import {
 import {
   archiveDocument,
   assertDocumentAssetUploadTarget,
+  assertDocumentUploadAllowed,
   createDocument,
   deleteDocument,
   deleteDocumentAsset,
@@ -874,8 +882,47 @@ export const documentRoutes = new Elysia({
       response: { 201: DocumentAssetResponse, ...commonErrors, ...errors(409, 413, 502) },
       detail: {
         summary: 'Add a document asset from a URL or base64',
-        description: `Store a file for an active, unlocked document, from \`url\` or \`contentBase64\`. ${EMBED_HINT}`,
+        description: `Store a file for an active, unlocked document, from \`url\` or \`contentBase64\`. Over MCP, upload a local file with \`create_document_asset_upload\`. ${EMBED_HINT}`,
         ...mcpTool('add_document_asset'),
+      },
+    },
+  )
+  .post(
+    '/documents/:documentId/assets/upload-url',
+    async ({ docs, params, user, body, set, request }) => {
+      const userId = requireUser(user).id;
+      if (!(await assertDocumentAssetUploadTarget(docs.space, params.documentId, userId))) {
+        throw new HttpError(404, 'Document not found');
+      }
+      const filename = safeAttachmentFilename(body.filename);
+      const contentType = inferAttachmentContentType(filename, body.contentType);
+      await assertDocumentUploadAllowed(docs.space, body.sizeBytes ?? 1, contentType);
+      const upload = await mintAttachmentUpload({
+        target: { kind: 'document', space: docs.space, documentId: params.documentId },
+        userId,
+        filename,
+        contentType,
+        sha256: body.sha256,
+        sizeBytes: body.sizeBytes,
+        viaMcp: isMcpRequest(request.headers),
+      });
+      set.status = 201;
+      return upload;
+    },
+    {
+      document: 'edit',
+      params: documentParams,
+      body: createAttachmentUploadBody,
+      response: { 201: AttachmentUploadUrlResponse, ...commonErrors, ...errors(409, 413) },
+      detail: {
+        summary: 'Create a signed upload URL for a document asset',
+        description:
+          'Create a short-lived, single-use upload URL bound to the file `sha256` to attach a ' +
+          'local file to an active, unlocked Docs page without base64. Upload raw file bytes ' +
+          'directly with `curl -fsS -T /path/to/file "<uploadUrl>"` (or ' +
+          '`curl -fsS --data-binary @/path/to/file "<uploadUrl>"`). ' +
+          EMBED_HINT,
+        ...mcpTool('create_document_asset_upload'),
       },
     },
   )

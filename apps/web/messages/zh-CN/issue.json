@@ -138,6 +138,16 @@
     "moveColumnMatching": "匹配的状态",
     "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期以及与本项目事项的关联会被移除。计划会保留。"
   },
+  "shareTarget": {
+    "unavailable": "分享的内容已过期或无法打开。请从原应用重新分享。",
+    "tooLarge": "每次最多可分享 10 个文件，总大小不超过 50 MB。",
+    "tooLong": "分享的文本过长。请选择较短的片段再分享。",
+    "noProject": "没有可接收此内容的项目。",
+    "denied": "请选择你可以创建工作项的项目。",
+    "cannotAttach": "请选择你可以添加附件的项目。",
+    "review": "检查工作项",
+    "discard": "取消分享"
+  },
   "create": {
     "title": "新建工作项",
     "titlePlaceholder": "工作项标题",

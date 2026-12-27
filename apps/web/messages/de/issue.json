@@ -138,6 +138,16 @@
     "moveColumnMatching": "Passender Status",
     "moveCarriedOver": "Typ, Labels und benutzerdefinierte Felder bleiben erhalten, wenn das Zielprojekt welche mit demselben Namen hat. Zyklus und Verknüpfungen mit Vorgängen in diesem Projekt werden entfernt. Die Initiative bleibt."
   },
+  "shareTarget": {
+    "unavailable": "Die geteilten Inhalte sind abgelaufen oder konnten nicht geöffnet werden. Teile sie erneut aus der ursprünglichen App.",
+    "tooLarge": "Du kannst bis zu 10 Dateien mit insgesamt höchstens 50 MB auf einmal teilen.",
+    "tooLong": "Der geteilte Text ist zu lang. Teile einen kürzeren Ausschnitt.",
+    "noProject": "Für diese Inhalte steht kein Projekt zur Verfügung.",
+    "denied": "Wähle ein Projekt, in dem du Vorgänge erstellen kannst.",
+    "cannotAttach": "Wähle ein Projekt, in dem du Dateien anhängen kannst.",
+    "review": "Vorgang prüfen",
+    "discard": "Geteilte Inhalte verwerfen"
+  },
   "create": {
     "title": "Neuer Vorgang",
     "titlePlaceholder": "Vorgangstitel",

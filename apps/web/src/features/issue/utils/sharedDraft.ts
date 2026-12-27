@@ -1,0 +1,64 @@
+const WEB_LINK = /^https?:\/\/[^\s<>"`]+$/i;
+
+function webLink(value: string) {
+  return WEB_LINK.test(value) && URL.canParse(value);
+}
+
+// A share is plain text. The issue editor interprets HTML and Markdown, and a
+// mention in the description can notify someone when the issue is created.
+function literalText(text: string) {
+  return text.replace(/https?:\/\/[^\s<>"`]+|(?<![\w@.-])@[\w.-]+|[\\`*_[\]~!#|&<>]/gi, (part) => {
+    if (part.length > 1) return part.startsWith('@') ? '`' + part + '`' : part;
+    if (part === '&') return '&amp;';
+    if (part === '<') return '&lt;';
+    if (part === '>') return '&gt;';
+    return '\\' + part;
+  });
+}
+
+export function draftFromForm(form: FormData) {
+  const field = (name: string) =>
+    String(form.get(name) ?? '')
+      .trim()
+      .replace(/\r\n?/g, '\n');
+  const title = field('title');
+  const text = field('text');
+  const url = field('url');
+  const files = form.getAll('files').filter((file): file is File => typeof file !== 'string');
+  // Android apps can send the link in text or even in the title.
+  const parts = [text];
+  const words = text.split(/\s+/);
+  for (const link of new Set([url, title])) {
+    if (webLink(link) && !words.includes(link)) parts.push(link);
+  }
+  const body = parts.filter(Boolean).join('\n\n');
+  const subject =
+    (!webLink(title) && title) ||
+    (webLink(body)
+      ? new URL(body).hostname
+      : Array.from(body.split('\n')[0] ?? '')
+          .slice(0, 120)
+          .join('')) ||
+    files[0]?.name;
+  if (!subject) return null;
+  return { title: subject.replace(/\s+/g, ' '), description: literalText(body), files };
+}
+
+export async function readSharedDraft(id: string, cache: Pick<Cache, 'match' | 'delete'>) {
+  if (!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/.test(id)) return null;
+  const key = '/issue/share-target/' + id;
+  const response = await cache.match(key);
+  if (!response) return null;
+  const expiry = Date.parse(response.headers.get('Expires') ?? '');
+  if (!(expiry > Date.now())) {
+    await cache.delete(key);
+    return null;
+  }
+  const draft = draftFromForm(await response.formData());
+  if (!draft || draft.description.length > 50_000) await cache.delete(key);
+  if (!draft) return null;
+  // Rendering can run twice. Only consume the draft on submission or explicit discard.
+  return { ...draft, claim: async () => (await cache.delete(key)) && expiry > Date.now() };
+}
+
+export type SharedDraft = NonNullable<Awaited<ReturnType<typeof readSharedDraft>>>;

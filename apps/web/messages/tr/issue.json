@@ -138,6 +138,16 @@
     "moveColumnMatching": "Eşleşen durum",
     "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü ve bu projedeki işlerle olan bağlantılar kaldırılır. Girişim korunur."
   },
+  "shareTarget": {
+    "unavailable": "Paylaşımın süresi doldu veya içerik açılamadı. İlk paylaştığınız uygulamadan tekrar paylaşın.",
+    "tooLarge": "Tek seferde toplam boyutu 50 MB’ı aşmayan en fazla 10 dosya paylaşabilirsiniz.",
+    "tooLong": "Paylaşılan metin çok uzun. Daha kısa bir bölüm seçip paylaşın.",
+    "noProject": "Bu paylaşım için kullanılabilir proje yok.",
+    "denied": "İş oluşturabileceğiniz bir proje seçin.",
+    "cannotAttach": "Dosya ekleyebileceğiniz bir proje seçin.",
+    "review": "İşi gözden geçir",
+    "discard": "Paylaşımı iptal et"
+  },
   "create": {
     "title": "Yeni iş",
     "titlePlaceholder": "İş başlığı",

@@ -138,6 +138,16 @@
     "moveColumnMatching": "Estado equivalente",
     "moveCarriedOver": "El tipo, las etiquetas y los campos personalizados se conservan si el proyecto de destino tiene uno con el mismo nombre. Se quitan el ciclo y los enlaces a incidencias de este proyecto. La iniciativa se mantiene."
   },
+  "shareTarget": {
+    "unavailable": "El contenido compartido ha caducado o no se ha podido abrir. Vuelve a compartirlo desde la aplicación de origen.",
+    "tooLarge": "Puedes compartir hasta 10 archivos con un total de 50 MB cada vez.",
+    "tooLong": "El texto compartido es demasiado largo. Comparte un fragmento más corto.",
+    "noProject": "No hay ningún proyecto disponible para este contenido.",
+    "denied": "Elige un proyecto en el que puedas crear tickets.",
+    "cannotAttach": "Elige un proyecto en el que puedas adjuntar archivos.",
+    "review": "Revisar ticket",
+    "discard": "Descartar contenido"
+  },
   "create": {
     "title": "Nuevo ticket",
     "titlePlaceholder": "Título del ticket",

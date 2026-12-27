@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
+import { draftFromForm, readSharedDraft } from './sharedDraft';
+
+function fields(values: Record<string, string>) {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(values)) form.set(name, value);
+  return form;
+}
+
+it('keeps links shared in text or url once, with the full query and a useful title', () => {
+  const url = 'https://example.org/hello_world?from=a&to=b';
+  const variants: Record<string, string>[] = [
+    { text: url },
+    { url },
+    { title: url },
+    { title: url, text: url, url },
+  ];
+  for (const values of variants) {
+    assert.deepEqual(draftFromForm(fields(values)), {
+      title: 'example.org',
+      description: url,
+      files: [],
+    });
+  }
+  const text = 'Look here\n' + url;
+  assert.deepEqual(draftFromForm(fields({ title: 'Read this', text, url })), {
+    title: 'Read this',
+    description: text,
+    files: [],
+  });
+  assert.equal(
+    draftFromForm(fields({ text: 'First line\nMore', url }))?.description,
+    'First line\nMore\n\n' + url,
+  );
+});
+
+it('keeps shared files in order and uses the first filename for a photo-only share', () => {
+  const form = new FormData();
+  form.append('files', new File(['jpeg'], 'снимок.jpg', { type: 'image/jpeg' }));
+  form.append('files', new File(['pdf'], 'notes.pdf', { type: 'application/pdf' }));
+  const draft = draftFromForm(form)!;
+  assert.equal(draft.title, 'снимок.jpg');
+  assert.deepEqual(
+    draft.files.map((file) => file.name),
+    ['снимок.jpg', 'notes.pdf'],
+  );
+  assert.equal(draft.description, '');
+});
+
+it('keeps shared text literal in the Markdown editor and avoids pinging agents', () => {
+  const text = '<img src="https://example.org/track">\n![x](https://example.org/track) @bot';
+  const draft = draftFromForm(fields({ text }))!;
+  assert.ok(!draft.description.includes('<img'));
+  assert.ok(!draft.description.includes('!['));
+  assert.ok(draft.description.includes('`@bot`'));
+  assert.equal(draftFromForm(fields({ text: '  ' })), null);
+  assert.equal(
+    draftFromForm(fields({ title: 'Title', url: 'javascript:alert(1)' }))?.description,
+    '',
+  );
+});
+
+it('keeps simultaneous shares separate and lets only one tab claim a draft', async () => {
+  const id = crypto.randomUUID();
+  const expires = new Date(Date.now() + 60000).toUTCString();
+  const entries = new Map([
+    [
+      '/issue/share-target/' + id,
+      new Response(fields({ text: 'Message' }), { headers: { expires } }),
+    ],
+  ]);
+  const cache = {
+    match: async (key: string) => entries.get(key)?.clone(),
+    delete: async (key: string) => entries.delete(key),
+  };
+  assert.equal(await readSharedDraft('../bad', cache), null);
+  assert.equal(await readSharedDraft(crypto.randomUUID(), cache), null);
+  const [a, b] = await Promise.all([readSharedDraft(id, cache), readSharedDraft(id, cache)]);
+  assert.equal(a?.title, 'Message');
+  assert.deepEqual(await Promise.all([a!.claim(), b!.claim()]), [true, false]);
+  assert.equal(await readSharedDraft(id, cache), null);
+  entries.set(
+    '/issue/share-target/' + id,
+    new Response(fields({ text: 'Old' }), { headers: { expires: new Date(0).toUTCString() } }),
+  );
+  assert.equal(await readSharedDraft(id, cache), null);
+  assert.equal(entries.size, 0);
+});

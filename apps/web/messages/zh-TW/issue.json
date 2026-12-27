@@ -138,6 +138,16 @@
     "moveColumnMatching": "匹配的狀態",
     "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期以及與本專案工作項目的關聯會被移除。計畫會保留。"
   },
+  "shareTarget": {
+    "unavailable": "分享的內容已過期或無法開啟。請從原應用程式重新分享。",
+    "tooLarge": "每次最多可分享 10 個檔案，總大小不得超過 50 MB。",
+    "tooLong": "分享的文字過長。請選取較短的片段再分享。",
+    "noProject": "沒有可接收此內容的專案。",
+    "denied": "請選擇你可以建立工作項目的專案。",
+    "cannotAttach": "請選擇你可以附加檔案的專案。",
+    "review": "檢查工作項目",
+    "discard": "取消分享"
+  },
   "create": {
     "title": "新建工作項目",
     "titlePlaceholder": "工作項目標題",

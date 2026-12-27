@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { attachmentError } from '@/utils/uploadLimits';
 import { useUploadAttachment } from '../services/attachments.service';
@@ -11,34 +12,53 @@ export type PendingAttachment = Embeddable & { id: number; file: File };
 // Until that happens a file is served from a local blob: URL, which is what the
 // list previews and what an embed in the description points at; uploadAll
 // returns the stored URL to rewrite each embed to.
-export function useNewIssueAttachments() {
-  const limits = useStorageSettingsQuery().data;
+export function useNewIssueAttachments(initialFiles?: File[]) {
+  const t = useTranslations('common.attachmentPreview');
+  const { data: limits, isPending } = useStorageSettingsQuery();
+  const [shared] = useState(initialFiles);
+  const [preparing, setPreparing] = useState(!!shared?.length);
   const uploadAttachment = useUploadAttachment();
   const [pending, setPending] = useState<PendingAttachment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const nextId = useRef(0);
   const blobUrls = useRef<string[]>([]);
 
+  function prepare(file: File): PendingAttachment {
+    const url = URL.createObjectURL(file);
+    blobUrls.current.push(url);
+    return { id: nextId.current++, file, url, contentType: file.type, filename: file.name };
+  }
+
   useEffect(() => {
     const urls = blobUrls.current;
+    if (shared?.length) {
+      setPending(shared.map(prepare));
+      setPreparing(false);
+    }
     return () => {
-      for (const url of urls) URL.revokeObjectURL(url);
+      for (const url of urls.splice(0)) URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [shared]);
+
+  function rejection(file: File) {
+    return file.size === 0 ? `${file.name} — ${t('empty')}` : attachmentError(file, limits);
+  }
+
+  // A share can arrive before the upload limits. Keep rejected files visible until removed.
+  const refused = pending.map(({ file }) => rejection(file)).find(Boolean);
+  const blocked = preparing || !!refused || (pending.length > 0 && isPending);
 
   // Null when the file is refused; the reason is then in `error`.
   function add(file: File): PendingAttachment | null {
     // The api enforces the same limits; checking here avoids holding a file
     // that is going to be refused on submit.
-    const reason = attachmentError(file, limits);
+    const reason = rejection(file);
     if (reason) {
       setError(reason);
       return null;
     }
     setError(null);
-    const url = URL.createObjectURL(file);
-    blobUrls.current.push(url);
-    const item = { id: nextId.current++, file, url, contentType: file.type, filename: file.name };
+    const item = prepare(file);
     setPending((prev) => [...prev, item]);
     return item;
   }
@@ -63,7 +83,7 @@ export function useNewIssueAttachments() {
   function replace(id: number, file: File): { from: string; to: string } | null {
     const previous = pending.find((p) => p.id === id);
     if (!previous) return null;
-    const reason = attachmentError(file, limits);
+    const reason = rejection(file);
     if (reason) {
       setError(reason);
       return null;
@@ -103,5 +123,15 @@ export function useNewIssueAttachments() {
     return urls;
   }
 
-  return { pending, error, attach, uploadFile, replace, remove, resolveEmbeds, uploadAll };
+  return {
+    pending,
+    blocked,
+    error: refused ?? error,
+    attach,
+    uploadFile,
+    replace,
+    remove,
+    resolveEmbeds,
+    uploadAll,
+  };
 }

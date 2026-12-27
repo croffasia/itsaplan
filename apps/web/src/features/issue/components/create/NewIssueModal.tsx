@@ -61,6 +61,8 @@ import { useTranslations } from 'next-intl';
 export default function NewIssueModal({
   project,
   defaults,
+  initialFiles,
+  beforeCreate,
   heading,
   relation,
   projectChoices,
@@ -70,6 +72,8 @@ export default function NewIssueModal({
 }: {
   project: ProjectDetail;
   defaults: NewIssueDefaults;
+  initialFiles?: File[];
+  beforeCreate?: () => Promise<boolean>;
   // The header's words for an issue created from another one ("New subtask of ISS-12").
   heading?: string;
   // How it relates to the issue it is created from ("Blocked by ISS-12").
@@ -114,6 +118,7 @@ export default function NewIssueModal({
   const [dueDate, setDueDate] = useState(initial.dueDate ?? '');
   const [labelIds, setLabelIds] = useState<number[]>(initial.labelIds ?? []);
   const [error, setError] = useState<string | null>(null);
+  const submitting = useRef(false);
   const [saving, setSaving] = useState(false);
   const { fullscreen, onToggleFullscreen } = useModalFullscreen();
   const isMobile = useIsMobile();
@@ -145,7 +150,7 @@ export default function NewIssueModal({
   const createIssue = useCreateIssue();
   const updateIssue = useUpdateIssue(project.project.ref);
   const setFieldValueMutation = useSetFieldValue(project.project.ref);
-  const attachments = useNewIssueAttachments();
+  const attachments = useNewIssueAttachments(initialFiles);
 
   // The description editor instance, so a file dropped or pasted anywhere on the
   // modal (not just onto the editor box) can be inserted at the cursor.
@@ -188,6 +193,7 @@ export default function NewIssueModal({
   }
 
   function insertFilesIntoBody(files: FileList) {
+    if (submitting.current) return;
     const editor = activeBodyEditor();
     // No editor on screen: still attach the files, they can be inserted later.
     if (!editor) {
@@ -224,6 +230,7 @@ export default function NewIssueModal({
   const isInvalid = (def: CustomField) => invalidFieldIds.includes(def.id);
   const canSubmit =
     !saving &&
+    !attachments.blocked &&
     title.trim() !== '' &&
     !pointsInvalid &&
     !minutesInvalid &&
@@ -263,15 +270,22 @@ export default function NewIssueModal({
     if (next.labelIds.length > 0) setLabelIds(next.labelIds);
   }
 
+  function close() {
+    if (!submitting.current) onClose();
+  }
+
   async function submit() {
+    if (!canSubmit || submitting.current) return;
     // The body shows one section at a time, so the field to correct may be off screen.
     if (bodyDefs.some(isInvalid)) {
       setBodySection(OTHER_SECTION);
       return;
     }
+    submitting.current = true;
     setSaving(true);
     setError(null);
     try {
+      if (beforeCreate && !(await beforeCreate())) return;
       const initialDescription = attachments.resolveEmbeds(description).trim();
       let created = await createIssue.mutateAsync({
         projectKey: project.project.ref,
@@ -329,6 +343,7 @@ export default function NewIssueModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
@@ -401,13 +416,19 @@ export default function NewIssueModal({
               place={place}
               canSubmit={canSubmit}
               onSubmit={() => void submit()}
-              onClose={onClose}
+              onClose={close}
             />
           ) : undefined
         }
-        headerAction={templatePill && <div className="max-w-40 shrink-0">{templatePill}</div>}
+        headerAction={
+          templatePill && (
+            <div inert={saving} className="max-w-40 shrink-0">
+              {templatePill}
+            </div>
+          )
+        }
         scope={place}
-        onClose={onClose}
+        onClose={close}
         // The controls of the header come before the title in the DOM, so the title has to
         // claim the focus itself.
         onOpenAutoFocus={(event) => {
@@ -420,13 +441,15 @@ export default function NewIssueModal({
         footer={
           !isMobile && (
             <>
-              {attachButton}
-              {attachmentStrip && (
-                <>
-                  <span className="h-6 w-px shrink-0 bg-border" />
-                  {attachmentStrip}
-                </>
-              )}
+              <div className="contents" inert={saving}>
+                {attachButton}
+                {attachmentStrip && (
+                  <>
+                    <span className="h-6 w-px shrink-0 bg-border" />
+                    {attachmentStrip}
+                  </>
+                )}
+              </div>
               <Button className="ms-auto" disabled={!canSubmit} onClick={submit}>
                 {t('submit')}
               </Button>
@@ -434,7 +457,7 @@ export default function NewIssueModal({
           )
         }
       >
-        <div className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
+        <div inert={saving} className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
           {draggedFiles !== null && <NewIssueDropOverlay count={draggedFiles} />}
           <input
             ref={titleRef}

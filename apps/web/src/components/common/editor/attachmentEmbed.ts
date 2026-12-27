@@ -16,14 +16,23 @@ export const isVideo = (a: Embeddable) =>
 // runs no script.
 export const isSvg = (a: Embeddable) => a.contentType.split(';')[0].trim() === 'image/svg+xml';
 
+const escapeHtml = (value: string) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
 // HTML handed to the tiptap editor (drag from the Attachments panel, file drop
 // on the editor): images become an inline <img>, videos an inline <video>,
 // everything else a link. tiptap parses the HTML through its schema, so each
 // lands as the matching node.
 export function attachmentHtml(a: Embeddable): string {
-  if (isImage(a)) return `<img src="${a.url}" alt="${a.filename}">`;
-  if (isVideo(a)) return `<video src="${a.url}" controls></video>`;
-  return `<a href="${a.url}">${a.filename}</a>`;
+  const url = escapeHtml(a.url);
+  const filename = escapeHtml(a.filename);
+  if (isImage(a)) return `<img src="${url}" alt="${filename}">`;
+  if (isVideo(a)) return `<video src="${url}" controls></video>`;
+  return `<a href="${url}">${filename}</a>`;
 }
 
 // Inserts `a` at `pos` and returns the position just after it. tiptap leaves an

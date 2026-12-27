@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolvePendingEmbeds } from './attachmentEmbed';
+import { attachmentHtml, resolvePendingEmbeds } from './attachmentEmbed';
+
+test('a shared file name stays literal when inserted in the description', () => {
+  const file = {
+    url: 'blob:file',
+    filename: 'May & June <final> "A".pdf',
+    contentType: 'application/pdf',
+  };
+  assert.equal(
+    attachmentHtml(file),
+    '<a href="blob:file">May &amp; June &lt;final&gt; &quot;A&quot;.pdf</a>',
+  );
+  assert.equal(
+    attachmentHtml({ ...file, filename: '3" print.jpg', contentType: 'image/jpeg' }),
+    '<img src="blob:file" alt="3&quot; print.jpg">',
+  );
+});
 
 test('the create request omits pending embeds but retains text and stored attachments', () => {
   const draft = `Read [report](blob:file).

@@ -1,5 +1,5 @@
 import { AnswerStream, UsageReader } from './agui';
-import { isTransientEventError, type Client, type Run } from './client';
+import { isTransientEventError, waitForKeyLimit, type Client, type Run } from './client';
 import type { RunnerConfig } from './config';
 import { execute } from './execute';
 import { usableSession } from './presets';
@@ -64,6 +64,7 @@ export async function runTask(
       else await stream.fail(outcome.error ?? 'The command failed');
     } catch (error) {
       if (!isTransientEventError(error)) throw error;
+      await waitForKeyLimit(error);
       try {
         await stream.flush();
       } catch (retryError) {

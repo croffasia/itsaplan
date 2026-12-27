@@ -53,9 +53,19 @@ export class RequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly retryAfterSeconds = 0,
   ) {
     super(message);
   }
+}
+
+// The api counts requests in one-minute windows. Retrying inside the same window costs
+// the last chance to deliver the answer.
+export async function waitForKeyLimit(error: unknown): Promise<void> {
+  if (!(error instanceof RequestError) || error.status !== 429) return;
+  const seconds = error.retryAfterSeconds;
+  if (Number.isInteger(seconds) && seconds > 0 && seconds <= 60)
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 }
 
 // A failure to deliver a result must not replace it with a failed command.
@@ -96,6 +106,7 @@ export class Client {
       throw new RequestError(
         res.status,
         `POST ${path} failed with ${res.status}: ${(await res.text()).slice(0, 200)}`,
+        Number(res.headers.get('retry-after')),
       );
     }
     return res;
@@ -109,7 +120,10 @@ export class Client {
       } catch (error) {
         // An invalid payload still needs a smaller failure report to close the task.
         if (error instanceof RequestError && [400, 413, 422].includes(error.status)) throw error;
-        if (attempt === 1 && isTransientEventError(error)) continue;
+        if (attempt === 1 && isTransientEventError(error)) {
+          await waitForKeyLimit(error);
+          continue;
+        }
         throw new ResultUploadError(String(error), { cause: error });
       }
     }

@@ -287,6 +287,42 @@ for (const feed of ['run', 'chat']) {
   });
 }
 
+for (const feed of ['run', 'chat']) {
+  it(`waits out the key limit before retrying the last ${feed} upload`, async () => {
+    const original = globalThis.fetch;
+    const attempts: string[] = [];
+    const delivered: string[] = [];
+    let limitedUntil = 0;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      const result = String(input).endsWith('/result');
+      if (feed === 'run' ? result : !result && isFinalBatch(body)) {
+        attempts.push(String(init?.body));
+        if (!limitedUntil) limitedUntil = performance.now() + 950;
+      }
+      if (performance.now() < limitedUntil)
+        return new Response('Slow down', { status: 429, headers: { 'retry-after': '1' } });
+      if (result) delivered.push(body.status);
+      return Response.json({});
+    }) as typeof fetch;
+    const client = new Client(shortTaskConfig);
+    try {
+      if (feed === 'run') await handleRun(shortTaskConfig, client, () => {}, shortRun);
+      else
+        await handleChat(shortTaskConfig, client, () => {}, {
+          ...shortRun,
+          threadId: 't',
+          sessionId,
+        });
+      expect(delivered).toEqual(['success']);
+      expect(attempts).toHaveLength(2);
+      expect(attempts[1]).toBe(attempts[0]);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+}
+
 for (const [status, expected] of [
   [404, ['success']],
   [503, ['success', 'success']],

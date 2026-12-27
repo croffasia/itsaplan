@@ -1856,6 +1856,13 @@
       "when": 1798323700570,
       "tag": "0264_document_inherited_members",
       "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1798380039747,
+      "tag": "0265_work_item_sections",
+      "breakpoints": true
     }
   ]
 }

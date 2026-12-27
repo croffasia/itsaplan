@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import WorkItemsNoAccess from '@/components/common/page/WorkItemsNoAccess';
 import ViewTabs from '@/components/layout/ViewTabs';
 import ViewIconPicker from '@/components/layout/ViewIconPicker';
 import FilterBar from '@/components/layout/FilterBar';
@@ -80,6 +81,8 @@ export default function WorkItemsPage() {
       <BoardEmpty boardId={routedBoardId} onEdit={editor.beginEditView} />
     ) : null;
   }
+
+  if (!can('work_items', 'read')) return <WorkItemsNoAccess />;
 
   // Saving persists the view: a project's view is a views edit, a private view is its
   // owner's to save, and anyone may save a new one, private unless they may create the

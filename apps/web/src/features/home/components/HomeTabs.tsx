@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useHomeReadsWorkItems } from '@/hooks/useHomeReadsWorkItems';
 import { useShell } from '@/context/shellContext';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -32,9 +33,14 @@ export default function HomeTabs({
   const countsQuery = useHomeCountsQuery(projectIds, weekEnd, cycleEndWindow(now));
   const initiativesQuery = useAwaitingInitiativesQuery(useCurrentWorkspace()?.id, weekEnd);
   const openIssue = useShell().onOpenHomeIssue;
+  const readsWorkItems = useHomeReadsWorkItems();
   const tabs = [
-    { value: 'forYou', label: t('forYou'), count: countsQuery.data?.forYou },
-    { value: 'myIssues', label: t('myIssues'), count: countsQuery.data?.myIssues },
+    ...(readsWorkItems
+      ? [
+          { value: 'forYou', label: t('forYou'), count: countsQuery.data?.forYou },
+          { value: 'myIssues', label: t('myIssues'), count: countsQuery.data?.myIssues },
+        ]
+      : []),
     { value: 'initiatives', label: tNav('initiatives'), count: initiativesQuery.data?.length },
     { value: 'invites', label: t('invites'), count: countsQuery.data?.invites },
   ];

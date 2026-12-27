@@ -3,7 +3,7 @@ import { mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
-import { requireUser } from '#shared/access';
+import { assertPermission, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
 import {
@@ -86,7 +86,10 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
 
   .get(
     '/projects/:projectKey/columns/:columnId/issue-count',
-    ({ params, project }) => countColumnIssues(params.columnId, project.id),
+    async ({ params, project, user }) => {
+      await assertPermission(project.id, user, 'work_items', 'read');
+      return countColumnIssues(params.columnId, project.id);
+    },
     {
       params: columnParams,
       permission: ['states', 'delete'],
@@ -95,7 +98,7 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
         summary: 'Count the issues of a column',
         description:
           "The issues deleting the column with mode 'delete' removes: total includes the " +
-          'archived ones, which the board does not show.',
+          'archived ones, which the board does not show. Also needs work_items read.',
       },
     },
   )
@@ -103,6 +106,11 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
   .delete(
     '/projects/:projectKey/columns/:columnId',
     async ({ params, project, body, user }) => {
+      const { total } = await countColumnIssues(params.columnId, project.id);
+      if (total > 0) {
+        const action = body.mode === 'move' ? 'edit' : 'delete';
+        await assertPermission(project.id, user, 'work_items', action);
+      }
       await deleteColumn(params.columnId, project.id, body, requireUser(user).id);
       return noContent();
     },
@@ -118,7 +126,9 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
           'deletes them, archived ones included; pass issueCount from the issue-count route ' +
           'to refuse the delete when the column holds other issues by then. You cannot ' +
           'delete the last backlog column, or a column whose agent ' +
-          "schedules have unfinished runs. The column's schedules are deleted with it.",
+          "schedules have unfinished runs. The column's schedules are deleted with it. A " +
+          "column that holds issues also needs work_items edit for mode 'move', or " +
+          "work_items delete for mode 'delete'.",
         ...mcpTool('delete_column'),
       },
     },

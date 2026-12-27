@@ -4,6 +4,7 @@ import type { Column } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import RadioOptions, { type RadioOption } from '@/components/common/inputs/RadioOptions';
+import { usePermissions } from '@/hooks/usePermissions';
 import { emphasis } from '@/utils/emphasis';
 import { useColumnIssueCountQuery, useDeleteColumn } from '../../services/settings.service';
 import SettingsDeleteStateTarget from './SettingsDeleteStateTarget';
@@ -22,6 +23,7 @@ export default function SettingsDeleteStateDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('settings.states');
+  const { can } = usePermissions();
   const countQuery = useColumnIssueCountQuery(project.project.ref, column.id);
   const counts = countQuery.data;
   const otherColumns = project.columns.filter((c) => c.id !== column.id);
@@ -55,7 +57,7 @@ export default function SettingsDeleteStateDialog({
     {
       value: 'move',
       label: t('moveIssues'),
-      disabled: otherColumns.length === 0,
+      disabled: otherColumns.length === 0 || !can('work_items', 'edit'),
       detail: (
         <SettingsDeleteStateTarget
           columns={otherColumns}
@@ -69,6 +71,7 @@ export default function SettingsDeleteStateDialog({
       label: t('deleteIssues'),
       hint: t('deleteIssuesHint', { count: total }),
       destructive: true,
+      disabled: !can('work_items', 'delete'),
     },
   ];
 

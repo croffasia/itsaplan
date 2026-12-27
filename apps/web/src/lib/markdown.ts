@@ -6,9 +6,11 @@ import { allowedImageStyle } from '@repo/editor';
 // Content whose links lead away from the current view (release notes, agent chat)
 // asks for newTabLinks, so following one does not replace what the reader was on.
 // imageNames writes the name of each image after it, for a reader who has to see the whole text.
+// isTextLink picks the links to leave as their text.
 export interface HtmlOptions {
   newTabLinks?: boolean;
   imageNames?: boolean;
+  isTextLink?: (href: string) => boolean;
 }
 
 function newTab(node: Element): void {
@@ -66,6 +68,11 @@ export function markdownNodes(value: string, options?: HtmlOptions): ChildNode[]
   );
   if (!fragment) return [];
   for (const table of fragment.querySelectorAll('table')) wrapTable(table);
+  if (options?.isTextLink) {
+    for (const link of fragment.querySelectorAll('a[href]')) {
+      if (options.isTextLink(link.getAttribute('href')!)) link.replaceWith(...link.childNodes);
+    }
+  }
   if (options?.imageNames) {
     for (const image of fragment.querySelectorAll('img')) image.after(` ${image.alt} `);
   }

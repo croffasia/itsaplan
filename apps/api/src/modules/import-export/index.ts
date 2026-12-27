@@ -154,21 +154,29 @@ export const importExportRoutes = new Elysia({
     },
   )
 
-  .get('/projects/:projectKey/import-jobs/export', ({ project }) => exportProject(project.id), {
-    permission: ['import_export', 'create'],
-    response: { 200: ProjectExportResponse, ...accessErrors },
-    detail: {
-      summary: "Export a project's data",
-      description:
-        "A self-contained snapshot of the project's states, labels, cycles, and issues " +
-        '(with their comments and relations), as portable JSON. Not a live sync to any ' +
-        'target — a download.',
+  .get(
+    '/projects/:projectKey/import-jobs/export',
+    async ({ project, user }) => {
+      await assertPermission(project.id, user, 'work_items', 'read');
+      return exportProject(project.id);
     },
-  })
+    {
+      permission: ['import_export', 'create'],
+      response: { 200: ProjectExportResponse, ...accessErrors },
+      detail: {
+        summary: "Export a project's data",
+        description:
+          "A self-contained snapshot of the project's states, labels, cycles, and issues " +
+          '(with their comments and relations), as portable JSON. Not a live sync to any ' +
+          'target — a download. Also needs work_items read.',
+      },
+    },
+  )
 
   .post(
     '/projects/:projectKey/import-jobs',
-    ({ project, body, user, set }) => {
+    async ({ project, body, user, set }) => {
+      await assertPermission(project.id, user, 'work_items', 'create');
       set.status = 201;
       return createImportJob(project.id, requireUser(user).id, body);
     },
@@ -181,7 +189,7 @@ export const importExportRoutes = new Elysia({
         description:
           "Create a Plane job, a Linear one with source 'linear', or a Trello one with source " +
           "'trello'. Encrypt and store the submitted credential and leave the job 'pending' " +
-          'for the worker.',
+          'for the worker. Also needs work_items create.',
       },
     },
   )

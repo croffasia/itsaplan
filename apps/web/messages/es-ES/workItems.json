@@ -77,6 +77,7 @@
       "custom": "Todo el mundo tiene fecha."
     }
   },
+  "noAccess": "No tienes acceso a los elementos de trabajo.",
   "empty": {
     "title": "No hay tickets",
     "description": "Los tickets aparecerán aquí.",

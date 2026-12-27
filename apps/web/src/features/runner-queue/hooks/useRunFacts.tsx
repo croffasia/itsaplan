@@ -1,6 +1,8 @@
+import { useContext } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
+import { ClosedWorkItemsCtx } from '@/context/closedWorkItems';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentPath, homeInitiativePath, issuePath, splitProjectRef } from '@/utils/paths';
 import AgentRunStateIcon from '@/components/common/agent-runs/AgentRunStateIcon';
@@ -17,6 +19,7 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
   const tDocuments = useTranslations('documents');
   const ws = useWorkspaceSlug();
   const issueKey = runIssueKey(run);
+  const isClosed = useContext(ClosedWorkItemsCtx).includes(run.projectRef);
   const facts: RunFact[] = [
     [
       'status',
@@ -46,15 +49,19 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
   if (issueKey && run.sequenceNumber != null) {
     facts.push([
       'workItem',
-      <Link
-        key="issue"
-        href={issuePath(ws, run.projectRef, run.sequenceNumber)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="underline-offset-2 hover:underline"
-      >
-        {issueKey}
-      </Link>,
+      isClosed ? (
+        issueKey
+      ) : (
+        <Link
+          key="issue"
+          href={issuePath(ws, run.projectRef, run.sequenceNumber)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline-offset-2 hover:underline"
+        >
+          {issueKey}
+        </Link>
+      ),
     ]);
   } else if (run.document) {
     facts.push([

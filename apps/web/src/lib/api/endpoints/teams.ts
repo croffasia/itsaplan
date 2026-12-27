@@ -146,7 +146,8 @@ export interface TeamLead {
 // stand, and where the reader stands in it. Its members are a page of their own.
 export interface TeamProjectDetail {
   lastActivityAt: string | null;
-  stats: AnalyticsStats;
+  // Null for a reader without work items.
+  stats: AnalyticsStats | null;
   // The reader's access to the project. A provisioned membership ends at the identity
   // provider, so it cannot be left here.
   viewer: {

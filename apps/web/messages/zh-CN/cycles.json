@@ -1,5 +1,6 @@
 {
   "title": "周期",
+  "noAccess": "你无权访问周期。",
   "newCycle": "新建周期",
   "status": {
     "upcoming": "即将开始",

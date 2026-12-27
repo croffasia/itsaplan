@@ -378,6 +378,41 @@ describe('favorites', () => {
     expect(await shape(member.api, workspaceId)).toEqual([`issue:${id}`]);
   });
 
+  it('leaves out issues, views and boards once the role loses the work items', async () => {
+    const { asOwner, workspaceId, columnId, view } = await setup();
+    const member = await addMember(asOwner);
+    const issue = await createIssue(asOwner, columnId);
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const saved = (await project.views.post({ name: 'All', filters: {}, display: {} })).data!;
+    const board = (
+      await asOwner.boards.post({
+        name: 'Everything',
+        teamIds: [],
+        projectIds: [view.project.id],
+      })
+    ).data!;
+    await addIssue(member.api, issue.id);
+    await member.api.views({ viewId: saved.id }).favorite.put();
+    await member.api.boards({ boardId: board.id }).favorite.put();
+    const own = (
+      await member.api.boards.post({
+        name: 'Mine',
+        isPrivate: true,
+        teamIds: [],
+        projectIds: [view.project.id],
+      })
+    ).data!;
+    await member.api.boards({ boardId: own.id }).favorite.put();
+    expect(await shape(member.api, workspaceId)).toHaveLength(4);
+
+    const none = await createRole(asOwner, 'MKT', { name: 'None', permissions: {} });
+    await project.members({ userId: member.userId }).patch({
+      role: 'member',
+      roleId: none.data!.id,
+    });
+    expect(await shape(member.api, workspaceId)).toEqual([]);
+  });
+
   it('keeps an archived issue, drops a deleted one and follows a moved one', async () => {
     const { asOwner, workspaceId, columnId } = await setup();
     const ops = (await createProject(asOwner, { key: 'OPS', name: 'Operations' })).data!;

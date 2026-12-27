@@ -39,7 +39,18 @@ export function levelOptions(
   return ['none', ...catalog.actions.filter((action) => supported.has(action))];
 }
 
-// A resource that lacks the level's action takes the highest it supports below it.
+// They only show work items, so a role holds them only while it reads work items.
+const WORK_ITEM_SECTIONS: PermissionResource[] = ['views', 'cycles', 'team_cycles', 'dashboards'];
+
+// The sections of work items a matrix grants without reading work items.
+function sectionsWithoutWorkItems(permissions: Permissions): PermissionResource[] {
+  if (permissions.work_items?.read === true) return [];
+  return WORK_ITEM_SECTIONS.filter((key) => Object.values(permissions[key] ?? {}).includes(true));
+}
+
+// A resource that lacks the level's action takes the highest it supports below it. Taking the
+// work items away takes their sections with them, and granting one of the sections lets the
+// role read work items.
 export function withLevel(
   catalog: PermissionCatalog,
   permissions: Permissions,
@@ -53,6 +64,13 @@ export function withLevel(
     next[resource] = Object.fromEntries(
       catalog.actions.map((action, i) => [action, i < granted && supported.includes(action)]),
     ) as ResourcePermissions;
+  }
+  const closed = sectionsWithoutWorkItems(next);
+  if (closed.length > 0 && resources.includes('work_items')) {
+    return withLevel(catalog, next, closed, 'none');
+  }
+  if (closed.some((section) => resources.includes(section))) {
+    return withLevel(catalog, next, ['work_items'], 'read');
   }
   return next;
 }
@@ -73,15 +91,16 @@ export function accessLevel(
   return levelOptions(catalog, resources).find(matches) ?? null;
 }
 
-// The resources where a matrix grants an action without one before it, which the API
-// refuses to save.
+// The resources where a matrix grants an action without one before it, and the work item
+// sections of one that does not read work items. The API refuses to save them.
 export function permissionGaps(
   catalog: PermissionCatalog,
   permissions: Permissions,
 ): PermissionResource[] {
+  const closed = sectionsWithoutWorkItems(permissions);
   return catalog.resources
     .map((resource) => resource.key)
-    .filter((key) => accessLevel(catalog, permissions, [key]) === null);
+    .filter((key) => closed.includes(key) || accessLevel(catalog, permissions, [key]) === null);
 }
 
 // A role only grants changing these: whoever reads the resource named here reads them too.

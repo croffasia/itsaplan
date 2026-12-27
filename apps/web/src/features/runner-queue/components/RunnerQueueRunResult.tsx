@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import CopyButton from '@/components/common/CopyButton';
 import Markdown from '@/components/common/Markdown';
+import { ClosedWorkItemsCtx } from '@/context/closedWorkItems';
 import { runLinks } from '../utils/runLinks';
 import RunnerQueueRunLinkRow from './RunnerQueueRunLinkRow';
 
@@ -11,9 +12,13 @@ import RunnerQueueRunLinkRow from './RunnerQueueRunLinkRow';
 export default function RunnerQueueRunResult({ run }: { run: RunnerQueueRun }) {
   const t = useTranslations('issue.agentRuns');
   const output = run.output;
+  const closedRefs = useContext(ClosedWorkItemsCtx);
   const links = useMemo(
-    () => (output && typeof window !== 'undefined' ? runLinks(output, window.location.origin) : []),
-    [output],
+    () =>
+      output && typeof window !== 'undefined'
+        ? runLinks(output, window.location.origin, closedRefs)
+        : [],
+    [output, closedRefs],
   );
   if (!output) {
     const pending = run.executionState === 'queued' || run.executionState === 'running';

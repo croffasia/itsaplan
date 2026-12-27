@@ -1,6 +1,10 @@
 import { t } from 'elysia';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
-import { PERMISSION_ACTIONS, PermissionMatrixSchema } from '#shared/permissions';
+import {
+  PERMISSION_ACTIONS,
+  PermissionMatrixSchema,
+  WORK_ITEM_SECTIONS,
+} from '#shared/permissions';
 
 export const teamParams = t.Object({ teamId: t.Numeric() });
 
@@ -16,7 +20,8 @@ export const deleteRoleQuery = t.Object({ targetRoleId: t.Optional(t.Numeric()) 
 const permissions = t.Any({
   description:
     'Permission matrix: resource to action to boolean. Granting an action requires every ' +
-    `supported one before it in the order ${PERMISSION_ACTIONS.join(', ')}.`,
+    `supported one before it in the order ${PERMISSION_ACTIONS.join(', ')}. ` +
+    `Granting anything on ${WORK_ITEM_SECTIONS.join(', ')} requires reading work_items.`,
 });
 
 export const createRoleBody = t.Object({

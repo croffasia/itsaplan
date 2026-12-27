@@ -60,8 +60,9 @@ export function buildColumnGroups(
   group: GroupField,
   labels: GroupLabels,
   filters: FilterSet,
+  statusOrder?: readonly number[],
 ): IssueGroup[] {
-  const groups = buildGroups(project, group, labels, filters);
+  const groups = buildGroups(project, group, labels, filters, statusOrder);
   if (group !== 'initiative' && group !== 'cycle') return groups;
   return [
     ...groups.filter((g) => !hasValue(g.values)),

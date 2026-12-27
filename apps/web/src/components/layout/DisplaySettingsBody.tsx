@@ -1,3 +1,4 @@
+import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
 import type { WorkItemsView } from '@/utils/viewTypes';
@@ -7,6 +8,7 @@ import DisplayGroupingRows from '@/components/layout/DisplayGroupingRows';
 import DisplayLayoutTabs from '@/components/layout/DisplayLayoutTabs';
 import DisplayPropertiesSection from '@/components/layout/DisplayPropertiesSection';
 import DisplayShowRows from '@/components/layout/DisplayShowRows';
+import DisplayStatusOrderSection from '@/components/layout/DisplayStatusOrderSection';
 import DisplaySubtaskRows from '@/components/layout/DisplaySubtaskRows';
 import DisplayTimelineRows from '@/components/layout/DisplayTimelineRows';
 
@@ -17,6 +19,7 @@ export default function DisplaySettingsBody({
   onViewChange,
   settings,
   onSettingsChange,
+  columns,
   customFields,
   issueTypes,
 }: {
@@ -24,6 +27,7 @@ export default function DisplaySettingsBody({
   onViewChange: (view: WorkItemsView) => void;
   settings: ViewSettings;
   onSettingsChange: (settings: ViewSettings) => void;
+  columns: Column[];
   customFields: CustomField[];
   issueTypes: IssueType[];
 }) {
@@ -50,6 +54,14 @@ export default function DisplaySettingsBody({
               customFields={customFields}
               onChange={set}
             />
+            {(settings.group === 'status' || settings.subgroup === 'status') &&
+              columns.length > 1 && (
+                <DisplayStatusOrderSection
+                  columns={columns}
+                  statusOrder={settings.statusOrder}
+                  onChange={(statusOrder) => set({ statusOrder })}
+                />
+              )}
             <DisplayShowRows view={view} settings={settings} onChange={set} />
             <DisplaySubtaskRows view={view} settings={settings} onChange={set} />
             <DisplayPropertiesSection

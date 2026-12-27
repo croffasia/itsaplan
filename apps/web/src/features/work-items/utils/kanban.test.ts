@@ -8,7 +8,11 @@ import type { GroupField } from '@/utils/viewSettings';
 import { boardCollision, buildColumnGroups } from './kanban';
 
 const project = {
-  columns: [],
+  columns: [
+    { id: 1, name: 'Backlog', stateType: 'backlog', color: '#111' },
+    { id: 2, name: 'Todo', stateType: 'unstarted', color: '#222' },
+    { id: 3, name: 'In Progress', stateType: 'started', color: '#333' },
+  ],
   issueTypes: [],
   assignees: [{ kind: 'member', userId: 'me', name: 'Me', canAssign: true }],
   plannedCycles: [
@@ -24,8 +28,8 @@ const project = {
 
 const labels = {} as GroupLabels;
 
-const keys = (build: typeof buildGroups, group: GroupField) =>
-  build(project, group, labels, EMPTY_FILTER_SET).map((g) => g.key);
+const keys = (build: typeof buildGroups, group: GroupField, statusOrder?: number[]) =>
+  build(project, group, labels, EMPTY_FILTER_SET, statusOrder).map((g) => g.key);
 
 describe('the group of issues with no value', () => {
   it('is the last one', () => {
@@ -37,6 +41,10 @@ describe('the group of issues with no value', () => {
     assert.deepEqual(keys(buildColumnGroups, 'initiative'), ['i-none', 'i8', 'i7']);
     assert.deepEqual(keys(buildColumnGroups, 'cycle'), ['y-none', 'y2', 'y1', 'y3']);
     assert.deepEqual(keys(buildColumnGroups, 'assignee'), ['ame', 'a-none']);
+  });
+
+  it('orders status columns by statusOrder', () => {
+    assert.deepEqual(keys(buildColumnGroups, 'status', [3, 1]), ['c3', 'c1', 'c2']);
   });
 });
 

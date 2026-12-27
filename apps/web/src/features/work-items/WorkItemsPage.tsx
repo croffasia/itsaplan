@@ -11,6 +11,7 @@ import { useStableCallback } from '@/hooks/useStableCallback';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { canManageSources } from '@/utils/projectSources';
+import { statusColumns } from '@/utils/project';
 import { countIssuesByColumn } from './utils/wipLimit';
 import {
   restoreHiddenSections,
@@ -71,6 +72,10 @@ export default function WorkItemsPage() {
   // From the unfiltered project, so a column's WIP limit is measured against every
   // issue in it rather than the ones the active filters leave on screen.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
+  const displayColumns = useMemo(
+    () => (project?.columns ? statusColumns(project).map(([c]) => c) : []),
+    [project],
+  );
 
   const changeSettings = useStableCallback((next: ViewSettings) =>
     editor.changeSettings(restoreHiddenSections(next, editor.settings, features)),
@@ -110,6 +115,7 @@ export default function WorkItemsPage() {
     onViewChange: editor.changeView,
     settings,
     onSettingsChange: changeSettings,
+    columns: displayColumns,
     customFields,
     issueTypes: project.issueTypes,
   };

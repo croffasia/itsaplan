@@ -112,7 +112,8 @@
     "scale": "مقیاس",
     "dragToReorder": "برای تغییر ترتیب بکشید",
     "customField": "فیلد سفارشی",
-    "viewIcon": "آیکون نما"
+    "viewIcon": "آیکون نما",
+    "resetOrder": "بازنشانی"
   },
   "sections": {
     "board": "برد",
@@ -122,6 +123,7 @@
     "cardProperties": "ویژگی‌های کارت",
     "columns": "ستون‌ها",
     "dates": "تاریخ‌ها",
-    "properties": "ویژگی‌ها"
+    "properties": "ویژگی‌ها",
+    "stateOrder": "ترتیب وضعیت‌ها"
   }
 }

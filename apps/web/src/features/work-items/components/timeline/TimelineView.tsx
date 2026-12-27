@@ -68,6 +68,7 @@ export default function TimelineView({
     project,
     sort: settings.sort,
     columnCounts,
+    statusOrder: settings.statusOrder,
     readOnly: barsReadOnly,
   });
   const quickCreate = useQuickCreate(project, onAddIssue);
@@ -82,6 +83,7 @@ export default function TimelineView({
     group: settings.group,
     subgroup: settings.subgroup,
     sort: settings.sort,
+    statusOrder: settings.statusOrder,
     groupLabels,
     showEmptyGroups: settings.showEmptyGroups,
     separateGroups: settings.separateGroups,

@@ -112,7 +112,8 @@
     "scale": "Skalierung",
     "dragToReorder": "Zum Sortieren ziehen",
     "customField": "Benutzerdefiniertes Feld",
-    "viewIcon": "Ansichtssymbol"
+    "viewIcon": "Ansichtssymbol",
+    "resetOrder": "Zurücksetzen"
   },
   "sections": {
     "board": "Board",
@@ -122,6 +123,7 @@
     "cardProperties": "Karteneigenschaften",
     "columns": "Spalten",
     "dates": "Daten",
-    "properties": "Eigenschaften"
+    "properties": "Eigenschaften",
+    "stateOrder": "Statusreihenfolge"
   }
 }

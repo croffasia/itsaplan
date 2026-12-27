@@ -24,6 +24,7 @@ export function useMoveIssues(
   project: ProjectDetail,
   sort: Sort,
   columnCounts: Map<number, number>,
+  statusOrder?: readonly number[],
 ) {
   const applyAssign = useApplyAssign(project);
   const sortedOrderMessage = useSortedOrderMessage();
@@ -36,7 +37,7 @@ export function useMoveIssues(
     index: number,
   ) {
     if (!takesDrop(issueIds, assign, target)) return;
-    const shown = sortIssues(project.issues, sort, project);
+    const shown = sortIssues(project.issues, sort, project, statusOrder);
     const ids = issuesToMove(issueIds, shown, target, sort.field === 'manual');
     if (ids.length === 0) {
       toast.info(sortedOrderMessage(sort.field));

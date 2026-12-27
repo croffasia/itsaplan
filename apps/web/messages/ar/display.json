@@ -112,7 +112,8 @@
     "scale": "المقياس",
     "dragToReorder": "اسحب لإعادة الترتيب",
     "customField": "حقل مخصّص",
-    "viewIcon": "أيقونة العرض"
+    "viewIcon": "أيقونة العرض",
+    "resetOrder": "إعادة تعيين"
   },
   "sections": {
     "board": "اللوحة",
@@ -122,6 +123,7 @@
     "cardProperties": "خصائص البطاقة",
     "columns": "الأعمدة",
     "dates": "التواريخ",
-    "properties": "الخصائص"
+    "properties": "الخصائص",
+    "stateOrder": "ترتيب الحالات"
   }
 }

@@ -112,7 +112,8 @@
     "scale": "시간 단위",
     "dragToReorder": "드래그하여 순서 변경",
     "customField": "사용자 지정 필드",
-    "viewIcon": "보기 아이콘"
+    "viewIcon": "보기 아이콘",
+    "resetOrder": "초기화"
   },
   "sections": {
     "board": "보드",
@@ -122,6 +123,7 @@
     "cardProperties": "카드 속성",
     "columns": "열",
     "dates": "날짜",
-    "properties": "속성"
+    "properties": "속성",
+    "stateOrder": "상태 순서"
   }
 }

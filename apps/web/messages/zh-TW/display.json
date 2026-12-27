@@ -112,7 +112,8 @@
     "scale": "時間刻度",
     "dragToReorder": "拖曳以調整順序",
     "customField": "自訂欄位",
-    "viewIcon": "檢視圖示"
+    "viewIcon": "檢視圖示",
+    "resetOrder": "重設"
   },
   "sections": {
     "board": "看板",
@@ -122,6 +123,7 @@
     "cardProperties": "卡片屬性",
     "columns": "欄",
     "dates": "日期",
-    "properties": "屬性"
+    "properties": "屬性",
+    "stateOrder": "狀態順序"
   }
 }

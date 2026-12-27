@@ -50,7 +50,7 @@ export default function FlatBoard({
   const hiddenHeaderHover = useIconHover();
   const groupLabels = useGroupLabels();
   const dnd = useBoardDnd(readOnly);
-  const moveIssues = useMoveIssues(project, settings.sort, columnCounts);
+  const moveIssues = useMoveIssues(project, settings.sort, columnCounts, settings.statusOrder);
   const selection = useSelection();
   const { can } = usePermissions();
   const filtered = isActiveFilterSet(filters);
@@ -88,12 +88,12 @@ export default function FlatBoard({
   // The board's data is memoized on its inputs, so a render of the page that changes
   // none of them hands the memoized columns and cards the same objects.
   const groups = useMemo(
-    () => buildColumnGroups(project, settings.group, groupLabels, filters),
-    [project, settings.group, groupLabels, filters],
+    () => buildColumnGroups(project, settings.group, groupLabels, filters, settings.statusOrder),
+    [project, settings.group, groupLabels, filters, settings.statusOrder],
   );
   const sorted = useMemo(
-    () => sortIssues(project.issues, settings.sort, project),
-    [project, settings.sort],
+    () => sortIssues(project.issues, settings.sort, project, settings.statusOrder),
+    [project, settings.sort, settings.statusOrder],
   );
   const issuesByGroup = useMemo(
     () => groupIssues(groups, sorted, settings.group),

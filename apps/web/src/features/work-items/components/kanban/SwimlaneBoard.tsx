@@ -73,14 +73,26 @@ export default function SwimlaneBoard({
   const groupLabels = useGroupLabels();
   const filtered = isActiveFilterSet(filters);
   const dnd = useBoardDnd(readOnly);
-  const moveIssues = useMoveIssues(project, settings.sort, columnCounts);
+  const moveIssues = useMoveIssues(project, settings.sort, columnCounts, settings.statusOrder);
   const selection = useSelection();
   const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
 
   const maps = useMaps(project);
-  const columnGroups = buildColumnGroups(project, settings.group, groupLabels, filters);
-  const swimlaneGroups = buildGroups(project, settings.subgroup, groupLabels, filters);
-  const sorted = sortIssues(project.issues, settings.sort, project);
+  const columnGroups = buildColumnGroups(
+    project,
+    settings.group,
+    groupLabels,
+    filters,
+    settings.statusOrder,
+  );
+  const swimlaneGroups = buildGroups(
+    project,
+    settings.subgroup,
+    groupLabels,
+    filters,
+    settings.statusOrder,
+  );
+  const sorted = sortIssues(project.issues, settings.sort, project, settings.statusOrder);
   const nested = nestIssues(
     swimlaneGroups,
     columnGroups,

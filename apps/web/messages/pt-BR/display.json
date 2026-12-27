@@ -112,7 +112,8 @@
     "scale": "Escala",
     "dragToReorder": "Arraste para reordenar",
     "customField": "Campo personalizado",
-    "viewIcon": "Ícone da visão"
+    "viewIcon": "Ícone da visão",
+    "resetOrder": "Restaurar"
   },
   "sections": {
     "board": "Quadro",
@@ -122,6 +123,7 @@
     "cardProperties": "Propriedades do card",
     "columns": "Colunas",
     "dates": "Datas",
-    "properties": "Propriedades"
+    "properties": "Propriedades",
+    "stateOrder": "Ordem dos estados"
   }
 }

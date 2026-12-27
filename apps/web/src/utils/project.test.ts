@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { Column } from '@/lib/api/endpoints/columns';
+import type { Issue } from '@/lib/api/endpoints/issues';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import {
@@ -8,6 +10,8 @@ import {
   columnOfStateType,
   groupIssues,
   newIssueInput,
+  orderColumns,
+  sortIssues,
   type GroupLabels,
 } from './project';
 
@@ -166,6 +170,115 @@ describe('buildGroups by source', () => {
     assert.deepEqual(
       buildGroups(sourced, 'source', labels, filters).map((g) => g.key),
       ['s:github', 's:portal'],
+    );
+  });
+});
+
+describe('custom status order', () => {
+  const cols = [
+    { id: 1, name: 'Backlog', stateType: 'backlog', color: '#111', position: 0 },
+    { id: 2, name: 'Todo', stateType: 'unstarted', color: '#222', position: 1 },
+    { id: 3, name: 'In Progress', stateType: 'started', color: '#333', position: 2 },
+    { id: 4, name: 'Done', stateType: 'completed', color: '#444', position: 3 },
+  ] as Column[];
+
+  const orderedProject = {
+    ...project,
+    columns: cols,
+    issues: [
+      { id: 101, columnId: 1, position: 1 },
+      { id: 102, columnId: 2, position: 2 },
+      { id: 103, columnId: 3, position: 3 },
+      { id: 104, columnId: 4, position: 4 },
+    ] as Issue[],
+  } as unknown as ProjectDetail;
+
+  it('reorders status groups and ignores deleted ids while appending new states', () => {
+    assert.deepEqual(
+      buildGroups(orderedProject, 'status', labels, EMPTY_FILTER_SET, [3, 99, 2]).map((g) => g.key),
+      ['c3', 'c2', 'c1', 'c4'],
+    );
+    assert.deepEqual(
+      buildGroups(orderedProject, 'status', labels, EMPTY_FILTER_SET, []).map((g) => g.key),
+      ['c1', 'c2', 'c3', 'c4'],
+    );
+  });
+
+  it('keeps a renamed state in its custom position without changing newIssueInput default', () => {
+    const renamed = {
+      ...orderedProject,
+      columns: cols.map((c) => (c.id === 3 ? { ...c, name: 'Active' } : c)),
+    } as unknown as ProjectDetail;
+    const groups = buildGroups(renamed, 'status', labels, EMPTY_FILTER_SET, [3, 4, 1, 2]);
+    assert.deepEqual(
+      groups.map((g) => g.name),
+      ['Active', 'Done', 'Backlog', 'Todo'],
+    );
+    assert.equal(newIssueInput(renamed, {}, null).columnId, 1);
+  });
+
+  it('orders issues by status following the custom status order in both directions', () => {
+    const custom = [3, 2, 4, 1];
+    assert.deepEqual(
+      sortIssues(
+        orderedProject.issues,
+        { field: 'status', dir: 'asc' },
+        orderedProject,
+        custom,
+      ).map((i) => i.id),
+      [103, 102, 104, 101],
+    );
+    assert.deepEqual(
+      sortIssues(
+        orderedProject.issues,
+        { field: 'status', dir: 'desc' },
+        orderedProject,
+        custom,
+      ).map((i) => i.id),
+      [101, 104, 102, 103],
+    );
+  });
+
+  it('handles merged boards when sorting issues by custom status order', () => {
+    const mergedCols = [
+      { id: 1, name: 'Todo', stateType: 'unstarted', color: '#222', position: 0 },
+      { id: 11, name: 'Todo', stateType: 'unstarted', color: '#222', position: 0 },
+      { id: 2, name: 'In Progress', stateType: 'started', color: '#333', position: 1 },
+      { id: 12, name: 'In Progress', stateType: 'started', color: '#333', position: 1 },
+    ] as Column[];
+    const mergedProject = {
+      ...orderedProject,
+      columns: mergedCols,
+      issueTypes: [],
+      labels: [],
+      merged: { projects: [] },
+      issues: [
+        { id: 201, columnId: 11, position: 1 },
+        { id: 202, columnId: 12, position: 2 },
+      ] as Issue[],
+    } as unknown as ProjectDetail;
+
+    assert.deepEqual(
+      buildGroups(mergedProject, 'status', labels, EMPTY_FILTER_SET, [2, 1]).map((g) => g.key),
+      ['c2', 'c1'],
+    );
+    assert.deepEqual(
+      sortIssues(mergedProject.issues, { field: 'status', dir: 'asc' }, mergedProject, [2, 1]).map(
+        (i) => i.id,
+      ),
+      [202, 201],
+    );
+  });
+
+  it('does not mutate the input columns in orderColumns', () => {
+    const before = cols.map((c) => c.id);
+    assert.deepEqual(
+      orderColumns(cols, [4, 3]).map((c) => c.id),
+      [4, 3, 1, 2],
+    );
+    assert.deepEqual(
+      cols.map((c) => c.id),
+      before,
     );
   });
 });

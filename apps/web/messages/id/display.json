@@ -112,7 +112,8 @@
     "scale": "Skala",
     "dragToReorder": "Seret untuk mengurutkan",
     "customField": "Bidang kustom",
-    "viewIcon": "Ikon tampilan"
+    "viewIcon": "Ikon tampilan",
+    "resetOrder": "Atur ulang"
   },
   "sections": {
     "board": "Papan",
@@ -122,6 +123,7 @@
     "cardProperties": "Properti kartu",
     "columns": "Kolom",
     "dates": "Tanggal",
-    "properties": "Properti"
+    "properties": "Properti",
+    "stateOrder": "Urutan status"
   }
 }

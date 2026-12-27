@@ -112,7 +112,8 @@
     "scale": "Échelle",
     "dragToReorder": "Glisser pour réordonner",
     "customField": "Champ personnalisé",
-    "viewIcon": "Icône de la vue"
+    "viewIcon": "Icône de la vue",
+    "resetOrder": "Réinitialiser"
   },
   "sections": {
     "board": "Tableau",
@@ -122,6 +123,7 @@
     "cardProperties": "Propriétés de la carte",
     "columns": "Colonnes",
     "dates": "Dates",
-    "properties": "Propriétés"
+    "properties": "Propriétés",
+    "stateOrder": "Ordre des états"
   }
 }

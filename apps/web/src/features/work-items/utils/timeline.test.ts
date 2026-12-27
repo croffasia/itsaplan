@@ -84,4 +84,30 @@ describe('buildTimeline', () => {
     assert.ok(rest.length > 0 && rest.every((gap) => gap > first));
     assert.ok(gaps(false).every((gap) => gap === 0));
   });
+
+  it('orders status groups and sub-groups by statusOrder', () => {
+    const multi = {
+      issues: [],
+      columns: [
+        { id: 1, name: 'Backlog', color: '#111', stateType: 'backlog' },
+        { id: 2, name: 'Todo', color: '#222', stateType: 'unstarted' },
+        { id: 3, name: 'In Progress', color: '#333', stateType: 'started' },
+      ],
+    } as unknown as ProjectDetail;
+
+    const groupKeys = buildTimeline({
+      project: multi,
+      filters: EMPTY_FILTER_SET,
+      group: 'status',
+      subgroup: 'none',
+      sort: { field: 'manual', dir: 'asc' },
+      statusOrder: [3, 1],
+      groupLabels: {} as GroupLabels,
+      showEmptyGroups: true,
+      separateGroups: false,
+      collapsedGroups: new Set(),
+      canAddTo: () => false,
+    }).rows.flatMap((row) => (row.kind === 'group' ? [row.group.key] : []));
+    assert.deepEqual(groupKeys, ['c3', 'c1', 'c2']);
+  });
 });

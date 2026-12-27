@@ -112,7 +112,8 @@
     "scale": "Масштаб",
     "dragToReorder": "Перетащите, чтобы изменить порядок",
     "customField": "Пользовательское поле",
-    "viewIcon": "Иконка представления"
+    "viewIcon": "Иконка представления",
+    "resetOrder": "Сбросить"
   },
   "sections": {
     "board": "Доска",
@@ -122,6 +123,7 @@
     "cardProperties": "Свойства карточки",
     "columns": "Столбцы",
     "dates": "Даты",
-    "properties": "Свойства"
+    "properties": "Свойства",
+    "stateOrder": "Порядок статусов"
   }
 }

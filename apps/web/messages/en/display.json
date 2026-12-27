@@ -112,7 +112,8 @@
     "scale": "Scale",
     "dragToReorder": "Drag to reorder",
     "customField": "Custom field",
-    "viewIcon": "View icon"
+    "viewIcon": "View icon",
+    "resetOrder": "Reset"
   },
   "sections": {
     "board": "Board",
@@ -122,6 +123,7 @@
     "cardProperties": "Card properties",
     "columns": "Columns",
     "dates": "Dates",
-    "properties": "Properties"
+    "properties": "Properties",
+    "stateOrder": "State order"
   }
 }

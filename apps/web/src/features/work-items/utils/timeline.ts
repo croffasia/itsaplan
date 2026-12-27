@@ -161,6 +161,7 @@ export function buildTimeline({
   group,
   subgroup,
   sort,
+  statusOrder,
   groupLabels,
   showEmptyGroups,
   separateGroups,
@@ -172,6 +173,7 @@ export function buildTimeline({
   group: GroupField;
   subgroup: GroupField;
   sort: Sort;
+  statusOrder?: readonly number[];
   groupLabels: GroupLabels;
   showEmptyGroups: boolean;
   separateGroups: boolean;
@@ -180,10 +182,12 @@ export function buildTimeline({
   // section with no assign (a finished cycle) has no add row.
   canAddTo: (assign: GroupAssign | null) => boolean;
 }): { rows: TimelineRow[]; range: { min: Date | null; max: Date | null } } {
-  const sorted = sortIssues(project.issues, sort, project);
-  const groups = buildGroups(project, group, groupLabels, filters);
+  const sorted = sortIssues(project.issues, sort, project, statusOrder);
+  const groups = buildGroups(project, group, groupLabels, filters, statusOrder);
   const subgrouped = group !== 'none' && subgroup !== 'none';
-  const subGroups = subgrouped ? buildGroups(project, subgroup, groupLabels, filters) : [];
+  const subGroups = subgrouped
+    ? buildGroups(project, subgroup, groupLabels, filters, statusOrder)
+    : [];
   const rows: TimelineRow[] = [];
 
   const spanned = (issues: BoardIssue[]) =>

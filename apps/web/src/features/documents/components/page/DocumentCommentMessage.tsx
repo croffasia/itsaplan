@@ -70,8 +70,9 @@ export default function DocumentCommentMessage({
             className="mt-1 flex flex-col gap-2"
             onSubmit={(event) => {
               event.preventDefault();
+              if (busy || !draft.trim()) return;
               void onSave(draft)
-                .then(() => setDraft(null))
+                .then(() => setDraft((current) => (current === draft ? null : current)))
                 .catch(() => undefined);
             }}
           >
@@ -85,8 +86,10 @@ export default function DocumentCommentMessage({
               value={draft}
               onValueChange={setDraft}
               onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === 'Enter')
+                if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                  event.preventDefault();
                   event.currentTarget.form?.requestSubmit();
+                }
               }}
             />
             <div className="flex justify-end gap-1.5">

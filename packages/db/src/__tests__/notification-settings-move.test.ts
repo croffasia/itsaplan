@@ -8,7 +8,14 @@ import {
   readTeamNotificationConfig,
   readWorkspaceNotificationConfig,
 } from '../domains/notification-settings';
-import { team, teamNotificationSetting, workspace } from '../schema';
+import {
+  team,
+  teamMember,
+  teamNotificationSetting,
+  user,
+  workspace,
+  workspaceManager,
+} from '../schema';
 
 // The data step of migration 0259, which hands a team's settings to its workspace.
 
@@ -18,12 +25,18 @@ async function runMove(): Promise<void> {
   for (const statement of statements.slice(-3)) await db.execute(sql.raw(statement));
 }
 
-async function makeWorkspace(): Promise<number> {
+async function makeWorkspace(inherited = false): Promise<number> {
   const [row] = await db
     .insert(workspace)
-    .values({ name: 'Movers', slug: `movers-${randomUUID()}` })
+    .values({ name: 'Movers', slug: `movers-${randomUUID()}`, inherited })
     .returning({ id: workspace.id });
   return row!.id;
+}
+
+async function makeUser(): Promise<string> {
+  const id = randomUUID();
+  await db.insert(user).values({ id, name: 'Owner', email: `${id}@example.test` });
+  return id;
 }
 
 type Email = 'instance' | 'own' | 'off';
@@ -86,6 +99,44 @@ describe('moving team notification settings to the workspace', () => {
     expect(await readTeamNotificationConfig(withBotTeam)).toMatchObject({
       telegram: { own: true, botToken: '1:team' },
     });
+  });
+
+  it("leaves a team's settings in place when they can be somebody else's", async () => {
+    const workspaceOwner = await makeUser();
+    const teamOwner = await makeUser();
+    const manager = await makeUser();
+    const makeOwnedTeam = async (owners: string[], inherited = false) => {
+      const workspaceId = await makeWorkspace(inherited);
+      await db.insert(workspaceManager).values([
+        { workspaceId, userId: workspaceOwner, role: 'owner' },
+        { workspaceId, userId: teamOwner, role: 'admin' },
+      ]);
+      const teamId = await makeTeam(workspaceId, { from: 'mail@example.test', password: 'secret' });
+      await db
+        .insert(teamMember)
+        .values([
+          { teamId, userId: manager, role: 'manager' },
+          ...owners.map((userId) => ({ teamId, userId, role: 'owner' })),
+        ]);
+      return { workspaceId, teamId };
+    };
+    const own = await makeOwnedTeam([workspaceOwner]);
+    const foreign = await makeOwnedTeam([teamOwner]);
+    const shared = await makeOwnedTeam([workspaceOwner, teamOwner]);
+    const inherited = await makeOwnedTeam([workspaceOwner], true);
+
+    await runMove();
+
+    expect(await readWorkspaceNotificationConfig(own.workspaceId)).toMatchObject({
+      from: 'mail@example.test',
+    });
+    expect(await readTeamNotificationConfig(own.teamId)).toBeNull();
+    for (const { workspaceId, teamId } of [foreign, shared, inherited]) {
+      expect(await readWorkspaceNotificationConfig(workspaceId)).toBeNull();
+      expect(await readTeamNotificationConfig(teamId)).toMatchObject({
+        smtp: { enabled: true, password: 'secret' },
+      });
+    }
   });
 
   it('drops the settings of a team that set up nothing of its own', async () => {

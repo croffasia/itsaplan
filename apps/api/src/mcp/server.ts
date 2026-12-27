@@ -122,7 +122,6 @@ export async function buildMcpServer(
       tool.name === 'list_issues' &&
       args.startingAfter != null &&
       args.startingAfter !== '' &&
-      args.startingAfter !== 'null' &&
       typeof args.startingAfter !== 'number'
     ) {
       return toolFailure(400, 'startingAfter must be a number');

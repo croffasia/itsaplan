@@ -740,21 +740,16 @@ export const listIssuesQuery = t.Object({
     }),
   ),
   startingAfter: t.Optional(
-    t.Union(
-      [
-        t.Numeric({ minimum: 0, maximum: PG_INT_MAX, multipleOf: 1 }),
-        t.Literal(''),
-        t.Literal('null'),
-        t.Null(),
-      ],
-      {
-        description:
-          'Last issue id from the previous page. Omit for the first page (0, "" and null also work). ' +
-          'For a full scan, use sort=created from the first page. The default order (most recently ' +
-          'updated first) can skip issues edited between pages. Keep the same filters, sort and ' +
-          'direction. Stop when a page has fewer issues than the limit (1-500, default 50).',
-      },
-    ),
+    t.Numeric({
+      minimum: 0,
+      maximum: PG_INT_MAX,
+      multipleOf: 1,
+      description:
+        'Last issue id from the previous page. Omit for the first page (0 also works). ' +
+        'For a full scan, use sort=created from the first page. The default order (most recently ' +
+        'updated first) can skip issues edited between pages. Keep the same filters, sort and ' +
+        'direction. Stop when a page has fewer issues than the limit (1-500, default 50).',
+    }),
   ),
   limit: t.Optional(t.Numeric({ description: '1-500. Default 50.' })),
 });

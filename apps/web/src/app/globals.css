@@ -20,6 +20,10 @@
   --font-sans: 'Vazirmatn Variable', 'InterVariable', sans-serif;
 }
 
+:root[lang='fa'] [data-sonner-toaster] {
+  font-family: var(--font-sans);
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

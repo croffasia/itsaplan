@@ -116,20 +116,22 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
       columnId: issue.columnId,
       cycleId: issue.cycleId,
       parentId: issue.parentId,
-      assigneeUserId: issue.assigneeUserId,
+      assigneeEmail: user.email,
       priority: issue.priority,
       startDate: issue.startDate,
       dueDate: issue.dueDate,
     })
     .from(issue)
+    .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(eq(issue.projectId, projectId))
     .orderBy(issue.sequenceNumber);
   const identifierByIssueId = new Map(
     issueRows.map((i) => [i.id, `${projectRow.key}-${i.sequenceNumber}`]),
   );
-  const issueIds = issueRows.map((i) => i.id);
+  // Binding one parameter per issue exceeds the driver limit for large projects.
+  const issueIds = db.select({ id: issue.id }).from(issue).where(eq(issue.projectId, projectId));
 
-  const labelLinks = issueIds.length
+  const labelLinks = issueRows.length
     ? await db
         .select({ issueId: issueLabel.issueId, labelId: issueLabel.labelId })
         .from(issueLabel)
@@ -167,24 +169,25 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
     else worklogsByIssueId.set(issueId, [row]);
   }
 
-  const comments = issueIds.length
+  const comments = issueRows.length
     ? await db
         .select({
           id: issueActivity.id,
           issueId: issueActivity.issueId,
           actorName: issueActivity.actorName,
           actorSource: issueActivity.actorSource,
-          actorUserId: issueActivity.actorUserId,
+          authorEmail: user.email,
           body: issueActivity.body,
           createdAt: issueActivity.createdAt,
           replyToId: issueActivity.replyToId,
         })
         .from(issueActivity)
+        .leftJoin(user, eq(user.id, issueActivity.actorUserId))
         .where(and(inArray(issueActivity.issueId, issueIds), eq(issueActivity.kind, 'comment')))
         .orderBy(issueActivity.createdAt)
     : [];
 
-  const relations = issueIds.length
+  const relations = issueRows.length
     ? await db
         .select({
           sourceIssueId: issueLink.sourceIssueId,
@@ -200,24 +203,6 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
     if (forIssue) forIssue.push(relation);
     else relationsBySourceId.set(relation.sourceIssueId, [relation]);
   }
-
-  const userIds = [
-    ...new Set(
-      [...issueRows.map((i) => i.assigneeUserId), ...comments.map((c) => c.actorUserId)].filter(
-        (id): id is string => id != null,
-      ),
-    ),
-  ];
-  const emailByUserId = userIds.length
-    ? new Map(
-        (
-          await db
-            .select({ id: user.id, email: user.email })
-            .from(user)
-            .where(inArray(user.id, userIds))
-        ).map((u) => [u.id, u.email]),
-      )
-    : new Map<string, string>();
 
   const commentsByIssueId = new Map<number, typeof comments>();
   for (const comment of comments) {
@@ -245,13 +230,12 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
       dueDate: row.dueDate,
       parentIdentifier:
         row.parentId != null ? (identifierByIssueId.get(row.parentId) ?? null) : null,
-      assigneeEmail:
-        row.assigneeUserId != null ? (emailByUserId.get(row.assigneeUserId) ?? null) : null,
+      assigneeEmail: row.assigneeEmail,
       loggedMinutes: entries.reduce((sum, entry) => sum + entry.minutes, 0),
       worklogs: entries,
       comments: issueComments.map((c) => ({
         authorName: actorText(c.actorName, c.actorSource),
-        authorEmail: c.actorUserId != null ? (emailByUserId.get(c.actorUserId) ?? null) : null,
+        authorEmail: c.authorEmail,
         body: c.body ?? '',
         createdAt: c.createdAt.toISOString(),
         replyToIndex: c.replyToId != null ? (commentIndexById.get(c.replyToId) ?? null) : null,

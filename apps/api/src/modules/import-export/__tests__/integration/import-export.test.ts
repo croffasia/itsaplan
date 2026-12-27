@@ -716,6 +716,36 @@ describe('import jobs', () => {
       expect(exportedIssue?.comments).toMatchObject([{ body: 'looking into it' }]);
     });
 
+    it('keeps assignees, comment authors and linked issues in a project export', async () => {
+      const owner = await signUpTestUser();
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const project = api.projects({ projectKey: 'MKT' });
+      const columnId = (await project.get()).data!.columns[0]!.id;
+      const first = (
+        await project.issues.post({
+          columnId,
+          title: 'First',
+          assigneeUserId: owner.userId,
+        })
+      ).data!;
+      const second = (await project.issues.post({ columnId, title: 'Second' })).data!;
+      const item = api.issues({ issueId: first.id });
+      await item.links.post({ targetIssueId: second.id, kind: 'blocks' });
+      await api.issues({ issueId: second.id }).comments.post({ body: 'Waiting' });
+
+      const res = await jobs(api).export.get();
+      expect(res.status).toBe(200);
+      expect(res.data!.issues).toMatchObject([
+        {
+          assigneeEmail: owner.email,
+          relations: [{ kind: 'blocks', targetIdentifier: `MKT-${second.sequenceNumber}` }],
+          comments: [],
+        },
+        { assigneeEmail: null, comments: [{ authorEmail: owner.email, body: 'Waiting' }] },
+      ]);
+    });
+
     it('exports each time entry and sums only the entries of its issue', async () => {
       const owner = await signUpTestUser({ name: 'Sam' });
       const api = authedApi(owner.cookie);

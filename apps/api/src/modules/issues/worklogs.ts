@@ -168,20 +168,23 @@ export async function updateWorklog(
   if (Object.keys(patch).length === 0) return requireWorklog(worklogId);
   if (patch.spentOn !== undefined) assertNotFuture(patch.spentOn);
 
-  const [previous] = await db
-    .select({
-      id: issueWorklog.id,
-      issueId: issueWorklog.issueId,
-      userId: issueWorklog.userId,
-      minutes: issueWorklog.minutes,
-      spentOn: issueWorklog.spentOn,
-    })
-    .from(issueWorklog)
-    .where(eq(issueWorklog.id, worklogId));
-  if (!previous) throw new HttpError(404, 'Time entry not found');
+  const { previous, row } = await db.transaction(async (tx) => {
+    // Lock the issue and entry before combining a partial edit with the stored day and minutes.
+    const [previous] = await tx
+      .select({
+        id: issueWorklog.id,
+        issueId: issueWorklog.issueId,
+        userId: issueWorklog.userId,
+        minutes: issueWorklog.minutes,
+        spentOn: issueWorklog.spentOn,
+      })
+      .from(issue)
+      .innerJoin(issueWorklog, eq(issueWorklog.issueId, issue.id))
+      .where(eq(issueWorklog.id, worklogId))
+      .for('no key update');
+    if (!previous) throw new HttpError(404, 'Time entry not found');
 
-  const next = { ...previous, ...patch };
-  const row = await db.transaction(async (tx) => {
+    const next = { ...previous, ...patch };
     // A day already past the limit can still have its notes corrected and its time lowered.
     if (next.minutes > previous.minutes || next.spentOn !== previous.spentOn)
       await assertWithinDailyLimit(tx, next, worklogId);
@@ -190,7 +193,7 @@ export async function updateWorklog(
       .set(patch)
       .where(eq(issueWorklog.id, worklogId))
       .returning({ minutes: issueWorklog.minutes, spentOn: issueWorklog.spentOn });
-    return updated;
+    return { previous, row: updated };
   });
 
   if (row.minutes !== previous.minutes || row.spentOn !== previous.spentOn) {

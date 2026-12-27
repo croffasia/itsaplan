@@ -13,24 +13,22 @@ import DatePill from '@/components/common/fields/DatePill';
 const NOTE_MAX = 500;
 const DAY_MINUTES = 24 * 60;
 
+type FormProps = {
+  day?: string;
+  saving: boolean;
+  onCancel: () => void;
+} & (
+  | { entry?: undefined; onSubmit: (input: WorklogInput) => void }
+  | { entry: Required<WorklogInput>; onSubmit: (patch: Partial<WorklogInput>) => void }
+);
+
 // The form behind a time entry, used both for a new one and for changing one that
 // is there. The time is typed the way the estimate is ('1h 30m'), and text it
 // cannot read leaves the form open. A new entry's day is `day`, or today, and the
 // calendar offers no later one, which is also what the API accepts.
-export default function WorklogForm({
-  entry,
-  day,
-  saving,
-  onSubmit,
-  onCancel,
-}: {
-  // The entry being changed, or undefined for a new one.
-  entry?: { minutes: number; spentOn: string; note: string | null };
-  day?: string;
-  saving: boolean;
-  onSubmit: (input: WorklogInput) => void;
-  onCancel: () => void;
-}) {
+export default function WorklogForm({ entry, day, saving, onSubmit, onCancel }: FormProps) {
+  // Compare with the values the editor opened with, even after a background refresh.
+  const [original] = useState(entry);
   const t = useTranslations('issue.worklog');
   const tCommon = useTranslations('common');
   const [time, setTime] = useState(entry ? formatMinutes(entry.minutes) : '');
@@ -44,7 +42,13 @@ export default function WorklogForm({
 
   function submit() {
     if (!canSave) return;
-    onSubmit({ minutes, spentOn, note: note.trim() || null });
+    const text = note.trim() || null;
+    if (!entry || !original) return onSubmit({ minutes, spentOn, note: text });
+    const patch: Partial<WorklogInput> = {};
+    if (minutes !== original.minutes) patch.minutes = minutes;
+    if (spentOn !== original.spentOn) patch.spentOn = spentOn;
+    if (note !== (original.note ?? '')) patch.note = text;
+    onSubmit(patch);
   }
 
   // An Escape left unhandled also closes the issue the form is on. One that closed the
@@ -74,6 +78,7 @@ export default function WorklogForm({
       <div className="flex items-start gap-3 px-3 py-2.5 text-sm">
         <input
           autoFocus
+          readOnly={saving}
           value={time}
           placeholder={t('timePlaceholder')}
           aria-label={t('time')}
@@ -84,6 +89,7 @@ export default function WorklogForm({
         />
         <span aria-hidden className="mt-0.5 h-4 border-s" />
         <textarea
+          readOnly={saving}
           value={note}
           rows={1}
           placeholder={t('notePlaceholder')}
@@ -103,6 +109,7 @@ export default function WorklogForm({
         )}
       >
         <DatePill
+          readOnly={saving}
           value={spentOn}
           onChange={(value) => value && setSpentOn(value)}
           clearable={false}

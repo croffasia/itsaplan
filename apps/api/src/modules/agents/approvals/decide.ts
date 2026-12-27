@@ -213,7 +213,7 @@ async function tellPassedOn(
 
 // The requests of runs someone stopped: nobody goes on with what they were for.
 export function cancelRunApprovals(runIds: number[], actorUserId: string | null): Promise<void> {
-  return cancel(inArray(agentApproval.runId, runIds), actorUserId);
+  return cancel(inArray(agentApproval.runId, runIds), actorUserId, { stopped: true });
 }
 
 // A request its agent waits for no longer.
@@ -236,13 +236,27 @@ export function cancelMovedApprovals(
   return cancel(ofPages!, actorUserId);
 }
 
-async function cancel(which: SQL, actorUserId: string | null): Promise<void> {
+async function cancel(
+  which: SQL,
+  actorUserId: string | null,
+  { stopped = false } = {},
+): Promise<void> {
   const rows = await db
     .update(agentApproval)
     .set({ status: 'canceled', decidedAt: new Date() })
     .where(and(which, eq(agentApproval.status, 'pending')))
-    .returning({ id: agentApproval.id, assigneeUserId: agentApproval.assigneeUserId });
+    .returning({
+      id: agentApproval.id,
+      assigneeUserId: agentApproval.assigneeUserId,
+      runId: agentApproval.runId,
+    });
   if (rows.length === 0) return;
+  // Canceling the last pending request can release a decision on another one.
+  if (!stopped) {
+    for (const runId of new Set(rows.map((row) => row.runId))) {
+      if (runId != null) await continueRun(runId);
+    }
+  }
   const notice = { template: 'approvalCanceled' };
   for (const { id, assigneeUserId } of rows) {
     await tellOf(id, assigneeUserId, 'request_decided', notice, actorUserId);

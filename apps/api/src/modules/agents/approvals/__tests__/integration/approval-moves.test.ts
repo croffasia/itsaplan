@@ -102,6 +102,41 @@ describe('what an agent asked to approve', () => {
     expect(await statuses(asOwner)).toMatchObject({ Stays: 'canceled' });
   });
 
+  it('resumes a finished run when a move cancels its last pending request', async () => {
+    const { asOwner, asAgent, agentId, from, to } = await setup();
+    const stays = await addIssue(asOwner, 'Stays');
+    const moved = await addIssue(asOwner, 'Moved');
+    const runId = await enqueueAgentRun({
+      agentId,
+      projectId: from.id,
+      issueId: null,
+      sourceActivityId: null,
+      prompt: 'Rename both issues',
+    });
+    for (const id of [stays, moved]) {
+      await actFor({ initiator: null, runId, projectIds: [from.id] }, () =>
+        askToRename(asAgent, id),
+      );
+    }
+    await markRunSuccess(runId, 'Asked', null);
+    const { items } = (await asOwner['agent-approvals'].get({ query: {} })).data!;
+    const first = items.find((request) => request.issue?.id === stays)!;
+    const decision = await asOwner['agent-approvals']({ approvalId: first.id }).decision.post({
+      approve: false,
+    });
+    expect(decision.status).toBe(200);
+    expect(await runs()).toHaveLength(1);
+
+    expect((await asOwner.issues({ issueId: moved }).move.post({ projectId: to.id })).status).toBe(
+      200,
+    );
+    expect(await statuses(asOwner)).toEqual({ Stays: 'rejected', Moved: 'canceled' });
+    expect(await runs()).toMatchObject([
+      { id: runId },
+      { parentRunId: runId, trigger: 'approval' },
+    ]);
+  });
+
   it('goes on without a page that moved to the Docs of the team', async () => {
     const { asOwner, asAgent, agentId, from } = await setup();
     const page = await addPage(asOwner, 'Plan');

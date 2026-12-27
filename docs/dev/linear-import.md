@@ -47,8 +47,9 @@ of 50; when either reports `hasNextPage`, `assertComplete` throws an error namin
 ("stopping to avoid a truncated import") rather than dropping the rest. One issue with its
 labels and link attachments costs about 125
 complexity points, so a page of 50 stays well inside Linear's 10,000-point limit for a single
-query. A reader lives for one tick and caches the issue and comment reads of that tick, so the
-Create step costs two requests per issue.
+query. A reader lives for one tick and caches the issue and comment reads of that tick. The
+Create step reads an issue with one request, plus one request per page of 50 for its comments
+and one per page of 50 for its status history: at least three requests per created issue.
 
 ## Scope and source checks
 

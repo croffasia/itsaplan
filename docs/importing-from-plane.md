@@ -18,11 +18,11 @@ of them affect data you may not notice is missing until later.
 ## Steps
 
 1. Open the project's **Settings → Import/Export**.
-2. Enter the Plane URL, workspace slug, and API token, then **Test connection**. This
+2. Enter the Plane URL, workspace slug, and API token, then **Connect**. This
    checks the token live against Plane and lists that workspace's projects — nothing is
    saved yet at this point.
 3. Pick the Plane project to import from. Its states appear for review (see below), with a
-   choice for how to handle an unmatched assignee or comment author.
+   choice for comments whose author is not a member of this project.
 4. **Start import.** The job appears in the list below, in the background. You can leave the
    page and come back — it keeps running, and pause, resume, or cancel it from the same list
    at any time.
@@ -37,13 +37,21 @@ of them affect data you may not notice is missing until later.
   the next sweep. Subtasks nest at most 8 levels deep here: a sub-issue whose parent link
   would go past that is imported without a parent, together with its own sub-issues.
 - **Assignees and comment authors** — matched to an existing project member by email. It is
-  never assigned to the wrong person, and no placeholder account is created; what happens
-  when no member has that email is a choice you make in the mapping review step below.
+  never assigned to the wrong person, and no placeholder account is created. An assignee whose
+  email matches no member is left empty. What happens to a comment whose author matches no
+  member is a choice you make in the mapping review step below.
 - **Comments** — body (converted to Markdown) and reply threading. A comment whose author
   is no longer a member of the Plane project comes in under the name "Unknown".
 - **Labels, workflow states, and cycles** — created if they do not already exist by that
   name. A cycle with no start or end date in Plane is left out, and its work items come
-  without a cycle.
+  without a cycle. Cycles have three more rules:
+  - Two cycles of a project never share a day. A cycle that meets another one on its first or
+    last day gives up that day.
+  - A cycle that runs at the same time as another cycle of the project is not created. Its
+    work items go to that other cycle.
+  - When the target team plans in **Team cycles**, the import creates no cycle. A cycle joins
+    the team cycle with the same name that is not finished and not past its end date. Without
+    one, its work items come without a cycle.
 - **Issue relations** — "blocks", "relates to", and "duplicates" only.
 - **Cross-references inside text, when both sides were imported.** A description or
   comment that says "see ROOMS-524" is rewritten to point at this project's own
@@ -73,31 +81,38 @@ of them affect data you may not notice is missing until later.
   before/after, finishes before/after) have no equivalent here and are dropped.
 - **Every assignee but the first** of a work item that has several in Plane.
 
-The job's log, under its details on the job's card, lists the cycles left out by name, and
-counts the work items with several assignees, the relations dropped and the comments that
-came in under "Unknown".
+The job's log, under its details on the job's card, lists by name the cycles left out and
+the cycles that went to another cycle. It counts the work items with several assignees, the
+relations dropped and the comments that came in under "Unknown".
 
 ## Reviewing the mapping before you import
 
 After you pick the source project, its states are shown with the category itsaplan would
-automatically map each one to (matched by name, falling back to Plane's own backlog/
-unstarted/started/completed group when no name matches). This matters because Plane's own
-state categories are not always accurate: a real workspace checked during development had a
-state named "Cancled" (misspelled) that Plane itself grouped as "completed" internally, not
-"canceled". Change any row that reads wrong before starting the import — a state you don't
-change keeps the automatic mapping.
+automatically map each one to. The category comes from the state's group in Plane: backlog,
+unstarted, started, completed, or cancelled. Plane's triage group, and any group itsaplan does
+not know, map to Backlog. Plane's groups are not always accurate: a real workspace had a state
+named "Cancled" (misspelled) that Plane grouped as "completed", not "cancelled". Change any row
+that reads wrong before starting the import — a state you don't change keeps the automatic
+mapping.
 
-The same screen has one more choice: what happens to an assignee or comment author whose
-email matches no member of this project. "Leave unassigned" (the default) imports the issue
-or comment anyway, with that field empty. "Skip the assignment or comment" leaves an issue's
-assignee empty the same way, but drops a comment entirely rather than importing it with no
-attributed author.
+A state with exactly the name of a column already in this project is imported into that
+column. The column keeps its own category, whatever the review shows for that state.
+
+The same screen has one more choice, **Comments by people who aren't project members**: what
+happens to a comment whose author's email matches no member of this project.
+
+- **Import** (the default) imports the comment under the author's Plane name, linked to no
+  member.
+- **Don't import** leaves the comment out. The job's log counts each comment left out.
+
+The choice does not affect assignees. A comment that came in under "Unknown" has no email to
+match, so it is always imported.
 
 ## Rate limits are real, and the import waits them out
 
 Plane limits how many requests it will answer per minute. A project of any real size will
-run into that limit, and the job pauses to wait it out — you will see "The source's rate
-limit was reached. Retrying in Ns." in the job list when this happens. This is normal, not a
+run into that limit, and the job pauses to wait it out — you will see "The source hit its
+request limit. Retrying in Ns." in the job list when this happens. This is normal, not a
 failure; the import resumes on its own once the wait is over. A large project can take a
 long time to finish for this reason alone.
 

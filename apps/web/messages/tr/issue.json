@@ -393,6 +393,7 @@
     "agentStarted": "işi devraldı ve çalışmaya başladı",
     "agentFinished": "iş üzerindeki çalışmasını tamamladı",
     "agentFailed": "işi tamamlayamadı",
+    "pullRequestClosed": "<v>{pr}</v> pull request'ini kapattı",
     "pullRequestMerged": "<v>{pr}</v> pull request'ini birleştirdi",
     "pullRequestOpened": "<v>{pr}</v> pull request'ini açtı",
     "worklogAdded": "<v>{date}</v> tarihinde <v>{time}</v> kaydetti",

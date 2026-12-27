@@ -393,6 +393,7 @@
     "agentStarted": "استلم المهمة",
     "agentFinished": "أنهى العمل على المهمة",
     "agentFailed": "لم يتمكن من إنهاء المهمة",
+    "pullRequestClosed": "أغلق طلب السحب <v>{pr}</v>",
     "pullRequestMerged": "دمج طلب السحب <v>{pr}</v>",
     "pullRequestOpened": "فتح طلب السحب <v>{pr}</v>",
     "worklogAdded": "سجّل <v>{time}</v> ليوم <v>{date}</v>",

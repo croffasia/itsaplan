@@ -393,6 +393,7 @@
     "agentStarted": "ha tomado el ticket",
     "agentFinished": "ha terminado de trabajar en el ticket",
     "agentFailed": "no ha podido terminar el ticket",
+    "pullRequestClosed": "ha cerrado el pull request <v>{pr}</v>",
     "pullRequestMerged": "ha integrado el pull request <v>{pr}</v>",
     "pullRequestOpened": "ha abierto el pull request <v>{pr}</v>",
     "worklogAdded": "ha registrado <v>{time}</v> el <v>{date}</v>",

@@ -393,6 +393,7 @@
     "agentStarted": "ha preso in carico l'issue",
     "agentFinished": "ha terminato di lavorare sull'issue",
     "agentFailed": "non è riuscito a completare l'issue",
+    "pullRequestClosed": "pull request chiusa <v>{pr}</v>",
     "pullRequestMerged": "pull request mergiata <v>{pr}</v>",
     "pullRequestOpened": "pull request aperta <v>{pr}</v>",
     "worklogAdded": "registrato <v>{time}</v> il <v>{date}</v>",

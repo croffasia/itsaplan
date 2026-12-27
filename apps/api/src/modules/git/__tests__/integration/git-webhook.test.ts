@@ -333,7 +333,7 @@ describe('Repository webhook', () => {
     expect((await issueState(asOwner, issue.id)).columnId).toBe(columns[0].id);
   });
 
-  it('ignores a closed-without-merge PR', async () => {
+  it('records a PR closed without merging and leaves the issue in its column', async () => {
     const { asOwner, webhookId, secret, columns } = await setupProject();
     const issue = (await createIssue(asOwner, columns[0].id)).data!;
 
@@ -342,8 +342,12 @@ describe('Repository webhook', () => {
       secret,
       prPayload({ body: `Fixes MKT-${issue.sequenceNumber}`, merged: false }),
     );
-    expect(res.data).toMatchObject({ handled: 'ignored' });
+    expect(res.data).toMatchObject({ handled: 'closed' });
     expect((await issueState(asOwner, issue.id)).columnId).toBe(columns[0].id);
+    const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: {} });
+    expect(feed.data!.items.filter((item) => item.action === 'git_pr')).toMatchObject([
+      { payload: { subject: { value: 'closed' }, from: { value: 'acme/site#42' } } },
+    ]);
   });
 
   it('leaves an issue named by skip alone', async () => {

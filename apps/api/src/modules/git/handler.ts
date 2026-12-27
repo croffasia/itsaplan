@@ -30,13 +30,14 @@ import { handleIssueComment, handleIssueEvent } from './issue-sync';
 //   named by a closing magic word to the configured (or first completed) column;
 // - a pull request opened, or a draft marked ready, links every issue it names,
 //   and moves the open ones that sit left of the configured column on the board
-//   to it, when one is set.
+//   to it, when one is set;
+// - a pull request closed without merging is recorded on every issue it names, and moves none.
 // Every move goes through updateIssue, so the status activity entry, outgoing
 // webhooks, subtask automation, and notifications fire as for a user's move.
 
 const CLOSED_STATE_TYPES = ['completed', 'canceled'];
 
-export type PullRequestOutcome = 'merged' | 'opened' | 'ignored';
+export type PullRequestOutcome = 'merged' | 'opened' | 'closed' | 'ignored';
 
 const refId = (ref: IssueRef) => `${ref.key}-${ref.sequenceNumber}`;
 
@@ -196,7 +197,14 @@ export async function handlePullRequestEvent(
     return 'merged';
   }
 
-  if (event.action === 'updated' || event.action === 'closed') return 'ignored';
+  if (event.action === 'updated') return 'ignored';
+
+  if (event.action === 'closed') {
+    for (const issue of await resolveIssues(project, [...parsed.closes, ...parsed.references])) {
+      await recordActivity(issue.id, [prEntry('closed')], actor);
+    }
+    return 'closed';
+  }
 
   if (event.draft) return 'ignored';
   const targetId = await openTargetColumnId(settings);

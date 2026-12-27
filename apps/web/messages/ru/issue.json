@@ -393,6 +393,7 @@
     "agentStarted": "взял(а) задачу в работу",
     "agentFinished": "завершил(а) работу над задачей",
     "agentFailed": "не смог(ла) завершить работу над задачей",
+    "pullRequestClosed": "закрыл(а) пул-реквест <v>{pr}</v>",
     "pullRequestMerged": "смержил(а) пул-реквест <v>{pr}</v>",
     "pullRequestOpened": "открыл(а) пул-реквест <v>{pr}</v>",
     "worklogAdded": "записал(а) <v>{time}</v> за <v>{date}</v>",

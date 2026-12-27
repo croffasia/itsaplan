@@ -293,6 +293,55 @@ describe('answer stream', () => {
     expect(stream.answer()).toBe('Replied in the thread.');
   });
 
+  it("starts a paragraph at each of Claude's streamed text blocks", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'thread', '1', sink.send);
+    const start = {
+      type: 'stream_event',
+      event: { type: 'content_block_start', content_block: { type: 'text', text: '' } },
+    };
+    const delta = (value: string) => ({
+      type: 'stream_event',
+      event: { type: 'content_block_delta', delta: { type: 'text_delta', text: value } },
+    });
+    stream.write(
+      lines(start, delta('Fixing the test.'), start, delta('I opened '), delta('the PR.')),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Fixing the test.\n\nI opened the PR.');
+    expect(stream.answer()).toBe('Fixing the test.\n\nI opened the PR.');
+  });
+
+  it("starts a paragraph at each of Claude's text blocks when there are no partials", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'thread', '1', sink.send);
+    const assistant = (value: string) => ({
+      type: 'assistant',
+      message: { content: [{ type: 'text', text: value }] },
+    });
+    stream.write(lines(assistant('Fixing the test.'), assistant('I opened the PR.')));
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Fixing the test.\n\nI opened the PR.');
+  });
+
+  it("adds no blank line to Claude's text around a tool call", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'thread', '1', sink.send);
+    stream.write(
+      lines(
+        { type: 'assistant', message: { content: [{ type: 'text', text: 'Looking.' }] } },
+        { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Read' }] } },
+        { type: 'assistant', message: { content: [{ type: 'text', text: 'Done.' }] } },
+      ),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Looking.Done.');
+    expect(stream.answer()).toBe('Done.');
+  });
+
   it('takes the final message when the command reported no partials', async () => {
     const sink = collect();
     const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);

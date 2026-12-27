@@ -193,6 +193,25 @@ function storedValues(config: NotificationConfig) {
   return { ...encryptSecret(JSON.stringify(config)), redacted: toDto(config) };
 }
 
+// Email providers share a sender and can keep stored credentials. A channel checked
+// before the lock cannot overwrite a newer configuration of that channel.
+function checkedValues(
+  current: NotificationConfig,
+  stored: NotificationConfig,
+  changed: Partial<NotificationConfig>,
+) {
+  const { telegram: oldBot, ...oldEmail } = current;
+  const { telegram: bot, ...email } = stored;
+  const { telegram, ...emailPatch } = changed;
+  if (
+    (telegram && !isDeepStrictEqual(bot, oldBot)) ||
+    (Object.keys(emailPatch).length && !isDeepStrictEqual(email, oldEmail))
+  ) {
+    throw new HttpError(409, 'Notification settings have just changed. Try again');
+  }
+  return storedValues({ ...stored, ...changed });
+}
+
 // ── Team ──────────────────────────────────────────────────────────────────────
 
 async function requireTeamConfig(
@@ -218,10 +237,11 @@ export async function setTeamNotificationSettings(
   teamId: number,
   patch: NotificationSettingsPatch,
 ) {
-  const changed = await changedSections(await requireTeamConfig(teamId), patch);
+  const current = await requireTeamConfig(teamId);
+  const changed = await changedSections(current, patch);
   const values = await db.transaction(async (tx) => {
     await lockTeamSettings(tx, teamId);
-    const next = storedValues({ ...(await requireTeamConfig(teamId, tx)), ...changed });
+    const next = checkedValues(current, await requireTeamConfig(teamId, tx), changed);
     await tx
       .update(teamNotificationSetting)
       .set({ ...next, updatedAt: sql`now()` })
@@ -327,7 +347,7 @@ export async function setWorkspaceNotificationSettings(
   await db.transaction(async (tx) => {
     await lockWorkspace(tx, workspaceId);
     const stored = await readWorkspaceNotificationConfig(workspaceId, tx);
-    const values = storedValues({ ...(stored ?? defaultNotificationConfig()), ...changed });
+    const values = checkedValues(current, stored ?? defaultNotificationConfig(), changed);
     await tx
       .insert(workspaceNotificationSetting)
       .values({ workspaceId, ...values })

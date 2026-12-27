@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { db, setPublicSmtpOnly, userTelegramAccount } from '@repo/db';
+import { db, readTeamNotificationConfig, setPublicSmtpOnly, userTelegramAccount } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -21,12 +21,14 @@ const smtp = {
 };
 const bots: Record<string, string> = { '111:own': 'acme_bot', '111:new': 'acme_bot' };
 const realFetch = globalThis.fetch;
+let onGetMe: (() => Promise<void>) | undefined;
 
 beforeEach(async () => {
   await resetDb();
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const token = /^https:\/\/api\.telegram\.org\/bot(.+)\/getMe$/.exec(String(input))?.[1];
     if (!token) return realFetch(input, init);
+    await onGetMe?.();
     return bots[token]
       ? Response.json({ ok: true, result: { username: bots[token] } })
       : Response.json({ ok: false }, { status: 401 });
@@ -34,6 +36,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  onGetMe = undefined;
   globalThis.fetch = realFetch;
   setPublicSmtpOnly(false);
 });
@@ -146,6 +149,57 @@ describe('workspace notification settings', () => {
 });
 
 describe('saving at the same time', () => {
+  const telegram = { enabled: true, own: true, botToken: '111:own' };
+
+  it('does not turn on a workspace provider after its sender was cleared', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    await settings.put({ from: 'noreply@example.com' });
+    onGetMe = async () => {
+      expect((await settings.put({ from: '' })).status).toBe(200);
+    };
+
+    const stale = await settings.put({ smtp, telegram });
+
+    expect(stale.status).toBe(409);
+    expect((await settings.get()).data).toMatchObject({
+      from: '',
+      smtp: { enabled: false },
+      telegram: { hasBotToken: false },
+    });
+  });
+
+  it('does not restore a team password rotated while the bot is being checked', async () => {
+    const { api, teamId } = await setup();
+    const credentials = { ...smtp, username: 'mailer@example.com' };
+    await ownTeamSettings(teamId, { smtp: { ...credentials, password: 'before' } });
+    const settings = ofTeam(api, teamId);
+    onGetMe = async () => {
+      expect((await settings.put({ smtp: { ...credentials, password: 'after' } })).status).toBe(
+        200,
+      );
+    };
+
+    const stale = await settings.put({ smtp: { ...credentials, port: 2525 }, telegram });
+
+    expect((await readTeamNotificationConfig(teamId))!.smtp.password).toBe('after');
+    expect(stale.status).toBe(409);
+  });
+
+  it('does not restore a workspace bot that changed during verification', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    onGetMe = async () => {
+      expect((await settings.put({ telegram: { enabled: false } })).status).toBe(200);
+    };
+
+    expect((await settings.put({ telegram })).status).toBe(409);
+    expect((await settings.get()).data!.telegram).toMatchObject({
+      enabled: false,
+      hasBotToken: false,
+    });
+  });
+
   it('keeps the section each save changes', async () => {
     const { api, workspaceId } = await setup();
     const settings = ofWorkspace(api, workspaceId);

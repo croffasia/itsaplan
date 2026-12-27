@@ -53,7 +53,7 @@ export const notificationSettingsRoutes = new Elysia({
       workspaceOwner: true,
       params: workspaceParams,
       body: NotificationSettingsBody,
-      response: { 200: WorkspaceNotificationSettingsResponse, ...commonErrors },
+      response: { 200: WorkspaceNotificationSettingsResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Update workspace notification settings',
         description:
@@ -104,7 +104,7 @@ export const notificationSettingsRoutes = new Elysia({
       teamOwner: true,
       params: teamParams,
       body: NotificationSettingsBody,
-      response: { 200: TeamNotificationSettingsResponse, ...commonErrors },
+      response: { 200: TeamNotificationSettingsResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Update team notification settings',
         description:

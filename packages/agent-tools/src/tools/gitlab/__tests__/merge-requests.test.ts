@@ -6,7 +6,7 @@ const pinnedFetch = mock(async (_url: string, _init?: { method?: string; body?: 
 );
 mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
 
-const { mergeRequestRef } = await import('../client');
+const { mergeRequestRef, threadRef } = await import('../client');
 const { gitlabReviewMergeRequest } = await import('../review-merge-request');
 const { gitlabAcceptMergeRequest } = await import('../accept-merge-request');
 const { gitlabListMergeRequestThreads } = await import('../list-merge-request-threads');
@@ -36,6 +36,13 @@ describe('gitlab merge request tools', () => {
     expect(mergeRequestRef('!4')).toBe(4);
     expect(mergeRequestRef('https://gitlab.com/acme/widgets/-/merge_requests/4/diffs')).toBe(4);
     expect(() => mergeRequestRef('#4')).toThrow('not a GitLab merge request number or URL');
+  });
+
+  it('takes a thread id only as a hash, so that it cannot change the path', () => {
+    expect(threadRef('6a9c1750b37d513a43987b574953fceb50b03ce7')).toBe(
+      '6a9c1750b37d513a43987b574953fceb50b03ce7',
+    );
+    expect(() => threadRef('..')).toThrow('not a thread id');
   });
 
   it('posts the summary and line comments as drafts and publishes them with the requested changes', async () => {

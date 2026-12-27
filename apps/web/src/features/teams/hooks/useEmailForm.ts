@@ -10,6 +10,7 @@ import type {
 } from '@/lib/api/endpoints/notificationSettings';
 import type { EmailProvider } from '@/components/common/inputs/ProviderToggle';
 import { toPositiveInt } from '@/lib/utils';
+import { sameSmtpAccount } from '@/utils/smtpAccount';
 
 export interface EmailForm {
   provider: EmailProvider;
@@ -26,6 +27,8 @@ export interface EmailForm {
   setUsername: (v: string) => void;
   password: string;
   setPassword: (v: string) => void;
+  // A blank password keeps the stored one.
+  passwordStored: boolean;
   timeout: string;
   setTimeout: (v: string) => void;
   apiKey: string;
@@ -77,6 +80,8 @@ export function useEmailForm(
   const [apiKey, setApiKey] = useState('');
   const [from, setFrom] = useState(settings.from);
 
+  const passwordStored =
+    settings.smtp.hasPassword && sameSmtpAccount(settings.smtp, { host, port, username });
   const smtpDirty =
     host !== settings.smtp.host ||
     port !== initialPort ||
@@ -133,6 +138,7 @@ export function useEmailForm(
     setUsername,
     password,
     setPassword,
+    passwordStored,
     timeout,
     setTimeout,
     apiKey,

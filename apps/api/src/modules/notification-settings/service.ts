@@ -22,7 +22,7 @@ import {
 } from '@repo/db';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
-import { senderAddress } from '@repo/mailer';
+import { sameSmtpAccount, senderAddress } from '@repo/mailer';
 import { resolvePublicHost, UrlNotAllowedError } from '@repo/net';
 import { HttpError } from '#shared/lib';
 import { teamRef } from '#modules/teams/ref';
@@ -62,8 +62,9 @@ export interface NotificationSettingsDto {
 
 // A partial write. Each section, when present, replaces that section's non-secret
 // fields; secret fields are optional and keep their stored value when left out or
-// sent empty (a masked field the user did not edit). A channel is turned off with
-// its `enabled` flag rather than by clearing the secret.
+// sent empty (a masked field the user did not edit), the SMTP password only for the same
+// server and username. A channel is turned off with its `enabled` flag rather than by
+// clearing the secret.
 export interface NotificationSettingsPatch {
   system?: { enabled: boolean };
   smtp?: {
@@ -137,13 +138,17 @@ async function changedSections(
   const next: Partial<NotificationConfig> = {};
   if (patch.system) next.system = { enabled: patch.system.enabled };
   if (patch.smtp) {
-    next.smtp = {
-      enabled: patch.smtp.enabled,
+    const account = {
       host: patch.smtp.host.trim(),
       port: patch.smtp.port,
-      encryption: patch.smtp.encryption,
       username: patch.smtp.username.trim(),
-      password: mergeSecret(current.smtp.password, patch.smtp.password),
+    };
+    const stored = sameSmtpAccount(current.smtp, account) ? current.smtp.password : '';
+    next.smtp = {
+      ...account,
+      enabled: patch.smtp.enabled,
+      encryption: patch.smtp.encryption,
+      password: mergeSecret(stored, patch.smtp.password),
       timeout: patch.smtp.timeout,
     };
   }

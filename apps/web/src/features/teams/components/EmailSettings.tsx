@@ -106,7 +106,7 @@ export default function EmailSettings({ form }: { form: EmailForm }) {
               id="smtp-password"
               value={form.password}
               onChange={form.setPassword}
-              hasStored={settings.smtp.hasPassword}
+              hasStored={form.passwordStored}
               placeholder={t('passwordPlaceholder')}
             />
           </div>

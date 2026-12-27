@@ -9,6 +9,7 @@ import type {
 import type { NotificationEncryption } from '@/lib/api/endpoints/notificationSettings';
 import type { EmailProvider } from '@/components/common/inputs/ProviderToggle';
 import { toPositiveInt } from '@/lib/utils';
+import { sameSmtpAccount, sameSmtpServer } from '@/utils/smtpAccount';
 import {
   useTestInstanceEmailSettings,
   useUpdateInstanceEmailSettings,
@@ -31,6 +32,8 @@ export interface GodEmailForm {
   setUsername: (v: string) => void;
   password: string;
   setPassword: (v: string) => void;
+  // A blank password or client secret keeps the stored one.
+  passwordStored: boolean;
   smtpAuth: SmtpAuth;
   setSmtpAuth: (v: SmtpAuth) => void;
   tenantId: string;
@@ -39,6 +42,7 @@ export interface GodEmailForm {
   setClientId: (v: string) => void;
   clientSecret: string;
   setClientSecret: (v: string) => void;
+  clientSecretStored: boolean;
   timeout: string;
   setTimeout: (v: string) => void;
   apiKey: string;
@@ -88,6 +92,10 @@ export function useGodEmailForm(settings: InstanceEmailSettings): GodEmailForm {
   const [apiKey, setApiKey] = useState('');
   const [allowProjects, setAllowProjects] = useState(settings.allowProjects);
 
+  const passwordStored =
+    settings.smtp.hasPassword && sameSmtpAccount(settings.smtp, { host, port, username });
+  const clientSecretStored =
+    settings.smtp.oauth.hasClientSecret && sameSmtpServer(settings.smtp, { host, port });
   const smtpDirty =
     host !== settings.smtp.host ||
     port !== initialPort ||
@@ -104,8 +112,8 @@ export function useGodEmailForm(settings: InstanceEmailSettings): GodEmailForm {
       ? username.trim().length > 0 &&
         tenantId.trim().length > 0 &&
         clientId.trim().length > 0 &&
-        (clientSecret.length > 0 || settings.smtp.oauth.hasClientSecret)
-      : username.trim().length === 0 || password.length > 0 || settings.smtp.hasPassword;
+        (clientSecret.length > 0 || clientSecretStored)
+      : username.trim().length === 0 || password.length > 0 || passwordStored;
   const dirty =
     provider !== initialProvider ||
     enabled !== initialEnabled ||
@@ -186,6 +194,7 @@ export function useGodEmailForm(settings: InstanceEmailSettings): GodEmailForm {
     setUsername,
     password,
     setPassword,
+    passwordStored,
     smtpAuth,
     setSmtpAuth,
     tenantId,
@@ -194,6 +203,7 @@ export function useGodEmailForm(settings: InstanceEmailSettings): GodEmailForm {
     setClientId,
     clientSecret,
     setClientSecret,
+    clientSecretStored,
     timeout,
     setTimeout,
     apiKey,

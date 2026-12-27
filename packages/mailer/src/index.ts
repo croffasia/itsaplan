@@ -45,6 +45,21 @@ export interface SmtpConfig {
   oauth?: MicrosoftOAuthConfig;
 }
 
+type SmtpServer = Pick<SmtpConfig, 'host' | 'port'>;
+type SmtpAccount = Pick<SmtpConfig, 'host' | 'port' | 'username'>;
+
+// A stored secret is kept only for the server it was saved with. Reused for another one, it
+// would let whoever runs that server sign in as the mailbox.
+export function sameSmtpServer(a: SmtpServer, b: SmtpServer): boolean {
+  return a.host === b.host && a.port === b.port;
+}
+
+// A password is also of one username. The Microsoft 365 client secret is not: it belongs to
+// the app registration, which sends for several mailboxes.
+export function sameSmtpAccount(a: SmtpAccount, b: SmtpAccount): boolean {
+  return sameSmtpServer(a, b) && a.username === b.username;
+}
+
 export interface ResendConfig {
   enabled: boolean;
   apiKey: string;

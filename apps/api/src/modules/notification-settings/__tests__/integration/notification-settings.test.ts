@@ -112,6 +112,43 @@ describe('workspace notification settings', () => {
     expect(JSON.stringify(again.data)).not.toContain('secret');
   });
 
+  it('ask for the password again for another server, port or username', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    const saved = { ...smtp, username: 'mailer@example.com' };
+    await settings.put({ smtp: { ...saved, password: 'secret' }, from: 'noreply@example.com' });
+
+    const moved = [
+      { ...saved, host: 'smtp.other.example' },
+      { ...saved, port: 2525 },
+      { ...saved, username: 'other@example.com' },
+    ];
+    for (const other of moved) expect((await settings.put({ smtp: other })).status).toBe(400);
+    expect((await settings.get()).data!.smtp).toMatchObject({
+      host: saved.host,
+      hasPassword: true,
+    });
+
+    const resent = await settings.put({ smtp: { ...moved[0]!, password: 'other-secret' } });
+    expect(resent.data!.smtp).toMatchObject({ host: 'smtp.other.example', hasPassword: true });
+  });
+
+  it('drop the stored password when a server that is off or needs none takes its place', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    const saved = { ...smtp, username: 'mailer@example.com' };
+    const from = 'noreply@example.com';
+
+    for (const change of [{ enabled: false }, { username: '' }]) {
+      await settings.put({ smtp: { ...saved, password: 'secret' }, from });
+      const moved = { ...saved, host: 'smtp.other.example', ...change };
+
+      expect((await settings.put({ smtp: moved })).data!.smtp.hasPassword).toBe(false);
+      const back = await settings.put({ smtp: { ...moved, ...saved, host: moved.host } });
+      expect(back.status).toBe(400);
+    }
+  });
+
   it('refuse an SMTP server on the internal network where a build asks for it', async () => {
     const { api, workspaceId } = await setup();
     const settings = ofWorkspace(api, workspaceId);
@@ -180,7 +217,7 @@ describe('saving at the same time', () => {
       );
     };
 
-    const stale = await settings.put({ smtp: { ...credentials, port: 2525 }, telegram });
+    const stale = await settings.put({ smtp: { ...credentials, timeout: 30 }, telegram });
 
     expect((await readTeamNotificationConfig(teamId))!.smtp.password).toBe('after');
     expect(stale.status).toBe(409);

@@ -140,7 +140,7 @@ export default function GodEmailProviderSection({ form }: { form: GodEmailForm }
                     id="smtp-client-secret"
                     value={form.clientSecret}
                     onChange={form.setClientSecret}
-                    hasStored={settings.smtp.oauth.hasClientSecret}
+                    hasStored={form.clientSecretStored}
                     placeholder={t('clientSecretPlaceholder')}
                   />
                 </div>
@@ -155,7 +155,7 @@ export default function GodEmailProviderSection({ form }: { form: GodEmailForm }
                   id="smtp-password"
                   value={form.password}
                   onChange={form.setPassword}
-                  hasStored={settings.smtp.hasPassword}
+                  hasStored={form.passwordStored}
                   placeholder={t('passwordPlaceholder')}
                 />
               </div>

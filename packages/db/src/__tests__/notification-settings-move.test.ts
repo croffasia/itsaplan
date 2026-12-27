@@ -165,7 +165,7 @@ describe('moving team notification settings to the workspace', () => {
       const teamOwner = await makeUser();
       const teamId = await makeTeam(workspaceId, account);
       await db.insert(teamMember).values({ teamId, userId: teamOwner, role: 'owner' });
-      // Deleting the account that saved the settings hands the team to the workspace's owner.
+      // The delete and the insert leave the state handOverSoleOwnership leaves.
       await db.delete(user).where(eq(user.id, teamOwner));
       await db.insert(teamMember).values({ teamId, userId: workspaceOwner, role: 'owner' });
       teams.push({ workspaceId, teamId });

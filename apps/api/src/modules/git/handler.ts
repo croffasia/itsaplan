@@ -48,14 +48,23 @@ function uniqueRefs(refs: IssueRef[]): IssueRef[] {
 async function resolveIssues(
   project: { id: number; key: string },
   refs: IssueRef[],
-): Promise<{ id: number; sequenceNumber: number }[]> {
+  skipped: number[] = [],
+) {
   const projectKey = project.key.toUpperCase();
+  // A branch can still name the old number of an issue the body names by its new one.
   const linked = [];
+  const seen = new Set(skipped);
   for (const ref of uniqueRefs(refs)) {
     if (ref.key !== projectKey) continue;
     const issue = await getIssueBySequence(project.id, ref.sequenceNumber);
-    if (issue && !issue.archivedAt)
-      linked.push({ id: issue.id, sequenceNumber: issue.sequenceNumber });
+    if (!issue || issue.archivedAt || seen.has(issue.id)) continue;
+    seen.add(issue.id);
+    linked.push({
+      id: issue.id,
+      projectId: issue.projectId,
+      columnId: issue.columnId,
+      sequenceNumber: issue.projectId === project.id ? issue.sequenceNumber : ref.sequenceNumber,
+    });
   }
   return linked;
 }
@@ -91,36 +100,21 @@ export async function handleGitEvent(
     return 'branch';
   }
 
-  await updatePullRequestLinks(project.id, origin.key, event);
-  const magic = parseMagicWords(`${event.title}\n${event.body}`);
-  const skipped = new Set(magic.skipped.map(refId));
-  const branchRefs = parseIssueIdentifiers(event.sourceBranch ?? '').filter(
-    (ref) => !skipped.has(refId(ref)),
-  );
-  const refs: ParsedMagicWords = {
-    closes: magic.closes,
-    references: uniqueRefs([...magic.references, ...branchRefs]).filter(
-      (ref) => !magic.closes.some((closing) => refId(closing) === refId(ref)),
-    ),
-    skipped: magic.skipped,
-  };
-  const skippedIssues = await resolveIssues(project, magic.skipped);
-  await removePullRequestLinks(
-    skippedIssues.map((issue) => issue.id),
-    origin.key,
-    event,
-  );
+  if (!(await updatePullRequestLinks(project.id, origin.key, event))) return 'ignored';
+  const refs = parseMagicWords(`${event.title}\n${event.body}`);
+  refs.references.push(...parseIssueIdentifiers(event.sourceBranch ?? ''));
+  const skippedIssues = await resolveIssues(project, refs.skipped);
+  const skippedIds = skippedIssues.map((issue) => issue.id);
+  await removePullRequestLinks(skippedIds, origin.key, event);
   if (event.sourceBranch) {
-    await removeBranchLinks(
-      project.id,
-      skippedIssues.map((issue) => issue.id),
-      origin.key,
-      event.repo,
-      event.sourceBranch,
-    );
+    await removeBranchLinks(project.id, skippedIds, origin.key, event.repo, event.sourceBranch);
   }
   const projectKey = project.key.toUpperCase();
-  const uniqueIssues = await resolveIssues(project, [...refs.closes, ...refs.references]);
+  const uniqueIssues = await resolveIssues(
+    project,
+    [...refs.closes, ...refs.references],
+    skippedIds,
+  );
   const promotedIssueIds = await promoteBranchLinksToPullRequest(
     uniqueIssues.map((issue) => issue.id),
     origin.key,
@@ -153,19 +147,18 @@ export async function handleGitEvent(
       // not make a verified webhook fail or repeat its issue automation.
     }
   }
-  return handlePullRequestEvent(project, settings, origin, event, refs);
+  return handlePullRequestEvent(project, settings, origin, event, refs, skippedIds);
 }
 
-export async function handlePullRequestEvent(
+async function handlePullRequestEvent(
   project: { id: number; key: string },
   settings: GitSettings,
   origin: DeliveryOrigin,
   event: PullRequestEvent,
-  parsed = parseMagicWords(`${event.title}\n${event.body}`),
+  parsed: ParsedMagicWords,
+  skippedIds: number[],
 ): Promise<PullRequestOutcome> {
   const actor: ActivityActor = hostActor(origin.sender, origin);
-  const projectKey = project.key.toUpperCase();
-  const inProject = (refs: IssueRef[]) => refs.filter((r) => r.key === projectKey);
   const prEntry = (outcome: string) => ({
     action: 'git_pr',
     subject: textSide(outcome),
@@ -179,11 +172,10 @@ export async function handlePullRequestEvent(
     if (event.defaultBranch != null && event.targetBranch !== event.defaultBranch) return 'ignored';
     const targetId = await mergeTargetColumnId(project.id, settings);
     if (targetId == null) return 'ignored';
-    for (const ref of inProject(parsed.closes)) {
-      const issue = await getIssueBySequence(project.id, ref.sequenceNumber);
+    for (const issue of await resolveIssues(project, parsed.closes, skippedIds)) {
       // An issue moved to another project keeps its pull requests, but the columns
       // configured here are not its columns.
-      if (!issue || issue.archivedAt || issue.projectId !== project.id) continue;
+      if (issue.projectId !== project.id) continue;
       // A task may need several pull requests. Wait for all linked work to leave
       // the open state before applying the merge automation, as Linear does.
       if (await hasOpenDevelopmentLinks(issue.id)) continue;
@@ -191,6 +183,7 @@ export async function handlePullRequestEvent(
       if (stateType && CLOSED_STATE_TYPES.includes(stateType)) continue;
       await recordActivity(issue.id, [prEntry('merged')], actor);
       await updateIssue(issue.id, { columnId: targetId }, actor, {
+        onlyIfColumnId: issue.columnId,
         skipIfMoveRefused: true,
       });
     }
@@ -199,18 +192,17 @@ export async function handlePullRequestEvent(
 
   if (event.action === 'updated') return 'ignored';
 
+  if (event.action === 'opened' && event.draft) return 'ignored';
+  const issues = await resolveIssues(project, [...parsed.closes, ...parsed.references], skippedIds);
   if (event.action === 'closed') {
-    for (const issue of await resolveIssues(project, [...parsed.closes, ...parsed.references])) {
+    for (const issue of issues) {
       await recordActivity(issue.id, [prEntry('closed')], actor);
     }
     return 'closed';
   }
 
-  if (event.draft) return 'ignored';
   const targetId = await openTargetColumnId(settings);
-  for (const ref of inProject([...parsed.closes, ...parsed.references])) {
-    const issue = await getIssueBySequence(project.id, ref.sequenceNumber);
-    if (!issue || issue.archivedAt) continue;
+  for (const issue of issues) {
     await recordActivity(issue.id, [prEntry('opened')], actor);
     if (targetId == null || issue.columnId === targetId || issue.projectId !== project.id) continue;
     const [leftmost] = await columnsInBoardOrder([issue.columnId, targetId]);

@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { authedApi, createProject } from '#tests/helpers/app';
+import { api, app, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
+import {
+  createAttachment,
+  deleteAttachmentByPublicId,
+  replaceAttachmentContent,
+} from '#modules/attachments/service';
 
 async function setup() {
   const owner = await signUpTestUser();
@@ -17,6 +22,19 @@ async function setup() {
       .issues.post({ columnId: columns[0].id, title: 'Task' })
   ).data!;
   return { asOwner, mkt, ops, task };
+}
+
+// A file copied from a remote issue keeps its source URL as well as the stored copy.
+function attachCopy(projectId: number, issueId: number, contentType: string) {
+  return createAttachment({
+    projectId,
+    issueId,
+    contentType,
+    s3Key: crypto.randomUUID(),
+    filename: 'photo.png',
+    sizeBytes: 12,
+    sourceUrl: 'https://example.org/photo.png',
+  });
 }
 
 describe('work items of several projects', () => {
@@ -59,6 +77,79 @@ describe('work items of several projects', () => {
     const board = await asOwner.projects({ projectKey: 'MKT' }).issues.board.get();
     expect(board.data!.issues[0].title).toBe('Updated');
     expect(board.data!.boardRev).toBe(after[`board:${mkt.id}`]);
+  });
+
+  it('previews the first inline image on readable boards and advances after removal', async () => {
+    const { asOwner, mkt, ops, task } = await setup();
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const board = async () => (await project.issues.board.get()).data!;
+    const attach = (type: string) => attachCopy(mkt.id, task.id, type);
+
+    await attach('image/svg+xml');
+    await attach('image/png, text/html');
+    const empty = await board();
+    expect(empty.issues[0]).not.toHaveProperty('imagePreviewUrl');
+
+    const first = await attach('image/PNG; charset=binary');
+    const next = await attach('image/webp');
+    const loaded = await board();
+    expect(loaded.boardRev).not.toBe(empty.boardRev);
+    expect(loaded.issues[0].imagePreviewUrl).toStartWith(`/attachments/${first.publicId}/raw?v=`);
+    const boards = await asOwner.projects['work-items'].get({
+      query: { ids: `${mkt.id},${ops.id}` },
+    });
+    expect(boards.data!.find((b) => b.project.id === mkt.id)!.issues).toEqual(loaded.issues);
+    expect(JSON.stringify(boards.data)).not.toContain('https://example.org/photo.png');
+
+    const role = await createRole(asOwner, 'MKT', { name: 'No issues', permissions: {} });
+    const member = await addProjectMember(asOwner, 'MKT', role.data!.id);
+    expect((await member.projects({ projectKey: 'MKT' }).issues.board.get()).status).toBe(403);
+    const hidden = await member.projects['work-items'].get({ query: { ids: String(mkt.id) } });
+    expect(hidden.data).toEqual([]);
+
+    const view = (await project.views.post({ name: 'Board' })).data!;
+    const token = (await asOwner.views({ viewId: view.id }).share.post()).data!.token;
+    const shared = await api.share.view({ token }).get();
+    expect(shared.data.issues[0].id).toBe(task.id);
+    expect(shared.data.issues[0]).not.toHaveProperty('imagePreviewUrl');
+
+    await deleteAttachmentByPublicId(first.publicId);
+    const after = await board();
+    expect(after.boardRev).not.toBe(loaded.boardRev);
+    expect(after.issues[0].imagePreviewUrl).toStartWith(`/attachments/${next.publicId}/raw?v=`);
+    await deleteAttachmentByPublicId(next.publicId);
+    const last = await board();
+    expect(last.boardRev).not.toBe(after.boardRev);
+    expect(last.issues[0]).not.toHaveProperty('imagePreviewUrl');
+  });
+
+  it('changes the preview URL when an image is edited under the same id', async () => {
+    const { asOwner, mkt, task } = await setup();
+    const board = async () =>
+      (await asOwner.projects({ projectKey: 'MKT' }).issues.board.get()).data!;
+    const image = await attachCopy(mkt.id, task.id, 'image/png');
+    const before = await board();
+    const s3Key = crypto.randomUUID();
+    await replaceAttachmentContent(image.publicId, mkt.id, {
+      s3Key,
+      contentType: image.contentType,
+      filename: image.filename,
+      sizeBytes: image.sizeBytes,
+    });
+    const after = await board();
+    const url = after.issues[0].imagePreviewUrl!;
+    expect(after.boardRev).not.toBe(before.boardRev);
+    expect(url).not.toBe(before.issues[0].imagePreviewUrl);
+    expect(url).toStartWith(`/attachments/${image.publicId}/raw?v=`);
+    expect(JSON.stringify(after)).not.toContain(s3Key);
+
+    const preview = new URL(url, 'http://localhost');
+    const version = preview.searchParams.get('v');
+    expect(version).toMatch(/^[a-zA-Z0-9_-]{22}$/);
+    const cached = await app.handle(
+      new Request(preview, { headers: { 'If-None-Match': `"${version}"` } }),
+    );
+    expect(cached.status).toBe(304);
   });
 
   it('answers for each project what its own routes answer', async () => {

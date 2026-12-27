@@ -16,6 +16,8 @@ import { deleteObjects } from '@repo/storage';
 import {
   AttachmentResponse,
   AttachmentListResponse,
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
   publicIdParams,
   rawAttachmentQuery,
   uploadAttachmentBody,
@@ -32,6 +34,7 @@ import {
   viewAttachments,
   VIEWABLE_IMAGES,
 } from '#modules/attachments/storage';
+import { inferAttachmentContentType, mintAttachmentUpload } from '#modules/attachments/uploads';
 import { CommentReactionResponse, addReactionBody, reactionParams } from '#modules/issues/model';
 import { addReaction, removeReaction } from '#modules/issues/reactions';
 import {
@@ -954,6 +957,47 @@ export const initiativeRoutes = new Elysia({
       initiative: 'edit',
       response: { 201: AttachmentResponse, ...commonErrors, ...errors(413, 502) },
       detail: { summary: 'Upload an initiative attachment' },
+    },
+  )
+
+  .post(
+    '/initiatives/:initiativeId/attachments/upload-url',
+    async ({ params, body, set, initiativeOwner, user, request }) => {
+      const filename = safeAttachmentFilename(body.filename);
+      const contentType = inferAttachmentContentType(filename, body.contentType);
+      const sizeBytes = body.sizeBytes ?? 1;
+      await assertAttachmentFileAllowed(sizeBytes, contentType);
+      await assertInitiativeStorageCapacity(initiativeOwner.workspaceId, sizeBytes);
+      const upload = await mintAttachmentUpload({
+        target: {
+          kind: 'initiative',
+          workspaceId: initiativeOwner.workspaceId,
+          initiativeId: params.initiativeId,
+        },
+        userId: requireUser(user).id,
+        filename,
+        contentType,
+        sha256: body.sha256,
+        sizeBytes: body.sizeBytes,
+        viaMcp: isMcpRequest(request.headers),
+      });
+      set.status = 201;
+      return upload;
+    },
+    {
+      params: initiativeParams,
+      body: createAttachmentUploadBody,
+      initiative: 'edit',
+      response: { 201: AttachmentUploadUrlResponse, ...commonErrors, ...errors(413) },
+      detail: {
+        summary: 'Create a signed upload URL for an initiative attachment',
+        description:
+          'Create a short-lived, single-use upload URL bound to the file `sha256` to attach a ' +
+          'local file to an initiative without base64. Upload raw file bytes directly with ' +
+          '`curl -fsS -T /path/to/file "<uploadUrl>"` (or ' +
+          '`curl -fsS --data-binary @/path/to/file "<uploadUrl>"`).',
+        ...mcpTool('create_initiative_attachment_upload'),
+      },
     },
   )
 

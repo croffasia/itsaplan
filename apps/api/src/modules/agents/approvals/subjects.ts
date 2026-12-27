@@ -2,6 +2,7 @@ import { assertSubtasksChosen } from '#modules/issues/subtasks';
 import { approvalExtension } from './extension';
 import { contentsOfMany, issueNames, selectedIssues } from './issues';
 import { argumentNames, reachedProjects } from './refs';
+import { ruleActionFor } from './rules';
 import { SUBJECT_SOURCES } from './subject-sources';
 
 // What an action changes, read when the agent calls it, so a person sees the object itself and
@@ -165,7 +166,7 @@ export async function subjectOf(
   const address = addressed(tool.path);
   const source = address && { ...SUBJECT_SOURCES, ...approvalExtension().subjects }[address.place];
   if (!address || !source) return null;
-  const effect = effectOf(tool.name);
+  const effect = effectOf(ruleActionFor(tool.name));
   const subject = { kind: source.kind, effect };
 
   const many =

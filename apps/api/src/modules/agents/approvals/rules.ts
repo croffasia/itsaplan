@@ -39,6 +39,17 @@ export const SIDE_ROUTES: Record<string, string> = {
   'POST /teams/:teamId/agent-skills/:skillId/references': 'update_agent_skill_reference',
 };
 
+export const ACTION_RULES: Record<string, string> = {
+  create_attachment_upload: 'add_attachment',
+  create_initiative_attachment_upload: 'add_attachment',
+  create_document_asset_upload: 'add_document_asset',
+  create_chat_attachment_upload: 'upload_chat_attachment',
+};
+
+export function ruleActionFor(action: string): string {
+  return ACTION_RULES[action] ?? action;
+}
+
 export function routeEffect(tool: McpRouteTool): ToolEffect | null {
   if (tool.tier === 'read' || tool.name === CHOOSE_CHANNEL) return null;
   if (tool.tier === 'destructive' && !LOSES_NOTHING.has(tool.name)) return 'delete';

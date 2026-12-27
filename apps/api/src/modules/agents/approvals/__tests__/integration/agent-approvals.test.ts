@@ -1,8 +1,16 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { agentApproval, agentRun, db, notificationDelivery } from '@repo/db';
 import { asc, eq, sql } from 'drizzle-orm';
 import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
-import { apiKeyApi, authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
+import {
+  apiKeyApi,
+  app,
+  authedApi,
+  createProject,
+  ownWorkspaceId,
+  type Api,
+} from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createCredential } from '#tests/helpers/integrations';
@@ -226,6 +234,110 @@ describe('agent approvals', () => {
 
     await askFirst(asOwner, teamId, ['add_attachment'], false);
     expect((await upload()).status as number).not.toBe(403);
+  });
+
+  it('applies attachment, document, and chat approval rules to signed upload URL tools', async () => {
+    const { asOwner, teamId, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const asAgent = apiKeyApi(apiKey);
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const sha256 = createHash('sha256').update(png).digest('hex');
+
+    const options = await asOwner.teams({ teamId })['approval-actions'].options.get();
+    const optionNames = new Set(options.data!.map((one) => one.action));
+    expect(optionNames.has('create_attachment_upload')).toBe(false);
+    expect(optionNames.has('create_initiative_attachment_upload')).toBe(false);
+    expect(optionNames.has('create_document_asset_upload')).toBe(false);
+    expect(optionNames.has('create_chat_attachment_upload')).toBe(false);
+
+    const initiativeId = (
+      await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!.id;
+    const documentId = (
+      await asOwner.projects({ projectKey: 'MKT' }).documents.post({ title: 'Spec' })
+    ).data!.id;
+
+    await askFirst(asOwner, teamId, [
+      'add_attachment',
+      'add_document_asset',
+      'upload_chat_attachment',
+    ]);
+
+    const issueHeld = await asAgent.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'shot.png',
+      contentType: 'image/png',
+      sha256,
+      sizeBytes: png.byteLength,
+    });
+    expect(issueHeld.status as number).toBe(403);
+    expect(issueHeld.error!.value).toMatchObject({ code: 'needs_approval' });
+
+    const initiativeHeld = await asAgent
+      .initiatives({ initiativeId })
+      .attachments['upload-url'].post({
+        filename: 'plan.png',
+        contentType: 'image/png',
+        sha256,
+        sizeBytes: png.byteLength,
+      });
+    expect(initiativeHeld.status as number).toBe(403);
+    expect(initiativeHeld.error!.value).toMatchObject({ code: 'needs_approval' });
+
+    const docHeld = await asAgent.documents({ documentId }).assets['upload-url'].post({
+      filename: 'doc.png',
+      contentType: 'image/png',
+      sha256,
+      sizeBytes: png.byteLength,
+    });
+    expect(docHeld.status as number).toBe(403);
+    expect(docHeld.error!.value).toMatchObject({ code: 'needs_approval' });
+
+    const chatHeld = await asAgent
+      .projects({ projectKey: 'MKT' })
+      ['chat-attachments']['upload-url'].post({
+        filename: 'note.png',
+        contentType: 'image/png',
+        sha256,
+        sizeBytes: png.byteLength,
+      });
+    expect(chatHeld.status as number).toBe(403);
+    expect(chatHeld.error!.value).toMatchObject({ code: 'needs_approval' });
+
+    const issueApprovalId = (issueHeld.error!.value as unknown as { approvalId: number })
+      .approvalId;
+    const decided = await asOwner['agent-approvals']({
+      approvalId: issueApprovalId,
+    }).decision.post({ approve: true });
+    expect(decided.status as number).toBe(200);
+    expect(decided.data!.failed).toBe(false);
+    const agentDecision = await asAgent['agent-approvals']({ approvalId: issueApprovalId }).get();
+    expect(agentDecision.status as number).toBe(200);
+    const { uploadUrl } = JSON.parse(agentDecision.data!.result!) as { uploadUrl: string };
+    const tamperedBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0b]);
+    const wrongPut = await app.handle(
+      new Request(`http://localhost${new URL(uploadUrl).pathname}`, {
+        method: 'PUT',
+        body: tamperedBytes,
+      }),
+    );
+    expect(wrongPut.status).toBe(400);
+
+    const put = await app.handle(
+      new Request(`http://localhost${new URL(uploadUrl).pathname}`, {
+        method: 'PUT',
+        body: png,
+      }),
+    );
+    expect(put.status).toBe(201);
+
+    await askFirst(asOwner, teamId, ['add_attachment'], false);
+    const allowed = await asAgent.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'shot-2.png',
+      contentType: 'image/png',
+      sha256,
+      sizeBytes: png.byteLength,
+    });
+    expect(allowed.status as number).toBe(201);
   });
 
   it('stores no request for a call the agent may not make', async () => {

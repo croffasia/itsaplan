@@ -2,7 +2,7 @@ import { getTool, type ToolEffect } from '@repo/agent-tools';
 import { getMcpApp } from '#mcp/app-ref';
 import { routeTools } from '#mcp/generate';
 import { listAgentToolOptions } from '../tools/service';
-import { askedActions, routeEffect } from './rules';
+import { ACTION_RULES, askedActions, routeEffect } from './rules';
 
 // The actions a team decides about: what an agent can change in the app, and in the services
 // the team's configured tools reach. An action that only reads is not among them.
@@ -30,6 +30,7 @@ export async function listApprovalActionOptions(teamId: number): Promise<Approva
   ]);
   const actions = new Map<string, ApprovalAction>();
   for (const tool of routeTools(getMcpApp())) {
+    if (tool.name in ACTION_RULES) continue;
     const effect = routeEffect(tool);
     if (!effect) continue;
     actions.set(tool.name, {

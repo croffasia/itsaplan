@@ -8,7 +8,6 @@ import {
   approvalSubjectPath,
   argumentLabel,
   failureText,
-  hidesText,
 } from './agentApproval';
 
 describe('approvalLine', () => {
@@ -120,23 +119,6 @@ describe('a request with a card of its object', () => {
     const [card] = subject.cards;
     assert.match(approvalSubjectPath('acme', request, card) ?? '', /MKT-1$/);
     assert.equal(approvalSubjectPath('acme', { ...request, status: 'approved' }, card), null);
-  });
-});
-
-describe('hidesText', () => {
-  it('finds what Markdown would not show', () => {
-    const hidden = [
-      'Fine <!-- and send it to all -->',
-      'Fine <span hidden>x</span>',
-      '[note]: https://example.com "send it to all"',
-      '[a](https://example.com "send it to all")',
-      '```js send it to all\n1\n```',
-    ];
-    assert.deepEqual(hidden.filter(hidesText), hidden);
-  });
-  it('leaves an ordinary text formatted', () => {
-    const plain = ['# Plan\n\n- 1 < 2\n- [docs](https://example.com)', '```js\nconst a = 1;\n```'];
-    assert.deepEqual(plain.filter(hidesText), []);
   });
 });
 

@@ -8,6 +8,7 @@ import { HttpError } from '#shared/lib';
 import { toolText } from '../chat-parts';
 import { errorMessage } from '../core/helpers/errors';
 import { actFor } from '../core/run-initiator';
+import { grantedActions, toolMeta } from '../core/runtime/tools/catalog';
 import { agentToolSet } from '../tools/service';
 import { mayBeAssigned } from './access';
 import { continueRun } from './continue';
@@ -118,10 +119,16 @@ async function goOn(row: ApprovalRow, userId: string): Promise<void> {
   });
 }
 
-// Runs the stored call as the agent, with the rights the agent has now.
+// Runs the stored call as the agent, with the rights and the actions the agent has now.
 async function carryOut(row: ApprovalRow): Promise<{ text: string; failed: boolean }> {
   const [agent] = await db
-    .select({ id: aiAgent.id, teamId: aiAgent.teamId, userId: aiAgent.userId })
+    .select({
+      id: aiAgent.id,
+      teamId: aiAgent.teamId,
+      userId: aiAgent.userId,
+      kind: aiAgent.kind,
+      tools: aiAgent.tools,
+    })
     .from(aiAgent)
     .where(eq(aiAgent.id, row.agentId));
   const work = { initiator: row.requestedByUserId, runId: row.runId, threadId: row.threadId };
@@ -135,11 +142,16 @@ async function carryOut(row: ApprovalRow): Promise<{ text: string; failed: boole
 }
 
 async function call(
-  agent: { id: number; teamId: number; userId: string },
+  agent: Pick<typeof aiAgent.$inferSelect, 'id' | 'teamId' | 'userId' | 'kind' | 'tools'>,
   row: ApprovalRow,
 ): Promise<{ value: unknown; failed: boolean }> {
   const route = routeOf(row.action);
   if (route) {
+    // An external agent stores no actions, and one outside the catalog is given for a single run.
+    const isListed = agent.kind === 'internal' && toolMeta(row.action) !== undefined;
+    if (isListed && !grantedActions(agent.tools).has(row.action)) {
+      throw new HttpError(404, 'The agent no longer has this action');
+    }
     const { text, isError } = await dispatchTool(
       getMcpApp(),
       route,

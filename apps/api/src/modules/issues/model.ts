@@ -538,6 +538,11 @@ export const IssueCycleResponse = t.Object({
 
 export const projectKeyParams = t.Object({ projectKey: t.String() });
 
+export const PrioritySchema = t.Union(
+  [t.Literal('urgent'), t.Literal('high'), t.Literal('medium'), t.Literal('low')],
+  { description: 'urgent, high, medium or low.' },
+);
+
 export const createIssueBody = t.Object({
   typeId: t.Optional(t.Nullable(t.Integer({ description: 'Issue type id from get_project.' }))),
   initiativeId: t.Optional(
@@ -585,7 +590,7 @@ export const createIssueBody = t.Object({
       description: 'Plain text or markdown.',
     }),
   ),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   estimatePoints: t.Optional(EstimatePointsSchema),
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),
@@ -860,7 +865,7 @@ export const updateIssueBody = t.Object({
         'For a description-only update, write only if the stored description matches this text. Otherwise return the current issue unchanged.',
     }),
   ),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   estimatePoints: t.Optional(EstimatePointsSchema),
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),

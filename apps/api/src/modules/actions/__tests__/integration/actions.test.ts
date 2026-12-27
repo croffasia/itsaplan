@@ -235,7 +235,7 @@ describe('actions', () => {
       const { assignees, columns } = (await project.get()).data!;
       const member = assignees.find((a) => a.userId !== owner.userId)!.userId;
       const created = await project.issues.post({ title: 'Task', columnId: columns[0].id });
-      const effect = { priority: 'high', assigneeUserId: member };
+      const effect = { priority: 'high' as const, assigneeUserId: member };
       const saved = await project.actions.post({ name: 'Escalate', effect });
       const account = asOwner.god.users({ userId: member });
       expect((await account.deactivate.post()).status).toBe(200);

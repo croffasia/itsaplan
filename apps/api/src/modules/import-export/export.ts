@@ -7,11 +7,12 @@ import {
   issue,
   issueLabel,
   issueActivity,
+  issueWorklog,
   issueLink,
   user,
 } from '@repo/db';
-import { eq, and, inArray } from 'drizzle-orm';
-import { HttpError } from '#shared/lib';
+import { eq, and, desc, inArray } from 'drizzle-orm';
+import { HttpError, iso } from '#shared/lib';
 import { actorText } from '#modules/git/providers';
 import { ofProject } from '#modules/cycles/service';
 
@@ -27,6 +28,15 @@ export interface ExportedComment {
   body: string;
   createdAt: string;
   replyToIndex: number | null;
+}
+
+export interface ExportedWorklog {
+  authorName: string;
+  authorEmail: string;
+  minutes: number;
+  spentOn: string;
+  note: string | null;
+  createdAt: string;
 }
 
 export interface ExportedRelation {
@@ -46,6 +56,8 @@ export interface ExportedIssue {
   dueDate: string | null;
   parentIdentifier: string | null;
   assigneeEmail: string | null;
+  loggedMinutes: number;
+  worklogs: ExportedWorklog[];
   comments: ExportedComment[];
   relations: ExportedRelation[];
 }
@@ -132,6 +144,29 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
     else labelsByIssueId.set(link.issueId, [name]);
   }
 
+  const worklogs = await db
+    .select({
+      issueId: issueWorklog.issueId,
+      authorName: user.name,
+      authorEmail: user.email,
+      minutes: issueWorklog.minutes,
+      spentOn: issueWorklog.spentOn,
+      note: issueWorklog.note,
+      createdAt: issueWorklog.createdAt,
+    })
+    .from(issueWorklog)
+    .innerJoin(issue, eq(issue.id, issueWorklog.issueId))
+    .innerJoin(user, eq(user.id, issueWorklog.userId))
+    .where(eq(issue.projectId, projectId))
+    .orderBy(desc(issueWorklog.spentOn), desc(issueWorklog.id));
+  const worklogsByIssueId = new Map<number, ExportedWorklog[]>();
+  for (const { issueId, createdAt, ...entry } of worklogs) {
+    const row = { ...entry, createdAt: iso(createdAt) };
+    const entries = worklogsByIssueId.get(issueId);
+    if (entries) entries.push(row);
+    else worklogsByIssueId.set(issueId, [row]);
+  }
+
   const comments = issueIds.length
     ? await db
         .select({
@@ -195,6 +230,7 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
   }
 
   const issues: ExportedIssue[] = issueRows.map((row) => {
+    const entries = worklogsByIssueId.get(row.id) ?? [];
     const issueComments = commentsByIssueId.get(row.id) ?? [];
     const commentIndexById = new Map(issueComments.map((c, index) => [c.id, index]));
     return {
@@ -211,6 +247,8 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
         row.parentId != null ? (identifierByIssueId.get(row.parentId) ?? null) : null,
       assigneeEmail:
         row.assigneeUserId != null ? (emailByUserId.get(row.assigneeUserId) ?? null) : null,
+      loggedMinutes: entries.reduce((sum, entry) => sum + entry.minutes, 0),
+      worklogs: entries,
       comments: issueComments.map((c) => ({
         authorName: actorText(c.actorName, c.actorSource),
         authorEmail: c.actorUserId != null ? (emailByUserId.get(c.actorUserId) ?? null) : null,

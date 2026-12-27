@@ -181,6 +181,15 @@ const ExportedComment = t.Object({
   replyToIndex: t.Nullable(t.Number()),
 });
 
+const ExportedWorklog = t.Object({
+  authorName: t.String(),
+  authorEmail: t.String(),
+  minutes: t.Number(),
+  spentOn: t.String(),
+  note: t.Nullable(t.String()),
+  createdAt: t.String(),
+});
+
 const ExportedRelation = t.Object({ kind: t.String(), targetIdentifier: t.String() });
 
 const ExportedIssue = t.Object({
@@ -195,6 +204,8 @@ const ExportedIssue = t.Object({
   dueDate: t.Nullable(t.String()),
   parentIdentifier: t.Nullable(t.String()),
   assigneeEmail: t.Nullable(t.String()),
+  loggedMinutes: t.Number(),
+  worklogs: t.Array(ExportedWorklog),
   comments: t.Array(ExportedComment),
   relations: t.Array(ExportedRelation),
 });

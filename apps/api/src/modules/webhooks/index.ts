@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
 import { guards, entityGuard } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
-import { assertPermission, checkPermission } from '#shared/access';
+import { checkPermission } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { assertPublicHttpUrl } from '#shared/net';
 import { mcpTool } from '#mcp/generate';
@@ -66,8 +66,7 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
 
   .post(
     '/projects/:projectKey/webhooks',
-    async ({ project, body, user, set }) => {
-      await assertPermission(project.id, user, 'work_items', 'read');
+    async ({ project, body, set }) => {
       await assertPublicHttpUrl(body.url);
       set.status = 201;
       return createWebhook({
@@ -85,7 +84,7 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
         summary: 'Create a webhook',
         description:
           'Create a webhook. The response carries its signing secret, ' +
-          'which the list does not repeat. Also needs work_items read.',
+          'which the list does not repeat.',
         ...mcpTool('create_webhook'),
       },
     },
@@ -93,8 +92,7 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
 
   .patch(
     '/webhooks/:webhookId',
-    async ({ params, body, projectId, user }) => {
-      await assertPermission(projectId, user, 'work_items', 'read');
+    async ({ params, body }) => {
       if (body.url !== undefined) await assertPublicHttpUrl(body.url);
       const updated = await updateWebhook(params.webhookId, body);
       if (!updated) throw new HttpError(404, 'Webhook not found');
@@ -105,12 +103,7 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
       params: webhookParams,
       webhook: 'edit',
       response: { 200: WebhookResponse, ...commonErrors },
-      detail: {
-        summary: 'Update a webhook',
-        description:
-          'Change the URL, the events or the state of a webhook. Also needs work_items read.',
-        ...mcpTool('update_webhook'),
-      },
+      detail: { summary: 'Update a webhook', ...mcpTool('update_webhook') },
     },
   )
 
@@ -177,10 +170,8 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
 
   .get(
     '/webhooks/:webhookId/deliveries',
-    async ({ params, query, projectId, user }) => {
-      await assertPermission(projectId, user, 'work_items', 'read');
-      return listWebhookDeliveries(params.webhookId, { before: query.before, limit: query.limit });
-    },
+    ({ params, query }) =>
+      listWebhookDeliveries(params.webhookId, { before: query.before, limit: query.limit }),
     {
       params: webhookParams,
       query: listDeliveriesQuery,
@@ -188,7 +179,7 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
       response: { 200: WebhookDeliveryPageResponse, ...commonErrors },
       detail: {
         summary: 'List webhook deliveries',
-        description: "List a webhook's delivery attempts. Also needs work_items read.",
+        description: "List a webhook's delivery attempts.",
         ...mcpTool('list_webhook_deliveries'),
       },
     },

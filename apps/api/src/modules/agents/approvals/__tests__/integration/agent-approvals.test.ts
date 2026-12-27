@@ -648,21 +648,29 @@ describe('agent approvals', () => {
     expect(data!.map(({ id }) => id)).toEqual([owner.userId]);
   });
 
-  it('to delete a state is closed to a person who reads no work items', async () => {
+  it('on the setup of work items is closed to a person who reads none', async () => {
     const { asOwner, teamId } = await setup();
     const { agent, apiKey } = await externalAgent(asOwner);
-    await askFirst(asOwner, teamId, ['delete_column', 'update_column']);
-    const { data: role } = await createRole(asOwner, 'MKT', {
-      name: 'States',
-      permissions: { states: { read: true, create: true, edit: true, delete: true } },
+    await askFirst(asOwner, teamId, ['delete_column', 'update_label']);
+    const all = { read: true, create: true, edit: true, delete: true };
+    const setsUp = await createRole(asOwner, 'MKT', {
+      name: 'Setup',
+      permissions: { work_items: { read: true }, states: all, labels: all },
     });
-    await setAgentProjectRole(asOwner, 'MKT', agent.userId, role!.id);
+    await setAgentProjectRole(asOwner, 'MKT', agent.userId, setsUp.data!.id);
+    const { data: role } = await createRole(asOwner, 'MKT', {
+      name: 'Labels',
+      permissions: { labels: all },
+    });
     const member = await joinProject(asOwner, 'MKT', { roleId: role!.id });
-    const { columns } = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const { columns } = (await project.get()).data!;
+    const labelId = (await project.labels.post({ name: 'Bug' })).data!.id;
+    await project.issues.post({ columnId: columns[0].id, title: 'Login', labelIds: [labelId] });
     const ask = async (name: string, args: Record<string, unknown>) => {
       const result = await mcpRpc(apiKey, 'tools/call', {
         name,
-        arguments: { projectKey: 'MKT', columnId: columns[0].id, ...args },
+        arguments: { projectKey: 'MKT', ...args },
       });
       const approvalId = JSON.parse(result.content[0].text).approvalId as number;
       const given = await asOwner['agent-approvals']({ approvalId }).assignee.put({
@@ -671,8 +679,9 @@ describe('agent approvals', () => {
       return { approvalId, status: given.status as number };
     };
 
-    expect((await ask('delete_column', { mode: 'delete' })).status).toBe(400);
-    const renamed = await ask('update_column', { name: 'Later' });
+    const deletes = { columnId: columns[0].id, mode: 'delete' };
+    expect((await ask('delete_column', deletes)).status).toBe(400);
+    const renamed = await ask('update_label', { labelId, name: 'Defect' });
     expect(renamed.status).toBe(204);
     const itemsOf = async (api: Api) => {
       const { data } = await api['agent-approvals']({ approvalId: renamed.approvalId }).get();

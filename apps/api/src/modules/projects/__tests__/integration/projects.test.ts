@@ -1139,7 +1139,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Reader',
-        permissions: { workflow_config: { read: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 
@@ -1154,7 +1154,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Archivist',
-        permissions: { workflow_config: { read: true, edit: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true, edit: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 
@@ -1257,7 +1257,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Planner',
-        permissions: { workflow_config: { read: true, edit: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true, edit: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 
@@ -1309,7 +1309,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Reader',
-        permissions: { workflow_config: { read: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 

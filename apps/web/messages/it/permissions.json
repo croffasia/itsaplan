@@ -69,5 +69,22 @@
     "title": "Permessi fuori ordine",
     "description": "Scegli un livello per ogni voce evidenziata per salvare il ruolo.",
     "hint": "Alcuni permessi sono fuori ordine. Modifica il ruolo per correggerli."
+  },
+  "missing": {
+    "title": "Nessun accesso agli elementi di lavoro",
+    "description": "Funziona solo con l’accesso agli elementi di lavoro: {list}. Per salvare il ruolo, consentigli di visualizzare gli elementi di lavoro o disattiva questi permessi.",
+    "hint": "Alcuni permessi funzionano solo con l’accesso agli elementi di lavoro. Modifica il ruolo per correggerli."
+  },
+  "linked": {
+    "open": {
+      "title": "Attivare altri permessi?",
+      "text": "\"{name}\" funziona solo con questi permessi, quindi verranno attivati anche loro:",
+      "confirm": "Attiva"
+    },
+    "close": {
+      "title": "Disattivare altri permessi?",
+      "text": "Questi permessi funzionano solo con \"{name}\", quindi verranno disattivati anche loro:",
+      "confirm": "Disattiva"
+    }
   }
 }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { PermissionCatalog, Permissions } from '@/lib/api/endpoints/roles';
 import { cn } from '@/lib/utils';
-import { accessLevel, type PermissionGroup } from '@/utils/permissions';
+import { permissionGaps, type PermissionGroup } from '@/utils/permissions';
 import { usePermissionLabels } from '@/hooks/usePermissionLabels';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import AccessLevelField from './AccessLevelField';
@@ -21,12 +21,11 @@ export default function AccessLevelGroup({
   onChange?: (permissions: Permissions) => void;
 }) {
   const { groupLabel, resourceLabel } = usePermissionLabels();
-  // Starts open on a resource out of granting order: the role is not saved until it is fixed.
-  const [open, setOpen] = useState(
-    () =>
-      group.resources.length > 1 &&
-      group.resources.some((r) => accessLevel(catalog, permissions, [r]) === null),
-  );
+  // Starts open on a resource the role is not saved with until it is fixed.
+  const [open, setOpen] = useState(() => {
+    const gaps = permissionGaps(catalog, permissions);
+    return group.resources.length > 1 && group.resources.some((r) => gaps.includes(r));
+  });
   const name = groupLabel(group.key);
   const field = { catalog, permissions, onChange };
 

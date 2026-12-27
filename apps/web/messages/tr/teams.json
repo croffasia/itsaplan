@@ -188,7 +188,7 @@
         "create": "Yeni",
         "update": "Üzerine yaz",
         "skip": "Atla (sistem rolü)",
-        "invalid": "Atla (izin sırası uygun değil)"
+        "invalid": "Atla (izinlerin düzeltilmesi gerekiyor)"
       }
     },
     "transferErrors": {

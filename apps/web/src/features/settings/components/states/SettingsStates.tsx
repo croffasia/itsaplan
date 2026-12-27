@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import type { Column, StateType, WipMode } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { useDndSensors } from '@/lib/dnd';
-import { usePermissions } from '@/hooks/usePermissions';
 import { STATE_TYPES } from '@/utils/fieldOptions';
 import { DEFAULT_COLOR } from '@/utils/project';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
@@ -46,8 +45,6 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
   const tStateType = useTranslations('display.stateTypes');
   const sensors = useDndSensors();
   const can = useSettingsCan();
-  // Deleting a state asks what happens to its work items.
-  const readsWorkItems = usePermissions().can('work_items', 'read');
   const createColumn = useCreateColumn(project.project.ref);
   const updateColumn = useUpdateColumn(project.project.ref);
   const reorderColumns = useReorderColumns(project.project.ref);
@@ -192,7 +189,7 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
                         <SettingsStateRow
                           key={c.id}
                           column={c}
-                          deletable={readsWorkItems && (s !== 'backlog' || group.length > 1)}
+                          deletable={s !== 'backlog' || group.length > 1}
                           autoAssignee={project.assignees.find(
                             (a) => a.userId === c.autoAssignUserId,
                           )}

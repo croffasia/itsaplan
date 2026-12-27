@@ -12,13 +12,12 @@ import { splitProjectRef } from '@/utils/paths';
 // Downloads a self-contained JSON snapshot of the project's data. A plain read, not a
 // mutation, so it builds and triggers the file save itself rather than going through
 // React Query - same blob + createObjectURL + synthetic-anchor pattern as
-// DocumentExportDialog's document export. The API serves the export only with
-// import_export: create and work_items: read, so the button hides without them.
+// DocumentExportDialog's document export.
 export default function SettingsImportExportDownloadButton({ projectKey }: { projectKey: string }) {
   const t = useTranslations('settings.importExport');
   const { can } = usePermissions();
   const [pending, setPending] = useState(false);
-  if (!can('import_export', 'create') || !can('work_items', 'read')) return null;
+  if (!can('import_export', 'create')) return null;
 
   async function download() {
     setPending(true);

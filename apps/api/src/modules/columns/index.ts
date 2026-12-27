@@ -86,10 +86,7 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
 
   .get(
     '/projects/:projectKey/columns/:columnId/issue-count',
-    async ({ params, project, user }) => {
-      await assertPermission(project.id, user, 'work_items', 'read');
-      return countColumnIssues(params.columnId, project.id);
-    },
+    ({ params, project }) => countColumnIssues(params.columnId, project.id),
     {
       params: columnParams,
       permission: ['states', 'delete'],
@@ -98,7 +95,7 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
         summary: 'Count the issues of a column',
         description:
           "The issues deleting the column with mode 'delete' removes: total includes the " +
-          'archived ones, which the board does not show. Also needs work_items read.',
+          'archived ones, which the board does not show.',
       },
     },
   )

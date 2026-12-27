@@ -5,14 +5,23 @@
    apart at the 12–14px this UI is mostly set in. It also carries the opsz
    axis, so small text gets the wider-spaced optical master. */
 @import 'inter-ui/inter-variable.css';
+@import '@fontsource-variable/vazirmatn';
 
 @custom-variant dark (&:is(.dark *));
 /* Inside a dashboard widget whose height follows its content (see WidgetFrame). */
 @custom-variant widget-fit (&:is([data-widget-fit] *));
 
+/* Outside @theme inline so :root[lang='fa'] overrides var(--font-sans). */
+@theme {
+  --font-sans: 'InterVariable', sans-serif;
+}
+
+:root[lang='fa'] {
+  --font-sans: 'Vazirmatn Variable', 'InterVariable', sans-serif;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'InterVariable', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

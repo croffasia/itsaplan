@@ -79,6 +79,25 @@ describe('what needs work items', () => {
     expect(answered.filter((status) => status >= 400)).toEqual([]);
   });
 
+  it('publishes no view or work item, and hides the links others made', async () => {
+    const { asOwner, issueId, join } = await setup();
+    const view = await inProject(asOwner).views.post({ name: 'Board' });
+    const viewId = view.data!.id;
+    await asOwner.issues({ issueId }).share.post();
+    await asOwner.views({ viewId }).share.post();
+    const { api } = await join({ edit: true });
+
+    expect((await api.views({ viewId }).share.post()).status).toBe(403);
+    expect((await api.issues({ issueId }).share.post()).status).toBe(403);
+    expect((await inProject(api).views.get()).status).toBe(403);
+    expect((await api.issues({ issueId }).patch({ title: 'Renamed' })).status).toBe(403);
+    expect((await inProject(api).shares.get()).data).toMatchObject({ issues: [], views: [] });
+    expect((await inProject(asOwner).shares.get()).data).toMatchObject({
+      issues: [{}],
+      views: [{}],
+    });
+  });
+
   it('does not let a state go with work items the person may not change', async () => {
     const { asOwner, columns, issueId, join } = await setup();
     const { api } = await join(read);

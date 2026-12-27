@@ -15,7 +15,7 @@ import { approvalExtension, type ChannelChoice } from './extension';
 import { issuesOfCall, type CalledIssue } from './issues';
 import { tellOf } from './notices';
 import { argumentNames, reachedProjects } from './refs';
-import { asksFirst, CHOOSE_CHANNEL, routeEffect, SIDE_ROUTES } from './rules';
+import { asksFirst, CHOOSE_CHANNEL, routeEffect, ruleActionFor, SIDE_ROUTES } from './rules';
 import { subjectOf, type Caller } from './subjects';
 
 // Stops an agent's call of an action its team wants a person to approve, and stores it as a
@@ -286,7 +286,8 @@ async function holdRouteCall(context: RouteContext): Promise<void> {
     Object.assign(checked, await checks.shift()!.fn(checked));
   }
   const agent = checked.user && (await agentOfUser(checked.user.id));
-  if (!checked.user || !agent || !(await asksFirst(agent.teamId, action))) return;
+  const ruleAction = tool ? ruleActionFor(action) : action;
+  if (!checked.user || !agent || !(await asksFirst(agent.teamId, ruleAction))) return;
   if (!tool) {
     throw new HttpError(403, `A person approves this first. Call ${action} to ask for it.`);
   }

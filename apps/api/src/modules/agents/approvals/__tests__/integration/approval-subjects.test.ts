@@ -5,7 +5,7 @@ import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createRole } from '#tests/helpers/roles';
 import { routeTools } from '#mcp/generate';
-import { routeEffect, SIDE_ROUTES } from '../../rules';
+import { ACTION_RULES, routeEffect, SIDE_ROUTES } from '../../rules';
 import { SUBJECT_SOURCES } from '../../subject-sources';
 import { addressed } from '../../subjects';
 
@@ -77,6 +77,19 @@ describe('what a request is about', () => {
     expect(
       Object.values(SIDE_ROUTES).filter((action) => !actions.some(({ name }) => name === action)),
     ).toEqual([]);
+  });
+
+  it('maps upload-URL tools to existing approval actions', () => {
+    const actions = new Set(
+      routeTools(app)
+        .filter(routeEffect)
+        .map(({ name }) => name),
+    );
+    for (const [alias, target] of Object.entries(ACTION_RULES)) {
+      expect(actions.has(alias)).toBe(true);
+      expect(actions.has(target)).toBe(true);
+      expect(target in ACTION_RULES).toBe(false);
+    }
   });
 
   it('shows an issue with what is deleted along with it', async () => {

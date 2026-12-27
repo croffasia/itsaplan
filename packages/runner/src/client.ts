@@ -58,6 +58,9 @@ export class RequestError extends Error {
   }
 }
 
+// A failure to deliver a result must not replace it with a failed command.
+export class ResultUploadError extends Error {}
+
 // A 400 is a batch this instance cannot read, such as reasoning sent to an older replica
 // while an upgrade rolls out. Another replica may read it.
 export function isTransientEventError(error: unknown): boolean {
@@ -98,6 +101,20 @@ export class Client {
     return res;
   }
 
+  private async postResult(path: string, body: unknown): Promise<void> {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await this.post(path, body);
+        return;
+      } catch (error) {
+        // An invalid payload still needs a smaller failure report to close the task.
+        if (error instanceof RequestError && [400, 413, 422].includes(error.status)) throw error;
+        if (attempt === 1 && isTransientEventError(error)) continue;
+        throw new ResultUploadError(String(error), { cause: error });
+      }
+    }
+  }
+
   async claim(): Promise<Run | null> {
     const res = await this.post('/agent-runs/claim');
     const body = (await res.json()) as { run: Run | null };
@@ -125,7 +142,7 @@ export class Client {
       sessionId?: string;
     },
   ): Promise<void> {
-    await this.post(`/agent-runs/${runId}/result`, result);
+    await this.postResult(`/agent-runs/${runId}/result`, result);
   }
 
   // True when someone stopped the run.
@@ -188,7 +205,7 @@ export class Client {
     message: ChatMessage,
     result: { status: 'success' | 'failed'; error?: string; usage?: ContextUsage | null },
   ): Promise<void> {
-    await this.post(`/agent-chats/${message.id}/result`, {
+    await this.postResult(`/agent-chats/${message.id}/result`, {
       attempt: message.attempts,
       ...result,
     });

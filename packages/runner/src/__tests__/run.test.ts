@@ -3,7 +3,7 @@ import { AnswerStream, type AgUiEvent } from '../agui';
 import { Client, type Run } from '../client';
 import type { RunnerConfig } from '../config';
 import { runTask } from '../run';
-import { handleRun } from '../tasks';
+import { handleChat, handleRun } from '../tasks';
 
 const sessionId = '0199a213-81c0-7800-8aa1-bbab2a035a53';
 
@@ -248,6 +248,66 @@ const shortRun: Run = {
 function isFinalBatch(body: Record<string, unknown>): boolean {
   const events = body.events as AgUiEvent[];
   return events.some((event) => event.type === 'RUN_FINISHED' || event.type === 'RUN_ERROR');
+}
+
+for (const feed of ['run', 'chat']) {
+  it(`retries the same ${feed} result when the server is temporarily unavailable`, async () => {
+    const original = globalThis.fetch;
+    const results: Record<string, unknown>[] = [];
+    let starts = 0;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (String(input).endsWith('/result')) {
+        results.push(body);
+        if (results.length === 1) return new Response('Unavailable', { status: 503 });
+      } else if (body.events.some((event: AgUiEvent) => event.type === 'RUN_STARTED')) {
+        starts++;
+      }
+      return Response.json({});
+    }) as typeof fetch;
+    const client = new Client(shortTaskConfig);
+    try {
+      if (feed === 'run') {
+        await handleRun(shortTaskConfig, client, () => {}, { ...shortRun, sessionId });
+      } else {
+        await handleChat(shortTaskConfig, client, () => {}, {
+          ...shortRun,
+          threadId: 't',
+          sessionId,
+        });
+      }
+      expect(starts).toBe(1);
+      expect(results).toHaveLength(2);
+      expect(results[0]).toMatchObject({ status: 'success', attempt: 2 });
+      if (feed === 'run') expect(results[0]).toMatchObject({ output: 'Done', sessionId });
+      expect(results[1]).toEqual(results[0]);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+}
+
+for (const [status, expected] of [
+  [404, ['success']],
+  [503, ['success', 'success']],
+  [413, ['success', 'failed']],
+  [422, ['success', 'failed']],
+] as const) {
+  it(`reports a failed run only for an invalid result on HTTP ${status}`, async () => {
+    const original = globalThis.fetch;
+    const results: string[] = [];
+    globalThis.fetch = (async (input, init) => {
+      if (!String(input).endsWith('/result')) return Response.json({});
+      results.push(JSON.parse(String(init?.body)).status);
+      return new Response('Refused', { status });
+    }) as typeof fetch;
+    try {
+      await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
+      expect(results).toEqual([...expected]);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
 }
 
 it('retries a transient final event failure before reporting the successful command once', async () => {

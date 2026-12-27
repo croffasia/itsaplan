@@ -581,6 +581,7 @@
     "toolTime": "інструменти {duration}",
     "stepErrors": "{count, plural, one {# помилка} few {# помилки} many {# помилок} other {# помилки}}",
     "modelCall": "Виклик моделі",
+    "modelWait": "Очікування першого токена",
     "thinking": "Міркування",
     "runsCount": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",
     "noResultYet": "Результат з’явиться, коли агент відповість.",

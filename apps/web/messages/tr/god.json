@@ -223,6 +223,8 @@
     "traceForever": "Süresiz",
     "maxRunTime": "Çalışma süresi sınırı",
     "maxRunTimeHint": "Daha uzun süren bir oturum durdurulur ve başarısız olarak kaydedilir. Bir ajanın kendi sınırı yalnızca daha kısa olabilir. Sohbetlerde sınır yoktur.",
+    "modelWait": "Oturum başına model bekleme süresi (saniye)",
+    "modelWaitHint": "Yalnızca ilk tokenı bekleme seçeneği açık olan OpenAI uyumlu kimlik bilgileri için geçerlidir. Oturumdaki tüm çağrılar ağ gecikmeleri, kuyruk ve istemin işlenmesi için bu ek süreyi paylaşır. Değer 0 olduğunda bekleme süresi oturum süresine dahildir.",
     "runMinutes": "{minutes, plural, one {# dakika} other {# dakika}}",
     "runSeconds": "{seconds} sn",
     "concurrentRuns": "Aynı anda çalışan oturumlar",

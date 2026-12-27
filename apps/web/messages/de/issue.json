@@ -581,6 +581,7 @@
     "toolTime": "Werkzeuge {duration}",
     "stepErrors": "{count, plural, one {# Fehler} other {# Fehler}}",
     "modelCall": "Modellaufruf",
+    "modelWait": "Warten auf das erste Token",
     "thinking": "Denkt nach",
     "runsCount": "{count, plural, one {# Sitzung} other {# Sitzungen}}",
     "noResultYet": "Das Ergebnis erscheint, wenn der Agent antwortet.",

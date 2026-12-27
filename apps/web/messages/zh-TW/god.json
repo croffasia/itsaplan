@@ -223,6 +223,8 @@
     "traceForever": "永久",
     "maxRunTime": "工作階段時間上限",
     "maxRunTimeHint": "超過此時間的工作階段會被停止並記為失敗。代理自身的上限只能更短。聊天不受限制。",
+    "modelWait": "每次工作階段的模型等待時間（秒）",
+    "modelWaitHint": "僅適用於已啟用等待第一個權杖功能的 OpenAI 相容憑證。工作階段中的所有呼叫共用這段額外時間，用於網路延遲、排隊和提示詞處理。設為 0 時，等待時間計入工作階段時限。",
     "runMinutes": "{minutes, plural, other {# 分鐘}}",
     "runSeconds": "{seconds} 秒",
     "concurrentRuns": "同時工作階段數",

@@ -581,6 +581,7 @@
     "toolTime": "ابزارها {duration}",
     "stepErrors": "{count, plural, one {# خطا} other {# خطا}}",
     "modelCall": "فراخوانی مدل",
+    "modelWait": "در انتظار اولین توکن",
     "thinking": "تفکر",
     "runsCount": "{count, plural, one {# نشست} other {# نشست}}",
     "noResultYet": "نتیجه وقتی ایجنت پاسخ دهد نمایش داده می‌شود.",

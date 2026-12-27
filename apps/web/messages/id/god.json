@@ -223,6 +223,8 @@
     "traceForever": "Selamanya",
     "maxRunTime": "Batas waktu sesi",
     "maxRunTimeHint": "Sesi yang berjalan lebih lama dihentikan dan disimpan sebagai gagal. Batas milik agen hanya bisa lebih pendek. Obrolan tidak memiliki batas.",
+    "modelWait": "Waktu tunggu model per sesi (detik)",
+    "modelWaitHint": "Hanya untuk kredensial yang kompatibel dengan OpenAI dengan opsi menunggu token pertama aktif. Semua panggilan dalam sesi berbagi waktu tambahan ini untuk latensi jaringan, antrean, dan pemrosesan perintah. Jika nilainya 0, waktu tunggu termasuk dalam batas waktu sesi.",
     "runMinutes": "{minutes, plural, other {# menit}}",
     "runSeconds": "{seconds} dtk",
     "concurrentRuns": "Sesi bersamaan",

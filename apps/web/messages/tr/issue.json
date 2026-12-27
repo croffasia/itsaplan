@@ -581,6 +581,7 @@
     "toolTime": "araçlar {duration}",
     "stepErrors": "{count, plural, other {# hata}}",
     "modelCall": "Model çağrısı",
+    "modelWait": "İlk token bekleniyor",
     "thinking": "Düşünme",
     "runsCount": "{count, plural, other {# oturum}}",
     "noResultYet": "Sonuç, ajan yanıt verdiğinde görünür.",

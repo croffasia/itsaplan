@@ -1,7 +1,7 @@
 import { getProviderConfig } from '@mastra/core/llm';
 import type { ConfigField, IntegrationGroup, IntegrationIcon } from '@repo/agent-tools';
 import { integrationDescriptors } from '@repo/agent-tools';
-import { AI_PROVIDERS } from './llm-providers';
+import { AI_PROVIDERS, type ProviderMeta } from './llm-providers';
 
 // The unified integration catalog: every service a project can store a credential
 // for. Three kinds:
@@ -46,17 +46,28 @@ export interface UnifiedIntegration {
 
 // The credential fields of an LLM provider: an API key, plus a base URL for the
 // OpenAI-compatible providers that require one.
-function llmCredentialSchema(requiresBaseUrl: boolean): ConfigField[] {
+function llmCredentialSchema(provider: ProviderMeta): ConfigField[] {
   const fields: ConfigField[] = [
     { key: 'apiKey', label: 'API key', type: 'secret', required: true, placeholder: 'sk-…' },
   ];
-  if (requiresBaseUrl) {
+  if (provider.requiresBaseUrl) {
     fields.push({
       key: 'baseUrl',
       label: 'Base URL',
       type: 'url',
       required: true,
       placeholder: 'https://your-endpoint/v1',
+    });
+  }
+  if (provider.key === 'openai-compatible') {
+    fields.push({
+      key: 'waitForFirstToken',
+      label: 'Allow extra time for the first token',
+      type: 'boolean',
+      required: false,
+      help:
+        'Requires a streaming endpoint. Each queued run shares its extra time across all model calls. ' +
+        'The wait includes network and prompt processing time. Set the allowance in the instance agent settings.',
     });
   }
   return fields;
@@ -67,7 +78,7 @@ const LLM_INTEGRATIONS: UnifiedIntegration[] = AI_PROVIDERS.map((p) => ({
   label: p.label,
   kind: 'llm',
   website: getProviderConfig(p.key)?.docUrl,
-  credentialSchema: llmCredentialSchema(p.requiresBaseUrl),
+  credentialSchema: llmCredentialSchema(p),
   tools: [],
 }));
 

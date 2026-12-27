@@ -2,6 +2,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { assertPublicHttpUrl, pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import type { ToolConfig } from '@repo/agent-tools';
 import { HttpError } from '#shared/lib';
+import type { RunBudget } from '../core/run-budget';
 import { modelBaseUrl } from './provider-check';
 
 // Whether a team's model must be on the public internet. Off in the core, where a model on
@@ -71,6 +72,47 @@ export function modelCalledWith(
 }
 
 // The model of an agent whose team entered its address, as an Agent takes it.
-export function modelAt(address: ModelAddress) {
-  return publicModelsOnly ? modelCalledWith(publicModelFetch, address) : address;
+export function modelAt(address: ModelAddress, budget?: RunBudget) {
+  if (!budget) return publicModelsOnly ? modelCalledWith(publicModelFetch, address) : address;
+  const model = modelCalledWith(publicModelsOnly ? publicModelFetch : globalThis.fetch, address);
+  const stream = model.doStream.bind(model);
+  model.doStream = async (options) => {
+    const endWait = budget.beginWait();
+    try {
+      const result = await stream(options);
+      return {
+        ...result,
+        stream: trackOutput(result.stream, budget, endWait, options.abortSignal),
+      };
+    } catch (error) {
+      endWait();
+      throw error;
+    }
+  };
+  return model;
+}
+
+function trackOutput<T extends { type: string; delta?: string }>(
+  source: ReadableStream<T>,
+  budget: RunBudget,
+  endWait: () => void,
+  signal?: AbortSignal,
+) {
+  const { readable, writable } = new TransformStream<T, T>({
+    transform(part, controller) {
+      // A server can open the stream and send an empty delta while the request is queued.
+      if (
+        ((part.type === 'text-delta' || part.type === 'reasoning-delta') && part.delta) ||
+        part.type === 'tool-input-start' ||
+        part.type === 'tool-call' ||
+        part.type === 'error' ||
+        part.type === 'finish'
+      )
+        endWait();
+      if (part.type === 'tool-call') budget.toolStarted();
+      controller.enqueue(part);
+    },
+  });
+  void source.pipeTo(writable, { signal }).then(endWait, endWait);
+  return readable;
 }

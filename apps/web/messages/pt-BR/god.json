@@ -223,6 +223,8 @@
     "traceForever": "Sempre",
     "maxRunTime": "Limite de tempo de sessão",
     "maxRunTimeHint": "Uma sessão que demora mais é interrompida e salva como falha. O limite próprio de um agente só pode ser menor. Chats não têm limite.",
+    "modelWait": "Espera pelo modelo por sessão (segundos)",
+    "modelWaitHint": "Apenas para credenciais compatíveis com a OpenAI com a espera pelo primeiro token ativada. Todas as chamadas da sessão compartilham este tempo extra para a rede, a fila e o processamento da solicitação. Com 0, a espera conta para o limite de tempo da sessão.",
     "runMinutes": "{minutes, plural, one {# minuto} other {# minutos}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sessões simultâneas",

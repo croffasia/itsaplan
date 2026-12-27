@@ -332,6 +332,45 @@ describe('issues', () => {
       expect(res.status).toBe(400);
     });
 
+    it('rejects an impossible dueDate such as February 30', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Dated', dueDate: '2027-02-30' });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an impossible startDate such as November 31', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Dated', startDate: '2026-11-31' });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an impossible dueDate on update', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const res = await asOwner.issues({ issueId: issue.id }).patch({ dueDate: '2027-02-30' });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an impossible day in the dueTo list filter', async () => {
+      const { asOwner } = await setupProject();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.get({ query: { dueTo: '2027-02-30' } });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an impossible day in the dueFrom list filter', async () => {
+      const { asOwner } = await setupProject();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.get({ query: { dueFrom: '2026-11-31' } });
+      expect(res.status).toBe(400);
+    });
+
     it('rejects a due date before the start date on create', async () => {
       const { asOwner, columnId } = await setupProject();
       const res = await createIssue(asOwner, columnId, {

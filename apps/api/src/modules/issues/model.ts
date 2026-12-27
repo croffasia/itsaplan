@@ -705,8 +705,8 @@ export const listIssuesQuery = t.Object({
   labelIds: t.Optional(
     t.String({ description: 'Comma-separated label ids. The issue must have all of them.' }),
   ),
-  dueFrom: t.Optional(t.String({ description: "Due on or after 'YYYY-MM-DD'." })),
-  dueTo: t.Optional(t.String({ description: "Due on or before 'YYYY-MM-DD'." })),
+  dueFrom: t.Optional(isoDate("Due on or after 'YYYY-MM-DD'.")),
+  dueTo: t.Optional(isoDate("Due on or before 'YYYY-MM-DD'.")),
   createdFrom: instantQuery('Created at or after this'),
   createdTo: instantQuery('Created before this'),
   updatedFrom: instantQuery('Updated at or after this'),

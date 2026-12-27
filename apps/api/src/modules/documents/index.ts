@@ -22,7 +22,12 @@ import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { importAttachmentBody, rawAttachmentQuery } from '#modules/attachments/model';
+import {
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
+  importAttachmentBody,
+  rawAttachmentQuery,
+} from '#modules/attachments/model';
 import {
   attachmentObjectResponse,
   deleteAttachmentObject,
@@ -30,12 +35,7 @@ import {
   safeAttachmentFilename,
   VIEWABLE_IMAGES,
 } from '#modules/attachments/storage';
-import {
-  AttachmentUploadUrlResponse,
-  createAttachmentUploadBody,
-  inferAttachmentContentType,
-  mintAttachmentUpload,
-} from '#modules/attachments/uploads';
+import { inferAttachmentContentType, mintAttachmentUpload } from '#modules/attachments/uploads';
 import {
   getChatAttachmentByPublicId,
   readAttachmentBytes,
@@ -897,7 +897,8 @@ export const documentRoutes = new Elysia({
       const contentType = inferAttachmentContentType(filename, body.contentType);
       await assertDocumentUploadAllowed(docs.space, body.sizeBytes ?? 1, contentType);
       const upload = await mintAttachmentUpload({
-        target: { kind: 'document', space: docs.space, documentId: params.documentId, userId },
+        target: { kind: 'document', space: docs.space, documentId: params.documentId },
+        userId,
         filename,
         contentType,
         sizeBytes: body.sizeBytes,

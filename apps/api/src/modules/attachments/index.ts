@@ -3,7 +3,7 @@ import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
 import { assertMcpAllowed, entityGuard } from '#shared/guards';
 import { assertInitiativeAction } from '#modules/initiatives/access';
-import { assertPermission } from '#shared/access';
+import { assertPermission, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { inLockedWorkspace } from '#shared/workspace-locks';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
@@ -16,6 +16,8 @@ import {
 } from '#modules/initiatives/attachments';
 import {
   AttachmentResponse,
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
   importAttachmentBody,
   IssueAttachmentListResponse,
   issueParams,
@@ -46,12 +48,7 @@ import {
   viewAttachments,
   VIEWABLE_IMAGES,
 } from './storage';
-import {
-  AttachmentUploadUrlResponse,
-  createAttachmentUploadBody,
-  inferAttachmentContentType,
-  mintAttachmentUpload,
-} from './uploads';
+import { inferAttachmentContentType, mintAttachmentUpload } from './uploads';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -224,12 +221,13 @@ export const attachmentRoutes = new Elysia({
 
   .post(
     '/issues/:issueId/attachments/upload-url',
-    async ({ params, body, set, projectId }) => {
+    async ({ params, body, set, projectId, user }) => {
       const filename = safeAttachmentFilename(body.filename);
       const contentType = inferAttachmentContentType(filename, body.contentType);
       await assertAttachmentUploadAllowed(projectId, body.sizeBytes ?? 1, contentType);
       const upload = await mintAttachmentUpload({
         target: { kind: 'issue', projectId, issueId: params.issueId },
+        userId: requireUser(user).id,
         filename,
         contentType,
         sizeBytes: body.sizeBytes,

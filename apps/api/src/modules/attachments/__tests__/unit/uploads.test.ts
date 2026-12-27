@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setSystemTime } from 'bun:test';
 import {
   inferAttachmentContentType,
   mintAttachmentUpload,
@@ -7,6 +7,10 @@ import {
 } from '../../uploads';
 
 describe('signed attachment uploads unit', () => {
+  afterEach(() => {
+    setSystemTime();
+  });
+
   it('infers content type from filename extension when omitted', () => {
     expect(inferAttachmentContentType('shot.png')).toBe('image/png');
     expect(inferAttachmentContentType('PHOTO.JPEG')).toBe('image/jpeg');
@@ -23,7 +27,9 @@ describe('signed attachment uploads unit', () => {
   it('signs, verifies, and rejects replay of a single-use upload token', async () => {
     const upload = await mintAttachmentUpload({
       target: { kind: 'issue', projectId: 1, issueId: 42 },
-      filename: '../weird/shot.png',
+      userId: 'user-1',
+      filename: 'shot.png',
+      contentType: 'image/png',
       sizeBytes: 123,
     });
     expect(upload.method).toBe('PUT');
@@ -32,6 +38,7 @@ describe('signed attachment uploads unit', () => {
 
     const token = upload.uploadUrl.split('/attachment-uploads/')[1]!;
     const ticket = verifyAndClaimUploadToken(token);
+    expect(ticket.userId).toBe('user-1');
     expect(ticket.target).toEqual({ kind: 'issue', projectId: 1, issueId: 42 });
     expect(ticket.expectedSizeBytes).toBe(123);
     expect(ticket.filename).toBe('shot.png');
@@ -44,9 +51,13 @@ describe('signed attachment uploads unit', () => {
     expect(() => verifyAndClaimUploadToken('not-a-token')).toThrow(/invalid upload url/i);
     expect(() => verifyAndClaimUploadToken('a.b.c')).toThrow(/invalid upload url/i);
 
+    const start = new Date('2026-12-26T00:00:00Z');
+    setSystemTime(start);
     const valid = await mintAttachmentUpload({
       target: { kind: 'issue', projectId: 1, issueId: 42 },
+      userId: 'user-1',
       filename: 'shot.png',
+      contentType: 'image/png',
     });
     const [payload, sig] = valid.uploadUrl.split('/attachment-uploads/')[1]!.split('.');
     const tamperedSig = `${sig!.slice(0, -1)}${sig!.endsWith('X') ? 'Y' : 'X'}`;
@@ -54,12 +65,8 @@ describe('signed attachment uploads unit', () => {
       /invalid upload url/i,
     );
 
-    const expired = await mintAttachmentUpload({
-      target: { kind: 'issue', projectId: 1, issueId: 42 },
-      filename: 'shot.png',
-      ttlMs: -1000,
-    });
-    const expiredToken = expired.uploadUrl.split('/attachment-uploads/')[1]!;
+    const expiredToken = valid.uploadUrl.split('/attachment-uploads/')[1]!;
+    setSystemTime(new Date(start.getTime() + 5 * 60 * 1000 + 1));
     expect(() => verifyAndClaimUploadToken(expiredToken)).toThrow(/expired/i);
   });
 

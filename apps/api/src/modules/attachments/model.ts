@@ -64,3 +64,34 @@ export const importAttachmentBody = t.Object({
 });
 
 export const rawAttachmentQuery = t.Object({ download: t.Optional(t.String()) });
+
+export const createAttachmentUploadBody = t.Object({
+  filename: t.String({ minLength: 1, description: 'Original file name, e.g. "screenshot.png".' }),
+  contentType: t.Optional(
+    t.String({
+      minLength: 1,
+      description: 'MIME type (e.g. "image/png"). Inferred from filename extension if omitted.',
+    }),
+  ),
+  sizeBytes: t.Optional(
+    t.Integer({
+      minimum: 1,
+      description:
+        'Exact file size in bytes. Validated upfront against instance limits and quotas, and enforced on upload.',
+    }),
+  ),
+});
+
+export const AttachmentUploadUrlResponse = t.Object({
+  uploadUrl: t.String({
+    description:
+      'Short-lived, single-use upload URL. Upload raw file bytes directly with `curl -fsS -T <path> "<uploadUrl>"` or `curl -fsS --data-binary @<path> "<uploadUrl>"`. The upload returns the created attachment JSON.',
+  }),
+  method: t.String({ description: 'Preferred HTTP method ("PUT"; "POST" is also accepted).' }),
+  expiresAt: t.String({ description: 'ISO-8601 timestamp when uploadUrl expires.' }),
+  maxBytes: t.Integer({ description: 'Maximum accepted file size in bytes.' }),
+  filename: t.String({ description: 'Sanitized filename that will be stored.' }),
+  contentType: t.String({ description: 'Resolved MIME type that will be stored.' }),
+});
+
+export const uploadTokenParams = t.Object({ token: t.String({ minLength: 1 }) });

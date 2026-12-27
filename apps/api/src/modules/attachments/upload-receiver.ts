@@ -1,17 +1,23 @@
 import { Elysia } from 'elysia';
+import { eq } from 'drizzle-orm';
+import { isAccountDeactivated } from '@repo/auth';
+import { db, getStorageSettings, MB, user as users } from '@repo/db';
+import { assertPermission, assertWritable } from '#shared/access';
+import type { SessionUser } from '#shared/auth-context';
 import { HttpError, errorAnswer } from '#shared/lib';
 import { errors } from '#shared/responses';
-import { isProjectLocked, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { getIssueProjectId } from '#modules/issues/service';
-import { getInitiativeOwner } from '#modules/initiatives/access';
+import { assertInitiativeAction, getInitiativeOwner } from '#modules/initiatives/access';
 import { createInitiativeAttachment } from '#modules/initiatives/attachments';
 import {
   assertDocumentAssetUploadTarget,
   documentAssetPath,
   storeDocumentAsset,
 } from '#modules/documents/service';
+import { requireSpaceAccess } from '#modules/documents/space';
 import { pdfToMarkdown } from '#modules/chat-attachments/pdf';
 import { createChatAttachment } from '#modules/chat-attachments/service';
+import { uploadTokenParams } from './model';
 import { createAttachment } from './service';
 import {
   assertAttachmentFileAllowed,
@@ -22,7 +28,7 @@ import {
   storeAttachmentObject,
   workspaceAttachmentObjectKey,
 } from './storage';
-import { readRawUploadBytes, uploadTokenParams, verifyAndClaimUploadToken } from './uploads';
+import { readRawUploadBytes, verifyAndClaimUploadToken } from './uploads';
 
 async function receiveUpload({
   params,
@@ -34,16 +40,26 @@ async function receiveUpload({
   set: { status?: number | string };
 }) {
   const ticket = verifyAndClaimUploadToken(params.token);
-  const bytes = await readRawUploadBytes(request, ticket.maxBytes, ticket.expectedSizeBytes);
+
+  const account = (await db.query.user.findFirst({
+    where: eq(users.id, ticket.userId),
+  })) as SessionUser | undefined;
+  if (!account || isAccountDeactivated(account)) {
+    throw new HttpError(401, 'This account is deactivated');
+  }
+
+  const { maxAttachmentMb } = await getStorageSettings();
+  const effectiveMaxBytes = Math.min(ticket.maxBytes, maxAttachmentMb * MB);
 
   if (ticket.target.kind === 'issue') {
     const { projectId, issueId } = ticket.target;
     if ((await getIssueProjectId(issueId)) !== projectId) {
       throw new HttpError(404, 'Issue not found');
     }
-    if (await isProjectLocked(projectId)) {
-      throw new HttpError(423, 'Workspace is locked');
-    }
+    const project = await assertPermission(projectId, account, 'work_items', 'edit');
+    assertWritable(project, 'POST');
+
+    const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
     await assertAttachmentUploadAllowed(projectId, bytes.length, ticket.contentType);
     const key = attachmentObjectKey(projectId, 'attachments', issueId, ticket.filename);
     await storeAttachmentObject(key, bytes, ticket.contentType);
@@ -79,9 +95,9 @@ async function receiveUpload({
     if (!owner || owner.workspaceId !== workspaceId) {
       throw new HttpError(404, 'Initiative not found');
     }
-    if ((await lockedWorkspaceIds()).has(owner.workspaceId)) {
-      throw new HttpError(423, 'Workspace is locked');
-    }
+    await assertInitiativeAction(owner, account, 'edit', request, 'Initiative not found');
+
+    const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
     await assertAttachmentFileAllowed(bytes.length, ticket.contentType);
     await assertInitiativeStorageCapacity(owner.workspaceId, bytes.length);
     const key = workspaceAttachmentObjectKey(
@@ -118,17 +134,17 @@ async function receiveUpload({
   }
 
   if (ticket.target.kind === 'document') {
-    const { space, documentId, userId } = ticket.target;
-    if ((await lockedWorkspaceIds()).has(space.workspaceId)) {
-      throw new HttpError(423, 'Workspace is locked');
-    }
-    if (!(await assertDocumentAssetUploadTarget(space, documentId, userId))) {
+    const { space, documentId } = ticket.target;
+    await requireSpaceAccess(space, account, 'edit', request);
+    if (!(await assertDocumentAssetUploadTarget(space, documentId, account.id))) {
       throw new HttpError(404, 'Document not found');
     }
+
+    const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
     const asset = await storeDocumentAsset({
       space,
       documentId,
-      userId,
+      userId: account.id,
       filename: ticket.filename,
       contentType: ticket.contentType,
       bytes,
@@ -147,10 +163,11 @@ async function receiveUpload({
     };
   }
 
-  const { projectId, userId } = ticket.target;
-  if (await isProjectLocked(projectId)) {
-    throw new HttpError(423, 'Workspace is locked');
-  }
+  const { projectId } = ticket.target;
+  const project = await assertPermission(projectId, account, 'ai_agents', 'read');
+  assertWritable(project, 'POST');
+
+  const bytes = await readRawUploadBytes(request, effectiveMaxBytes, ticket.expectedSizeBytes);
   let filename = ticket.filename;
   let contentType = ticket.contentType;
   await assertAttachmentUploadAllowed(projectId, bytes.length, contentType);
@@ -170,7 +187,7 @@ async function receiveUpload({
   try {
     row = await createChatAttachment({
       projectId,
-      uploadedByUserId: userId,
+      uploadedByUserId: account.id,
       s3Key: key,
       filename,
       contentType,
@@ -196,7 +213,7 @@ const options = {
   // defaults to application/x-www-form-urlencoded).
   parse: 'none' as const,
   params: uploadTokenParams,
-  response: { ...errors(400, 401, 404, 409, 410, 413, 423, 502) },
+  response: { ...errors(400, 401, 403, 404, 409, 410, 413, 502, 503) },
   detail: {
     summary: 'Upload attachment bytes using a signed single-use URL',
     description:

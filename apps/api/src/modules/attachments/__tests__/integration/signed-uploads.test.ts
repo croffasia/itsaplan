@@ -85,13 +85,19 @@ describe('signed attachment uploads integration', () => {
     expect(new Uint8Array(await raw.arrayBuffer())).toEqual(PNG);
   });
 
-  it('rejects size mismatch, disallowed MIME, and unauthorized callers', async () => {
+  it('rejects size mismatch, disallowed MIME, comma-separated MIME, and unauthorized callers', async () => {
     const { asOwner, issueId } = await setup();
     const badMime = await asOwner.issues({ issueId }).attachments['upload-url'].post({
       filename: 'malware.exe',
       contentType: 'application/x-msdownload',
     });
     expect(badMime.status).toBe(400);
+
+    const commaMime = await asOwner.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'polyglot.png',
+      contentType: 'image/png, text/html',
+    });
+    expect(commaMime.status).toBe(400);
 
     const outsider = await signUpTestUser();
     const asOutsider = authedApi(outsider.cookie);
@@ -114,6 +120,53 @@ describe('signed attachment uploads integration', () => {
       }),
     );
     expect(mismatch.status).toBe(400);
+  });
+
+  it('rejects an upload after the project is archived or the minting member is removed', async () => {
+    const { asOwner, issueId } = await setup();
+    const member = await signUpTestUser();
+    const invite = await asOwner
+      .projects({ projectKey: 'UPL' })
+      .invites.post({ email: member.email, role: 'member' });
+    const asMember = authedApi(member.cookie);
+    await asMember.invites({ token: invite.data!.token }).accept.post();
+
+    const memberTicket = await asMember.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'revoked.png',
+      contentType: 'image/png',
+      sizeBytes: PNG.byteLength,
+    });
+    expect(memberTicket.status).toBe(201);
+
+    await asOwner.projects({ projectKey: 'UPL' }).members({ userId: member.userId }).delete();
+    const afterRemoval = await app.handle(
+      new Request(uploadPath(memberTicket.data!.uploadUrl), {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(afterRemoval.status).toBe(403);
+
+    const ownerTicket = await asOwner.issues({ issueId }).attachments['upload-url'].post({
+      filename: 'archived.png',
+      contentType: 'image/png',
+      sizeBytes: PNG.byteLength,
+    });
+    expect(ownerTicket.status).toBe(201);
+
+    const project = (await asOwner.projects({ projectKey: 'UPL' }).get()).data!.project;
+    const archive = await asOwner
+      .teams({ teamId: project.teamId })
+      .projects({ projectId: project.id })
+      .archive.post();
+    expect(archive.status).toBe(200);
+    const afterArchive = await app.handle(
+      new Request(uploadPath(ownerTicket.data!.uploadUrl), {
+        method: 'PUT',
+        body: PNG,
+      }),
+    );
+    expect(afterArchive.status).toBe(403);
   });
 
   it('supports initiative, document asset, and chat attachment (PDF -> md) signed uploads', async () => {

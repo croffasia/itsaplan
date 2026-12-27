@@ -16,6 +16,8 @@ import { deleteObjects } from '@repo/storage';
 import {
   AttachmentResponse,
   AttachmentListResponse,
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
   publicIdParams,
   rawAttachmentQuery,
   uploadAttachmentBody,
@@ -32,12 +34,7 @@ import {
   viewAttachments,
   VIEWABLE_IMAGES,
 } from '#modules/attachments/storage';
-import {
-  AttachmentUploadUrlResponse,
-  createAttachmentUploadBody,
-  inferAttachmentContentType,
-  mintAttachmentUpload,
-} from '#modules/attachments/uploads';
+import { inferAttachmentContentType, mintAttachmentUpload } from '#modules/attachments/uploads';
 import { CommentReactionResponse, addReactionBody, reactionParams } from '#modules/issues/model';
 import { addReaction, removeReaction } from '#modules/issues/reactions';
 import {
@@ -965,7 +962,7 @@ export const initiativeRoutes = new Elysia({
 
   .post(
     '/initiatives/:initiativeId/attachments/upload-url',
-    async ({ params, body, set, initiativeOwner }) => {
+    async ({ params, body, set, initiativeOwner, user }) => {
       const filename = safeAttachmentFilename(body.filename);
       const contentType = inferAttachmentContentType(filename, body.contentType);
       const sizeBytes = body.sizeBytes ?? 1;
@@ -977,6 +974,7 @@ export const initiativeRoutes = new Elysia({
           workspaceId: initiativeOwner.workspaceId,
           initiativeId: params.initiativeId,
         },
+        userId: requireUser(user).id,
         filename,
         contentType,
         sizeBytes: body.sizeBytes,

@@ -16,9 +16,8 @@ import {
 import {
   AttachmentUploadUrlResponse,
   createAttachmentUploadBody,
-  inferAttachmentContentType,
-  mintAttachmentUpload,
-} from '#modules/attachments/uploads';
+} from '#modules/attachments/model';
+import { inferAttachmentContentType, mintAttachmentUpload } from '#modules/attachments/uploads';
 import {
   ChatAttachmentContentResponse,
   ChatAttachmentResponse,
@@ -143,14 +142,11 @@ export const chatAttachmentRoutes = new Elysia({
     '/projects/:projectKey/chat-attachments/upload-url',
     async ({ body, set, project, user }) => {
       const filename = safeAttachmentFilename(body.filename);
-      const extension = filename.toLowerCase().split('.').pop() ?? '';
-      const contentType = inferAttachmentContentType(
-        filename,
-        body.contentType || EXTENSION_TYPES[extension],
-      );
+      const contentType = inferAttachmentContentType(filename, body.contentType);
       await assertAttachmentUploadAllowed(project.id, body.sizeBytes ?? 1, contentType);
       const upload = await mintAttachmentUpload({
-        target: { kind: 'chat', projectId: project.id, userId: requireUser(user).id },
+        target: { kind: 'chat', projectId: project.id },
+        userId: requireUser(user).id,
         filename,
         contentType,
         sizeBytes: body.sizeBytes,

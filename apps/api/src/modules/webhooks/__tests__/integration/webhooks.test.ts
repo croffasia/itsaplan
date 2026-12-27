@@ -923,7 +923,7 @@ describe('webhooks', () => {
 
       const readRole = await createRole(asOwner, 'MKT', {
         name: 'Webhook reader',
-        permissions: { webhooks: { read: true } },
+        permissions: { work_items: { read: true }, webhooks: { read: true } },
       });
       const asReader = await addProjectMember(asOwner, 'MKT', readRole.data!.id);
       const read = await asReader.projects({ projectKey: 'MKT' }).webhooks.get();
@@ -935,7 +935,10 @@ describe('webhooks', () => {
 
       const editRole = await createRole(asOwner, 'MKT', {
         name: 'Webhook editor',
-        permissions: { webhooks: { read: true, create: true, edit: true } },
+        permissions: {
+          work_items: { read: true },
+          webhooks: { read: true, create: true, edit: true },
+        },
       });
       const asEditor = await addProjectMember(asOwner, 'MKT', editRole.data!.id);
       const edited = await asEditor.projects({ projectKey: 'MKT' }).webhooks.get();
@@ -945,7 +948,7 @@ describe('webhooks', () => {
 
       const creatorRole = await createRole(asOwner, 'MKT', {
         name: 'Webhook creator',
-        permissions: { webhooks: { read: true, create: true } },
+        permissions: { work_items: { read: true }, webhooks: { read: true, create: true } },
       });
       const asCreator = await addProjectMember(asOwner, 'MKT', creatorRole.data!.id);
       const listed = await asCreator.projects({ projectKey: 'MKT' }).webhooks.get();

@@ -76,7 +76,7 @@ describe('shared access', () => {
       // A role that grants reading actions but not creating them.
       const role = await createRole(owner.api, 'MKT', {
         name: 'Auditor',
-        permissions: { actions: { read: true, create: false } },
+        permissions: { work_items: { read: true }, actions: { read: true, create: false } },
       });
       const member = await addMember(owner, { roleId: role.data!.id });
 

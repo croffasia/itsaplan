@@ -69,5 +69,22 @@
     "title": "Permissions dans le désordre",
     "description": "Choisissez un niveau pour chaque élément signalé pour enregistrer le rôle.",
     "hint": "Certaines permissions sont dans le désordre. Modifiez le rôle pour les corriger."
+  },
+  "missing": {
+    "title": "Aucun accès aux tickets",
+    "description": "Ne fonctionne qu’avec un accès aux tickets : {list}. Pour enregistrer le rôle, autorisez-le à consulter les tickets ou désactivez ces permissions.",
+    "hint": "Certaines permissions ne fonctionnent qu’avec un accès aux tickets. Modifiez le rôle pour les corriger."
+  },
+  "linked": {
+    "open": {
+      "title": "Activer d’autres permissions ?",
+      "text": "« {name} » ne fonctionne qu’avec ces permissions, elles seront donc aussi activées :",
+      "confirm": "Activer"
+    },
+    "close": {
+      "title": "Désactiver d’autres permissions ?",
+      "text": "Ces permissions ne fonctionnent qu’avec « {name} », elles seront donc aussi désactivées :",
+      "confirm": "Désactiver"
+    }
   }
 }

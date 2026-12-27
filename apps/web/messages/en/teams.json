@@ -188,7 +188,7 @@
         "create": "New",
         "update": "Overwrite",
         "skip": "Skip (system role)",
-        "invalid": "Skip (permissions out of order)"
+        "invalid": "Skip (permissions need fixing)"
       }
     },
     "transferErrors": {

@@ -69,5 +69,22 @@
     "title": "Berechtigungen in falscher Reihenfolge",
     "description": "Wählen Sie für jeden markierten Eintrag eine Stufe, um die Rolle zu speichern.",
     "hint": "Einige Berechtigungen stehen in falscher Reihenfolge. Bearbeiten Sie die Rolle, um sie zu korrigieren."
+  },
+  "missing": {
+    "title": "Kein Zugriff auf Arbeitselemente",
+    "description": "Funktioniert nur mit Zugriff auf Arbeitselemente: {list}. Um die Rolle zu speichern, erlauben Sie ihr, Arbeitselemente anzusehen, oder schalten Sie diese Berechtigungen aus.",
+    "hint": "Einige Berechtigungen funktionieren nur mit Zugriff auf Arbeitselemente. Bearbeiten Sie die Rolle, um sie zu korrigieren."
+  },
+  "linked": {
+    "open": {
+      "title": "Weitere Berechtigungen einschalten?",
+      "text": "„{name}“ funktioniert nur mit diesen Berechtigungen, daher werden sie auch eingeschaltet:",
+      "confirm": "Einschalten"
+    },
+    "close": {
+      "title": "Weitere Berechtigungen ausschalten?",
+      "text": "Diese Berechtigungen funktionieren nur mit „{name}“, daher werden sie auch ausgeschaltet:",
+      "confirm": "Ausschalten"
+    }
   }
 }

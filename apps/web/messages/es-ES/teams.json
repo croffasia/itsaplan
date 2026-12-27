@@ -188,7 +188,7 @@
         "create": "Nuevo",
         "update": "Sobrescribir",
         "skip": "Saltar (rol del sistema)",
-        "invalid": "Saltar (permisos fuera de orden)"
+        "invalid": "Omitir (hay que corregir los permisos)"
       }
     },
     "transferErrors": {

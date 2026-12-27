@@ -12,29 +12,26 @@ import { and, eq, exists, inArray, isNull, notInArray, or, sql, type SQL } from 
 import { getMcpApp } from '#mcp/app-ref';
 import { routeTools } from '#mcp/generate';
 import { getProjectAccess, getTeamAccess, projectAccesses } from '#shared/access';
-import { hasPermission, WORK_ITEM_SECTIONS, type PermissionResource } from '#shared/permissions';
+import { hasPermission, needsWorkItems } from '#shared/permissions';
 import { runsTeam, type TeamStanding } from '#modules/teams/service';
 import { projectGrants } from '#modules/workspaces/service';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import type { ProjectAccess } from '#shared/workspace-roles';
 import { runVisibleTo } from '../core/run-visibility';
 import { isAgentUser } from '../core/service';
-import { approvalExtension } from './extension';
 
 // Who reads a request and who decides on it. It is read by the person it waits for, the person
 // the agent worked for, both while they still reach its project, and whoever runs the team or
 // owns the project; all of them but the second decide. A request on work items is closed to a
 // person who does not read them. An agent never decides.
 
-const WORK_ITEMS: PermissionResource[] = ['work_items', ...WORK_ITEM_SECTIONS];
-
 function workItemActions(): string[] {
-  const resources = [...WORK_ITEMS, ...(approvalExtension().workItemResources ?? [])];
-  const actions = routeTools(getMcpApp())
-    .filter(({ permission }) => permission && resources.includes(permission[0]))
+  return routeTools(getMcpApp())
+    .filter(({ permission }) => {
+      const resource = permission?.[0];
+      return resource && (resource === 'work_items' || needsWorkItems(resource));
+    })
     .map(({ name }) => name);
-  // Its permission is on states, and it moves or deletes the work items of one.
-  return [...actions, 'delete_column'];
 }
 
 export const isOnWorkItems = (request: { action: string; issueId: number | null }) =>

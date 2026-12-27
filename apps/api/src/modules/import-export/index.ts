@@ -154,24 +154,17 @@ export const importExportRoutes = new Elysia({
     },
   )
 
-  .get(
-    '/projects/:projectKey/import-jobs/export',
-    async ({ project, user }) => {
-      await assertPermission(project.id, user, 'work_items', 'read');
-      return exportProject(project.id);
+  .get('/projects/:projectKey/import-jobs/export', ({ project }) => exportProject(project.id), {
+    permission: ['import_export', 'create'],
+    response: { 200: ProjectExportResponse, ...accessErrors },
+    detail: {
+      summary: "Export a project's data",
+      description:
+        "A self-contained snapshot of the project's states, labels, cycles, and issues " +
+        '(with their comments and relations), as portable JSON. Not a live sync to any ' +
+        'target — a download.',
     },
-    {
-      permission: ['import_export', 'create'],
-      response: { 200: ProjectExportResponse, ...accessErrors },
-      detail: {
-        summary: "Export a project's data",
-        description:
-          "A self-contained snapshot of the project's states, labels, cycles, and issues " +
-          '(with their comments and relations), as portable JSON. Not a live sync to any ' +
-          'target — a download. Also needs work_items read.',
-      },
-    },
-  )
+  })
 
   .post(
     '/projects/:projectKey/import-jobs',

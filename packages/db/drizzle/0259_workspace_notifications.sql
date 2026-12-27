@@ -24,16 +24,20 @@ WHERE "redacted"->'system'->>'enabled' = 'true'
 	AND "redacted"->'resend'->>'hasApiKey' = 'false'
 	AND "redacted"->'telegram'->>'hasBotToken' = 'false';--> statement-breakpoint
 -- The settings of a workspace's only team become the workspace's. The team keeps them, until the
--- workspace's owner moves them, in two cases. It has a Telegram bot of its own: people link to a
--- workspace's bot by the id in its token, which is encrypted here. Or the mail account can belong
--- to somebody else, an owner of the team alone or the deleted account the workspace came from:
--- later teams would send through it.
+-- workspace's owner moves them, in three cases. It has a Telegram bot of its own: people link to a
+-- workspace's bot by the id in its token, which is encrypted here. It has a mail account of its
+-- own: nothing here records who saved it, and a deleted owner's teams pass to the workspace's
+-- owner, so later teams would send through a deleted person's account. Or the settings can belong
+-- to somebody else, an owner of the team alone or the deleted account the workspace came from.
 INSERT INTO "workspace_notification_setting" ("workspace_id", "ciphertext", "iv", "auth_tag", "redacted", "updated_at")
 SELECT t."workspace_id", s."ciphertext", s."iv", s."auth_tag", s."redacted", s."updated_at"
 FROM "team_notification_setting" s
 JOIN "team" t ON t."id" = s."team_id"
 JOIN "workspace" w ON w."id" = t."workspace_id"
 WHERE s."redacted"->'telegram'->>'hasBotToken' = 'false'
+	AND s."redacted"->'smtp'->>'host' = ''
+	AND s."redacted"->'smtp'->>'hasPassword' = 'false'
+	AND s."redacted"->'resend'->>'hasApiKey' = 'false'
 	AND NOT w."inherited"
 	AND NOT EXISTS (SELECT 1 FROM "team" other WHERE other."workspace_id" = t."workspace_id" AND other."id" <> t."id")
 	AND NOT EXISTS (

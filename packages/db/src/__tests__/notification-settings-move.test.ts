@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { encryptSecret } from '@repo/crypto';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '../client';
 import {
   defaultNotificationConfig,
@@ -46,9 +46,18 @@ async function makeTeam(
   {
     email = 'own',
     from = '',
+    host = '',
     password = '',
+    apiKey = '',
     botToken = '',
-  }: { email?: Email; from?: string; password?: string; botToken?: string },
+  }: {
+    email?: Email;
+    from?: string;
+    host?: string;
+    password?: string;
+    apiKey?: string;
+    botToken?: string;
+  },
 ): Promise<number> {
   const [row] = await db
     .insert(team)
@@ -56,16 +65,17 @@ async function makeTeam(
     .returning({ id: team.id });
   const base = defaultNotificationConfig();
   const system = { enabled: email === 'instance' };
-  const smtp = { ...base.smtp, enabled: email === 'own', password };
+  const smtp = { ...base.smtp, enabled: email === 'own', host, password };
+  const resend = { enabled: apiKey.length > 0, apiKey };
   const telegram = { enabled: true, botToken };
-  const config = { ...base, system, smtp, from, telegram };
+  const config = { ...base, system, smtp, resend, from, telegram };
   await db.insert(teamNotificationSetting).values({
     teamId: row!.id,
     ...encryptSecret(JSON.stringify(config)),
     redacted: {
       system,
       smtp: { enabled: smtp.enabled, host: smtp.host, hasPassword: password.length > 0 },
-      resend: { enabled: false, hasApiKey: false },
+      resend: { enabled: resend.enabled, hasApiKey: apiKey.length > 0 },
       telegram: { enabled: true, hasBotToken: botToken.length > 0 },
     },
   });
@@ -111,7 +121,7 @@ describe('moving team notification settings to the workspace', () => {
         { workspaceId, userId: workspaceOwner, role: 'owner' },
         { workspaceId, userId: teamOwner, role: 'admin' },
       ]);
-      const teamId = await makeTeam(workspaceId, { from: 'mail@example.test', password: 'secret' });
+      const teamId = await makeTeam(workspaceId, { from: 'mail@example.test' });
       await db
         .insert(teamMember)
         .values([
@@ -134,7 +144,40 @@ describe('moving team notification settings to the workspace', () => {
     for (const { workspaceId, teamId } of [foreign, shared, inherited]) {
       expect(await readWorkspaceNotificationConfig(workspaceId)).toBeNull();
       expect(await readTeamNotificationConfig(teamId)).toMatchObject({
-        smtp: { enabled: true, password: 'secret' },
+        from: 'mail@example.test',
+      });
+    }
+  });
+
+  it("leaves a team's mail account in place when its owner is the workspace's", async () => {
+    const workspaceOwner = await makeUser();
+    const accounts: { email?: Email; host?: string; password?: string; apiKey?: string }[] = [
+      { password: 'secret' },
+      { host: 'smtp.example.test' },
+      { email: 'instance', apiKey: 're_secret' },
+    ];
+    const teams: { workspaceId: number; teamId: number }[] = [];
+    for (const account of accounts) {
+      const workspaceId = await makeWorkspace();
+      await db
+        .insert(workspaceManager)
+        .values({ workspaceId, userId: workspaceOwner, role: 'owner' });
+      const teamOwner = await makeUser();
+      const teamId = await makeTeam(workspaceId, account);
+      await db.insert(teamMember).values({ teamId, userId: teamOwner, role: 'owner' });
+      // Deleting the account that saved the settings hands the team to the workspace's owner.
+      await db.delete(user).where(eq(user.id, teamOwner));
+      await db.insert(teamMember).values({ teamId, userId: workspaceOwner, role: 'owner' });
+      teams.push({ workspaceId, teamId });
+    }
+
+    await runMove();
+
+    for (const [i, { workspaceId, teamId }] of teams.entries()) {
+      expect(await readWorkspaceNotificationConfig(workspaceId)).toBeNull();
+      expect(await readTeamNotificationConfig(teamId)).toMatchObject({
+        smtp: { host: accounts[i]!.host ?? '', password: accounts[i]!.password ?? '' },
+        resend: { apiKey: accounts[i]!.apiKey ?? '' },
       });
     }
   });

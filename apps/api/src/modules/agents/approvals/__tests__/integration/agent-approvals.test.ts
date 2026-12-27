@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { agentApproval, agentRun, db, notificationDelivery } from '@repo/db';
 import { asc, eq, sql } from 'drizzle-orm';
-import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
+import { createAgent, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
 import { apiKeyApi, authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -869,7 +869,7 @@ describe('agent approvals', () => {
       });
       await processAgentRuns();
       const [request] = await openRequests(asOwner);
-      return { owner, asOwner, runId, request };
+      return { owner, asOwner, agentId: agent.id, runId, request };
     }
 
     const runs = () => db.select().from(agentRun).orderBy(asc(agentRun.id));
@@ -920,6 +920,23 @@ describe('agent approvals', () => {
       expect(told).toContain('Only this one');
       expect(told).toContain('Clean up the old issues');
       expect(told).toContain('Approved by Owner and done.');
+    });
+
+    it('is not carried out once the action is taken from the agent', async () => {
+      const { asOwner, agentId, request } = await runThatAsks();
+      const teamId = await teamOf(asOwner, 'MKT');
+      const taken = await asOwner.teams({ teamId })['ai-agents']({ agentId }).patch({ tools: [] });
+      expect(taken.status).toBe(200);
+
+      const decided = await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+        approve: true,
+      });
+      expect(decided.data).toMatchObject({
+        status: 'approved',
+        failed: true,
+        result: expect.stringContaining('The agent no longer has this action'),
+      });
+      expect(await issueStatus(asOwner, issueToDelete)).toBe(200);
     });
 
     it('is canceled with its run and queues nothing', async () => {

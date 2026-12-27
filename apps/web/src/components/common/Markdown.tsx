@@ -20,18 +20,21 @@ const AgentChatImportCard = dynamic(() => import('./agent-chat/AgentChatImportCa
 // does not replace the view the reader was on. A ```chart fence is drawn as a chart
 // where it sits in the text (see markdownSegments).
 // `agentBlocks` false is for text people write: its fences stay code (see markdownSegments).
+// `imageNames` writes the name of each image after it.
 export default function Markdown({
   children,
   complete = true,
   agentBlocks = true,
+  imageNames = false,
 }: {
   children: string;
   complete?: boolean;
   agentBlocks?: boolean;
+  imageNames?: boolean;
 }) {
   const segments = useMemo(
-    () => markdownSegments(children, { newTabLinks: true, agentBlocks }),
-    [children, agentBlocks],
+    () => markdownSegments(children, { newTabLinks: true, agentBlocks, imageNames }),
+    [children, agentBlocks, imageNames],
   );
   const bareUrls = useMemo(
     () => (complete ? bareMarkdownUrls(children) : new Set<string>()),

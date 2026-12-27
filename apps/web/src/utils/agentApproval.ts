@@ -141,17 +141,6 @@ export function approvalContent({
   return { facts, texts };
 }
 
-// What Markdown leaves out of a page: tags and comments, link definitions and titles, and the words
-// after the language of a code block.
-const HIDDEN = [
-  /<[a-z!/?]/i,
-  /\[[^\]]+\]:/,
-  /\]\(\s*\S+\s+["'(]/,
-  /^[ \t>]*(`{3,}|~{3,})[ \t]*\S+[ \t]+\S/m,
-];
-
-export const hidesText = (markdown: string) => HIDDEN.some((one) => one.test(markdown));
-
 // `targetDate` as "Target date" and `issueId` as "Issue": the api names arguments for a program.
 export function argumentLabel(name: string): string {
   const words = name

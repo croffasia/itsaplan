@@ -1,6 +1,7 @@
 import { getIntegration, type CredentialCheck, type ToolConfig } from '@repo/agent-tools';
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { integrationKind } from './catalog';
+import { isPublicModelsOnly } from './model-address';
 import { providerCheck, readAnswer } from './provider-check';
 
 type CredentialChecker = (integrationKey: string, config: ToolConfig) => Promise<CredentialCheck>;
@@ -26,6 +27,7 @@ export async function askService(
     const res = await pinnedFetch(check.url, {
       headers: check.auth ? check.auth(key) : { Authorization: `Bearer ${key}` },
       signal,
+      publicOnly: isPublicModelsOnly(),
     });
     return readAnswer(res, check.rejected ?? [401, 403]);
   } catch (err) {

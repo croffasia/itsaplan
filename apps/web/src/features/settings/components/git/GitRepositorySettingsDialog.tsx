@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { GitManagedRepository, GitProviderConnection } from '@/lib/api/endpoints/git';
+import { usePermissions } from '@/hooks/usePermissions';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsRow from '@/components/common/page/SettingsRow';
 import Modal from '@/components/common/overlay/Modal';
@@ -26,6 +27,7 @@ export default function GitRepositorySettingsDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('settings.git');
+  const { can } = usePermissions();
   const projectKey = project.project.ref;
   const update = useUpdateGitRepository(projectKey);
   const change = (patch: Parameters<typeof update.mutate>[0]['patch']) =>
@@ -90,11 +92,13 @@ export default function GitRepositorySettingsDialog({
                   onChange={(issueCommentsPush) => change({ issueCommentsPush })}
                 />
               )}
-              <GitIssueImport
-                projectKey={projectKey}
-                repositoryId={repository.id}
-                onRunningChange={setImporting}
-              />
+              {can('work_items', 'create') && (
+                <GitIssueImport
+                  projectKey={projectKey}
+                  repositoryId={repository.id}
+                  onRunningChange={setImporting}
+                />
+              )}
             </>
           )}
         </SettingsCard>

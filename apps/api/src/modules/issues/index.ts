@@ -1075,6 +1075,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .post(
     '/issues/:issueId/development',
     async ({ params, body, projectId, user, set }) => {
+      await assertPermission(projectId, user, 'work_items', 'edit');
       const result = await linkExistingPullRequest(
         projectId,
         params.issueId,
@@ -1115,14 +1116,17 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       },
       detail: {
         summary: 'Link an existing pull request',
-        description: 'Link a current pull request or merge request from a connected repository.',
+        description:
+          'Link a current pull request or merge request from a connected repository. ' +
+          'Also needs work_items edit.',
       },
     },
   )
 
   .post(
     '/issues/:issueId/development/pull-requests',
-    async ({ params, body, projectId, set }) => {
+    async ({ params, body, projectId, user, set }) => {
+      await assertPermission(projectId, user, 'work_items', 'edit');
       const sourceBranch = body.sourceBranch.trim();
       const targetBranch = body.targetBranch.trim();
       const title = body.title.trim();
@@ -1148,7 +1152,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Create a pull request for an issue',
         description:
-          'Create a GitHub, Gitea or Forgejo pull request, or a GitLab merge request, from an existing branch.',
+          'Create a GitHub, Gitea or Forgejo pull request, or a GitLab merge request, from an existing branch. Also needs work_items edit.',
       },
     },
   )
@@ -1579,6 +1583,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'Change the time, day or note of a time entry. Your own entry needs work_items edit. ' +
           "Only a project owner can change another member's entry.",
         ...mcpTool('update_worklog'),
+        ...requiresPermission(['work_items', 'edit']),
       },
     },
   )
@@ -1600,6 +1605,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'Delete a time entry. Your own entry needs work_items edit. Only a project owner can ' +
           "delete another member's entry.",
         ...mcpTool('delete_worklog'),
+        ...requiresPermission(['work_items', 'edit']),
       },
     },
   )
@@ -1872,6 +1878,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'mentioned agents run. Your own comment needs work_items edit. Only a project owner ' +
           "can change another member's comment.",
         ...mcpTool('update_comment'),
+        ...requiresPermission(['work_items', 'edit']),
       },
     },
   )
@@ -1894,6 +1901,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'Delete a comment and its replies. Your own comment needs work_items edit. Only a ' +
           "project owner can delete another member's comment.",
         ...mcpTool('delete_comment'),
+        ...requiresPermission(['work_items', 'edit']),
       },
     },
   )

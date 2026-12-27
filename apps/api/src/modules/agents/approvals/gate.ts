@@ -10,7 +10,7 @@ import type { CycleHold } from '#modules/cycles/access';
 import type { SpaceAccess } from '#modules/documents/space';
 import { agentOfUser } from '../core/service';
 import { currentWork, namedRunWork, type AgentWork } from '../core/run-initiator';
-import { pickAssignee } from './access';
+import { isOnWorkItems, pickAssignee } from './access';
 import { approvalExtension, type ChannelChoice } from './extension';
 import { issuesOfCall, type CalledIssue } from './issues';
 import { tellOf } from './notices';
@@ -132,11 +132,12 @@ async function hold(call: HeldCall): Promise<HttpError> {
     requestedByUserId: initiator,
   });
   const projectId = only ?? routed?.projectId ?? null;
-  const assigneeUserId = await pickAssignee(agent.teamId, projectId, [
-    routed?.assigneeUserId ?? null,
-    initiator,
-    bot.ownerUserId,
-  ]);
+  const assigneeUserId = await pickAssignee(
+    agent.teamId,
+    projectId,
+    [routed?.assigneeUserId ?? null, initiator, bot.ownerUserId],
+    isOnWorkItems({ action, issueId }),
+  );
   const subject = call.path
     ? await subjectOf({ name: action, path: call.path }, args, caller, projectId).catch((error) => {
         if (error instanceof HttpError) throw error;

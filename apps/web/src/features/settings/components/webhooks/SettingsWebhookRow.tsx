@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
 import SettingsIconButton from '../SettingsIconButton';
 import { useSettingsCan } from '../../context/settingsPermission';
@@ -32,6 +33,8 @@ export function SettingsWebhookRow({
 }) {
   const t = useTranslations('settings.webhooks');
   const can = useSettingsCan();
+  // What a webhook sends holds work items.
+  const readsWorkItems = usePermissions().can('work_items', 'read');
 
   return (
     <TableRow className="group/item">
@@ -65,9 +68,11 @@ export function SettingsWebhookRow({
       </TableCell>
       <TableCell className="px-3 py-3 align-top">
         <div className="flex items-center justify-end gap-1">
-          <SettingsIconButton title={t('deliveryHistory')} onClick={onShowDeliveries}>
-            <History className="size-4" />
-          </SettingsIconButton>
+          {readsWorkItems && (
+            <SettingsIconButton title={t('deliveryHistory')} onClick={onShowDeliveries}>
+              <History className="size-4" />
+            </SettingsIconButton>
+          )}
           {(can('edit') || can('delete')) && (
             <DropdownMenu>
               <Tooltip>
@@ -85,7 +90,7 @@ export function SettingsWebhookRow({
                 <TooltipContent>{t('moreActions')}</TooltipContent>
               </Tooltip>
               <DropdownMenuContent align="end">
-                {can('edit') && (
+                {can('edit') && readsWorkItems && (
                   <DropdownMenuItem className="min-h-11 sm:min-h-8" onSelect={onEdit}>
                     <Pencil />
                     {t('edit')}

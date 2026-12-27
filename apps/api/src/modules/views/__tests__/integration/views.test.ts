@@ -10,7 +10,8 @@ import { createRole } from '#tests/helpers/roles';
 
 type Client = ReturnType<typeof authedApi>;
 
-// A member whose role has these views permissions, none of the others for views.
+// A member whose role reads work items and has these views permissions, none of the others
+// for views.
 async function addMemberWithViews(
   asOwner: Client,
   views: { read?: boolean; edit?: boolean },
@@ -18,11 +19,14 @@ async function addMemberWithViews(
   const user = await signUpTestUser();
   const role = await createRole(asOwner, 'MKT', {
     name: `Views ${user.userId}`,
-    permissions: { views: { read: !!views.read } },
+    permissions: { work_items: { read: true }, views: { read: !!views.read } },
   });
   // A stored role can edit without reading; the API refuses to save one.
   if (views.edit) {
-    await db.update(teamRole).set({ permissions: { views } }).where(eq(teamRole.id, role.data!.id));
+    await db
+      .update(teamRole)
+      .set({ permissions: { work_items: { read: true }, views } })
+      .where(eq(teamRole.id, role.data!.id));
   }
   const invite = await asOwner
     .projects({ projectKey: 'MKT' })

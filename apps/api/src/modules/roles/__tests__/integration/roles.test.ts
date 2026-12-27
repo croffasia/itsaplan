@@ -226,7 +226,7 @@ describe('roles', () => {
         permissions: {
           work_items: { read: true, edit: true },
           labels: { create: true },
-          cycles: { read: true },
+          documents: { read: true },
         },
       });
       expect(gap.status).toBe(400);
@@ -242,6 +242,27 @@ describe('roles', () => {
         },
       });
       expect(narrow.status).toBe(201);
+    });
+
+    it('refuses the sections of work items without reading work items', async () => {
+      const owner = await setupOwner();
+      const roles = owner.api.teams({ teamId: owner.teamId }).roles;
+      const read = { read: true };
+      const sections = {
+        cycles: read,
+        team_cycles: { create: true },
+        dashboards: read,
+        views: { read: true, create: true, edit: true },
+      };
+
+      const alone = await roles.post({ name: 'Planner', permissions: sections });
+      expect(alone.status).toBe(400);
+      expect((alone.error!.value as { error: string }).error).toEndWith(
+        'Fix: cycles, team_cycles, dashboards, views',
+      );
+
+      const permissions = { work_items: read, ...sections };
+      expect((await roles.post({ name: 'Planner', permissions })).status).toBe(201);
     });
 
     it('returns 409 for a duplicate role name in the same team', async () => {

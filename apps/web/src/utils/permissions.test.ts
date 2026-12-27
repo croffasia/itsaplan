@@ -112,6 +112,10 @@ describe('access levels', () => {
       { key: 'work_items', actions },
       { key: 'initiatives', actions },
       { key: 'global_initiatives', actions: ['create', 'edit', 'delete'] },
+      { key: 'views', actions },
+      { key: 'cycles', actions },
+      { key: 'team_cycles', actions: ['create', 'edit', 'delete'] },
+      { key: 'dashboards', actions },
       { key: 'workflow_config', actions: ['read', 'edit'] },
       { key: 'agent_usage', actions: ['read'] },
       { key: 'danger_zone', actions: ['read', 'delete'] },
@@ -128,6 +132,29 @@ describe('access levels', () => {
     const view = withLevel(catalog, edit, ['work_items'], 'read');
     assert.deepEqual(view.work_items, { read: true, create: false, edit: false, delete: false });
     assert.deepEqual(withLevel(catalog, edit, ['work_items'], 'none'), none);
+  });
+
+  it('takes the sections of work items away with the work items', () => {
+    const role = withLevel(
+      catalog,
+      none,
+      ['work_items', 'views', 'cycles', 'team_cycles', 'dashboards'],
+      'edit',
+    );
+    assert.deepEqual(withLevel(catalog, role, ['work_items'], 'none'), none);
+    assert.deepEqual(withLevel(catalog, role, ['work_items'], 'read').views, role.views);
+    const withoutViews = withLevel(catalog, role, ['views'], 'none');
+    assert.deepEqual(withoutViews.work_items, role.work_items);
+  });
+
+  it('lets a role that is given a section of work items read them', () => {
+    for (const section of ['views', 'cycles', 'team_cycles', 'dashboards'] as const) {
+      const role = withLevel(catalog, none, [section], 'edit');
+      assert.equal(accessLevel(catalog, role, [section]), 'edit');
+      assert.equal(accessLevel(catalog, role, ['work_items']), 'read');
+    }
+    const editor = withLevel(catalog, none, ['work_items'], 'edit');
+    assert.deepEqual(withLevel(catalog, editor, ['views'], 'read').work_items, editor.work_items);
   });
 
   it('puts a resource without the action on the highest level it has below it', () => {
@@ -185,6 +212,8 @@ describe('permissionGaps', () => {
   const catalog = {
     resources: [
       { key: 'work_items', actions: ['read', 'create', 'edit', 'delete'] },
+      { key: 'views', actions: ['read', 'create', 'edit', 'delete'] },
+      { key: 'dashboards', actions: ['read', 'create', 'edit', 'delete'] },
       { key: 'danger_zone', actions: ['read', 'delete'] },
       { key: 'repositories', actions: ['edit'] },
     ],
@@ -197,6 +226,12 @@ describe('permissionGaps', () => {
       'work_items',
     ]);
     assert.deepEqual(gaps({ danger_zone: { delete: true } }), ['danger_zone']);
+  });
+
+  it('names the sections of work items in a role that does not read them', () => {
+    const sections = { views: { read: true }, dashboards: { read: true } };
+    assert.deepEqual(gaps(sections), ['views', 'dashboards']);
+    assert.deepEqual(gaps({ ...sections, work_items: { read: true } }), []);
   });
 
   it('skips the actions a resource does not support', () => {

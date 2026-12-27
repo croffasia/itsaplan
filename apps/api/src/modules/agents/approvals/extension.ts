@@ -1,4 +1,5 @@
 import type { DbExecutor } from '@repo/db';
+import type { PermissionResource } from '#shared/permissions';
 import type { SubjectSource } from './subjects';
 
 // What an extension of the api adds to approvals: channels of its own in a project, beside the
@@ -29,6 +30,9 @@ export interface ApprovalEvent {
 }
 
 export interface ApprovalExtension {
+  // The extension's permissions that open work items: a request for their actions is closed to a
+  // person who reads none.
+  workItemResources: PermissionResource[];
   route: (call: {
     // The project the call is about, or every one the agent's work reaches when it names none.
     projectIds: number[];

@@ -4,8 +4,6 @@ import { eq, inArray } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { addProjectMember } from '#tests/helpers/members';
-import { createRole } from '#tests/helpers/roles';
 
 // The cycle report and velocity read the issue_cycle and issue_status stretches at a
 // cycle's read moment: now while it runs, its end once finished.
@@ -280,26 +278,6 @@ describe('cycle report', () => {
     const outsider = authedApi((await signUpTestUser()).cookie);
     expect((await outsider.cycles({ cycleId: sprint.id }).report.get()).status).toBe(403);
     expect((await project(outsider).cycles.velocity.get()).status).toBe(403);
-  });
-
-  // The report names issues and their assignees; velocity gives counts alone.
-  it('needs work item read for the report, not for velocity', async () => {
-    const { asOwner } = await setup();
-    const sprint = await createCycle(asOwner, 'Sprint 1', day(0), day(6));
-    const role = await createRole(asOwner, 'MKT', {
-      name: 'Cycles only',
-      permissions: { cycles: { read: true } },
-    });
-    const asMember = await addProjectMember(asOwner, 'MKT', role.data!.id);
-    expect((await asMember.cycles({ cycleId: sprint.id }).report.get()).status).toBe(403);
-    expect((await project(asMember).cycles.velocity.get()).status).toBe(200);
-
-    const both = await createRole(asOwner, 'MKT', {
-      name: 'Cycles and issues',
-      permissions: { cycles: { read: true }, work_items: { read: true } },
-    });
-    const asReader = await addProjectMember(asOwner, 'MKT', both.data!.id);
-    expect((await asReader.cycles({ cycleId: sprint.id }).report.get()).status).toBe(200);
   });
 
   it('is closed while the project has cycles turned off', async () => {

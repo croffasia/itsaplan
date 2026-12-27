@@ -198,6 +198,7 @@ const ProjectListItemResponse = t.Composite([
     isHidden: t.Boolean({
       description: 'Whether you hid this project in your navigation. Does not restrict access.',
     }),
+    canReadWorkItems: t.Boolean({ description: 'Whether you may read its work items.' }),
     permissions: t.Optional(PermissionMatrixSchema),
   }),
 ]);

@@ -77,7 +77,7 @@ describe('cross-project cycle list', () => {
     await createCycle(api, 'MKT', 'MKT cycle', 0, 6);
     const reader = await createRole(api, 'MKT', {
       name: 'Reader',
-      permissions: { cycles: { read: true } },
+      permissions: { work_items: { read: true }, cycles: { read: true } },
     });
     const blind = await createRole(api, 'MKT', { name: 'Blind', permissions: {} });
 

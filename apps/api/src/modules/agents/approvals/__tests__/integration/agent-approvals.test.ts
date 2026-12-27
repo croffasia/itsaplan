@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { agentApproval, agentRun, db, notificationDelivery } from '@repo/db';
+import { agentApproval, agentRun, db, notificationDelivery, user } from '@repo/db';
 import { asc, eq, sql } from 'drizzle-orm';
 import { createAgent, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
 import {
@@ -24,7 +24,7 @@ import { enqueueAgentRun, markRunSuccess } from '../../../core/run-queue';
 import { processAgentRuns } from '../../../core/run-poller';
 import { getMastra } from '../../../core/runtime/observability';
 import { chatDecisions, continueInterruptedRuns, runDecisions } from '../../continue';
-import { assign, cancelMovedApprovals } from '../../decide';
+import { assign, cancelMovedApprovals, handOverClosedRequests } from '../../decide';
 
 async function setup() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -547,6 +547,184 @@ describe('agent approvals', () => {
     expect(decided.status as number).toBe(404);
     expect(await issueStatus(asOwner, issueId)).toBe(200);
     expect(await openRequests(asOwner)).toMatchObject([{ id: approvalId, canDecide: true }]);
+  });
+
+  it('on a work item is closed to a person whose role no longer reads work items', async () => {
+    const { asOwner, teamId, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const documents = { read: true };
+    const { data: role } = await createRole(asOwner, 'MKT', {
+      name: 'Decider',
+      permissions: {
+        documents,
+        work_items: { read: true, create: true, edit: true, delete: true },
+      },
+    });
+    const member = await joinProject(asOwner, 'MKT', { roleId: role!.id });
+    const requests = member.api['agent-approvals'];
+    const ask = async (id: number) => {
+      const approvalId = (await askToDelete(apiKey, id)).body.approvalId as number;
+      await asOwner['agent-approvals']({ approvalId }).assignee.put({ userId: member.userId });
+      return approvalId;
+    };
+    const decidedId = await ask(await addIssue(asOwner, 'Old one'));
+    await requests({ approvalId: decidedId }).decision.post({ approve: false });
+    const openId = await ask(issueId);
+    expect((await requests.count.get({ query: {} })).data).toEqual({ mine: 1, all: 1, total: 2 });
+
+    await asOwner
+      .teams({ teamId })
+      .roles({ roleId: role!.id })
+      .patch({ permissions: { documents } });
+
+    expect((await requests.get({ query: {} })).data!.items).toEqual([]);
+    expect((await requests.count.get({ query: {} })).data).toEqual({ mine: 0, all: 0, total: 0 });
+    expect((await requests({ approvalId: decidedId }).get()).status as number).toBe(404);
+    const decided = await requests({ approvalId: openId }).decision.post({ approve: true });
+    expect(decided.status as number).toBe(404);
+    expect(await issueStatus(asOwner, issueId)).toBe(200);
+
+    const asked = asOwner['agent-approvals']({ approvalId: openId });
+    const people = (await asked.assignees.get()).data!.map(({ id }) => id);
+    expect(people).not.toContain(member.userId);
+    const again = await asked.assignee.put({ userId: member.userId });
+    expect(again.status as number).toBe(400);
+    expect(await openRequests(asOwner)).toMatchObject([{ id: openId, canDecide: true }]);
+  });
+
+  it('goes to the owner of the project once its person cannot decide on it', async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const { data: role } = await createRole(asOwner, 'MKT', {
+      name: 'Writer',
+      permissions: { documents: { read: true } },
+    });
+    const members = asOwner.projects({ projectKey: 'MKT' }).members;
+    const people = [];
+    for (const name of ['Demoted', 'Gone', 'Kept']) {
+      const person = await joinProject(asOwner, 'MKT', { name });
+      const id = name === 'Demoted' ? issueId : await addIssue(asOwner, name);
+      const approvalId = (await askToDelete(apiKey, id)).body.approvalId as number;
+      await asOwner['agent-approvals']({ approvalId }).assignee.put({ userId: person.userId });
+      people.push({ ...person, approvalId });
+    }
+    const [demoted, gone, kept] = people;
+    await turnMailOn(asOwner);
+    for (const api of [asOwner, ...people.map((person) => person.api)]) await emailRequests(api);
+    await members({ userId: demoted.userId }).patch({ role: 'member', roleId: role!.id });
+    await members({ userId: gone.userId }).delete();
+    await db.delete(notificationDelivery);
+
+    await Promise.all([handOverClosedRequests(), handOverClosedRequests()]);
+    await handOverClosedRequests();
+
+    const waitsFor = new Map(
+      (await openRequests(asOwner)).map(({ id, assignee }) => [id, assignee?.id]),
+    );
+    expect(waitsFor.get(demoted.approvalId)).toBe(owner.userId);
+    expect(waitsFor.get(gone.approvalId)).toBe(owner.userId);
+    expect(waitsFor.get(kept.approvalId)).toBe(kept.userId);
+    const sent = (await outbox()).map(({ recipient, payload }) => [recipient, payload.subject]);
+    expect(sent.sort()).toEqual([
+      [owner.email, 'Needs your approval: Delete an issue - MKT-1 Fix login'],
+      [owner.email, 'Needs your approval: Delete an issue - MKT-2 Gone'],
+    ]);
+  });
+
+  it('is not left with a deactivated person', async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const approvalId = (await askToDelete(apiKey, issueId)).body.approvalId as number;
+    const member = await joinProject(asOwner, 'MKT', { name: 'Member' });
+    const assign = () =>
+      asOwner['agent-approvals']({ approvalId }).assignee.put({ userId: member.userId });
+    await assign();
+    await db.update(user).set({ active: false }).where(eq(user.id, member.userId));
+
+    await handOverClosedRequests();
+    expect(await openRequests(asOwner)).toMatchObject([{ assignee: { id: owner.userId } }]);
+    expect((await assign()).status as number).toBe(400);
+    const { data } = await asOwner['agent-approvals']({ approvalId }).assignees.get();
+    expect(data!.map(({ id }) => id)).toEqual([owner.userId]);
+  });
+
+  it('to delete a state is closed to a person who reads no work items', async () => {
+    const { asOwner, teamId } = await setup();
+    const { agent, apiKey } = await externalAgent(asOwner);
+    await askFirst(asOwner, teamId, ['delete_column', 'update_column']);
+    const { data: role } = await createRole(asOwner, 'MKT', {
+      name: 'States',
+      permissions: { states: { read: true, create: true, edit: true, delete: true } },
+    });
+    await setAgentProjectRole(asOwner, 'MKT', agent.userId, role!.id);
+    const member = await joinProject(asOwner, 'MKT', { roleId: role!.id });
+    const { columns } = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
+    const ask = async (name: string, args: Record<string, unknown>) => {
+      const result = await mcpRpc(apiKey, 'tools/call', {
+        name,
+        arguments: { projectKey: 'MKT', columnId: columns[0].id, ...args },
+      });
+      const approvalId = JSON.parse(result.content[0].text).approvalId as number;
+      const given = await asOwner['agent-approvals']({ approvalId }).assignee.put({
+        userId: member.userId,
+      });
+      return { approvalId, status: given.status as number };
+    };
+
+    expect((await ask('delete_column', { mode: 'delete' })).status).toBe(400);
+    const renamed = await ask('update_column', { name: 'Later' });
+    expect(renamed.status).toBe(204);
+    const itemsOf = async (api: Api) => {
+      const { data } = await api['agent-approvals']({ approvalId: renamed.approvalId }).get();
+      return data!.subject!.cards[0].contents;
+    };
+    expect(await itemsOf(member.api)).toEqual([]);
+    expect(await itemsOf(asOwner)).toMatchObject([{ of: 'items', count: 1 }]);
+  });
+
+  it('on a cycle of the team is closed to a person who reads no work items in it', async () => {
+    const { asOwner, teamId } = await setup();
+    const ops = (await createProject(asOwner, { key: 'OPS', name: 'Operations' })).data!;
+    const { agent, apiKey } = await externalAgent(asOwner);
+    await asOwner
+      .teams({ teamId })
+      ['ai-agents']({ agentId: agent.id })
+      .projects.put({ projectIds: [agent.projects[0].id, ops.id] });
+    await asOwner.teams({ teamId })['cycle-mode'].put({
+      teamCycles: true,
+      firstCycle: { name: 'Sprint 1', startDate: '2099-01-01', endDate: '2099-01-14' },
+    });
+    await askFirst(asOwner, teamId, ['create_team_cycle']);
+    await mcpRpc(apiKey, 'tools/call', {
+      name: 'create_team_cycle',
+      arguments: { teamId, name: 'Sprint 2', startDate: '2099-02-01', endDate: '2099-02-14' },
+    });
+    const [request] = await openRequests(asOwner);
+    expect(request).toMatchObject({ action: 'create_team_cycle', project: null });
+
+    const { data: role } = await createRole(asOwner, 'MKT', {
+      name: 'Writer',
+      permissions: { documents: { read: true } },
+    });
+    const writer = await joinProject(asOwner, 'MKT', { name: 'Writer', roleId: role!.id });
+    const reader = await joinProject(asOwner, 'MKT', { name: 'Reader' });
+    const asked = asOwner['agent-approvals']({ approvalId: request.id });
+    const people = (await asked.assignees.get()).data!.map(({ id }) => id);
+    expect(people).toContain(reader.userId);
+    expect(people).not.toContain(writer.userId);
+    expect((await asked.assignee.put({ userId: writer.userId })).status as number).toBe(400);
+
+    expect((await asked.assignee.put({ userId: reader.userId })).status as number).toBe(204);
+    expect(await openRequests(reader.api)).toMatchObject([{ id: request.id, canDecide: true }]);
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      .members({ userId: reader.userId })
+      .patch({ role: 'member', roleId: role!.id });
+    expect(await openRequests(reader.api)).toEqual([]);
+    const decided = await reader.api['agent-approvals']({
+      approvalId: request.id,
+    }).decision.post({ approve: true });
+    expect(decided.status as number).toBe(404);
   });
 
   it('about a page is one of the project of the page', async () => {

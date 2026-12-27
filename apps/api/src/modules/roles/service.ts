@@ -6,6 +6,7 @@ import {
   PERMISSION_ACTIONS,
   normalizePermissions,
   permissionGaps,
+  WORK_ITEM_SECTIONS,
   type Permissions,
 } from '#shared/permissions';
 
@@ -133,7 +134,8 @@ function writablePermissions(input: unknown): Permissions {
     throw new HttpError(
       400,
       'Granting an action requires every supported one before it in the order ' +
-        `${PERMISSION_ACTIONS.join(', ')}. Fix: ${gaps.join(', ')}`,
+        `${PERMISSION_ACTIONS.join(', ')}, and ${WORK_ITEM_SECTIONS.join(', ')} require ` +
+        `reading work_items. Fix: ${gaps.join(', ')}`,
     );
   }
   return permissions;

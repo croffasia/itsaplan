@@ -1,5 +1,6 @@
 {
   "title": "Zyklen",
+  "noAccess": "Sie haben keinen Zugriff auf Zyklen.",
   "newCycle": "Neuer Zyklus",
   "status": {
     "upcoming": "Kommend",

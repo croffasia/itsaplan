@@ -661,7 +661,10 @@ describe('import jobs', () => {
       const { api } = await setupOwnerProject();
       const role = await createRole(api, 'MKT', {
         name: 'Importer',
-        permissions: { import_export: { create: true, read: true, edit: true } },
+        permissions: {
+          import_export: { create: true, read: true, edit: true },
+          work_items: { read: true, create: true },
+        },
       });
       const member = await addMember(api, { roleId: role.data!.id });
 
@@ -716,6 +719,17 @@ describe('import jobs', () => {
     it('denies a member whose role lacks the import_export permission', async () => {
       const { api } = await setupOwnerProject();
       const member = await addMember(api);
+      const res = await jobs(member).export.get();
+      expect(res.status).toBe(403);
+    });
+
+    it('denies a member who cannot read work items', async () => {
+      const { api } = await setupOwnerProject();
+      const role = await createRole(api, 'MKT', {
+        name: 'Importer',
+        permissions: { import_export: { read: true, create: true } },
+      });
+      const member = await addMember(api, { roleId: role.data!.id });
       const res = await jobs(member).export.get();
       expect(res.status).toBe(403);
     });

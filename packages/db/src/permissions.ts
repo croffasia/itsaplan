@@ -194,13 +194,24 @@ export function normalizePermissions(input: unknown): Permissions {
   ) as Permissions;
 }
 
-// The resources where a matrix grants an action without one before it. A role stored
-// before the rule can hold some; the API refuses to save them.
+// They only show work items, so a role holds them only while it reads work items.
+export const WORK_ITEM_SECTIONS: readonly PermissionResource[] = [
+  'views',
+  'cycles',
+  'team_cycles',
+  'dashboards',
+];
+
+// The resources where a matrix grants an action without one before it, and the work item
+// sections of one that does not read work items. A role stored before the granting order can
+// hold some; the API refuses to save them.
 export function permissionGaps(permissions: Permissions): PermissionResource[] {
   return PERMISSION_RESOURCES.filter((resource) => {
     const row = PERMISSION_ACTIONS.filter((a) => resourceActions(resource).includes(a)).map(
       (a) => permissions[resource][a],
     );
+    const closed = WORK_ITEM_SECTIONS.includes(resource) && !permissions.work_items.read;
+    if (closed && row.includes(true)) return true;
     return row.some((granted, i) => granted && row[i - 1] === false);
   });
 }

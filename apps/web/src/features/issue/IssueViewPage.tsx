@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useShell } from '@/context/shellContext';
 import { issuePath, projectPath } from '@/utils/paths';
 import { useExitOnEscape } from '@/hooks/useExitOnEscape';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useHistoryScrollRestoration } from '@/hooks/useHistoryScrollRestoration';
 import { useIssueBySeqQuery, useIssueQuery } from '@/services/issues.service';
 import { useProjectsQuery } from '@/services/projects.service';
+import WorkItemsNoAccess from '@/components/common/page/WorkItemsNoAccess';
 import IssueDetailContent from './components/detail/IssueDetailContent';
 import IssueDetailSkeleton from './components/detail/IssueDetailSkeleton';
 import { useIssueTitle } from './hooks/useIssueTitle';
@@ -24,6 +26,7 @@ export default function IssueViewPage() {
   const { project } = useShell();
   const seq = useShellRoute().routeIssueSeq;
   const commentId = useCommentHash();
+  const { can } = usePermissions();
 
   const exit = () =>
     project && router.push(projectPath(project.project.workspaceSlug, project.project.ref));
@@ -52,6 +55,7 @@ export default function IssueViewPage() {
   useIssueTitle(moved || issueQuery.isError ? null : (issue?.id ?? null), 'page');
 
   if (!project) return null;
+  if (!can('work_items', 'read')) return <WorkItemsNoAccess />;
 
   // The Properties sidebar is positioned against this non-scrolling frame, not the
   // viewport, so a notice strip above the page moves it down with the page.

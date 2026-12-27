@@ -100,15 +100,17 @@ export default function TeamProjectPanel({
                   )}
                   <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
                     <span>{t('created', { date: formatDate(project.createdAt) })}</span>
-                    <span>
-                      {t('lastActivity', {
-                        value: detail.lastActivityAt
-                          ? formatDateTime(detail.lastActivityAt)
-                          : t('noActivity'),
-                      })}
-                    </span>
+                    {detail.stats && (
+                      <span>
+                        {t('lastActivity', {
+                          value: detail.lastActivityAt
+                            ? formatDateTime(detail.lastActivityAt)
+                            : t('noActivity'),
+                        })}
+                      </span>
+                    )}
                   </div>
-                  <TeamProjectStats stats={detail.stats} />
+                  {detail.stats && <TeamProjectStats stats={detail.stats} />}
                 </section>
 
                 <TeamProjectMembers

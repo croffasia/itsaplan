@@ -10,7 +10,7 @@ import { errorMessage } from '../core/helpers/errors';
 import { actFor } from '../core/run-initiator';
 import { grantedActions, toolMeta } from '../core/runtime/tools/catalog';
 import { agentToolSet } from '../tools/service';
-import { mayBeAssigned } from './access';
+import { isOnWorkItems, mayBeAssigned, outsideLocked, pickAssignee } from './access';
 import { continueRun } from './continue';
 import { approvalExtension } from './extension';
 import { tellOf, type ApprovalNotice } from './notices';
@@ -168,17 +168,24 @@ async function call(
 }
 
 // Gives a request to another person, who then decides on it. `channelId` moves it to a channel
-// of an extension as well, and `notice` is what they are told when no person passed it on.
+// of an extension as well, and `notice` is what they are told when no person passed it on. With
+// `from` it is given only while it still waits for that person.
 export async function assign(
   id: number,
   assigneeUserId: string,
   actorUserId: string | null,
-  { channelId, notice }: { channelId?: number; notice?: ApprovalNotice } = {},
+  {
+    channelId,
+    notice,
+    from,
+  }: { channelId?: number; notice?: ApprovalNotice; from?: string | null } = {},
 ): Promise<void> {
   const [row] = await db
     .select({
       teamId: agentApproval.teamId,
       projectId: agentApproval.projectId,
+      action: agentApproval.action,
+      issueId: agentApproval.issueId,
       assigneeUserId: agentApproval.assigneeUserId,
       agentUserId: aiAgent.userId,
     })
@@ -186,13 +193,20 @@ export async function assign(
     .innerJoin(aiAgent, eq(aiAgent.id, agentApproval.agentId))
     .where(eq(agentApproval.id, id));
   if (!row) throw new HttpError(404, 'Request not found');
-  if (!(await mayBeAssigned(assigneeUserId, row.teamId, row.projectId))) {
-    throw new HttpError(400, 'This person has no access to the project of the request');
+  if (!(await mayBeAssigned(assigneeUserId, row.teamId, row.projectId, isOnWorkItems(row)))) {
+    throw new HttpError(400, 'This person has no access to what the request is about');
   }
   const moved = await db
     .update(agentApproval)
     .set({ assigneeUserId, channelId })
-    .where(isPending(id))
+    .where(
+      and(
+        isPending(id),
+        from === undefined
+          ? undefined
+          : sql`${agentApproval.assigneeUserId} IS NOT DISTINCT FROM ${from}`,
+      ),
+    )
     .returning({ id: agentApproval.id });
   if (moved.length === 0) throw alreadyDecided();
   if (assigneeUserId !== row.assigneeUserId) {
@@ -221,6 +235,43 @@ async function tellPassedOn(
   if (!next) return;
   const notice = { template: 'approvalPassedOn', vars: { person: next.name } };
   await tellOf(id, userId, 'request_decided', notice, actorUserId);
+}
+
+// Gives each request to the owner of its project, else of its team, once the person it waits for is
+// gone or may no longer decide on it. Nobody else is told of it, so its agent would go on waiting.
+export async function handOverClosedRequests(): Promise<void> {
+  const waiting = await db
+    .select({
+      id: agentApproval.id,
+      teamId: agentApproval.teamId,
+      projectId: agentApproval.projectId,
+      action: agentApproval.action,
+      issueId: agentApproval.issueId,
+      assigneeUserId: agentApproval.assigneeUserId,
+    })
+    .from(agentApproval)
+    .where(and(eq(agentApproval.status, 'pending'), await outsideLocked()));
+  const checked = new Map<string, boolean>();
+  for (const request of waiting) {
+    const { id, teamId, projectId, assigneeUserId } = request;
+    const onWorkItems = isOnWorkItems(request);
+    if (assigneeUserId !== null) {
+      const key = [assigneeUserId, teamId, projectId, onWorkItems].join();
+      const isOpen =
+        checked.get(key) ?? (await mayBeAssigned(assigneeUserId, teamId, projectId, onWorkItems));
+      checked.set(key, isOpen);
+      if (isOpen) continue;
+    }
+    const owner = await pickAssignee(teamId, projectId, []);
+    if (!owner || owner === assigneeUserId) continue;
+    try {
+      await assign(id, owner, null, { from: assigneeUserId });
+    } catch (error) {
+      // Decided or passed on meanwhile, by a person or by another api replica.
+      if (error instanceof HttpError && error.status === 409) continue;
+      console.error('[approvals] a request was not handed over', error);
+    }
+  }
 }
 
 // The requests of runs someone stopped: nobody goes on with what they were for.

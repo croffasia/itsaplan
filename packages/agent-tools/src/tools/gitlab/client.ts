@@ -93,6 +93,18 @@ export function mergeRequestRef(raw: unknown): number {
   return Number(match[1]);
 }
 
+// The id of a comment thread, a hash. Encoding alone keeps "..", which would post a reply as a
+// comment outside any thread.
+export function threadRef(raw: unknown): string {
+  const value = String(raw ?? '').trim();
+  if (!/^[0-9a-f]+$/i.test(value)) {
+    throw new Error(
+      `"${value}" is not a thread id. Take it from gitlab_list_merge_request_threads.`,
+    );
+  }
+  return value;
+}
+
 // A failed call, with the status the tools that need it read.
 export class GitlabError extends Error {
   constructor(
@@ -192,6 +204,19 @@ export async function gitlabRequest<T = Record<string, unknown>>(
   if (!res.ok) throw new GitlabError(explain(res, parsed), res.status);
   return parsed as T;
 }
+
+// GitLab runs a line like /approve or /close in any text as a quick action, past the approval a
+// team sets on the tool that does it. A leading space keeps the line as text. Label commands still
+// run: no tool sets labels. https://docs.gitlab.com/user/project/quick_actions/
+const QUICK_ACTION = /^\/(?!(?:un|re|remove_)?labels?\b)[^\s/*]+(?=\s|$)/gim;
+
+export function escapeQuickActions(text: unknown): string {
+  // GitLab drops every \r before it looks for quick actions, so "/clo\rse" is one too.
+  return String(text).replaceAll('\r', '').replace(QUICK_ACTION, ' $&');
+}
+
+export const QUICK_ACTIONS_NOTE =
+  'GitLab runs the label quick actions in it, /label, /unlabel and /relabel, and removes them from the saved comment; any other, such as /approve or /close, is posted as text.';
 
 // GitLab names an open issue or merge request "opened"; the tools say "open", as the
 // other git hosts do.

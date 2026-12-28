@@ -163,6 +163,7 @@ export interface ViewSettings {
   // panel never offers the primary field here, and normalizeViewSettings forces
   // it back to 'none' if it ever equals `group`.
   subgroup: GroupField;
+  showImagePreviews: boolean;
   showEmptyGroups: boolean;
   // Whether the sub-groups stand apart as blocks. It has no effect without a sub-group.
   separateGroups: boolean;
@@ -220,6 +221,7 @@ const DEFAULT_SORT: Sort = { field: 'manual', dir: 'asc' };
 // Options shared by every view; group, subgroup and properties differ per view, the
 // week start per language.
 const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 'weekStart'> = {
+  showImagePreviews: false,
   showEmptyGroups: true,
   separateGroups: false,
   showLinks: false,
@@ -362,6 +364,7 @@ export function normalizeViewSettings(
     sort: normalizeSort(s.sort) ?? d.sort,
     group,
     subgroup: rawSubgroup !== 'none' && rawSubgroup !== group ? rawSubgroup : 'none',
+    showImagePreviews: (view === 'kanban' || view === 'table') && s.showImagePreviews === true,
     showEmptyGroups: typeof s.showEmptyGroups === 'boolean' ? s.showEmptyGroups : d.showEmptyGroups,
     separateGroups: typeof s.separateGroups === 'boolean' ? s.separateGroups : d.separateGroups,
     showLinks: typeof s.showLinks === 'boolean' ? s.showLinks : d.showLinks,

@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Configurações de armazenamento salvas",
+    "access": "Acesso",
+    "requireAttachmentAuth": "Exigir acesso ao projeto para anexos",
+    "requireAttachmentAuthHint": "Abrir um anexo de tarefa ou iniciativa exige um usuário autenticado ou chave de API com permissão de leitura. Links públicos continuam exibindo os anexos das tarefas que abrem até serem revogados ou expirarem. Imagens espelhadas em hosts Git externos deixam de carregar lá.",
     "fileSize": "Tamanho de arquivo",
     "fileSizeHint": "O maior arquivo único que um envio pode ter. Um arquivo maior é recusado antes de ser armazenado.",
     "attachmentMb": "Tamanho do anexo (MB)",

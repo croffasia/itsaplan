@@ -1,7 +1,8 @@
 import { Elysia, t } from 'elysia';
+import { getStorageSettings } from '@repo/db';
 import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
-import { assertMcpAllowed, entityGuard } from '#shared/guards';
+import { assertMcpAllowed, assertReachable, entityGuard } from '#shared/guards';
 import { assertInitiativeAction } from '#modules/initiatives/access';
 import { assertPermission, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
@@ -54,8 +55,7 @@ import { inferAttachmentContentType, mintAttachmentUpload } from './uploads';
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 // Public shape returned to the UI: never exposes the internal serial id or the
-// object key. `url` is the public, no-auth download route — it can be embedded in
-// an issue description and fetched by external services.
+// object key.
 function attachmentDto(a: Omit<AttachmentRow, 'id' | 'issueId'>) {
   return {
     id: a.publicId,
@@ -371,14 +371,21 @@ export const attachmentRoutes = new Elysia({
     },
   )
 
-  // Public download/preview URL: unauthenticated so it works in <img>/<video>
-  // tags and can be fetched by external services. The publicId is an unguessable
-  // uuid. `?download=1` forces a download instead of inline rendering.
+  // Download/preview URL. Public by default; when storage.requireAttachmentAuth is on,
+  // requires a session or API key with work_items read access on the issue's project.
+  // `?download=1` forces a download instead of inline rendering.
   .get(
     '/attachments/:publicId/raw',
-    async ({ params, query, request }) => {
+    async ({ params, query, request, user }) => {
+      const { requireAttachmentAuth } = await getStorageSettings();
+      if (requireAttachmentAuth) requireUser(user);
       const row = await getAttachmentByPublicId(params.publicId);
-      if (!row || (await inLockedWorkspace(() => getIssueProjectId(row.issueId)))) {
+      const projectId = row && (await getIssueProjectId(row.issueId));
+      if (!row || projectId == null) throw new HttpError(404, 'Attachment not found');
+      if (requireAttachmentAuth) {
+        const project = await assertPermission(projectId, user, 'work_items', 'read');
+        assertReachable(project, request);
+      } else if (await inLockedWorkspace(() => Promise.resolve(projectId))) {
         throw new HttpError(404, 'Attachment not found');
       }
       return attachmentObjectResponse({
@@ -387,14 +394,15 @@ export const attachmentRoutes = new Elysia({
         filename: row.filename,
         request,
         download: query.download != null,
+        private: requireAttachmentAuth,
       });
     },
     {
       params: publicIdParams,
       query: rawAttachmentQuery,
-      // Public route: no 401/403. Returns a raw Response (bytes), so no typed 200
-      // body — Elysia cannot validate a raw Response. Only the statuses it can throw.
-      response: { ...errors(400, 404) },
-      detail: { summary: 'Download or preview an attachment (public, no auth)' },
+      // Returns a raw Response (bytes), so no typed 200 body — Elysia cannot validate
+      // a raw Response.
+      response: { ...commonErrors },
+      detail: { summary: 'Download or preview an attachment' },
     },
   );

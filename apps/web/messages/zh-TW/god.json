@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "儲存設定已儲存",
+    "access": "存取權限",
+    "requireAttachmentAuth": "下載附件需要專案存取權限",
+    "requireAttachmentAuthHint": "開啟事項或計畫附件需要已登入使用者或具有讀取權限的 API 金鑰。公開分享連結在撤銷或過期前仍會顯示其開啟事項的附件。同步到外部 Git 託管平台的圖片將不再於該處載入。",
     "fileSize": "檔案大小",
     "fileSizeHint": "設定允許上傳的最大檔案大小。超過限制的檔案不會儲存。",
     "attachmentMb": "附件大小（MB）",

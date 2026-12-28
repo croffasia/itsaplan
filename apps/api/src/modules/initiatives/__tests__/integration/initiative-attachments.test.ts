@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
-import { api, authedApi, createProject } from '#tests/helpers/app';
+import { auth } from '@repo/auth';
+import { api, apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
@@ -111,5 +112,61 @@ describe('initiative attachments', () => {
       404,
     );
     expect((await api['initiative-attachments']({ publicId: missing }).raw.get()).status).toBe(404);
+  });
+
+  describe('requireAttachmentAuth', () => {
+    it('requires initiative read access and revokes it immediately when a member is removed', async () => {
+      const god = await signUpTestUser({ name: 'God' });
+      const asGod = authedApi(god.cookie);
+      const owner = await signUpTestUser({ name: 'Owner' });
+      const asOwner = authedApi(owner.cookie);
+      await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
+      const created = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .initiatives.post({ title: 'Private Roadmap' });
+      const uploaded = await upload(asOwner, created.data!.id, 'plan.txt', 'roadmap-secret');
+      const publicId = uploaded.data!.id;
+
+      await asGod.god['storage-settings'].put({ requireAttachmentAuth: true });
+
+      expect((await api['initiative-attachments']({ publicId }).raw.get()).status).toBe(401);
+      expect((await asGod['initiative-attachments']({ publicId }).raw.get()).status).toBe(404);
+
+      const member = await signUpTestUser({ name: 'Member' });
+      const asMember = authedApi(member.cookie);
+      const invite = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .invites.post({ email: member.email, role: 'member' });
+      await asMember.invites({ token: invite.data!.token }).accept.post();
+
+      const served = await asMember['initiative-attachments']({ publicId }).raw.get();
+      expect(served.status).toBe(200);
+      expect(String(served.data)).toBe('roadmap-secret');
+      expect(served.response.headers.get('cache-control')).toBe('private, no-cache');
+      expect(served.response.headers.get('vary')).toContain('Cookie');
+      const etag = served.response.headers.get('etag')!;
+
+      const key = await auth.api.createApiKey({
+        body: { userId: member.userId, name: 'init-key' },
+      });
+      expect(
+        (await apiKeyApi(key.key)['initiative-attachments']({ publicId }).raw.get()).status,
+      ).toBe(200);
+
+      await asOwner.projects({ projectKey: 'MKT' }).members({ userId: member.userId }).delete();
+      expect((await asMember['initiative-attachments']({ publicId }).raw.get()).status).toBe(404);
+      expect(
+        (
+          await authedApi(member.cookie, { 'if-none-match': etag })
+            ['initiative-attachments']({
+              publicId,
+            })
+            .raw.get()
+        ).status,
+      ).toBe(404);
+      expect(
+        (await apiKeyApi(key.key)['initiative-attachments']({ publicId }).raw.get()).status,
+      ).toBe(404);
+    });
   });
 });

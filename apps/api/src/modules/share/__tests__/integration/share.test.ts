@@ -1236,4 +1236,205 @@ describe('share', () => {
       });
     });
   });
+
+  describe('shared issue attachments', () => {
+    function upload(
+      client: ReturnType<typeof authedApi>,
+      issueId: number,
+      name: string,
+      body: string,
+    ) {
+      return client.issues({ issueId }).attachments.post({
+        file: new File([body], name, { type: 'image/png' }),
+      });
+    }
+
+    it('serves shared issue attachments via token when requireAttachmentAuth is on and stops on revoke or expiry', async () => {
+      const { asOwner, issueId, columnId } = await setup();
+      await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+
+      const otherIssue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Other' })
+      ).data!;
+      const inDesc = (await upload(asOwner, issueId, 'desc.png', 'desc-bytes')).data!;
+      const inComment = (await upload(asOwner, issueId, 'comment.png', 'comment-bytes')).data!;
+      const inField = (await upload(asOwner, issueId, 'field.png', 'field-bytes')).data!;
+      const foreign = (await upload(asOwner, otherIssue.id, 'other.png', 'other-bytes')).data!;
+
+      const mdField = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Notes',
+          fieldType: 'markdown',
+          showInBody: true,
+        })
+      ).data!;
+      const externalUrl = `https://other.example/media/attachments/${inDesc.id}/raw`;
+      const storedDesc = `![desc](/media${inDesc.url})\n\n![ext](${externalUrl})`;
+      await asOwner.issues({ issueId }).patch({ description: storedDesc });
+      await asOwner
+        .issues({ issueId })
+        .fields({ fieldId: mdField.id })
+        .put({ value: `![field](/media${inField.url})` });
+      await asOwner.issues({ issueId }).comments.post({ body: `![c](/media${inComment.url})` });
+
+      // Direct raw route is blocked anonymously.
+      expect((await api.attachments({ publicId: inDesc.id }).raw.get()).status).toBe(401);
+
+      // Non-extended share: serves description attachment, hides comment/field and other issue.
+      const { token } = (await asOwner.issues({ issueId }).share.post()).data!;
+      const basic = await api.share.issue({ token }).get();
+      expect(basic.status).toBe(200);
+      expect(basic.data.issue.description).toContain(
+        `/media/share/issue/${token}/attachments/${inDesc.id}/raw`,
+      );
+      expect(basic.data.issue.description).toContain(externalUrl);
+      // Stored description in DB is unchanged.
+      expect((await asOwner.issues({ issueId }).get()).data!.description).toBe(storedDesc);
+
+      const getFile = (publicId: string) =>
+        api.share.issue({ token }).attachments({ publicId }).raw.get();
+      const descRes = await getFile(inDesc.id);
+      expect(descRes.status).toBe(200);
+      expect(String(descRes.data)).toBe('desc-bytes');
+      expect(descRes.response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect((await getFile(inComment.id)).status).toBe(404);
+      expect((await getFile(inField.id)).status).toBe(404);
+      expect((await getFile(foreign.id)).status).toBe(404);
+
+      // Extended share: serves comment and custom field attachments too, still refuses other issue.
+      await asOwner.issues({ issueId }).share.post({ extended: true });
+      const extended = await api.share.issue({ token }).get();
+      expect(extended.data.issue.fields[0].value).toContain(
+        `/media/share/issue/${token}/attachments/${inField.id}/raw`,
+      );
+      expect(
+        extended.data.feed.some((f: { body: string | null }) =>
+          f.body?.includes(`/media/share/issue/${token}/attachments/${inComment.id}/raw`),
+        ),
+      ).toBe(true);
+      expect((await getFile(inComment.id)).status).toBe(200);
+      expect((await getFile(inField.id)).status).toBe(200);
+      expect((await getFile(foreign.id)).status).toBe(404);
+
+      // Turning off instance sharing closes the attachment route.
+      await asOwner.god['sharing-settings'].put({ enabled: false });
+      expect((await getFile(inDesc.id)).status).toBe(404);
+      await asOwner.god['sharing-settings'].put({ enabled: true });
+      expect((await getFile(inDesc.id)).status).toBe(200);
+
+      // Expiring the link stops serving attachments at once.
+      await db
+        .update(issueTable)
+        .set({ shareExpiresAt: new Date(Date.now() - 1000) })
+        .where(eq(issueTable.id, issueId));
+      expect((await getFile(inDesc.id)).status).toBe(404);
+
+      // Re-enabling issues a new token; revoking it stops serving attachments.
+      const fresh = (await asOwner.issues({ issueId }).share.post()).data!.token;
+      expect(
+        (await api.share.issue({ token: fresh }).attachments({ publicId: inDesc.id }).raw.get())
+          .status,
+      ).toBe(200);
+      await asOwner.issues({ issueId }).share.delete();
+      expect(
+        (await api.share.issue({ token: fresh }).attachments({ publicId: inDesc.id }).raw.get())
+          .status,
+      ).toBe(404);
+    });
+
+    it('serves attachments of issues visible in a shared view and blocks excluded or archived ones', async () => {
+      const { asOwner, issueId, columnId } = await setup();
+      await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+      const board = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
+      const secondCol = board.columns[1].id;
+
+      const hidden = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .issues.post({ columnId: secondCol, title: 'Excluded' })
+      ).data!;
+      const archived = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Archived' })
+      ).data!;
+
+      const visibleFile = (await upload(asOwner, issueId, 'v.png', 'visible-bytes')).data!;
+      const hiddenFile = (await upload(asOwner, hidden.id, 'h.png', 'hidden-bytes')).data!;
+      const archivedFile = (await upload(asOwner, archived.id, 'a.png', 'archived-bytes')).data!;
+
+      await asOwner.issues({ issueId }).patch({ description: `![v](/media${visibleFile.url})` });
+      await asOwner
+        .issues({ issueId: hidden.id })
+        .patch({ description: `![h](/media${hiddenFile.url})` });
+      await asOwner
+        .issues({ issueId: archived.id })
+        .patch({ description: `![a](/media${archivedFile.url})` });
+      await asOwner.issues({ issueId: archived.id }).archive.post();
+
+      const view = (
+        await asOwner.projects({ projectKey: 'MKT' }).views.post({
+          name: 'First column only',
+          filters: {
+            conditions: [{ id: 'c1', field: 'status', op: 'is', values: [columnId] }],
+          },
+        })
+      ).data!;
+      const { token } = (await asOwner.views({ viewId: view.id }).share.post()).data!;
+
+      const viewIssue = await api.share.view({ token }).issues({ issueId }).get();
+      expect(viewIssue.data.issue.description).toContain(
+        `/media/share/view/${token}/attachments/${visibleFile.id}/raw`,
+      );
+
+      const getFile = (publicId: string) =>
+        api.share.view({ token }).attachments({ publicId }).raw.get();
+      const ok = await getFile(visibleFile.id);
+      expect(ok.status).toBe(200);
+      expect(String(ok.data)).toBe('visible-bytes');
+      expect((await getFile(hiddenFile.id)).status).toBe(404);
+      expect((await getFile(archivedFile.id)).status).toBe(404);
+
+      await asOwner.views({ viewId: view.id }).share.delete();
+      expect((await getFile(visibleFile.id)).status).toBe(404);
+    });
+
+    it('serves attachments of issues opened from a shared document only while includeIssues is on', async () => {
+      const { asOwner, issueId, columnId } = await setup();
+      await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+      const unnamed = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Unlinked' })
+      ).data!;
+      const linkedFile = (await upload(asOwner, issueId, 'l.png', 'linked-bytes')).data!;
+      const unnamedFile = (await upload(asOwner, unnamed.id, 'u.png', 'unnamed-bytes')).data!;
+      await asOwner.issues({ issueId }).patch({ description: `![l](/media${linkedFile.url})` });
+      await asOwner
+        .issues({ issueId: unnamed.id })
+        .patch({ description: `![u](/media${unnamedFile.url})` });
+
+      const doc = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .documents.post({ title: 'Spec', content: 'References MKT-1 only.' })
+      ).data!;
+      const { token } = (
+        await asOwner.documents({ documentId: doc.id }).share.post({ includeIssues: false })
+      ).data!;
+      const getFile = (publicId: string) =>
+        api.share.document({ token }).attachments({ publicId }).raw.get();
+
+      expect((await getFile(linkedFile.id)).status).toBe(404);
+
+      await asOwner.documents({ documentId: doc.id }).share.post({ includeIssues: true });
+      const docIssue = await api.share.document({ token }).issues({ issueId }).get();
+      expect(docIssue.data.issue.description).toContain(
+        `/media/share/document/${token}/attachments/${linkedFile.id}/raw`,
+      );
+      const ok = await getFile(linkedFile.id);
+      expect(ok.status).toBe(200);
+      expect(String(ok.data)).toBe('linked-bytes');
+      expect((await getFile(unnamedFile.id)).status).toBe(404);
+
+      await asOwner.documents({ documentId: doc.id }).share.delete();
+      expect((await getFile(linkedFile.id)).status).toBe(404);
+    });
+  });
 });

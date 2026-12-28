@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { isSvg, type Embeddable } from '@/components/common/editor/attachmentEmbed';
+import { type Embeddable } from '@/components/common/editor/attachmentEmbed';
 import { useTranslations } from 'next-intl';
 
 // Nothing here may take focus: blurring the editor saves the description, and the
@@ -42,15 +42,7 @@ export default function EditorImagePicker({
                 onClick={() => onPick(a)}
                 className="relative aspect-square overflow-hidden rounded-md border hover:border-primary"
               >
-                <Image
-                  src={a.url}
-                  alt={a.filename}
-                  fill
-                  // A grid cell is at most a third of the dialog's 32rem.
-                  sizes="176px"
-                  unoptimized={isSvg(a)}
-                  className="object-cover"
-                />
+                <Image src={a.url} alt={a.filename} fill unoptimized className="object-cover" />
               </button>
             ))}
           </div>

@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Storage settings saved",
+    "access": "Access",
+    "requireAttachmentAuth": "Require project access for attachments",
+    "requireAttachmentAuthHint": "Opening an issue or initiative attachment requires a signed-in user or API key with read access. Public share links keep showing attachments of the issues they open until revoked or expired. Images mirrored to external Git hosts stop loading there.",
     "fileSize": "File size",
     "fileSizeHint": "The largest single file an upload may carry. A bigger file is refused before it is stored.",
     "attachmentMb": "Attachment size (MB)",

@@ -31,8 +31,8 @@ it('shows a lazy attachment on cards and rows only while previews are enabled', 
 
   function source(image: HTMLImageElement) {
     const path = new URL(image.getAttribute('src')!, 'https://example.org');
-    assert.equal(path.pathname, '/_next/image');
-    return path.searchParams.get('url');
+    assert.notEqual(path.pathname, '/_next/image');
+    return path.pathname + path.search;
   }
 
   function render(enabled: boolean, imagePreviewUrl?: string) {
@@ -91,11 +91,8 @@ it('shows a lazy attachment on cards and rows only while previews are enabled', 
     const [blur, cover, thumbnail] = images();
     assert.equal(cover.parentElement!.style.height, '160px');
     assert.equal(blur.parentElement, cover.parentElement);
-    assert.match(blur.srcset, /&w=32&[^,]+ 1x, .*&w=64&[^,]+ 2x$/);
     assert.ok(blur.classList.contains('blur-lg'));
-    assert.equal(cover.sizes, '320px');
     assert.ok(cover.classList.contains('object-contain'));
-    assert.equal(thumbnail.sizes, '24px');
     assert.ok(thumbnail.classList.contains('object-cover'));
     for (const image of images()) {
       assert.equal(source(image), '/media' + url);

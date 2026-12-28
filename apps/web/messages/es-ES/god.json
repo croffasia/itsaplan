@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Los ajustes de almacenamiento se han guardado",
+    "access": "Acceso",
+    "requireAttachmentAuth": "Requerir acceso al proyecto para los adjuntos",
+    "requireAttachmentAuthHint": "Abrir un adjunto de una incidencia o iniciativa requiere haber iniciado sesión o usar una clave de API con acceso de lectura. Los enlaces públicos siguen mostrando los adjuntos de las incidencias que abren hasta que se revocan o caducan. Las imágenes replicadas en hosts Git externos dejan de cargarse allí.",
     "fileSize": "Tamaño del fichero",
     "fileSizeHint": "El fichero más grande que puede llevar una subida. Un fichero más grande se rechaza antes de que se guarde.",
     "attachmentMb": "Tamaño del adjunto (MB)",

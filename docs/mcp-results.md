@@ -98,6 +98,8 @@ issues between calls can change the order and which issues appear.
 
 - A result gives an issue or initiative attachment as a url on the public API origin,
   `API_URL`.
+- When `requireAttachmentAuth` is on in storage settings, downloading an issue or initiative
+  attachment url requires an API key or session with read access to its project or initiative.
 - In the arguments of a call, the server changes these urls back to the stored `/media/...`
   paths.
 - An argument that is only a url does not change.

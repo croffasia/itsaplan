@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
+import { auth } from '@repo/auth';
 import { getStorageSettings } from '@repo/db';
-import { api, authedApi, createProject } from '#tests/helpers/app';
+import { api, apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
@@ -483,6 +484,125 @@ describe('attachments', () => {
         .issues({ issueId })
         .attachments.import.post({ filename: 'x.txt', url: 'https://127.0.0.1/x.txt' });
       expect(res.status).toBe(400);
+    });
+  });
+
+  describe('requireAttachmentAuth', () => {
+    it('defaults to false and toggles cleanly through god storage settings', async () => {
+      const { asOwner } = await setupIssue();
+      expect((await asOwner.god['storage-settings'].get()).data!.requireAttachmentAuth).toBe(false);
+      expect((await asOwner.settings.storage.get()).data!.requireAttachmentAuth).toBe(false);
+
+      const updated = await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+      expect(updated.status).toBe(200);
+      expect(updated.data!.requireAttachmentAuth).toBe(true);
+      expect((await asOwner.settings.storage.get()).data!.requireAttachmentAuth).toBe(true);
+    });
+
+    it('requires project read access for sessions and API keys and revokes access on member removal', async () => {
+      // First signed-up user is god; create a separate project owner so we also verify
+      // that global god has no project bypass on raw attachments.
+      const god = await signUpTestUser({ name: 'God' });
+      const asGod = authedApi(god.cookie);
+      const owner = await signUpTestUser({ name: 'Owner' });
+      const asOwner = authedApi(owner.cookie);
+      await createProject(asOwner, { key: 'SEC', name: 'Secret' });
+      const view = await asOwner.projects({ projectKey: 'SEC' }).get();
+      const teamId = view.data!.project.teamId;
+      const columnId = view.data!.columns[0].id;
+      const issue = await asOwner
+        .projects({ projectKey: 'SEC' })
+        .issues.post({ columnId, title: 'Confidential' });
+      const issueId = issue.data!.id;
+
+      const uploaded = await uploadFile(asOwner, issueId, 'secret.png', 'image/png', 'secret-png');
+      const publicId = uploaded.data!.id;
+      expect(uploaded.data!.url).toBe(`/attachments/${publicId}/raw`);
+
+      await asGod.god['storage-settings'].put({ requireAttachmentAuth: true });
+
+      // Stored URL is unchanged; anonymous callers get 401 before existence checks.
+      expect((await asOwner.issues({ issueId }).attachments.get()).data![0].url).toBe(
+        `/attachments/${publicId}/raw`,
+      );
+      expect((await api.attachments({ publicId }).raw.get()).status).toBe(401);
+      expect(
+        (await api.attachments({ publicId: '00000000-0000-0000-0000-000000000000' }).raw.get())
+          .status,
+      ).toBe(401);
+
+      // Outsider and non-member god get 403.
+      const outsider = await signUpTestUser({ name: 'Outsider' });
+      expect((await authedApi(outsider.cookie).attachments({ publicId }).raw.get()).status).toBe(
+        403,
+      );
+      expect((await asGod.attachments({ publicId }).raw.get()).status).toBe(403);
+
+      // Invite a member and verify session + API key access, private caching headers, and
+      // immediate loss of access upon removal (including with a cached ETag).
+      const member = await signUpTestUser({ name: 'Member' });
+      const asMember = authedApi(member.cookie);
+      const invite = await asOwner
+        .projects({ projectKey: 'SEC' })
+        .invites.post({ email: member.email, role: 'member' });
+      expect((await asMember.invites({ token: invite.data!.token }).accept.post()).status).toBe(
+        200,
+      );
+
+      const asMemberRaw = await asMember.attachments({ publicId }).raw.get();
+      expect(asMemberRaw.status).toBe(200);
+      expect(String(asMemberRaw.data)).toBe('secret-png');
+      expect(asMemberRaw.response.headers.get('cache-control')).toBe('private, no-cache');
+      expect(asMemberRaw.response.headers.get('vary')).toContain('Cookie');
+      expect(asMemberRaw.response.headers.get('vary')).toContain('X-Api-Key');
+      const etag = asMemberRaw.response.headers.get('etag')!;
+
+      const revalidated = await authedApi(member.cookie, { 'if-none-match': etag })
+        .attachments({ publicId })
+        .raw.get();
+      expect(revalidated.status).toBe(304);
+      expect(revalidated.response.headers.get('cache-control')).toBe('private, no-cache');
+      expect(revalidated.response.headers.get('vary')).toContain('Cookie');
+
+      const memberKey = await auth.api.createApiKey({
+        body: { userId: member.userId, name: 'reader' },
+      });
+      const outsiderKey = await auth.api.createApiKey({
+        body: { userId: outsider.userId, name: 'outsider' },
+      });
+      const byKey = await apiKeyApi(memberKey.key).attachments({ publicId }).raw.get();
+      expect(byKey.status).toBe(200);
+      expect(String(byKey.data)).toBe('secret-png');
+      expect((await apiKeyApi(outsiderKey.key).attachments({ publicId }).raw.get()).status).toBe(
+        403,
+      );
+
+      // A role without work_items read is refused.
+      const noReadRole = await asOwner.teams({ teamId }).roles.post({
+        name: 'No Read',
+        permissions: {},
+      });
+      await asOwner
+        .projects({ projectKey: 'SEC' })
+        .members({ userId: member.userId })
+        .patch({ role: 'member', roleId: noReadRole.data!.id });
+      expect((await asMember.attachments({ publicId }).raw.get()).status).toBe(403);
+
+      // Remove member: session, API key, and cached ETag all fail at once.
+      await asOwner.projects({ projectKey: 'SEC' }).members({ userId: member.userId }).delete();
+      expect((await asMember.attachments({ publicId }).raw.get()).status).toBe(403);
+      expect(
+        (
+          await authedApi(member.cookie, { 'if-none-match': etag })
+            .attachments({ publicId })
+            .raw.get()
+        ).status,
+      ).toBe(403);
+      expect((await apiKeyApi(memberKey.key).attachments({ publicId }).raw.get()).status).toBe(403);
+
+      // Turning the setting off restores public downloads.
+      await asGod.god['storage-settings'].put({ requireAttachmentAuth: false });
+      expect((await api.attachments({ publicId }).raw.get()).status).toBe(200);
     });
   });
 });

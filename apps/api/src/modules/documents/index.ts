@@ -1001,6 +1001,7 @@ export const documentRoutes = new Elysia({
         filename: asset.filename,
         request,
         download: query.download != null,
+        private: true,
       });
     },
     {

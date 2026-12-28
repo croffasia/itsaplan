@@ -12,8 +12,16 @@ or on the request body is checked in the handler or the service.
   to every planner route. It reads the account through `requestUser`, which takes a session, an
   `x-api-key` header or the MCP OAuth token of a tool call.
 - A request with no account gets 401. The GET routes in `PUBLIC_GET` run with `user: null`
-  instead: raw attachments, avatars, `/invites/:token` and `/share/*`. A `/share/*` token reads a
-  shared issue or view with no membership.
+  instead: avatars, `/invites/:token`, `/share/*`, and raw issue and initiative attachments. A
+  `/share/*` token reads a shared issue, view or document and the files it opens with no
+  membership.
+- Raw issue and initiative attachments (`GET /attachments/:publicId/raw` and
+  `GET /initiative-attachments/:publicId/raw`) are public while `requireAttachmentAuth` is off in
+  the `storage` setting (the default). When it is on, downloading an issue attachment requires a
+  session or API key with `work_items` `read` on its project, downloading an initiative attachment
+  requires `initiatives` `read` on its initiative, and public share links serve attachments of the
+  issues they open through `/share/<kind>/:token/attachments/:publicId/raw`. Chat attachments
+  always require `ai_agents` `read` on their project.
 - `authContext` answers 401 for a deactivated account. `requestUser` leaves that check to its
   caller, so `/me`, which runs outside the planner, makes the check itself.
 - An API key cannot manage the account: `/api/auth/*` and `/account/connected-apps` refuse it.

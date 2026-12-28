@@ -4,7 +4,7 @@ import { noContent } from '#shared/http';
 import { guards, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { assertPermission, readableProjectIds, requireUser } from '#shared/access';
-import { projectWorkspaceId } from '@repo/db';
+import { getStorageSettings, projectWorkspaceId } from '@repo/db';
 import { HttpError } from '#shared/lib';
 import { isMcpRequest } from '#shared/mcp-request';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
@@ -1020,31 +1020,35 @@ export const initiativeRoutes = new Elysia({
     },
   )
 
-  // Public download/preview URL, like the issue attachment one: unauthenticated so
-  // it works in <img>/<video> tags, addressed by an unguessable uuid, and served
-  // with the headers that keep attacker-controlled bytes inert.
+  // Download/preview URL. Public by default; when storage.requireAttachmentAuth is on,
+  // requires a session or API key that can read the initiative.
   .get(
     '/initiative-attachments/:publicId/raw',
-    async ({ params, query, request }) => {
+    async ({ params, query, request, user }) => {
+      const { requireAttachmentAuth } = await getStorageSettings();
+      if (requireAttachmentAuth) requireUser(user);
       const row = await getInitiativeAttachment(params.publicId);
       const owner = row && (await getInitiativeAttachmentOwner(row.publicId));
-      if (!row || !owner || (await lockedWorkspaceIds()).has(owner.workspaceId)) {
+      if (!row || !owner) throw new HttpError(404, 'Attachment not found');
+      if (requireAttachmentAuth) {
+        await assertInitiativeAction(owner, user, 'read', request, 'Attachment not found');
+      } else if ((await lockedWorkspaceIds()).has(owner.workspaceId)) {
         throw new HttpError(404, 'Attachment not found');
       }
-
       return attachmentObjectResponse({
         s3Key: row.s3Key,
         contentType: row.contentType,
         filename: row.filename,
         request,
         download: query.download != null,
+        private: requireAttachmentAuth,
       });
     },
     {
       params: publicIdParams,
       query: rawAttachmentQuery,
-      // Public route: no 401/403, and a raw Response Elysia cannot type.
-      response: { ...errors(400, 404) },
-      detail: { summary: 'Download or preview an initiative attachment (public, no auth)' },
+      // Returns a raw Response (bytes), which Elysia cannot type.
+      response: { ...commonErrors },
+      detail: { summary: 'Download or preview an initiative attachment' },
     },
   );

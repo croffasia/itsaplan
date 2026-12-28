@@ -14,6 +14,7 @@ export const StorageSettingsSchema = t.Object({
   maxAvatarMb: t.Number(),
   attachmentMimeTypes: t.Array(t.String()),
   projectQuotaMb: t.Number(),
+  requireAttachmentAuth: t.Boolean(),
 });
 
 export const InviteSearchSchema = t.Object({ enabled: t.Boolean() });

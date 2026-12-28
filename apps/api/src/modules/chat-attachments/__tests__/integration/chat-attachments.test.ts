@@ -182,7 +182,11 @@ describe('chat attachments', () => {
     expect(String(raw.data)).toBe('Task\nOnly');
     expect(raw.response.headers.get('content-disposition')).toContain('attachment');
     expect(raw.response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(raw.response.headers.get('cache-control')).toBe('private, no-cache');
+    expect(raw.response.headers.get('vary')).toContain('Cookie');
 
+    // Chat attachments stay restricted even while requireAttachmentAuth is off.
+    expect((await asOwner.god['storage-settings'].get()).data!.requireAttachmentAuth).toBe(false);
     expect((await api['chat-attachments'](file).raw.get()).status).toBe(401);
     const outsider = authedApi((await signUpTestUser()).cookie);
     expect((await outsider['chat-attachments'](file).raw.get()).status).toBe(403);

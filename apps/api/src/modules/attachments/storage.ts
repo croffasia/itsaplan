@@ -298,6 +298,7 @@ export function attachmentResponseHeaders(input: {
   contentLength?: number;
   etag: string;
   download: boolean;
+  private?: boolean;
 }): Record<string, string> {
   // An inline file is sent with its bare media type: a browser reads the last type of
   // a comma-separated value, so a stored `image/png, text/html` would render as HTML.
@@ -310,6 +311,7 @@ export function attachmentResponseHeaders(input: {
     'Cache-Control': 'private, no-cache',
     ETag: input.etag,
   };
+  if (input.private) headers.Vary = 'Cookie, X-Api-Key, Authorization';
   if (input.contentLength !== undefined) headers['Content-Length'] = String(input.contentLength);
   if (!inline) headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
   return headers;
@@ -363,25 +365,30 @@ function stripMarkdownLinks(text: string, publicId: string): string {
   return kept + text.slice(copied);
 }
 
-// The body of a public raw-download route. The bytes behind a publicId can be
-// replaced, so the response is revalidated instead of cached for good: every write
-// stores the file under a key with a fresh uuid, so a digest of the key changes
-// with the bytes. It is the digest, not the key, because these routes are public
-// and the key carries the project id, the owner id and the stored filename.
+// The body of a raw-download route. The bytes behind a publicId can be replaced, so
+// the response is revalidated instead of cached for good: every write stores the file
+// under a key with a fresh uuid, so a digest of the key changes with the bytes. It is
+// the digest, not the key, so the object key's ids and filename are never exposed.
 //
-// The bytes and their content type are attacker-controlled, and the routes are
-// public and same-origin as the planner UI, so serving an HTML or SVG file inline
-// would be stored XSS. attachmentResponseHeaders is what keeps them inert.
+// The bytes and their content type are attacker-controlled and same-origin as the UI,
+// so serving an HTML or SVG file inline would be stored XSS. attachmentResponseHeaders
+// is what keeps them inert.
 export async function attachmentObjectResponse(input: {
   s3Key: string;
   contentType: string;
   filename: string;
   request: Request;
   download: boolean;
+  private?: boolean;
 }): Promise<Response> {
   const etag = attachmentEtag(input.s3Key);
   if (input.request.headers.get('if-none-match') === etag) {
-    return new Response(null, { status: 304, headers: { ETag: etag } });
+    const headers: Record<string, string> = {
+      ETag: etag,
+      'Cache-Control': 'private, no-cache',
+    };
+    if (input.private) headers.Vary = 'Cookie, X-Api-Key, Authorization';
+    return new Response(null, { status: 304, headers });
   }
 
   let obj;
@@ -398,6 +405,7 @@ export async function attachmentObjectResponse(input: {
       contentLength: obj.contentLength,
       etag,
       download: input.download,
+      private: input.private,
     }),
   });
 }

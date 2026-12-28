@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Paramètres de stockage enregistrés",
+    "access": "Accès",
+    "requireAttachmentAuth": "Exiger un accès au projet pour les pièces jointes",
+    "requireAttachmentAuthHint": "L’ouverture d’une pièce jointe d’un ticket ou d’une initiative nécessite un compte connecté ou une clé API avec accès en lecture. Les liens de partage publics continuent d’afficher les pièces jointes des tickets qu’ils ouvrent jusqu’à leur révocation ou expiration. Les images recopiées vers des hôtes Git externes ne se chargent plus là-bas.",
     "fileSize": "Taille des fichiers",
     "fileSizeHint": "La taille maximale d'un fichier envoyé. Un fichier plus gros est refusé avant d'être stocké.",
     "attachmentMb": "Taille des pièces jointes (Mo)",

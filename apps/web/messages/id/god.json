@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Pengaturan penyimpanan disimpan",
+    "access": "Akses",
+    "requireAttachmentAuth": "Wajibkan akses proyek untuk lampiran",
+    "requireAttachmentAuthHint": "Membuka lampiran isu atau inisiatif memerlukan pengguna yang masuk atau kunci API dengan akses baca. Tautan berbagi publik tetap menampilkan lampiran isu yang dibukanya hingga dicabut atau kedaluwarsa. Gambar yang disalin ke host Git eksternal tidak lagi dimuat di sana.",
     "fileSize": "Ukuran file",
     "fileSizeHint": "Ukuran file tunggal terbesar yang dapat diunggah. File yang lebih besar akan ditolak sebelum disimpan.",
     "attachmentMb": "Ukuran lampiran (MB)",

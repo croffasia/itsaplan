@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Depolama ayarları kaydedildi",
+    "access": "Erişim",
+    "requireAttachmentAuth": "Ekler için proje erişimi iste",
+    "requireAttachmentAuthHint": "Bir görev veya girişim ekini açmak için okuma iznine sahip oturum açmış bir kullanıcı veya API anahtarı gerekir. Herkese açık paylaşım bağlantıları, iptal edilene veya süresi dolana kadar açtıkları görevlerin eklerini göstermeye devam eder. Harici Git sunucularına yansıtılan görseller artık orada yüklenmez.",
     "fileSize": "Dosya boyutu",
     "fileSizeHint": "Bir yüklemenin taşıyabileceği tek dosya boyutu üst sınırı. Daha büyük dosyalar depolanmadan önce reddedilir.",
     "attachmentMb": "Ek boyutu (MB)",

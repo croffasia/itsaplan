@@ -31,13 +31,11 @@
   "archived": "Проєкт {name} архівовано",
   "restored": "Проєкт {name} відновлено",
   "deleteDialog": {
-    "title": "Видалити {name}?",
     "confirm": "Видалити назавжди",
     "description": "<strong>{name}</strong> видаляється з усім вмістом. Дію не можна скасувати.",
     "typeToConfirm": "Введіть <code>{key}</code> для підтвердження."
   },
   "leaveDialog": {
-    "title": "Вийти з {name}?",
     "confirm": "Вийти з проєкту",
     "description": "Ви втратите доступ до <strong>{name}</strong> та його задач. Щоб приєднатися знову, потрібне нове запрошення від власника."
   },

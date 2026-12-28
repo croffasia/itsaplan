@@ -1,7 +1,8 @@
 import { lookup } from 'node:dns/promises';
-import { request as httpRequest } from 'node:http';
+import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { isIP, type LookupFunction } from 'node:net';
 import { request as httpsRequest } from 'node:https';
+import { Readable } from 'node:stream';
 
 // SSRF guards for server-side fetches of a user/agent-supplied URL. A URL that
 // resolves to a loopback, link-local, or private-range address could reach internal
@@ -234,6 +235,9 @@ export interface PinnedRequestInit extends UrlPolicy {
   maxBytes?: number;
   // Keep a document prefix for metadata; binary downloads must reject oversized bodies.
   truncateBody?: boolean;
+  // Answer as soon as the headers arrive and leave the body to be read as it comes.
+  // maxBytes does not apply to it.
+  streamBody?: boolean;
 }
 
 // Validates the URL, then connects to the address that validation resolved instead of
@@ -255,6 +259,12 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
   }
 
   return new Promise<Response>((resolve, reject) => {
+    let answer: IncomingMessage | undefined;
+    // The answer first: a request destroyed alone ends it with an error of its own.
+    const stop = (error: Error) => {
+      answer?.destroy(error);
+      req.destroy(error);
+    };
     const req = send(
       url,
       {
@@ -270,17 +280,22 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
           : {}),
       },
       (res) => {
+        answer = res;
         const chunks: Buffer[] = [];
         let bytes = 0;
-        const complete = () => {
+        const respond = (body: Buffer<ArrayBuffer> | ReadableStream) => {
           const status = res.statusCode ?? 502;
           if (status < 200 || status > 599) {
-            reject(new Error('response has an invalid HTTP status'));
+            const error = new Error('response has an invalid HTTP status');
+            reject(error);
+            stop(error);
             return;
           }
           const empty = status === 204 || status === 205 || status === 304;
+          // Nobody gets this body to read, so a server still sending it would hold the connection.
+          if (empty && init.streamBody) res.destroy();
           resolve(
-            new Response(empty ? null : Buffer.concat(chunks), {
+            new Response(empty ? null : body, {
               status,
               headers: Object.entries(res.headers).flatMap(([k, v]) =>
                 v == null ? [] : [[k, Array.isArray(v) ? v.join(', ') : v] as [string, string]],
@@ -288,6 +303,11 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
             }),
           );
         };
+        if (init.streamBody) {
+          respond(Readable.toWeb(res) as unknown as ReadableStream);
+          return;
+        }
+        const complete = () => respond(Buffer.concat(chunks));
         res.on('data', (chunk: Buffer) => {
           if (init.maxBytes !== undefined && bytes + chunk.length > init.maxBytes) {
             if (init.truncateBody) {
@@ -297,9 +317,7 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
               req.destroy();
               return;
             }
-            const error = new ResponseTooLargeError('response exceeds the byte limit');
-            res.destroy(error);
-            req.destroy(error);
+            stop(new ResponseTooLargeError('response exceeds the byte limit'));
             return;
           }
           bytes += chunk.length;
@@ -315,12 +333,17 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
       if (!error.message) error.message = error.errors?.[0]?.message ?? 'connection failed';
       reject(error);
     });
-    const abort = () => req.destroy(new Error('request aborted'));
+    const abort = () => {
+      const { name } = init.signal?.reason ?? {};
+      const error = new Error(name === 'TimeoutError' ? 'request timed out' : 'request aborted');
+      if (name) error.name = name;
+      stop(error);
+    };
     init.signal?.addEventListener('abort', abort, { once: true });
     req.on('close', () => init.signal?.removeEventListener('abort', abort));
     if (init.signal?.aborted) abort();
     if (init.timeoutMs) {
-      req.setTimeout(init.timeoutMs, () => req.destroy(new Error('request timed out')));
+      req.setTimeout(init.timeoutMs, () => stop(new Error('request timed out')));
     }
     req.end(init.body);
   });

@@ -160,7 +160,7 @@
     "downloadFile": "Scarica {name}",
     "deleteFile": "Elimina {name}",
     "deleteTitle": "Elimina allegato",
-    "deleteConfirmation": "Elimino {name}? Viene rimosso anche dalla descrizione ovunque sia incorporato. Non è possibile annullare."
+    "deleteConfirmation": "Elimino <b>{name}</b>? Viene rimosso anche dalla descrizione ovunque sia incorporato. Non è possibile annullare."
   },
   "documents": {
     "title": "Documenti",

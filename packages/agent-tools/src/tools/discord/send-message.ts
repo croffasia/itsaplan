@@ -10,6 +10,7 @@ import {
 
 export const discordSendMessage: CustomToolEntry = {
   key: 'discord_send_message',
+  effect: 'send',
   label: 'Discord Send Message',
   group: 'Messages',
   description:

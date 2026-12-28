@@ -60,6 +60,11 @@
     "open": "Buka kotak masuk",
     "empty": "Tidak ada notifikasi yang belum dibaca."
   },
+  "requests": {
+    "title": "Permintaan",
+    "open": "Semua permintaan",
+    "empty": "Tidak ada permintaan yang menunggu."
+  },
   "discussions": {
     "open": "Buka diskusi"
   },

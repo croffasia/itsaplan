@@ -37,6 +37,7 @@
   "showMore": "Mostra altro",
   "archived": "Archiviato",
   "clear": "Pulisci",
+  "clearAll": "Azzera tutto",
   "noLabels": "Nessuna etichetta.",
   "enabled": "Attivo",
   "fullscreen": "Schermo intero",
@@ -74,7 +75,7 @@
         "stop": "Ferma la risposta dell'agente"
       },
       "runs": {
-        "toggle": "Mostra o nasconde le esecuzioni degli agenti"
+        "toggle": "Mostra o nasconde le sessioni degli agenti"
       },
       "issue": {
         "new": "Nuova issue",
@@ -85,7 +86,7 @@
         "new": "Nuova iniziativa"
       },
       "view": {
-        "kanban": "Layout board",
+        "kanban": "Layout kanban",
         "table": "Layout tabella",
         "timeline": "Layout timeline",
         "calendar": "Layout calendario"
@@ -143,6 +144,11 @@
     "importFailed": "L'importazione non è riuscita.",
     "importConfirmed": "{count, plural, one {Creata # issue} other {Create # issue}}",
     "importSkippedRow": "Riga {row} saltata: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Il titolo è vuoto",
+      "duplicateTitle": "Esiste già un'issue con questo titolo",
+      "invalidDate": "“{value}” non è una data valida"
+    },
     "contextSize": "Contesto della conversazione: {count, plural, one {# token} other {# token}}",
     "contextUnavailable": "La dimensione del contesto non è disponibile per questo agente"
   },

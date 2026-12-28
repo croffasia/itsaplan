@@ -7,9 +7,33 @@ const teams = [
   { id: 2, name: 'Apps', ref: 'apps', image: null },
 ];
 const projects = [
-  { id: 10, name: 'Web', ref: 'core.WEB', key: 'WEB', teamName: 'Core' },
-  { id: 11, name: 'Api', ref: 'core.API', key: 'API', teamName: 'Core' },
-  { id: 12, name: 'Ios', ref: 'apps.IOS', key: 'IOS', teamName: 'Apps' },
+  {
+    id: 10,
+    name: 'Web',
+    ref: 'core.WEB',
+    key: 'WEB',
+    teamId: 1,
+    teamName: 'Core',
+    teamImage: null,
+  },
+  {
+    id: 11,
+    name: 'Api',
+    ref: 'core.API',
+    key: 'API',
+    teamId: 1,
+    teamName: 'Core',
+    teamImage: null,
+  },
+  {
+    id: 12,
+    name: 'Ios',
+    ref: 'apps.IOS',
+    key: 'IOS',
+    teamId: 2,
+    teamName: 'Apps',
+    teamImage: null,
+  },
 ];
 
 describe('cyclePlaces', () => {

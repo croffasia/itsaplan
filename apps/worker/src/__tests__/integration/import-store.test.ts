@@ -406,8 +406,8 @@ describe('createIssueLink', () => {
 
     // Linear returns a "related" relation from both issues, so Link sees the
     // pair once from each side.
-    await createIssueLink(a, b, 'relates');
-    await createIssueLink(b, a, 'relates');
+    await createIssueLink(projectId, a, b, 'relates');
+    await createIssueLink(projectId, b, a, 'relates');
 
     const rows = await db.select().from(issueLink).where(eq(issueLink.sourceIssueId, a));
     expect(rows).toHaveLength(1);
@@ -862,6 +862,32 @@ async function parentOf(issueId: number): Promise<number | null> {
 }
 
 describe('imported parents', () => {
+  it('creates a child without a stale parent and skips the same mapping on retry', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const other = await makeProject();
+    const parentId = await makeIssue(other.projectId, other.columnId);
+    const childId = await createLocalIssueAndRecord(jobId, 'child', '2', {
+      ...newIssue(projectId, columnId, 'Child'),
+      parentId,
+    });
+    expect(await parentOf(childId)).toBeNull();
+    await setIssueParentIfUnset(projectId, childId, parentId);
+    expect(await parentOf(childId)).toBeNull();
+  });
+
+  it('keeps the child when the mapped parent was deleted before Create', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const parentId = await makeIssue(projectId, columnId);
+    await db.delete(issue).where(eq(issue.id, parentId));
+    const childId = await createLocalIssueAndRecord(jobId, 'child', '2', {
+      ...newIssue(projectId, columnId, 'Child'),
+      parentId,
+    });
+    expect(await parentOf(childId)).toBeNull();
+  });
+
   it('creates an issue under a parent on level 7 and without one under level 8', async () => {
     const { projectId, columnId, userId } = await makeProject();
     const jobId = await makeImportJob(projectId, userId);

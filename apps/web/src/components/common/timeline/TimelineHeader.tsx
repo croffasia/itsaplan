@@ -56,6 +56,7 @@ export function TimelineHeader({
 
   return (
     <div
+      data-pinned-row=""
       className="sticky top-0 z-20 flex border-b border-divider bg-background"
       style={{ height: TIMELINE_HEADER_H }}
     >

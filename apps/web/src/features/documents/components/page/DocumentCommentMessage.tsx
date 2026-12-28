@@ -8,7 +8,7 @@ import CommentReactions from '@/components/common/comments/CommentReactions';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { reactedEmojis } from '@/utils/reactions';
 import DocumentCommentInput from './DocumentCommentInput';
 import DocumentCommentMessageActions from './DocumentCommentMessageActions';
@@ -41,7 +41,6 @@ export default function DocumentCommentMessage({
   onReact: (emoji: string, add: boolean) => void;
 }) {
   const t = useTranslations('documents.comments');
-  const relativeTime = useRelativeTime();
   const [draft, setDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const name = comment.authorName ?? t('unknownAuthor');
@@ -56,9 +55,7 @@ export default function DocumentCommentMessage({
           <span className="truncate text-[13px] font-semibold text-foreground" dir="auto">
             {name}
           </span>
-          <time dateTime={comment.createdAt} className="shrink-0">
-            {relativeTime(comment.createdAt)}
-          </time>
+          <RelativeTime value={comment.createdAt} className="shrink-0" />
           {draft === null && (
             <DocumentCommentMessageActions
               reacted={reacted}
@@ -73,8 +70,9 @@ export default function DocumentCommentMessage({
             className="mt-1 flex flex-col gap-2"
             onSubmit={(event) => {
               event.preventDefault();
+              if (busy || !draft.trim()) return;
               void onSave(draft)
-                .then(() => setDraft(null))
+                .then(() => setDraft((current) => (current === draft ? null : current)))
                 .catch(() => undefined);
             }}
           >
@@ -88,8 +86,10 @@ export default function DocumentCommentMessage({
               value={draft}
               onValueChange={setDraft}
               onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === 'Enter')
+                if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                  event.preventDefault();
                   event.currentTarget.form?.requestSubmit();
+                }
               }}
             />
             <div className="flex justify-end gap-1.5">
@@ -123,7 +123,7 @@ export default function DocumentCommentMessage({
       </div>
       {confirming && (
         <ConfirmDialog
-          title={t('deleteTitle')}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={onDelete}
           onClose={() => setConfirming(false)}

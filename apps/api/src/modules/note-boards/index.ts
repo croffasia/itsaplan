@@ -218,7 +218,7 @@ export const noteBoardRoutes = new Elysia({
       body: createNoteBoardBody,
       response: { 201: NoteBoardResponse, ...commonErrors },
       detail: {
-        summary: 'Create a note board',
+        summary: 'Create a canvas',
         description:
           "Create a note board. `visibility` 'private' shows it only to you. 'public' (default) " +
           'shows it to all project members. Put cards in `canvas` as nodes (see get_note_board).',
@@ -269,7 +269,7 @@ export const noteBoardRoutes = new Elysia({
       body: updateNoteBoardBody,
       response: { 200: NoteBoardResponse, ...commonErrors },
       detail: {
-        summary: 'Update a note board',
+        summary: 'Update a canvas',
         description:
           'Rename a board, change its visibility, or replace its `canvas`. `visibility` is ' +
           "'public' (all project members), 'private' (only the creator), or 'restricted' (the " +
@@ -312,7 +312,7 @@ export const noteBoardRoutes = new Elysia({
       params: noteBoardParams,
       response: { 204: t.Void(), ...accessErrors },
       detail: {
-        summary: 'Delete a note board',
+        summary: 'Delete a canvas',
         description:
           'Permanently delete a note board and all its cards. A public board: any member the ' +
           'role matrix allows. A private or restricted board: only its creator. A project owner ' +

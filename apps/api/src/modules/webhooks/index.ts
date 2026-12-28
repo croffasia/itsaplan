@@ -170,9 +170,8 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
 
   .get(
     '/webhooks/:webhookId/deliveries',
-    async ({ params, query }) => {
-      return listWebhookDeliveries(params.webhookId, { before: query.before, limit: query.limit });
-    },
+    ({ params, query }) =>
+      listWebhookDeliveries(params.webhookId, { before: query.before, limit: query.limit }),
     {
       params: webhookParams,
       query: listDeliveriesQuery,

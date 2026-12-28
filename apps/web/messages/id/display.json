@@ -123,6 +123,5 @@
     "columns": "Kolom",
     "dates": "Tanggal",
     "properties": "Properti"
-  },
-  "layoutCommand": "Tata letak {layout}"
+  }
 }

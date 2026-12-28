@@ -31,13 +31,11 @@
   "archived": "{name} بایگانی شد",
   "restored": "{name} بازیابی شد",
   "deleteDialog": {
-    "title": "حذف {name}؟",
     "confirm": "حذف دائمی",
     "description": "<strong>{name}</strong> با همه محتوایش حذف می‌شود. این کار قابل بازگشت نیست.",
     "typeToConfirm": "برای تأیید، <code>{key}</code> را تایپ کنید."
   },
   "leaveDialog": {
-    "title": "خروج از {name}؟",
     "confirm": "خروج از پروژه",
     "description": "دسترسی شما به <strong>{name}</strong> و تسک‌هایش قطع می‌شود. برای پیوستن دوباره به دعوت‌نامه جدیدی از سوی یک مالک نیاز دارید."
   },

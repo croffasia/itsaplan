@@ -2,12 +2,13 @@
 // import-store.ts share one reading of a source's history.
 
 export interface ImportedStatusChange {
-  columnId: number;
+  // A missing column still marks when the previous stretch ended.
+  columnId: number | null;
   enteredAt: string;
 }
 
 export interface StatusStretch {
-  columnId: number;
+  columnId: number | null;
   enteredAt: Date;
   // Null for the last stretch, which is still open.
   leftAt: Date | null;
@@ -21,7 +22,7 @@ export function statusStretches(
   currentColumnId: number,
   history: ImportedStatusChange[],
 ): StatusStretch[] {
-  const entered: { columnId: number; enteredAt: Date }[] = [];
+  const entered: { columnId: number | null; enteredAt: Date }[] = [];
   let previous = createdAt;
   for (const change of history) {
     const at = new Date(change.enteredAt);

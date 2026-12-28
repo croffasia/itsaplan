@@ -79,4 +79,13 @@ describe('an ended session', () => {
     assert.equal(readStoredChat('MKT'), null);
     assert.equal(navigations, 1);
   });
+
+  it('leaves a sign-in screen open when a request there is refused', async () => {
+    dom.reconfigure({ url: 'https://planner.test/login?expired=1' });
+    await assert.rejects(request('/projects'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    assert.deepEqual(paths, ['/projects']);
+    assert.equal(navigations, 0);
+  });
 });

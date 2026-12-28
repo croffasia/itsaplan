@@ -12,6 +12,8 @@ import type { useViewEditor } from '@/hooks/useViewEditor';
 // view editor and the project-level overlays; children read them here instead of
 // re-querying.
 export type ShellContext = {
+  // On the home pages, which belong to no project.
+  home: boolean;
   project: ProjectDetail | null;
   filteredProject: ProjectDetail | null;
   views: View[];
@@ -34,6 +36,8 @@ export type ShellContext = {
   agentsPanelOpen: boolean;
   // Opens the agent editor on a new agent of the team. Null in a shell given no editor.
   onCreateAgent: ((teamId: number) => void) | null;
+  // Opens the agent editor on an agent of the team. Null in a shell given no editor.
+  onEditAgent: ((teamId: number, agentId: number) => void) | null;
   // Opens the side panel on the agent runs: on one of them, or on the list.
   onOpenRuns: (runId: number | null) => void;
   // On a home page, loads a project as `project`, or none for null: the inbox of the
@@ -47,15 +51,23 @@ export type ShellContext = {
   header: { slot: HTMLElement | null; claim: () => () => void };
 };
 
+// What the agent editor is open on: an agent of the team, or a new one for null.
+export type AgentEditorTarget = { teamId: number; agentId: number | null };
+
 // A conversation a page asked the agents panel to start.
 export type ChatRequest = { agentId: number; prompt: string | null };
 
 export const ShellCtx = createContext<ShellContext | null>(null);
 
 // The Shell's onOpenIssue on its own. ShellCtx changes on every Shell render, while
-// this changes only with the project and the open-mode preference, so a component
-// that every card mounts reads this one.
+// this never does, so a component that every card mounts reads this one.
 export const IssueOpenerCtx = createContext<ShellContext['onOpenIssue'] | null>(null);
+
+// What the current user may do in the Shell's project, on its own for the same reason: every
+// card and row checks it (usePermissions). ShellProvider fills it.
+export const ProjectAccessCtx = createContext<Pick<ProjectDetail, 'viewer' | 'permissions'> | null>(
+  null,
+);
 
 export function useShell(): ShellContext {
   const ctx = useContext(ShellCtx);

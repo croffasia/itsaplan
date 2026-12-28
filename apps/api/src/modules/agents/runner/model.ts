@@ -23,6 +23,16 @@ export const RunnerRunResponse = t.Object({
   }),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
+  requester: t.Nullable(
+    t.Object(
+      { userId: t.String() },
+      {
+        description:
+          'The person who asked for the run. For a run another agent started, the person who ' +
+          'started the chain. Null when nobody did, as in a scheduled run.',
+      },
+    ),
+  ),
   sessionId: t.Nullable(
     t.String({
       description:

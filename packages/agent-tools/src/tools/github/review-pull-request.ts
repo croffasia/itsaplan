@@ -8,6 +8,7 @@ const EVENTS = { approve: 'APPROVE', request_changes: 'REQUEST_CHANGES', comment
 // its old line when it has only that, which is a removed line.
 export const githubReviewPullRequest: CustomToolEntry = {
   key: 'github_review_pull_request',
+  effect: 'send',
   group: 'Pull requests',
   label: 'GitHub Review Pull Request',
   description:

@@ -13,6 +13,7 @@ import {
   Plug,
   Radio,
   ShieldCheck,
+  ShieldQuestionMark,
   Users,
   Wrench,
   type LucideIcon,
@@ -40,6 +41,7 @@ export default function TeamSectionNav({
 }) {
   const t = useTranslations('teams.sections');
   const tNav = useTranslations('nav');
+  const tApprovals = useTranslations('approvals.actions');
   const tScreens = useTranslations('meta.screens');
   const pathname = usePathname();
   const permissions = useTeamQuery(team.id).data?.permissions;
@@ -80,7 +82,10 @@ export default function TeamSectionNav({
       ? [section('agent-skills', t('agentSkills.title'), BookText, team.skillCount)]
       : []),
     ...(permissions?.agent_tools.read
-      ? [section('agent-tools', t('agentTools.title'), Wrench, team.toolCount)]
+      ? [
+          section('agent-tools', t('agentTools.title'), Wrench, team.toolCount),
+          section('approvals', tApprovals('title'), ShieldQuestionMark),
+        ]
       : []),
     // The runs of every project, for whoever runs the team or its workspace; everyone else
     // reads them in each project.
@@ -91,11 +96,14 @@ export default function TeamSectionNav({
       ? [section('analytics', t('analytics.title'), Coins)]
       : []),
   ];
-  // The notification providers are the owner's: nobody else reads or writes them.
+  // The notification settings of a team that still has its own are the owner's: nobody else
+  // reads or writes them. Any other team follows its workspace.
   const bottom = [
     ...(runsTeam ? [section('git', 'Git', GitBranch)] : []),
     section('mcp', t('mcp.title'), Radio),
-    ...(team.role === 'owner' ? [section('notifications', t('notifications.title'), Bell)] : []),
+    ...(team.role === 'owner' && team.ownNotificationSettings
+      ? [section('notifications', t('notifications.title'), Bell)]
+      : []),
   ];
 
   const groups = [

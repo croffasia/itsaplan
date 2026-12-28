@@ -22,7 +22,7 @@ export default function TeamCyclesOnDialog({ team, onClose }: { team: Team; onCl
 
   if (!change || !all) {
     return (
-      <Modal title={t('title')} scope={team.name} onClose={onClose}>
+      <Modal title={t('title')} onClose={onClose}>
         <p className="text-sm text-muted-foreground">{tCommon('loading')}</p>
       </Modal>
     );
@@ -33,7 +33,6 @@ export default function TeamCyclesOnDialog({ team, onClose }: { team: Team; onCl
     <CycleForm
       cycles={cycles}
       defaults={cycleDefaults(cycles, (n) => tCycles('defaultName', { n }))}
-      scope={team.name}
       title={t('title')}
       submitLabel={t('submit')}
       save={async (firstCycle) => {

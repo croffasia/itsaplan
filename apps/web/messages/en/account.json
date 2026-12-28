@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "You will no longer be able to sign in with Google.",
     "repositoryDisconnectWarning": "Your comments on synced issues will stay here and no longer go to {provider}.",
     "telegramDisconnectWarning": "Notifications will no longer be sent to Telegram.",
+    "telegramBotDisconnectWarning": "{bot} will no longer send you notifications.",
     "slackDisconnectWarning": "Notifications will no longer be sent to Slack in {workspace}.",
     "discordDisconnectWarning": "Notifications will no longer be sent to Discord.",
     "loadFailed": "Could not load connected accounts.",
@@ -104,7 +105,7 @@
       "navigation": "Navigation",
       "issueSettings": "Issue details",
       "issueSettingsDescription": "Defaults for every issue you open. Changing them on an open issue does not change these.",
-      "aiChat": "Chat and agent runs",
+      "aiChat": "Chat and agent sessions",
       "shortcuts": "Keyboard shortcuts",
       "shortcutsDescription": "The reset button returns a shortcut to its default."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Open chat by default",
     "showChatByDefaultDescription": "The chat panel opens with every project page.",
-    "agentRunsView": "Show agent runs as",
-    "agentRunsViewDescription": "Full opens a run beside the list. Compact opens it in place of the list. Phones always use compact.",
+    "agentRunsView": "Show agent sessions as",
+    "agentRunsViewDescription": "Full opens a session beside the list. Compact opens it in place of the list. Phones always use compact.",
     "agentRunsViewOptions": {
       "full": "Full",
       "compact": "Compact"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Notifications",
     "title": "Notifications",
-    "description": "Your Inbox gets every event. Choose which ones are also sent outside the app.",
+    "description": "Every event is in your Inbox or in Requests. Choose which ones are also sent outside the app.",
     "saved": "Saved",
     "defaults": "Defaults",
     "defaultsDescription": "For every project you have not changed, including new ones.",
@@ -222,7 +223,10 @@
       "mentioned": "Mentions",
       "commented": "Comments on watched issues",
       "state_changed": "Status changes on watched issues",
-      "reacted": "Reactions to your comments"
+      "reacted": "Reactions to your comments",
+      "request_received": "New requests",
+      "request_assigned": "Requests assigned to you",
+      "request_decided": "Decisions on requests"
     },
     "channels": "Channels",
     "email": "Email",
@@ -240,6 +244,8 @@
     "telegramOpen": "Open Telegram",
     "telegramConnected": "Telegram connected",
     "telegramDisconnected": "Telegram disconnected",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "Not connected to {bot}",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "Not connected to {workspace}",
     "slackAccount": "Slack account",

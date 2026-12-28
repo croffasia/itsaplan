@@ -60,6 +60,11 @@
     "open": "Abrir caixa de entrada",
     "empty": "Nenhuma notificação não lida."
   },
+  "requests": {
+    "title": "Solicitações",
+    "open": "Todas as solicitações",
+    "empty": "Nenhuma solicitação aguardando."
+  },
   "discussions": {
     "open": "Abrir discussões"
   },

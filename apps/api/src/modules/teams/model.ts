@@ -59,6 +59,11 @@ export const TeamResponse = t.Object({
       'Whether the team plans in team cycles, which take issues of any of its projects, ' +
       'instead of cycles of each project.',
   }),
+  ownNotificationSettings: t.Boolean({
+    description:
+      'Whether the team sends notifications through settings of its own instead of those of ' +
+      'its workspace.',
+  }),
   role: t.Union(
     [t.Literal('owner'), t.Literal('manager'), t.Literal('member'), t.Literal('agent')],
     { description: 'Your standing in this team.' },
@@ -196,7 +201,7 @@ export const TeamMemberProjectListResponse = t.Array(
 // One project the team owns: how its issues stand, and where the reader stands in it.
 export const TeamProjectDetailResponse = t.Object({
   lastActivityAt: t.Nullable(t.String()),
-  stats: StatsDto,
+  stats: t.Nullable(StatsDto),
   viewer: t.Object(
     {
       role: t.Union([t.Literal('owner'), t.Literal('member')]),

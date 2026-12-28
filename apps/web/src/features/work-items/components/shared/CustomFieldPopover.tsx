@@ -1,41 +1,49 @@
-import { useState, type ReactNode } from 'react';
-import type { CustomField } from '@/lib/api/endpoints/customFields';
-import type { IssueFieldValueEntry, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
-import type { Assignee } from '@/lib/api/endpoints/projects';
+import { useRef, useState, type ReactNode } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import IssueCustomFieldControl from '@/components/common/fields/IssueCustomFieldControl';
+import InlineTextField from '@/components/common/fields/InlineTextField';
+import type { TextFieldType } from '@/utils/fieldText';
 
-// The editor of a custom field that the issue panel edits in place (a url, a
-// number, a text), opened from a cell. It closes once a value is saved.
+// The editor of a text, number or link field, opened from a cell. Text the field cannot
+// hold keeps it open, so it is not lost unseen; Escape still closes it.
 export function CustomFieldPopover({
   trigger,
-  field,
-  entry,
-  assignees,
-  saveKey,
-  onChange,
+  name,
+  fieldType,
+  value,
+  onSave,
 }: {
   trigger: ReactNode;
-  field: CustomField;
-  entry: IssueFieldValueEntry | undefined;
-  assignees: Assignee[];
-  saveKey: string;
-  onChange: (value: IssueFieldValueInput) => void;
+  name: string;
+  fieldType: TextFieldType;
+  value: string | number | null;
+  onSave: (value: string | number | null) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
+
+  // A click outside closes the popover by itself. Closing it here as well would make a click
+  // on the same cell open it again.
+  function closeFromInside() {
+    if (content.current?.contains(document.activeElement)) setOpen(false);
+  }
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => (next || !invalid) && setOpen(next)}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className="w-auto p-2" align="start">
-        <IssueCustomFieldControl
-          def={field}
-          current={entry}
-          assignees={assignees}
-          saveKey={saveKey}
-          onChange={(value) => {
-            onChange(value);
-            setOpen(false);
-          }}
+      <PopoverContent
+        ref={content}
+        className="w-auto p-2"
+        align="start"
+        onEscapeKeyDown={() => setOpen(false)}
+      >
+        <InlineTextField
+          name={name}
+          fieldType={fieldType}
+          value={value}
+          onSave={onSave}
+          onInvalidChange={setInvalid}
+          onDone={closeFromInside}
         />
       </PopoverContent>
     </Popover>

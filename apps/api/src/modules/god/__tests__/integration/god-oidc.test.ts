@@ -89,6 +89,23 @@ describe('god OIDC and password settings', () => {
       expect(saved.data).toMatchObject({ hasClientSecret: true, enabled: true });
     });
 
+    it('asks for the secret again for another discovery URL', async () => {
+      const { god } = await setup();
+      const settings = god.api.god['oidc-settings'];
+      await settings.put({ ...credentials, enabled: true });
+      const discoveryUrl = 'https://other.example.com/.well-known/openid-configuration';
+
+      expect((await settings.put({ discoveryUrl })).status).toBe(400);
+      expect((await settings.get()).data).toMatchObject({
+        enabled: true,
+        discoveryUrl: credentials.discoveryUrl,
+        hasClientSecret: true,
+      });
+
+      const off = await settings.put({ discoveryUrl, enabled: false });
+      expect(off.data).toMatchObject({ discoveryUrl, hasClientSecret: false });
+    });
+
     it('refuses to enable a provider with no credentials', async () => {
       const { god } = await setup();
 

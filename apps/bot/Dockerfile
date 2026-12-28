@@ -35,6 +35,6 @@ ENV NODE_ENV=production
 COPY --from=install /app ./
 COPY . .
 
-# No migrations: the api owns them. The bot reads the instance bot token and writes
-# account links through @repo/db, so it needs the database to be reachable.
+# No migrations: the api owns them. The bot reads the bot tokens and writes account
+# links through @repo/db, so it needs the database to be reachable.
 CMD ["bun", "run", "apps/bot/src/index.ts"]

@@ -5,7 +5,7 @@ import { useIconHover } from '@animateicons/react';
 import { PaletteIcon } from '@animateicons/react/lucide/palette-icon';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { STICKER_PALETTE, stickerColorValue, stickerTint } from '../utils/stickerColors';
+import { STICKER_PALETTE, stickerColorValue, stickerTint } from '@/utils/stickerColors';
 
 // The background-color control in a sticker's toolbar: a palette button that opens
 // the sticky-note colors, each drawn as a note of that color looks in the theme.

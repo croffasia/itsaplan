@@ -6,10 +6,11 @@ import { useTranslations } from 'next-intl';
 import type {
   NotificationEncryption,
   NotificationSettings,
+  NotificationSettingsPatch,
 } from '@/lib/api/endpoints/notificationSettings';
-import { useUpdateNotificationSettings } from '@/services/teams.service';
 import type { EmailProvider } from '@/components/common/inputs/ProviderToggle';
 import { toPositiveInt } from '@/lib/utils';
+import { sameSmtpAccount } from '@/utils/smtpAccount';
 
 export interface EmailForm {
   provider: EmailProvider;
@@ -26,6 +27,8 @@ export interface EmailForm {
   setUsername: (v: string) => void;
   password: string;
   setPassword: (v: string) => void;
+  // A blank password keeps the stored one.
+  passwordStored: boolean;
   timeout: string;
   setTimeout: (v: string) => void;
   apiKey: string;
@@ -38,20 +41,29 @@ export interface EmailForm {
   save: () => Promise<void>;
 }
 
-// Form state for the Email notification provider tab (SMTP or Resend). Shared between
-// the tab's Save button and the body fields, so it lives in a hook. Secrets start
-// blank and are sent only when changed. The whole tab saves at once.
-export function useEmailForm(teamId: number, settings: NotificationSettings): EmailForm {
-  const t = useTranslations('teams.notifications');
-  const update = useUpdateNotificationSettings(teamId);
+// An own provider wins when it is on. While email is off, the one that was set up is shown, so
+// turning email on again does not move it to the instance provider.
+export function providerOf({ system, smtp, resend }: NotificationSettings): EmailProvider {
+  if (smtp.enabled) return 'smtp';
+  if (resend.enabled) return 'resend';
+  if (system.enabled) return 'system';
+  if (smtp.host) return 'smtp';
+  return resend.hasApiKey ? 'resend' : 'system';
+}
 
-  // The team's own provider wins when it configured one; otherwise it sends
-  // through the instance provider, which is also the default for a new team.
-  const initialProvider: EmailProvider = settings.smtp.enabled
-    ? 'smtp'
-    : settings.resend.enabled
-      ? 'resend'
-      : 'system';
+// Form state for the email provider of a workspace or a team, written with `update`. Shared
+// between the Save button and the body fields, so it lives in a hook. Secrets start blank and
+// are sent only when changed. The whole form saves at once.
+export function useEmailForm(
+  settings: NotificationSettings,
+  update: {
+    mutateAsync: (input: NotificationSettingsPatch) => Promise<unknown>;
+    isPending: boolean;
+  },
+): EmailForm {
+  const t = useTranslations('teams.notifications');
+
+  const initialProvider = providerOf(settings);
   const initialEnabled =
     settings.smtp.enabled || settings.resend.enabled || settings.system.enabled;
   const initialPort = settings.smtp.port == null ? '' : String(settings.smtp.port);
@@ -68,6 +80,8 @@ export function useEmailForm(teamId: number, settings: NotificationSettings): Em
   const [apiKey, setApiKey] = useState('');
   const [from, setFrom] = useState(settings.from);
 
+  const passwordStored =
+    settings.smtp.hasPassword && sameSmtpAccount(settings.smtp, { host, port, username });
   const smtpDirty =
     host !== settings.smtp.host ||
     port !== initialPort ||
@@ -82,23 +96,28 @@ export function useEmailForm(teamId: number, settings: NotificationSettings): Em
     (provider === 'smtp' ? smtpDirty : provider === 'resend' ? apiKey.length > 0 : false);
 
   async function save() {
-    await update.mutateAsync({
-      system: { enabled: provider === 'system' && enabled },
-      smtp: {
-        enabled: provider === 'smtp' && enabled,
-        host: host.trim(),
-        port: toPositiveInt(port),
-        encryption,
-        username: username.trim(),
-        ...(password.length > 0 ? { password } : {}),
-        timeout: toPositiveInt(timeout),
-      },
-      resend: {
-        enabled: provider === 'resend' && enabled,
-        ...(apiKey.length > 0 ? { apiKey } : {}),
-      },
-      from: from.trim(),
-    });
+    try {
+      await update.mutateAsync({
+        system: { enabled: provider === 'system' && enabled },
+        smtp: {
+          enabled: provider === 'smtp' && enabled,
+          host: host.trim(),
+          port: toPositiveInt(port),
+          encryption,
+          username: username.trim(),
+          ...(password.length > 0 ? { password } : {}),
+          timeout: toPositiveInt(timeout),
+        },
+        resend: {
+          enabled: provider === 'resend' && enabled,
+          ...(apiKey.length > 0 ? { apiKey } : {}),
+        },
+        from: from.trim(),
+      });
+    } catch {
+      // The failure already surfaced through the global mutation error toast.
+      return;
+    }
     setPassword('');
     setApiKey('');
     toast.success(t('emailSaved'));
@@ -119,6 +138,7 @@ export function useEmailForm(teamId: number, settings: NotificationSettings): Em
     setUsername,
     password,
     setPassword,
+    passwordStored,
     timeout,
     setTimeout,
     apiKey,

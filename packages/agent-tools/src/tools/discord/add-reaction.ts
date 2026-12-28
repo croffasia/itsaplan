@@ -4,6 +4,7 @@ import { discordCall, discordId } from './client';
 
 export const discordAddReaction: CustomToolEntry = {
   key: 'discord_add_reaction',
+  effect: 'write',
   label: 'Discord Add Reaction',
   group: 'Messages',
   description: 'Add an emoji reaction from the bot to a Discord message.',

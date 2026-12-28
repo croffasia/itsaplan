@@ -7,6 +7,7 @@ import { environmentManager, QueryClient, QueryClientProvider } from '@tanstack/
 import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { SyncProvider } from '@/context/syncContext';
+import approvals from '../../messages/en/approvals.json';
 import documents from '../../messages/en/documents.json';
 import inbox from '../../messages/en/inbox.json';
 import { setPushOnInThisBrowser } from '@/utils/browserNotifications';
@@ -25,6 +26,7 @@ const replacedGlobals = [
   'IS_REACT_ACT_ENVIRONMENT',
 ];
 const LATEST_PATH = '/notifications?limit=20&includeSnoozed=true';
+const APPROVALS_PATH = '/agent-approvals?state=open&mine=true';
 // TanStack took the tests for a server when it loaded, before they set a window, and a
 // server schedules no refetch interval.
 const loadedAsServer = environmentManager.isServer();
@@ -35,6 +37,10 @@ let client: QueryClient;
 let saved: Map<string, PropertyDescriptor | undefined>;
 let items: unknown[];
 let rev: number;
+// The requests of agents that wait for the member, and whether there are more of them.
+let waiting: { id: number }[];
+let moreWaiting: boolean;
+let approvalsRev: number;
 let requests: string[];
 let shown: FakeNotification[];
 let pushed: string[];
@@ -129,6 +135,21 @@ function item(id: number) {
   };
 }
 
+// Created in the order of their ids, as the api lists them.
+function approval(id: number) {
+  return {
+    id,
+    title: 'Delete an issue',
+    args: {},
+    refs: {},
+    subject: { cards: [{ key: 'MKT-7', name: 'Fix login' }], total: 1 },
+    agent: { id: 1, username: 'bot', name: 'Bot', image: null },
+    teamId: 1,
+    project: { id: 3, name: 'Marketing', ref: 'acme.MKT' },
+    createdAt: item(id).createdAt,
+  };
+}
+
 function Probe() {
   useDesktopNotifications();
   return null;
@@ -160,7 +181,11 @@ async function render() {
       <QueryClientProvider client={client}>
         <SyncProvider>
           <AppRouterContext.Provider value={router as never}>
-            <NextIntlClientProvider locale="en" messages={{ inbox, documents }} timeZone="UTC">
+            <NextIntlClientProvider
+              locale="en"
+              messages={{ approvals, inbox, documents }}
+              timeZone="UTC"
+            >
               <Probe />
             </NextIntlClientProvider>
           </AppRouterContext.Provider>
@@ -179,6 +204,13 @@ async function inboxMoves(next: unknown[]) {
   await settle();
 }
 
+async function requestsMove(next: { id: number }[]) {
+  waiting = next;
+  approvalsRev += 1;
+  await act(() => [...intervals.values()].forEach((tick) => tick()));
+  await settle();
+}
+
 beforeEach(() => {
   saved = new Map(replacedGlobals.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
   dom = new JSDOM('<!doctype html><div id="root"></div>', {
@@ -187,6 +219,9 @@ beforeEach(() => {
   });
   items = [item(1)];
   rev = 1;
+  waiting = [approval(1)];
+  moreWaiting = false;
+  approvalsRev = 1;
   requests = [];
   shown = [];
   pushed = [];
@@ -235,7 +270,10 @@ beforeEach(() => {
   setGlobal('fetch', async (input: string) => {
     const path = new URL(input).pathname + new URL(input).search;
     requests.push(path);
-    if (path.startsWith('/sync/rev')) return json({ revs: { 'inbox:all': String(rev) } });
+    if (path.startsWith('/sync/rev'))
+      return json({ revs: { 'inbox:all': String(rev), 'approvals:1': String(approvalsRev) } });
+    if (path === APPROVALS_PATH)
+      return json({ items: waiting, nextCursor: moreWaiting ? waiting.at(-1)!.id : null });
     if (path === LATEST_PATH) return json({ items, nextCursor: null });
     if (path === '/projects')
       return json([{ id: 3, key: 'MKT', ref: 'acme.MKT', workspaceSlug: 'one' }]);
@@ -464,7 +502,44 @@ describe('useDesktopNotifications', () => {
     focused = true;
     await render();
     await inboxMoves([item(2), item(1)]);
+    await requestsMove([approval(2), approval(1)]);
     assert.equal(shown.length, 0);
+  });
+
+  it('shows a new request of an agent in a hidden page and opens it on click', async () => {
+    hidden = true;
+    await render();
+    assert.equal(shown.length, 0);
+    await requestsMove([approval(2), approval(1)]);
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0].title, 'Delete an issue: MKT-7 Fix login');
+    assert.equal(shown[0].options.body, 'New request from Bot');
+    assert.equal(shown[0].options.tag, 'approval-2');
+    shown[0].onclick?.();
+    assert.deepEqual(pushed, ['/one/-/requests?approval=2']);
+  });
+
+  it('shows an older request once it is passed on to the member', async () => {
+    waiting = [approval(5)];
+    await render();
+    await requestsMove([approval(5), approval(3)]);
+    assert.deepEqual(
+      shown.map((n) => n.options.tag),
+      ['approval-3'],
+    );
+  });
+
+  it('skips older requests that move into the part of the list it reads', async () => {
+    waiting = [approval(9), approval(8)];
+    moreWaiting = true;
+    await render();
+    await requestsMove([approval(8), approval(7)]);
+    assert.equal(shown.length, 0);
+    await requestsMove([approval(10), approval(8)]);
+    assert.deepEqual(
+      shown.map((n) => n.options.tag),
+      ['approval-10'],
+    );
   });
 
   it('stands down while push is on in this browser, and comes back when push goes off', async () => {
@@ -489,6 +564,7 @@ describe('useDesktopNotifications', () => {
     dom.window.localStorage.removeItem('desktopNotifications');
     await render();
     assert.ok(!requests.includes(LATEST_PATH));
+    assert.ok(!requests.includes(APPROVALS_PATH));
     assert.ok(!requests.some((p) => p.startsWith('/sync/rev')));
   });
 });

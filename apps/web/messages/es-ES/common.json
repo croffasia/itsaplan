@@ -37,6 +37,7 @@
   "showMore": "Mostrar más",
   "archived": "Archivada",
   "clear": "Limpiar",
+  "clearAll": "Limpiar todo",
   "noLabels": "Sin etiquetas.",
   "enabled": "Activado",
   "fullscreen": "Pantalla completa",
@@ -74,7 +75,7 @@
         "stop": "Parar la respuesta del agente"
       },
       "runs": {
-        "toggle": "Mostrar u ocultar las ejecuciones de agentes"
+        "toggle": "Mostrar u ocultar las sesiones de agentes"
       },
       "issue": {
         "new": "Nuevo ticket",
@@ -143,6 +144,11 @@
     "importFailed": "La importación ha fallado.",
     "importConfirmed": "Se {count, plural, one {ha creado # ticket} other {han creado # tickets}}",
     "importSkippedRow": "Fila saltada {row}: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "El título está vacío",
+      "duplicateTitle": "Ya existe un ticket con este título",
+      "invalidDate": "«{value}» no es una fecha válida"
+    },
     "contextSize": "Contexto de la conversación: {count, plural, one {# token} other {# tokens}}",
     "contextUnavailable": "El tamaño del contexto no está disponible para este agente"
   },

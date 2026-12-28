@@ -9,6 +9,7 @@ import {
   hasConfiguredGoogle,
   hasConfiguredOidc,
   getOidcLabel,
+  httpsRequired,
   isAccountDeactivated,
   setAccountReadyHandler,
 } from '@repo/auth';
@@ -20,6 +21,7 @@ import { planner } from './planner';
 import { mountMcp } from './mcp/mount';
 import { setMcpApp } from './mcp/app-ref';
 import { gitWebhookRoutes } from './modules/git/webhook';
+import { attachmentUploadReceiverRoutes } from './modules/attachments/upload-receiver';
 import { scimRoutes } from './modules/scim';
 import { currentUserRoutes } from './modules/current-user';
 import { EmbedSitesSchema } from './modules/settings/model';
@@ -190,6 +192,10 @@ export const app = new Elysia()
                 name: 'Agent Tools',
                 description: 'Tools configured on a credential and given to agents',
               },
+              {
+                name: 'Agent Approvals',
+                description: 'Actions of agents that wait for a person, and which actions do',
+              },
               { name: 'Custom Fields', description: 'Global and type-scoped custom fields' },
               { name: 'Issue Templates', description: 'Presets a new issue can be created from' },
               { name: 'Issues', description: 'Issues, their fields, feed, and comments' },
@@ -247,7 +253,7 @@ export const app = new Elysia()
               { name: 'Sync', description: 'Change markers a client polls for live refresh' },
               {
                 name: 'Telegram',
-                description: "The session user's linked Telegram account",
+                description: "The session user's linked Telegram accounts",
               },
               { name: 'Slack', description: "The session user's connected Slack accounts" },
               { name: 'Discord', description: "The session user's connected Discord account" },
@@ -391,6 +397,8 @@ export const app = new Elysia()
         // given. Empty falls back to a translated default.
         oidcLabel: await getOidcLabel(),
         hasUsers: (await db.$count(user)) > 0,
+        // Whether a browser keeps the session only over HTTPS (or on localhost).
+        httpsRequired,
       };
     },
     {
@@ -426,6 +434,8 @@ export const app = new Elysia()
   })
   // Inbound repository webhook receiver (authenticated by its per-project secret).
   .use(gitWebhookRoutes)
+  // Short-lived, single-use signed attachment upload receiver (no session needed).
+  .use(attachmentUploadReceiverRoutes)
   // SCIM 2.0 provisioning (authenticated by the instance SCIM bearer token). Mounted
   // here rather than under the planner: the planner's session guard would answer 401
   // before the bearer check runs, and its error handler emits a body SCIM does not

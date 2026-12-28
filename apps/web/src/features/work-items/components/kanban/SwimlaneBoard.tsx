@@ -1,10 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { DndContext } from '@dnd-kit/core';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
 import {
   buildGroups,
-  buildMaps,
+  groupIssues,
   mergeAssign,
   nestIssues,
   sortIssues,
@@ -12,9 +11,10 @@ import {
   type IssueGroup,
 } from '@/utils/project';
 import { isActiveFilterSet } from '@/utils/filters';
-import { cn } from '@/lib/utils';
+import { VirtualRows } from '@/components/common/virtual-rows/VirtualRows';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
+import { useMaps } from '../../hooks/useMaps';
 import { useMoveIssues } from '../../hooks/useMoveIssues';
 import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
@@ -25,13 +25,20 @@ import { WipCount } from './WipCount';
 import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { CardOverlay } from './CardOverlay';
 import { SwimlaneCell } from './SwimlaneCell';
-import { SwimlaneFoldedCell } from './SwimlaneFoldedCell';
 import { SwimlaneHeader } from './SwimlaneHeader';
+import { SwimlaneHeaderCell } from './SwimlaneHeaderCell';
 import { isSubgroupFolded, toggleSubgroup } from '../../utils/subgroupFold';
-import { boardCollision, COLUMN_WIDTH, collapsedSwimlanesKey } from '../../utils/kanban';
+import {
+  buildColumnGroups,
+  COLUMN_WIDTH,
+  collapsedSwimlanesKey,
+  swimlaneCollision,
+} from '../../utils/kanban';
 
-// One flattened swimlane block: its header, then a row of columns.
-interface SwimlaneRow {
+// The pinned swimlane header stays right under the column headers.
+const COLUMN_HEADER_H = 41;
+
+interface Swimlane {
   swimlane: IssueGroup;
   count: number;
   // Column groups paired with this swimlane's issues for each column, in
@@ -39,11 +46,21 @@ interface SwimlaneRow {
   cells: { column: IssueGroup; issues: BoardIssue[] }[];
 }
 
-// Swimlane board: columns split into horizontal swimlanes. The swimlanes are the
-// virtualized unit (only the ones near the viewport are in the DOM); within a
-// visible swimlane every card renders, since a swimlane's per-column list is
-// short. The whole board scrolls both axes together so the columns stay aligned
-// with the sticky column header row.
+// The swimlanes flattened for the virtualizer: a header, then its row of columns unless folded.
+// `gap` is the empty room above the header, 0 unless the swimlanes stand apart.
+type SwimlaneRow =
+  { kind: 'header'; lane: Swimlane; gap: number } | { kind: 'cells'; lane: Swimlane };
+
+const rowKey = (row: SwimlaneRow) => `${row.kind}|${row.lane.swimlane.key}`;
+const rowHeight = (row: SwimlaneRow) => (row.kind === 'header' ? 32 + row.gap : 228);
+const pinnedRow = (row: SwimlaneRow) =>
+  row.kind === 'header' ? { level: 0 as const, gap: row.gap } : null;
+
+// Swimlane board: columns split into horizontal swimlanes. Only the swimlanes near
+// the viewport are in the DOM; within a visible swimlane every card renders, since
+// a swimlane's per-column list is short. The whole board scrolls both axes together
+// so the columns stay aligned with the sticky column header row, and the header of
+// the swimlane in view stays under that row.
 export default function SwimlaneBoard({
   project,
   filters,
@@ -60,9 +77,8 @@ export default function SwimlaneBoard({
   const selection = useSelection();
   const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
 
-  // Memoized: every card takes the maps, and a new object renders every card again.
-  const maps = useMemo(() => buildMaps(project), [project]);
-  const columnGroups = buildGroups(project, settings.group, groupLabels, filters);
+  const maps = useMaps(project);
+  const columnGroups = buildColumnGroups(project, settings.group, groupLabels, filters);
   const swimlaneGroups = buildGroups(project, settings.subgroup, groupLabels, filters);
   const sorted = sortIssues(project.issues, settings.sort, project);
   const nested = nestIssues(
@@ -85,35 +101,41 @@ export default function SwimlaneBoard({
     ? columnGroups
     : columnGroups.filter((c) => (columnTotals.get(c.key) ?? 0) > 0);
 
-  // Build one row per swimlane, dropping empty swimlanes when empty groups are
-  // hidden.
-  const rows: SwimlaneRow[] = [];
+  // Empty swimlanes are dropped when empty groups are hidden.
+  const lanes: Swimlane[] = [];
   for (const swimlane of swimlaneGroups) {
     const inner = nested.get(swimlane.key)!;
     const count = columns.reduce((n, c) => n + (inner.get(c.key)?.length ?? 0), 0);
     if (!settings.showEmptyGroups && count === 0) continue;
-    rows.push({
+    lanes.push({
       swimlane,
       count,
       cells: columns.map((column) => ({ column, issues: inner.get(column.key) ?? [] })),
     });
   }
 
-  const isFolded = (row: SwimlaneRow) =>
-    isSubgroupFolded(collapsed.values, row.swimlane.key, row.count);
+  const isFolded = (lane: Swimlane) =>
+    isSubgroupFolded(collapsed.values, lane.swimlane.key, lane.count);
+
+  const rows = lanes.flatMap((lane, index): SwimlaneRow[] => {
+    const blockGap = index === 0 ? 8 : 24;
+    const gap = settings.separateGroups ? blockGap : 0;
+    const header: SwimlaneRow = { kind: 'header', lane, gap };
+    return isFolded(lane) ? [header] : [header, { kind: 'cells', lane }];
+  });
 
   // Swimlane by swimlane, each from its first column on.
   usePublishIssueOrder(
-    rows
-      .filter((row) => !isFolded(row))
-      .flatMap((row) => row.cells.flatMap((cell) => cell.issues.map((i) => i.id))),
+    lanes
+      .filter((lane) => !isFolded(lane))
+      .flatMap((lane) => lane.cells.flatMap((cell) => cell.issues.map((i) => i.id))),
   );
 
   // Every visible issue id per column, across swimlanes — the target of a column
   // header's select-all.
   const idsByColumn = new Map<string, number[]>();
-  for (const row of rows) {
-    for (const cell of row.cells) {
+  for (const lane of lanes) {
+    for (const cell of lane.cells) {
       const list = idsByColumn.get(cell.column.key) ?? [];
       for (const i of cell.issues) list.push(i.id);
       idsByColumn.set(cell.column.key, list);
@@ -121,16 +143,6 @@ export default function SwimlaneBoard({
   }
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const virtualizer = useVirtualizer({
-    count: rows.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => (isFolded(rows[index]) ? 32 : 260),
-    overscan: 3,
-    // A scroll step renders in a normal React update, not in flushSync inside the
-    // scroll event, which blocks every scroll event on a slow CPU.
-    useFlushSync: false,
-    getItemKey: (index) => rows[index].swimlane.key,
-  });
 
   // A drop between two cards only holds when the view is ordered manually; with any
   // other sort the cell alone takes the drop (useMoveIssues).
@@ -145,8 +157,61 @@ export default function SwimlaneBoard({
     issueIds: number[],
     index: number,
   ) {
-    const assign = mergeAssign(column.assign, swimlane.assign);
-    if (assign) moveIssues(issueIds, assign, cellIssues, index);
+    const inColumns = groupIssues(columnGroups, sorted, settings.group);
+    const inSwimlanes = groupIssues(swimlaneGroups, sorted, settings.subgroup);
+    const assign = mergeAssign(
+      { assign: column.assign, issues: inColumns.get(column.key) ?? [] },
+      { assign: swimlane.assign, issues: inSwimlanes.get(swimlane.key) ?? [] },
+    );
+    moveIssues(issueIds, assign, cellIssues, index);
+  }
+
+  function renderRow(row: SwimlaneRow) {
+    const { swimlane, count, cells } = row.lane;
+    if (row.kind === 'cells') {
+      return (
+        <div className="flex gap-3 px-4 pt-2 pb-4">
+          {cells.map(({ column, issues }) => (
+            <SwimlaneCell
+              key={column.key}
+              project={project}
+              issues={issues}
+              maps={maps}
+              properties={settings.properties}
+              cellKey={`${swimlane.key}|${column.key}`}
+              manualOrder={manualOrder}
+              readOnly={readOnly}
+              onOpenIssue={onOpenIssue}
+              onMoveIssue={(issueIds, index) =>
+                moveIssue(swimlane, column, issues, issueIds, index)
+              }
+            />
+          ))}
+        </div>
+      );
+    }
+    return (
+      <div style={{ paddingTop: row.gap }}>
+        <div className="relative">
+          <SwimlaneHeader
+            swimlane={swimlane}
+            count={count}
+            separate={settings.separateGroups}
+            collapsed={isFolded(row.lane)}
+            onToggle={() => collapsed.update((marks) => toggleSubgroup(marks, swimlane.key, count))}
+          />
+          <div className="pointer-events-none absolute inset-0 flex gap-3 px-4">
+            {cells.map(({ column, issues }) => (
+              <SwimlaneHeaderCell
+                key={column.key}
+                cellKey={`${swimlane.key}|${column.key}`}
+                onDrop={(issueIds) => moveIssue(swimlane, column, issues, issueIds, issues.length)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // Inner width so the sticky header and every swimlane share one horizontal
@@ -156,21 +221,19 @@ export default function SwimlaneBoard({
   return (
     <DndContext
       sensors={dnd.sensors}
-      collisionDetection={boardCollision}
+      collisionDetection={swimlaneCollision}
       onDragStart={dnd.onDragStart}
       onDragEnd={dnd.onDragEnd}
     >
       {/* A click on the board background (not a card or control) clears the
           selection, like Escape. */}
-      <div
-        ref={scrollRef}
-        className="h-full overflow-auto"
-        onClick={() => selection.isSelecting && selection.clear()}
-      >
-        <div style={{ width: innerWidth }}>
+      <div ref={scrollRef} className="h-full overflow-auto" onClick={selection.clear}>
+        <div className="relative" style={{ width: innerWidth }}>
           {/* Column header row, sticky so it stays put while swimlanes scroll. */}
           <div
-            className="sticky top-0 z-10 flex gap-3 border-b border-divider bg-background px-4 py-2"
+            data-pinned-row=""
+            className="sticky top-0 z-10 flex gap-3 border-b border-divider bg-background px-4"
+            style={{ height: COLUMN_HEADER_H }}
             onClick={(e) => e.stopPropagation()}
           >
             {columns.map((column) => (
@@ -195,75 +258,16 @@ export default function SwimlaneBoard({
             ))}
           </div>
 
-          <div style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
-            {virtualizer.getVirtualItems().map((vi) => {
-              const row = rows[vi.index];
-              const isCollapsed = isFolded(row);
-              return (
-                <div
-                  key={vi.key}
-                  data-index={vi.index}
-                  ref={virtualizer.measureElement}
-                  className={cn(settings.separateGroups && (vi.index === 0 ? 'pt-2' : 'pt-6'))}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    transform: `translateY(${vi.start}px)`,
-                  }}
-                >
-                  <div className="relative">
-                    <SwimlaneHeader
-                      swimlane={row.swimlane}
-                      count={row.count}
-                      separate={settings.separateGroups}
-                      collapsed={isCollapsed}
-                      onToggle={() =>
-                        collapsed.update((marks) =>
-                          toggleSubgroup(marks, row.swimlane.key, row.count),
-                        )
-                      }
-                    />
-                    {isCollapsed && (
-                      <div className="pointer-events-none absolute inset-0 flex gap-3 px-4">
-                        {row.cells.map(({ column, issues }) => (
-                          <SwimlaneFoldedCell
-                            key={column.key}
-                            cellKey={`${row.swimlane.key}|${column.key}`}
-                            onDrop={(issueIds) =>
-                              moveIssue(row.swimlane, column, issues, issueIds, issues.length)
-                            }
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {!isCollapsed && (
-                    <div className="flex gap-3 px-4 pt-2 pb-4">
-                      {row.cells.map(({ column, issues }) => (
-                        <SwimlaneCell
-                          key={column.key}
-                          project={project}
-                          issues={issues}
-                          maps={maps}
-                          properties={settings.properties}
-                          cellKey={`${row.swimlane.key}|${column.key}`}
-                          manualOrder={manualOrder}
-                          readOnly={readOnly}
-                          onOpenIssue={onOpenIssue}
-                          onMoveIssue={(issueIds, index) =>
-                            moveIssue(row.swimlane, column, issues, issueIds, index)
-                          }
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <VirtualRows
+            rows={rows}
+            rowKey={rowKey}
+            rowHeight={rowHeight}
+            overscan={6}
+            pinnedRow={pinnedRow}
+            pinnedTop={COLUMN_HEADER_H}
+            scrollRef={scrollRef}
+            renderRow={renderRow}
+          />
         </div>
       </div>
 

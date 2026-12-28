@@ -60,6 +60,11 @@
     "open": "Ouvrir la boîte de réception",
     "empty": "Aucune notification non lue."
   },
+  "requests": {
+    "title": "Demandes",
+    "open": "Toutes les demandes",
+    "empty": "Aucune demande en attente."
+  },
   "discussions": {
     "open": "Ouvrir les discussions"
   },

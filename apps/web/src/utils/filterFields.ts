@@ -63,9 +63,8 @@ export const BUILTIN_FILTER_FIELDS = [
 
 export type BuiltinFilterField = (typeof BUILTIN_FILTER_FIELDS)[number];
 
-// How the filter menu search matches a field or a value: the search is part of its
-// name or of one of its keywords. The default fuzzy match of the command list would
-// also offer values whose letters merely appear in order.
+// How the search of a pick list matches a row: it is part of one of its keywords. The default
+// fuzzy match of the command list would also offer rows whose letters merely appear in order.
 export function matchWords(_value: string, search: string, keywords?: string[]): number {
   const q = search.trim().toLowerCase();
   return keywords?.some((word) => word.toLowerCase().includes(q)) ? 1 : 0;

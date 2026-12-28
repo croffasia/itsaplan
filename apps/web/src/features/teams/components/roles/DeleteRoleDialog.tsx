@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useDeleteRole, useRoleUsageQuery } from '@/services/roles.service';
+import { emphasis } from '@/utils/emphasis';
 
 // Deleting a role that members, agents, pending invites or provisioned group mappings
 // are on moves them to another role first — the API refuses the deletion without one,
@@ -50,11 +51,17 @@ export default function DeleteRoleDialog({
       return <div className="text-sm text-muted-foreground">{t('usageLoading')}</div>;
     }
     if (!inUse) {
-      return <div className="text-sm text-muted-foreground">{t('deleteDescription')}</div>;
+      return (
+        <div className="text-sm text-muted-foreground">
+          {t.rich('deleteDescription', { name: role.name, ...emphasis })}
+        </div>
+      );
     }
     return (
       <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">{t('deleteInUse')}</p>
+        <p className="text-sm text-muted-foreground">
+          {t.rich('deleteInUse', { name: role.name, ...emphasis })}
+        </p>
         <ul className="space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
           {counts.map((entry) => (
             <li key={entry.label} className="flex items-center justify-between gap-3">
@@ -91,7 +98,7 @@ export default function DeleteRoleDialog({
 
   return (
     <ConfirmDialog
-      title={t('deleteTitle', { name: role.name })}
+      title={t('deleteAction')}
       confirmLabel={inUse ? t('moveAndDelete') : t('deleteAction')}
       confirmDisabled={usage == null || (inUse && targetId === null)}
       onConfirm={async () => {

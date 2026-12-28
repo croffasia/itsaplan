@@ -52,7 +52,7 @@
     "reply": "Reply",
     "edit": "Edit",
     "delete": "Delete",
-    "deleteTitle": "Delete this message?",
+    "deleteTitle": "Delete message",
     "deleteText": "The comment and its replies are deleted for everyone."
   },
   "composer": {

@@ -7,6 +7,9 @@ export const APP_NAME = "It's a Plan";
 // The product site. The product mark on the public share pages links to it.
 export const APP_SITE_URL = 'https://itsaplan.dev/';
 
+// The part of the install guide on putting an instance behind HTTPS.
+export const HTTPS_GUIDE_URL = 'https://itsaplan.dev/deploy/docker#proxy';
+
 // The gallery of project templates that workspaces publish.
 export const TEMPLATE_GALLERY_URL = 'https://itsaplan.dev/templates';
 

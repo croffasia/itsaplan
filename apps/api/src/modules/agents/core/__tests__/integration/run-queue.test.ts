@@ -67,7 +67,7 @@ describe('agent_run queue store', () => {
     const { asOwner, columnId } = await setup();
     const { agent, issue, runId } = await enqueueRun(asOwner, columnId);
     expect(await readRun(runId)).toMatchObject({
-      threadId: `issue:${issue.id}:${agent.id}`,
+      threadId: `issue:${issue.id}:${agent.projects[0].id}:${agent.id}`,
       continuesThread: false,
     });
     const own = await enqueueAgentRun({
@@ -82,7 +82,7 @@ describe('agent_run queue store', () => {
 
     const claimed = await claimDueRuns();
     expect(claimed.find((r) => r.id === runId)).toMatchObject({
-      threadId: `issue:${issue.id}:${agent.id}`,
+      threadId: `issue:${issue.id}:${agent.projects[0].id}:${agent.id}`,
       continuesThread: false,
     });
   });
@@ -131,6 +131,30 @@ describe('agent_run queue store', () => {
 
     await markRunSuccess(runId, 'done', null);
     expect((await claimDueRuns()).map((r) => r.id)).toEqual([second.id]);
+  });
+
+  it('runs the runs of one conversation on no issue one at a time', async () => {
+    const { asOwner } = await setup();
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+    ).data!.agent;
+    const queue = (conversation?: string) =>
+      enqueueAgentRun({
+        agentId: agent.id,
+        projectId: agent.projects[0].id,
+        issueId: null,
+        sourceActivityId: null,
+        prompt: 'do it',
+        conversation: conversation ? { id: conversation, continues: false } : undefined,
+      });
+    const first = await queue('ticket:1');
+    const second = await queue('ticket:1');
+    const other = await queue('ticket:2');
+    const alone = await queue();
+    expect((await claimDueRuns()).map((r) => r.id).sort()).toEqual([first, other, alone].sort());
+    expect(await claimDueRuns()).toEqual([]);
+    await markRunSuccess(first, 'done', null);
+    expect((await claimDueRuns()).map((r) => r.id)).toEqual([second]);
   });
 
   it('counts the in-flight runs a run waits behind', async () => {

@@ -160,7 +160,7 @@
     "downloadFile": "Download {name}",
     "deleteFile": "Delete {name}",
     "deleteTitle": "Delete attachment",
-    "deleteConfirmation": "Delete {name}? It is also removed from the description wherever it is embedded. This cannot be undone."
+    "deleteConfirmation": "Delete <b>{name}</b>? It is also removed from the description wherever it is embedded. This cannot be undone."
   },
   "documents": {
     "title": "Docs",

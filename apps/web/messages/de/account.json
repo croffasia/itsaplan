@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "Sie können sich dann nicht mehr mit Google anmelden.",
     "repositoryDisconnectWarning": "Ihre Kommentare zu synchronisierten Vorgängen bleiben hier und werden nicht mehr an {provider} gesendet.",
     "telegramDisconnectWarning": "Benachrichtigungen werden nicht mehr an Telegram gesendet.",
+    "telegramBotDisconnectWarning": "{bot} sendet Ihnen keine Benachrichtigungen mehr.",
     "slackDisconnectWarning": "Benachrichtigungen werden nicht mehr an Slack in {workspace} gesendet.",
     "discordDisconnectWarning": "Benachrichtigungen werden nicht mehr an Discord gesendet.",
     "loadFailed": "Verbundene Konten konnten nicht geladen werden.",
@@ -104,7 +105,7 @@
       "navigation": "Navigation",
       "issueSettings": "Vorgangsdetails",
       "issueSettingsDescription": "Standards für jeden Vorgang, den Sie öffnen. Änderungen an einem geöffneten Vorgang wirken sich nicht auf diese Standards aus.",
-      "aiChat": "Chat und Agentenläufe",
+      "aiChat": "Chat und Agentensitzungen",
       "shortcuts": "Tastenkürzel",
       "shortcutsDescription": "Die Schaltfläche zum Zurücksetzen stellt den Standard einer Tastenkombination wieder her."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Chat standardmäßig öffnen",
     "showChatByDefaultDescription": "Das Chat-Panel öffnet sich mit jeder Projektseite.",
-    "agentRunsView": "Agentenläufe anzeigen als",
-    "agentRunsViewDescription": "„Vollständig“ öffnet einen Lauf neben der Liste. „Kompakt“ öffnet ihn anstelle der Liste. Auf Smartphones gilt immer „Kompakt“.",
+    "agentRunsView": "Agentensitzungen anzeigen als",
+    "agentRunsViewDescription": "„Vollständig“ öffnet eine Sitzung neben der Liste. „Kompakt“ öffnet sie anstelle der Liste. Auf Smartphones gilt immer „Kompakt“.",
     "agentRunsViewOptions": {
       "full": "Vollständig",
       "compact": "Kompakt"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Benachrichtigungen",
     "title": "Benachrichtigungen",
-    "description": "Ihr Posteingang erhält jedes Ereignis. Wählen Sie, welche zusätzlich außerhalb der App gesendet werden.",
+    "description": "Jedes Ereignis erscheint in Ihrem Posteingang oder unter Anfragen. Wählen Sie, welche zusätzlich außerhalb der App gesendet werden.",
     "saved": "Gespeichert",
     "defaults": "Standards",
     "defaultsDescription": "Für jedes Projekt, das Sie nicht geändert haben, auch für neue.",
@@ -222,7 +223,10 @@
       "mentioned": "Erwähnungen",
       "commented": "Kommentare zu beobachteten Vorgängen",
       "state_changed": "Statusänderungen bei beobachteten Vorgängen",
-      "reacted": "Reaktionen auf Ihre Kommentare"
+      "reacted": "Reaktionen auf Ihre Kommentare",
+      "request_received": "Neue Anfragen",
+      "request_assigned": "Ihnen zugewiesene Anfragen",
+      "request_decided": "Entscheidungen zu Anfragen"
     },
     "channels": "Kanäle",
     "email": "E-Mail",
@@ -240,6 +244,8 @@
     "telegramOpen": "Telegram öffnen",
     "telegramConnected": "Telegram verbunden",
     "telegramDisconnected": "Telegram getrennt",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "Nicht mit {bot} verbunden",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "Nicht mit {workspace} verbunden",
     "slackAccount": "Slack-Konto",

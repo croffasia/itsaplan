@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "Вы больше не сможете входить через Google.",
     "repositoryDisconnectWarning": "Ваши комментарии к синхронизированным задачам останутся здесь и не будут отправляться в {provider}.",
     "telegramDisconnectWarning": "Уведомления перестанут приходить в Telegram.",
+    "telegramBotDisconnectWarning": "{bot} перестанет присылать вам уведомления.",
     "slackDisconnectWarning": "Уведомления перестанут приходить в Slack в {workspace}.",
     "discordDisconnectWarning": "Уведомления перестанут приходить в Discord.",
     "loadFailed": "Не удалось загрузить подключённые аккаунты.",
@@ -104,7 +105,7 @@
       "navigation": "Навигация",
       "issueSettings": "Детали задачи",
       "issueSettingsDescription": "Значения по умолчанию для каждой открываемой задачи. Если изменить их в открытой задаче, эти настройки не изменятся.",
-      "aiChat": "Чат и запуски агентов",
+      "aiChat": "Чат и сессии агентов",
       "shortcuts": "Сочетания клавиш",
       "shortcutsDescription": "Кнопка сброса возвращает сочетание к значению по умолчанию."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Открывать чат по умолчанию",
     "showChatByDefaultDescription": "Панель чата открывается с каждой страницей проекта.",
-    "agentRunsView": "Вид запусков агентов",
-    "agentRunsViewDescription": "«Полный» открывает запуск рядом со списком. «Компактный» открывает его вместо списка. На телефоне вид всегда компактный.",
+    "agentRunsView": "Вид сессий агентов",
+    "agentRunsViewDescription": "«Полный» открывает сессию рядом со списком. «Компактный» открывает её вместо списка. На телефоне вид всегда компактный.",
     "agentRunsViewOptions": {
       "full": "Полный",
       "compact": "Компактный"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Уведомления",
     "title": "Уведомления",
-    "description": "Все события приходят во «Входящие». Выберите, какие присылать ещё и вне приложения.",
+    "description": "Все события приходят во «Входящие» или в «Заявки». Выберите, какие присылать ещё и вне приложения.",
     "saved": "Сохранено",
     "defaults": "По умолчанию",
     "defaultsDescription": "Для всех проектов, которые вы не меняли, включая новые.",
@@ -222,7 +223,10 @@
       "mentioned": "Упоминания",
       "commented": "Комментарии в задачах, за которыми следите",
       "state_changed": "Смена статуса в задачах, за которыми следите",
-      "reacted": "Реакции на ваши комментарии"
+      "reacted": "Реакции на ваши комментарии",
+      "request_received": "Новые заявки",
+      "request_assigned": "Заявки, назначенные вам",
+      "request_decided": "Решения по заявкам"
     },
     "channels": "Каналы",
     "email": "Почта",
@@ -240,6 +244,8 @@
     "telegramOpen": "Открыть Telegram",
     "telegramConnected": "Telegram подключён",
     "telegramDisconnected": "Telegram отключён",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "Не подключён к {bot}",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "Не подключён к {workspace}",
     "slackAccount": "Аккаунт Slack",

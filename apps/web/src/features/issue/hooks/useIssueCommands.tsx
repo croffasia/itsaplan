@@ -23,6 +23,8 @@ import type { IssuePatch } from '@/lib/api/endpoints/issues';
 import { matchedActions } from '@/utils/actions';
 import { actionIcon } from '@/utils/actionIcons';
 import { calendarSystem, toDateStr } from '@/utils/dates';
+import { projectPlace } from '@/utils/dialogPlace';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useQuickActionsQuery } from '@/services/actions.service';
 import { useIsFavorite } from '@/services/favorites.service';
 import {
@@ -88,7 +90,7 @@ export function useIssueCommands(
 
   const dialogs =
     project && issue ? (
-      <>
+      <DialogPlaceProvider value={projectPlace(project.project)}>
         {confirmingDelete && (
           <DeleteIssueDialog
             project={project}
@@ -106,7 +108,7 @@ export function useIssueCommands(
           />
         )}
         {archiveDialog}
-      </>
+      </DialogPlaceProvider>
     ) : null;
 
   if (!project || !issue) return { section: null, dialogs };

@@ -105,6 +105,8 @@ export class AnswerStream {
   // call is narration on the way to it.
   private segment = '';
   private lastSegment = '';
+  // A new text block opened, so the next text starts a new paragraph.
+  private textBlockStarted = false;
   // Reasoning, held apart from the text so it never becomes the answer. A block gets an id
   // of its own as its first delta arrives.
   private thinking = '';
@@ -206,6 +208,10 @@ export class AnswerStream {
   private appendText(text: string): void {
     if (!text) return;
     if (this.thinkingId) this.closeThinking();
+    if (this.textBlockStarted && this.segment.trim() && !this.segment.endsWith('\n\n')) {
+      text = `\n\n${text}`;
+    }
+    this.textBlockStarted = false;
     this.sawAnyText = true;
     this.text += text;
     this.segment += text;
@@ -604,6 +610,9 @@ export class AnswerStream {
       this.sawPartialThinking = false;
       this.closeThinking();
     }
+    if (event.type === 'content_block_start' && event.content_block?.type === 'text') {
+      this.textBlockStarted = true;
+    }
     if (event.type !== 'content_block_delta') return;
     if (event.delta?.type === 'thinking_delta' && event.delta.thinking) {
       this.sawPartialThinking = true;
@@ -622,6 +631,7 @@ export class AnswerStream {
         this.appendThinking(block.thinking);
       }
       if (block.type === 'text' && block.text && !this.sawPartialText) {
+        this.textBlockStarted = true;
         this.appendText(block.text);
       }
       if (block.type === 'tool_use' && block.id) {
@@ -1137,6 +1147,7 @@ interface MastraLine {
 
 interface StreamEvent {
   type?: string;
+  content_block?: { type?: string };
   delta?: { type?: string; text?: string; thinking?: string };
   usage?: ClaudeUsage;
   message?: { model?: string; usage?: ClaudeUsage };

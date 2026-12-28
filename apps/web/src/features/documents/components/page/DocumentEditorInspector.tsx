@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import type { DocumentPlacement } from '../../utils/documentMove';
 import DocumentDetailsAccessGroup from './DocumentDetailsAccessGroup';
+import DocumentDetailsApprovals from './DocumentDetailsApprovals';
 import DocumentDetailsAssets from './DocumentDetailsAssets';
 import DocumentDetailsHistory from './DocumentDetailsHistory';
 import DocumentDetailsInfoGroup from './DocumentDetailsInfoGroup';
@@ -68,6 +69,7 @@ export default function DocumentEditorInspector({
           onMove={onMove && (() => setMoveOpen(true))}
         />
         <DocumentDetailsInfoGroup document={document} wordCount={wordCount} />
+        <DocumentDetailsApprovals documentId={document.id} />
         {canReadWorkItems && (
           <DocumentDetailsWorkItems
             spaceKey={spaceKey}

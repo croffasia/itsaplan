@@ -136,6 +136,7 @@ function parseCombo(combo: string): ParsedCombo {
 // on Windows/Linux without a per-platform table.
 type KeyEventLike = {
   key: string;
+  code: string;
   metaKey: boolean;
   ctrlKey: boolean;
   shiftKey: boolean;
@@ -147,16 +148,29 @@ function matchesParsed(e: KeyEventLike, c: ParsedCombo): boolean {
   return mod === c.mod && e.shiftKey === c.shift && e.altKey === c.alt;
 }
 
+// The key of a press, as a combo writes it. A Latin letter or a digit the layout types is taken
+// as is, so AZERTY and Dvorak keep their own letters. Any other character on a letter or digit key
+// gives way to the key's place: `л` is K, and the French `&` is 1. A plain sign on a letter key
+// stays a sign, as the Dvorak comma on W does.
+export function pressedKey(e: Pick<KeyEventLike, 'key' | 'code'>): string {
+  const key = e.key.toLowerCase();
+  if (/^[a-z0-9]$/.test(key)) return key;
+  const [, letter, digit] = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(e.code) ?? [];
+  if (digit) return digit;
+  if (letter && !/^[!-~]$/.test(key)) return letter.toLowerCase();
+  return key;
+}
+
 export function matchesCombo(e: KeyEventLike, combo: string): boolean {
   const c = parseCombo(combo);
-  return matchesParsed(e, c) && e.key.toLowerCase() === c.key;
+  return matchesParsed(e, c) && pressedKey(e) === c.key;
 }
 
 // The combination a key press stands for, or null when the press cannot be bound:
 // a modifier on its own, or a key that is not a letter or a digit. Used by the
 // settings screens to record a new binding.
 export function comboFromEvent(e: KeyEventLike): string | null {
-  const key = e.key.toLowerCase();
+  const key = pressedKey(e);
   if (!/^[a-z0-9]$/.test(key)) return null;
   const parts: string[] = [];
   if (e.metaKey || e.ctrlKey) parts.push('mod');
@@ -175,7 +189,8 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-// The combination as shown in the UI: ⌘K on macOS, Ctrl+K elsewhere.
+// The combination as shown in the UI: ⌘K on macOS, Ctrl+K elsewhere. It is wrapped in a
+// left-to-right isolate, because Arabic or Persian text around it would turn ⌘K into K⌘.
 export function formatCombo(combo: string, isMac: boolean): string {
   const c = parseCombo(combo);
   const out: string[] = [];
@@ -183,5 +198,5 @@ export function formatCombo(combo: string, isMac: boolean): string {
   if (c.shift) out.push(isMac ? '⇧' : 'Shift');
   if (c.alt) out.push(isMac ? '⌥' : 'Alt');
   out.push(c.key === 'escape' ? 'Esc' : c.key.toUpperCase());
-  return isMac ? out.join('') : out.join('+');
+  return `\u2066${out.join(isMac ? '' : '+')}\u2069`;
 }

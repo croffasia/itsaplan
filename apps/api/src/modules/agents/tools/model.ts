@@ -29,6 +29,8 @@ const ToolMetaResponse = t.Object({
 
 export const ToolMetaListResponse = t.Array(ToolMetaResponse);
 
+export const ToolEffectSchema = t.UnionEnum(['write', 'send', 'delete']);
+
 // The tool catalog itself is served by the integrations catalog (kind 'tool').
 export const AgentToolResponse = t.Object({
   id: t.Number(),
@@ -47,6 +49,9 @@ export const AgentToolResponse = t.Object({
   supported: t.Boolean({
     description:
       'False for a tool this instance does not have: no agent gets it until it does again.',
+  }),
+  effect: t.Nullable(ToolEffectSchema, {
+    description: 'What a call changes; null for a tool that only reads.',
   }),
   createdAt: t.String(),
 });

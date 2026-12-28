@@ -22,7 +22,7 @@ import {
 // route is self-scoped to the session user, so bare project membership is enough (no admin
 // gate). The project's provider credentials are a separate, owner-only concern
 // (notification-settings), and where the member is reached comes from their linked
-// Telegram account (/telegram/account), their Slack accounts (/slack/accounts), their
+// Telegram accounts (/telegram/accounts), their Slack accounts (/slack/accounts), their
 // Discord account (/discord/account) and their browsers (/push/subscriptions), not from
 // here.
 export const notificationPreferenceRoutes = new Elysia({

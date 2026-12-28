@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { gitlabRequest, stateOf, projectInput, projectPath, type GitlabIssue } from './client';
+import {
+  escapeQuickActions,
+  gitlabRequest,
+  stateOf,
+  projectInput,
+  projectPath,
+  type GitlabIssue,
+} from './client';
 
 export const gitlabCreateIssue: CustomToolEntry = {
   key: 'gitlab_create_issue',
+  effect: 'send',
   group: 'Issues',
   label: 'GitLab Create Issue',
   description:
@@ -20,7 +28,7 @@ export const gitlabCreateIssue: CustomToolEntry = {
       `${projectPath(input.project)}/issues`,
       {
         title: String(input.title),
-        ...(input.body !== undefined ? { description: String(input.body) } : {}),
+        ...(input.body !== undefined ? { description: escapeQuickActions(input.body) } : {}),
       },
     );
     return {

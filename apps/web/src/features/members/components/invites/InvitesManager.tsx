@@ -14,6 +14,7 @@ import {
 import { usePermissions } from '@/hooks/usePermissions';
 import { useShell } from '@/context/shellContext';
 import { mayRenewInvite } from '@/utils/invites';
+import { emphasis } from '@/utils/emphasis';
 import InviteRow from './InviteRow';
 
 // Invite panel shown above the members list: the invites that have not been accepted
@@ -70,7 +71,7 @@ export default function InvitesManager({ projectKey }: { projectKey: string }) {
 
       {canDelete && target && (
         <ConfirmDialog
-          title={t('revokeTitle', { email: target.email })}
+          title={t('revokeConfirm')}
           confirmLabel={t('revokeConfirm')}
           onConfirm={async () => {
             await deleteInvite.mutateAsync(target.id);
@@ -78,7 +79,9 @@ export default function InvitesManager({ projectKey }: { projectKey: string }) {
           }}
           onClose={() => setTarget(null)}
         >
-          <div className="text-sm text-muted-foreground">{t('revokeDescription')}</div>
+          <div className="text-sm text-muted-foreground">
+            {t.rich('revokeDescription', { email: target.email, ...emphasis })}
+          </div>
         </ConfirmDialog>
       )}
     </div>

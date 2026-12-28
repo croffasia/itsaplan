@@ -34,16 +34,22 @@ const PROVIDER_CHECKS: Record<string, ProviderCheck> = {
   openrouter: { url: 'https://openrouter.ai/api/v1/key' },
 };
 
-// The check for a provider key, or null when there is no address to ask. A base URL
-// on the credential (the OpenAI-compatible catch-all) is where the key is used, so it
-// is asked there. A registry address with a ${...} placeholder (an account id, a host)
-// is not a real address: asking it could read a valid key as refused.
+// The address a provider's models are called at: the base URL on the credential (the
+// OpenAI-compatible catch-all), or the one in Mastra's registry. Null when the registry
+// leaves it to the provider's own SDK, or holds one with a ${...} placeholder (an account
+// id, a host), which is not a real address.
+export function modelBaseUrl(provider: string, config: ToolConfig): string | null {
+  if (config.baseUrl) return String(config.baseUrl);
+  const registered = getProviderConfig(provider)?.url;
+  return registered && !registered.includes('${') ? registered : null;
+}
+
+// The check for a provider key, or null when there is no address to ask.
 export function providerCheck(provider: string, config: ToolConfig): ProviderCheck | null {
   const known = PROVIDER_CHECKS[provider];
   if (known) return known;
-  const base = config.baseUrl ? String(config.baseUrl) : getProviderConfig(provider)?.url;
-  if (!base || base.includes('${')) return null;
-  return { url: `${base.replace(/\/+$/, '')}/models` };
+  const base = modelBaseUrl(provider, config);
+  return base ? { url: `${base.replace(/\/+$/, '')}/models` } : null;
 }
 
 // What a provider's answer to the check says. A 404 or 405 means it has no such request,

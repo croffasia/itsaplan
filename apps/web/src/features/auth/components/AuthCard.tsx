@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import DocumentTitle from '@/components/common/DocumentTitle';
 import BrandCardPage from '@/components/common/page/BrandCardPage';
+import AuthHttpsGate from './AuthHttpsGate';
 import AuthLegalNotice from './AuthLegalNotice';
 
 // The card shared by every logged-out screen. The forms read the URL (an invite
@@ -25,7 +26,9 @@ export default function AuthCard({
         </>
       }
     >
-      <Suspense fallback={null}>{children}</Suspense>
+      <Suspense fallback={null}>
+        <AuthHttpsGate>{children}</AuthHttpsGate>
+      </Suspense>
     </BrandCardPage>
   );
 }

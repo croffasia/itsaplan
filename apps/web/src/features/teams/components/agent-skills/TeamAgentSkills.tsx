@@ -16,6 +16,7 @@ import ListPager from '@/components/common/ListPager';
 import { Button } from '@/components/ui/button';
 import { usePaging } from '@/hooks/usePaging';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
+import { emphasis } from '@/utils/emphasis';
 import { SkillEditDialog } from './SkillEditDialog';
 import { SkillRow } from './SkillRow';
 import { SkillTable } from './SkillTable';
@@ -30,14 +31,12 @@ const SOURCES: AgentSkill['source'][] = ['github', 'upload', 'inline'];
 export default function TeamAgentSkills({
   header,
   teamId,
-  teamName,
   permissions,
   hasSkills,
   onCreate,
 }: {
   header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'wide'>;
   teamId: number;
-  teamName: string;
   permissions: ResourcePermissions;
   hasSkills: boolean;
   // Opens the dialog that creates a skill, for whoever may.
@@ -152,7 +151,6 @@ export default function TeamAgentSkills({
       {editing && (
         <SkillEditDialog
           teamId={teamId}
-          teamName={teamName}
           skill={editing}
           canEdit={permissions.edit}
           onClose={() => setEditing(null)}
@@ -161,7 +159,7 @@ export default function TeamAgentSkills({
 
       {deleting && (
         <ConfirmDialog
-          title={t('deleteTitle')}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={async () => {
             await deleteSkill.mutateAsync(deleting.id);
@@ -170,7 +168,7 @@ export default function TeamAgentSkills({
           onClose={() => setDeleting(null)}
         >
           <div className="text-sm text-muted-foreground">
-            {t('deleteMessage', { name: deleting.name })}
+            {t.rich('deleteMessage', { name: deleting.name, ...emphasis })}
           </div>
         </ConfirmDialog>
       )}

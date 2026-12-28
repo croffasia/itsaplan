@@ -2,15 +2,10 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { GitManagedRepository, GitProviderConnection } from '@/lib/api/endpoints/git';
+import { usePermissions } from '@/hooks/usePermissions';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsRow from '@/components/common/page/SettingsRow';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { Switch } from '@/components/ui/switch';
 import { useUpdateGitRepository } from '../../services/settings.service';
 import GitColumnSelect from './GitColumnSelect';
@@ -32,6 +27,7 @@ export default function GitRepositorySettingsDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('settings.git');
+  const { can } = usePermissions();
   const projectKey = project.project.ref;
   const update = useUpdateGitRepository(projectKey);
   const change = (patch: Parameters<typeof update.mutate>[0]['patch']) =>
@@ -41,17 +37,19 @@ export default function GitRepositorySettingsDialog({
   const [importing, setImporting] = useState(false);
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !importing && onClose()}>
-      <DialogContent
-        className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
-        showCloseButton={!importing}
-      >
-        <DialogHeader>
-          <DialogTitle>
-            <span dir="ltr">{repository.fullName}</span>
-          </DialogTitle>
-          <DialogDescription>{t('issueSyncHint')}</DialogDescription>
-        </DialogHeader>
+    <Modal
+      title={t('repositorySettings')}
+      description={
+        <>
+          <bdi className="block truncate font-medium text-foreground">{repository.fullName}</bdi>
+          {t('issueSyncHint')}
+        </>
+      }
+      onClose={() => !importing && onClose()}
+      hideClose={importing}
+      wide
+    >
+      <div className="space-y-4">
         <SettingsCard className="divide-y divide-border/60">
           <SettingsRow
             title={t('issueSync')}
@@ -94,11 +92,13 @@ export default function GitRepositorySettingsDialog({
                   onChange={(issueCommentsPush) => change({ issueCommentsPush })}
                 />
               )}
-              <GitIssueImport
-                projectKey={projectKey}
-                repositoryId={repository.id}
-                onRunningChange={setImporting}
-              />
+              {can('work_items', 'create') && (
+                <GitIssueImport
+                  projectKey={projectKey}
+                  repositoryId={repository.id}
+                  onRunningChange={setImporting}
+                />
+              )}
             </>
           )}
         </SettingsCard>
@@ -111,7 +111,7 @@ export default function GitRepositorySettingsDialog({
             onChange={(labelMappings) => change({ labelMappings })}
           />
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </Modal>
   );
 }

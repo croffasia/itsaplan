@@ -55,7 +55,7 @@ export default function GodOidcSettings({ form }: { form: GodOidcForm }) {
               id="oidc-client-secret"
               value={form.clientSecret}
               onChange={form.setClientSecret}
-              hasStored={form.settings.hasClientSecret}
+              hasStored={form.secretStored}
             />
           </div>
           <div className="space-y-1.5">

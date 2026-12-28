@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { IssueTemplate } from '@/lib/api/endpoints/issueTemplates';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { emphasis } from '@/utils/emphasis';
 import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsEmpty } from '../crud/SettingsEmpty';
 import { SettingsRow } from '../crud/SettingsRow';
@@ -85,9 +86,9 @@ export default function SettingsIssueTemplates({
 
       {deleting && (
         <SettingsConfirmDeleteDialog
-          title={t('deleteTitle', { name: deleting.name })}
+          title={t('deleteTemplate')}
           confirmLabel={t('deleteTemplate')}
-          message={t('deleteMessage')}
+          message={t.rich('deleteMessage', { name: deleting.name, ...emphasis })}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteTemplate.mutateAsync(deleting.id);

@@ -22,7 +22,6 @@ const PUBLIC_GET_PATHS = [
   /^\/$/,
   /^\/auth-config$/,
   /^\/attachments\/\{publicId\}\/raw$/,
-  /^\/chat-attachments\/\{publicId\}\/raw$/,
   /^\/avatars\/\{id\}\/raw$/,
   /^\/invites\/\{token\}$/,
   /^\/share\//,
@@ -66,8 +65,28 @@ function normalizeContent(
 }
 
 function normalizeOperationContent(operation: Operation, path: string, method: string): void {
+  if (path === '/attachment-uploads/{token}') {
+    operation.requestBody = {
+      required: true,
+      content: {
+        'application/octet-stream': {
+          schema: {
+            type: 'string',
+            format: 'binary',
+            description:
+              'Raw file bytes matching the sha256 declared when creating the upload URL.',
+          },
+        },
+      },
+    };
+  }
   const requestBody = operation.requestBody;
-  if (requestBody && 'content' in requestBody && requestBody.content) {
+  if (
+    path !== '/attachment-uploads/{token}' &&
+    requestBody &&
+    'content' in requestBody &&
+    requestBody.content
+  ) {
     if (path === '/webhooks/git/{webhookId}' || path === '/webhooks/github/{webhookId}') {
       requestBody.content = {
         'application/json': {
@@ -106,6 +125,10 @@ function normalizeOperationSecurity(operation: Operation, path: string, method: 
   }
   if (path === '/webhooks/git/{webhookId}' || path === '/webhooks/github/{webhookId}') {
     operation.security = GIT_WEBHOOK_SECURITY;
+    return;
+  }
+  if (path === '/attachment-uploads/{token}') {
+    operation.security = [];
     return;
   }
   if (path === '/me' && method === 'get') {

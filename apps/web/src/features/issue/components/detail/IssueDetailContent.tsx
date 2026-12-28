@@ -146,10 +146,13 @@ export default function IssueDetailContent({
             defaultValue={issue.title}
             key={`title-${issue.title}`}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === 'Enter') {
                 e.preventDefault();
                 e.currentTarget.blur();
               }
+              // The Escape that leaves the field also blurs it, which saves what it holds.
+              if (e.key === 'Escape') e.currentTarget.value = issue.title;
             }}
             onBlur={(e) => {
               const next = e.target.value.replace(/\s+/g, ' ').trim();

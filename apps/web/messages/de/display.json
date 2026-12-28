@@ -123,6 +123,5 @@
     "columns": "Spalten",
     "dates": "Daten",
     "properties": "Eigenschaften"
-  },
-  "layoutCommand": "{layout}-Layout"
+  }
 }

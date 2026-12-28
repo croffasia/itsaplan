@@ -16,7 +16,7 @@
   "noHistory": "Der Agent speichert keinen Verlauf. Dieser Chat geht beim Neuladen verloren.",
   "untitledThread": "Neue Unterhaltung",
   "deleteThread": "Unterhaltung löschen",
-  "deleteThreadConfirm": "„{title}“ und seine Nachrichten werden dauerhaft gelöscht.",
+  "deleteThreadConfirm": "<b>{title}</b> und seine Nachrichten werden dauerhaft gelöscht.",
   "noThreads": "Noch keine Unterhaltungen. Senden Sie eine Nachricht, um eine zu starten.",
   "searchThreads": "Unterhaltungen durchsuchen",
   "noMatches": "Nichts gefunden.",

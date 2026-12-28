@@ -49,7 +49,6 @@
     "schedules": "일정"
   },
   "title": "새 프로젝트",
-  "copyTitle": "\"{name}\" 프로젝트 복사",
   "create": "프로젝트 생성",
   "copyAction": "프로젝트 복사",
   "defaultAgents": "이 프로젝트에 참여할 AI 에이전트: {names}",

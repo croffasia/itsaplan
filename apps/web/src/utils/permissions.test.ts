@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { PermissionCatalog, PermissionResource } from '@/lib/api/endpoints/roles';
+import type { PermissionCatalog, PermissionResource, Permissions } from '@/lib/api/endpoints/roles';
 import {
   accessLevel,
   accessSummary,
   catalogGroups,
   heldRoleNames,
   levelOptions,
+  linkedChanges,
   matrixFromCatalog,
   membershipPermissions,
-  permissionGaps,
+  missingWorkItems,
+  outOfOrder,
   readsWithoutGrant,
   withLevel,
+  type AccessLevel,
 } from './permissions';
 
 const added = 'agent_added' as PermissionResource;
@@ -76,6 +79,7 @@ describe('matrixFromCatalog', () => {
 describe('membershipPermissions', () => {
   const catalog = {
     resources: [
+      { key: 'work_items', actions: ['read', 'edit'] },
       { key: 'ai_agents', actions: ['read', 'edit'] },
       { key: 'documents', actions: ['read', 'edit'] },
     ],
@@ -100,6 +104,28 @@ describe('membershipPermissions', () => {
     assert.equal(heldRoleNames(held.slice(0, 1)), null);
   });
 
+  it('closes changing work items and what needs them unless one of the roles reads them', () => {
+    const withItems = {
+      ...catalog,
+      resources: [
+        { key: 'work_items', actions: ['read', 'edit'] },
+        { key: 'cycles', actions: ['read'], needsWorkItems: true },
+      ],
+    } as PermissionCatalog;
+    const both = [
+      {
+        id: 1,
+        isDefault: true,
+        permissions: { cycles: { read: true }, work_items: { edit: true } },
+      },
+      { id: 2, isDefault: false, permissions: { work_items: { read: true } } },
+    ] as unknown as typeof roles;
+    const alone = membershipPermissions(withItems, both, 'member', held.slice(0, 1))!;
+    assert.deepEqual([alone.cycles.read, alone.work_items.edit], [false, false]);
+    const together = membershipPermissions(withItems, both, 'member', held)!;
+    assert.deepEqual([together.cycles.read, together.work_items.edit], [true, true]);
+  });
+
   it('gives an owner everything', () => {
     const all = membershipPermissions(catalog, roles, 'owner', held.slice(0, 1))!;
     assert.equal(all.documents.edit, true);
@@ -112,7 +138,11 @@ describe('access levels', () => {
       { key: 'work_items', actions },
       { key: 'initiatives', actions },
       { key: 'global_initiatives', actions: ['create', 'edit', 'delete'] },
-      { key: 'workflow_config', actions: ['read', 'edit'] },
+      { key: 'views', actions, needsWorkItems: true },
+      { key: 'cycles', actions, needsWorkItems: true },
+      { key: 'team_cycles', actions: ['create', 'edit', 'delete'], needsWorkItems: true },
+      { key: 'dashboards', actions, needsWorkItems: true },
+      { key: 'workflow_config', actions: ['read', 'edit'], needsWorkItems: true },
       { key: 'agent_usage', actions: ['read'] },
       { key: 'danger_zone', actions: ['read', 'delete'] },
     ],
@@ -130,13 +160,49 @@ describe('access levels', () => {
     assert.deepEqual(withLevel(catalog, edit, ['work_items'], 'none'), none);
   });
 
+  it('takes the sections of work items away with the work items', () => {
+    const role = withLevel(
+      catalog,
+      none,
+      ['work_items', 'views', 'cycles', 'team_cycles', 'dashboards'],
+      'edit',
+    );
+    assert.deepEqual(withLevel(catalog, role, ['work_items'], 'none'), none);
+    assert.deepEqual(withLevel(catalog, role, ['work_items'], 'read').views, role.views);
+    const withoutViews = withLevel(catalog, role, ['views'], 'none');
+    assert.deepEqual(withoutViews.work_items, role.work_items);
+  });
+
+  it('lets a role that is given a section of work items read them', () => {
+    for (const section of ['views', 'cycles', 'team_cycles', 'dashboards'] as const) {
+      const role = withLevel(catalog, none, [section], 'edit');
+      assert.equal(accessLevel(catalog, role, [section]), 'edit');
+      assert.equal(accessLevel(catalog, role, ['work_items']), 'read');
+    }
+    const editor = withLevel(catalog, none, ['work_items'], 'edit');
+    assert.deepEqual(withLevel(catalog, editor, ['views'], 'read').work_items, editor.work_items);
+  });
+
+  it('tells what a level changes besides the resources it is set on', () => {
+    const change = (role: Permissions, resources: PermissionResource[], level: AccessLevel) =>
+      linkedChanges(catalog, role, resources, level);
+    assert.deepEqual(change(none, ['views'], 'read'), { opens: ['work_items'], closes: [] });
+    assert.deepEqual(change(none, workItems, 'read'), { opens: [], closes: [] });
+    const role = withLevel(catalog, none, ['views', 'cycles', 'agent_usage'], 'read');
+    assert.deepEqual(change(role, ['views'], 'edit'), { opens: [], closes: [] });
+    assert.deepEqual(change(role, ['work_items', 'views'], 'none'), {
+      opens: [],
+      closes: ['cycles'],
+    });
+  });
+
   it('puts a resource without the action on the highest level it has below it', () => {
     const all: PermissionResource[] = ['workflow_config', 'agent_usage', 'danger_zone'];
     const at = withLevel(catalog, none, all, 'create');
     assert.equal(accessLevel(catalog, at, ['workflow_config']), 'read');
     assert.equal(accessLevel(catalog, at, ['agent_usage']), 'read');
     assert.equal(accessLevel(catalog, at, ['danger_zone']), 'read');
-    assert.deepEqual(permissionGaps(catalog, withLevel(catalog, none, all, 'delete')), []);
+    assert.deepEqual(outOfOrder(catalog, withLevel(catalog, none, all, 'delete')), []);
   });
 
   it('reads back the level of a group it was set on', () => {
@@ -181,22 +247,36 @@ describe('access levels', () => {
   });
 });
 
-describe('permissionGaps', () => {
+describe('what the API refuses to save', () => {
   const catalog = {
     resources: [
       { key: 'work_items', actions: ['read', 'create', 'edit', 'delete'] },
+      { key: 'views', actions: ['read', 'create', 'edit', 'delete'], needsWorkItems: true },
+      { key: 'dashboards', actions: ['read', 'create', 'edit', 'delete'], needsWorkItems: true },
       { key: 'danger_zone', actions: ['read', 'delete'] },
       { key: 'repositories', actions: ['edit'] },
     ],
     actions: ['read', 'create', 'edit', 'delete'],
   } as PermissionCatalog;
-  const gaps = (source: unknown) => permissionGaps(catalog, matrixFromCatalog(catalog, source));
+  const gaps = (source: unknown) => outOfOrder(catalog, matrixFromCatalog(catalog, source));
 
   it('names the resources that grant an action without one before it', () => {
     assert.deepEqual(gaps({ work_items: { read: true, edit: true }, danger_zone: {} }), [
       'work_items',
     ]);
     assert.deepEqual(gaps({ danger_zone: { delete: true } }), ['danger_zone']);
+  });
+
+  it('names what needs work items in a role that does not read them', () => {
+    const missing = (source: unknown) =>
+      missingWorkItems(catalog, matrixFromCatalog(catalog, source));
+    const role = {
+      views: { read: true },
+      dashboards: { read: true },
+      repositories: { edit: true },
+    };
+    assert.deepEqual(missing(role), ['views', 'dashboards']);
+    assert.deepEqual(missing({ ...role, work_items: { read: true } }), []);
   });
 
   it('skips the actions a resource does not support', () => {

@@ -2,7 +2,7 @@ import { Elysia } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { guards, entityGuard } from '#shared/guards';
 import { HttpError } from '#shared/lib';
-import { isProjectLocked } from '#shared/workspace-locks';
+import { isMcpRequest } from '#shared/mcp-request';
 import { mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { requireUser } from '#shared/access';
@@ -14,6 +14,11 @@ import {
   safeAttachmentFilename,
   storeAttachmentObject,
 } from '#modules/attachments/storage';
+import {
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
+} from '#modules/attachments/model';
+import { inferAttachmentContentType, mintAttachmentUpload } from '#modules/attachments/uploads';
 import {
   ChatAttachmentContentResponse,
   ChatAttachmentResponse,
@@ -33,8 +38,8 @@ import {
 
 // Chat attachments: files uploaded in an agent chat. The upload and read routes
 // are MCP tools, so an internal agent and an external MCP client can both drop a
-// file and read one back; the download route is public, like an issue
-// attachment's, so the link a chat message renders works for anyone viewing it.
+// file and read one back. The download needs the same project access as the read: a file
+// attached in a chat can hold private data.
 
 // A browser reports no type for a .md or .txt file on some platforms, and the
 // instance allowlist matches on the type, so the extension answers for it.
@@ -47,8 +52,7 @@ const EXTENSION_TYPES: Record<string, string> = {
 // the bucket, which is what makes per-project listing, cleanup, and policies
 // possible. The original filename stays the last key segment so the extension is
 // visible in the bucket.
-// Public shape: never exposes the internal serial id or the object key. `url` is
-// the public, no-auth download route.
+// Public shape: never exposes the internal serial id or the object key.
 function chatAttachmentDto(a: ChatAttachmentRow) {
   return {
     id: a.publicId,
@@ -126,10 +130,47 @@ export const chatAttachmentRoutes = new Elysia({
         summary: 'Upload a chat attachment',
         description:
           'Store a file for the agent chat, for example a spreadsheet to import issues from, a ' +
-          'spec or a log. Send the bytes as base64 in `contentBase64`. A PDF is converted to ' +
+          'spec or a log. Send the bytes as base64 in `contentBase64`. Over MCP, upload a local ' +
+          'file with `create_chat_attachment_upload`. A PDF is converted to ' +
           'Markdown and stored as .md. A scanned PDF is ' +
           'refused. Read the file with read_chat_attachment.',
         ...mcpTool('upload_chat_attachment'),
+      },
+    },
+  )
+
+  .post(
+    '/projects/:projectKey/chat-attachments/upload-url',
+    async ({ body, set, project, user, request }) => {
+      const filename = safeAttachmentFilename(body.filename);
+      const contentType = inferAttachmentContentType(filename, body.contentType);
+      await assertAttachmentUploadAllowed(project.id, body.sizeBytes ?? 1, contentType);
+      const upload = await mintAttachmentUpload({
+        target: { kind: 'chat', projectId: project.id },
+        userId: requireUser(user).id,
+        filename,
+        contentType,
+        sha256: body.sha256,
+        sizeBytes: body.sizeBytes,
+        viaMcp: isMcpRequest(request.headers),
+      });
+      set.status = 201;
+      return upload;
+    },
+    {
+      body: createAttachmentUploadBody,
+      params: projectKeyParams,
+      permission: ['ai_agents', 'read'],
+      response: { 201: AttachmentUploadUrlResponse, ...commonErrors, ...errors(413) },
+      detail: {
+        summary: 'Create a signed upload URL for a chat attachment',
+        description:
+          'Create a short-lived, single-use upload URL bound to the file `sha256` to upload a ' +
+          'local chat file without base64. Upload raw file bytes directly with ' +
+          '`curl -fsS -T /path/to/file "<uploadUrl>"` (or ' +
+          '`curl -fsS --data-binary @/path/to/file "<uploadUrl>"`). A PDF is converted to ' +
+          'Markdown and stored as .md.',
+        ...mcpTool('create_chat_attachment_upload'),
       },
     },
   )
@@ -161,16 +202,11 @@ export const chatAttachmentRoutes = new Elysia({
     },
   )
 
-  // Public download URL: unauthenticated so the link rendered in a chat message
-  // works for anyone who can see the conversation. The publicId is an
-  // unguessable uuid.
   .get(
     '/chat-attachments/:publicId/raw',
     async ({ params, query, request }) => {
       const row = await getChatAttachmentByPublicId(params.publicId);
-      if (!row || (await isProjectLocked(row.projectId))) {
-        throw new HttpError(404, 'Attachment not found');
-      }
+      if (!row) throw new HttpError(404, 'Attachment not found');
       return attachmentObjectResponse({
         s3Key: row.s3Key,
         contentType: row.contentType,
@@ -182,9 +218,9 @@ export const chatAttachmentRoutes = new Elysia({
     {
       params: publicIdParams,
       query: rawAttachmentQuery,
-      // Public route: no 401/403. Returns a raw Response (bytes), so no typed 200
-      // body — Elysia cannot validate a raw Response. Only the statuses it can throw.
-      response: { ...errors(400, 404) },
-      detail: { summary: 'Download a chat attachment (public, no auth)' },
+      chatAttachment: 'read',
+      // Returns a raw Response (bytes), so no typed 200 body: Elysia cannot validate one.
+      response: { ...commonErrors },
+      detail: { summary: 'Download a chat attachment' },
     },
   );

@@ -39,7 +39,7 @@ export default function ApiKeysDeleteDialog({
         <span className="font-medium text-foreground">{target.name ?? t('fallbackName')}</span>
         {target.start && <span className="text-muted-foreground"> · {target.start}…</span>}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">{t('deleteDialog.description')}</p>
+      <p className="text-sm text-muted-foreground">{t('deleteDialog.description')}</p>
     </ConfirmDialog>
   );
 }

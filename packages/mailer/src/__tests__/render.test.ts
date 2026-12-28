@@ -4,9 +4,11 @@ import {
   LOCALES,
   defaultEmailText,
   emailTemplate,
+  emailPhrase,
   emailTemplates,
-  eventPhrases,
   missingLayoutPlaceholders,
+  noticeMessage,
+  noticeTemplate,
   renderEmail,
   SITE_VARIABLES,
   setExtraEmailTemplates,
@@ -112,6 +114,16 @@ describe('renderEmail', () => {
     expect(render({ body }, { vars: { reason: 'Late', name: 'Bo' } }).text).toBe(
       'Declined.\n\nLate\n\nBye, Bo.',
     );
+  });
+
+  it('leaves out a line and a quote that are one empty variable', () => {
+    const body = '**{title}**\n{project}\n{due}\n\n> {comment}\n\nBye.';
+    const vars = { title: 'Login', project: 'Website', due: '', comment: '' };
+    expect(render({ body }, { vars }).text).toBe('Login\nWebsite\n\nBye.');
+    expect(render({ body }, { vars }).html).not.toContain('blockquote');
+    const full = render({ body }, { vars: { ...vars, due: 'Due Dec 30', comment: 'One\n<two>' } });
+    expect(full.text).toBe('Login\nWebsite\nDue Dec 30\n\nOne\n<two>\n\nBye.');
+    expect(full.html).toContain('One<br>&lt;two&gt;');
   });
 
   it('renders the Markdown of the text, and leaves plain words in the text part', () => {
@@ -343,13 +355,12 @@ describe('the default texts', () => {
     }
   });
 
-  it('name what happened with the same variables in every language', () => {
-    const used = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+  it('fill the words around a value in every language', () => {
     for (const locale of LOCALES) {
-      for (const [event, english] of Object.entries(eventPhrases('en'))) {
-        const phrase = eventPhrases(locale)[event as keyof ReturnType<typeof eventPhrases>];
-        expect(used(phrase), `${locale} ${event}`).toEqual(used(english));
-      }
+      expect(emailPhrase('due', locale, { date: 'Dec 30' })).toContain('Dec 30');
+      const more = emailPhrase('more', locale, { names: 'WEB-1', count: '3' });
+      expect(more).toContain('WEB-1');
+      expect(more).toContain('3');
     }
   });
 
@@ -362,6 +373,56 @@ describe('the default texts', () => {
         expect(text.button !== '').toBe(template.samplePath !== null);
       }
     }
+  });
+});
+
+describe('a notification', () => {
+  const notice = noticeTemplate({
+    key: 'formReceived',
+    group: 'forms',
+    samples: { actor: 'Alex Kim', title: 'Checkout fails', project: 'Website', comment: 'Help' },
+    samplePath: '/acme/-/requests',
+    notice: {
+      emoji: '📥',
+      object: '{title}',
+      quote: 'comment',
+      texts: {
+        en: {
+          head: '{actor} sent a request',
+          subject: 'New request: {title}',
+          button: 'Accept or decline',
+          detail: 'From {actor}',
+          note: 'It waits for you.',
+        },
+      },
+    },
+  });
+
+  it('says the same in its email and in its message', () => {
+    setExtraEmailTemplates([notice]);
+    expect(render(defaultEmailText(notice, 'ru'), { vars: notice.samples }).text).toBe(
+      'Alex Kim sent a request\n\nCheckout fails\nWebsite\nFrom Alex Kim\n\nHelp\n\nIt waits for you.',
+    );
+    expect(noticeMessage('formReceived', 'ru', notice.samples)).toEqual({
+      emoji: '📥',
+      head: 'Alex Kim sent a request',
+      object: 'Checkout fails',
+      project: 'Website',
+      detail: 'From Alex Kim',
+      quote: 'Help',
+      action: 'Accept or decline',
+      note: 'It waits for you.',
+    });
+    setExtraEmailTemplates([]);
+  });
+
+  it('names what its button does in every language', () => {
+    const unnamed = emailTemplates()
+      .filter(({ notice: isNotice }) => isNotice)
+      .flatMap(({ key, samples }) =>
+        LOCALES.filter((locale) => !noticeMessage(key, locale, samples).action),
+      );
+    expect(unnamed).toEqual([]);
   });
 });
 

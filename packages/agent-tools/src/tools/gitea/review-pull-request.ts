@@ -8,6 +8,7 @@ const EVENTS = { approve: 'APPROVED', request_changes: 'REQUEST_CHANGES', commen
 // a new line sends only that.
 export const giteaReviewPullRequest: CustomToolEntry = {
   key: 'gitea_review_pull_request',
+  effect: 'send',
   group: 'Pull requests',
   label: 'Gitea Review Pull Request',
   description:

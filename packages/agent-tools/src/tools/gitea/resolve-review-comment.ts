@@ -4,6 +4,7 @@ import { giteaReviewCommentRequest, repoInput, repoPath } from './client';
 
 export const giteaResolveReviewComment: CustomToolEntry = {
   key: 'gitea_resolve_review_comment',
+  effect: 'write',
   group: 'Pull requests',
   label: 'Gitea Resolve Review Comment',
   description:

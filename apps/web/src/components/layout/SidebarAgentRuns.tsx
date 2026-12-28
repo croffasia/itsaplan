@@ -14,9 +14,9 @@ import { useProjectGroupOpen } from './hooks/useProjectGroupOpen';
 const RUNNING_SIZE = 5;
 const RECENT_SIZE = 3;
 
-// The Agent runs group of the AI Team panel. A run opens in the agents panel, which on a project
-// page holds that project's runs alone, so there the group lists only them. A caller who may not
-// read the runs gets no group, nor does a workspace with no agent and no run.
+// The Agent sessions group of the AI Team panel. A run opens in the agents panel, which on a
+// project page holds that project's runs alone, so there the group lists only them. A caller who
+// may not read the runs gets no group, nor does a workspace with no agent and no run.
 export default function SidebarAgentRuns() {
   const t = useTranslations('nav');
   const { onOpenRuns } = useShell();

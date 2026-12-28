@@ -1,12 +1,13 @@
 import { forwardRef, type ComponentProps } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// The trigger of a pick list drawn as a select field: the value, then a chevron at the end.
+// The trigger of a pick list drawn as a select field: the value, then a chevron or
+// another `icon` at the end.
 const PickField = forwardRef<
   HTMLButtonElement,
-  ComponentProps<'button'> & { size?: 'sm' | 'default' }
->(({ size = 'default', className, children, ...props }, ref) => (
+  ComponentProps<'button'> & { size?: 'sm' | 'default'; icon?: LucideIcon }
+>(({ size = 'default', icon: Icon = ChevronDown, className, children, ...props }, ref) => (
   <button
     ref={ref}
     type="button"
@@ -18,7 +19,7 @@ const PickField = forwardRef<
     {...props}
   >
     <span className="flex min-w-0 flex-1 items-center gap-2 text-start">{children}</span>
-    <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+    <Icon className="size-4 shrink-0 text-muted-foreground" />
   </button>
 ));
 PickField.displayName = 'PickField';

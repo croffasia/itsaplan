@@ -37,6 +37,7 @@
   "showMore": "Daha fazla göster",
   "archived": "Arşivlendi",
   "clear": "Temizle",
+  "clearAll": "Tümünü temizle",
   "noLabels": "Etiket yok.",
   "enabled": "Etkin",
   "fullscreen": "Tam ekran",
@@ -74,7 +75,7 @@
         "stop": "Ajanın yanıtını durdur"
       },
       "runs": {
-        "toggle": "Ajan çalıştırmalarını göster veya gizle"
+        "toggle": "Ajan oturumlarını göster veya gizle"
       },
       "issue": {
         "new": "Yeni iş",
@@ -85,7 +86,7 @@
         "new": "Yeni girişim"
       },
       "view": {
-        "kanban": "Pano düzeni",
+        "kanban": "Kanban düzeni",
         "table": "Tablo düzeni",
         "timeline": "Zaman çizelgesi düzeni",
         "calendar": "Takvim düzeni"
@@ -143,6 +144,11 @@
     "importFailed": "İçe aktarma başarısız oldu.",
     "importConfirmed": "{count, plural, one {# iş oluşturuldu} other {# iş oluşturuldu}}",
     "importSkippedRow": "Satır {row} atlandı: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Başlık boş",
+      "duplicateTitle": "Bu başlıkta bir iş zaten var",
+      "invalidDate": "“{value}” geçerli bir tarih değil"
+    },
     "contextSize": "Sohbet bağlamı: {count, plural, one {# token} other {# token}}",
     "contextUnavailable": "Bu ajan için bağlam boyutu mevcut değil"
   },

@@ -3,15 +3,24 @@ import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 
 // Where a new cycle under Home can go: a team that runs team cycles, or a project that runs
-// its own. `ref` names the project to the API, `key` to the person.
+// its own. `ref` names the project to the API, `key` is for the search.
 export type CyclePlace =
   | { kind: 'team'; id: number; name: string; ref: string; image: string | null }
-  | { kind: 'project'; id: number; name: string; ref: string; key: string; teamName: string };
+  | {
+      kind: 'project';
+      id: number;
+      name: string;
+      ref: string;
+      key: string;
+      teamId: number;
+      teamName: string;
+      teamImage: string | null;
+    };
 
 // The places the person may create a cycle in: the teams first, then the projects by team.
 export function cyclePlaces(
   teams: Pick<Team, 'id' | 'name' | 'ref' | 'image'>[],
-  projects: Pick<Project, 'id' | 'name' | 'ref' | 'key' | 'teamName'>[],
+  projects: Pick<Project, 'id' | 'name' | 'ref' | 'key' | 'teamId' | 'teamName' | 'teamImage'>[],
   rights: Pick<CyclePermissions, 'createTeams' | 'createProjects'>,
 ): CyclePlace[] {
   return [
@@ -33,7 +42,9 @@ export function cyclePlaces(
         name: project.name,
         ref: project.ref,
         key: project.key,
+        teamId: project.teamId,
         teamName: project.teamName,
+        teamImage: project.teamImage,
       })),
   ];
 }

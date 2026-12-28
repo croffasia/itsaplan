@@ -105,7 +105,7 @@ export default function SidebarWorkNav({
         id="work"
         label={t('work')}
         items={[
-          workItems,
+          can('work_items', 'read') && workItems,
           ...after('work-items'),
           features.cycles && can('cycles', 'read') && (
             <SidebarNavItem

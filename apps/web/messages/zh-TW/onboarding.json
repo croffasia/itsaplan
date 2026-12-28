@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "打造自己的儀表板",
-      "body": "為你追蹤的每件事建立一個儀表板，並選擇其中的元件：工作項目數量、分類統計、燃起圖、吞吐量、活動和代理執行。"
+      "body": "為你追蹤的每件事建立一個儀表板，並選擇其中的元件：工作項目數量、分類統計、燃起圖、吞吐量、活動和代理工作階段。"
     },
     "workItems": {
       "title": "每項任務都是一個工作項目",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "AI 預算",
       "title": "限制代理的花費",
-      "body": "為整個工作區、團隊、專案或每個人設定按天、按週或按月的模型花費限額。預算用完後，代理不再開始新的執行。"
+      "body": "為整個工作區、團隊、專案或每個人設定按天、按週或按月的模型花費限額。預算用完後，代理不再開始新的工作階段。"
     },
     "analytics": {
       "name": "AI 分析",
       "title": "查看代理的時間和花費去向",
-      "body": "按人員、觸發方式、排程和工作流程拆分代理執行，並查看執行時長和失敗的工具呼叫。"
+      "body": "按人員、觸發方式、排程和工作流程拆分代理工作階段，並查看工作階段時長和失敗的工具呼叫。"
     },
     "audit": {
       "name": "稽核記錄",
@@ -103,7 +103,7 @@
       "everyMonday": "每週一 {time}",
       "reviewFix": "檢查修正",
       "entersState": "工作項目進入 {state}",
-      "runHistory": "執行記錄",
+      "runHistory": "工作階段記錄",
       "running": "執行中",
       "triageBugs": "分類錯誤回報",
       "when": "何時",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} / {limit}",
       "thisMonth": "本月",
       "ofLimit": "{limit} 中已用",
-      "refused": "執行被拒絕",
+      "refused": "工作階段被拒絕",
       "spent": "預算已用完"
     },
     "analytics": {
@@ -172,8 +172,8 @@
         "issueEvent": "工作項目事件",
         "workflow": "工作流程"
       },
-      "total": "{cost} · {count, plural, other {# 次執行}}",
-      "runTime": "執行時長",
+      "total": "{cost} · {count, plural, other {# 個工作階段}}",
+      "runTime": "工作階段時長",
       "byPerson": "按人員"
     },
     "audit": {

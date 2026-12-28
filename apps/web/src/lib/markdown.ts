@@ -1,13 +1,16 @@
-import { marked } from 'marked';
+import { marked, type MarkedToken, type Tokens } from 'marked';
 import DOMPurify, { type UponSanitizeAttributeHookEvent } from 'isomorphic-dompurify';
 import { parseChartSpec, type ChartSpec } from '@/utils/chartSpec';
-import { mediaUrl } from '@/lib/api/core/media';
 import { allowedImageStyle } from '@repo/editor';
 
 // Content whose links lead away from the current view (release notes, agent chat)
 // asks for newTabLinks, so following one does not replace what the reader was on.
+// imageNames writes the name of each image after it, for a reader who has to see the whole text.
+// isTextLink picks the links to leave as their text.
 export interface HtmlOptions {
   newTabLinks?: boolean;
+  imageNames?: boolean;
+  isTextLink?: (href: string) => boolean;
 }
 
 function newTab(node: Element): void {
@@ -65,6 +68,14 @@ export function markdownNodes(value: string, options?: HtmlOptions): ChildNode[]
   );
   if (!fragment) return [];
   for (const table of fragment.querySelectorAll('table')) wrapTable(table);
+  if (options?.isTextLink) {
+    for (const link of fragment.querySelectorAll('a[href]')) {
+      if (options.isTextLink(link.getAttribute('href')!)) link.replaceWith(...link.childNodes);
+    }
+  }
+  if (options?.imageNames) {
+    for (const image of fragment.querySelectorAll('img')) image.after(` ${image.alt} `);
+  }
   return Array.from(fragment.childNodes);
 }
 
@@ -83,7 +94,7 @@ function wrapTable(table: Element): void {
 export const FILE_MARKER = /\[file: "([^"]+)" \(attachment id: ([0-9a-f-]{36})\)\]/gi;
 
 export function fileMarkerUrl(id: string): string {
-  return mediaUrl(`/chat-attachments/${id}/raw?download=1`);
+  return `/protected-media/chat-attachments/${id}/raw`;
 }
 
 function linkFileMarkers(text: string): string {
@@ -91,6 +102,55 @@ function linkFileMarkers(text: string): string {
     const label = name.replace(/[[\]\\]/g, '\\$&');
     return `[${label}](${fileMarkerUrl(id)})`;
   });
+}
+
+// Whether the page made of a text, with the names of its images, leaves a part of it out. An image
+// of another site counts: what it shows is not in the text and can change after it was read.
+export function hidesText(value: string): boolean {
+  const tokens = marked.lexer(linkFileMarkers(value));
+  // Some link definitions in nested quotes are here and in no token.
+  let hides = Object.keys(tokens.links).length > 0;
+  marked.walkTokens(tokens, (token) => {
+    hides ||= isLeftOut(token as MarkedToken);
+  });
+  return hides;
+}
+
+// Without a dot, so the path cannot lead out of the folder.
+const OWN_FILE = /^\/(protected-)?media\/[\w/-]+$/;
+const CODE_LANGUAGE = /^[\w.+#-]{0,20}$/;
+
+function isLeftOut(token: MarkedToken): boolean {
+  switch (token.type) {
+    case 'html':
+      return true;
+    case 'link':
+      return (
+        Boolean(token.title) ||
+        !hasVisibleText(token.text) ||
+        !DOMPurify.isValidAttribute('a', 'href', token.href)
+      );
+    case 'image':
+      return Boolean(token.title) || !OWN_FILE.test(token.href);
+    case 'code':
+      return !CODE_LANGUAGE.test(token.lang ?? '');
+    case 'table':
+      return losesCells(token);
+    default:
+      return false;
+  }
+}
+
+// Entities and the characters Unicode draws as nothing can make a link no one sees.
+function hasVisibleText(text: string): boolean {
+  return /[\p{L}\p{N}]/u.test(text.replace(/&[^;\s]+;|\p{DI}/gu, ''));
+}
+
+// A row with more cells than the head loses the rest, and the token keeps them only in `raw`.
+function losesCells({ raw, rows }: Tokens.Table): boolean {
+  const bare = (text: string) => text.replace(/[\s|\\]/g, '');
+  const written = raw.split('\n').slice(2).join('');
+  return bare(written) !== bare(rows.flatMap((row) => row.map((cell) => cell.text)).join(''));
 }
 
 // A chart an agent embedded in its answer, as one fenced block:

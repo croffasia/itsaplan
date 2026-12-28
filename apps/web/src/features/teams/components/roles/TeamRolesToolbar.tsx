@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PermissionCatalog, Role } from '@/lib/api/endpoints/roles';
 import { useIsMac } from '@/context/useHotkeys';
+import { formatCombo, pressedKey } from '@/utils/hotkeys';
 import RolesImportDialog from './RolesImportDialog';
 import { useClipboardHasRoles } from '../../hooks/useClipboardHasRoles';
 import {
@@ -38,7 +39,7 @@ export default function TeamRolesToolbar({
   onCreate: () => void;
 }) {
   const t = useTranslations('teams.roles');
-  const mod = useIsMac() ? '⌘' : 'Ctrl';
+  const isMac = useIsMac();
   const [importing, setImporting] = useState<PlannedRole[] | null>(null);
   const { hasRoles: clipboardHasRoles, recheck } = useClipboardHasRoles();
 
@@ -88,7 +89,7 @@ export default function TeamRolesToolbar({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
-      const key = e.key.toLowerCase();
+      const key = pressedKey(e);
       if (key !== 'c' && key !== 'v') return;
       const target = e.target as HTMLElement | null;
       if (
@@ -130,7 +131,8 @@ export default function TeamRolesToolbar({
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                {t('copyRoles')} <span className="text-muted-foreground">{mod}C</span>
+                {t('copyRoles')}{' '}
+                <span className="text-muted-foreground">{formatCombo('mod+c', isMac)}</span>
               </TooltipContent>
             </Tooltip>
 
@@ -148,7 +150,8 @@ export default function TeamRolesToolbar({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {t('pasteRoles')} <span className="text-muted-foreground">{mod}V</span>
+                  {t('pasteRoles')}{' '}
+                  <span className="text-muted-foreground">{formatCombo('mod+v', isMac)}</span>
                 </TooltipContent>
               </Tooltip>
             )}

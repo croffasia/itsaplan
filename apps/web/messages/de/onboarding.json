@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "Eigene Übersichten erstellen",
-      "body": "Erstellen Sie eine Übersicht für alles, was Sie verfolgen, und wählen Sie die Widgets: Vorgangszahlen, Aufschlüsselungen, Burnup, Durchsatz, Aktivität und Agentenläufe."
+      "body": "Erstellen Sie eine Übersicht für alles, was Sie verfolgen, und wählen Sie die Widgets: Vorgangszahlen, Aufschlüsselungen, Burnup, Durchsatz, Aktivität und Agentensitzungen."
     },
     "workItems": {
       "title": "Jede Aufgabe ist ein Vorgang",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "KI-Budgets",
       "title": "Ausgaben der Agenten begrenzen",
-      "body": "Legen Sie ein Limit für Modellausgaben fest: für den ganzen Workspace, ein Team, ein Projekt oder jede Person, pro Tag, Woche oder Monat. Ist ein Budget aufgebraucht, starten Agenten keine neuen Läufe."
+      "body": "Legen Sie ein Limit für Modellausgaben fest: für den ganzen Workspace, ein Team, ein Projekt oder jede Person, pro Tag, Woche oder Monat. Ist ein Budget aufgebraucht, starten Agenten keine neuen Sitzungen."
     },
     "analytics": {
       "name": "KI-Analysen",
       "title": "Sehen, wohin Zeit und Geld der Agenten fließen",
-      "body": "Schlüsseln Sie Agentenläufe nach Person, Auslöser, Zeitplan und Workflow auf, mit Laufzeit und fehlgeschlagenen Werkzeugaufrufen."
+      "body": "Schlüsseln Sie Agentensitzungen nach Person, Auslöser, Zeitplan und Workflow auf, mit Laufzeit und fehlgeschlagenen Werkzeugaufrufen."
     },
     "audit": {
       "name": "Audit-Protokoll",
@@ -103,7 +103,7 @@
       "everyMonday": "Jeden Montag um {time}",
       "reviewFix": "Korrektur prüfen",
       "entersState": "Ein Vorgang erreicht {state}",
-      "runHistory": "Laufverlauf",
+      "runHistory": "Sitzungsverlauf",
       "running": "läuft",
       "triageBugs": "Bug-Meldungen sichten",
       "when": "Wann",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} von {limit}",
       "thisMonth": "Dieser Monat",
       "ofLimit": "von {limit} ausgegeben",
-      "refused": "Lauf abgelehnt",
+      "refused": "Sitzung abgelehnt",
       "spent": "Budget aufgebraucht"
     },
     "analytics": {
@@ -172,7 +172,7 @@
         "issueEvent": "Vorgangsereignis",
         "workflow": "Workflow"
       },
-      "total": "{cost} · {count, plural, one {# Lauf} other {# Läufe}}",
+      "total": "{cost} · {count, plural, one {# Sitzung} other {# Sitzungen}}",
       "runTime": "Laufzeit",
       "byPerson": "Nach Person"
     },

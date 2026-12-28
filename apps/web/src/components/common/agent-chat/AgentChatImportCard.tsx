@@ -50,7 +50,10 @@ export default function AgentChatImportCard({ importId }: { importId: string }) 
           ))}
           {result.skipped.map((skip) => (
             <p key={skip.row} className="ps-6 text-xs text-muted-foreground" dir="auto">
-              {t('importSkippedRow', { row: skip.row, reason: skip.reason })}
+              {t('importSkippedRow', {
+                row: skip.row,
+                reason: t(`importSkipReasons.${skip.reason.code}`, { value: skip.reason.value }),
+              })}
             </p>
           ))}
         </div>

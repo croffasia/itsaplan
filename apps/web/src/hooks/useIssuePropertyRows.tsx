@@ -270,6 +270,7 @@ export function useIssuePropertyRows({
             <EstimatePill
               kind="points"
               value={issue.estimatePoints}
+              placeholder={named ? t('empty') : undefined}
               onChange={(v) => onPatch({ estimatePoints: v })}
               readOnly={readOnly}
               defaultEditing={openKey === 'estimatePoints'}
@@ -286,6 +287,7 @@ export function useIssuePropertyRows({
             <EstimatePill
               kind="time"
               value={issue.estimateMinutes}
+              placeholder={named ? t('empty') : undefined}
               onChange={(v) => onPatch({ estimateMinutes: v })}
               readOnly={readOnly}
               defaultEditing={openKey === 'estimateTime'}

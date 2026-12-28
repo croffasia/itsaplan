@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Letzte 24 Stunden} other {Letzte # Tage}}",
   "period": "Zeitraum",
-  "retentionNote": "Nur interne Agenten. Läufe, die älter als die Aufbewahrungsdauer der Agentenprotokolle dieser Instanz sind, werden nicht gezählt.",
+  "retentionNote": "Nur interne Agenten. Sitzungen, die älter als die Aufbewahrungsdauer der Agentenprotokolle dieser Instanz sind, werden nicht gezählt.",
   "noComparison": "Nichts zu vergleichen",
   "vsPrevious": "gegenüber {value} zuvor",
   "deletedAgent": "Gelöschter Agent",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "Modellkosten",
     "tokens": "Tokens",
-    "runs": "Läufe",
-    "errors": "Fehlgeschlagene Läufe"
+    "runs": "Sitzungen",
+    "errors": "Fehlgeschlagene Sitzungen"
   },
   "unpriced": "{count, plural, one {# Modell hat keinen Preis} other {# Modelle haben keinen Preis}}",
   "setPrices": "Preise festlegen",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "Nach Agent",
     "description": "Was jeder Agent verwendet hat.",
-    "empty": "Keine Agentenläufe in diesem Zeitraum"
+    "empty": "Keine Agentensitzungen in diesem Zeitraum"
   },
   "byProject": {
     "title": "Nach Projekt",
     "description": "Was die Agenten in jedem Projekt verwendet haben.",
-    "empty": "Keine Agentenläufe in diesem Zeitraum"
+    "empty": "Keine Agentensitzungen in diesem Zeitraum"
   },
   "byTeam": {
     "title": "Nach Team",
     "description": "Was die Agenten jedes Teams verwendet haben.",
-    "empty": "Keine Agentenläufe in diesem Zeitraum"
+    "empty": "Keine Agentensitzungen in diesem Zeitraum"
   },
   "overTime": {
     "title": "Über die Zeit",
@@ -61,11 +61,11 @@
     "show": "Anzeigen",
     "byPerson": {
       "title": "Nach Person",
-      "description": "Wer Läufe in einem Chat oder mit einer Erwähnung gestartet hat."
+      "description": "Wer Sitzungen in einem Chat oder mit einer Erwähnung gestartet hat."
     },
     "byTrigger": {
       "title": "Nach Auslöser",
-      "description": "Was die Läufe gestartet hat."
+      "description": "Was die Sitzungen gestartet hat."
     },
     "bySchedule": {
       "title": "Nach Zeitplan",

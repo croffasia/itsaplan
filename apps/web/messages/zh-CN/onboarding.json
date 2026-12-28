@@ -9,7 +9,7 @@
   "slides": {
     "dashboards": {
       "title": "构建自己的仪表盘",
-      "body": "为你跟踪的每件事创建一个仪表盘，并选择其中的组件：工作项数量、分类统计、燃尽上升图、吞吐量、活动和代理运行。"
+      "body": "为你跟踪的每件事创建一个仪表盘，并选择其中的组件：工作项数量、分类统计、燃尽上升图、吞吐量、活动和代理会话。"
     },
     "workItems": {
       "title": "每项任务都是一个工作项",
@@ -52,12 +52,12 @@
     "budgets": {
       "name": "AI 预算",
       "title": "限制代理的花费",
-      "body": "为整个工作区、团队、项目或每个人设置按天、按周或按月的模型花费限额。预算用完后，代理不再开始新的运行。"
+      "body": "为整个工作区、团队、项目或每个人设置按天、按周或按月的模型花费限额。预算用完后，代理不再开始新的会话。"
     },
     "analytics": {
       "name": "AI 分析",
       "title": "查看代理的时间和花费去向",
-      "body": "按人员、触发方式、定时任务和工作流拆分代理运行，并查看运行时长和失败的工具调用。"
+      "body": "按人员、触发方式、定时任务和工作流拆分代理会话，并查看会话时长和失败的工具调用。"
     },
     "audit": {
       "name": "审计日志",
@@ -103,7 +103,7 @@
       "everyMonday": "每周一 {time}",
       "reviewFix": "检查修复",
       "entersState": "工作项进入 {state}",
-      "runHistory": "运行记录",
+      "runHistory": "会话记录",
       "running": "运行中",
       "triageBugs": "分类 Bug 报告",
       "when": "何时",
@@ -158,7 +158,7 @@
       "spentOf": "{spent} / {limit}",
       "thisMonth": "本月",
       "ofLimit": "{limit} 中已用",
-      "refused": "运行被拒绝",
+      "refused": "会话被拒绝",
       "spent": "预算已用完"
     },
     "analytics": {
@@ -172,8 +172,8 @@
         "issueEvent": "工作项事件",
         "workflow": "工作流"
       },
-      "total": "{cost} · {count, plural, other {# 次运行}}",
-      "runTime": "运行时长",
+      "total": "{cost} · {count, plural, other {# 个会话}}",
+      "runTime": "会话时长",
       "byPerson": "按人员"
     },
     "audit": {

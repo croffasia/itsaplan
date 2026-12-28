@@ -18,6 +18,7 @@ import {
   attachmentLimitHint,
   isHtmlAttachment,
 } from '@/utils/uploadLimits';
+import { emphasis } from '@/utils/emphasis';
 import {
   useDeleteInitiativeAttachment,
   useInitiativeAttachmentsQuery,
@@ -174,7 +175,7 @@ export default function InitiativeAttachments({
           onClose={() => setDeleting(null)}
         >
           <p className="text-sm text-muted-foreground">
-            {t('deleteConfirmation', { name: deleting.filename })}
+            {t.rich('deleteConfirmation', { name: deleting.filename, ...emphasis })}
           </p>
         </ConfirmDialog>
       )}

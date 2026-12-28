@@ -116,10 +116,23 @@ export default function LabelsImportDialog({
   }
 
   return (
-    <Modal title={t('importTitle')} onClose={onClose} wide>
+    <Modal
+      title={t('importTitle')}
+      description={t('importSummary', { count: applicable })}
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {tCommon('cancel')}
+          </Button>
+          <Button onClick={apply} disabled={busy || applicable === 0}>
+            {t('importApply', { count: applicable })}
+          </Button>
+        </>
+      }
+    >
       <div className="space-y-4">
-        <p className="text-xs text-muted-foreground">{t('importSummary', { count: applicable })}</p>
-
         {plan.groups.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
@@ -151,15 +164,6 @@ export default function LabelsImportDialog({
             </div>
           </div>
         )}
-
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={busy}>
-            {tCommon('cancel')}
-          </Button>
-          <Button onClick={apply} disabled={busy || applicable === 0}>
-            {t('importApply', { count: applicable })}
-          </Button>
-        </div>
       </div>
     </Modal>
   );

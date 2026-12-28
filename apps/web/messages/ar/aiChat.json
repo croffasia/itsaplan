@@ -16,7 +16,7 @@
   "noHistory": "لا يحتفظ الوكيل بالسجلّ. ستضيع هذه المحادثة عند إعادة التحميل.",
   "untitledThread": "محادثة جديدة",
   "deleteThread": "حذف المحادثة",
-  "deleteThreadConfirm": "سيُحذف «{title}» ورسائله نهائيًا.",
+  "deleteThreadConfirm": "سيُحذف <b>{title}</b> ورسائله نهائيًا.",
   "noThreads": "مفيش محادثات لسه. ابعت رسالة عشان تبدأ واحدة.",
   "searchThreads": "دوّر في المحادثات",
   "noMatches": "مفيش نتايج.",

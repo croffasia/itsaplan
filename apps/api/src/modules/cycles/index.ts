@@ -798,7 +798,7 @@ export const cycleRoutes = new Elysia({
           "Move the cycle's issues that are not completed or canceled to another cycle, or to no " +
           'cycle. Completed and canceled issues stay. Of a team cycle, moves the issues of the ' +
           'projects where you read cycles.',
-        ...mcpTool('transfer_cycle_issues'),
+        ...mcpTool('transfer_cycle_issues', { additive: false }),
       },
     },
   );

@@ -40,14 +40,14 @@ const CORE_SOURCES: ImportSourceEntry[] = [
 ];
 
 // Pick a source, connect to it, pick what to import, and watch the jobs already started.
-// A member who cannot start an import (import_export: create) still sees the job list,
-// since reading it needs only import_export: read, which the page itself already
+// A member who cannot start an import (import_export and work_items: create) still sees the
+// job list, since reading it needs only import_export: read, which the page itself already
 // requires. The export is a button in the page header.
 export default function SettingsImportExport({ project }: { project: ProjectDetail }) {
   const t = useTranslations('settings.importExport');
   const projectKey = project.project.ref;
   const { can } = usePermissions();
-  const canCreate = can('import_export', 'create');
+  const canCreate = can('import_export', 'create') && can('work_items', 'create');
   const canEdit = can('import_export', 'edit');
   const entries = useImportSources(CORE_SOURCES);
   const [sourceKey, setSourceKey] = useState(CORE_SOURCES[0]!.key);

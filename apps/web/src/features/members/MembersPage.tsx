@@ -51,10 +51,8 @@ export default function MembersPage() {
       {adding && (
         <MemberAddDialog
           projectKey={project.project.ref}
-          projectName={project.project.name}
           teamId={project.project.teamId}
           teamName={project.project.teamName}
-          teamImage={project.project.teamImage}
           canAdd={canAdd}
           canInvite={canInvite}
           canGrantOwner={isAdmin}

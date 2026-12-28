@@ -124,6 +124,8 @@ export function templateContents(snapshot: ProjectSnapshot): ProjectTemplateCont
       points: flags.pointsEstimateEnabled,
       time: flags.timeEstimateEnabled,
       logging: flags.timeLoggingEnabled,
+      // A template saved before the setting existed does not hold it.
+      dailyLimitMinutes: flags.dailyLogLimitMinutes ?? null,
     },
     sections: copySections()
       .filter((section) => section.key in sections)

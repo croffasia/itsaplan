@@ -3,13 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { type ProjectDocument, getDocumentRevision } from '@/lib/api/endpoints/documents';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { useTranslations } from 'next-intl';
 import {
   useDocumentRevisionsQuery,
@@ -122,64 +116,57 @@ export default function DocumentHistoryDialog({
     }
   };
 
-  const changeOpen = (nextOpen: boolean) => {
-    if (!nextOpen && !canInteract) return;
-    onOpenChange(nextOpen);
+  const close = () => {
+    if (canInteract) onOpenChange(false);
   };
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent
-        className="max-h-[min(86vh,760px)] overflow-hidden p-0 sm:max-w-5xl"
-        showCloseButton={canInteract}
-        aria-busy={!canInteract}
-        onEscapeKeyDown={(event) => {
-          if (!canInteract) event.preventDefault();
-        }}
-        onPointerDownOutside={(event) => {
-          if (!canInteract) event.preventDefault();
-        }}
-      >
-        <DialogHeader className="border-b px-5 py-4 pe-12 text-start">
-          <DialogTitle>{t('versionHistory')}</DialogTitle>
-          <DialogDescription className="truncate" dir="auto">
-            {title.trim() || t('untitled')}
-          </DialogDescription>
-        </DialogHeader>
+    <Modal
+      title={t('versionHistory')}
+      description={
+        <span dir="auto" className="block truncate">
+          {title.trim() || t('untitled')}
+        </span>
+      }
+      onClose={close}
+      hideClose={!canInteract}
+      wide="2xl"
+      flush
+    >
+      <div className="grid min-h-72 border-t md:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside className="max-h-[min(60vh,640px)] overflow-y-auto bg-muted/40 p-2">
+          <DocumentHistoryList
+            revisions={revisions}
+            version={version}
+            selectedId={selectedRevisionId}
+            authorNames={authorNames}
+            disabled={!canInteract}
+            onSelect={(revisionId) => {
+              setRestoreFailed(false);
+              setSelectedRevisionId(revisionId);
+            }}
+          />
+        </aside>
 
-        <div className="grid min-h-72 overflow-hidden md:grid-cols-[16rem_minmax(0,1fr)]">
-          <aside className="max-h-[min(72vh,640px)] overflow-y-auto bg-muted/40 p-2">
-            <DocumentHistoryList
-              revisions={revisions}
-              version={version}
-              selectedId={selectedRevisionId}
-              authorNames={authorNames}
-              disabled={!canInteract}
-              onSelect={(revisionId) => {
-                setRestoreFailed(false);
-                setSelectedRevisionId(revisionId);
-              }}
-            />
-          </aside>
-
-          <section className="max-h-[min(72vh,640px)] overflow-y-auto">
-            <DocumentHistoryPreview
-              revision={selectedRevision}
-              version={version}
-              previousVersion={previousVersion}
-              comparing={comparing}
-              onCompare={setComparing}
-              authorNames={authorNames}
-              canRestore={canRestore}
-              restoringRevisionId={restoringRevisionId}
-              restoreFailed={restoreFailed}
-              disabled={!canInteract}
-              onRestore={(revisionId) => void restoreRevision(revisionId)}
-            />
-          </section>
-        </div>
-      </DialogContent>
-    </Dialog>
+        <section className="max-h-[min(60vh,640px)] overflow-y-auto">
+          <DocumentHistoryPreview
+            revision={selectedRevision}
+            version={version}
+            previousVersion={previousVersion}
+            comparing={comparing}
+            onCompare={setComparing}
+            authorNames={authorNames}
+            canRestore={canRestore}
+            restoringRevisionId={restoringRevisionId}
+            restoreFailed={restoreFailed}
+            disabled={!canInteract}
+            onRestore={(revisionId) => void restoreRevision(revisionId)}
+          />
+        </section>
+      </div>
+    </Modal>
   );
 }
 

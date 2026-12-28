@@ -5,11 +5,13 @@ import { useTranslations } from 'next-intl';
 import type { AgentSchedule } from '@/lib/api/endpoints/agentSchedules';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useHasAgents } from '@/hooks/useHasAgents';
 import { useHomeProjects } from '@/hooks/useHomeProjects';
 import { useHomeScope } from '@/hooks/useHomeScope';
 import { usePaging } from '@/hooks/usePaging';
+import { projectPlace } from '@/utils/dialogPlace';
 import { pickedHomeScopeOptions } from '@/utils/homeScopeOptions';
 import {
   useAgentScheduleTypes,
@@ -34,7 +36,7 @@ type Editing = { project: Project; schedule: AgentSchedule } | 'new';
 // The agent schedules of the workspace's projects (/<workspace>/-/schedules), over the teams and
 // projects the list's filter picks, each row naming its team and project. A schedule is changed,
 // run and deleted in its own project, by the person's rights there; a new one is created in a
-// project of the scope where they may create schedules, picked in the dialog's title.
+// project of the scope where they may create schedules, picked in the dialog's header.
 export default function SettingsSchedulesHomePage() {
   const t = useTranslations('settings.schedules');
   const tSection = useTranslations('sections.settings.schedules');
@@ -120,13 +122,15 @@ export default function SettingsSchedulesHomePage() {
         />
       )}
 
-      <SettingsScheduleRunsSheet
-        projectKey={historyProject?.ref ?? ''}
-        schedule={historyProject ? history : null}
-        canEdit={historyProject ? places.canEditIn(historyProject) : false}
-        columnName={places.columnName(history)}
-        onClose={() => setHistory(null)}
-      />
+      <DialogPlaceProvider value={historyProject ? projectPlace(historyProject) : null}>
+        <SettingsScheduleRunsSheet
+          projectKey={historyProject?.ref ?? ''}
+          schedule={historyProject ? history : null}
+          canEdit={historyProject ? places.canEditIn(historyProject) : false}
+          columnName={places.columnName(history)}
+          onClose={() => setHistory(null)}
+        />
+      </DialogPlaceProvider>
     </SectionPageView>
   );
 }

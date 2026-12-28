@@ -204,9 +204,9 @@ services:
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
 
-  # Telegram bot: long polling for the instance bot, completing the account links
-  # users start from their profile. It reads the bot token and writes the links in the
-  # database, and holds no api credential — no public ports either.
+  # Telegram bot: long polling for the instance bot and the own bots of workspaces,
+  # completing the account links users start from their profile. It reads the tokens
+  # and writes the links in the database, and holds no api credential — no public ports either.
   #
   # Must stay at one replica: Telegram hands each getUpdates call to a single caller,
   # so a second instance would take updates away from the first.

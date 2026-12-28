@@ -93,12 +93,12 @@
       "description": "Vorgänge nach Status, Priorität, Typ, Zuständigem oder Delegiertem"
     },
     "agent_runs": {
-      "label": "Agentenläufe",
-      "description": "Letzte Läufe und ihr Status, zum Beispiel fehlgeschlagen oder in der Warteschlange"
+      "label": "Agentensitzungen",
+      "description": "Letzte Sitzungen und ihr Status, zum Beispiel fehlgeschlagen oder in der Warteschlange"
     },
     "agent_health": {
       "label": "Agentenzustand",
-      "description": "Erfolgsrate und fehlgeschlagene Läufe aller Agenten in einem gewählten Zeitraum"
+      "description": "Erfolgsrate und fehlgeschlagene Sitzungen aller Agenten in einem gewählten Zeitraum"
     },
     "webhook_health": {
       "label": "Webhook-Zustand",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Agentenauslastung",
-      "description": "Für jeden Agenten: offene delegierte Vorgänge und erfolgreiche Läufe"
+      "description": "Für jeden Agenten: offene delegierte Vorgänge und erfolgreiche Sitzungen"
     },
     "velocity": {
       "label": "Velocity",
@@ -289,9 +289,9 @@
     "noForecastYet": "Noch keine Prognose"
   },
   "agentRuns": {
-    "empty": "Noch keine Agentenläufe.",
+    "empty": "Noch keine Agentensitzungen.",
     "filters": {
-      "all": "Alle Läufe",
+      "all": "Alle Sitzungen",
       "failed": "Fehlgeschlagen",
       "pending": "In Warteschlange",
       "success": "Erfolgreich"
@@ -310,13 +310,14 @@
       "api": "über die API ausgeführt",
       "schedule": "lief nach Zeitplan",
       "status": "lief bei Statusänderung von",
-      "event": "lief bei Ereignis von"
+      "event": "lief bei Ereignis von",
+      "approval": "lief weiter nach Entscheidung in"
     }
   },
   "agentHealth": {
-    "empty": "Keine Agentenläufe.",
+    "empty": "Keine Agentensitzungen.",
     "successRate": "Erfolgsrate",
-    "runs": "{count, plural, one {# Lauf} other {# Läufe}}",
+    "runs": "{count, plural, one {# Sitzung} other {# Sitzungen}}",
     "failed": "{count} fehlgeschlagen",
     "queued": "{count} in Warteschlange"
   },
@@ -332,7 +333,7 @@
     "emptySeveral": "Keine Agenten in diesen Projekten.",
     "agent": "Agent",
     "delegated": "Delegiert",
-    "runs": "Läufe",
+    "runs": "Sitzungen",
     "failed": "{count} fehlgeschlagen",
     "kind": {
       "external": "Extern",
@@ -428,8 +429,7 @@
     "created": "Übersicht erstellt",
     "saved": "Übersicht gespeichert",
     "delete": "Übersicht löschen",
-    "deleteTitle": "Übersicht löschen?",
-    "deleteText": "„{name}“ wird für alle gelöscht, die sie sehen. Die Projekte bleiben unverändert.",
+    "deleteText": "<b>{name}</b> wird für alle gelöscht, die sie sehen. Die Projekte bleiben unverändert.",
     "deleted": "Übersicht gelöscht",
     "noProjectsTitle": "Keine Projekte zum Anzeigen",
     "noProjectsDescription": "Du hast in keinem der Projekte Zugriff auf Übersichten."

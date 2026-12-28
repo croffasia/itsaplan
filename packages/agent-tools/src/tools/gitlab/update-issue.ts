@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
 import {
+  escapeQuickActions,
   gitlabRequest,
   issueInput,
   issueRef,
@@ -12,6 +13,7 @@ import {
 
 export const gitlabUpdateIssue: CustomToolEntry = {
   key: 'gitlab_update_issue',
+  effect: 'write',
   group: 'Issues',
   label: 'GitLab Update Issue',
   description:
@@ -32,7 +34,7 @@ export const gitlabUpdateIssue: CustomToolEntry = {
     }
     const patch: Record<string, unknown> = {};
     if (input.title !== undefined) patch.title = String(input.title);
-    if (input.body !== undefined) patch.description = String(input.body);
+    if (input.body !== undefined) patch.description = escapeQuickActions(input.body);
     if (input.state !== undefined)
       patch.state_event = input.state === 'closed' ? 'close' : 'reopen';
     const issue = await gitlabRequest<GitlabIssue>(

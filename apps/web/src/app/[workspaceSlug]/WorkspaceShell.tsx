@@ -2,10 +2,9 @@
 
 import type { ReactNode } from 'react';
 import Shell from '@/components/layout/Shell';
-import TeamAiAgentCreateSheet from '@/features/teams/components/ai-agents/TeamAiAgentCreateSheet';
+import TeamAiAgentShellSheet from '@/features/teams/components/ai-agents/TeamAiAgentShellSheet';
 
-// The Shell of a workspace's home and project pages, with the team's agent editor that creates
-// an agent.
+// The Shell of a workspace's home and project pages, with the team's agent editor.
 export default function WorkspaceShell({
   defaultSidebarOpen,
   children,
@@ -16,8 +15,8 @@ export default function WorkspaceShell({
   return (
     <Shell
       defaultSidebarOpen={defaultSidebarOpen}
-      createAgentSheet={(teamId, onClose) => (
-        <TeamAiAgentCreateSheet teamId={teamId} onClose={onClose} />
+      agentSheet={({ teamId, agentId }, onClose) => (
+        <TeamAiAgentShellSheet teamId={teamId} agentId={agentId} onClose={onClose} />
       )}
     >
       {children}

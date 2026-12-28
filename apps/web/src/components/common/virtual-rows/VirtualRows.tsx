@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 import { cn } from '@/lib/utils';
 import { headersOver, sectionEnd, type PinnedRow } from '@/utils/pinnedRows';
@@ -13,6 +13,7 @@ export function VirtualRows<R>({
   rows,
   rowKey,
   rowHeight,
+  overscan = 12,
   pinnedRow,
   pinnedTop,
   scrollRef,
@@ -21,6 +22,8 @@ export function VirtualRows<R>({
   rows: R[];
   rowKey: (row: R) => string;
   rowHeight: (row: R) => number;
+  // How many rows past the viewport are rendered on each side; fewer when a row is heavy.
+  overscan?: number;
   pinnedRow?: (row: R) => PinnedRow | null;
   pinnedTop: number;
   // The scroll area. It, or a wrapper of all it holds, is positioned.
@@ -28,12 +31,15 @@ export function VirtualRows<R>({
   renderRow: (row: R) => ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  // The parent's scrollRef is set after the effects here run, so a second render picks it up.
+  const [, setMounted] = useState(false);
+  useLayoutEffect(() => setMounted(true), []);
   const pinned = rows.map((row) => pinnedRow?.(row) ?? null);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => rowHeight(rows[index]),
-    overscan: 12,
+    overscan,
     // A scroll step renders in a normal React update, not in flushSync inside the
     // scroll event, which blocks every scroll event on a slow CPU.
     useFlushSync: false,

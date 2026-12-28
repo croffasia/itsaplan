@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "لن تتمكن بعد الآن من تسجيل الدخول باستخدام Google.",
     "repositoryDisconnectWarning": "ستبقى تعليقاتك على المهام المتزامنة هنا ولن تُرسل بعد الآن إلى {provider}.",
     "telegramDisconnectWarning": "لن تُرسل الإشعارات بعد الآن إلى Telegram.",
+    "telegramBotDisconnectWarning": "لن يرسل إليك ‎{bot}‎ إشعارات بعد الآن.",
     "slackDisconnectWarning": "لن تُرسل الإشعارات بعد الآن إلى Slack في {workspace}.",
     "discordDisconnectWarning": "لن تُرسل الإشعارات بعد الآن إلى Discord.",
     "loadFailed": "تعذّر تحميل الحسابات المرتبطة.",
@@ -104,7 +105,7 @@
       "navigation": "التنقل",
       "issueSettings": "تفاصيل المهمة",
       "issueSettingsDescription": "الإعدادات الافتراضية لكل مهمة تفتحها. تغييرها في مهمة مفتوحة لا يغيّر هذه الإعدادات.",
-      "aiChat": "المحادثة وتشغيلات الوكلاء",
+      "aiChat": "المحادثة وجلسات الوكلاء",
       "shortcuts": "اختصارات لوحة المفاتيح",
       "shortcutsDescription": "يعيد زر إعادة التعيين الاختصار إلى قيمته الافتراضية."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "فتح المحادثة افتراضيًا",
     "showChatByDefaultDescription": "تُفتح لوحة المحادثة مع كل صفحة مشروع.",
-    "agentRunsView": "إظهار تشغيلات الوكلاء كـ",
-    "agentRunsViewDescription": "العرض الكامل يفتح التشغيل بجانب القائمة. العرض المضغوط يفتحه مكان القائمة. تستخدم الهواتف العرض المضغوط دائمًا.",
+    "agentRunsView": "إظهار جلسات الوكلاء كـ",
+    "agentRunsViewDescription": "العرض الكامل يفتح الجلسة بجانب القائمة. العرض المضغوط يفتحها مكان القائمة. تستخدم الهواتف العرض المضغوط دائمًا.",
     "agentRunsViewOptions": {
       "full": "كامل",
       "compact": "مضغوط"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "الإشعارات",
     "title": "الإشعارات",
-    "description": "تصل كل الأحداث إلى صندوق الوارد. اختر ما يُرسل أيضًا خارج التطبيق.",
+    "description": "تصل كل الأحداث إلى صندوق الوارد أو الطلبات. اختر ما يُرسل أيضًا خارج التطبيق.",
     "saved": "تم الحفظ",
     "defaults": "الإعدادات الافتراضية",
     "defaultsDescription": "لكل مشروع لم تغيّره، بما في ذلك المشاريع الجديدة.",
@@ -222,7 +223,10 @@
       "mentioned": "الإشارات إليك",
       "commented": "التعليقات على المهام التي تتابعها",
       "state_changed": "تغيّر الحالة في المهام التي تتابعها",
-      "reacted": "التفاعلات مع تعليقاتك"
+      "reacted": "التفاعلات مع تعليقاتك",
+      "request_received": "الطلبات الجديدة",
+      "request_assigned": "الطلبات المسندة إليك",
+      "request_decided": "القرارات بشأن الطلبات"
     },
     "channels": "القنوات",
     "email": "البريد الإلكتروني",
@@ -240,6 +244,8 @@
     "telegramOpen": "فتح Telegram",
     "telegramConnected": "تم ربط Telegram",
     "telegramDisconnected": "تم فصل Telegram",
+    "telegramLinked": "{name}, ‎{bot}‎",
+    "telegramNotConnected": "غير مربوط بـ ‎{bot}‎",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "غير مربوط بـ {workspace}",
     "slackAccount": "حساب Slack",

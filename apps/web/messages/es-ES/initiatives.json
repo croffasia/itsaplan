@@ -160,7 +160,7 @@
     "downloadFile": "Descargar {name}",
     "deleteFile": "Eliminar {name}",
     "deleteTitle": "Eliminar el archivo adjunto",
-    "deleteConfirmation": "¿Eliminar {name}? También se quitará de la descripción allí donde esté incrustado. No se puede deshacer."
+    "deleteConfirmation": "¿Eliminar <b>{name}</b>? También se quitará de la descripción allí donde esté incrustado. No se puede deshacer."
   },
   "documents": {
     "title": "Documentos",

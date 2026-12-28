@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { DocumentAsset } from '@/lib/api/endpoints/documents';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import { emphasis } from '@/utils/emphasis';
 import { useDeleteDocumentAsset } from '../../services/documents.service';
 
 export default function DocumentAssetDeleteDialog({
@@ -35,7 +36,7 @@ export default function DocumentAssetDeleteDialog({
       onClose={onClose}
     >
       <p className="text-sm text-muted-foreground">
-        {t('deleteAssetConfirm', { name: asset.filename })}
+        {t.rich('deleteAssetConfirm', { name: asset.filename, ...emphasis })}
       </p>
     </ConfirmDialog>
   );

@@ -26,8 +26,9 @@ export const chartRoutes = new Elysia({ name: 'charts', detail: { tags: ['Charts
     detail: {
       summary: 'Build a chart',
       description:
-        'Check a chart spec and return it. Put the returned spec in your answer, where the chart ' +
-        'belongs, in a fenced block tagged `chart`. The app draws it there:\n\n' +
+        "Check a chart spec and return it, for an answer in the It's a Plan chat. Another app " +
+        'shows the spec as code. Put the returned spec in the answer, where the chart belongs, in ' +
+        'a fenced block tagged `chart`. The chat draws it there:\n\n' +
         '```chart\n' +
         '{"type":"bar","x":"week","series":[{"key":"created"}],"data":[{"week":"W10","created":8}]}\n' +
         '```\n\n' +

@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { markdownSegments } from '@/lib/markdown';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ClosedWorkItemsCtx } from '@/context/closedWorkItems';
+import { isClosedIssueLink } from './editor/isClosedIssueLink';
 import MarkdownLinkContent from './editor/MarkdownLinkContent';
 import { bareMarkdownUrls } from './editor/linkPresentation';
 
@@ -20,18 +22,32 @@ const AgentChatImportCard = dynamic(() => import('./agent-chat/AgentChatImportCa
 // does not replace the view the reader was on. A ```chart fence is drawn as a chart
 // where it sits in the text (see markdownSegments).
 // `agentBlocks` false is for text people write: its fences stay code (see markdownSegments).
+// `imageNames` writes the name of each image after it.
 export default function Markdown({
   children,
   complete = true,
   agentBlocks = true,
+  imageNames = false,
 }: {
   children: string;
   complete?: boolean;
   agentBlocks?: boolean;
+  imageNames?: boolean;
 }) {
+  const closedRefs = useContext(ClosedWorkItemsCtx);
   const segments = useMemo(
-    () => markdownSegments(children, { newTabLinks: true, agentBlocks }),
-    [children, agentBlocks],
+    () =>
+      markdownSegments(children, {
+        newTabLinks: true,
+        agentBlocks,
+        imageNames,
+        // The list is empty while the server renders, which has no `window`.
+        isTextLink:
+          closedRefs.length > 0
+            ? (href) => isClosedIssueLink(href, window.location.origin, closedRefs)
+            : undefined,
+      }),
+    [children, agentBlocks, imageNames, closedRefs],
   );
   const bareUrls = useMemo(
     () => (complete ? bareMarkdownUrls(children) : new Set<string>()),

@@ -1,5 +1,7 @@
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { closeChecklistGate, useChecklistGate } from '@/hooks/useChecklistGate';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
+import { projectPlace } from '@/utils/dialogPlace';
 import ChecklistGateModal from './ChecklistGateModal';
 
 // Mounted by every project page: shows the dialog the board, or the global mutation
@@ -10,13 +12,15 @@ export default function ChecklistGateDialog({ project }: { project: ProjectDetai
   const column = open && project.columns.find((c) => c.id === open.gate.columnId);
   if (!open || !column) return null;
   return (
-    <ChecklistGateModal
-      key={open.version}
-      gate={open.gate}
-      column={column}
-      projectKey={project.project.ref}
-      onMoved={open.onMoved}
-      onClose={closeChecklistGate}
-    />
+    <DialogPlaceProvider value={projectPlace(project.project)}>
+      <ChecklistGateModal
+        key={open.version}
+        gate={open.gate}
+        column={column}
+        projectKey={project.project.ref}
+        onMoved={open.onMoved}
+        onClose={closeChecklistGate}
+      />
+    </DialogPlaceProvider>
   );
 }

@@ -1,13 +1,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { Input } from '@/components/ui/input';
 
 // A small name prompt used for both create and rename.
@@ -27,35 +21,32 @@ export default function DashboardNameDialog({
   const t = useTranslations('dashboards');
   const tCommon = useTranslations('common');
   const [name, setName] = useState(initial);
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const trimmed = name.trim();
-            if (trimmed) onSubmit(trimmed);
-          }}
-        >
-          <Input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('namePlaceholder')}
-          />
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {tCommon('cancel')}
-            </Button>
-            <Button type="submit" disabled={!name.trim()}>
-              {tCommon('save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <Modal title={title} onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const trimmed = name.trim();
+          if (trimmed) onSubmit(trimmed);
+        }}
+      >
+        <Input
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t('namePlaceholder')}
+        />
+        <div className="mt-6 flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {tCommon('cancel')}
+          </Button>
+          <Button type="submit" disabled={!name.trim()}>
+            {tCommon('save')}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

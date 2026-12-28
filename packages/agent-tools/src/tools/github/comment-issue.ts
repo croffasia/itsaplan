@@ -4,6 +4,7 @@ import { githubRequest, issueInput, numberRef, repoInput, repoPath } from './cli
 
 export const githubCommentIssue: CustomToolEntry = {
   key: 'github_comment_issue',
+  effect: 'send',
   group: 'Issues',
   label: 'GitHub Comment Issue',
   description:

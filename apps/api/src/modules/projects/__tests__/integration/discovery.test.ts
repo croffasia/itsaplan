@@ -198,7 +198,12 @@ describe('project discovery', () => {
     });
     const call = (args: Record<string, unknown>) =>
       dispatchTool(app, tool, args, { kind: 'api-key', apiKey: key }, { viaMcpEndpoint: true });
-    const filtered = await call({ q: 'VISIBLE', sort: 'activity', permissions: 'true' });
+    const filtered = await call({
+      q: 'VISIBLE',
+      sort: 'activity',
+      permissions: 'true',
+      view: 'full',
+    });
     expect(filtered.isError).toBe(false);
     expect(JSON.parse(filtered.text)).toMatchObject([
       { key: 'ON', lastActivityAt: null, permissions: { work_items: { read: true } } },

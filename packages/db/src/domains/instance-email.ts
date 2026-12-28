@@ -8,8 +8,8 @@ import { readSecret } from '../secrets';
 
 // The instance mail provider, stored encrypted in app_secret under 'auth.email'.
 // Three processes read it: @repo/auth (authentication mail), the api (the invite
-// email, and whether email features are offered at all), and the worker (a team that
-// sends its notifications through the instance provider). God mode in the api owns
+// email, and whether email features are offered at all), and the worker (a
+// workspace or team that sends its notifications through the instance provider). God mode in the api owns
 // the write, so a field added here has to be set there too.
 
 export const INSTANCE_EMAIL_SECRET_KEY = 'auth.email';

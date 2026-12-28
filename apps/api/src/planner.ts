@@ -16,6 +16,8 @@ import { aiAgentRoutes } from './modules/agents/core';
 import { integrationRoutes } from './modules/agents/integrations';
 import { agentSkillRoutes } from './modules/agents/skills';
 import { agentToolRoutes } from './modules/agents/tools';
+import { agentApprovalRoutes } from './modules/agents/approvals';
+import { approvalGate } from './modules/agents/approvals/gate';
 import { customFieldRoutes } from './modules/custom-fields';
 import { issueTemplateRoutes } from './modules/issue-templates';
 import { projectTemplateRoutes } from './modules/project-templates';
@@ -83,6 +85,7 @@ export const planner = new Elysia({ name: 'planner' })
     set.status = answer.status;
     return answer.body;
   })
+  .use(approvalGate)
   .use(projectRoutes)
   .use(teamRoutes)
   .use(projectTemplateRoutes)
@@ -99,6 +102,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(integrationRoutes)
   .use(agentSkillRoutes)
   .use(agentToolRoutes)
+  .use(agentApprovalRoutes)
   .use(customFieldRoutes)
   .use(issueTemplateRoutes)
   .use(issueRoutes)

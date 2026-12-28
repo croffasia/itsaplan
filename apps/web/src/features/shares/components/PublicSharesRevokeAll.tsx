@@ -33,7 +33,7 @@ export default function PublicSharesRevokeAll({ projectKey }: { projectKey: stri
           }}
           onClose={() => setConfirming(false)}
         >
-          {t('revokeAllHint')}
+          <p className="text-sm text-muted-foreground">{t('revokeAllHint')}</p>
         </ConfirmDialog>
       )}
     </>

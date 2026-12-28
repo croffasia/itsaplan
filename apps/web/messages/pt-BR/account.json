@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "Você não poderá mais entrar com o Google.",
     "repositoryDisconnectWarning": "Seus comentários nas issues sincronizadas ficarão aqui e não irão mais para o {provider}.",
     "telegramDisconnectWarning": "As notificações não serão mais enviadas ao Telegram.",
+    "telegramBotDisconnectWarning": "{bot} não enviará mais notificações a você.",
     "slackDisconnectWarning": "As notificações não serão mais enviadas ao Slack em {workspace}.",
     "discordDisconnectWarning": "As notificações não serão mais enviadas ao Discord.",
     "loadFailed": "Não foi possível carregar as contas conectadas.",
@@ -104,7 +105,7 @@
       "navigation": "Navegação",
       "issueSettings": "Detalhes da issue",
       "issueSettingsDescription": "Padrões para cada issue que você abre. Alterá-los em uma issue aberta não muda estas preferências.",
-      "aiChat": "Chat e execuções de agentes",
+      "aiChat": "Chat e sessões de agentes",
       "shortcuts": "Atalhos de teclado",
       "shortcutsDescription": "O botão de redefinir volta o atalho ao padrão."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Abrir chat por padrão",
     "showChatByDefaultDescription": "O painel do chat abre com cada página de projeto.",
-    "agentRunsView": "Mostrar execuções como",
-    "agentRunsViewDescription": "Completa abre uma execução ao lado da lista. Compacta abre no lugar da lista. Celulares sempre usam a compacta.",
+    "agentRunsView": "Mostrar sessões como",
+    "agentRunsViewDescription": "Completa abre uma sessão ao lado da lista. Compacta abre no lugar da lista. Celulares sempre usam a compacta.",
     "agentRunsViewOptions": {
       "full": "Completa",
       "compact": "Compacta"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Notificações",
     "title": "Notificações",
-    "description": "Sua caixa de entrada recebe todos os eventos. Escolha quais também são enviados para fora do app.",
+    "description": "Todos os eventos chegam à sua caixa de entrada ou a Solicitações. Escolha quais também são enviados para fora do app.",
     "saved": "Salvo",
     "defaults": "Padrão",
     "defaultsDescription": "Para cada projeto que você não alterou, inclusive os novos.",
@@ -222,7 +223,10 @@
       "mentioned": "Menções",
       "commented": "Comentários em issues que você acompanha",
       "state_changed": "Mudanças de estado em issues que você acompanha",
-      "reacted": "Reações aos seus comentários"
+      "reacted": "Reações aos seus comentários",
+      "request_received": "Novas solicitações",
+      "request_assigned": "Solicitações atribuídas a você",
+      "request_decided": "Decisões sobre solicitações"
     },
     "channels": "Canais",
     "email": "E-mail",
@@ -240,6 +244,8 @@
     "telegramOpen": "Abrir Telegram",
     "telegramConnected": "Telegram conectado",
     "telegramDisconnected": "Telegram desconectado",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "Não conectado a {bot}",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "Não conectado a {workspace}",
     "slackAccount": "Conta do Slack",

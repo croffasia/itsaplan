@@ -70,7 +70,7 @@ export default function WorkspaceScimTokenDialog({
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">{t('description')}</p>
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={create.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button

@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/common/page/EmptyState';
+import { emphasis } from '@/utils/emphasis';
 import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsInlineForm } from '../crud/SettingsInlineForm';
 import { useSettingsCan } from '../../context/settingsPermission';
@@ -222,9 +223,13 @@ export default function SettingsIssueTypes({
 
       {deleting && (
         <SettingsConfirmDeleteDialog
-          title={t('deleteTitle', { name: deleting.name })}
+          title={t('delete')}
           confirmLabel={t('deleteConfirm')}
-          message={t('deleteMessage', { count: deletingCount })}
+          message={t.rich('deleteMessage', {
+            name: deleting.name,
+            count: deletingCount,
+            ...emphasis,
+          })}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteIssueType.mutateAsync(deleting.id);

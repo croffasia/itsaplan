@@ -98,9 +98,8 @@ export default function IssueLinksPanel({
             delegateUserId: null,
             priority: issue.priority,
           }}
-          // The crumb names the relation from the new issue's end, the way the
-          // subtask one does; the menu picked it from this issue's end.
-          crumb={`${relationLabel(inverseRelation(adding.relation))} ${issue.identifier}`}
+          // Named from the new issue's end; the menu picked it from this issue's end.
+          relation={`${relationLabel(inverseRelation(adding.relation))} ${issue.identifier}`}
           onClose={close}
           onCreated={(created) => {
             linkIssues.mutate({

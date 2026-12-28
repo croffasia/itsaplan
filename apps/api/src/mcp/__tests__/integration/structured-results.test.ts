@@ -1,20 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolResultSchema, type CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
-import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
-import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv';
+import type { JsonSchemaType } from '@modelcontextprotocol/server';
 import { auth } from '@repo/auth';
 import { app, authedApi, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { buildMcpServer } from '../../server';
+import { callTool } from '../helpers';
 
 const clients: Client[] = [];
-
-async function callTool(client: Client, params: CallToolRequest['params']) {
-  return CallToolResultSchema.parse(await client.callTool(params));
-}
 
 async function connect(userId: string) {
   const { key } = await auth.api.createApiKey({ body: { userId, name: 'structured-results' } });
@@ -356,6 +351,91 @@ describe('MCP structured results through the SDK client', () => {
       ]);
     });
 
+    it('pages list_issues with startingAfter in compact and full results', async () => {
+      const { api, client, columns, issue } = await setup();
+      const last = (
+        await api
+          .projects({ projectKey: 'MKT' })
+          .issues.post({ columnId: columns[0].id, title: 'Next issue' })
+      ).data!;
+      const list = (args: Record<string, unknown> = {}) =>
+        callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', sort: 'position', limit: 1, ...args },
+        });
+
+      const first = await list();
+      expect(first.structuredContent).toEqual({ ok: true, status: 200, data: dataOf(first) });
+      expect(dataOf(first)).toEqual([
+        { id: issue.id, identifier: issue.identifier, title: 'Release', columnId: columns[0].id },
+      ]);
+      for (const startingAfter of [0, '', null]) {
+        const page = await list({ startingAfter });
+        expect(page.structuredContent).toEqual(first.structuredContent);
+      }
+      const next = await list({ startingAfter: issue.id, view: 'full' });
+      expect(next.isError).toBe(false);
+      expect(dataOf(next)).toEqual([
+        expect.objectContaining({ id: last.id, column: expect.any(Object), parentId: null }),
+      ]);
+      const end = await list({ startingAfter: last.id });
+      expect(end.structuredContent).toEqual({ ok: true, status: 200, data: [] });
+      expect(dataOf(end)).toEqual([]);
+    });
+
+    it('rejects malformed startingAfter values before query serialization', async () => {
+      const { client, issue } = await setup();
+      for (const startingAfter of [false, [issue.id], String(issue.id)]) {
+        const result = await callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', startingAfter },
+        });
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toMatchObject({ ok: false, status: 400 });
+      }
+    });
+
+    it('returns an MCP error instead of restarting for an invalid startingAfter', async () => {
+      const { api, client, issue } = await setup();
+      expect((await api.issues({ issueId: issue.id }).archive.post()).status).toBe(200);
+      for (const startingAfter of [issue.id, -1, 1.5, 2_147_483_648]) {
+        const result = await callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', startingAfter },
+        });
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toMatchObject({ ok: false, status: 400 });
+      }
+    });
+
+    it('cuts every row of the project list unless the call sets view full', async () => {
+      const { api, client } = await setup();
+      const { project } = (await api.projects({ projectKey: 'MKT' }).get()).data!;
+      const list = async (args: Record<string, unknown>) =>
+        dataOf(await callTool(client, { name: 'list_projects', arguments: args }));
+      const row = {
+        id: project.id,
+        key: 'MKT',
+        ref: project.ref,
+        name: 'Marketing',
+        description: '',
+        teamId: project.teamId,
+        teamName: project.teamName,
+        role: 'owner',
+        lastActivityAt: expect.any(String),
+        isFavorite: false,
+        isHidden: false,
+      };
+
+      expect(await list({})).toEqual([row]);
+      expect(await list({ permissions: 'true' })).toEqual([
+        { ...row, permissions: expect.objectContaining({ work_items: expect.any(Object) }) },
+      ]);
+      expect(await list({ view: 'full' })).toEqual([
+        expect.objectContaining({ id: project.id, cyclesEnabled: true, archivedAt: null }),
+      ]);
+    });
+
     it('offers the view argument on compact tools only', async () => {
       const { client } = await setup();
       const { tools } = await client.listTools();
@@ -369,6 +449,7 @@ describe('MCP structured results through the SDK client', () => {
         'create_issue',
         'list_issues',
         'list_issues_all_projects',
+        'list_projects',
         'move_issue',
         'restore_issue',
         'search_issues',

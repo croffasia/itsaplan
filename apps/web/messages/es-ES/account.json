@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "Ya no podrás iniciar sesión con Google.",
     "repositoryDisconnectWarning": "Tus comentarios en los tickets sincronizados se quedarán aquí y ya no llegarán a {provider}.",
     "telegramDisconnectWarning": "Las notificaciones ya no se enviarán a Telegram.",
+    "telegramBotDisconnectWarning": "{bot} ya no te enviará notificaciones.",
     "slackDisconnectWarning": "Las notificaciones ya no se enviarán a Slack en {workspace}.",
     "discordDisconnectWarning": "Las notificaciones ya no se enviarán a Discord.",
     "loadFailed": "No se han podido cargar las cuentas conectadas.",
@@ -104,7 +105,7 @@
       "navigation": "Navegación",
       "issueSettings": "Detalles del ticket",
       "issueSettingsDescription": "Valores predeterminados para cada ticket que abres. Cambiarlos en un ticket abierto no cambia estas preferencias.",
-      "aiChat": "Chat y ejecuciones de agentes",
+      "aiChat": "Chat y sesiones de agentes",
       "shortcuts": "Atajos de teclado",
       "shortcutsDescription": "El botón de restablecer devuelve el atajo a su valor predeterminado."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Abrir chat por defecto",
     "showChatByDefaultDescription": "El panel del chat se abre con cada página de proyecto.",
-    "agentRunsView": "Mostrar las ejecuciones como",
-    "agentRunsViewDescription": "Completa abre una ejecución junto a la lista. Compacta la abre en lugar de la lista. Los móviles usan siempre la compacta.",
+    "agentRunsView": "Mostrar las sesiones como",
+    "agentRunsViewDescription": "Completa abre una sesión junto a la lista. Compacta la abre en lugar de la lista. Los móviles usan siempre la compacta.",
     "agentRunsViewOptions": {
       "full": "Completa",
       "compact": "Compacta"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Notificaciones",
     "title": "Notificaciones",
-    "description": "Tu bandeja de entrada recibe todos los eventos. Elige cuáles se envían también fuera de la app.",
+    "description": "Todos los eventos llegan a tu bandeja de entrada o a Solicitudes. Elige cuáles se envían también fuera de la app.",
     "saved": "Guardado",
     "defaults": "Por defecto",
     "defaultsDescription": "Para cada proyecto que no hayas cambiado, incluidos los nuevos.",
@@ -222,7 +223,10 @@
       "mentioned": "Menciones",
       "commented": "Comentarios en tickets que sigues",
       "state_changed": "Cambios de estado en tickets que sigues",
-      "reacted": "Reacciones a tus comentarios"
+      "reacted": "Reacciones a tus comentarios",
+      "request_received": "Solicitudes nuevas",
+      "request_assigned": "Solicitudes asignadas a ti",
+      "request_decided": "Decisiones sobre solicitudes"
     },
     "channels": "Canales",
     "email": "Correo",
@@ -240,6 +244,8 @@
     "telegramOpen": "Abrir Telegram",
     "telegramConnected": "Telegram se ha conectado",
     "telegramDisconnected": "Telegram se ha desconectado",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "No conectado a {bot}",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "No conectado a {workspace}",
     "slackAccount": "Cuenta de Slack",

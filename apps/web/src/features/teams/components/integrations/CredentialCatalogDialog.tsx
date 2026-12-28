@@ -18,12 +18,10 @@ import { CredentialRailSection } from './CredentialRailSection';
 // other. The first match is open until another one is picked.
 export function CredentialCatalogDialog({
   teamId,
-  teamName,
   catalog,
   onClose,
 }: {
   teamId: number;
-  teamName: string;
   catalog: IntegrationMeta[];
   onClose: (created?: IntegrationCredential) => void;
 }) {
@@ -57,9 +55,15 @@ export function CredentialCatalogDialog({
   const form = useCredentialForm(teamId, active?.locked ? undefined : active, null, onClose);
 
   return (
-    <Modal title={t('add')} scope={teamName} onClose={() => onClose()} wide="xl" flush>
+    <Modal
+      title={t('add')}
+      onClose={() => onClose()}
+      wide="xl"
+      flush
+      footer={<CredentialFormFooter form={form} onCancel={() => onClose()} />}
+    >
       <div className="flex h-[min(680px,72vh)] min-h-0 flex-col">
-        <div className="space-y-3 px-6 pb-4">
+        <div className="space-y-3 px-6 py-4">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -108,10 +112,6 @@ export function CredentialCatalogDialog({
               </div>
             </>
           )}
-        </div>
-
-        <div className="border-t px-6 py-3.5">
-          <CredentialFormFooter form={form} onCancel={() => onClose()} />
         </div>
       </div>
     </Modal>

@@ -55,9 +55,11 @@ describe('buildTimeline', () => {
     }).rows.filter((row) => row.kind === 'add');
 
   it('ends each section with an add row, including the ungrouped one', () => {
-    assert.deepEqual(addRows('none', true), [{ kind: 'add', key: 'all', assign: null }]);
+    assert.deepEqual(addRows('none', true), [
+      { kind: 'add', key: 'all', assign: null, bucket: [] },
+    ]);
     assert.deepEqual(addRows('status', true), [
-      { kind: 'add', key: 'c1', assign: { patch: { columnId: 1 }, fields: [] } },
+      { kind: 'add', key: 'c1', assign: { patch: { columnId: 1 }, fields: [] }, bucket: [] },
     ]);
     assert.deepEqual(addRows('none', false), []);
   });

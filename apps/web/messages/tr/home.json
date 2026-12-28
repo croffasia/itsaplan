@@ -60,6 +60,11 @@
     "open": "Gelen kutusunu aç",
     "empty": "Okunmamış bildirim yok."
   },
+  "requests": {
+    "title": "Talepler",
+    "open": "Tüm talepler",
+    "empty": "Bekleyen talep yok."
+  },
   "discussions": {
     "open": "Tartışmaları aç"
   },

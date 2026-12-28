@@ -93,12 +93,12 @@
       "description": "Issue per status, prioritas, tipe, penerima tugas, atau delegasi"
     },
     "agent_runs": {
-      "label": "Eksekusi agen",
-      "description": "Eksekusi terbaru dan statusnya, misalnya gagal atau dalam antrean"
+      "label": "Sesi agen",
+      "description": "Sesi terbaru dan statusnya, misalnya gagal atau dalam antrean"
     },
     "agent_health": {
       "label": "Kesehatan agen",
-      "description": "Tingkat keberhasilan dan eksekusi gagal semua agen dalam periode pilihan"
+      "description": "Tingkat keberhasilan dan sesi gagal semua agen dalam periode pilihan"
     },
     "webhook_health": {
       "label": "Kesehatan webhook",
@@ -106,7 +106,7 @@
     },
     "agent_workload": {
       "label": "Beban kerja agen",
-      "description": "Per agen: issue terbuka yang didelegasikan dan eksekusi yang berhasil"
+      "description": "Per agen: issue terbuka yang didelegasikan dan sesi yang berhasil"
     },
     "velocity": {
       "label": "Velocity",
@@ -289,9 +289,9 @@
     "noForecastYet": "Belum ada perkiraan"
   },
   "agentRuns": {
-    "empty": "Belum ada eksekusi agen.",
+    "empty": "Belum ada sesi agen.",
     "filters": {
-      "all": "Semua eksekusi",
+      "all": "Semua sesi",
       "failed": "Gagal",
       "pending": "Dalam antrean",
       "success": "Berhasil"
@@ -310,13 +310,14 @@
       "api": "dijalankan lewat API",
       "schedule": "berjalan sesuai jadwal",
       "status": "berjalan saat perubahan status",
-      "event": "berjalan saat peristiwa pada"
+      "event": "berjalan saat peristiwa pada",
+      "approval": "berlanjut setelah keputusan di"
     }
   },
   "agentHealth": {
-    "empty": "Tidak ada eksekusi agen.",
+    "empty": "Tidak ada sesi agen.",
     "successRate": "tingkat keberhasilan",
-    "runs": "{count, plural, one {# eksekusi} other {# eksekusi}}",
+    "runs": "{count, plural, one {# sesi} other {# sesi}}",
     "failed": "{count} gagal",
     "queued": "{count} dalam antrean"
   },
@@ -332,7 +333,7 @@
     "emptySeveral": "Tidak ada agen dalam proyek-proyek ini.",
     "agent": "Agen",
     "delegated": "Didelegasikan",
-    "runs": "Eksekusi",
+    "runs": "Sesi",
     "failed": "{count} gagal",
     "kind": {
       "external": "Eksternal",
@@ -428,8 +429,7 @@
     "created": "Dasbor dibuat",
     "saved": "Dasbor disimpan",
     "delete": "Hapus dasbor",
-    "deleteTitle": "Hapus dasbor?",
-    "deleteText": "“{name}” dihapus untuk semua yang melihatnya. Proyek-proyeknya tidak berubah.",
+    "deleteText": "<b>{name}</b> dihapus untuk semua yang melihatnya. Proyek-proyeknya tidak berubah.",
     "deleted": "Dasbor dihapus",
     "noProjectsTitle": "Tidak ada proyek untuk ditampilkan",
     "noProjectsDescription": "Anda tidak memiliki akses ke dasbor di satu pun proyeknya."

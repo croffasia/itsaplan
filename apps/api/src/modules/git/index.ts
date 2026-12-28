@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia';
 import { mcpTool } from '#mcp/generate';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
-import { requireBrowserSession, requireUser } from '#shared/access';
+import { assertPermission, requireBrowserSession, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { noContent } from '#shared/http';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -294,8 +294,10 @@ export const gitSettingsRoutes = new Elysia({
   )
   .post(
     '/projects/:projectKey/settings/git/repositories/:repositoryId/issues/import',
-    ({ project, params, body }) =>
-      importRepositoryIssues(project.id, params.repositoryId, body.page ?? 1),
+    async ({ project, params, body, user }) => {
+      await assertPermission(project.id, user, 'work_items', 'create');
+      return importRepositoryIssues(project.id, params.repositoryId, body.page ?? 1);
+    },
     {
       permission: ['repositories', 'edit'],
       params: managedRepositoryParams,
@@ -305,7 +307,7 @@ export const gitSettingsRoutes = new Elysia({
         summary: "Import one page of a connected repository's open issues",
         description:
           'Create an issue for each open repository issue on the page that has none yet. ' +
-          'Call again with nextPage until it is null.',
+          'Call again with nextPage until it is null. Also needs work_items create.',
       },
     },
   );

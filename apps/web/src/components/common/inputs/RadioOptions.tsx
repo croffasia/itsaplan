@@ -21,7 +21,7 @@ export default function RadioOptions<T extends string>({
   onSelect,
 }: {
   name: string;
-  legend: string;
+  legend: ReactNode;
   legendClassName?: string;
   options: RadioOption<T>[];
   value: T | null;

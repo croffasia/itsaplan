@@ -8,6 +8,8 @@ import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { ApiError } from '@/lib/api/core/client';
 import { formatShortDate } from '@/utils/dates';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { emphasis } from '@/utils/emphasis';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -23,7 +25,7 @@ import {
   useTransferCycleIssues,
   type CyclesSource,
 } from '@/services/cycles.service';
-import { useCycleScope } from '../hooks/useCycleScope';
+import { useCyclePlace } from '../hooks/useCyclePlace';
 import { cycleHref } from '../utils/cycleHref';
 import { sameOwner } from '../utils/cycleOwner';
 
@@ -47,7 +49,7 @@ export default function TransferIssuesDialog({
   landOnProgress?: boolean;
 }) {
   const t = useTranslations('cycles.transfer');
-  const scope = useCycleScope(source, cycle);
+  const place = useCyclePlace(cycle);
   const router = useRouter();
   const ws = useWorkspaceSlug();
   const tCommon = useTranslations('common');
@@ -80,16 +82,15 @@ export default function TransferIssuesDialog({
   return (
     <Modal
       title={t('title')}
-      crumb={cycle.name}
-      description={t('description')}
-      scope={scope}
+      description={t.rich('description', { cycle: cycle.name, ...emphasis })}
+      scope={place && <DialogPlaceName {...place} />}
       onClose={close}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="transfer-target">{t('moveTo')}</Label>
           <Select value={target} onValueChange={setTarget}>
-            <SelectTrigger id="transfer-target">
+            <SelectTrigger id="transfer-target" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

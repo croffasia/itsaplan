@@ -37,6 +37,7 @@ export default function DatePill({
 }) {
   const t = useTranslations('common');
   const [open, setOpen] = useState(defaultOpen);
+  const day = parseDate(value) ?? undefined;
   const pill = trigger ?? (
     <Pill active={!!value}>
       <CalendarIcon />
@@ -51,10 +52,12 @@ export default function DatePill({
         <Calendar
           mode="single"
           fixedWeeks
-          selected={parseDate(value) ?? undefined}
+          defaultMonth={day}
+          selected={day}
           disabled={disabled}
           onSelect={(d) => {
-            onChange(d ? toDateStr(d) : null);
+            // A click on the chosen day comes as no day. The button below is what clears.
+            if (d) onChange(toDateStr(d));
             setOpen(false);
           }}
           autoFocus

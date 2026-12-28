@@ -225,7 +225,12 @@ describe('agent invocation', () => {
     expect(endpoint.received).toHaveLength(1);
     const sent = endpoint.received[0];
     expect(sent.event).toBe('agent.run');
-    expect(sent.json.run).toMatchObject({ trigger: 'mention', issueId: issue.id, attempts: 1 });
+    expect(sent.json.run).toMatchObject({
+      trigger: 'mention',
+      issueId: issue.id,
+      attempts: 1,
+      requester: { userId: expect.any(String) },
+    });
     expect(sent.json.run!.prompt).toContain('please review');
     expect(signedWith(secret!, sent)).toBe(true);
 

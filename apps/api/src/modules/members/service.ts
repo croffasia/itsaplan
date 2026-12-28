@@ -32,6 +32,7 @@ import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 import { memberPermissions } from '#shared/member-roles';
 import {
   defaultMemberPermissions,
+  effectivePermissions,
   fullPermissions,
   hasPermission,
   normalizePermissions,
@@ -158,7 +159,8 @@ export async function assertAssignableMember(
   }
 }
 
-// `held` is what memberPermissions reads: one role's matrix, those of several, or null.
+// `held` is what memberPermissions reads: one role's matrix, those of several, or null. The
+// result is what the roles grant: a workspace grant may still add to it (see projectAccess).
 export function toMemberContext(role: MemberRole, held: unknown): MemberContext {
   if (role === 'owner') return { role, permissions: fullPermissions() };
   if (!held) return { role, permissions: defaultMemberPermissions() };
@@ -199,7 +201,9 @@ export async function getProjectPermissions(
     .where(and(eq(project.teamId, teamId), eq(projectMember.userId, userId)));
   return rows.map((row) => ({
     projectId: row.projectId,
-    permissions: toMemberContext(row.role as MemberRole, row.permissions).permissions,
+    permissions: effectivePermissions(
+      toMemberContext(row.role as MemberRole, row.permissions).permissions,
+    ),
   }));
 }
 

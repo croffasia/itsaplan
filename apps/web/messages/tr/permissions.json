@@ -69,5 +69,22 @@
     "title": "İzinlerin sırası uygun değil",
     "description": "Rolü kaydetmek için işaretli her öğeye bir düzey seçin.",
     "hint": "Bazı izinlerin sırası uygun değil. Düzeltmek için rolü düzenleyin."
+  },
+  "missing": {
+    "title": "İş maddelerine erişim yok",
+    "description": "Yalnızca iş maddelerine erişimle çalışır: {list}. Rolü kaydetmek için iş maddelerini görüntülemesine izin verin veya bu izinleri kapatın.",
+    "hint": "Bazı izinler yalnızca iş maddelerine erişimle çalışır. Düzeltmek için rolü düzenleyin."
+  },
+  "linked": {
+    "open": {
+      "title": "Diğer izinler de açılsın mı?",
+      "text": "\"{name}\" yalnızca bu izinlerle çalışır, bu yüzden onlar da açılır:",
+      "confirm": "Aç"
+    },
+    "close": {
+      "title": "Diğer izinler de kapatılsın mı?",
+      "text": "Bu izinler yalnızca \"{name}\" ile çalışır, bu yüzden onlar da kapanır:",
+      "confirm": "Kapat"
+    }
   }
 }

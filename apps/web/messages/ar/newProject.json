@@ -49,7 +49,6 @@
     "schedules": "الجدولات"
   },
   "title": "مشروع جديد",
-  "copyTitle": "نسخ المشروع \"{name}\"",
   "create": "إنشاء مشروع",
   "copyAction": "نسخ المشروع",
   "defaultAgents": "الوكلاء الذين سينضمون إلى هذا المشروع: {names}",

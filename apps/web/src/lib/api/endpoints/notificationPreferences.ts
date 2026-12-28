@@ -1,15 +1,19 @@
 import { request } from '@/lib/api/core/client';
 
-// The issue events match the inbox notification types.
+// The events an edition adds (`useNotificationEvents` of `@/cloud`) come as further keys.
 export interface NotificationEventToggles {
+  [event: string]: boolean;
   assigned: boolean;
   mentioned: boolean;
   commented: boolean;
   state_changed: boolean;
   reacted: boolean;
+  request_received: boolean;
+  request_assigned: boolean;
+  request_decided: boolean;
 }
 
-// Which issue events go to each channel. Email is sent to the account address, Telegram to
+// Which events go to each channel. Email is sent to the account address, Telegram to
 // the linked account, Slack to the account connected in the Slack workspace the project
 // sends to, Discord to the connected account, push to every browser the user turned it on
 // in.
@@ -25,6 +29,8 @@ export interface ProjectNotificationPreferences {
   id: number;
   name: string;
   team: { id: number; name: string };
+  // The bot its Telegram messages come from, as in TelegramAccount, null while Telegram is off.
+  telegramBot: string | null;
   // The Slack workspace the project sends to, null while Slack is off for it.
   slackTeamId: string | null;
   // Whether the project sends to Discord.

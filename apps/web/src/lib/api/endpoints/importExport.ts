@@ -212,6 +212,15 @@ export interface ExportedComment {
   replyToIndex: number | null;
 }
 
+export interface ExportedWorklog {
+  authorName: string;
+  authorEmail: string;
+  minutes: number;
+  spentOn: string;
+  note: string | null;
+  createdAt: string;
+}
+
 export interface ExportedRelation {
   kind: string;
   targetIdentifier: string;
@@ -229,13 +238,13 @@ export interface ExportedIssue {
   dueDate: string | null;
   parentIdentifier: string | null;
   assigneeEmail: string | null;
+  loggedMinutes: number;
+  worklogs: ExportedWorklog[];
   comments: ExportedComment[];
   relations: ExportedRelation[];
 }
 
-// A self-contained snapshot of a project's data - states, labels, cycles, and issues
-// (with their comments and relations) - as portable JSON. Not a live sync to any
-// target, a download; mirrors apps/api's ProjectExportResponse.
+// Mirrors the API's ProjectExportResponse.
 export interface ProjectExport {
   exportedAt: string;
   project: { key: string; name: string; description: string };

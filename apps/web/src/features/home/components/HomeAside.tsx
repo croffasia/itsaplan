@@ -5,23 +5,26 @@ import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useDiscussionsUnread } from '@/hooks/useDiscussionsUnread';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
 import type { HomeAsideTabProps } from '@/utils/homeAsideTabs';
-import { homeDiscussionsPath, homeInboxPath } from '@/utils/paths';
+import { homeDiscussionsPath, homeInboxPath, homeSectionPath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useApprovalCountsQuery } from '@/services/agentApprovals.service';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import HomeAsideLink from './HomeAsideLink';
 import HomeTabCount from './HomeTabCount';
 import HomeDiscussions from './HomeDiscussions';
 import HomeInbox from './HomeInbox';
+import HomeRequests from './HomeRequests';
 
 // The column beside the home page's lists: the inbox and the discussions, each with what is
-// unread in the workspace, and the tabs an edition adds. The tab opened last is kept per user in
-// this browser.
+// unread in the workspace, the requests that wait for the person, and the tabs an edition adds.
+// The tab opened last is kept per user in this browser.
 export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { userId: string }) {
   const t = useTranslations('home');
   const tDiscussions = useTranslations('discussions');
   const ws = useWorkspaceSlug();
   const workspaceId = useCurrentWorkspace()?.id;
   const unread = useInboxUnread(workspaceId ? { workspaceId } : null).data;
+  const requests = useApprovalCountsQuery(workspaceId ? { workspaceId } : null).data?.mine;
   const unreadDiscussions = useDiscussionsUnread(workspaceId ?? null).data;
   const tabs = useHomeAsideTabs(
     [
@@ -31,6 +34,13 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
         badge: unread,
         link: { href: homeInboxPath(ws), label: t('inbox.open') },
         Component: HomeInbox,
+      },
+      {
+        id: 'requests',
+        label: t('requests.title'),
+        badge: requests,
+        link: { href: homeSectionPath(ws, 'requests'), label: t('requests.open') },
+        Component: HomeRequests,
       },
       {
         id: 'discussions',

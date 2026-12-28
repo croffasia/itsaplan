@@ -228,7 +228,7 @@ export const en: GuideTexts = {
         ],
         '## Check its work and cost',
         [
-          `- [Agent runs](${links.agentRuns}) shows what is running, what is waiting and what failed. You can stop a run there.`,
+          `- [Agent sessions](${links.agentRuns}) shows what is running, what is waiting and what failed. You can stop a session there.`,
           `- [Usage](${links.agentUsage}) shows how much the agents spent on models.`,
         ],
       ],
@@ -287,7 +287,7 @@ export const en: GuideTexts = {
           '| **Address** | Your own domain | An address such as acme.itsaplan.cloud |',
           '| **Where the data is** | On your server | In a separate database on servers in the EU |',
           '| **People** | No limit | No limit |',
-          '| **Storage and agent runs** | As much as your server can handle | Depends on the plan |',
+          '| **Storage and agent sessions** | As much as your server can handle | Depends on the plan |',
           '| **Price** | The Community edition is free. Team and Pro are paid, one price for the whole instance | Paid per workspace, with a Team or Pro license included |',
         ],
         'AI agents use your own model keys in both cases, and you pay the AI provider directly.',

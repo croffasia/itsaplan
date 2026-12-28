@@ -52,7 +52,7 @@
     "reply": "Antworten",
     "edit": "Bearbeiten",
     "delete": "Löschen",
-    "deleteTitle": "Diese Nachricht löschen?",
+    "deleteTitle": "Nachricht löschen",
     "deleteText": "Der Kommentar und seine Antworten werden für alle gelöscht."
   },
   "composer": {

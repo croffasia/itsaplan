@@ -43,10 +43,8 @@
   "leaveProject": "Projekt verlassen",
   "revokeAccess": "Zugriff widerrufen",
   "lastOwner": "Ein Projekt muss mindestens einen Inhaber behalten",
-  "leaveTitle": "Dieses Projekt verlassen",
   "leaveDescription": "Sie verlieren den Zugriff auf dieses Projekt und seine Vorgänge. Ein Inhaber kann Sie später wieder einladen.",
-  "revokeTitle": "Zugriff für {name} widerrufen",
-  "revokeDescription": "{name} verliert den Zugriff auf dieses Projekt. Die Person kann später wieder eingeladen werden.",
+  "revokeDescription": "<b>{name}</b> verliert den Zugriff auf dieses Projekt. Die Person kann später wieder eingeladen werden.",
   "selectRole": "Rolle auswählen",
   "editDescription": "Beschreibung bearbeiten",
   "descriptionQuestionSelf": "Was machen Sie in diesem Projekt?",
@@ -79,9 +77,8 @@
       "rejected": "Abgelehnt",
       "expired": "Abgelaufen"
     },
-    "revokeTitle": "Einladung für {email} widerrufen",
     "revokeConfirm": "Einladung widerrufen",
-    "revokeDescription": "Der Einladungslink funktioniert nicht mehr. Sie können diese E-Mail später erneut einladen."
+    "revokeDescription": "Der Einladungslink für <b>{email}</b> funktioniert nicht mehr. Sie können diese E-Mail später erneut einladen."
   },
   "promoted": "Mitglied zum Inhaber befördert",
   "roleUpdated": "Rolle des Mitglieds aktualisiert",

@@ -11,9 +11,9 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { colorDot } from '@/components/common/fields/colorDot';
+import InlineTextField from '@/components/common/fields/InlineTextField';
 import DatePill from '@/components/common/fields/DatePill';
 import DateTimePill from '@/components/common/fields/DateTimePill';
 import { Pill } from '@/components/common/fields/Pill';
@@ -27,12 +27,15 @@ export default function IssueCustomFieldPill({
   value,
   assignees,
   onChange,
+  onInvalidChange,
   defaultOpen = false,
 }: {
   def: CustomField;
   value: IssueFieldValueInput | undefined;
   assignees: Assignee[];
   onChange: (v: IssueFieldValueInput) => void;
+  // Set while the field holds text it cannot save.
+  onInvalidChange: (invalid: boolean) => void;
   defaultOpen?: boolean;
 }) {
   const t = useTranslations('issue.customFields');
@@ -46,6 +49,7 @@ export default function IssueCustomFieldPill({
         value={(value?.value as string | null) ?? null}
         placeholder={def.name}
         onChange={(userId) => onChange({ value: userId })}
+        defaultOpen={defaultOpen}
       />
     );
   }
@@ -58,6 +62,7 @@ export default function IssueCustomFieldPill({
         values={value?.userIds ?? []}
         placeholder={def.name}
         onValuesChange={(userIds) => onChange({ userIds })}
+        defaultOpen={defaultOpen}
       />
     );
   }
@@ -97,13 +102,13 @@ export default function IssueCustomFieldPill({
               <CommandGroup>
                 {def.fieldType === 'select' && (
                   <CommandItem
-                    value="(none)"
+                    value={t('noOption')}
                     onSelect={() => {
                       onChange({ optionIds: [] });
                       setOpen(false);
                     }}
                   >
-                    <span className="flex-1">(none)</span>
+                    <span className="flex-1">{t('noOption')}</span>
                     {selected.length === 0 && <Check className="ml-auto" />}
                   </CommandItem>
                 )}
@@ -146,6 +151,7 @@ export default function IssueCustomFieldPill({
         value={(value?.value as string | null) ?? null}
         placeholder={def.name}
         onChange={(v) => onChange({ value: v })}
+        defaultOpen={defaultOpen}
       />
     );
   }
@@ -158,35 +164,24 @@ export default function IssueCustomFieldPill({
         range={def.fieldType === 'datetime_range'}
         placeholder={def.name}
         onChange={(v, valueEnd) => onChange({ value: v, valueEnd })}
+        defaultOpen={defaultOpen}
       />
     );
   }
 
-  // text / number / url
-  const raw = value?.value;
-  const hasValue = raw != null && raw !== '';
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Pill active={hasValue}>
-          <span className="max-w-[160px] truncate">{hasValue ? String(raw) : def.name}</span>
-        </Pill>
-      </PopoverTrigger>
-      <PopoverContent className="w-56 p-2" align="start">
-        <Input
-          type={def.fieldType}
-          autoFocus
-          value={raw != null ? String(raw) : ''}
-          onChange={(e) => {
-            const s = e.target.value;
-            if (s === '') onChange({ value: null });
-            else onChange({ value: def.fieldType === 'number' ? Number(s) : s });
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === 'Escape') setOpen(false);
-          }}
-        />
-      </PopoverContent>
-    </Popover>
-  );
+  if (def.fieldType === 'text' || def.fieldType === 'number' || def.fieldType === 'url') {
+    return (
+      <InlineTextField
+        value={(value?.value as string | number | null) ?? null}
+        fieldType={def.fieldType}
+        name={def.name}
+        placeholder={def.name}
+        onSave={(v) => onChange({ value: v })}
+        onInvalidChange={onInvalidChange}
+        defaultEditing={defaultOpen}
+      />
+    );
+  }
+
+  return null;
 }

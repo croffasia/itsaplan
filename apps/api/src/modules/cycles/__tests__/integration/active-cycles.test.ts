@@ -4,8 +4,6 @@ import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { addProjectMember, joinProject } from '#tests/helpers/members';
-import { createRole } from '#tests/helpers/roles';
 
 // The dashboards read the running cycles in one request: each with its report's summary and
 // day series, and what each person holds on them against their usual.
@@ -219,43 +217,15 @@ describe('active cycles', () => {
     ).toEqual(empty);
   });
 
-  // The cycles and their counts read with cycle read; the load names people, so it reads the
-  // issues too.
-  it('counts with cycle read and needs work item read for the load', async () => {
+  it('is closed to someone outside the project', async () => {
     const { asOwner, workspaceId } = await setup();
     await createCycle(asOwner, 'Now', 0, 6);
-    const role = await createRole(asOwner, 'MKT', {
-      name: 'Cycles only',
-      permissions: { cycles: { read: true } },
-    });
-    const asMember = await addProjectMember(asOwner, 'MKT', role.data!.id);
-    expect((await project(asMember).cycles.active.get()).data!.map((c) => c.name)).toEqual(['Now']);
-    expect((await project(asMember).cycles.active.load.get()).status).toBe(403);
-    const home = asMember.workspaces({ workspaceId }).cycles.active;
-    expect((await home.get({ query: {} })).data!.map((c) => c.name)).toEqual(['Now']);
-    expect((await home.load.get({ query: {} })).status).toBe(403);
-
     const outsider = authedApi((await signUpTestUser()).cookie);
     expect((await project(outsider).cycles.active.get()).status).toBe(403);
     expect((await project(outsider).cycles.active.load.get()).status).toBe(403);
     expect(
       (await outsider.workspaces({ workspaceId }).cycles.active.get({ query: {} })).status,
     ).toBe(404);
-  });
-
-  it("needs work item read in the dashboard's own project for its load", async () => {
-    const { asOwner } = await setup();
-    await createProject(asOwner, { key: 'OPS', name: 'Operations' });
-    await createCycle(asOwner, 'Now', 0, 6);
-    const role = await createRole(asOwner, 'MKT', {
-      name: 'Cycles only',
-      permissions: { cycles: { read: true } },
-    });
-    const member = await joinProject(asOwner, 'MKT', { roleId: role.data!.id });
-    await project(asOwner, 'OPS').members.post({ userId: member.userId, role: 'member' });
-
-    expect((await project(member.api).cycles.active.load.get()).status).toBe(403);
-    expect((await project(member.api, 'OPS').cycles.active.load.get()).status).toBe(200);
   });
 
   it('is closed while the project has cycles turned off', async () => {

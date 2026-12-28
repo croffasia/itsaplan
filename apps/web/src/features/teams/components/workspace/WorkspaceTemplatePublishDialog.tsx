@@ -38,7 +38,7 @@ export default function WorkspaceTemplatePublishDialog({
   return (
     <Modal
       title={t('action')}
-      crumb={template.name}
+      description={<bdi>{template.name}</bdi>}
       controls={
         linked && (
           <WorkspaceTemplatePublisherMenu

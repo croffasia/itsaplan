@@ -1,6 +1,12 @@
 import { t } from 'elysia';
+import { IMPORT_FIELDS } from './mapping';
 
 export const importIdParams = t.Object({ importId: t.String() });
+
+const SkipReasonResponse = t.Object({
+  code: t.UnionEnum(['emptyTitle', 'duplicateTitle', 'invalidDate']),
+  value: t.String({ description: 'The text of the cell the reason is about.' }),
+});
 
 // The draft the UI renders and confirms against. `mapping` passes through as the
 // agent saved it (field -> column header); it is only ever read back, not edited
@@ -25,8 +31,8 @@ export const ImportResponse = t.Object({
   // the thousands, so the unmapped columns never leave the server.
   preview: t.Optional(
     t.Object({
-      columns: t.Array(t.Object({ field: t.String(), header: t.String() })),
-      rows: t.Array(t.Object({ cells: t.Array(t.String()), skip: t.Nullable(t.String()) })),
+      columns: t.Array(t.Object({ field: t.UnionEnum(IMPORT_FIELDS), header: t.String() })),
+      rows: t.Array(t.Object({ cells: t.Array(t.String()), skip: t.Nullable(SkipReasonResponse) })),
       totalRows: t.Number(),
     }),
   ),
@@ -34,5 +40,5 @@ export const ImportResponse = t.Object({
 
 export const ConfirmResponse = t.Object({
   imported: t.Array(t.Object({ key: t.String(), title: t.String() })),
-  skipped: t.Array(t.Object({ row: t.Number(), reason: t.String() })),
+  skipped: t.Array(t.Object({ row: t.Number(), reason: SkipReasonResponse })),
 });

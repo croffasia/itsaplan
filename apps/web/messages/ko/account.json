@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "더 이상 Google로 로그인할 수 없습니다.",
     "repositoryDisconnectWarning": "동기화된 이슈의 내 댓글은 여기에만 남고 더 이상 {provider}에 게시되지 않습니다.",
     "telegramDisconnectWarning": "더 이상 Telegram으로 알림이 전송되지 않습니다.",
+    "telegramBotDisconnectWarning": "{bot}에서 더 이상 알림을 보내지 않습니다.",
     "slackDisconnectWarning": "더 이상 {workspace}의 Slack으로 알림이 전송되지 않습니다.",
     "discordDisconnectWarning": "더 이상 Discord로 알림이 전송되지 않습니다.",
     "loadFailed": "연결된 계정을 불러올 수 없습니다.",
@@ -104,7 +105,7 @@
       "navigation": "이동 설정",
       "issueSettings": "이슈 상세",
       "issueSettingsDescription": "여는 모든 이슈에 적용되는 기본값입니다. 열려 있는 이슈에서 바꿔도 이 설정은 바뀌지 않습니다.",
-      "aiChat": "채팅 및 에이전트 실행",
+      "aiChat": "채팅 및 에이전트 세션",
       "shortcuts": "키보드 단축키",
       "shortcutsDescription": "초기화 버튼을 누르면 단축키가 기본값으로 돌아갑니다."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "기본으로 채팅 열기",
     "showChatByDefaultDescription": "프로젝트 페이지를 열 때마다 채팅 패널이 함께 열립니다.",
-    "agentRunsView": "에이전트 실행 보기",
-    "agentRunsViewDescription": "전체 보기는 실행을 목록 옆에 엽니다. 간단히 보기는 목록 자리에 엽니다. 휴대폰에서는 항상 간단히 보기를 사용합니다.",
+    "agentRunsView": "에이전트 세션 보기",
+    "agentRunsViewDescription": "전체 보기는 세션을 목록 옆에 엽니다. 간단히 보기는 목록 자리에 엽니다. 휴대폰에서는 항상 간단히 보기를 사용합니다.",
     "agentRunsViewOptions": {
       "full": "전체",
       "compact": "간단히"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "알림",
     "title": "알림",
-    "description": "받은 편지함에는 모든 이벤트가 옵니다. 앱 밖으로도 보낼 이벤트를 고르세요.",
+    "description": "모든 이벤트는 받은 편지함이나 요청에 표시됩니다. 앱 밖으로도 보낼 이벤트를 고르세요.",
     "saved": "저장됨",
     "defaults": "기본값",
     "defaultsDescription": "새 프로젝트를 포함해 따로 바꾸지 않은 모든 프로젝트에 적용됩니다.",
@@ -222,7 +223,10 @@
       "mentioned": "멘션",
       "commented": "구독 중인 이슈의 댓글",
       "state_changed": "구독 중인 이슈의 상태 변경",
-      "reacted": "내 댓글에 대한 반응"
+      "reacted": "내 댓글에 대한 반응",
+      "request_received": "새 요청",
+      "request_assigned": "나에게 지정된 요청",
+      "request_decided": "요청 처리 결과"
     },
     "channels": "채널",
     "email": "이메일",
@@ -240,6 +244,8 @@
     "telegramOpen": "Telegram 열기",
     "telegramConnected": "Telegram에 연결되었습니다",
     "telegramDisconnected": "Telegram 연결이 해제되었습니다",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "{bot}에 연결되지 않음",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "{workspace}에 연결되지 않음",
     "slackAccount": "Slack 계정",

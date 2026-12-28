@@ -9,11 +9,13 @@ import type { NoteBoardVisibility } from '@/lib/api/endpoints/noteBoards';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import NoteBoardAccessList from './NoteBoardAccessList';
 import NoteBoardAccessPicker from './NoteBoardAccessPicker';
+import NoteBoardApprovals from './NoteBoardApprovals';
 import IconActionButton from '@/components/common/IconActionButton';
 import { ACCESS_ICON } from '@/components/common/access/accessVisibility';
 
 export default function NoteCanvasControls({
   projectKey,
+  boardId,
   canEdit,
   visibility,
   ownerUserId,
@@ -21,10 +23,12 @@ export default function NoteCanvasControls({
   canChangeVisibility,
   fullscreen,
   onAddNote,
+  onSave,
   onChangeVisibility,
   onToggleFullscreen,
 }: {
   projectKey: string;
+  boardId: number;
   canEdit: boolean;
   visibility: NoteBoardVisibility;
   ownerUserId: string | null;
@@ -32,6 +36,7 @@ export default function NoteCanvasControls({
   canChangeVisibility: boolean;
   fullscreen: boolean;
   onAddNote: () => void;
+  onSave: () => void;
   onChangeVisibility: (visibility: NoteBoardVisibility, memberIds?: string[]) => void;
   onToggleFullscreen: () => void;
 }) {
@@ -70,6 +75,7 @@ export default function NoteCanvasControls({
 
   return (
     <div className="absolute end-3 top-3 z-10 flex items-center gap-2">
+      <NoteBoardApprovals projectKey={projectKey} boardId={boardId} onOpen={onSave} />
       {canEdit && (
         <IconActionButton icon={PlusIcon} variant="secondary" size="sm" onClick={onAddNote}>
           {t('addNote')}

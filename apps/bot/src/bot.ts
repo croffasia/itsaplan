@@ -1,15 +1,16 @@
 import { Bot } from 'grammy';
 import { confirmTelegramLink } from './db';
 
-// The Telegram bot itself. Today it handles one thing: the `/start <code>` deep link
-// that completes an account link. The code is minted by the api when the user presses
+// One Telegram bot. Today it handles one thing: the `/start <code>` deep link that
+// completes an account link. The code is minted by the api when the user presses
 // "Connect" in their notification settings, and the link opens this chat with it attached.
 
 const HELP =
   'This bot delivers notifications from your project tracker.\n\n' +
   'To connect it, open Notifications in your account menu and press Connect for Telegram.';
 
-export function createBot(token: string): Bot {
+// `bots` gives the `user_telegram_account.bot` values the token answers for.
+export function createBot(token: string, bots: () => string[]): Bot {
   const bot = new Bot(token);
 
   bot.command('start', async (ctx) => {
@@ -31,6 +32,7 @@ export function createBot(token: string): Bot {
     }
 
     const result = await confirmTelegramLink({
+      bots: bots(),
       code,
       chatId: String(ctx.chat.id),
       username: from.username ?? null,
@@ -56,8 +58,10 @@ export function createBot(token: string): Bot {
 
   // An unhandled error would stop the polling loop, so every failure is logged and
   // swallowed instead. The user simply gets no reply, and can press Connect again.
-  bot.catch((err) => {
-    console.error('[bot] update failed:', err.error);
+  // Only the message is logged: a network error holds the request's URL, and with it the token.
+  bot.catch(({ error }) => {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error(`[bot] update failed: ${reason}`);
   });
 
   return bot;

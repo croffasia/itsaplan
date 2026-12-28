@@ -123,6 +123,5 @@
     "columns": "欄",
     "dates": "日期",
     "properties": "屬性"
-  },
-  "layoutCommand": "{layout}版面"
+  }
 }

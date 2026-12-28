@@ -3,14 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download, FileCode2, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import {
@@ -49,9 +42,8 @@ export default function DocumentExportDialog({
     if (open) setFailure(null);
   }, [open]);
 
-  const changeOpen = (nextOpen: boolean) => {
-    if (downloadLock.current) return;
-    onOpenChange(nextOpen);
+  const close = () => {
+    if (!downloadLock.current) onOpenChange(false);
   };
 
   const download = async () => {
@@ -90,92 +82,78 @@ export default function DocumentExportDialog({
     }
   };
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent
-        className="sm:max-w-lg"
-        showCloseButton={!pending}
-        aria-busy={pending}
-        onEscapeKeyDown={(event) => {
-          if (pending) event.preventDefault();
-        }}
-        onPointerDownOutside={(event) => {
-          if (pending) event.preventDefault();
-        }}
-      >
-        <DialogHeader className="text-start">
-          <DialogTitle>{t('exportTitle')}</DialogTitle>
-          <DialogDescription>{t('exportDescription')}</DialogDescription>
-        </DialogHeader>
-
-        <div className="grid gap-2" role="radiogroup" aria-label={t('exportFormat')}>
-          {formats.map(({ key, icon: Icon }) => {
-            const selected = format === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={pending}
-                className={cn(
-                  'group flex min-h-16 items-center gap-3 rounded-lg border px-3 text-start transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-                  selected ? 'border-foreground/25 bg-accent' : 'hover:bg-accent/50',
-                )}
-                onClick={() => {
-                  setFormat(key);
-                  setFailure(null);
-                }}
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-background shadow-xs ring-1 ring-border">
-                  <Icon className="size-4 text-muted-foreground" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{t(key)}</span>
-                  {key === 'markdown' && (
-                    <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
-                      {t('markdownExportHint')}
-                    </span>
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    'grid size-5 shrink-0 place-items-center rounded-full border',
-                    selected && 'border-primary bg-primary text-primary-foreground',
-                  )}
-                  aria-hidden
-                >
-                  {selected && <Check className="size-3" />}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {failure && (
-          <p
-            className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            role="alert"
-          >
-            {t(failure === 'limit' ? 'exportTooLarge' : 'exportFailed')}
-          </p>
-        )}
-
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={pending}
-            onClick={() => changeOpen(false)}
-          >
+    <Modal
+      title={t('exportTitle')}
+      description={t('exportDescription')}
+      onClose={close}
+      hideClose={pending}
+      footer={
+        <>
+          <Button type="button" variant="ghost" disabled={pending} onClick={close}>
             {t('cancel')}
           </Button>
           <Button type="button" disabled={pending} onClick={() => void download()}>
             {pending ? <Loader2 className="animate-spin" /> : <Download />}
             {pending ? t('exporting') : t('download')}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="grid gap-2" role="radiogroup" aria-label={t('exportFormat')}>
+        {formats.map(({ key, icon: Icon }) => {
+          const selected = format === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={pending}
+              className={cn(
+                'group flex min-h-16 items-center gap-3 rounded-lg border px-3 text-start transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                selected ? 'border-foreground/25 bg-accent' : 'hover:bg-accent/50',
+              )}
+              onClick={() => {
+                setFormat(key);
+                setFailure(null);
+              }}
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-background shadow-xs ring-1 ring-border">
+                <Icon className="size-4 text-muted-foreground" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{t(key)}</span>
+                {key === 'markdown' && (
+                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
+                    {t('markdownExportHint')}
+                  </span>
+                )}
+              </span>
+              <span
+                className={cn(
+                  'grid size-5 shrink-0 place-items-center rounded-full border',
+                  selected && 'border-primary bg-primary text-primary-foreground',
+                )}
+                aria-hidden
+              >
+                {selected && <Check className="size-3" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {failure && (
+        <p
+          className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          role="alert"
+        >
+          {t(failure === 'limit' ? 'exportTooLarge' : 'exportFailed')}
+        </p>
+      )}
+    </Modal>
   );
 }

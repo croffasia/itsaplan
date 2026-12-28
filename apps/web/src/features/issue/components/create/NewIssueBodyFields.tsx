@@ -10,11 +10,13 @@ export default function NewIssueBodyFields({
   values,
   assignees,
   onChange,
+  onInvalidChange,
 }: {
   defs: CustomField[];
   values: Record<number, IssueFieldValueInput>;
   assignees: Assignee[];
   onChange: (id: number, patch: IssueFieldValueInput) => void;
+  onInvalidChange: (id: number, invalid: boolean) => void;
 }) {
   return (
     <div className="space-y-4">
@@ -28,6 +30,7 @@ export default function NewIssueBodyFields({
             value={values[def.id]}
             assignees={assignees}
             onChange={(v) => onChange(def.id, v)}
+            onInvalidChange={(invalid) => onInvalidChange(def.id, invalid)}
           />
         </div>
       ))}

@@ -20,17 +20,16 @@ export default function CustomFieldsCopyDialog({
   const t = useTranslations('settings.customFields');
 
   return (
-    <Modal title={t('copyTitle')} onClose={onClose}>
-      <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          {t('copyQuestion', { scoped: scopedCount, global: globalCount })}
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => onChoose(false)} disabled={globalCount === 0}>
-            {t('copyGlobalOnly')}
-          </Button>
-          <Button onClick={() => onChoose(true)}>{t('copyIncludeScoped')}</Button>
-        </div>
+    <Modal
+      title={t('copyTitle')}
+      description={t('copyQuestion', { scoped: scopedCount, global: globalCount })}
+      onClose={onClose}
+    >
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => onChoose(false)} disabled={globalCount === 0}>
+          {t('copyGlobalOnly')}
+        </Button>
+        <Button onClick={() => onChoose(true)}>{t('copyIncludeScoped')}</Button>
       </div>
     </Modal>
   );

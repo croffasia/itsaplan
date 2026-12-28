@@ -55,7 +55,7 @@ export default function DiscussionsHeader({
       />
       <h2 className="min-w-0 flex-1 truncate font-semibold">
         {discussion.key && (
-          <span className="me-2 font-mono text-xs font-normal text-muted-foreground" dir="ltr">
+          <span className="me-2 font-mono text-xs font-normal text-muted-foreground">
             {discussion.key}
           </span>
         )}

@@ -115,6 +115,9 @@ export interface RunnerRun {
   // The issue's human-readable key ("MKT-42"), so the runner can name the work in its
   // log. Null for a run with no issue, or a deleted one.
   issueIdentifier: string | null;
+  // The person the work is for: who asked for the run, or who started the chain of runs it
+  // belongs to. Null when nobody did, as in a scheduled run.
+  requester: { userId: string } | null;
   // The session to resume: the one the runner reported for an earlier run of the thread,
   // for a run that continues its thread. Null starts a new session.
   sessionId: string | null;
@@ -124,7 +127,7 @@ export interface RunnerRun {
 // the prompts and are not handed to the runner.
 type ClaimedRow = Omit<
   RunnerRun,
-  'systemPrompt' | 'traceEvents' | 'thinkingEvents' | 'usageEvents'
+  'systemPrompt' | 'traceEvents' | 'thinkingEvents' | 'usageEvents' | 'requester'
 > & {
   // The project the run works in, which is what its system prompt names.
   projectId: number;
@@ -334,6 +337,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     attempts: row.attempts,
     issueId: row.issueId,
     issueIdentifier: row.issueIdentifier,
+    requester: row.requesterUserId ? { userId: row.requesterUserId } : null,
     sessionId: row.sessionId,
   };
   if (!(await markRunExecuting(row.id, row.attempts))) return null;

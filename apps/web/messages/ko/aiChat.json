@@ -16,7 +16,7 @@
   "noHistory": "AI 에이전트가 대화 기록을 저장하지 않습니다. 페이지를 새로고침하면 이 채팅이 사라집니다.",
   "untitledThread": "새 대화",
   "deleteThread": "대화 삭제",
-  "deleteThreadConfirm": "“{title}” 및 모든 메시지가 영구적으로 삭제됩니다.",
+  "deleteThreadConfirm": "<b>{title}</b> 및 모든 메시지가 영구적으로 삭제됩니다.",
   "noThreads": "아직 대화가 없습니다. 메시지를 보내 새 대화를 시작하세요.",
   "searchThreads": "대화 검색",
   "noMatches": "검색 결과가 없습니다.",

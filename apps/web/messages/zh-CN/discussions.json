@@ -52,7 +52,7 @@
     "reply": "回复",
     "edit": "编辑",
     "delete": "删除",
-    "deleteTitle": "删除这条消息？",
+    "deleteTitle": "删除消息",
     "deleteText": "评论及其回复将对所有人删除。"
   },
   "composer": {

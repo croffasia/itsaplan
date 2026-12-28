@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FileText, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { cn } from '@/lib/utils';
 import { useDocumentLinks } from '../../context/documentLinks';
 import DocumentIconButton from '../DocumentIconButton';
@@ -24,7 +24,6 @@ export default function DocumentSubpages({
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
-  const relativeTime = useRelativeTime();
   if (pages.length === 0 && !onCreate) return null;
 
   return (
@@ -67,7 +66,7 @@ export default function DocumentSubpages({
                 {page.title.trim() || t('untitled')}
               </span>
               <small className="ms-auto text-xs font-normal whitespace-nowrap text-muted-foreground tabular-nums">
-                {relativeTime(page.updatedAt)}
+                <RelativeTime value={page.updatedAt} />
               </small>
             </Link>
           </li>

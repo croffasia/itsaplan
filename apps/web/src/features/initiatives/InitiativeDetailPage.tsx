@@ -3,13 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
+import { useHomeReadsWorkItems } from '@/hooks/useHomeReadsWorkItems';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
+import { usePermissions } from '@/hooks/usePermissions';
 import { revScope } from '@/utils/revScopes';
 import type { InitiativeTab } from '@/utils/paths';
 import { qk } from '@/services/queryKeys';
 import { useInitiativeQuery } from '@/services/initiatives.service';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import WorkItemsNoAccess from '@/components/common/page/WorkItemsNoAccess';
 import PageSkeleton from '@/components/common/skeleton/PageSkeleton';
 import InitiativeHeader from './components/detail/InitiativeHeader';
 import InitiativeIssuesBoard from './components/detail/InitiativeIssuesBoard';
@@ -35,6 +38,9 @@ export default function InitiativeDetailPage({
   const { project } = useShell();
   const router = useRouter();
   const hrefOf = useInitiativeHref(home);
+  const { can } = usePermissions();
+  const homeReads = useHomeReadsWorkItems();
+  const readsWorkItems = home ? homeReads : can('work_items', 'read');
 
   const query = useInitiativeQuery(initiativeId);
   const initiative = query.data;
@@ -85,7 +91,9 @@ export default function InitiativeDetailPage({
               <TabsList variant="line">
                 <TabsTrigger value="overview">{t('detailTabs.overview')}</TabsTrigger>
                 <TabsTrigger value="progress">{t('detailTabs.progress')}</TabsTrigger>
-                <TabsTrigger value="issues">{t('detailTabs.issues')}</TabsTrigger>
+                {readsWorkItems && (
+                  <TabsTrigger value="issues">{t('detailTabs.issues')}</TabsTrigger>
+                )}
               </TabsList>
             </div>
             <TabsContent value="overview" className="mt-0 flex min-h-0 flex-1 flex-col">
@@ -95,7 +103,11 @@ export default function InitiativeDetailPage({
               <InitiativeProgress initiative={initiative} project={project} home={home} />
             </TabsContent>
             <TabsContent value="issues" className="mt-0 flex min-h-0 flex-1 flex-col">
-              <InitiativeIssuesBoard initiative={initiative} />
+              {readsWorkItems ? (
+                <InitiativeIssuesBoard initiative={initiative} />
+              ) : (
+                <WorkItemsNoAccess />
+              )}
             </TabsContent>
           </Tabs>
         </>

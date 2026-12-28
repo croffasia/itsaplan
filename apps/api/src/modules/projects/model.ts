@@ -1,4 +1,4 @@
-import { t } from 'elysia';
+import { t, type Static } from 'elysia';
 import { PROJECT_KEY_PATTERN } from './key';
 import { PROJECT_FEATURES } from '#shared/features';
 import { ColumnResponse } from '#modules/columns/model';
@@ -104,7 +104,11 @@ export const listProjectsQuery = t.Object({
   sort: projectSort,
   teamId: projectTeamId,
   permissions: t.Optional(
-    t.String({ description: "'true' adds your permission matrix to each project." }),
+    t.String({
+      description:
+        "'true' adds your permission matrix to each project, which makes a long list. " +
+        'get_project gives the matrix of one project.',
+    }),
   ),
 });
 
@@ -168,6 +172,7 @@ export const ProjectResponse = t.Object({
   pointsEstimateEnabled: t.Boolean(),
   timeEstimateEnabled: t.Boolean(),
   timeLoggingEnabled: t.Boolean(),
+  dailyLogLimitMinutes: t.Nullable(t.Integer()),
   requireClosedChecklists: t.Boolean(),
   availableFeatures: t.Array(t.UnionEnum([...PROJECT_FEATURES])),
   archivedAt: t.Nullable(
@@ -193,11 +198,30 @@ const ProjectListItemResponse = t.Composite([
     isHidden: t.Boolean({
       description: 'Whether you hid this project in your navigation. Does not restrict access.',
     }),
+    canReadWorkItems: t.Boolean({ description: 'Whether you may read its work items.' }),
     permissions: t.Optional(PermissionMatrixSchema),
   }),
 ]);
 
 export const ProjectListResponse = t.Array(ProjectListItemResponse);
+
+// The compact MCP row of the project list: enough to pick a project and name it to another
+// tool. permissions is in a row only when the call asked for it.
+export const projectListCompact = [
+  'id',
+  'key',
+  'ref',
+  'name',
+  'description',
+  'teamId',
+  'teamName',
+  'role',
+  'lastActivityAt',
+  'isFavorite',
+  'isHidden',
+  'archivedAt',
+  'permissions',
+] as const satisfies readonly (keyof Static<typeof ProjectListItemResponse>)[];
 
 export const ProjectSearchPageResponse = pageResponse(ProjectListItemResponse);
 
@@ -297,11 +321,11 @@ export const FeaturesResponse = t.Object({
   initiatives: t.Boolean(),
   dashboards: t.Boolean(),
   documents: t.Boolean(),
-  notes: t.Boolean(),
+  notes: t.Boolean({ description: 'Freeform canvases of sticky notes.' }),
   cycles: t.Boolean(),
   subtasks: t.Boolean(),
   checklists: t.Boolean(),
-  issueStats: t.Boolean(),
+  issueStats: t.Boolean({ description: 'How long an issue spent in each state.' }),
 });
 
 // The project's settings: MCP reachability and the enabled sections. Reachability is
@@ -313,7 +337,7 @@ export const ProjectSettingsResponse = t.Object({
 });
 
 export const updateProjectSettingsBody = t.Object({
-  features: t.Optional(t.Partial(FeaturesResponse)),
+  features: t.Partial(FeaturesResponse, { minProperties: 1 }),
 });
 
 // Ten years, well inside the range make_interval and a timestamp can hold.
@@ -341,9 +365,23 @@ export const EstimatesResponse = t.Object({
   points: t.Boolean(),
   time: t.Boolean(),
   logging: t.Boolean(),
+  dailyLimitMinutes: t.Nullable(t.Integer()),
 });
 
-export const updateEstimatesBody = EstimatesResponse;
+// In half hours, which is what the settings field takes.
+export const dailyLogLimit = t.Nullable(
+  t.Integer({
+    minimum: 30,
+    maximum: 24 * 60,
+    multipleOf: 30,
+    description: 'The most minutes one person may log on one issue in a day, or null for no limit.',
+  }),
+);
+
+export const updateEstimatesBody = t.Object({
+  ...EstimatesResponse.properties,
+  dailyLimitMinutes: t.Optional(dailyLogLimit),
+});
 
 export const ChecklistSettingsResponse = t.Object({ requireClosedChecklists: t.Boolean() });
 

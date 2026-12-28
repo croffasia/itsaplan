@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { CustomToolEntry, ToolConfig } from '../../types';
 import {
+  escapeQuickActions,
   gitlabRequest,
   mergeRequestInput,
   mergeRequestRef,
@@ -59,10 +60,10 @@ async function publishReview(
     drafts.push(created.id);
   };
   try {
-    if (body) await draft({ note: body });
+    if (body) await draft({ note: escapeQuickActions(body) });
     for (const c of comments) {
       await draft({
-        note: c.body,
+        note: escapeQuickActions(c.body),
         position: {
           position_type: 'text',
           ...refs,
@@ -90,6 +91,7 @@ async function publishReview(
 
 export const gitlabReviewMergeRequest: CustomToolEntry = {
   key: 'gitlab_review_merge_request',
+  effect: 'send',
   group: 'Merge requests',
   label: 'GitLab Review Merge Request',
   description:

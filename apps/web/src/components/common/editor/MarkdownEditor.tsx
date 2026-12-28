@@ -83,7 +83,8 @@ export default function MarkdownEditor({
   mentions?: MentionSource;
   // Called on Cmd/Ctrl+Enter, which otherwise inserts a line break.
   onSubmit?: () => void;
-  // Called on Escape, once the "@" and "/" menus have none open to close.
+  // Called on Escape, once the "@" and "/" menus have none open to close. Without it Escape
+  // takes the focus out of the editor.
   onEscape?: () => void;
   // Opens an image on a click while the editor has no focus, and offers editing it from
   // a button shown over it.
@@ -166,10 +167,10 @@ export default function MarkdownEditor({
         name: 'escapeShortcut',
         priority: 50,
         addKeyboardShortcuts: () => ({
-          Escape: () => {
-            const escape = onEscapeRef.current;
-            escape?.();
-            return escape != null;
+          Escape: ({ editor }) => {
+            if (onEscapeRef.current) onEscapeRef.current();
+            else editor.commands.blur();
+            return true;
           },
         }),
       }),

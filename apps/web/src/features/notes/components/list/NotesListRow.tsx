@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Minus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { ACCESS_ICON } from '@/components/common/access/accessVisibility';
 import Avatar from '@/components/common/Avatar';
@@ -18,7 +18,6 @@ export default function NotesListRow({ home, row }: { home: boolean; row: Listed
   const t = useTranslations('notes');
   const router = useRouter();
   const ws = useWorkspaceSlug();
-  const relative = useRelativeTime();
   const { board, project } = row;
   const { creator } = board;
   const href = noteBoardPath(ws, home, project.ref, board.id);
@@ -77,7 +76,7 @@ export default function NotesListRow({ home, row }: { home: boolean; row: Listed
         )}
       </TableCell>
       <TableCell className="px-3 py-3 text-sm text-muted-foreground">
-        {relative(board.updatedAt)}
+        <RelativeTime value={board.updatedAt} />
       </TableCell>
       {/* The menu's dialogs render in a portal, but their clicks still bubble to the row. */}
       <TableCell className="px-1 py-1.5" onClick={(e) => e.stopPropagation()}>

@@ -8,6 +8,7 @@ import {
   projectColumn,
   issue,
   issueActivity,
+  issueStatus,
   importJob,
   importRecord,
   issueLabel,
@@ -211,6 +212,51 @@ async function addProjectMember(projectId: number, email: string): Promise<strin
 }
 
 describe('runCreate', () => {
+  for (const deleted of ['past', 'current']) {
+    it(`keeps the timeline when a mapped ${deleted} column was deleted`, async () => {
+      const job = await makeCreateJob();
+      const [backlog] = await db
+        .select()
+        .from(projectColumn)
+        .where(eq(projectColumn.projectId, job.projectId));
+      const [removed] = await db
+        .insert(projectColumn)
+        .values({ projectId: job.projectId, name: 'Removed', position: 2 })
+        .returning();
+      const kept = deleted === 'past' ? 'current' : 'past';
+      await upsertImportRecord(job.id, 'state', kept, 'state', backlog!.id);
+      await upsertImportRecord(job.id, 'state', deleted, 'state', removed!.id);
+      await db.delete(projectColumn).where(eq(projectColumn.id, removed!.id));
+      await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+      const reader = readerForIssues([{ ...ISSUE, stateSourceId: 'current' }]);
+      const changed = '2026-01-03T00:00:00Z';
+      reader.listIssueStatusHistory = async () => [
+        { stateSourceId: 'past', enteredAt: ISSUE.createdAt! },
+        { stateSourceId: 'current', enteredAt: changed },
+      ];
+      const warnings = new ImportLogBuffer();
+      await runCreate(job, reader, warnings);
+
+      const record = await findImportRecord(job.id, 'issue', ISSUE.sourceId);
+      const history = await db
+        .select()
+        .from(issueStatus)
+        .where(eq(issueStatus.issueId, record!.localId!))
+        .orderBy(issueStatus.enteredAt);
+      expect(history).toMatchObject([
+        {
+          columnId: deleted === 'past' ? null : backlog!.id,
+          enteredAt: new Date(ISSUE.createdAt!),
+          leftAt: new Date(changed),
+        },
+        { columnId: backlog!.id, enteredAt: new Date(changed), leftAt: null },
+      ]);
+      expect(warnings.drain()).toContainEqual(
+        expect.objectContaining({ level: 'warn', message: expect.stringContaining('column') }),
+      );
+    });
+  }
+
   it('uses states, labels and custom fields beyond the first page for the first issue', async () => {
     const job = await makeCreateJob();
     // Only the last record of each kind still exists at the source when Create reads it.
@@ -337,6 +383,27 @@ describe('runCreate', () => {
       { content: 'First', done: true },
       { content: 'Second', done: false },
     ]);
+  });
+
+  it('leaves out estimates and time entries too large to store', async () => {
+    const job = await makeCreateJob();
+    const email = `ada-${job.id}@example.test`;
+    await addProjectMember(job.projectId, email);
+    const huge = { ...ISSUE, estimatePoints: 1.5e308, estimateMinutes: 3e9 };
+    await insertDiscoveredIds(job.id, 'issue', [huge.sourceId]);
+    const reader = readerForIssues([huge]);
+    reader.listIssueComments = async () => [];
+    reader.listIssueWorklogs = async () => [
+      { sourceId: 'w-1', authorEmail: email, minutes: 3e9, spentOn: '2026-01-03', note: null },
+    ];
+
+    await runCreate(job, reader, new ImportLogBuffer());
+
+    const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    expect(created).toMatchObject({ estimatePoints: null, estimateMinutes: null });
+    expect(
+      await db.select().from(issueWorklog).where(eq(issueWorklog.issueId, created!.id)),
+    ).toHaveLength(0);
   });
 
   it('creates issue types, initiatives, estimates, time entries and the other field types', async () => {

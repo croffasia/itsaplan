@@ -11,6 +11,7 @@ import {
 
 export const githubUpdateIssue: CustomToolEntry = {
   key: 'github_update_issue',
+  effect: 'write',
   group: 'Issues',
   label: 'GitHub Update Issue',
   description:

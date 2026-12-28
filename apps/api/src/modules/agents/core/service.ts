@@ -40,6 +40,7 @@ import { listAgentMemberFieldIds } from '#modules/custom-fields/service';
 import { runsTeam, teamIdsWithPermission, type TeamStanding } from '#modules/teams/service';
 import {
   getTeamAccess,
+  projectAccesses,
   readableProjectIds,
   teamAccesses,
   type TeamMembership,
@@ -95,6 +96,7 @@ export interface FieldTrigger {
 // a reader can name the field without loading the project it belongs to.
 export interface FieldTriggerRead extends FieldTrigger {
   name: string;
+  projectId: number;
 }
 
 // A project the agent is a member of, as the settings screen lists them.
@@ -267,7 +269,7 @@ const agentColumns = {
   chatEnabled: aiAgent.chatEnabled,
   fieldTriggers: sql<
     FieldTriggerRead[]
-  >`(select coalesce(json_agg(json_build_object('fieldId', ${agentFieldTrigger.fieldId}, 'name', ${customField.name}, 'delaySec', ${agentFieldTrigger.delaySec}) order by ${customField.name}), '[]'::json) from ${agentFieldTrigger} join ${customField} on ${customField.id} = ${agentFieldTrigger.fieldId} where ${agentFieldTrigger.agentId} = ${aiAgent.id})`,
+  >`(select coalesce(json_agg(json_build_object('fieldId', ${agentFieldTrigger.fieldId}, 'name', ${customField.name}, 'projectId', ${customField.projectId}, 'delaySec', ${agentFieldTrigger.delaySec}) order by ${customField.name}), '[]'::json) from ${agentFieldTrigger} join ${customField} on ${customField.id} = ${agentFieldTrigger.fieldId} where ${agentFieldTrigger.agentId} = ${aiAgent.id})`,
   delegationDelaySec: aiAgent.delegationDelaySec,
   ownerUserId: aiAgent.ownerUserId,
   ownerName: sql<string | null>`(select o.name from ${user} o where o.id = ${aiAgent.ownerUserId})`,
@@ -326,17 +328,28 @@ export async function memberProjectIds(teamId: number, userId: string): Promise<
   return rows.map((row) => row.id);
 }
 
-// The agents, each with whether the caller may act on it as a whole, by the rule
-// assertFullAgentAccess applies, so a screen can hide what the caller would be refused.
-export async function withCanManage<T extends { projects: { id: number }[] }>(
+// The agents as a response shows them to the caller. One agent can work in projects the caller
+// does not reach, so those and the field triggers from them are left out. canManage is the rule
+// assertFullAgentAccess applies, over all of the agent's projects, so a screen can hide what the
+// caller would be refused.
+export async function agentsForCaller(
   membership: TeamMembership,
-  agents: T[],
-): Promise<(T & { canManage: boolean })[]> {
-  const runs = runsTeam(membership.role);
-  const mine = new Set(runs ? [] : await memberProjectIds(membership.teamId, membership.userId));
+  agents: AiAgentRow[],
+): Promise<(AiAgentRow & { canManage: boolean })[]> {
+  if (runsTeam(membership.role)) return agents.map((agent) => ({ ...agent, canManage: true }));
+  const [memberOf, reached] = await Promise.all([
+    memberProjectIds(membership.teamId, membership.userId),
+    projectAccesses(membership.userId, {
+      projectIds: agents.flatMap((agent) => agent.projects.map((p) => p.id)),
+      includeArchived: true,
+    }),
+  ]);
+  const mine = new Set(memberOf);
   return agents.map((agent) => ({
     ...agent,
-    canManage: runs || agent.projects.every((p) => mine.has(p.id)),
+    projects: agent.projects.filter((p) => reached.has(p.id)),
+    fieldTriggers: agent.fieldTriggers.filter((trigger) => reached.has(trigger.projectId)),
+    canManage: agent.projects.every((p) => mine.has(p.id)),
   }));
 }
 
@@ -353,7 +366,7 @@ export async function assertFullAgentAccess(
   if (runsTeam(membership.role)) return;
   const agent = await getAgentById(agentId, membership.teamId);
   if (!agent) throw new HttpError(404, 'Agent not found');
-  const [{ canManage }] = await withCanManage(membership, [agent]);
+  const [{ canManage }] = await agentsForCaller(membership, [agent]);
   if (!canManage) {
     throw new HttpError(
       403,
@@ -560,6 +573,10 @@ export async function workspaceAgentScope(
   const bound = boundProjectIds(headers);
   const readable = await teamIdsWithPermission(userId, 'ai_agents', 'read');
   if (readable.length === 0) return { teams: new Map(), pick, bound };
+  const { projectIds } = pick;
+  // A project the person does not reach finds none, or the list would tell who works in it.
+  const reached =
+    projectIds && (await projectAccesses(userId, { projectIds, includeArchived: true }));
   const rows = await db
     .select({ id: team.id })
     .from(team)
@@ -575,7 +592,11 @@ export async function workspaceAgentScope(
     userId,
   );
   noteWorkedProjects(headers, bound ?? []);
-  return { teams: new Map([...access].map(([id, one]) => [id, one.role])), pick, bound };
+  return {
+    teams: new Map([...access].map(([id, one]) => [id, one.role])),
+    pick: { ...pick, projectIds: reached && [...reached.keys()] },
+    bound,
+  };
 }
 
 const TRIGGER_WHERE: Record<AgentTriggerKind, SQL> = {
@@ -657,15 +678,15 @@ export async function listWorkspaceAgents(
   const agents = rows.map(mapAgent);
   const byTeam = await Promise.all(
     [...new Set(agents.map((agent) => agent.teamId))].map((teamId) =>
-      withCanManage(
+      agentsForCaller(
         { teamId, role: teams.get(teamId)!, userId },
         agents.filter((agent) => agent.teamId === teamId),
       ),
     ),
   );
-  const managed = new Map(byTeam.flat().map((agent) => [agent.id, agent.canManage]));
+  const shown = new Map(byTeam.flat().map((agent) => [agent.id, agent]));
   return {
-    items: agents.map((agent) => ({ ...agent, canManage: managed.get(agent.id) ?? false })),
+    items: agents.map((agent) => shown.get(agent.id)!),
     total: counted?.total ?? 0,
   };
 }

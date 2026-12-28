@@ -228,7 +228,7 @@ export const it: GuideTexts = {
         ],
         '## Controllare il lavoro e i costi',
         [
-          `- [Esecuzioni degli agenti](${links.agentRuns}) mostra cosa è in corso, cosa è in attesa e cosa non è riuscito. Da lì puoi fermare un'esecuzione.`,
+          `- [Sessioni degli agenti](${links.agentRuns}) mostra cosa è in corso, cosa è in attesa e cosa non è riuscito. Da lì puoi fermare una sessione.`,
           `- [Utilizzo](${links.agentUsage}) mostra quanto hanno speso gli agenti per i modelli.`,
         ],
       ],
@@ -287,7 +287,7 @@ export const it: GuideTexts = {
           '| **Indirizzo** | Il tuo dominio | Un indirizzo come acme.itsaplan.cloud |',
           "| **Dove sono i dati** | Sul tuo server | In un database separato, su server nell'UE |",
           '| **Persone** | Senza limiti | Senza limiti |',
-          '| **Spazio ed esecuzioni degli agenti** | Quanto regge il tuo server | Dipende dal piano |',
+          '| **Spazio e sessioni degli agenti** | Quanto regge il tuo server | Dipende dal piano |',
           "| **Prezzo** | L'edizione Community è gratuita. Team e Pro sono a pagamento, con un prezzo unico per tutta l'istanza | Si paga per workspace, con una licenza Team o Pro inclusa |",
         ],
         'In entrambi i casi gli agenti AI usano le tue chiavi e paghi direttamente il provider AI.',

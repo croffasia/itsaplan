@@ -39,8 +39,7 @@ export default function SettingsCustomFieldDialog({
   onSubmit,
   onClose,
 }: {
-  // The group the field belongs to, named in the dialog header: an issue type or
-  // the project-wide scope.
+  // The group the field belongs to, named in the title: an issue type or the project-wide scope.
   group: string;
   // The field being edited; absent while adding one.
   initial?: CustomField;
@@ -98,7 +97,7 @@ export default function SettingsCustomFieldDialog({
   }
 
   return (
-    <Modal title={t(initial ? 'editField' : 'addField')} crumb={group} onClose={onClose} wide>
+    <Modal title={t(initial ? 'editFieldIn' : 'addFieldTo', { group })} onClose={onClose} wide>
       <form
         className="space-y-8"
         onSubmit={(event) => {

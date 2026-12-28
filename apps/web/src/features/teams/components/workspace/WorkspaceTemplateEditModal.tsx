@@ -51,7 +51,6 @@ export default function WorkspaceTemplateEditModal({
   return (
     <WorkspaceTemplateDialog
       title={t('editAction')}
-      crumb={template.name}
       onClose={onClose}
       canSave={!update.isPending && templateFieldsComplete(fields)}
       onSave={submit}

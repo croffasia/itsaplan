@@ -4,6 +4,7 @@ import { myId, xRequest } from './client';
 
 export const xLike: CustomToolEntry = {
   key: 'x_like',
+  effect: 'write',
   group: 'Interactions',
   label: 'X Like/Unlike Post',
   description: 'Like a post on X, or remove your like with undo.',
@@ -25,6 +26,7 @@ export const xLike: CustomToolEntry = {
 
 export const xRepost: CustomToolEntry = {
   key: 'x_repost',
+  effect: 'send',
   group: 'Interactions',
   label: 'X Repost/Undo Repost',
   description: 'Repost a post on X to your followers, or remove your repost with undo.',

@@ -43,10 +43,8 @@
   "leaveProject": "Sair do projeto",
   "revokeAccess": "Revogar acesso",
   "lastOwner": "Um projeto deve manter pelo menos um dono",
-  "leaveTitle": "Sair deste projeto",
   "leaveDescription": "Você perderá acesso a este projeto e suas issues. Um dono pode convidá-lo de volta depois.",
-  "revokeTitle": "Revogar acesso de {name}",
-  "revokeDescription": "{name} perderá acesso a este projeto. Ele pode ser convidado de volta depois.",
+  "revokeDescription": "<b>{name}</b> perderá acesso a este projeto. Ele pode ser convidado de volta depois.",
   "selectRole": "Selecionar função",
   "editDescription": "Editar descrição",
   "descriptionQuestionSelf": "O que você faz neste projeto?",
@@ -79,9 +77,8 @@
       "rejected": "Recusado",
       "expired": "Expirado"
     },
-    "revokeTitle": "Revogar convite de {email}",
     "revokeConfirm": "Revogar convite",
-    "revokeDescription": "O link do convite deixará de funcionar. Você pode convidar este e-mail novamente depois."
+    "revokeDescription": "O link do convite de <b>{email}</b> deixará de funcionar. Você pode convidar este e-mail novamente depois."
   },
   "promoted": "Membro promovido a dono",
   "roleUpdated": "Função do membro atualizada",

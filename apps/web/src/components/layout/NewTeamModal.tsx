@@ -78,7 +78,16 @@ export default function NewTeamModal({
   }
 
   return (
-    <Modal title={t('title')} onClose={onClose} className="pb-3">
+    <Modal
+      title={t('title')}
+      scope={null}
+      onClose={onClose}
+      footer={
+        <Button disabled={createTeam.isPending} onClick={submit}>
+          {t('submit')}
+        </Button>
+      }
+    >
       <div className="flex flex-col gap-4">
         <div className="space-y-1.5">
           <Label>{tAvatar('title')}</Label>
@@ -145,12 +154,6 @@ export default function NewTeamModal({
             </p>
           )}
           {redirects && <p className="text-xs text-warning">{tInfo('slugRedirects')}</p>}
-        </div>
-
-        <div className="flex items-center border-t pt-3">
-          <Button className="ms-auto" disabled={createTeam.isPending} onClick={submit}>
-            {t('submit')}
-          </Button>
         </div>
       </div>
     </Modal>

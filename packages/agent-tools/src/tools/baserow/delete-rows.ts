@@ -4,6 +4,7 @@ import { baserowRequest, idRef, tableInput } from './client';
 
 export const baserowDeleteRows: CustomToolEntry = {
   key: 'baserow_delete_rows',
+  effect: 'delete',
   group: 'Rows',
   label: 'Baserow Delete Rows',
   scopes: ['Delete'],

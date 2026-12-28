@@ -24,9 +24,9 @@ import {
   regenerateKey,
   getAgentById,
   agentScopeOf,
+  agentsForCaller,
   memberProjectIds,
   assertFullAgentAccess,
-  withCanManage,
   queueApiRun,
   listWorkspaceAgents,
   workspaceAgentProviders,
@@ -204,11 +204,16 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .use(guards)
   .get(
     '/teams/:teamId/ai-agents',
-    async ({ membership, query }) =>
-      withCanManage(
+    async ({ membership, query: { projectId } }) => {
+      const agents = await agentsForCaller(
         membership,
-        await listAgents(membership.teamId, query.projectId, agentScopeOf(membership)),
-      ),
+        await listAgents(membership.teamId, projectId, agentScopeOf(membership)),
+      );
+      // A project the caller does not reach finds none, or the list would tell who works in it.
+      return projectId == null
+        ? agents
+        : agents.filter((agent) => agent.projects.some((p) => p.id === projectId));
+    },
     {
       params: teamParams,
       query: agentListQuery,
@@ -225,7 +230,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .get(
     '/teams/:teamId/ai-agents/:agentId',
     async ({ params, membership }) => {
-      const [agent] = await withCanManage(membership, [
+      const [agent] = await agentsForCaller(membership, [
         await requireVisibleAgent(params.agentId, membership),
       ]);
       return agent;
@@ -255,7 +260,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         projectIds,
         ownerUserId: requireUser(user).id,
       });
-      const [agent] = await withCanManage(membership, [created.agent]);
+      const [agent] = await agentsForCaller(membership, [created.agent]);
       return { ...created, agent };
     },
     {
@@ -279,8 +284,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       const projectIds = await resolveAgentProjects(membership, body.projectIds, current.projects);
       const agent = await updateAgent(params.agentId, membership.teamId, { ...body, projectIds });
       if (!agent) throw new HttpError(404, 'Agent not found');
-      const [withAccess] = await withCanManage(membership, [agent]);
-      return withAccess;
+      const [shown] = await agentsForCaller(membership, [agent]);
+      return shown;
     },
     {
       body: updateAgentBody,
@@ -304,8 +309,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       const projectIds = await resolveAgentProjects(membership, body.projectIds, current.projects);
       const agent = await updateAgent(params.agentId, membership.teamId, { projectIds });
       if (!agent) throw new HttpError(404, 'Agent not found');
-      const [withAccess] = await withCanManage(membership, [agent]);
-      return withAccess;
+      const [shown] = await agentsForCaller(membership, [agent]);
+      return shown;
     },
     {
       body: setAgentProjectsBody,
@@ -316,7 +321,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         summary: "Set an AI agent's projects",
         description:
           'Set the team projects an agent works in. A project of another team is refused. A ' +
-          'project you are not a member of is refused, unless you are a team owner or manager.',
+          'project you are not a member of is refused, unless you are a team owner or manager. ' +
+          'One the agent already works in stays attached.',
         ...mcpTool('set_ai_agent_projects'),
       },
     },

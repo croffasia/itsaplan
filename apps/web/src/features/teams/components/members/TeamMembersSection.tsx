@@ -37,6 +37,7 @@ import { TeamAiAgentSheet } from '../ai-agents/TeamAiAgentSheet';
 import TeamInviteDialog from './TeamInviteDialog';
 import TeamInvitesList from './TeamInvitesList';
 import { mayRenewInvite } from '@/utils/invites';
+import { emphasis } from '@/utils/emphasis';
 import TeamMemberPanel from './TeamMemberPanel';
 import TeamMemberRow from './TeamMemberRow';
 
@@ -222,13 +223,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
       )}
 
       {inviting && team && (
-        <TeamInviteDialog
-          teamId={teamId}
-          teamName={team.name}
-          teamImage={team.image}
-          teamRole={team.role}
-          onClose={() => setInviting(false)}
-        />
+        <TeamInviteDialog teamId={teamId} teamRole={team.role} onClose={() => setInviting(false)} />
       )}
 
       {opened && (
@@ -243,7 +238,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
 
       {removing && (
         <ConfirmDialog
-          title={t('members.removeTitle', { name: removing.name || removing.email })}
+          title={t('members.removeConfirm')}
           confirmLabel={t('members.removeConfirm')}
           onConfirm={async () => {
             await removeMember.mutateAsync(removing.userId);
@@ -252,13 +247,18 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
           }}
           onClose={() => setRemoving(null)}
         >
-          <div className="text-sm text-muted-foreground">{t('members.removeDescription')}</div>
+          <div className="text-sm text-muted-foreground">
+            {t.rich('members.removeDescription', {
+              name: removing.name || removing.email,
+              ...emphasis,
+            })}
+          </div>
         </ConfirmDialog>
       )}
 
       {target && (
         <ConfirmDialog
-          title={tInvite('revokeTitle', { email: target.email })}
+          title={tInvite('revokeConfirm')}
           confirmLabel={tInvite('revokeConfirm')}
           onConfirm={async () => {
             await deleteInvite.mutateAsync(target.id);
@@ -266,7 +266,9 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
           }}
           onClose={() => setTarget(null)}
         >
-          <div className="text-sm text-muted-foreground">{tInvite('revokeDescription')}</div>
+          <div className="text-sm text-muted-foreground">
+            {tInvite.rich('revokeDescription', { email: target.email, ...emphasis })}
+          </div>
         </ConfirmDialog>
       )}
     </SectionPageView>

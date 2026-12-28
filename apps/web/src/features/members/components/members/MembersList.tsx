@@ -16,6 +16,7 @@ import { useTeamRoleOptionsQuery } from '@/services/roles.service';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSession } from '@/lib/auth-client';
 import ListPager from '@/components/common/ListPager';
+import { emphasis } from '@/utils/emphasis';
 import type { useMembersList } from '../../hooks/useMembersList';
 import MemberRow from './MemberRow';
 
@@ -56,6 +57,7 @@ export default function MembersList({
 
   const targetIsSelf = target?.userId === currentUserId;
   const targetName = target ? target.name || target.email : '';
+  const removeLabel = targetIsSelf ? t('leaveProject') : t('revokeAccess');
 
   async function confirmRemove() {
     if (!target) return;
@@ -132,13 +134,15 @@ export default function MembersList({
 
       {target && (
         <ConfirmDialog
-          title={targetIsSelf ? t('leaveTitle') : t('revokeTitle', { name: targetName })}
-          confirmLabel={targetIsSelf ? t('leaveProject') : t('revokeAccess')}
+          title={removeLabel}
+          confirmLabel={removeLabel}
           onConfirm={confirmRemove}
           onClose={() => setTarget(null)}
         >
           <div className="text-sm text-muted-foreground">
-            {targetIsSelf ? t('leaveDescription') : t('revokeDescription', { name: targetName })}
+            {targetIsSelf
+              ? t('leaveDescription')
+              : t.rich('revokeDescription', { name: targetName, ...emphasis })}
           </div>
         </ConfirmDialog>
       )}

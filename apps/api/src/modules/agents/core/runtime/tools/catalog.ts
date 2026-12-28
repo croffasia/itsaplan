@@ -702,6 +702,13 @@ export function toolMeta(key: string): ToolMeta | undefined {
   return allActions().find((t) => t.key === key);
 }
 
+// The actions an agent has: the always-on ones and those it was given, with what they need.
+export function grantedActions(enabledActions: unknown): Set<string> {
+  const given = normalizeToolKeys(enabledActions);
+  const needed = given.flatMap((key) => toolMeta(key)?.needs ?? []);
+  return new Set([...alwaysOnKeys(), ...given, ...needed]);
+}
+
 // Keeps only keys that are grantable actions, so an agent never stores an unknown
 // or non-grantable (always-on) tool key. A locked action is turned off, never on: it stays
 // only among the `kept` keys, those the agent has.

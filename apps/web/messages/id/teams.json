@@ -64,7 +64,7 @@
       "description": "Biaya model yang dipakai agen tim, per agen, proyek, dan hari."
     },
     "queue": {
-      "title": "Eksekusi agen"
+      "title": "Sesi agen"
     }
   },
   "info": {
@@ -85,7 +85,6 @@
       "blockedPages": "Pindahkan atau hapus dulu halaman Dokumen milik tim, atau minta pemilik workspace.",
       "pagesDeleted": "Halaman Dokumen miliknya juga dihapus: {count}.",
       "pagesPrivate": "Halaman pribadi yang hanya dilihat penulisnya: {count}.",
-      "title": "Hapus {name}?",
       "description": "<strong>{name}</strong> dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Tim dihapus"
     }
@@ -129,9 +128,8 @@
     "resendEmail": "Kirim email",
     "resendingEmail": "Mengirim…",
     "revokeAction": "Cabut undangan",
-    "revokeTitle": "Cabut undangan untuk {email}?",
     "revokeConfirm": "Cabut undangan",
-    "revokeDescription": "Tautan tidak akan berfungsi lagi. Anda dapat mengundangnya lagi nanti.",
+    "revokeDescription": "Tautan untuk <b>{email}</b> tidak akan berfungsi lagi. Anda dapat mengundangnya lagi nanti.",
     "pending": "Diundang",
     "expiredAt": "kedaluwarsa {date}",
     "renew": "Perbarui",
@@ -161,9 +159,8 @@
     "default": "Bawaan",
     "system": "Sistem",
     "deleteAction": "Hapus peran",
-    "deleteTitle": "Hapus peran \"{name}\"",
-    "deleteDescription": "Tidak ada yang menggunakan peran ini. Tindakan ini tidak dapat dibatalkan.",
-    "deleteInUse": "Peran ini masih digunakan. Pilih peran tujuan untuk memindahkan semua yang menggunakannya.",
+    "deleteDescription": "Tidak ada yang menggunakan peran <b>{name}</b>. Tindakan ini tidak dapat dibatalkan.",
+    "deleteInUse": "Peran <b>{name}</b> masih digunakan. Pilih peran tujuan untuk memindahkan semua yang menggunakannya.",
     "usageLoading": "Memeriksa apa saja yang menggunakan peran ini…",
     "usageMembers": "Anggota",
     "usageAgents": "Agen",
@@ -191,7 +188,7 @@
         "create": "Baru",
         "update": "Timpa",
         "skip": "Lewati (peran sistem)",
-        "invalid": "Lewati (urutan izin tidak sesuai)"
+        "invalid": "Lewati (izin perlu diperbaiki)"
       }
     },
     "transferErrors": {
@@ -300,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Tinggalkan {name}?",
     "confirm": "Tinggalkan tim",
     "description": "Anda akan meninggalkan <strong>{name}</strong> dan semua proyeknya. Proyek tetap berada di tim. Untuk bergabung kembali, minta pemilik untuk mengundang Anda."
   },
@@ -309,9 +305,9 @@
     "email": "Email",
     "telegram": "Telegram",
     "emailProvider": "Penyedia email",
-    "emailProviderHint": "Kirim melalui penyedia sistem atau penyedia milik tim. Kredensial disimpan secara terenkripsi.",
+    "emailProviderHint": "Kirim melalui penyedia sistem atau penyedia Anda sendiri. Kredensial disimpan secara terenkripsi.",
     "systemAvailable": "Notifikasi dikirim melalui penyedia yang dikonfigurasi untuk instance ini. Tidak diperlukan kredensial di sini.",
-    "systemUnavailable": "Penyedia instance tidak tersedia. Minta administrator untuk mengonfigurasinya dan membagikannya kepada tim, atau siapkan penyedia untuk tim ini.",
+    "systemUnavailable": "Penyedia instance tidak tersedia. Minta administrator untuk menyiapkannya dan membagikannya kepada workspace, atau pakai penyedia Anda sendiri.",
     "host": "Host",
     "port": "Port",
     "encryption": "Enkripsi",
@@ -332,7 +328,15 @@
     "telegramBotHint": "Bot yang mengirimkan notifikasi untuk setiap proyek tim. Anggota memilih obrolan masing-masing di pengaturan notifikasi. Token disimpan secara terenkripsi.",
     "botToken": "Token API bot (opsional)",
     "emailSaved": "Penyedia email disimpan",
-    "telegramSaved": "Penyedia Telegram disimpan"
+    "telegramSaved": "Penyedia Telegram disimpan",
+    "followsWorkspace": "Tim ini memakai pengaturan email dan Telegram workspace-nya.",
+    "leaving": {
+      "title": "Bagian ini akan dihapus",
+      "description": "Email dan Telegram kini diatur di workspace. Pengaturan tim ini berlaku sampai versi mendatang.",
+      "switch": "Pakai pengaturan workspace",
+      "switchWarning": "Penyedia email dan bot Telegram tim akan dihapus. Notifikasinya dikirim sesuai pengaturan workspace.",
+      "switched": "Tim kini memakai pengaturan workspace"
+    }
   },
   "integrations": {
     "noAccess": "Anda tidak memiliki akses ke integrasi tim ini.",
@@ -341,7 +345,6 @@
     "editLabel": "Edit kredensial {integration}",
     "delete": "Hapus kredensial",
     "deleteLabel": "Hapus kredensial {integration}",
-    "deleteTitle": "Hapus kredensial {integration}?",
     "label": "Label (opsional)",
     "labelPlaceholder": "cth. Akun tim",
     "labelHint": "Membedakan kredensial ini dari kredensial lain untuk integrasi yang sama. Rahasia disimpan secara terenkripsi.",
@@ -393,9 +396,8 @@
     "newSkill": "Keahlian baru",
     "create": "Buat keahlian",
     "delete": "Hapus keahlian",
-    "deleteTitle": "Hapus keahlian?",
     "deleteLabel": "Hapus {name}",
-    "deleteMessage": "“{name}” akan dihapus dan dilepas dari setiap agen yang menggunakannya. Tindakan ini tidak dapat dibatalkan.",
+    "deleteMessage": "<b>{name}</b> akan dihapus dan dilepas dari setiap agen yang menggunakannya. Tindakan ini tidak dapat dibatalkan.",
     "editLabel": "Ubah {name}",
     "empty": "Belum ada keahlian",
     "emptyHint": "Keahlian adalah instruksi yang dibuka agen internal saat dibutuhkan. Misalnya, cara meninjau kode atau menulis laporan. Tulis di sini, unggah berkas, atau ambil dari GitHub.",
@@ -443,7 +445,6 @@
     "add": "Tambah alat",
     "delete": "Hapus alat",
     "deleteLabel": "Hapus {tool}",
-    "deleteTitle": "Hapus {tool}?",
     "tool": "Alat",
     "scopes": "Izin token",
     "dateAdded": "Ditambahkan",
@@ -461,7 +462,7 @@
     "noCredential": "Belum ada kredensial {integration}",
     "noCredentialHint": "Tambahkan satu untuk memilih alat ini.",
     "noCredentialAsk": "Minta orang yang mengelola integrasi tim untuk menambahkannya.",
-    "deleteMessage": "Agen yang menggunakannya tidak dapat memanggilnya lagi.",
+    "deleteMessage": "Agen yang menggunakan alat <b>{name}</b> tidak dapat memanggilnya lagi.",
     "selectGroup": "Pilih semua",
     "clearGroup": "Hapus pilihan",
     "selectedCount": "{count, plural, one {# alat dipilih} other {# alat dipilih}}",
@@ -512,13 +513,11 @@
     "create": "Buat agen AI",
     "save": "Simpan agen AI",
     "delete": "Hapus agen AI",
-    "deleteTitle": "Hapus agen AI?",
     "edit": "Ubah agen AI",
     "empty": "Belum ada agen AI",
     "emptyHint": "Agen adalah anggota AI di tim. Beri dia pekerjaan sekarang atau sesuai jadwal, susun alur dengannya, dan mengobrol di komentar atau chat.",
     "emptyAsk": "Minta pemilik atau manajer tim untuk menambahkan agen.",
     "agent": "Agen AI",
-    "sheetSubtitle": "Pengguna bot yang dapat didelegasikan issue",
     "kind": "Jenis",
     "kindLabel": {
       "external": "Eksternal",
@@ -580,7 +579,6 @@
     "invocationSecretHint": "Gunakan untuk memeriksa header X-Itsaplan-Signature.",
     "invocationSecretRotated": "Rahasia tanda tangan dibuat ulang",
     "invocationRotate": "Buat ulang rahasia",
-    "invocationRotateTitle": "Buat ulang rahasia tanda tangan?",
     "invocationRotateMessage": "Permintaan untuk <v>{name}</v> langsung memakai rahasia baru. Perbarui endpoint Anda, atau endpoint akan menolak tugas berikutnya.",
     "invocationTest": "Permintaan uji",
     "invocationTestHint": "Mengirim ping bertanda tangan ke URL yang disimpan.",
@@ -707,7 +705,7 @@
     "reasoningEffortHigh": "Tinggi",
     "optional": "Opsional",
     "maxSteps": "Maks langkah",
-    "runTimeout": "Batas waktu jalan (dtk)",
+    "runTimeout": "Batas waktu sesi (dtk)",
     "runTimeoutDefault": "Maksimum instans",
     "memory": "Memori percakapan",
     "memoryHint": "Agen melihat pesan sebelumnya di utas yang sama.",
@@ -722,14 +720,13 @@
     "hideKey": "Sembunyikan kunci",
     "copyKey": "Salin kunci",
     "dismiss": "Tutup",
-    "regenerateTitle": "Buat ulang kunci API?",
     "regenerateConfirm": "Buat ulang kunci",
     "apiKey": "Kunci API",
     "apiKeyValue": "Kunci API {start}…",
-    "runHistory": "Riwayat eksekusi",
-    "noRuns": "Belum ada eksekusi. Eksekusi dari pemicu, jadwal, dan tugas manual muncul di sini.",
+    "runHistory": "Riwayat sesi",
+    "noRuns": "Belum ada sesi. Sesi dari pemicu, jadwal, dan tugas manual muncul di sini.",
     "loadMore": "Muat 25 lagi",
-    "endOfHistory": "Tidak ada eksekusi yang lebih lama",
+    "endOfHistory": "Tidak ada sesi yang lebih lama",
     "manualTask": "Tugas manual",
     "apiTask": "Tugas lewat API",
     "scheduledTask": "Tugas terjadwal",
@@ -773,7 +770,7 @@
     "noProjectsShort": "Tidak ada proyek",
     "chatNeedsAgent": "Buat agen AI untuk mengujinya di sini.",
     "chatNeedsProject": "Tambahkan agen AI ke sebuah proyek untuk mengujinya di sini.",
-    "triggerFieldsTitle": "Bidang kustom yang memulai eksekusi",
+    "triggerFieldsTitle": "Bidang kustom yang memulai sesi",
     "search": "Cari agen",
     "noMatches": "Tidak ada agen yang cocok dengan pencarian atau filter.",
     "provider": "Penyedia model",
@@ -796,9 +793,8 @@
   "members": {
     "roleSaved": "{name} sekarang menjadi {role}",
     "removeAction": "Hapus dari tim",
-    "removeTitle": "Hapus {name} dari tim?",
     "removeConfirm": "Hapus dari tim",
-    "removeDescription": "Mereka akan meninggalkan tim dan semua proyeknya. Issue mereka tetap ditetapkan kepada mereka. Anda dapat mengundang mereka lagi nanti.",
+    "removeDescription": "<b>{name}</b> akan meninggalkan tim dan semua proyeknya. Issue miliknya tetap ditetapkan kepadanya. Anda dapat mengundangnya lagi nanti.",
     "removed": "Berhasil menghapus {name} dari tim"
   },
   "memberProjects": {
@@ -808,8 +804,7 @@
     "submit": "{count, plural, =0 {Tambah} other {Tambahkan ke # proyek}}",
     "added": "{count, plural, other {Ditambahkan ke # proyek}}",
     "remove": "Hapus dari proyek",
-    "removeTitle": "Hapus {name} dari {project}?",
-    "removeDescription": "{rank, select, owner {Pemilik tim tetap memiliki akses penuh ke semua proyek.} manager {Manajer tim tetap dapat melihat semua proyek.} other {Orang ini akan kehilangan akses ke proyek ini. Anda dapat menambahkannya lagi nanti.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> adalah pemilik tim dan tetap memiliki akses penuh ke semua proyek.} manager {<b>{name}</b> adalah manajer tim dan tetap dapat melihat semua proyek.} other {<b>{name}</b> akan kehilangan akses ke proyek ini. Anda dapat menambahkannya lagi nanti.}}",
     "emptyTitle": "Belum ada proyek",
     "rank": {
       "owner": "Pemilik tim memiliki akses penuh ke semua proyek.",
@@ -874,10 +869,10 @@
       "saved": "Pengaturan permintaan disimpan"
     },
     "runLimit": {
-      "title": "Eksekusi agen bersamaan",
-      "description": "Berapa banyak eksekusi agennya yang berjalan bersamaan. Sisanya menunggu dalam antrean. 0 berarti tanpa batas sendiri.",
-      "descriptionCapped": "Berapa banyak eksekusi agennya yang berjalan bersamaan, paling banyak {max}. Sisanya menunggu dalam antrean. Dengan 0, batasnya {max}.",
-      "ownerOnly": "Hanya pemilik yang mengubah berapa banyak eksekusi agen yang berjalan bersamaan.",
+      "title": "Sesi agen bersamaan",
+      "description": "Berapa banyak sesi agennya yang berjalan bersamaan. Sisanya menunggu dalam antrean. 0 berarti tanpa batas sendiri.",
+      "descriptionCapped": "Berapa banyak sesi agennya yang berjalan bersamaan, paling banyak {max}. Sisanya menunggu dalam antrean. Dengan 0, batasnya {max}.",
+      "ownerOnly": "Hanya pemilik yang mengubah berapa banyak sesi agen yang berjalan bersamaan.",
       "none": "Tanpa batas"
     },
     "sharing": {
@@ -1019,6 +1014,25 @@
       "removePrice": "Hapus harga",
       "save": "Simpan harga"
     },
+    "email": {
+      "title": "Email",
+      "description": "Cara proyek workspace ini mengirim notifikasi email."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Bot Telegram yang dipakai proyek workspace ini untuk mengirim notifikasi.",
+      "saved": "Pengaturan Telegram disimpan",
+      "notifications": "Notifikasi Telegram",
+      "notificationsHint": "Jika aktif, anggota yang menghubungkan akun Telegram mendapat pesan untuk peristiwa yang mereka pilih.",
+      "bot": "Bot Telegram",
+      "instanceBot": "Bot instance",
+      "ownBot": "Bot sendiri",
+      "instanceBotHint": "Disiapkan oleh administrator instance. Pesan datang dari {bot}.",
+      "instanceMissing": "Administrator instance belum menyiapkan bot Telegram. Pilih \"Bot sendiri\" untuk menyiapkannya di sini.",
+      "botToken": "Token bot",
+      "botTokenHint": "Buat bot di @BotFather dan tempelkan tokennya. Aplikasi lain tidak boleh membaca pesan bot ini.",
+      "ownBotHint": "Pesan datang dari {bot}. Anggota menghubungkannya di pengaturan akun mereka."
+    },
     "slack": {
       "title": "Slack",
       "description": "Aplikasi Slack yang dipakai proyek workspace ini untuk mengirim notifikasi.",
@@ -1044,13 +1058,22 @@
       "instanceMissing": "Administrator instance belum menyiapkan aplikasi Discord. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
     },
     "queue": {
-      "title": "Eksekusi agen"
+      "title": "Sesi agen"
     },
     "locked": {
       "title": "Ruang kerja ini terkunci",
       "description": "Pemiliknya punya lebih banyak workspace daripada yang diizinkan instans ini. Tidak ada yang dihapus, dan workspace ini terbuka lagi dengan It's a Plan Pro.",
       "badge": "Terkunci",
       "named": "{name} (terkunci)"
+    },
+    "ownSettings": {
+      "title": "Tim dengan pengaturan sendiri",
+      "hint": "Tim ini tidak memakai pengaturan di atas. Pengaturan tim akan dihapus di versi mendatang.",
+      "hintUnsaved": "Tim ini tidak memakai pengaturan di atas. Pengaturan tim akan dihapus di versi mendatang, jadi pakai pengaturan salah satu tim di sini atau atur di atas.",
+      "move": "Pakai untuk workspace",
+      "moveTitle": "Pakai pengaturan {team} untuk workspace?",
+      "moveWarning": "Penyedia email dan bot Telegram tim ini menjadi milik workspace. Semua tim tanpa pengaturan sendiri akan memakainya.",
+      "moved": "Pengaturan workspace disimpan"
     }
   },
   "cycles": {

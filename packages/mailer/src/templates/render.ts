@@ -1,9 +1,9 @@
 import { inline } from '@css-inline/css-inline';
 import { Marked, type Token, type Tokens } from 'marked';
 import { localeDirection, type Locale } from '../locale';
-import { emailLinkHint, eventPhrases } from './catalog';
+import { emailLinkHint, emailTemplate, emailWords } from './catalog';
 import { LAYOUT_PLACEHOLDERS, type EmailLayout } from './layout';
-import type { EmailText, EventPhrase } from './types';
+import type { EmailText } from './types';
 
 // The instance an email comes from. Without a logo, the layout's image of it is left out.
 export interface EmailSite {
@@ -149,12 +149,49 @@ function fill(text: string, value: (name: string) => string | undefined): string
   return text.replace(VARIABLE, (match, name: string) => value(name) ?? match);
 }
 
-export function eventPhrase(
-  event: EventPhrase,
+// A phrase with places for values, such as "Due {date}".
+export function emailPhrase(
+  word: 'due' | 'more',
   locale: Locale,
   vars: Record<string, string>,
 ): string {
-  return fill(eventPhrases(locale)[event], (name) => vars[name]);
+  return fill(emailWords(locale)[word], (name) => vars[name]);
+}
+
+// A part the notification does not have is an empty string.
+export interface NoticeMessage {
+  emoji: string;
+  head: string;
+  object: string;
+  project: string;
+  detail: string;
+  quote: string;
+  // What the button says.
+  action: string;
+  note: string;
+}
+
+// What a notification says in the messengers and in a push, from the variables of its email. What
+// god wrote for the email stays in the email.
+export function noticeMessage(
+  key: string,
+  locale: Locale,
+  vars: Record<string, string>,
+): NoticeMessage {
+  const notice = emailTemplate(key)?.notice;
+  if (!notice) throw new Error(`Email template "${key}" is not of a notification.`);
+  const text = notice.texts[locale] ?? notice.texts.en;
+  const filled = (written = '') => fill(written, (name) => vars[name]);
+  return {
+    emoji: notice.emoji ?? '',
+    head: filled(text.head),
+    object: filled(notice.object),
+    project: vars.project ?? '',
+    detail: filled(text.detail),
+    quote: notice.quote ? (vars[notice.quote] ?? '') : '',
+    action: text.button,
+    note: filled(text.note),
+  };
 }
 
 function unknownNames(written: string, names: string[]): string[] {
@@ -225,9 +262,9 @@ export function renderEmail(input: {
     return raw === undefined ? undefined : escapeHtml(raw).replace(/\n/g, '<br>');
   };
 
-  // A paragraph that is one variable is left out while that variable is empty.
-  const body = text.body.replace(/(^|\n\n)\{(\w+)\}(?=\n\n|$)/g, (paragraph, _, name: string) =>
-    value(name) === '' ? '' : paragraph,
+  // A line that is one variable, quoted or not, is left out while that variable is empty.
+  const body = text.body.replace(/(^|\n)(?:> )?\{(\w+)\}(?=\n|$)/g, (line, _, name: string) =>
+    value(name) === '' ? '' : line,
   );
   const subject = fill(text.subject, (name) => value(name)?.replace(/[\r\n]+/g, ' '));
   const parseOptions = { async: false, walkTokens: fillAddresses(value) } as const;

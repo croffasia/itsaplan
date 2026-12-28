@@ -123,6 +123,5 @@
     "columns": "الأعمدة",
     "dates": "التواريخ",
     "properties": "الخصائص"
-  },
-  "layoutCommand": "تخطيط {layout}"
+  }
 }

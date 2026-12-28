@@ -60,6 +60,11 @@
     "open": "Abrir bandeja de entrada",
     "empty": "No hay notificaciones sin leer."
   },
+  "requests": {
+    "title": "Solicitudes",
+    "open": "Todas las solicitudes",
+    "empty": "No hay solicitudes pendientes."
+  },
   "discussions": {
     "open": "Abrir conversaciones"
   },

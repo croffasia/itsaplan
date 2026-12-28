@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "Vous ne pourrez plus vous connecter avec Google.",
     "repositoryDisconnectWarning": "Vos commentaires sur les tickets synchronisés resteront ici et ne seront plus envoyés à {provider}.",
     "telegramDisconnectWarning": "Les notifications ne seront plus envoyées sur Telegram.",
+    "telegramBotDisconnectWarning": "{bot} ne vous enverra plus de notifications.",
     "slackDisconnectWarning": "Les notifications ne seront plus envoyées sur Slack dans {workspace}.",
     "discordDisconnectWarning": "Les notifications ne seront plus envoyées sur Discord.",
     "loadFailed": "Impossible de charger les comptes connectés.",
@@ -104,7 +105,7 @@
       "navigation": "Navigation",
       "issueSettings": "Détails du ticket",
       "issueSettingsDescription": "Valeurs par défaut pour chaque ticket que vous ouvrez. Les changer sur un ticket ouvert ne modifie pas ces préférences.",
-      "aiChat": "Chat et exécutions d'agents",
+      "aiChat": "Chat et sessions d'agents",
       "shortcuts": "Raccourcis clavier",
       "shortcutsDescription": "Le bouton de réinitialisation rétablit le raccourci par défaut."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Ouvrir le chat par défaut",
     "showChatByDefaultDescription": "Le panneau du chat s'ouvre avec chaque page de projet.",
-    "agentRunsView": "Afficher les exécutions en",
-    "agentRunsViewDescription": "Complète ouvre une exécution à côté de la liste. Compacte l'ouvre à la place de la liste. Les téléphones utilisent toujours la vue compacte.",
+    "agentRunsView": "Afficher les sessions en",
+    "agentRunsViewDescription": "Complète ouvre une session à côté de la liste. Compacte l'ouvre à la place de la liste. Les téléphones utilisent toujours la vue compacte.",
     "agentRunsViewOptions": {
       "full": "Complète",
       "compact": "Compacte"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Notifications",
     "title": "Notifications",
-    "description": "Votre boîte de réception reçoit tous les événements. Choisissez ceux à envoyer aussi hors de l'app.",
+    "description": "Tous les événements arrivent dans votre boîte de réception ou dans Demandes. Choisissez ceux à envoyer aussi hors de l'app.",
     "saved": "Enregistré",
     "defaults": "Par défaut",
     "defaultsDescription": "Pour chaque projet que vous n'avez pas modifié, y compris les nouveaux.",
@@ -222,7 +223,10 @@
       "mentioned": "Mentions",
       "commented": "Commentaires sur les tickets que vous suivez",
       "state_changed": "Changements d'état des tickets que vous suivez",
-      "reacted": "Réactions à vos commentaires"
+      "reacted": "Réactions à vos commentaires",
+      "request_received": "Nouvelles demandes",
+      "request_assigned": "Demandes qui vous sont assignées",
+      "request_decided": "Décisions sur les demandes"
     },
     "channels": "Canaux",
     "email": "E-mail",
@@ -240,6 +244,8 @@
     "telegramOpen": "Ouvrir Telegram",
     "telegramConnected": "Telegram connecté",
     "telegramDisconnected": "Telegram déconnecté",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "Non connecté à {bot}",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "Non connecté à {workspace}",
     "slackAccount": "Compte Slack",

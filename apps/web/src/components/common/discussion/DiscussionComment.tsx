@@ -2,7 +2,9 @@
 
 import { memo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import type { AgentApproval } from '@/lib/api/endpoints/agentApprovals';
 import type { DiscussionMessage } from '@/lib/api/endpoints/discussions';
+import ApprovalCardList from '@/components/common/agent-approvals/ApprovalCardList';
 import CommentReactions from '@/components/common/comments/CommentReactions';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { reactedEmojis } from '@/utils/reactions';
@@ -18,6 +20,7 @@ import DiscussionCommentResolved from './DiscussionCommentResolved';
 // message that starts a page's thread on selected text resolves or reopens it.
 const DiscussionComment = memo(function DiscussionComment({
   message,
+  approvals,
   viewerId,
   canComment,
   editor,
@@ -29,6 +32,7 @@ const DiscussionComment = memo(function DiscussionComment({
   onResolve,
 }: {
   message: DiscussionMessage;
+  approvals?: AgentApproval[];
   viewerId: string | null;
   canComment: boolean;
   // The edit box, while the message is being edited.
@@ -75,6 +79,7 @@ const DiscussionComment = memo(function DiscussionComment({
           />
         )}
         {editor ?? <DiscussionCommentBody body={message.body} />}
+        <ApprovalCardList approvals={approvals} />
         <CommentReactions
           reactions={message.reactions}
           viewerId={viewerId ?? undefined}

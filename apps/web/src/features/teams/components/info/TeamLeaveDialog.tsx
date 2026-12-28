@@ -15,7 +15,7 @@ export default function TeamLeaveDialog({ team, onClose }: { team: Team; onClose
 
   return (
     <ConfirmDialog
-      title={t('title', { name: team.name })}
+      title={t('confirm')}
       confirmLabel={t('confirm')}
       onClose={onClose}
       onConfirm={async () => {

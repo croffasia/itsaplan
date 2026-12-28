@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 import type { Issue, IssuePatch } from '@/lib/api/endpoints/issues';
 import { parseDate } from '@/utils/dates';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
@@ -28,7 +28,7 @@ export function EditableBuiltinCell({
 }: {
   column: TableColumn;
   issue: Issue;
-  project: ProjectDetail;
+  project: ProjectScaffold;
   readOnly: boolean;
   onPatch: (patch: IssuePatch) => void;
   children: ReactNode;
@@ -42,7 +42,7 @@ export function EditableBuiltinCell({
 function builtinEditor(
   column: TableColumn,
   issue: Issue,
-  project: ProjectDetail,
+  project: ProjectScaffold,
   onPatch: (patch: IssuePatch) => void,
   trigger: ReactNode,
 ): ReactNode {

@@ -16,7 +16,7 @@
   "noHistory": "Ajan geçmiş tutmaz. Bu sohbet sayfa yenilendiğinde silinir.",
   "untitledThread": "Yeni sohbet",
   "deleteThread": "Sohbeti sil",
-  "deleteThreadConfirm": "“{title}” ve mesajları kalıcı olarak silinecektir.",
+  "deleteThreadConfirm": "<b>{title}</b> ve mesajları kalıcı olarak silinecektir.",
   "noThreads": "Henüz sohbet yok. Başlamak için bir mesaj gönderin.",
   "searchThreads": "Sohbetlerde ara",
   "noMatches": "Eşleşme bulunamadı.",

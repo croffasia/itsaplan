@@ -146,7 +146,7 @@ export const runnerQueueRoutes = new Elysia({
           '409 when it already ended. Needs agent read ' +
           "permission in the run's project, and creating or changing its agents unless the " +
           "caller runs the team, owns the project or is the run's initiator.",
-        ...mcpTool('cancel_agent_run'),
+        ...mcpTool('cancel_agent_run', { additive: false }),
       },
     },
   )

@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolResultSchema, type CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { auth } from '@repo/auth';
 import { app, authedApi, createProject } from '#tests/helpers/app';
+import { createAgent } from '#tests/helpers/agents';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { getAppVersion } from '#modules/settings/updates';
 import { routeTools } from '../../generate';
 import { SERVER_INSTRUCTIONS } from '../../instructions';
 import { PRIMARY_TOOLS } from '../../catalog';
 import { buildMcpServer } from '../../server';
+import { callTool } from '../helpers';
 
 const CATALOG_TOOLS = ['discover', 'execute_read', 'execute_write', 'execute_destructive'];
 
@@ -30,10 +31,6 @@ async function connect(userId: string, catalog: boolean) {
   await client.connect(clientTransport);
   clients.push(client);
   return client;
-}
-
-async function callTool(client: Client, params: CallToolRequest['params']) {
-  return CallToolResultSchema.parse(await client.callTool(params));
 }
 
 function textOf(result: Awaited<ReturnType<typeof callTool>>): string {
@@ -82,6 +79,7 @@ describe('MCP catalog mode', () => {
       description: route.description,
       inputSchema: route.inputSchema,
       annotations: {
+        title: 'Delete a label',
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: true,
@@ -93,6 +91,40 @@ describe('MCP catalog mode', () => {
     const called = await callTool(client, { name: 'discover', arguments: { query: 'label' } });
     expect(called.isError).toBe(true);
     expect(textOf(called)).toBe('Unknown tool: discover');
+  });
+
+  it('names itself with the version of the instance and titles every listed tool', async () => {
+    const user = await signUpTestUser();
+    const client = await connect(user.userId, true);
+    expect(client.getServerVersion()).toMatchObject({
+      title: "It's a Plan",
+      version: getAppVersion(),
+    });
+    const { tools } = await client.listTools();
+    expect(tools.filter((t) => !t.annotations?.title)).toEqual([]);
+  });
+
+  // An unattended agent has nobody to approve an edit.
+  it('marks only deletes destructive for an agent', async () => {
+    const owner = await signUpTestUser();
+    const api = authedApi(owner.cookie);
+    await createProject(api, { key: 'CAT', name: 'Catalog' });
+    const agent = await createAgent(api, 'CAT', { name: 'Bot', username: 'bot', kind: 'external' });
+    const marked = async (userId: string, catalog: boolean) => {
+      const { tools } = await (await connect(userId, catalog)).listTools();
+      const names = ['execute_write', 'execute_destructive', 'update_issue', 'delete_issue'];
+      return tools
+        .filter((t) => names.includes(t.name) && t.annotations?.destructiveHint)
+        .map((t) => t.name);
+    };
+    const agentId = agent.data!.agent.userId;
+    expect(await marked(agentId, true)).toEqual(['execute_destructive']);
+    expect(await marked(agentId, false)).toEqual(['delete_issue']);
+    expect(await marked(owner.userId, true)).toEqual([
+      'execute_write',
+      'execute_destructive',
+      'update_issue',
+    ]);
   });
 
   it('lists the catalog tools and the primary tools, without output schemas', async () => {
@@ -107,7 +139,7 @@ describe('MCP catalog mode', () => {
     expect(annotations.execute_read).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     expect(annotations.execute_write).toMatchObject({
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
     });
     expect(annotations.execute_destructive).toMatchObject({
       readOnlyHint: false,
@@ -236,6 +268,44 @@ describe('MCP catalog mode', () => {
     expect((await api.projects({ projectKey: 'CAT' }).get()).status).toBe(404);
   });
 
+  it('turns project features on and off', async () => {
+    const owner = await signUpTestUser();
+    await createProject(authedApi(owner.cookie), { key: 'CAT', name: 'Catalog' });
+    const client = await connect(owner.userId, true);
+    const update = (as: typeof client, features: Record<string, boolean>) =>
+      callTool(as, {
+        name: 'execute_write',
+        arguments: {
+          name: 'update_project_features',
+          arguments: { projectKey: 'CAT', features },
+        },
+      });
+
+    const off = await update(client, { cycles: false, notes: false });
+    expect(off.structuredContent).toMatchObject({
+      ok: true,
+      status: 200,
+      data: { features: { cycles: false, notes: false, documents: true } },
+    });
+
+    const read = await callTool(client, {
+      name: 'get_project',
+      arguments: { projectKey: 'CAT' },
+    });
+    expect(read.structuredContent).toMatchObject({
+      data: { project: { cyclesEnabled: false, notesEnabled: false, documentsEnabled: true } },
+    });
+
+    const on = await update(client, { cycles: true });
+    expect(on.structuredContent).toMatchObject({
+      data: { features: { cycles: true, notes: false } },
+    });
+
+    const outsider = await signUpTestUser();
+    const refused = await update(await connect(outsider.userId, true), { cycles: false });
+    expect(refused.structuredContent).toMatchObject({ ok: false, status: 403 });
+  });
+
   it('refuses a tool of another tier and names the execute tool to use', async () => {
     const user = await signUpTestUser();
     const api = authedApi(user.cookie);
@@ -310,7 +380,7 @@ describe('MCP catalog mode', () => {
     expect(invalid.structuredContent).toMatchObject({ ok: false, status: 400 });
   });
 
-  it('calls a primary tool directly and refuses a direct call of an unlisted one', async () => {
+  it('calls a tool directly, listed or not', async () => {
     const user = await signUpTestUser();
     const api = authedApi(user.cookie);
     await createProject(api, { key: 'CAT', name: 'Catalog' });
@@ -323,32 +393,31 @@ describe('MCP catalog mode', () => {
       name: 'delete_project',
       arguments: { projectKey: 'CAT' },
     });
-    expect(direct.isError).toBe(true);
-    expect(textOf(direct)).toBe(
-      'delete_project is not listed in catalog mode. Run it with execute_destructive.',
-    );
-    expect((await api.projects({ projectKey: 'CAT' }).get()).status).toBe(200);
+    expect(direct.isError).toBeFalsy();
+    expect((await api.projects({ projectKey: 'CAT' }).get()).status).toBe(404);
   });
 
   it('selects the mode by the tools query parameter and refuses another value', async () => {
     const user = await signUpTestUser();
     const { key } = await auth.api.createApiKey({ body: { userId: user.userId, name: 'mode' } });
 
-    const all = await resultOf(await post('', key, 'tools/list'));
+    const all = await resultOf(await post('?tools=all', key, 'tools/list'));
     expect(all.tools).toHaveLength(routeTools(app).length);
 
-    const catalog = await resultOf(await post('?tools=catalog', key, 'tools/list'));
-    expect(catalog.tools.map((t: { name: string }) => t.name)).toEqual([
-      ...CATALOG_TOOLS,
-      ...PRIMARY_TOOLS,
-    ]);
+    for (const search of ['', '?tools=catalog']) {
+      const catalog = await resultOf(await post(search, key, 'tools/list'));
+      expect(catalog.tools.map((t: { name: string }) => t.name)).toEqual([
+        ...CATALOG_TOOLS,
+        ...PRIMARY_TOOLS,
+      ]);
+    }
 
     for (const search of ['?tools=compact', '?tools=']) {
       const refused = await post(search, key, 'tools/list');
       expect(refused.status).toBe(400);
       expect(await refused.json()).toEqual({
         jsonrpc: '2.0',
-        error: { code: -32602, message: 'Unknown value of "tools". Supported: catalog.' },
+        error: { code: -32602, message: 'Unknown value of "tools". Supported: all, catalog.' },
         id: null,
       });
     }

@@ -140,7 +140,6 @@ export interface IssueRow {
   title: string;
   description: string;
   priority: string | null;
-  // Time is in minutes; the UI enters and shows it as hours and minutes.
   estimatePoints: number | null;
   estimateMinutes: number | null;
   // The time logged against the issue: the sum of its worklog entries, 0 when
@@ -338,8 +337,9 @@ const completedAt = sql<Date | null>`(
 const statusSince = sql<Date>`coalesce(
   (SELECT s.entered_at FROM ${issueStatus} s WHERE s.issue_id = ${issue}.id AND s.left_at IS NULL),
   ${issue}.created_at)`.mapWith(issueStatus.enteredAt);
+// float8, since the total of the entries can pass the int range.
 const loggedMinutes = sql<number>`(
-  SELECT coalesce(sum(w.minutes), 0)::int FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
+  SELECT coalesce(sum(w.minutes), 0)::float8 FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
 const labelIds = sql<number[]>`array(
   SELECT l.label_id FROM ${issueLabel} l WHERE l.issue_id = ${issue}.id)`;
 
@@ -616,6 +616,7 @@ export async function filterIssues(
       createdTo?: Date;
       updatedFrom?: Date;
       updatedTo?: Date;
+      startingAfter?: number;
     },
   opts: { includeArchived?: boolean } = {},
 ): Promise<IssueSearchHit[]> {
@@ -683,8 +684,33 @@ export async function filterIssues(
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(and(...conds))
-    .orderBy(...listOrder(filters, recentFirst));
-  const rows = await (filters.limit !== undefined ? base.limit(filters.limit) : base);
+    .orderBy(...listOrder(filters, recentFirst))
+    .$dynamic();
+  let { limit } = filters;
+  if (filters.startingAfter !== undefined) {
+    const value = sortValues[filters.sort ?? 'updated'];
+    const after = filters.dir === 'desc' ? sql`<` : sql`>`;
+    const anchor = db
+      .select({ id: issue.id, value: sql`${value}`.as('anchor_value') })
+      .from(issue)
+      .where(and(...conds, eq(issue.id, filters.startingAfter)))
+      .as('anchor');
+
+    // Keep the anchor as a sentinel to distinguish a missing anchor from the last page in one query.
+    base.innerJoin(
+      anchor,
+      sql`${issue.id} = ${anchor.id}
+        or ${value} ${after} ${anchor.value}
+        or (${value} is null and ${anchor.value} is not null)
+        or (${value} is not distinct from ${anchor.value} and ${issue.id} ${after} ${anchor.id})`,
+    );
+    if (limit !== undefined) limit += 1;
+  }
+  const rows = await (limit !== undefined ? base.limit(limit) : base);
+  if (filters.startingAfter !== undefined) {
+    if (rows.length === 0) throw new HttpError(400, 'Invalid startingAfter issue ID');
+    rows.shift();
+  }
 
   const hits = rows.map((r) => toHit(r, project.key));
   return attachExtensionSources(hits);
@@ -1625,7 +1651,8 @@ export async function issuesInProject(
   const rows = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(column, values)));
+    .where(and(eq(issue.projectId, projectId), inArray(column, values)))
+    .orderBy(column);
   return rows.map((r) => r.id);
 }
 

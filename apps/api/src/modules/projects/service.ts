@@ -35,7 +35,7 @@ import {
 } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { PROJECT_KEY_PATTERN } from './key';
-import type { Permissions } from '#shared/permissions';
+import { hasPermission, type Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
 import { PROJECT_FEATURES, featureLabel, type ProjectFeature } from '#shared/features';
 import { getLimits, getTeamLimits } from '#shared/limits';
@@ -90,6 +90,7 @@ export interface ProjectRow {
   pointsEstimateEnabled: boolean;
   timeEstimateEnabled: boolean;
   timeLoggingEnabled: boolean;
+  dailyLogLimitMinutes: number | null;
   requireClosedChecklists: boolean;
   // The sections this project may use at all. A section missing here is blocked for
   // the team that owns the project: its flag above reads as off and the settings page
@@ -121,6 +122,7 @@ export interface ProjectListItem extends ProjectRow {
   lastActivityAt: string | null;
   isFavorite: boolean;
   isHidden: boolean;
+  canReadWorkItems: boolean;
   // The caller's resolved permission matrix in this project. Present only when the
   // list is requested with permissions (opts.withPermissions); omitted otherwise.
   permissions?: Permissions;
@@ -181,6 +183,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     pointsEstimateEnabled: row.pointsEstimateEnabled,
     timeEstimateEnabled: row.timeEstimateEnabled,
     timeLoggingEnabled: row.timeLoggingEnabled,
+    dailyLogLimitMinutes: row.dailyLogLimitMinutes,
     requireClosedChecklists: row.requireClosedChecklists,
     availableFeatures: PROJECT_FEATURES.filter((feature) => !blockedFeatures.includes(feature)),
     archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
@@ -351,6 +354,7 @@ async function readProjects(
           lastActivityAt: lastActivityAt ? iso(lastActivityAt) : null,
           isFavorite: isFavorite ?? false,
           isHidden: isHidden ?? false,
+          canReadWorkItems: hasPermission(access.permissions, 'work_items', 'read'),
         };
         if (opts.withPermissions) item.permissions = access.permissions;
         return item;
@@ -775,7 +779,6 @@ export async function setProjectFeatures(
   if (patch.subtasks !== undefined) values.subtasksEnabled = patch.subtasks;
   if (patch.checklists !== undefined) values.checklistsEnabled = patch.checklists;
   if (patch.issueStats !== undefined) values.issueStatsEnabled = patch.issueStats;
-  if (Object.keys(values).length === 0) return getProjectById(projectId);
   await db.update(project).set(values).where(eq(project.id, projectId));
   return getProjectById(projectId);
 }
@@ -789,13 +792,16 @@ export interface EstimateSettings {
   points: boolean;
   time: boolean;
   logging: boolean;
+  // The most one person may log on one issue in a day, or null for no limit.
+  dailyLimitMinutes: number | null;
 }
 
 // Turns them on or off. One turned off keeps what the issues already carry — the
-// estimates, the logged entries — which show again when it is turned back on.
+// estimates, the logged entries — which show again when it is turned back on. A daily limit
+// left out stays as it is.
 export async function setEstimateSettings(
   projectId: number,
-  input: EstimateSettings,
+  input: Omit<EstimateSettings, 'dailyLimitMinutes'> & { dailyLimitMinutes?: number | null },
 ): Promise<EstimateSettings | null> {
   const [row] = await db
     .update(project)
@@ -803,6 +809,7 @@ export async function setEstimateSettings(
       pointsEstimateEnabled: input.points,
       timeEstimateEnabled: input.time,
       timeLoggingEnabled: input.logging,
+      dailyLogLimitMinutes: input.dailyLimitMinutes,
     })
     .where(eq(project.id, projectId))
     .returning();
@@ -811,6 +818,7 @@ export async function setEstimateSettings(
         points: row.pointsEstimateEnabled,
         time: row.timeEstimateEnabled,
         logging: row.timeLoggingEnabled,
+        dailyLimitMinutes: row.dailyLogLimitMinutes,
       }
     : null;
 }

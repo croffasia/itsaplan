@@ -12,6 +12,7 @@ import RowAction from '@/components/common/RowAction';
 import MemberAccessCard from '@/components/common/permissions/MemberAccessCard';
 import MemberDescriptionDialog from '@/features/members/components/members/MemberDescriptionDialog';
 import { useRemoveMember } from '@/services/members.service';
+import { emphasis } from '@/utils/emphasis';
 
 // One member of a project the team owns, managed from the team panel: the same card
 // the project's own members list shows, plus the role menu, the description dialog
@@ -90,7 +91,7 @@ export default function TeamProjectMemberCard({
 
       {confirming && (
         <ConfirmDialog
-          title={t('revokeTitle', { name: displayName })}
+          title={t('revokeAccess')}
           confirmLabel={t('revokeAccess')}
           onConfirm={async () => {
             await removeMember.mutateAsync(member.userId);
@@ -99,7 +100,7 @@ export default function TeamProjectMemberCard({
           onClose={() => setConfirming(false)}
         >
           <div className="text-sm text-muted-foreground">
-            {t('revokeDescription', { name: displayName })}
+            {t.rich('revokeDescription', { name: displayName, ...emphasis })}
           </div>
         </ConfirmDialog>
       )}

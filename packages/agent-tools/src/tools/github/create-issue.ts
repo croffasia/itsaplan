@@ -4,6 +4,7 @@ import { githubRequest, repoInput, repoPath, type GithubIssue } from './client';
 
 export const githubCreateIssue: CustomToolEntry = {
   key: 'github_create_issue',
+  effect: 'send',
   group: 'Issues',
   label: 'GitHub Create Issue',
   description:

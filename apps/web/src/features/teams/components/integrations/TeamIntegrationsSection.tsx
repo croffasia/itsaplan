@@ -81,7 +81,7 @@ export default function TeamIntegrationsSection({ teamId }: { teamId: number }) 
   }
 
   let content: ReactNode;
-  if (!team || !permissions || credentialsQuery.isLoading) {
+  if (!permissions || credentialsQuery.isLoading) {
     content = <ListSkeleton rows={3} rowClassName="h-12" />;
   } else if (!permissions.read) {
     content = <p className="text-sm text-muted-foreground">{t('integrations.noAccess')}</p>;
@@ -108,7 +108,6 @@ export default function TeamIntegrationsSection({ teamId }: { teamId: number }) 
         ) : (
           <TeamIntegrations
             teamId={teamId}
-            teamName={team.name}
             catalog={catalog}
             credentials={credentialsQuery.data?.items ?? []}
             permissions={permissions}
@@ -148,10 +147,9 @@ export default function TeamIntegrationsSection({ teamId }: { teamId: number }) 
     >
       {content}
 
-      {creating && team && (
+      {creating && (
         <CredentialDialog
           teamId={teamId}
-          teamName={team.name}
           catalog={catalog}
           existing={null}
           onClose={() => setCreating(false)}

@@ -1,8 +1,10 @@
 import { agentRun, agentRunTrace, aiAgent, db, issue, project, user } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import type { ActivityActor } from '#modules/issues/activity';
+import { actorId, type ActivityActor } from '#modules/issues/activity';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
+import { continueRun } from '../approvals/continue';
+import { cancelRunApprovals } from '../approvals/decide';
 import { closeAttempts } from '../runner/external-trace';
 
 // 'agent_run.finished', for the webhooks and the api's extensions: one event per project
@@ -12,13 +14,17 @@ import { closeAttempts } from '../runner/external-trace';
 // served to those who do.
 
 // Runs their agent ended, which is also the event's actor.
-export function emitRunsFinished(runIds: number[]): Promise<void> {
-  return emitEnded(runIds, (agentUserId) => agentUserId);
+export async function emitRunsFinished(runIds: number[]): Promise<void> {
+  await emitEnded(runIds, (agentUserId) => agentUserId);
+  // What they asked for may have been decided while they worked.
+  for (const runId of runIds) await continueRun(runId);
 }
 
 // Runs someone ended before their agent did.
-export function emitRunsCanceled(runIds: number[], actor: ActivityActor): Promise<void> {
-  return emitEnded(runIds, () => actor);
+export async function emitRunsCanceled(runIds: number[], actor: ActivityActor): Promise<void> {
+  if (runIds.length === 0) return;
+  await cancelRunApprovals(runIds, actorId(actor));
+  await emitEnded(runIds, () => actor);
 }
 
 // Every way a run ends comes through here, so this is also where an external agent's

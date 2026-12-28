@@ -69,6 +69,18 @@ async function makeProject(): Promise<Target> {
   };
 }
 
+async function moveTarget(target: Target) {
+  const [other] = await db
+    .insert(project)
+    .values({ teamId: target.teamId, key: 'OPS', name: 'Ops' })
+    .returning();
+  const [column] = await db
+    .insert(projectColumn)
+    .values({ projectId: other!.id, name: 'Backlog', position: 1 })
+    .returning();
+  return { projectId: other!.id, columnId: column!.id };
+}
+
 async function makeJob(
   target: Target,
   config: Record<string, unknown>,
@@ -259,6 +271,62 @@ describe('an entire-team Linear import into an empty project', () => {
 
     const links = await db.select().from(issueLink).where(eq(issueLink.sourceIssueId, five.id));
     expect(links.map((l) => [l.targetIssueId, l.kind])).toEqual([[one.id, 'blocks']]);
+  });
+
+  for (const moved of ['issue-1', 'issue-2']) {
+    it(`skips the parent and blocker after ${moved} leaves the project before Link`, async () => {
+      const target = await makeProject();
+      const jobId = await makeJob(target, ALL);
+      const reader = teamReader(
+        [linearIssue(2, { parentSourceId: 'issue-1' }), linearIssue(1)],
+        [],
+        [{ kind: 'blocks', sourceIssueSourceId: 'issue-1', targetIssueSourceId: 'issue-2' }],
+      );
+      await runJob(jobId, reader, 'link');
+      const other = await moveTarget(target);
+      const movedIssue = await localIssue(jobId, moved);
+      await db
+        .update(issue)
+        .set({ ...other, parentId: null })
+        .where(eq(issue.id, movedIssue.id));
+
+      const warnings = new ImportLogBuffer();
+      await runLink(await loadJob(jobId), reader, warnings);
+      expect((await localIssue(jobId, 'issue-2')).parentId).toBeNull();
+      expect(
+        await db.$count(
+          issueLink,
+          eq(issueLink.sourceIssueId, (await localIssue(jobId, 'issue-1')).id),
+        ),
+      ).toBe(0);
+      expect(warnings.drain()).toContainEqual(
+        expect.objectContaining({ level: 'warn', message: expect.stringContaining('parent') }),
+      );
+    });
+  }
+
+  it('uses the original project alias after the referenced issue moves before Rewrite', async () => {
+    const target = await makeProject();
+    const jobId = await makeJob(target, { ...ALL, teamKey: 'SRC' });
+    const reader = teamReader([
+      linearIssue(1),
+      linearIssue(2, { descriptionMarkdown: 'See SRC-1' }),
+    ]);
+    await runJob(jobId, reader, 'rewrite');
+    const moved = await localIssue(jobId, 'issue-1');
+    const other = await moveTarget(target);
+    await db.insert(issueKeyAlias).values({
+      projectId: target.projectId,
+      issueId: moved.id,
+      sequenceNumber: moved.sequenceNumber,
+    });
+    await db
+      .update(issue)
+      .set({ projectId: other.projectId, columnId: other.columnId, sequenceNumber: 2 })
+      .where(eq(issue.id, moved.id));
+
+    await runRewrite(await loadJob(jobId), new ImportLogBuffer());
+    expect((await localIssue(jobId, 'issue-2')).description).toBe('See CC-1');
   });
 
   it('keeps the decision across a resume, and an issue made by hand mid-import takes a later number', async () => {

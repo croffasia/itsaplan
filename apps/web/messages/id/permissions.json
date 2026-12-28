@@ -69,5 +69,22 @@
     "title": "Urutan izin tidak sesuai",
     "description": "Pilih tingkat untuk setiap item yang ditandai untuk menyimpan peran.",
     "hint": "Urutan sebagian izin tidak sesuai. Ubah peran untuk memperbaikinya."
+  },
+  "missing": {
+    "title": "Tidak ada akses ke item pekerjaan",
+    "description": "Hanya berfungsi dengan akses ke item pekerjaan: {list}. Untuk menyimpan peran, izinkan peran melihat item pekerjaan atau nonaktifkan izin ini.",
+    "hint": "Sebagian izin hanya berfungsi dengan akses ke item pekerjaan. Ubah peran untuk memperbaikinya."
+  },
+  "linked": {
+    "open": {
+      "title": "Aktifkan izin lainnya?",
+      "text": "\"{name}\" hanya berfungsi dengan izin ini, jadi ikut diaktifkan:",
+      "confirm": "Aktifkan"
+    },
+    "close": {
+      "title": "Nonaktifkan izin lainnya?",
+      "text": "Izin ini hanya berfungsi dengan \"{name}\", jadi ikut dinonaktifkan:",
+      "confirm": "Nonaktifkan"
+    }
   }
 }

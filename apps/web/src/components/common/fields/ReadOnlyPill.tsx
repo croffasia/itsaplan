@@ -6,7 +6,7 @@ import { type ReactNode } from 'react';
 export default function ReadOnlyPill({ children }: { children: ReactNode }) {
   return (
     <span
-      className="inline-flex [&_[data-pill]]:cursor-default [&_[data-pill]]:hover:bg-transparent"
+      className="inline-flex max-w-full [&_[data-pill]]:cursor-default [&_[data-pill]]:hover:bg-transparent"
       onClickCapture={(e) => e.stopPropagation()}
     >
       {children}

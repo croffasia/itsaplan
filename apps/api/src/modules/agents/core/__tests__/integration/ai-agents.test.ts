@@ -1235,10 +1235,12 @@ describe('ai agents', () => {
     });
     expect(mine.data?.agent.projects.map((p) => p.key)).toEqual(['MKT']);
 
-    // Their set replaces only what they see: OPS is out of their view and stays.
+    // Their set replaces only what they see: OPS is out of their view and stays attached.
     const detached = await agent.projects.put({ projectIds: [] });
     expect(detached.status).toBe(200);
-    expect(detached.data?.projects.map((p) => p.key)).toEqual(['OPS']);
+    expect(detached.data?.projects).toEqual([]);
+    const kept = await agents(asOwner, teamId)({ agentId: created.data!.agent.id }).get();
+    expect(kept.data?.projects.map((p) => p.key)).toEqual(['OPS']);
   });
 
   // An agent is set up and talked to entirely over MCP. What stays out is its avatar, a

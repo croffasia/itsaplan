@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ToolConfig } from '@repo/agent-tools';
+import type { ToolConfig, ToolEffect } from '@repo/agent-tools';
 
 // Configured tools an extension of the api defines beside the catalog's: a team's own
 // tools, each a configured tool whose key starts with the source's key and a colon. The
@@ -15,6 +15,8 @@ export interface SourceTool {
   // False while the instance cannot run it: it stays listed and enabled, and no agent
   // gets it.
   supported: boolean;
+  // What a call changes; left out for a tool that only reads.
+  effect?: ToolEffect;
   inputSchema: z.ZodType;
   execute: (input: Record<string, unknown>, call: ToolCall) => Promise<unknown>;
 }

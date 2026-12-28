@@ -2,7 +2,7 @@ import type { Edge } from '@xyflow/react';
 import type { NoteCanvas, NoteNode } from '@/lib/api/endpoints/noteBoards';
 import { uuid } from '@/utils/uuid';
 import type { StickerNodeType } from '../components/StickerNode';
-import { DEFAULT_STICKER_COLOR } from './stickerColors';
+import { DEFAULT_STICKER_COLOR } from '@/utils/stickerColors';
 
 // A dropped sticker drags only by its handle (see StickerNode), so text and the
 // toolbar stay interactive.

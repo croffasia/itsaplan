@@ -31,7 +31,7 @@ export default function ArchiveIssueDialog({
 
   return (
     <ConfirmDialog
-      title={t('archiveQuestion', { issue: issue.identifier })}
+      title={t('archiveTitle')}
       confirmLabel={archived > 1 ? tr('archive.confirm', { count: archived }) : t('archiveTitle')}
       confirmDisabled={!dispositionReady(disposition)}
       wide="xl"
@@ -42,6 +42,10 @@ export default function ArchiveIssueDialog({
       }}
       onClose={onClose}
     >
+      <p className="text-sm">
+        <span className="text-muted-foreground">{issue.identifier}</span>{' '}
+        <bdi className="font-medium">{issue.title}</bdi>
+      </p>
       <p className="text-sm text-muted-foreground">{t('archiveDescription')}</p>
       <SubtaskDisposalChoice
         projectKey={project.project.ref}

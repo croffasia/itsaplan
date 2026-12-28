@@ -52,7 +52,7 @@ export const actionRoutes = new Elysia({ name: 'actions', detail: { tags: ['Acti
     },
   )
 
-  // The same list, readable by any project member. The issue quick actions (board
+  // The same list, readable by whoever reads work items. The issue quick actions (board
   // context menu, issue detail) run off it, so a member who cannot manage actions
   // still sees the ones that apply to an issue. An action an extension does not offer the
   // member is left out.
@@ -62,7 +62,7 @@ export const actionRoutes = new Elysia({ name: 'actions', detail: { tags: ['Acti
       return listQuickActions(project.id, requireUser(user));
     },
     {
-      projectMember: true,
+      permission: ['work_items', 'read'],
       response: { 200: ActionListResponse, ...accessErrors },
       detail: {
         summary: 'List quick actions',

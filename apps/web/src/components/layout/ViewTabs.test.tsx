@@ -6,7 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { View } from '@/lib/api/endpoints/views';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import common from '../../../messages/en/common.json';
 import views from '../../../messages/en/views.json';
 
@@ -85,7 +86,7 @@ async function render(activeViewId: number, shell = reader) {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={{ common, views }} timeZone="UTC">
-          <ShellCtx.Provider value={shell}>
+          <ShellProvider value={shell}>
             <ViewTabs
               views={[mine, board, roadmap]}
               projectKey="eng.P01"
@@ -103,7 +104,7 @@ async function render(activeViewId: number, shell = reader) {
               filterControl={null}
               displayControl={null}
             />
-          </ShellCtx.Provider>
+          </ShellProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),

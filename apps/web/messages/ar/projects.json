@@ -31,13 +31,11 @@
   "archived": "تمت أرشفة {name}",
   "restored": "تمت استعادة {name}",
   "deleteDialog": {
-    "title": "حذف {name}؟",
     "confirm": "حذف نهائي",
     "description": "سيُحذف <strong>{name}</strong> مع كل محتواه. لا يمكن التراجع عن ذلك.",
     "typeToConfirm": "اكتب <code>{key}</code> للتأكيد."
   },
   "leaveDialog": {
-    "title": "مغادرة {name}؟",
     "confirm": "مغادرة المشروع",
     "description": "هتفقد الوصول لـ <strong>{name}</strong> وعناصر العمل اللي فيه. عشان ترجع تاني هتحتاج دعوة جديدة من المالك."
   },

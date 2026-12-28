@@ -1,4 +1,5 @@
 import type { AiAgent } from '@/lib/api/endpoints/agents';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useTeamQuery } from '@/services/teams.service';
 import { AgentSectionProvider } from '../../context/agentSection';
 import { TeamAiAgentDeleteDialog } from './TeamAiAgentDeleteDialog';
@@ -18,14 +19,16 @@ export function TeamAiAgentHomeAction({
   action: TeamAiAgentHomeActionKind;
   onClose: () => void;
 }) {
-  const permissions = useTeamQuery(agent.teamId).data?.permissions.ai_agents;
-  if (!permissions) return null;
+  const team = useTeamQuery(agent.teamId).data;
+  if (!team) return null;
 
   return (
-    <AgentSectionProvider teamId={agent.teamId} permissions={permissions}>
-      {action === 'edit' && <TeamAiAgentSheet open agent={agent} onClose={onClose} />}
-      {action === 'runs' && <TeamAiAgentRunsSheet agent={agent} onClose={onClose} />}
-      {action === 'delete' && <TeamAiAgentDeleteDialog agent={agent} onClose={onClose} />}
+    <AgentSectionProvider teamId={agent.teamId} permissions={team.permissions.ai_agents}>
+      <DialogPlaceProvider value={{ team }}>
+        {action === 'edit' && <TeamAiAgentSheet open agent={agent} onClose={onClose} />}
+        {action === 'runs' && <TeamAiAgentRunsSheet agent={agent} onClose={onClose} />}
+        {action === 'delete' && <TeamAiAgentDeleteDialog agent={agent} onClose={onClose} />}
+      </DialogPlaceProvider>
     </AgentSectionProvider>
   );
 }

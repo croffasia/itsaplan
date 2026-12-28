@@ -141,7 +141,7 @@ export default function AccountSecurityConfirmSession({
             {confirm.error}
           </p>
         )}
-        <Button variant="outline" disabled={confirm.pending} onClick={onClose}>
+        <Button variant="ghost" disabled={confirm.pending} onClick={onClose}>
           {common('cancel')}
         </Button>
       </div>

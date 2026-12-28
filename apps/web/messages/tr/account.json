@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "Artık Google ile giriş yapamayacaksınız.",
     "repositoryDisconnectWarning": "Eşitlenen işlerdeki yorumlarınız burada kalır ve artık {provider} hizmetine gönderilmez.",
     "telegramDisconnectWarning": "Bildirimler artık Telegram'a gönderilmeyecek.",
+    "telegramBotDisconnectWarning": "{bot} artık size bildirim göndermeyecek.",
     "slackDisconnectWarning": "Bildirimler artık {workspace} içindeki Slack'e gönderilmeyecek.",
     "discordDisconnectWarning": "Bildirimler artık Discord'a gönderilmeyecek.",
     "loadFailed": "Bağlı hesaplar yüklenemedi.",
@@ -104,7 +105,7 @@
       "navigation": "Gezinme",
       "issueSettings": "İş ayrıntıları",
       "issueSettingsDescription": "Açtığınız her iş için varsayılanlar. Bunları açık bir işte değiştirmek bu tercihleri değiştirmez.",
-      "aiChat": "Sohbet ve ajan çalıştırmaları",
+      "aiChat": "Sohbet ve ajan oturumları",
       "shortcuts": "Klavye kısayolları",
       "shortcutsDescription": "Sıfırlama düğmesi kısayolu varsayılanına döndürür."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Sohbeti varsayılan olarak aç",
     "showChatByDefaultDescription": "Sohbet paneli her proje sayfasıyla birlikte açılır.",
-    "agentRunsView": "Çalıştırmaları şöyle göster:",
-    "agentRunsViewDescription": "Tam, çalıştırmayı listenin yanında açar. Kompakt, listenin yerine açar. Telefonlar her zaman kompakt görünümü kullanır.",
+    "agentRunsView": "Oturumları şöyle göster:",
+    "agentRunsViewDescription": "Tam, oturumu listenin yanında açar. Kompakt, listenin yerine açar. Telefonlar her zaman kompakt görünümü kullanır.",
     "agentRunsViewOptions": {
       "full": "Tam",
       "compact": "Kompakt"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Bildirimler",
     "title": "Bildirimler",
-    "description": "Gelen Kutusu tüm olayları alır. Uygulama dışına da gönderilecek olanları seçin.",
+    "description": "Tüm olaylar Gelen Kutusu’na veya Talepler’e gelir. Uygulama dışına da gönderilecek olanları seçin.",
     "saved": "Kaydedildi",
     "defaults": "Varsayılanlar",
     "defaultsDescription": "Yeni projeler dahil, değiştirmediğiniz her proje için.",
@@ -222,7 +223,10 @@
       "mentioned": "Bahsetmeler",
       "commented": "Takip ettiğiniz işlerdeki yorumlar",
       "state_changed": "Takip ettiğiniz işlerdeki durum değişiklikleri",
-      "reacted": "Yorumlarınıza verilen tepkiler"
+      "reacted": "Yorumlarınıza verilen tepkiler",
+      "request_received": "Yeni talepler",
+      "request_assigned": "Size atanan talepler",
+      "request_decided": "Talepler hakkında kararlar"
     },
     "channels": "Kanallar",
     "email": "E-posta",
@@ -240,6 +244,8 @@
     "telegramOpen": "Telegram'ı aç",
     "telegramConnected": "Telegram bağlandı",
     "telegramDisconnected": "Telegram bağlantısı kesildi",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "{bot} bağlı değil",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "{workspace} bağlı değil",
     "slackAccount": "Slack hesabı",

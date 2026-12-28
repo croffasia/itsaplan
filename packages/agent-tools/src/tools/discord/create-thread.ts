@@ -8,6 +8,7 @@ const PUBLIC_THREAD = 11;
 
 export const discordCreateThread: CustomToolEntry = {
   key: 'discord_create_thread',
+  effect: 'send',
   label: 'Discord Create Thread',
   group: 'Messages',
   description:

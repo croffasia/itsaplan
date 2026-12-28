@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { manageTeamsPath, workspaceRootPath } from '@/utils/paths';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
@@ -55,7 +56,13 @@ export default function TeamLayout({ children }: { children: ReactNode }) {
       </TeamsPageRail>
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Not before the workspaces are read, so a locked team's pages do not flash their errors. */}
-        {team && workspaces && (locked ? <WorkspaceLocked /> : children)}
+        {team &&
+          workspaces &&
+          (locked ? (
+            <WorkspaceLocked />
+          ) : (
+            <DialogPlaceProvider value={{ team }}>{children}</DialogPlaceProvider>
+          ))}
       </div>
     </>
   );

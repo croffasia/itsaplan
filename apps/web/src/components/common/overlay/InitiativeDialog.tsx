@@ -43,8 +43,8 @@ function createTarget(
 // An initiative's fields, laid out as the new-issue dialog is: name, description, then the
 // properties as pills. With `initiative` it edits that one, otherwise it creates one and,
 // without onCreated, opens it. A new one made in the project `projectKey` is led by that
-// project's team; one made under Home (`home`) by the team picked in the title, which starts at
-// `home.team`, or by none for a global one. Editing, the title changes its lead team.
+// project's team; one made under Home (`home`) by the team picked in the header, which starts at
+// `home.team`, or by none for a global one. Editing, the header changes its lead team.
 export default function InitiativeDialog({
   projectKey,
   home,

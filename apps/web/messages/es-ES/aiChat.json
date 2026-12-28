@@ -16,7 +16,7 @@
   "noHistory": "El agente no guarda historial. Este chat se pierde al recargar.",
   "untitledThread": "Nueva conversación",
   "deleteThread": "Eliminar conversación",
-  "deleteThreadConfirm": "«{title}» y sus mensajes se eliminan de forma definitiva.",
+  "deleteThreadConfirm": "<b>{title}</b> y sus mensajes se eliminan de forma definitiva.",
   "noThreads": "Todavía no hay conversaciones. Envía un mensaje para empezar una.",
   "searchThreads": "Buscar conversaciones",
   "noMatches": "No se ha encontrado nada.",

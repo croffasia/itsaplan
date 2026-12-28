@@ -5,14 +5,7 @@ import { toast } from 'sonner';
 import { CalendarClock, Check, ChevronDown, Copy, Globe, Loader2 } from 'lucide-react';
 import type { ShareOptions, ShareState } from '@/lib/api/endpoints/share';
 import { shareUrl } from '@/utils/paths';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -141,13 +134,11 @@ export default function ShareDialog({
     }
   }
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{t('hint')}</DialogDescription>
-        </DialogHeader>
+    <Modal title={title} description={t('hint')} onClose={() => onOpenChange(false)}>
+      <div className="flex flex-col gap-4">
         {notice}
 
         {current ? (
@@ -259,7 +250,7 @@ export default function ShareDialog({
               </Popover>
             </div>
 
-            <DialogFooter className="mt-1 sm:justify-start">
+            <div className="mt-1 flex">
               <Button
                 type="button"
                 variant="ghost"
@@ -271,18 +262,18 @@ export default function ShareDialog({
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {t('stopSharing')}
               </Button>
-            </DialogFooter>
+            </div>
           </div>
         ) : (
-          <DialogFooter>
+          <div className="flex justify-end">
             <Button type="button" disabled={busy} onClick={() => void onEnable()}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Globe className="size-4" />}
               {t('createLink')}
             </Button>
-          </DialogFooter>
+          </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </Modal>
   );
 }
 

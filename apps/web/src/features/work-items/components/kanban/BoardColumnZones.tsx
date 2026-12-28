@@ -33,7 +33,10 @@ export function BoardColumnZones({
   if (!split || !shown) return null;
 
   return (
-    <div className="absolute inset-0 z-10 flex flex-col gap-2 overflow-y-auto rounded-md bg-kanban-column">
+    <div
+      data-board-drop-layer=""
+      className="absolute inset-0 z-10 flex flex-col gap-2 overflow-y-auto rounded-md bg-kanban-column"
+    >
       {split.zones.map((zone) => {
         const wip = columnWipState(zone.project.columns, zone.columnId, columnCounts);
         // A move to another project carries the grabbed card alone.

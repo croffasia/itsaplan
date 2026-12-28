@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { DRAG_ACTIVATION_DISTANCE } from '@/lib/dnd';
-import { useSelection } from '../context/useSelection';
+import { useSelected, useSelection } from '../context/useSelection';
 
 // A card or row in a layout with multi-select. A plain click opens the issue; with a
 // selection active, or on a Shift/Cmd/Ctrl-click, it toggles the issue's selection
@@ -13,7 +13,8 @@ export function useSelectableIssue(
   onOpen: (id: number) => void,
 ) {
   const selection = useSelection();
-  const selected = selectable && selection.isSelected(issueId);
+  // The whole selection for a selected issue, whose drag carries it, and null for the rest.
+  const carried = useSelected((ids) => (selectable && ids.has(issueId) ? ids : null));
 
   // The browser still fires a click after a drag ends, which would open or toggle
   // the issue the moment it is dropped. Remember where the press started and ignore
@@ -21,8 +22,8 @@ export function useSelectableIssue(
   const pressedAt = useRef<{ x: number; y: number } | null>(null);
 
   return {
-    selected,
-    dragIds: selected ? [...selection.selected] : [issueId],
+    selected: carried != null,
+    dragIds: carried ? [...carried] : [issueId],
     pressProps: {
       onPointerDown: (e: React.PointerEvent) => {
         pressedAt.current = { x: e.clientX, y: e.clientY };
@@ -43,7 +44,8 @@ export function useSelectableIssue(
         // Handling the click with preventDefault also tells the detail panel to
         // keep it rather than read it as a click outside and close.
         e.preventDefault();
-        if (selectable && (selection.isSelecting || e.shiftKey || e.metaKey || e.ctrlKey)) {
+        const selecting = selection.current().size > 0;
+        if (selectable && (selecting || e.shiftKey || e.metaKey || e.ctrlKey)) {
           e.stopPropagation();
           selection.toggle(issueId);
         } else {

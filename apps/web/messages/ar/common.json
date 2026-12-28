@@ -37,6 +37,7 @@
   "showMore": "عرض المزيد",
   "archived": "مؤرشف",
   "clear": "مسح",
+  "clearAll": "مسح الكل",
   "noLabels": "لا توجد وسوم.",
   "enabled": "مُفعّل",
   "fullscreen": "ملء الشاشة",
@@ -74,7 +75,7 @@
         "stop": "إيقاف رد الوكيل"
       },
       "runs": {
-        "toggle": "إظهار تشغيلات الوكلاء أو إخفاؤها"
+        "toggle": "إظهار جلسات الوكلاء أو إخفاؤها"
       },
       "issue": {
         "new": "مهمة جديدة",
@@ -85,9 +86,9 @@
         "new": "مبادرة جديدة"
       },
       "view": {
-        "kanban": "تخطيط اللوحة",
+        "kanban": "تخطيط كانبان",
         "table": "تخطيط الجدول",
-        "timeline": "تخطيط الجدول الزمني",
+        "timeline": "تخطيط الخط الزمني",
         "calendar": "تخطيط التقويم"
       },
       "board": {
@@ -143,6 +144,11 @@
     "importFailed": "فشل الاستيراد.",
     "importConfirmed": "{count, plural, one {تم إنشاء مهمة واحدة} other {تم إنشاء # مهام}}",
     "importSkippedRow": "تم تخطي الصف {row}: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "العنوان فارغ",
+      "duplicateTitle": "توجد مهمة بهذا العنوان بالفعل",
+      "invalidDate": "«{value}» ليس تاريخًا صالحًا"
+    },
     "contextSize": "سياق المحادثة: {count, plural, zero {# رمز} one {رمز واحد} two {رمزان} few {# رموز} many {# رمزًا} other {# رمز}}",
     "contextUnavailable": "حجم السياق غير متاح لهذا الوكيل"
   },

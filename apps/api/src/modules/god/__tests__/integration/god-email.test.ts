@@ -66,23 +66,85 @@ describe('god email settings', () => {
     const draft = await resolveEmailConfig({
       smtp: {
         enabled: true,
-        host: 'smtp.draft.example',
-        port: 465,
+        host: 'smtp.saved.example',
+        port: 587,
         encryption: 'ssl',
-        username: 'draft@example.com',
+        username: 'saved@example.com',
         timeout: 5,
       },
       from: 'draft@example.com',
     });
 
-    expect(draft.smtp).toMatchObject({
-      host: 'smtp.draft.example',
-      username: 'draft@example.com',
-      password: 'stored-secret',
-    });
+    expect(draft.smtp).toMatchObject({ encryption: 'ssl', password: 'stored-secret' });
     expect(await getInstanceEmailConfig()).toMatchObject({
-      smtp: { host: 'smtp.saved.example', password: 'stored-secret' },
+      smtp: { encryption: 'tls', password: 'stored-secret' },
       from: 'saved@example.com',
     });
+  });
+
+  it('asks for the password again before another server is tested or saved', async () => {
+    const { god } = await setup();
+    const settings = god.api.god['email-settings'];
+    const smtp = {
+      enabled: true,
+      host: 'smtp.saved.example',
+      port: 587,
+      encryption: 'none' as const,
+      username: 'saved@example.com',
+      timeout: 1,
+    };
+    await settings.put({ smtp: { ...smtp, password: 'stored-secret' }, from: 'a@example.com' });
+    const moved = { smtp: { ...smtp, host: '127.0.0.1', port: 1 } };
+
+    for (const res of [await settings.test.post(moved), await settings.put(moved)]) {
+      expect(res.status).toBe(400);
+      expect(res.error!.value).toMatchObject({
+        error: 'SMTP password is required for this username',
+      });
+    }
+    expect((await settings.get()).data!.smtp).toMatchObject({
+      host: 'smtp.saved.example',
+      hasPassword: true,
+    });
+
+    const resent = await settings.put({ smtp: { ...moved.smtp, password: 'other-secret' } });
+    expect(resent.data!.smtp).toMatchObject({ host: '127.0.0.1', hasPassword: true });
+  });
+
+  it('asks for the password when a server changed while email was off is turned on', async () => {
+    const { god } = await setup();
+    const settings = god.api.god['email-settings'];
+    const smtp = {
+      enabled: true,
+      host: 'smtp.saved.example',
+      port: 587,
+      encryption: 'none' as const,
+      username: 'saved@example.com',
+      timeout: 1,
+    };
+    await settings.put({ smtp: { ...smtp, password: 'stored-secret' }, from: 'a@example.com' });
+    const moved = { ...smtp, host: 'smtp.other.example' };
+
+    const off = await settings.put({ smtp: { ...moved, enabled: false } });
+    expect(off.data!.smtp).toMatchObject({ enabled: false, hasPassword: false });
+    expect((await settings.put({ smtp: moved })).status).toBe(400);
+  });
+
+  it('still saves a provider that already sends without a password', async () => {
+    const { god } = await setup();
+    const smtp = {
+      enabled: true,
+      host: 'relay.example',
+      port: 25,
+      encryption: 'none' as const,
+      username: 'relay@example.com',
+      timeout: 1,
+    };
+    await setEmailSettings({ smtp, from: 'a@example.com' });
+
+    const res = await god.api.god['email-settings'].put({ smtp, allowProjects: true });
+
+    expect(res.status).toBe(200);
+    expect(res.data).toMatchObject({ allowProjects: true, smtp: { enabled: true } });
   });
 });

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { CircleDot } from 'lucide-react';
 import type { InitiativeFeedItem } from '@/lib/api/endpoints/initiatives';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { issuePath } from '@/utils/paths';
 import { ACTION_ICON, INITIATIVE_ACTION_ICON } from '@/utils/activityIcons';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
@@ -18,7 +18,6 @@ export default function InitiativeFeedRow({ item }: { item: InitiativeFeedItem }
   const t = useTranslations('initiatives.feed');
   const ws = useWorkspaceSlug();
   const describeInitiative = useInitiativeActivityText();
-  const relativeTime = useRelativeTime();
   const describeIssueActivity = useActivityText();
 
   const onIssue = item.source === 'issue';
@@ -46,7 +45,9 @@ export default function InitiativeFeedRow({ item }: { item: InitiativeFeedItem }
             </Link>
           </>
         )}
-        <span className="ms-1.5">· {relativeTime(item.createdAt)}</span>
+        <span className="ms-1.5">
+          · <RelativeTime value={item.createdAt} />
+        </span>
       </span>
     </li>
   );

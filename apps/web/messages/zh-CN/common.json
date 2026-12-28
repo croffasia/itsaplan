@@ -37,6 +37,7 @@
   "showMore": "显示更多",
   "archived": "已归档",
   "clear": "清除",
+  "clearAll": "全部清除",
   "noLabels": "暂无标签。",
   "enabled": "已启用",
   "fullscreen": "全屏",
@@ -74,7 +75,7 @@
         "stop": "停止代理的回复"
       },
       "runs": {
-        "toggle": "显示或隐藏代理运行"
+        "toggle": "显示或隐藏代理会话"
       },
       "issue": {
         "new": "新建工作项",
@@ -132,7 +133,7 @@
     "importRows": "{count} 行",
     "confirmImport": "确认导入",
     "cancelImport": "取消",
-    "importWorking": "正在创建任务…",
+    "importWorking": "正在创建工作项…",
     "importShowAllRows": "显示全部 {count} 行",
     "importShowFewerRows": "仅显示前 {count} 行",
     "importRowState": "导入",
@@ -141,8 +142,13 @@
     "importAdjustHint": "如有不妥，请让智能体调整映射。",
     "importCanceled": "该导入已取消，未创建任何内容。",
     "importFailed": "导入失败。",
-    "importConfirmed": "已创建 {count} 个任务",
+    "importConfirmed": "已创建 {count} 个工作项",
     "importSkippedRow": "已跳过第 {row} 行：{reason}",
+    "importSkipReasons": {
+      "emptyTitle": "标题为空",
+      "duplicateTitle": "已存在同名工作项",
+      "invalidDate": "“{value}”不是有效日期"
+    },
     "contextSize": "对话上下文：{count, plural, other {# 个 token}}",
     "contextUnavailable": "该智能体不提供上下文大小"
   },

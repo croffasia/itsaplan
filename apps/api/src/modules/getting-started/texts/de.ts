@@ -229,7 +229,7 @@ export const de: GuideTexts = {
         ],
         '## Arbeit und Kosten prüfen',
         [
-          `- [Agentenläufe](${links.agentRuns}) zeigt, was läuft, was wartet und was fehlgeschlagen ist. Dort können Sie einen Lauf auch stoppen.`,
+          `- [Agentensitzungen](${links.agentRuns}) zeigt, was läuft, was wartet und was fehlgeschlagen ist. Dort können Sie eine Sitzung auch stoppen.`,
           `- [Nutzung](${links.agentUsage}) zeigt, wie viel die Agenten für Modelle ausgegeben haben.`,
         ],
       ],
@@ -288,7 +288,7 @@ export const de: GuideTexts = {
           '| **Adresse** | Ihre eigene Domain | Eine Adresse wie acme.itsaplan.cloud |',
           '| **Wo die Daten liegen** | Auf Ihrem Server | In einer eigenen Datenbank auf Servern in der EU |',
           '| **Personen** | Unbegrenzt | Unbegrenzt |',
-          '| **Speicherplatz und Agentenläufe** | So viel Ihr Server schafft | Je nach Tarif |',
+          '| **Speicherplatz und Agentensitzungen** | So viel Ihr Server schafft | Je nach Tarif |',
           '| **Preis** | Die Community-Edition ist kostenlos. Team und Pro sind kostenpflichtig, ein Preis für die ganze Instanz | Bezahlung pro Workspace, eine Team- oder Pro-Lizenz ist enthalten |',
         ],
         'KI-Agenten nutzen in beiden Fällen Ihre eigenen Schlüssel, und Sie bezahlen den KI-Anbieter direkt.',

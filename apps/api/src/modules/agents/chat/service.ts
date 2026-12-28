@@ -13,6 +13,7 @@ import { teamLockReason } from '#shared/workspace-locks';
 import { deleteContextUsage, recordContextUsage, type ContextUsage } from '../chat-usage';
 import { deleteFavorite } from '../chat-favorites';
 import { appendTextPart } from '../chat-parts';
+import { chatDecisions } from '../approvals/continue';
 import { answerLimiter, limitError } from '../core/answer-limit';
 import { runRefusal } from '../core/run-refusal';
 import { countsExternalWork } from '../runner/external-trace';
@@ -430,7 +431,9 @@ async function claimMessage(agent: RunnerAgent, chat: ChatJobs): Promise<Claimed
   // than the transcript here keeps them.
   const resumed = row.sessionId !== null;
   const history = await readHistory(row.threadId, row.id, resumed ? 1 : chat.historyMessages);
-  const question = history.pop()?.content ?? '';
+  const asked = history.pop()?.content ?? '';
+  const decisions = await chatDecisions(row.threadId);
+  const question = decisions ? `${decisions}\n\n${asked}` : asked;
   return {
     usageEvents: true,
     id: row.id,

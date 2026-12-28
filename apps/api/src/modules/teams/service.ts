@@ -22,6 +22,7 @@ import {
   team,
   teamInvite,
   teamMember,
+  teamNotificationSetting,
   teamRole,
   user,
   workspace,
@@ -108,6 +109,9 @@ export interface TeamRow {
   mcpEnabled: boolean;
   // Whether the team plans in team cycles instead of cycles of each project.
   teamCycles: boolean;
+  // Whether the team still sends notifications through settings of its own instead of its
+  // workspace's.
+  ownNotificationSettings: boolean;
   // The caller's standing in the team, not a property of the team itself. An agent
   // reading its own team is 'agent', which runs nothing.
   role: TeamStanding;
@@ -229,9 +233,9 @@ export interface TeamProjectMemberRow {
 // loaded whole.
 export interface TeamProjectDetail {
   // The most recent entry in the project's issue feed, or null when nothing has
-  // happened in it yet.
+  // happened in it yet. Both are null for a reader without work items.
   lastActivityAt: string | null;
-  stats: StatsDto;
+  stats: StatsDto | null;
   // The reader's access to this project, which decides what they may do with its members.
   viewer: {
     role: MemberRole;
@@ -287,6 +291,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       image: team.image,
       mcpEnabled: team.mcpEnabled,
       teamCycles: team.teamCycles,
+      ownNotificationSettings: isNotNull(teamNotificationSetting.teamId).mapWith(Boolean),
       role: teamMember.role,
       source: teamMember.source,
       joinedAt: teamMember.createdAt,
@@ -295,6 +300,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     .from(team)
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
+    .leftJoin(teamNotificationSetting, eq(teamNotificationSetting.teamId, team.id))
     .where(
       and(
         or(
@@ -400,6 +406,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       ref: teamRef(row),
       mcpEnabled: row.mcpEnabled,
       teamCycles: row.teamCycles,
+      ownNotificationSettings: row.ownNotificationSettings,
       role: standing,
       via: access.via,
       source: (row.source as MemberSource | null) ?? 'invite',
@@ -877,9 +884,10 @@ export async function getTeamProject(
   );
   if (!viewer) return null;
 
+  const readsWorkItems = hasPermission(viewer.permissions, 'work_items', 'read');
   const [activity, stats, source] = await Promise.all([
-    lastActivityAt(projectId),
-    getStats([projectId]),
+    readsWorkItems ? lastActivityAt(projectId) : null,
+    readsWorkItems ? getStats([projectId]) : null,
     getMembershipSource(projectId, userId),
   ]);
 
@@ -982,6 +990,7 @@ export async function createTeam(
         ref: teamRef(row),
         mcpEnabled: row.mcpEnabled,
         teamCycles: row.teamCycles,
+        ownNotificationSettings: false,
         role: 'owner',
         via: 'member',
         source: 'invite',

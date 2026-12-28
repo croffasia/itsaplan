@@ -1,6 +1,7 @@
 import { t } from 'elysia';
 import type { TeamStanding } from '#modules/teams/service';
 import {
+  effectivePermissions,
   emptyPermissions,
   fullPermissions,
   PERMISSION_ACTIONS,
@@ -108,7 +109,8 @@ export function projectAccess(
   if (member?.role === 'owner' || grant === 'owner') {
     return { role: 'owner', permissions: fullPermissions(), via };
   }
-  return { role: 'member', permissions: mergePermissions(member?.permissions, grant), via };
+  const permissions = effectivePermissions(mergePermissions(member?.permissions, grant));
+  return { role: 'member', permissions, via };
 }
 
 // A team is reached by a membership, or only by a role in the workspace that holds it.

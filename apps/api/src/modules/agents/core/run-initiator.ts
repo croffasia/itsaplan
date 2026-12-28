@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { db, agentRun, aiAgent } from '@repo/db';
+import { db, agentChatMessage, agentChatThread, agentRun, aiAgent } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { executionState } from './run-queue';
 
@@ -13,10 +13,13 @@ export interface RunOrigin {
   parentRunId: number | null;
 }
 
-// What an agent works on: the initiator and its queued run, null in a chat.
+// What an agent works on: the initiator and its queued run, null in a chat. A chat names its
+// thread, where the agent keeps one, and an internal agent's work the projects it reaches.
 export interface AgentWork {
   initiator: string | null;
   runId: number | null;
+  threadId?: string | null;
+  projectIds?: number[];
 }
 
 const working = new AsyncLocalStorage<AgentWork>();
@@ -27,17 +30,26 @@ export function actFor<T>(work: AgentWork | null, call: () => Promise<T>): Promi
   return work ? working.run(work, call) : call();
 }
 
-// The header an external agent's MCP client sends with the run it works on, the
-// ITSAPLAN_RUN_ID the runner sets for the command it starts.
-const RUN_HEADER = 'x-itsaplan-run-id';
+export function currentWork(): AgentWork | null {
+  return working.getStore() ?? null;
+}
 
-// The work of the run an external agent names, when that run is the agent's and runs now.
-// Any other run names no work, so an agent cannot act for the person of a run not its own.
+// The header an external agent's MCP client sends with the run it works on, the
+// ITSAPLAN_RUN_ID the runner sets for the command it starts: a run's id, or `chat-<id>` with
+// the id of the chat answer.
+const RUN_HEADER = 'x-itsaplan-run-id';
+const CHAT_ANSWER = /^chat-(\d+)$/;
+
+// The work of the run or the chat answer an external agent names, when it is the agent's and
+// runs now. Any other names no work, so an agent cannot act for the person of a run not its own.
 export async function namedRunWork(
   agentUserId: string,
   headers: Headers,
 ): Promise<AgentWork | null> {
-  const runId = Number(headers.get(RUN_HEADER));
+  const named = headers.get(RUN_HEADER);
+  const answerId = Number(named?.match(CHAT_ANSWER)?.[1]);
+  if (Number.isSafeInteger(answerId)) return chatWork(agentUserId, answerId);
+  const runId = Number(named);
   if (!Number.isSafeInteger(runId) || runId <= 0) return null;
   const [run] = await db
     .select({ initiator: agentRun.requestedByUserId, runId: agentRun.id })
@@ -51,6 +63,22 @@ export async function namedRunWork(
       ),
     );
   return run ?? null;
+}
+
+async function chatWork(agentUserId: string, answerId: number): Promise<AgentWork | null> {
+  const [answer] = await db
+    .select({ initiator: agentChatThread.userId, threadId: agentChatThread.id })
+    .from(agentChatMessage)
+    .innerJoin(agentChatThread, eq(agentChatThread.id, agentChatMessage.threadId))
+    .innerJoin(aiAgent, eq(aiAgent.id, agentChatMessage.agentId))
+    .where(
+      and(
+        eq(agentChatMessage.id, answerId),
+        eq(agentChatMessage.status, 'streaming'),
+        eq(aiAgent.userId, agentUserId),
+      ),
+    );
+  return answer ? { ...answer, runId: null } : null;
 }
 
 // An agent outside any work, such as one whose calls name no run, queues the project's work.

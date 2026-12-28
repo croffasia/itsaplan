@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
-import { useRelativeTime } from '@/context/relativeTimeContext';
 import { formatTime } from '@/utils/dates';
+import RelativeTime from '@/components/common/RelativeTime';
 import AgentRunStateIcon from '@/components/common/agent-runs/AgentRunStateIcon';
 import { runPlace } from '../utils/runIssueKey';
 import { runTitle } from '../utils/runTitle';
@@ -13,19 +14,19 @@ type Translate = ReturnType<typeof useTranslations<'issue.agentRuns'>>;
 
 // What the run waits on, and when that changes. A push agent's presence is unknown, so
 // only the endpoint's last refusal is shown for it.
-function runStatus(
-  run: RunnerQueueRun,
-  t: Translate,
-  relativeTime: (value: string) => string,
-): [label: string, aside: string | null] {
+function runStatus(run: RunnerQueueRun, t: Translate): { label: string; aside: ReactNode } {
   if (run.executionState === 'running') {
-    return [t('running'), relativeTime(run.startedAt ?? run.createdAt)];
+    return {
+      label: t('running'),
+      aside: <RelativeTime value={run.startedAt ?? run.createdAt} />,
+    };
   }
   const due = new Date(run.nextAttemptAt) > new Date();
   const time = formatTime(run.nextAttemptAt);
-  if (run.lastError) return [run.lastError, due ? t('retryAt', { time }) : null];
-  if (waitsForRunner(run)) return [t('waitingForRunner'), relativeTime(run.createdAt)];
-  return [t('queued'), due ? t('startsAt', { time }) : relativeTime(run.createdAt)];
+  if (run.lastError) return { label: run.lastError, aside: due ? t('retryAt', { time }) : null };
+  const queuedAt = <RelativeTime value={run.createdAt} />;
+  if (waitsForRunner(run)) return { label: t('waitingForRunner'), aside: queuedAt };
+  return { label: t('queued'), aside: due ? t('startsAt', { time }) : queuedAt };
 }
 
 export default function RunnerQueueActiveCard({
@@ -40,8 +41,7 @@ export default function RunnerQueueActiveCard({
   acrossProjects: boolean;
 }) {
   const t = useTranslations('issue.agentRuns');
-  const relativeTime = useRelativeTime();
-  const [label, aside] = runStatus(run, t, relativeTime);
+  const { label, aside } = runStatus(run, t);
   const meta = [
     `@${run.username}`,
     runPlace(run, acrossProjects),

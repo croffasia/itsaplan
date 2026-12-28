@@ -86,6 +86,7 @@
     "googleDisconnectWarning": "Non potrai più accedere con Google.",
     "repositoryDisconnectWarning": "I tuoi commenti sulle issue sincronizzate resteranno qui e non andranno più a {provider}.",
     "telegramDisconnectWarning": "Le notifiche non verranno più inviate a Telegram.",
+    "telegramBotDisconnectWarning": "{bot} non ti invierà più notifiche.",
     "slackDisconnectWarning": "Le notifiche non verranno più inviate a Slack in {workspace}.",
     "discordDisconnectWarning": "Le notifiche non verranno più inviate a Discord.",
     "loadFailed": "Non è stato possibile caricare gli account connessi.",
@@ -104,7 +105,7 @@
       "navigation": "Navigazione",
       "issueSettings": "Dettagli issue",
       "issueSettingsDescription": "Predefiniti per ogni issue che apri. Cambiarli su un'issue aperta non cambia questi.",
-      "aiChat": "Chat ed esecuzioni degli agenti",
+      "aiChat": "Chat e sessioni degli agenti",
       "shortcuts": "Scorciatoie da tastiera",
       "shortcutsDescription": "Il pulsante di reset riporta la scorciatoia al valore predefinito."
     },
@@ -198,8 +199,8 @@
     },
     "showChatByDefault": "Apri la chat di default",
     "showChatByDefaultDescription": "Il pannello chat si apre con ogni pagina di progetto.",
-    "agentRunsView": "Mostra le esecuzioni come",
-    "agentRunsViewDescription": "Completa apre un'esecuzione accanto all'elenco. Compatta la apre al posto dell'elenco. I telefoni usano sempre quella compatta.",
+    "agentRunsView": "Mostra le sessioni come",
+    "agentRunsViewDescription": "Completa apre una sessione accanto all'elenco. Compatta la apre al posto dell'elenco. I telefoni usano sempre quella compatta.",
     "agentRunsViewOptions": {
       "full": "Completa",
       "compact": "Compatta"
@@ -208,7 +209,7 @@
   "notifications": {
     "label": "Notifiche",
     "title": "Notifiche",
-    "description": "La tua Inbox riceve ogni evento. Scegli quali inviare anche fuori dall'app.",
+    "description": "Ogni evento arriva nella tua Inbox o in Richieste. Scegli quali inviare anche fuori dall'app.",
     "saved": "Salvato",
     "defaults": "Predefinite",
     "defaultsDescription": "Per ogni progetto che non hai modificato, inclusi quelli nuovi.",
@@ -222,7 +223,10 @@
       "mentioned": "Menzioni",
       "commented": "Commenti sulle issue che segui",
       "state_changed": "Cambi di stato delle issue che segui",
-      "reacted": "Reazioni ai tuoi commenti"
+      "reacted": "Reazioni ai tuoi commenti",
+      "request_received": "Nuove richieste",
+      "request_assigned": "Richieste assegnate a te",
+      "request_decided": "Decisioni sulle richieste"
     },
     "channels": "Canali",
     "email": "Email",
@@ -240,6 +244,8 @@
     "telegramOpen": "Apri Telegram",
     "telegramConnected": "Telegram connesso",
     "telegramDisconnected": "Telegram disconnesso",
+    "telegramLinked": "{name}, {bot}",
+    "telegramNotConnected": "Non connesso a {bot}",
     "slackLinked": "{name}, {workspace}",
     "slackNotConnected": "Non connesso a {workspace}",
     "slackAccount": "Account Slack",

@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ViewTabChrome from '@/components/layout/ViewTabChrome';
 import ViewTabLabel from '@/components/layout/ViewTabLabel';
+import { emphasis } from '@/utils/emphasis';
 import BoardDialog from './BoardDialog';
 
 const ITEM = 'flex w-full items-center gap-2 rounded px-2 py-1 text-start text-sm hover:bg-accent';
@@ -100,7 +101,7 @@ export default function BoardTab({
       {dialog === 'settings' && <BoardDialog board={board} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title={t('deleteTitle')}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={async () => {
             await deleteBoard.mutateAsync(board.id);
@@ -109,7 +110,9 @@ export default function BoardTab({
           }}
           onClose={() => setDialog(null)}
         >
-          {t('deleteText', { name: board.name })}
+          <p className="text-sm text-muted-foreground">
+            {t.rich('deleteText', { name: board.name, ...emphasis })}
+          </p>
         </ConfirmDialog>
       )}
     </ViewTabChrome>

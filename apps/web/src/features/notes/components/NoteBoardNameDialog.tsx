@@ -25,7 +25,7 @@ export default function NoteBoardNameDialog({
   description?: string;
   initial: string;
   createIn?: string;
-  // The project the board is created in, named in the title.
+  // The project the board is created in, named in the header.
   scope?: ReactNode;
   // Set while the board is saved, so a second submit does not save it again.
   pending?: boolean;

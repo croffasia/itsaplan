@@ -1,5 +1,5 @@
 import { db, issue, issueDevelopmentCheck, issueDevelopmentLink } from '@repo/db';
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
   createManagedPullRequest,
@@ -57,12 +57,6 @@ export interface LinkablePullRequest extends ProviderPullRequest {
 export interface LinkablePullRequestPage {
   pullRequests: LinkablePullRequest[];
   nextPage: number | null;
-}
-
-function pullRequestState(event: PullRequestEvent): PullRequestState {
-  if (event.action === 'merged') return 'merged';
-  if (event.action === 'closed') return 'closed';
-  return 'open';
 }
 
 function projectIssue(projectId: number) {
@@ -229,7 +223,7 @@ function pullRequestValues(event: PullRequestEvent, updatedAt: Date) {
     number: event.number,
     title: event.title,
     url: event.url,
-    state: pullRequestState(event),
+    state: event.state,
     draft: event.draft,
     sourceBranch: event.sourceBranch,
     targetBranch: event.targetBranch,
@@ -240,7 +234,7 @@ function pullRequestValues(event: PullRequestEvent, updatedAt: Date) {
 
 function pullRequestUpdateValues(event: PullRequestEvent, updatedAt: Date) {
   const values = pullRequestValues(event, updatedAt);
-  if (!event.headSha || event.action === 'merged') return values;
+  if (!event.headSha || event.state === 'merged') return values;
   return {
     ...values,
     pipelineStatus: sql<
@@ -252,22 +246,35 @@ function pullRequestUpdateValues(event: PullRequestEvent, updatedAt: Date) {
   };
 }
 
+// A merge is final. A late delivery can carry the open pull request and an older head.
+function acceptsPullRequestState(event: PullRequestEvent) {
+  return event.state === 'merged' ? undefined : ne(issueDevelopmentLink.state, 'merged');
+}
+
 export async function updatePullRequestLinks(
   projectId: number,
   provider: GitProviderKey,
   event: PullRequestEvent,
-): Promise<void> {
+): Promise<boolean> {
+  const matching = and(
+    eq(issueDevelopmentLink.provider, provider),
+    eq(issueDevelopmentLink.repository, event.repo),
+    eq(issueDevelopmentLink.externalKey, `pull_request:${event.number}`),
+    projectIssue(projectId),
+  );
+  if (event.state !== 'merged') {
+    const [merged] = await db
+      .select({ id: issueDevelopmentLink.id })
+      .from(issueDevelopmentLink)
+      .where(and(matching, eq(issueDevelopmentLink.state, 'merged')))
+      .limit(1);
+    if (merged) return false;
+  }
   await db
     .update(issueDevelopmentLink)
     .set(pullRequestUpdateValues(event, new Date()))
-    .where(
-      and(
-        eq(issueDevelopmentLink.provider, provider),
-        eq(issueDevelopmentLink.repository, event.repo),
-        eq(issueDevelopmentLink.externalKey, `pull_request:${event.number}`),
-        projectIssue(projectId),
-      ),
-    );
+    .where(and(matching, acceptsPullRequestState(event)));
+  return true;
 }
 
 export async function upsertPullRequestLinks(
@@ -308,6 +315,7 @@ export async function upsertPullRequestLinks(
         issueDevelopmentLink.externalKey,
       ],
       set: updateValues,
+      setWhere: acceptsPullRequestState(event),
     });
   return issueIds.filter((issueId) => !existingIssueIds.has(issueId));
 }
@@ -322,6 +330,7 @@ export async function removePullRequestLinks(
     .delete(issueDevelopmentLink)
     .where(
       and(
+        acceptsPullRequestState(event),
         inArray(issueDevelopmentLink.issueId, issueIds),
         eq(issueDevelopmentLink.provider, provider),
         eq(issueDevelopmentLink.repository, event.repo),

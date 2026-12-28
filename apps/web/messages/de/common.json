@@ -37,6 +37,7 @@
   "showMore": "Mehr anzeigen",
   "archived": "Archiviert",
   "clear": "Leeren",
+  "clearAll": "Alle leeren",
   "noLabels": "Keine Labels.",
   "enabled": "Aktiviert",
   "fullscreen": "Vollbild",
@@ -74,7 +75,7 @@
         "stop": "Antwort des Agenten stoppen"
       },
       "runs": {
-        "toggle": "Agentenläufe ein- oder ausblenden"
+        "toggle": "Agentensitzungen ein- oder ausblenden"
       },
       "issue": {
         "new": "Neuer Vorgang",
@@ -85,7 +86,7 @@
         "new": "Neue Initiative"
       },
       "view": {
-        "kanban": "Board-Ansicht",
+        "kanban": "Kanban-Ansicht",
         "table": "Tabellenansicht",
         "timeline": "Zeitleistenansicht",
         "calendar": "Kalenderansicht"
@@ -143,6 +144,11 @@
     "importFailed": "Import fehlgeschlagen.",
     "importConfirmed": "{count, plural, one {# Vorgang erstellt} other {# Vorgänge erstellt}}",
     "importSkippedRow": "Zeile {row} übersprungen: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Der Titel ist leer",
+      "duplicateTitle": "Ein Vorgang mit diesem Titel existiert bereits",
+      "invalidDate": "„{value}“ ist kein gültiges Datum"
+    },
     "contextSize": "Unterhaltungskontext: {count, plural, one {# Token} other {# Tokens}}",
     "contextUnavailable": "Die Kontextgröße ist für diesen Agenten nicht verfügbar"
   },

@@ -15,14 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-
-const TYPES: NotificationType[] = [
-  'assigned',
-  'mentioned',
-  'state_changed',
-  'reacted',
-  'join_request',
-];
+import { INBOX_TYPES } from '../hooks/useInboxFilters';
 
 // The inbox list header: title with unread count, a type filter, display toggles
 // (show read / snoozed), and the bulk-action menu. The inbox of all projects puts its
@@ -71,7 +64,7 @@ export default function InboxToolbar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>{t('notificationType')}</DropdownMenuLabel>
-            {TYPES.map((type) => (
+            {INBOX_TYPES.map((type) => (
               <DropdownMenuCheckboxItem
                 key={type}
                 checked={selectedTypes.includes(type)}

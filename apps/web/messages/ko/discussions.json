@@ -52,7 +52,7 @@
     "reply": "답장",
     "edit": "수정",
     "delete": "삭제",
-    "deleteTitle": "이 메시지를 삭제할까요?",
+    "deleteTitle": "메시지 삭제",
     "deleteText": "댓글과 답글이 모든 사람에게서 삭제됩니다."
   },
   "composer": {

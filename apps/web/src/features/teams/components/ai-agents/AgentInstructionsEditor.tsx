@@ -88,7 +88,7 @@ export default function AgentInstructionsEditor({
       Markdown.configure({ html: false, linkify: true, breaks: true }),
     ],
     content: defaultValue,
-    autofocus: autoFocus,
+    autofocus: autoFocus ?? false,
     editorProps: {
       attributes: { class: 'md-content flex-1 focus:outline-none', 'aria-label': ariaLabel },
       // A prompt is markdown source, so paste its text as markdown. An editor or a

@@ -318,6 +318,19 @@ describe('AgentSheetForm', () => {
     assert.ok(!text.includes('Release notes'));
   });
 
+  it('keeps focus on the agent name when the inline instructions editor starts', async () => {
+    serve({});
+    await render(agent(true));
+    const editor = document.querySelector('[contenteditable="true"]');
+    assert.ok(editor);
+    // Tiptap schedules focus in the animation frame after its create event.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    assert.equal(document.activeElement?.id, 'agent-name');
+  });
+
   it('distinguishes a workspace skill from a team skill with the same name', async () => {
     const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
     serve({ '/agent-skills/options': [skill(1, 'Triage'), shared], '/4/skills': [shared] });

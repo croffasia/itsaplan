@@ -9,6 +9,8 @@ import { useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { EditableBuiltinCell } from '../shared/EditableBuiltinCell';
 import { EditableCustomCell } from '../shared/EditableCustomCell';
+import { useImagePreview } from '../../context/useImagePreview';
+import { IssueImagePreview } from '../shared/IssueImagePreview';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 import { useSubtaskFold } from '../../context/useSubtasks';
@@ -42,6 +44,7 @@ export const TableRowBody = memo(function TableRowBody({
   // Opens this issue, or a linked one from a sub-row.
   onOpenIssue: (id: number) => void;
 }) {
+  const preview = useImagePreview(issue);
   const subtasks = useSubtaskFold();
   // On a board the cells edit the issue in its own project.
   const own = projectOfIssue(project, issue.projectId);
@@ -61,6 +64,7 @@ export const TableRowBody = memo(function TableRowBody({
             onOpenAncestor={onOpenIssue}
           />
         )}
+        {preview && <IssueImagePreview key={preview} src={preview} thumbnail />}
         <span
           dir="auto"
           className={cn(

@@ -437,6 +437,7 @@ export interface AgentSettings {
   traceRetentionDays: number;
   // Seconds one agent run may take; an agent's own limit cannot exceed it.
   maxRunSeconds: number;
+  maxModelWaitSeconds: number;
   // Runs of internal agents in flight at once across the instance. 0 sets no limit.
   maxConcurrentRuns: number;
   // Characters of an agent's answer that are saved. 0 sets no limit.

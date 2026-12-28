@@ -1867,8 +1867,15 @@
     {
       "idx": 266,
       "version": "7",
-      "when": 1798482606940,
-      "tag": "0266_workspace_agent_skills",
+      "when": 1798480127154,
+      "tag": "0266_board_rev_on_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1798491786421,
+      "tag": "0267_workspace_agent_skills",
       "breakpoints": true
     }
   ]

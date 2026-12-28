@@ -72,6 +72,12 @@ export const AgentSettingsSchema = t.Object({
     description:
       "Seconds one agent run may take before it is stopped and saved as failed. An agent's own limit cannot exceed it.",
   }),
+  maxModelWaitSeconds: t.Integer({
+    minimum: 0,
+    maximum: MAX_RUN_SECONDS,
+    description:
+      'Seconds per internal run for all waits for the first model output, on credentials with waitForFirstToken. Zero disables the separate limit.',
+  }),
   maxConcurrentRuns: t.Integer({
     minimum: 0,
     maximum: MAX_CONCURRENT_RUNS,

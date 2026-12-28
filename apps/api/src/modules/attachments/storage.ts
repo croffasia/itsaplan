@@ -289,7 +289,8 @@ export function attachmentEtag(s3Key: string): string {
   return `"${createHash('sha256').update(s3Key).digest('base64url').slice(0, 22)}"`;
 }
 
-const INLINE_TYPE = /^(image\/(png|jpe?g|gif|webp|avif|bmp)|(video|audio)\/[\w.+-]+)$/i;
+export const INLINE_IMAGE = /^image\/(png|jpe?g|gif|webp|avif|bmp)$/i;
+const INLINE_MEDIA = /^(video|audio)\/[\w.+-]+$/i;
 
 export function attachmentResponseHeaders(input: {
   contentType: string;
@@ -301,7 +302,7 @@ export function attachmentResponseHeaders(input: {
   // An inline file is sent with its bare media type: a browser reads the last type of
   // a comma-separated value, so a stored `image/png, text/html` would render as HTML.
   const mediaType = input.contentType.split(';')[0]?.trim() ?? '';
-  const inline = INLINE_TYPE.test(mediaType) && !input.download;
+  const inline = !input.download && (INLINE_IMAGE.test(mediaType) || INLINE_MEDIA.test(mediaType));
   const headers: Record<string, string> = {
     'Content-Type': inline ? mediaType : input.contentType,
     'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(input.filename)}`,

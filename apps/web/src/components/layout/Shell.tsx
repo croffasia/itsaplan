@@ -294,13 +294,12 @@ export default function Shell({
     issueOrder.current = ids;
   }, []);
 
-  // Every view opens an issue through this one callback, so the user's choice
-  // between the side panel and a full page is applied here rather than at each call
-  // site. `mode` overrides that choice: a view's own display setting, or a call site
-  // that means one of them (the context menu's Preview / Go to issue). The views pass the internal issue id
-  // while the URL addresses an issue by its project-scoped number, so the page route
-  // resolves the number first and falls back to the panel when the issue is not on
-  // the loaded board.
+  // Every view opens an issue through this one callback, so the account's choice between the
+  // side panel and a full page is applied here rather than at each call site. `requested`
+  // overrides that choice: the view's own display setting, or a call site that means one of
+  // them (the context menu's Preview / Go to issue). The views pass the internal issue id while
+  // the URL addresses an issue by its project-scoped number, so the page route resolves the
+  // number first and falls back to the panel when the issue is not on the loaded board.
   const openIssue = useStableCallback((id: number, requested: ViewIssueOpenMode = 'account') => {
     const mode = requested === 'account' ? issueOpenMode : requested;
     // On a board the page is the issue's own project's.

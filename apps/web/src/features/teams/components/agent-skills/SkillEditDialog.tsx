@@ -50,8 +50,11 @@ export function SkillEditDialog({
   // back to the snapshot the row passed in until it lands.
   const skill = useSkillQuery(library, skillId).data ?? initialSkill;
 
-  const [name, setName] = useState(skill.name);
-  const [description, setDescription] = useState(skill.description);
+  // Untouched fields follow refetches so saving a file cannot undo another editor's rename.
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [descriptionDraft, setDescriptionDraft] = useState<string | null>(null);
+  const name = nameDraft ?? skill.name;
+  const description = descriptionDraft ?? skill.description;
   const [selected, setSelected] = useState<string>(SKILL_MD);
   // Edited content per file path; a key present here is unsaved.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -81,8 +84,14 @@ export function SkillEditDialog({
   ];
 
   const dirtyPaths = new Set(Object.keys(drafts));
-  const metaDirty = name.trim() !== skill.name || description.trim() !== skill.description;
-  const dirty = metaDirty || dirtyPaths.size > 0;
+  const patch: SkillPatch = {};
+  if (nameDraft !== null && name.trim() !== skill.name) patch.name = name.trim();
+  if (descriptionDraft !== null && description.trim() !== skill.description)
+    patch.description = description.trim();
+  if (SKILL_MD in drafts) patch.markdown = drafts[SKILL_MD];
+  const hasPatch = Object.keys(patch).length > 0;
+  const dirty = hasPatch || dirtyPaths.size > 0;
+  const editable = canEdit && !busy;
 
   function edit(value: string) {
     setDrafts((d) => ({ ...d, [selected]: value }));
@@ -107,11 +116,7 @@ export function SkillEditDialog({
   async function save() {
     setBusy(true);
     try {
-      const patch: SkillPatch = {};
-      if (name.trim() !== skill.name) patch.name = name.trim();
-      if (description.trim() !== skill.description) patch.description = description.trim();
-      if (SKILL_MD in drafts) patch.markdown = drafts[SKILL_MD];
-      if (Object.keys(patch).length > 0) await update.mutateAsync({ id: skillId, patch });
+      if (hasPatch) await update.mutateAsync({ id: skillId, patch });
       for (const [path, value] of Object.entries(drafts)) {
         if (path === SKILL_MD) continue;
         await updateRef.mutateAsync({ id: skillId, path, content: value });
@@ -130,7 +135,12 @@ export function SkillEditDialog({
       flush
       footer={
         canEdit && (
-          <Button onClick={save} disabled={busy || !dirty || name.trim() === ''}>
+          <Button
+            onClick={save}
+            disabled={
+              busy || addRef.isPending || deleteRef.isPending || !dirty || name.trim() === ''
+            }
+          >
             {busy ? tCommon('saving') : tCommon('save')}
           </Button>
         )
@@ -140,22 +150,28 @@ export function SkillEditDialog({
         <aside className="flex min-h-0 flex-col gap-5 overflow-y-auto border-e border-border/60 px-6 py-5">
           <div className="space-y-1.5">
             <Label>{tCommon('name')}</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
+            <Input
+              value={name}
+              onChange={(e) => setNameDraft(e.target.value === skill.name ? null : e.target.value)}
+              disabled={!editable}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>{t('description')}</Label>
             <Input
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) =>
+                setDescriptionDraft(e.target.value === skill.description ? null : e.target.value)
+              }
               placeholder={t('descriptionPlaceholder')}
-              disabled={!canEdit}
+              disabled={!editable}
             />
           </div>
           <SkillFileList
             files={files}
             selected={selected}
             dirtyPaths={dirtyPaths}
-            canEdit={canEdit}
+            canEdit={editable}
             onSelect={setSelected}
             onDelete={onDeleteFile}
             onAddFile={onAddFile}
@@ -175,7 +191,7 @@ export function SkillEditDialog({
             <textarea
               value={loading ? '' : content}
               onChange={(e) => edit(e.target.value)}
-              disabled={!canEdit || loading}
+              disabled={!editable || loading}
               spellCheck={false}
               placeholder={loading ? tCommon('loading') : ''}
               className={cn(

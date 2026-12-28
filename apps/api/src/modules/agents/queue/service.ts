@@ -194,7 +194,7 @@ export async function listRunInitiators(userId: string, scope: RunListScope, mem
   const initiators = db
     .select({ id: sql<string>`${agentRun.requestedByUserId}` })
     .from(agentRun)
-    .leftJoin(issue, eq(issue.id, agentRun.issueId))
+    .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
     .where(and(visible, isNotNull(agentRun.requestedByUserId)));
   const agents = db.select({ id: aiAgent.userId }).from(aiAgent);
   return db
@@ -232,7 +232,7 @@ export async function listWorkingRuns(userId: string, scope: RunListScope) {
     .selectDistinct({ issueId: issue.id, agentUserId: aiAgent.userId })
     .from(agentRun)
     .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
-    .innerJoin(issue, eq(issue.id, agentRun.issueId))
+    .innerJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
     .where(and(visible, sql`${executionState} = 'running'`));
 }
 
@@ -315,7 +315,7 @@ export async function listRunnerQueue(
       .innerJoin(user, eq(user.id, aiAgent.userId))
       .innerJoin(project, eq(project.id, agentRun.projectId))
       .innerJoin(team, eq(team.id, project.teamId))
-      .leftJoin(issue, eq(issue.id, agentRun.issueId))
+      .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
       .leftJoin(agentSchedule, eq(agentSchedule.id, agentRun.scheduleId))
       .where(where)
       .orderBy(
@@ -338,7 +338,7 @@ export async function listRunnerQueue(
       .from(agentRun)
       .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
       .innerJoin(project, eq(project.id, agentRun.projectId))
-      .leftJoin(issue, eq(issue.id, agentRun.issueId))
+      .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
       .leftJoin(agentSchedule, eq(agentSchedule.id, agentRun.scheduleId))
       .where(scoped),
   ]);

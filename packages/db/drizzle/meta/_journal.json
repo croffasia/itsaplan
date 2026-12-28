@@ -1870,6 +1870,13 @@
       "when": 1798480127154,
       "tag": "0266_board_rev_on_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1798499345722,
+      "tag": "0267_soft_delete_trash",
+      "breakpoints": true
     }
   ]
 }

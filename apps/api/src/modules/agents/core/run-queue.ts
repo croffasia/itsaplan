@@ -298,6 +298,7 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
       WITH due AS MATERIALIZED (
         SELECT id FROM agent_run q
         WHERE q.status = 'pending' AND q.next_attempt_at <= now()
+          AND (q.issue_id IS NULL OR EXISTS (SELECT 1 FROM issue i WHERE i.id = q.issue_id AND i.deleted_at IS NULL))
           AND (SELECT kind FROM ai_agent a WHERE a.id = q.agent_id) = 'internal'
           AND ${runTurn}
         ORDER BY q.next_attempt_at, q.id
@@ -453,12 +454,12 @@ async function loadThreadContext(sourceActivityId: number | null): Promise<strin
     WITH RECURSIVE chain AS (
       SELECT a.id, a.reply_to_id, a.actor_name, a.actor_source, a.body, 0 AS depth
         FROM issue_activity a
-       WHERE a.id = ${sourceActivityId}
+       WHERE a.id = ${sourceActivityId} AND a.deleted_at IS NULL
       UNION ALL
       SELECT p.id, p.reply_to_id, p.actor_name, p.actor_source, p.body, c.depth + 1
         FROM issue_activity p
         JOIN chain c ON p.id = c.reply_to_id
-       WHERE c.depth < ${THREAD_CONTEXT_DEPTH}
+       WHERE c.depth < ${THREAD_CONTEXT_DEPTH} AND p.deleted_at IS NULL
     )
     SELECT actor_name AS "actorName", actor_source AS "actorSource", body
       FROM chain WHERE depth > 0 ORDER BY depth DESC

@@ -137,6 +137,7 @@ function projectInitiatives(projectIds: number[]): SQL {
     .where(
       and(
         eq(issue.initiativeId, initiative.id),
+        isNull(issue.deletedAt),
         eq(project.teamId, initiative.teamId),
         isNull(project.archivedAt),
         eq(project.initiativesEnabled, true),
@@ -167,7 +168,13 @@ function progressOf(visible: number[]) {
     })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(eq(issue.initiativeId, initiative.id), inArray(issue.projectId, visible)))
+    .where(
+      and(
+        eq(issue.initiativeId, initiative.id),
+        inArray(issue.projectId, visible),
+        isNull(issue.deletedAt),
+      ),
+    )
     .as('progress');
 }
 
@@ -243,7 +250,13 @@ async function projectsFor(
     .from(issue)
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(and(inArray(issue.initiativeId, initiativeIds), inArray(issue.projectId, visible)))
+    .where(
+      and(
+        inArray(issue.initiativeId, initiativeIds),
+        inArray(issue.projectId, visible),
+        isNull(issue.deletedAt),
+      ),
+    )
     .orderBy(project.name);
   for (const { initiativeId, ...p } of held) {
     if (initiativeId == null) continue;
@@ -946,7 +959,7 @@ function labelSources(teamId: number | null, initiativeId: number | null): SQL |
           db
             .select({ id: issue.projectId })
             .from(issue)
-            .where(eq(issue.initiativeId, initiativeId)),
+            .where(and(eq(issue.initiativeId, initiativeId), isNull(issue.deletedAt))),
         )
       : undefined,
   );

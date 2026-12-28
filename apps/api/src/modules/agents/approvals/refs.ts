@@ -61,13 +61,22 @@ const byId = {
       .select({ id: issue.id, name: issueName })
       .from(issue)
       .innerJoin(project, eq(project.id, issue.projectId))
-      .where(and(inArray(issue.id, ids), inArray(issue.projectId, projects))),
+      .where(
+        and(inArray(issue.id, ids), inArray(issue.projectId, projects), isNull(issue.deletedAt)),
+      ),
   comment: (ids, { projects }) =>
     db
       .select({ id: issueActivity.id, name: sql<string>`left(${issueActivity.body}, 200)` })
       .from(issueActivity)
       .innerJoin(issue, eq(issue.id, issueActivity.issueId))
-      .where(and(inArray(issueActivity.id, ids), inArray(issue.projectId, projects))),
+      .where(
+        and(
+          inArray(issueActivity.id, ids),
+          inArray(issue.projectId, projects),
+          isNull(issue.deletedAt),
+          isNull(issueActivity.deletedAt),
+        ),
+      ),
   document: (ids, { userId, teamId, projects }) =>
     db
       .select({ id: projectDocument.id, name: projectDocument.title })

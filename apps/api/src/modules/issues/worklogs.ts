@@ -1,5 +1,5 @@
 import { db, issue, issueWorklog, project, user, type DbExecutor } from '@repo/db';
-import { and, desc, eq, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { recordActivity, timeText } from './activity';
 
@@ -112,7 +112,7 @@ export async function getWorklogRef(
     })
     .from(issueWorklog)
     .innerJoin(issue, eq(issue.id, issueWorklog.issueId))
-    .where(eq(issueWorklog.id, worklogId));
+    .where(and(eq(issueWorklog.id, worklogId), isNull(issue.deletedAt)));
   return rows[0] ?? null;
 }
 

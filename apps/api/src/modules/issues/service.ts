@@ -2,6 +2,7 @@ import {
   db,
   project as projectTable,
   issue,
+  issueActivity,
   issueStatus,
   issueLabel,
   label,
@@ -13,6 +14,7 @@ import {
   issueAttachment,
   issueKeyAlias,
   issueWorklog,
+  agentRun,
   customField,
   initiative,
   cycle,
@@ -70,7 +72,6 @@ import { autoWatchIssue } from './watchers';
 import { checklistGateBreach, tickChecklistItems } from './checklists';
 import { recordCycleChange } from './cycle-history';
 import { recordStatusChange } from './status-history';
-import { mapAttachment, type AttachmentRow } from '#modules/attachments/service';
 import { notifyIssueChange, notifyTextMentions } from '#modules/notifications/service';
 import { emitIssueEvent } from './webhook-payload';
 import {
@@ -93,7 +94,6 @@ import {
 } from '#modules/members/service';
 import { enqueueAgentRun } from '#modules/agents/core/run-queue';
 import { runOrigin } from '#modules/agents/core/run-initiator';
-import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { applySubtaskAutomation, type AutomationMove } from './automation';
 import { pushLinkedIssueState } from '#modules/git/issue-sync';
@@ -270,7 +270,13 @@ export async function listIssues(project: ProjectRow): Promise<IssueRow[]> {
 export function activeIssueRows<T extends SelectedFields>(projectIds: number[], extra: T) {
   return (
     selectIssueRows(extra)
-      .where(and(inArray(issue.projectId, projectIds), isNull(issue.archivedAt)))
+      .where(
+        and(
+          inArray(issue.projectId, projectIds),
+          isNull(issue.archivedAt),
+          isNull(issue.deletedAt),
+        ),
+      )
       // Cards share a position after a move between columns; id keeps them in one order,
       // the same one list_issues gives for sort=position.
       .orderBy(issue.columnId, issue.position, issue.id)
@@ -281,7 +287,9 @@ export function activeIssueRows<T extends SelectedFields>(projectIds: number[], 
 // these so an owner can restore one. Same per-issue data as the board.
 export async function listArchivedIssues(project: ProjectRow): Promise<IssueRow[]> {
   const rows = await selectIssueRows({ fieldValues })
-    .where(and(eq(issue.projectId, project.id), isNotNull(issue.archivedAt)))
+    .where(
+      and(eq(issue.projectId, project.id), isNotNull(issue.archivedAt), isNull(issue.deletedAt)),
+    )
     .orderBy(sql`${issue.archivedAt} desc`);
   return attachExtensionSources(rows.map(toIssueRow));
 }
@@ -414,9 +422,9 @@ function selectIssueRows<T extends SelectedFields>(extra: T) {
 }
 
 const parentSequenceNumber = sql<number | null>`(
-  SELECT p.sequence_number FROM ${issue} p WHERE p.id = ${issue}.parent_id)`;
+  SELECT p.sequence_number FROM ${issue} p WHERE p.id = ${issue}.parent_id AND p.deleted_at IS NULL)`;
 const parentTitle = sql<string | null>`(
-  SELECT p.title FROM ${issue} p WHERE p.id = ${issue}.parent_id)`;
+  SELECT p.title FROM ${issue} p WHERE p.id = ${issue}.parent_id AND p.deleted_at IS NULL)`;
 
 interface IssueOrder {
   sort?: 'position' | 'updated' | 'created' | 'dueDate' | 'priority';
@@ -600,7 +608,7 @@ export async function searchIssues(
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(inArray(issue.id, ids));
+    .where(and(inArray(issue.id, ids), isNull(issue.deletedAt)));
   const hits = inOrderOf(ids, rows).map((r) => toHit(r, project.key));
   return attachExtensionSources(hits);
 }
@@ -620,7 +628,7 @@ export async function filterIssues(
     },
   opts: { includeArchived?: boolean } = {},
 ): Promise<IssueSearchHit[]> {
-  const conds: SQL[] = [eq(issue.projectId, project.id)];
+  const conds: SQL[] = [eq(issue.projectId, project.id), isNull(issue.deletedAt)];
   if (!opts.includeArchived) conds.push(isNull(issue.archivedAt));
 
   if (filters.ids) conds.push(inArray(issue.id, filters.ids));
@@ -671,6 +679,7 @@ export async function filterIssues(
               eq(issueLink.targetIssueId, issue.id),
               eq(issueLink.kind, 'blocks'),
               isNull(blocker.archivedAt),
+              isNull(blocker.deletedAt),
               notInArray(blockerColumn.stateType, ['completed', 'canceled']),
             ),
           ),
@@ -762,7 +771,7 @@ export async function searchIssuesInProjects(
     .innerJoin(team, eq(team.id, projectTable.teamId))
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(inArray(issue.id, ids));
+    .where(and(inArray(issue.id, ids), isNull(issue.deletedAt)));
   const hits = inOrderOf(ids, rows).map(toCrossProjectHit);
   return attachExtensionSources(hits);
 }
@@ -790,7 +799,11 @@ function crossProjectConds(
   filters: CrossProjectFilters,
   includeArchived = false,
 ): SQL[] {
-  const conds: SQL[] = [inArray(issue.projectId, projectIds), ...fieldConds(filters)];
+  const conds: SQL[] = [
+    inArray(issue.projectId, projectIds),
+    isNull(issue.deletedAt),
+    ...fieldConds(filters),
+  ];
   if (!includeArchived) conds.push(isNull(issue.archivedAt));
   if (filters.cycleIds) conds.push(inArray(issue.cycleId, filters.cycleIds));
   if (filters.cycleEndFrom !== undefined || filters.cycleEndTo !== undefined) {
@@ -861,7 +874,7 @@ export async function archiveIssue(
   const [row] = await db
     .update(issue)
     .set({ archivedAt: sql`now()` })
-    .where(and(eq(issue.id, id), isNull(issue.archivedAt)))
+    .where(and(eq(issue.id, id), isNull(issue.archivedAt), isNull(issue.deletedAt)))
     .returning({ id: issue.id });
   if (!row) {
     // Either not found, or already archived. Distinguish so a missing issue 404s.
@@ -882,7 +895,7 @@ export async function restoreIssue(
   const [row] = await db
     .update(issue)
     .set({ archivedAt: null })
-    .where(and(eq(issue.id, id), isNotNull(issue.archivedAt)))
+    .where(and(eq(issue.id, id), isNotNull(issue.archivedAt), isNull(issue.deletedAt)))
     .returning({ id: issue.id });
   if (!row) return getIssue(id);
   await recordActivity(id, [{ action: 'restored' }], actorUserId);
@@ -918,7 +931,7 @@ async function loadSnapshot(
       dueDate: issue.dueDate,
     })
     .from(issue)
-    .where(eq(issue.id, id));
+    .where(and(eq(issue.id, id), isNull(issue.deletedAt)));
   const row = rows[0];
   return row ? { ...row, estimatePoints: numOrNull(row.estimatePoints) } : null;
 }
@@ -932,7 +945,9 @@ export async function getIssue(id: number): Promise<IssueRow | null> {
 // — which is what makes it worth using for the writes that touch two issues.
 export async function getIssues(ids: number[]): Promise<IssueRow[]> {
   if (ids.length === 0) return [];
-  const rows = await selectIssueRows({}).where(inArray(issue.id, ids));
+  const rows = await selectIssueRows({}).where(
+    and(inArray(issue.id, ids), isNull(issue.deletedAt)),
+  );
   return attachExtensionSources(rows.map(toIssueRow));
 }
 
@@ -946,19 +961,22 @@ export async function getIssueBySequence(
   sequenceNumber: number,
 ): Promise<IssueRow | null> {
   const rows = await selectIssueRows({}).where(
-    or(
-      and(eq(issue.projectId, projectId), eq(issue.sequenceNumber, sequenceNumber)),
-      exists(
-        db
-          .select({ id: issueKeyAlias.issueId })
-          .from(issueKeyAlias)
-          .where(
-            and(
-              eq(issueKeyAlias.issueId, issue.id),
-              eq(issueKeyAlias.projectId, projectId),
-              eq(issueKeyAlias.sequenceNumber, sequenceNumber),
+    and(
+      isNull(issue.deletedAt),
+      or(
+        and(eq(issue.projectId, projectId), eq(issue.sequenceNumber, sequenceNumber)),
+        exists(
+          db
+            .select({ id: issueKeyAlias.issueId })
+            .from(issueKeyAlias)
+            .where(
+              and(
+                eq(issueKeyAlias.issueId, issue.id),
+                eq(issueKeyAlias.projectId, projectId),
+                eq(issueKeyAlias.sequenceNumber, sequenceNumber),
+              ),
             ),
-          ),
+        ),
       ),
     ),
   );
@@ -970,7 +988,10 @@ export async function getIssueBySequence(
 // The project an issue belongs to, or null if the issue does not exist. Used by
 // the access check on routes that address an issue by its own id.
 export async function getIssueProjectId(id: number): Promise<number | null> {
-  const rows = await db.select({ projectId: issue.projectId }).from(issue).where(eq(issue.id, id));
+  const rows = await db
+    .select({ projectId: issue.projectId })
+    .from(issue)
+    .where(and(eq(issue.id, id), isNull(issue.deletedAt)));
   return rows[0]?.projectId ?? null;
 }
 
@@ -1091,7 +1112,7 @@ async function lockAndCheckParent(
   const rows = await tx
     .select({ id: issue.id })
     .from(issue)
-    .where(and(inArray(issue.id, ids), eq(issue.projectId, projectId)));
+    .where(and(inArray(issue.id, ids), eq(issue.projectId, projectId), isNull(issue.deletedAt)));
   if (rows.length !== ids.length) throw new HttpError(400, 'Parent must belong to this project');
   await assertTreeLink(issueId, parentId, tx);
 }
@@ -1330,7 +1351,13 @@ export async function readBrokenTreeLinks(issueIds: number[]): Promise<BrokenTre
     db
       .select({ id: issue.id, parentId: issue.parentId })
       .from(issue)
-      .where(and(inArray(issue.parentId, issueIds), notInArray(issue.id, issueIds))),
+      .where(
+        and(
+          inArray(issue.parentId, issueIds),
+          notInArray(issue.id, issueIds),
+          isNull(issue.deletedAt),
+        ),
+      ),
     identifiers(issueIds),
   ]);
   const side = (id: number) => rowSide(names.get(id), id);
@@ -1520,36 +1547,62 @@ async function enqueueDelegateRun(after: IssueRow, actor?: ActivityActor): Promi
   });
 }
 
-// Deletes an issue and everything attached to it. Field options/values, labels,
-// attachments, and activity all go by their ON DELETE CASCADE on issue_id; the agents'
-// conversation threads about it are not covered by the cascades and are deleted in the
-// same transaction. Unlike archiving, this cannot be undone, so nothing would ever read
-// those threads again.
-// Its parent and its subtasks record the broken link in their feeds.
-// Returns the deleted attachment rows so the caller can remove their objects from the
-// store. Returns null if the issue did not exist.
+// Soft-deletes an issue, moving it to the project trash together with its active
+// comments and attachments. Already-deleted comments and attachments stay as their own
+// trash entries. Pending agent runs for the issue are canceled.
+// Returns true if the issue was soft-deleted, false if not found or already deleted.
 export async function deleteIssue(
   issueId: number,
   actorUserId?: string | null,
-): Promise<AttachmentRow[] | null> {
-  // Read before the delete: the issue.deleted payload is the issue as it last read.
+  opts?: { deletedByParentId?: number | null },
+): Promise<boolean> {
   const deleted = await getIssue(issueId);
-  if (!deleted) return null;
-  const links = await readBrokenTreeLinks([issueId]);
-  const attachments = await db.transaction(async (tx) => {
-    const attachmentRows = await tx
-      .select()
-      .from(issueAttachment)
-      .where(eq(issueAttachment.issueId, issueId));
-    const removed = await tx.delete(issue).where(eq(issue.id, issueId)).returning({ id: issue.id });
-    if (removed.length === 0) return null;
-    await deleteThreadsWhere(tx, 'issueId', [issueId]);
-    return attachmentRows.map(mapAttachment);
+  if (!deleted) return false;
+  const links = opts?.deletedByParentId == null ? await readBrokenTreeLinks([issueId]) : null;
+  const now = new Date();
+  const removed = await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(issue)
+      .set({
+        deletedAt: now,
+        deletedByUserId: actorUserId ?? null,
+        deletedByParentId: opts?.deletedByParentId ?? null,
+      })
+      .where(and(eq(issue.id, issueId), isNull(issue.deletedAt)))
+      .returning({ id: issue.id });
+    if (updated.length === 0) return false;
+    await tx
+      .update(issueActivity)
+      .set({
+        deletedAt: now,
+        deletedByUserId: actorUserId ?? null,
+        deletedWith: 'issue',
+      })
+      .where(
+        and(
+          eq(issueActivity.issueId, issueId),
+          eq(issueActivity.kind, 'comment'),
+          isNull(issueActivity.deletedAt),
+        ),
+      );
+    await tx
+      .update(issueAttachment)
+      .set({
+        deletedAt: now,
+        deletedByUserId: actorUserId ?? null,
+        deletedWithParent: true,
+      })
+      .where(and(eq(issueAttachment.issueId, issueId), isNull(issueAttachment.deletedAt)));
+    await tx
+      .update(agentRun)
+      .set({ status: 'canceled', finishedAt: now })
+      .where(and(eq(agentRun.issueId, issueId), eq(agentRun.status, 'pending')));
+    return true;
   });
-  if (!attachments) return null;
-  await recordBrokenTreeLinks(links, actorUserId);
+  if (!removed) return false;
+  if (links) await recordBrokenTreeLinks(links, actorUserId);
   await emitIssueEvent('issue.deleted', deleted, actorUserId);
-  return attachments;
+  return true;
 }
 
 // Replaces the issue's full label set (not an add/remove diff) and logs the
@@ -1651,7 +1704,7 @@ export async function issuesInProject(
   const rows = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(column, values)))
+    .where(and(eq(issue.projectId, projectId), isNull(issue.deletedAt), inArray(column, values)))
     .orderBy(column);
   return rows.map((r) => r.id);
 }
@@ -1697,6 +1750,7 @@ export async function transferCycleIssues(
         eq(issue.cycleId, cycleId),
         inArray(issue.projectId, projectIds),
         isNull(issue.archivedAt),
+        isNull(issue.deletedAt),
         notInArray(projectColumn.stateType, ['completed', 'canceled']),
       ),
     );
@@ -1822,18 +1876,13 @@ export async function bulkArchiveIssues(
   return ids.length;
 }
 
-// Deletes the issues issuesInProject returned. Returns the count deleted and their
-// attachment rows so the caller can remove the objects from the store.
+// Soft-deletes the issues issuesInProject returned.
 export async function bulkDeleteIssues(
   ids: number[],
   actorUserId: string | null,
-): Promise<{ deleted: number; attachments: AttachmentRow[] }> {
-  const attachments: AttachmentRow[] = [];
-  for (const id of ids) {
-    const rows = await deleteIssue(id, actorUserId);
-    if (rows) attachments.push(...rows);
-  }
-  return { deleted: ids.length, attachments };
+): Promise<{ deleted: number }> {
+  for (const id of ids) await deleteIssue(id, actorUserId);
+  return { deleted: ids.length };
 }
 
 // --- Custom field values on an issue ---------------------------------------------

@@ -28,10 +28,11 @@ export async function lockIssueTree(executor: DbExecutor, projectId: number): Pr
 export async function ancestorIds(issueId: number, executor: DbExecutor = db): Promise<number[]> {
   const rows = (await executor.execute(sql`
     WITH RECURSIVE up(id, parent_id, project_id) AS (
-      SELECT id, parent_id, project_id FROM issue WHERE id = ${issueId}
+      SELECT id, parent_id, project_id FROM issue WHERE id = ${issueId} AND deleted_at IS NULL
       UNION
       SELECT i.id, i.parent_id, i.project_id FROM issue i
         JOIN up ON i.id = up.parent_id AND i.project_id = up.project_id
+       WHERE i.deleted_at IS NULL
     )
     SELECT id, parent_id FROM up
   `)) as unknown as { id: number; parent_id: number | null }[];
@@ -49,13 +50,14 @@ export async function subtreeIds(issueIds: number[], executor: DbExecutor = db):
   if (issueIds.length === 0) return [];
   const rows = (await executor.execute(sql`
     WITH RECURSIVE down(id, project_id) AS (
-      SELECT id, project_id FROM issue WHERE id IN (${sql.join(
+      SELECT id, project_id FROM issue WHERE deleted_at IS NULL AND id IN (${sql.join(
         issueIds.map((id) => sql`${id}`),
         sql`, `,
       )})
       UNION
       SELECT i.id, i.project_id FROM issue i
         JOIN down ON i.parent_id = down.id AND i.project_id = down.project_id
+       WHERE i.deleted_at IS NULL
     )
     SELECT id FROM down
   `)) as unknown as { id: number }[];
@@ -74,15 +76,16 @@ export async function parentLinkProblem(
   if (issueId === parentId) return 'cycle';
   const rows = (await executor.execute(sql`
     WITH RECURSIVE up(id, parent_id) AS (
-      SELECT id, parent_id FROM issue WHERE id = ${parentId}
+      SELECT id, parent_id FROM issue WHERE id = ${parentId} AND deleted_at IS NULL
       UNION
       SELECT i.id, i.parent_id FROM issue i JOIN up ON i.id = up.parent_id
+       WHERE i.deleted_at IS NULL
     ),
     down(id, level) AS (
-      SELECT id, 1 FROM issue WHERE id = ${issueId}::int
+      SELECT id, 1 FROM issue WHERE id = ${issueId}::int AND deleted_at IS NULL
       UNION ALL
       SELECT i.id, down.level + 1 FROM issue i JOIN down ON i.parent_id = down.id
-       WHERE down.level <= ${MAX_SUBTASK_DEPTH}
+       WHERE i.deleted_at IS NULL AND down.level <= ${MAX_SUBTASK_DEPTH}
     )
     SELECT
       EXISTS (SELECT 1 FROM up WHERE id = ${issueId}::int) AS cycle,

@@ -102,7 +102,7 @@ const discussionNotification = and(
   inArray(notification.type, ['commented', 'mentioned']),
   or(
     sql`${notification.documentCommentId} IS NOT NULL`,
-    sql`EXISTS (SELECT 1 FROM ${issueActivity} WHERE ${issueActivity.id} = ${notification.sourceActivityId} AND ${issueActivity.kind} = 'comment')`,
+    sql`EXISTS (SELECT 1 FROM ${issueActivity} WHERE ${issueActivity.id} = ${notification.sourceActivityId} AND ${issueActivity.kind} = 'comment' AND ${issueActivity.deletedAt} IS NULL)`,
   ),
 )!;
 
@@ -207,11 +207,15 @@ function followedDiscussions(
       lastAt: sql<string>`max(${issueActivity.createdAt})`.as('last_at'),
     })
     .from(issueWatcher)
-    .innerJoin(issue, eq(issue.id, issueWatcher.issueId))
+    .innerJoin(issue, and(eq(issue.id, issueWatcher.issueId), isNull(issue.deletedAt)))
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(
       issueActivity,
-      and(eq(issueActivity.issueId, issue.id), eq(issueActivity.kind, 'comment')),
+      and(
+        eq(issueActivity.issueId, issue.id),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+      ),
     )
     .where(
       and(
@@ -375,6 +379,7 @@ async function describeDiscussions(
           .where(
             and(
               eq(issueActivity.kind, 'comment'),
+              isNull(issueActivity.deletedAt),
               or(
                 issueIds.length ? inArray(issueActivity.issueId, issueIds) : undefined,
                 initiativeIds.length
@@ -713,7 +718,7 @@ async function describeDiscussion(
       .innerJoin(project, eq(project.id, issue.projectId))
       .innerJoin(team, eq(team.id, project.teamId))
       .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-      .where(eq(issue.id, target.id));
+      .where(and(eq(issue.id, target.id), isNull(issue.deletedAt)));
     if (!row) throw new HttpError(404, 'Issue not found');
     const [access, watchers, mine] = await Promise.all([
       getProjectAccess(target.projectId, userId),

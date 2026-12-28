@@ -49,6 +49,7 @@ export function useDeleteAttachment(issueId: number) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.attachments(issueId) });
       void qc.invalidateQueries({ queryKey: qk.issue(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.anyTrash });
     },
   });
 }

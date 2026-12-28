@@ -88,7 +88,12 @@ export async function listIssueLinks(issueId: number): Promise<IssueLinkRow[]> {
       ),
     )
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
-    .where(or(eq(issueLink.sourceIssueId, issueId), eq(issueLink.targetIssueId, issueId)))
+    .where(
+      and(
+        isNull(issue.deletedAt),
+        or(eq(issueLink.sourceIssueId, issueId), eq(issueLink.targetIssueId, issueId)),
+      ),
+    )
     .orderBy(issueLink.kind, issue.sequenceNumber);
 
   return rows.map((row) => ({
@@ -130,7 +135,8 @@ export const boardLinks = sql<
     JOIN ${issue} o ON o.id = CASE WHEN l.source_issue_id = ${issue}.id
                                    THEN l.target_issue_id ELSE l.source_issue_id END
    WHERE (l.source_issue_id = ${issue}.id OR l.target_issue_id = ${issue}.id)
-     AND o.archived_at IS NULL)`;
+     AND o.archived_at IS NULL
+     AND o.deleted_at IS NULL)`;
 
 export function toBoardLinks(rows: (typeof boardLinks)['_']['type']): BoardIssueLink[] {
   return rows.map(({ id, kind, issueId, inverse }) => ({
@@ -166,7 +172,9 @@ export async function attachBoardLinks<T extends { id: number }>(
       and(
         inArray(source.projectId, projectIds),
         isNull(source.archivedAt),
+        isNull(source.deletedAt),
         isNull(target.archivedAt),
+        isNull(target.deletedAt),
       ),
     );
 
@@ -272,6 +280,7 @@ export async function addIssueLink(
           from ${issue} i
           join ${projectTable} p on p.id = i.project_id
          where i.id in (${issueId}, ${targetIssueId})
+           and i.deleted_at is null
       ),
       inserted as (
         insert into ${issueLink} (source_issue_id, target_issue_id, kind)

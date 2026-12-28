@@ -25,7 +25,6 @@ import { countReceivedInvites } from '#modules/invites/service';
 import { idList } from '#shared/schemas';
 import { dayParam, HttpError, instantParam, PG_INT_MAX } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { deleteObject } from '@repo/storage';
 import {
   createIssue,
   filterIssues,
@@ -210,21 +209,6 @@ function disposition(
 ): SubtaskDisposition | undefined {
   if (!input?.subtasks) return undefined;
   return { mode: input.subtasks, newParentId: input.newParentId };
-}
-
-// Removes the deleted issues' attachment objects. A failed object delete only
-// orphans bytes, so it does not fail the request.
-async function purgeObjects(attachments: { s3Key: string }[]): Promise<void> {
-  await Promise.all(
-    attachments.map((a) =>
-      deleteObject(a.s3Key).catch((err) => {
-        console.error(
-          `[planner] failed to delete object ${a.s3Key}:`,
-          err instanceof Error ? err.message : err,
-        );
-      }),
-    ),
-  );
 }
 
 // The cursor travels as JSON in the query string. A malformed one gives null, which
@@ -508,21 +492,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Deletes every listed issue and removes their attachment objects.
+  // Soft-deletes every listed issue, moving it to the project trash.
   .post(
     '/projects/:projectKey/issues/bulk/delete',
     async ({ project, body, user }) => {
       const actorUserId = requireUser(user).id;
       const ids = await issuesInProject(project.id, issueSelection(project.key, body));
-      const fromSubtasks = await disposeSubtasksOf(
-        project.id,
-        ids,
-        'delete',
-        disposition(body),
-        actorUserId,
-      );
-      const { deleted, attachments } = await bulkDeleteIssues(ids, actorUserId);
-      await purgeObjects([...fromSubtasks, ...attachments]);
+      await disposeSubtasksOf(project.id, ids, 'delete', disposition(body), actorUserId);
+      const { deleted } = await bulkDeleteIssues(ids, actorUserId);
       return { deleted };
     },
     {
@@ -532,7 +509,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: BulkDeletedResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Bulk delete issues',
-        description: `Permanently delete several issues and everything attached to them. An issue with subtasks needs \`subtasks\`. ${BULK_ISSUES}`,
+        description: `Move several issues to the project trash. An issue with subtasks needs \`subtasks\`. ${BULK_ISSUES}`,
         ...mcpTool('bulk_delete_issues', { destructiveHint: true }),
       },
     },
@@ -1175,23 +1152,20 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Deletes an issue, together with its custom field values, labels, attachments,
-  // comments and activity. It then deletes the attachment objects from the object
-  // store. A failed object delete only orphans bytes, so it does not fail the
-  // request.
+  // Soft-deletes an issue, moving it and its active comments and attachments to the project trash.
   .delete(
     '/issues/:issueId',
     async ({ params, query, user, projectId }) => {
-      const fromSubtasks = await disposeSubtasksOf(
+      const actorUserId = requireUser(user).id;
+      await disposeSubtasksOf(
         projectId,
         [params.issueId],
         'delete',
         disposition(query),
-        requireUser(user).id,
+        actorUserId,
       );
-      const attachments = await deleteIssue(params.issueId, requireUser(user).id);
-      if (!attachments) throw new HttpError(404, 'Issue not found');
-      await purgeObjects([...fromSubtasks, ...attachments]);
+      const deleted = await deleteIssue(params.issueId, actorUserId);
+      if (!deleted) throw new HttpError(404, 'Issue not found');
       return noContent();
     },
     {
@@ -1201,7 +1175,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 204: t.Void(), ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Delete an issue',
-        description: 'Permanently delete an issue. An issue with subtasks needs `subtasks`.',
+        description: 'Move an issue to the project trash. An issue with subtasks needs `subtasks`.',
         ...mcpTool('delete_issue'),
       },
     },
@@ -1883,7 +1857,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Deletes a comment, together with its replies (they cascade on reply_to_id).
+  // Soft-deletes a comment, moving it and its active replies to the project trash.
   .delete(
     '/comments/:commentId',
     async ({ params, user, projectId }) => {
@@ -1898,7 +1872,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Delete a comment',
         description:
-          'Delete a comment and its replies. Your own comment needs work_items edit. Only a ' +
+          'Move a comment and its replies to the project trash. Your own comment needs work_items edit. Only a ' +
           "project owner can delete another member's comment.",
         ...mcpTool('delete_comment'),
         ...requiresPermission(['work_items', 'edit']),

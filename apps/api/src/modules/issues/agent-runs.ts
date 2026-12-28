@@ -1,5 +1,5 @@
 import { db, agentRun, aiAgent, issue } from '@repo/db';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt } from 'drizzle-orm';
 import { iso } from '#shared/lib';
 import { contextTokensOf, executionState } from '#modules/agents/core/run-queue';
 
@@ -36,6 +36,7 @@ export async function listIssueAgentRuns(
     .where(
       and(
         eq(issue.id, issueId),
+        isNull(issue.deletedAt),
         // A moved issue does not grant access to prompts from its former project.
         eq(agentRun.projectId, projectId),
         eq(issue.projectId, projectId),

@@ -29,6 +29,7 @@ export async function sweepStaleIssues(): Promise<number> {
       ${open}
       AND s.key = 'auto_archive'
       AND i.archived_at IS NULL
+      AND i.deleted_at IS NULL
       AND (
         (c.state_type = 'completed'
           AND (s.value->>'completedDays') ~ '^[0-9]{1,4}$'

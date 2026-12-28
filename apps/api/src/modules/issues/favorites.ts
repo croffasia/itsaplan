@@ -1,5 +1,5 @@
 import { db, issue, project, projectColumn, team } from '@repo/db';
-import { and, inArray, eq } from 'drizzle-orm';
+import { and, inArray, eq, isNull } from 'drizzle-orm';
 import { projectRefSql } from '#modules/teams/ref';
 
 // An issue among a user's favorites: what the list shows, and the project it links into.
@@ -37,7 +37,9 @@ export async function favoriteIssues(
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(inArray(issue.id, ids), inArray(issue.projectId, projectIds)));
+    .where(
+      and(inArray(issue.id, ids), inArray(issue.projectId, projectIds), isNull(issue.deletedAt)),
+    );
   return rows.map((row) => ({
     id: row.id,
     sequenceNumber: row.sequenceNumber,

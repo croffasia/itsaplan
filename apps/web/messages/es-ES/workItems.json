@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {Eliminar # ticket} other {Eliminar # tickets}}",
-      "description": "También se eliminarán sus comentarios, actividad y adjuntos. No se puede deshacer."
+      "description": "{count, plural, one {Sus comentarios y adjuntos también se mueven a la papelera. Puedes restaurarla desde la papelera.} other {Sus comentarios y adjuntos también se mueven a la papelera. Puedes restaurarlas desde la papelera.}}"
     }
   },
   "share": {

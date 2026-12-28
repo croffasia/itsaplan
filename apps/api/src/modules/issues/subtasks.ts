@@ -1,9 +1,8 @@
 import { ancestorIds, db, issue, project as projectTable, subtreeIds } from '@repo/db';
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { HttpError } from '#shared/lib';
 import { archiveIssue, assertTreeLink, deleteIssue, restoreIssue, updateIssue } from './service';
-import type { AttachmentRow } from '#modules/attachments/service';
 
 // An issue's subtasks: issues carrying its id in parent_id. A subtask can have
 // subtasks of its own, down to MAX_SUBTASK_DEPTH levels (see assertParent in
@@ -39,7 +38,7 @@ function refRowsWhere(condition: SQL) {
     })
     .from(issue)
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
-    .where(condition)
+    .where(and(condition, isNull(issue.deletedAt)))
     .orderBy(issue.sequenceNumber);
 }
 
@@ -92,7 +91,13 @@ export async function listSubtree(
   const children = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(inArray(issue.parentId, issueIds), eq(issue.projectId, projectId)));
+    .where(
+      and(
+        inArray(issue.parentId, issueIds),
+        eq(issue.projectId, projectId),
+        isNull(issue.deletedAt),
+      ),
+    );
   const ids = await subtreeIds(children.map((row) => row.id));
   if (ids.length === 0) return [];
   const rows = await refRowsWhere(and(inArray(issue.id, ids), eq(issue.projectId, projectId))!);
@@ -111,7 +116,7 @@ export async function getParentRef(parentId: number | null): Promise<IssueRef | 
 // The board lists only active issues, so it cannot count them from its own payload, and a
 // delete or an archive asks about the archived ones too.
 export const subtaskCount = sql<number>`(
-  SELECT count(*)::int FROM ${issue} c WHERE c.parent_id = ${issue}.id)`;
+  SELECT count(*)::int FROM ${issue} c WHERE c.parent_id = ${issue}.id AND c.deleted_at IS NULL)`;
 
 // Brings back the archived subtasks of a restored issue, and theirs under them, so
 // a restore is the reverse of the cascading archive that took them with it. A
@@ -157,8 +162,7 @@ export async function assertSubtasksChosen(
 // Applies the caller's choice to the subtasks of every issue about to be deleted or
 // archived. An issue with no subtasks needs no choice; one that has them and was
 // given none is rejected with a 409, so nothing is removed until the caller says
-// what happens to its subtasks. Returns the attachment rows of the subtasks a
-// cascading delete removed, for the caller to purge from the object store.
+// what happens to its subtasks.
 //
 // projectId is the project the request is authorised for: an id outside it is
 // ignored, so a bulk call cannot reach the subtasks of another project's issues.
@@ -168,28 +172,21 @@ export async function disposeSubtasksOf(
   action: 'delete' | 'archive',
   disposition: SubtaskDisposition | undefined,
   actorUserId?: string | null,
-): Promise<AttachmentRow[]> {
+): Promise<void> {
   const parents = await assertSubtasksChosen(projectId, issueIds, disposition);
-  if (parents.length === 0 || !disposition) return [];
-  // Resolved once, against the whole request, so a target the subtasks cannot move
-  // to is rejected before anything is written.
+  if (parents.length === 0 || !disposition) return;
   const newParentId =
     disposition.mode === 'reassign'
       ? await reassignTarget(projectId, disposition, issueIds, parents)
       : null;
-  const attachments: AttachmentRow[] = [];
-  for (const parentId of parents)
-    attachments.push(
-      ...(await disposeSubtasks(
-        projectId,
-        parentId,
-        action,
-        disposition.mode,
-        newParentId,
-        actorUserId,
-      )),
-    );
-  return attachments;
+  let orderedParents = parents;
+  if (disposition.mode === 'cascade' && issueIds.length > 1) {
+    const descendants = new Set((await listSubtree(projectId, issueIds)).map((row) => row.id));
+    orderedParents = parents.filter((id) => !descendants.has(id));
+  }
+  for (const parentId of orderedParents) {
+    await disposeSubtasks(projectId, parentId, action, disposition.mode, newParentId, actorUserId);
+  }
 }
 
 // Moves every subtask of `fromId` under `toId`, or removes their parent when toId is
@@ -221,6 +218,8 @@ async function issuesWithSubtasks(projectId: number, ids: number[]): Promise<num
         inArray(issue.parentId, ids),
         eq(parent.projectId, projectId),
         eq(issue.projectId, projectId),
+        isNull(parent.deletedAt),
+        isNull(issue.deletedAt),
       ),
     );
   return rows.flatMap((row) => (row.parentId === null ? [] : [row.parentId]));
@@ -235,37 +234,34 @@ async function disposeSubtasks(
   mode: SubtaskMode,
   newParentId: number | null,
   actorUserId?: string | null,
-): Promise<AttachmentRow[]> {
-  if (mode === 'cascade')
-    return cascade(projectId, issueId, action, new Set([issueId]), actorUserId);
+): Promise<void> {
+  if (mode === 'cascade') {
+    await cascade(projectId, issueId, issueId, action, new Set([issueId]), actorUserId);
+    return;
+  }
 
-  // 'detach' clears the parent, 'reassign' points it at newParentId. The rules
-  // that link has to hold (same project, no cycle, the depth limit) are enforced
-  // by the update itself, which rejects the whole request on the first failure.
   for (const subtask of await subtasksInProject(projectId, issueId))
     await updateIssue(subtask.id, { parentId: newParentId }, actorUserId);
-  return [];
 }
 
-// Deletes or archives every level under the issue, each subtask after the ones under
+// Soft-deletes or archives every level under the issue, each subtask after the ones under
 // it. `seen` ends the walk on a parent cycle left in old data.
 async function cascade(
   projectId: number,
+  rootParentId: number,
   issueId: number,
   action: 'delete' | 'archive',
   seen: Set<number>,
   actorUserId?: string | null,
-): Promise<AttachmentRow[]> {
-  const attachments: AttachmentRow[] = [];
+): Promise<void> {
   for (const subtask of await subtasksInProject(projectId, issueId)) {
     if (seen.has(subtask.id)) continue;
     seen.add(subtask.id);
-    attachments.push(...(await cascade(projectId, subtask.id, action, seen, actorUserId)));
+    await cascade(projectId, rootParentId, subtask.id, action, seen, actorUserId);
     if (action === 'delete')
-      attachments.push(...((await deleteIssue(subtask.id, actorUserId)) ?? []));
+      await deleteIssue(subtask.id, actorUserId, { deletedByParentId: rootParentId });
     else await archiveIssue(subtask.id, actorUserId);
   }
-  return attachments;
 }
 
 // The issue reassigned subtasks move to. Rejects a missing parent, one in another
@@ -287,7 +283,7 @@ async function reassignTarget(
   const [target] = await db
     .select({ projectId: issue.projectId })
     .from(issue)
-    .where(eq(issue.id, newParentId));
+    .where(and(eq(issue.id, newParentId), isNull(issue.deletedAt)));
   if (target?.projectId !== projectId)
     throw new HttpError(400, 'Parent must belong to this project');
   if ((await subtreeIds(removedIds)).includes(newParentId))

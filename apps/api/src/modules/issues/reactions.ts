@@ -1,5 +1,5 @@
 import { db, issueActivity, issueActivityReaction, user } from '@repo/db';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { notifyInitiativeReaction, notifyReaction } from '#modules/notifications/service';
 import type { InitiativeOwner } from '#modules/initiatives/access';
@@ -84,7 +84,13 @@ export async function addReaction(
         actorUserId: issueActivity.actorUserId,
       })
       .from(issueActivity)
-      .where(and(eq(issueActivity.id, commentId), eq(issueActivity.kind, 'comment')))
+      .where(
+        and(
+          eq(issueActivity.id, commentId),
+          eq(issueActivity.kind, 'comment'),
+          isNull(issueActivity.deletedAt),
+        ),
+      )
       .for('no key update');
     if (!comment) throw new HttpError(404, 'Comment not found');
     const used = await tx

@@ -170,10 +170,16 @@ export function useActivityText() {
         return { line: line('archived') };
       case 'restored':
         return { line: line('restored') };
+      case 'restored_from_trash':
+        return { line: line('restoredFromTrash') };
       case 'comment_edited':
         return { line: line('commentEdited') };
       case 'comment_deleted':
         return { line: line('commentDeleted') };
+      case 'comment_restored':
+        return { line: line('commentRestored') };
+      case 'attachment_restored':
+        return { line: rich('attachmentRestored', { file: to ?? '' }) };
       case 'agent_started':
         return { line: line('agentStarted') };
       case 'agent_finished':

@@ -69,6 +69,7 @@ const executeInput = z.strictObject({
 // resource with no tool left fails the catalog unit test.
 export const RESOURCES = [
   'issue',
+  'trash',
   'comment',
   'checklist',
   'worklog',
@@ -190,7 +191,7 @@ export const ALIASES: Record<string, string[]> = {
   timesheet: ['worklog'],
   history: ['activity', 'revision', 'run'],
   version: ['revision'],
-  trash: ['archived'],
+  trash: ['archived', 'trash'],
   screenshot: ['image'],
   dependency: ['link'],
   burndown: ['burnup'],
@@ -232,7 +233,7 @@ export const ALIASES: Record<string, string[]> = {
   recurring: ['schedule', 'cron'],
   repeat: ['schedule'],
   fail: ['run', 'error'],
-  deleted: ['archived', 'restore'],
+  deleted: ['trash', 'archived', 'restore'],
   health: ['pulse', 'activity', 'stat'],
   current: ['active'],
   // Verbs

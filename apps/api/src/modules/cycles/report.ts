@@ -152,7 +152,7 @@ const SCOPE = (visible: number[]) => sql`
     FROM m
     JOIN issue_cycle ic ON ic.cycle_id = m.cycle_id
      AND ic.entered_at <= m.at AND (ic.left_at IS NULL OR ic.left_at >= m.at)
-    JOIN issue i ON i.id = ic.issue_id AND ${inArray(sql`i.project_id`, visible)}
+    JOIN issue i ON i.id = ic.issue_id AND i.deleted_at IS NULL AND ${inArray(sql`i.project_id`, visible)}
      AND (m.cycle_project_id IS NULL OR i.project_id = m.cycle_project_id)
     LEFT JOIN issue_status s ON s.issue_id = i.id
      AND s.entered_at < m.at AND (s.left_at IS NULL OR s.left_at >= m.at)
@@ -229,7 +229,7 @@ async function daySeries(
                   coalesce(i.estimate_points, 0) AS points
              FROM b
              JOIN issue_cycle ic ON ic.cycle_id = b.cycle_id
-             JOIN issue i ON i.id = ic.issue_id AND ${inArray(sql`i.project_id`, visible)}
+             JOIN issue i ON i.id = ic.issue_id AND i.deleted_at IS NULL AND ${inArray(sql`i.project_id`, visible)}
               AND (b.cycle_project_id IS NULL OR i.project_id = b.cycle_project_id)
             CROSS JOIN LATERAL (
               SELECT NULL::timestamptz AS after, least(ic.left_at, i.archived_at) AS until,
@@ -448,6 +448,7 @@ function plannedNow(cycleIds: number[], visible: number[]) {
       FROM issue i
       JOIN project_column c ON c.id = i.column_id
      WHERE ${inArray(sql`i.cycle_id`, cycleIds)} AND ${inArray(sql`i.project_id`, visible)}
+       AND i.deleted_at IS NULL
        AND c.state_type IS DISTINCT FROM 'canceled'
        AND (i.archived_at IS NULL OR c.state_type = 'completed')
      GROUP BY i.assignee_user_id
@@ -640,6 +641,7 @@ async function overCapacity(cycles: CycleRow[], visible: number[]): Promise<Set<
          sql`i.cycle_id`,
          upcoming.map((c) => c.id),
        )} AND ${inArray(sql`i.project_id`, visible)}
+         AND i.deleted_at IS NULL
          AND c.state_type IS DISTINCT FROM 'canceled'
          AND (i.archived_at IS NULL OR c.state_type = 'completed')
        GROUP BY i.cycle_id`),

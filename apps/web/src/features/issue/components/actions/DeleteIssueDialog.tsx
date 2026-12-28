@@ -51,9 +51,7 @@ export function DeleteIssueDialog({
         <span className="text-muted-foreground">{issue.identifier}</span>{' '}
         <bdi className="font-medium">{issue.title}</bdi>
       </p>
-      <p className="text-sm text-muted-foreground">
-        {t('deleteDescription')} {t('cannotBeUndone')}
-      </p>
+      <p className="text-sm text-muted-foreground">{t('deleteDescription')}</p>
       {subtasks > 0 && (
         <SubtaskDisposalChoice
           projectKey={project.project.ref}

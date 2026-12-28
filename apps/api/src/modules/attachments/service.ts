@@ -1,5 +1,5 @@
 import { db, issue, issueActivity, issueAttachment, issueFieldValue } from '@repo/db';
-import { and, eq, like, sql } from 'drizzle-orm';
+import { and, eq, isNull, like, sql } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import {
   assertAttachmentStorageCapacity,
@@ -68,7 +68,7 @@ export async function listAttachments(issueId: number): Promise<AttachmentRow[]>
   const rows = await db
     .select()
     .from(issueAttachment)
-    .where(eq(issueAttachment.issueId, issueId))
+    .where(and(eq(issueAttachment.issueId, issueId), isNull(issueAttachment.deletedAt)))
     .orderBy(issueAttachment.createdAt);
   return rows.map(mapAttachment);
 }
@@ -88,8 +88,17 @@ export async function getAttachmentByPublicId(publicId: string): Promise<Attachm
   const rows = await db
     .select()
     .from(issueAttachment)
-    .where(eq(issueAttachment.publicId, publicId));
+    .where(and(eq(issueAttachment.publicId, publicId), isNull(issueAttachment.deletedAt)));
   return rows[0] ? mapAttachment(rows[0]) : null;
+}
+
+export async function attachmentPublicIdExists(publicId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: issueAttachment.id })
+    .from(issueAttachment)
+    .where(eq(issueAttachment.publicId, publicId))
+    .limit(1);
+  return rows.length > 0;
 }
 
 // Points an attachment at new bytes, keeping its row and its publicId. An embed
@@ -106,7 +115,14 @@ export async function replaceAttachmentContent(
       .select({ attachment: issueAttachment })
       .from(issueAttachment)
       .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
-      .where(and(eq(issueAttachment.publicId, publicId), eq(issue.projectId, projectId)));
+      .where(
+        and(
+          eq(issueAttachment.publicId, publicId),
+          eq(issue.projectId, projectId),
+          isNull(issueAttachment.deletedAt),
+          isNull(issue.deletedAt),
+        ),
+      );
     if (!current) return null;
     await assertAttachmentStorageCapacity(
       projectId,
@@ -141,6 +157,7 @@ export async function commentEmbedCounts(
       and(
         eq(issueActivity.issueId, issueId),
         eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
         like(issueActivity.body, '%/attachments/%'),
       ),
     );
@@ -152,12 +169,20 @@ export async function commentEmbedCounts(
   return counts;
 }
 
-// Deletes the row and returns it (with its s3Key) so the caller can remove the
-// object from the store. Returns null if no row matched.
-export async function deleteAttachmentByPublicId(publicId: string): Promise<AttachmentRow | null> {
+// Soft-deletes the attachment row so it can be restored from the project trash.
+// Returns null if no active row matched.
+export async function deleteAttachmentByPublicId(
+  publicId: string,
+  actorUserId?: string | null,
+): Promise<AttachmentRow | null> {
   const rows = await db
-    .delete(issueAttachment)
-    .where(eq(issueAttachment.publicId, publicId))
+    .update(issueAttachment)
+    .set({
+      deletedAt: new Date(),
+      deletedByUserId: actorUserId ?? null,
+      deletedWithParent: false,
+    })
+    .where(and(eq(issueAttachment.publicId, publicId), isNull(issueAttachment.deletedAt)))
     .returning();
   return rows[0] ? mapAttachment(rows[0]) : null;
 }

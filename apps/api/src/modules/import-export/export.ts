@@ -11,7 +11,7 @@ import {
   issueLink,
   user,
 } from '@repo/db';
-import { eq, and, desc, inArray } from 'drizzle-orm';
+import { eq, and, desc, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { actorText } from '#modules/git/providers';
 import { ofProject } from '#modules/cycles/service';
@@ -123,13 +123,16 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
     })
     .from(issue)
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(eq(issue.projectId, projectId))
+    .where(and(eq(issue.projectId, projectId), isNull(issue.deletedAt)))
     .orderBy(issue.sequenceNumber);
   const identifierByIssueId = new Map(
     issueRows.map((i) => [i.id, `${projectRow.key}-${i.sequenceNumber}`]),
   );
   // Binding one parameter per issue exceeds the driver limit for large projects.
-  const issueIds = db.select({ id: issue.id }).from(issue).where(eq(issue.projectId, projectId));
+  const issueIds = db
+    .select({ id: issue.id })
+    .from(issue)
+    .where(and(eq(issue.projectId, projectId), isNull(issue.deletedAt)));
 
   const labelLinks = issueRows.length
     ? await db
@@ -159,7 +162,7 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
     .from(issueWorklog)
     .innerJoin(issue, eq(issue.id, issueWorklog.issueId))
     .innerJoin(user, eq(user.id, issueWorklog.userId))
-    .where(eq(issue.projectId, projectId))
+    .where(and(eq(issue.projectId, projectId), isNull(issue.deletedAt)))
     .orderBy(desc(issueWorklog.spentOn), desc(issueWorklog.id));
   const worklogsByIssueId = new Map<number, ExportedWorklog[]>();
   for (const { issueId, createdAt, ...entry } of worklogs) {
@@ -183,7 +186,13 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
         })
         .from(issueActivity)
         .leftJoin(user, eq(user.id, issueActivity.actorUserId))
-        .where(and(inArray(issueActivity.issueId, issueIds), eq(issueActivity.kind, 'comment')))
+        .where(
+          and(
+            inArray(issueActivity.issueId, issueIds),
+            eq(issueActivity.kind, 'comment'),
+            isNull(issueActivity.deletedAt),
+          ),
+        )
         .orderBy(issueActivity.createdAt)
     : [];
 

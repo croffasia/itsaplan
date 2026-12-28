@@ -1,5 +1,5 @@
 import { db, issue, issueActivity, project, team, type ActivityPayload } from '@repo/db';
-import { and, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { iso } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
 import {
@@ -70,6 +70,7 @@ export async function listFeed(
     .where(
       and(
         eq(issue.initiativeId, initiativeId),
+        isNull(issue.deletedAt),
         opts.projectIds ? inArray(issue.projectId, opts.projectIds) : undefined,
       ),
     );
@@ -98,6 +99,7 @@ export async function listFeed(
     .leftJoin(team, eq(team.id, project.teamId))
     .where(
       and(
+        isNull(issueActivity.deletedAt),
         or(
           eq(issueActivity.initiativeId, initiativeId),
           inArray(issueActivity.issueId, linkedIssueIds),

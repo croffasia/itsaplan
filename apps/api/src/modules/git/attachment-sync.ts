@@ -6,7 +6,7 @@ import {
   issueAttachment,
   MB,
 } from '@repo/db';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { pinnedFetch } from '#shared/net';
 import { createAttachment } from '#modules/attachments/service';
 import {
@@ -175,7 +175,13 @@ async function copyFile(
   const [known] = await db
     .select({ publicId: issueAttachment.publicId })
     .from(issueAttachment)
-    .where(and(eq(issueAttachment.issueId, source.issueId), eq(issueAttachment.sourceUrl, url)))
+    .where(
+      and(
+        eq(issueAttachment.issueId, source.issueId),
+        eq(issueAttachment.sourceUrl, url),
+        isNull(issueAttachment.deletedAt),
+      ),
+    )
     .limit(1);
   if (known) return attachmentEmbedUrl(known.publicId);
 

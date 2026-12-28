@@ -376,6 +376,9 @@ export function useDeleteIssue(projectKey: string | null) {
       qc.removeQueries({ queryKey: qk.issue(id) });
       qc.removeQueries({ queryKey: qk.feed(id) });
       qc.removeQueries({ queryKey: qk.attachments(id) });
+      void qc.invalidateQueries({
+        queryKey: projectKey ? qk.projectTrash(projectKey) : qk.anyTrash,
+      });
       invalidateGroupings(qc, projectKey);
     },
   });
@@ -595,6 +598,7 @@ function useBulkRemoval(
       );
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
       void qc.invalidateQueries({ queryKey: qk.archivedIssues(projectKey) });
+      void qc.invalidateQueries({ queryKey: qk.projectTrash(projectKey) });
       for (const id of ids) {
         qc.removeQueries({ queryKey: qk.issue(id) });
         qc.removeQueries({ queryKey: qk.feed(id) });

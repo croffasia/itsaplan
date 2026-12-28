@@ -43,6 +43,7 @@ function closings(projectIds: number[], since: SQL) {
       JOIN issue i ON i.id = cur.issue_id
       JOIN issue_status s ON s.issue_id = cur.issue_id AND s.state_type = 'completed'
      WHERE ${inArray(sql`i.project_id`, projectIds)}
+       AND i.deleted_at IS NULL
        AND cur.left_at IS NULL
        AND cur.state_type = 'completed'
        AND cur.entered_at >= ${since}
@@ -84,7 +85,11 @@ const OPEN_STATES = sql`${projectColumn.stateType} NOT IN ('completed', 'cancele
 // Archived issues are off the board, so the current figures leave them out. A closing
 // still counts: archiving does not undo it.
 function onBoard(projectIds: number[]) {
-  return and(inArray(issue.projectId, projectIds), isNull(issue.archivedAt));
+  return and(
+    inArray(issue.projectId, projectIds),
+    isNull(issue.archivedAt),
+    isNull(issue.deletedAt),
+  );
 }
 
 export async function getStats(projectIds: number[]): Promise<StatsDto> {
@@ -162,7 +167,15 @@ export async function getBreakdown(
         count: sql<number>`count(${issue.id})::int`,
       })
       .from(projectColumn)
-      .leftJoin(issue, and(eq(issue.columnId, projectColumn.id), isNull(issue.archivedAt), inCycle))
+      .leftJoin(
+        issue,
+        and(
+          eq(issue.columnId, projectColumn.id),
+          isNull(issue.archivedAt),
+          isNull(issue.deletedAt),
+          inCycle,
+        ),
+      )
       .where(inArray(projectColumn.projectId, projectIds))
       .groupBy(projectColumn.id)
       .orderBy(projectColumn.position, projectColumn.id);
@@ -344,6 +357,8 @@ export async function getPulse(
           FROM issue_activity a
           JOIN issue i ON i.id = a.issue_id
          WHERE ${inArray(sql`i.project_id`, projectIds)}
+           AND i.deleted_at IS NULL
+           AND a.deleted_at IS NULL
            AND a.created_at >= ${start}::timestamptz
            AND a.created_at < ${until}::timestamptz
            ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
@@ -382,6 +397,7 @@ export async function getThroughput(
           FROM issue_activity a
           JOIN issue i ON i.id = a.issue_id
          WHERE ${inArray(sql`i.project_id`, projectIds)}
+           AND i.deleted_at IS NULL
            AND a.action = 'created'
            AND a.created_at >= ${since}
         UNION ALL
@@ -461,6 +477,7 @@ export async function getBurnup(projectIds: number[], params: BurnupParams): Pro
         JOIN issue i ON i.id = s.issue_id
        CROSS JOIN bounds b
        WHERE ${inArray(sql`i.project_id`, projectIds)} ${initiativeFilter}
+         AND i.deleted_at IS NULL
          AND s.state_type IS DISTINCT FROM 'canceled'
          AND s.entered_at < b.last + 1
          AND (s.left_at IS NULL OR s.left_at >= b.first + 1)
@@ -646,7 +663,11 @@ export async function listActivity(
 
   if (opts.issueIds && opts.issueIds.length === 0) return { items: [], nextCursor: null };
 
-  const conds = [inArray(issue.projectId, projectIds)];
+  const conds = [
+    inArray(issue.projectId, projectIds),
+    isNull(issue.deletedAt),
+    isNull(issueActivity.deletedAt),
+  ];
   if (opts.issueIds) conds.push(inArray(issueActivity.issueId, opts.issueIds));
   if (opts.actorUserId != null) conds.push(eq(issueActivity.actorUserId, opts.actorUserId));
   if (opts.action) conds.push(eq(issueActivity.action, opts.action));
@@ -747,7 +768,14 @@ export async function listAgentRunFeed(
     .from(agentRun)
     .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
     // An issue moved since the run has a number of its new project, not of the run's.
-    .leftJoin(issue, and(eq(issue.id, agentRun.issueId), eq(issue.projectId, agentRun.projectId)))
+    .leftJoin(
+      issue,
+      and(
+        eq(issue.id, agentRun.issueId),
+        eq(issue.projectId, agentRun.projectId),
+        isNull(issue.deletedAt),
+      ),
+    )
     .where(and(...conds))
     .orderBy(desc(agentRun.id))
     .limit(limit);

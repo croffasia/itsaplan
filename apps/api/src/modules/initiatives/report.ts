@@ -38,6 +38,7 @@ const SCOPE = (initiativeId: number, visible: number[]) => sql`
     FROM issue i
     LEFT JOIN issue_status s ON s.issue_id = i.id AND s.left_at IS NULL
    WHERE i.initiative_id = ${initiativeId}
+     AND i.deleted_at IS NULL
      AND ${inArray(sql`i.project_id`, visible)}
      AND s.state_type IS DISTINCT FROM 'canceled'
      AND (i.archived_at IS NULL OR s.state_type = 'completed')`;

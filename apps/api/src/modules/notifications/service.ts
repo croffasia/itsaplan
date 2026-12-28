@@ -877,7 +877,7 @@ async function visibleInitiative(userId: string): Promise<SQL> {
 
 // A notification whose issue, document, initiative or join request the user can still see.
 const hasTarget = or(
-  isNotNull(notification.issueId),
+  isNotNull(issue.id),
   isNotNull(projectDocument.id),
   isNotNull(initiative.id),
   isNotNull(notification.joinRequestId),
@@ -942,12 +942,15 @@ export async function listNotifications(
     .from(notification)
     .leftJoin(projectMember, memberOfProject(userId))
     .leftJoin(project, eq(project.id, notification.projectId))
-    .leftJoin(issue, eq(issue.id, notification.issueId))
+    .leftJoin(issue, and(eq(issue.id, notification.issueId), isNull(issue.deletedAt)))
     .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(projectDocument, visibleDocument(userId))
     .leftJoin(team, eq(team.id, projectDocument.teamId))
     .leftJoin(initiative, initiativeSeen)
-    .leftJoin(issueActivity, eq(issueActivity.id, notification.sourceActivityId))
+    .leftJoin(
+      issueActivity,
+      and(eq(issueActivity.id, notification.sourceActivityId), isNull(issueActivity.deletedAt)),
+    )
     .leftJoin(user, eq(user.id, notification.actorUserId))
     .where(and(...conds, open, hasTarget, stillReads(userId)))
     .orderBy(desc(notification.createdAt), desc(notification.id))
@@ -978,6 +981,7 @@ export async function unreadMentionIssueIds(
     .selectDistinct({ id: notification.issueId })
     .from(notification)
     .innerJoin(projectMember, memberOfProject(userId))
+    .innerJoin(issue, and(eq(issue.id, notification.issueId), isNull(issue.deletedAt)))
     .where(and(...conds, open, isNotNull(notification.issueId)));
   return rows.map((row) => row.id!);
 }
@@ -1000,6 +1004,7 @@ export async function unreadCount(
     .select({ n: sql<number>`count(*)::int` })
     .from(notification)
     .leftJoin(projectMember, memberOfProject(userId))
+    .leftJoin(issue, and(eq(issue.id, notification.issueId), isNull(issue.deletedAt)))
     .leftJoin(projectDocument, visibleDocument(userId))
     .leftJoin(initiative, initiativeSeen)
     .where(and(...conds, open, hasTarget, stillReads(userId)));
@@ -1093,7 +1098,9 @@ export async function deleteNotifications(
       .select({ id: issue.id })
       .from(issue)
       .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-      .where(inArray(projectColumn.stateType, ['completed', 'canceled']));
+      .where(
+        and(inArray(projectColumn.stateType, ['completed', 'canceled']), isNull(issue.deletedAt)),
+      );
     conds.push(inArray(notification.issueId, completedIssues));
   }
   const open = await outsideLockedWorkspaces();

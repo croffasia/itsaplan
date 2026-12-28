@@ -88,6 +88,8 @@ export const membersPath = (ws: string, ref: string) => `${projectPath(ws, ref)}
 
 export const publicSharesPath = (ws: string, ref: string) => `${projectPath(ws, ref)}/public`;
 
+export const trashPath = (ws: string, ref: string) => `${projectPath(ws, ref)}/trash`;
+
 // An issue is addressed by its identifier under its team, not under its project:
 // /acme/ops/issue/MKT-42.
 export const issuePath = (ws: string, ref: string, sequenceNumber: number) => {

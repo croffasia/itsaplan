@@ -10,7 +10,7 @@ import {
   user,
   type ActivityPayload,
 } from '@repo/db';
-import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { diffDocuments } from '@repo/editor';
 import { iso } from '#shared/lib';
@@ -157,7 +157,7 @@ export async function countDiscussionComments(
   const [row] = await db
     .select({ count })
     .from(issueActivity)
-    .where(and(where, eq(issueActivity.kind, 'comment')));
+    .where(and(where, eq(issueActivity.kind, 'comment'), isNull(issueActivity.deletedAt)));
   return row?.count ?? 0;
 }
 
@@ -169,7 +169,7 @@ function initiativeMessages(initiativeId: number, projectIds: number[]): SQL {
     or(eq(issueActivity.kind, 'comment'), inArray(issueActivity.action, INITIATIVE_EVENTS)),
   );
   if (projectIds.length === 0) return own!;
-  const linked = sql`${issueActivity.issueId} IN (SELECT ${issue.id} FROM ${issue} WHERE ${issue.initiativeId} = ${initiativeId} AND ${issue.projectId} IN ${projectIds})`;
+  const linked = sql`${issueActivity.issueId} IN (SELECT ${issue.id} FROM ${issue} WHERE ${issue.initiativeId} = ${initiativeId} AND ${issue.projectId} IN ${projectIds} AND ${issue.deletedAt} IS NULL)`;
   const fromIssues = and(
     linked,
     or(
@@ -185,7 +185,7 @@ function initiativeMessages(initiativeId: number, projectIds: number[]): SQL {
   const moves = and(
     eq(issueActivity.action, 'initiative'),
     or(side('from'), side('to')),
-    sql`${issueActivity.issueId} IN (SELECT ${issue.id} FROM ${issue} WHERE ${issue.projectId} IN ${projectIds})`,
+    sql`${issueActivity.issueId} IN (SELECT ${issue.id} FROM ${issue} WHERE ${issue.projectId} IN ${projectIds} AND ${issue.deletedAt} IS NULL)`,
   );
   return or(own, fromIssues, moves)!;
 }
@@ -219,7 +219,7 @@ async function activityMessages(
     .from(issueActivity)
     .leftJoin(user, eq(user.id, issueActivity.actorUserId))
     .leftJoin(aiAgent, eq(aiAgent.userId, issueActivity.actorUserId))
-    .where(and(where, after))
+    .where(and(where, isNull(issueActivity.deletedAt), after))
     .orderBy(desc(issueActivity.createdAt), desc(issueActivity.id))
     .limit(limit + 1);
   const page = rows.slice(0, limit);
@@ -239,7 +239,7 @@ async function activityMessages(
             body: issueActivity.body,
           })
           .from(issueActivity)
-          .where(inArray(issueActivity.id, parentIds))
+          .where(and(inArray(issueActivity.id, parentIds), isNull(issueActivity.deletedAt)))
       : [],
     listReactions(comments.map((row) => row.id)),
     issueIds.length

@@ -7,7 +7,7 @@ import {
   issueChecklistItem,
   project,
 } from '@repo/db';
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { issueSelection, issuesInProject } from '#modules/issues/service';
 import { issueName } from './refs';
 import type { SubjectContent } from './subjects';
@@ -30,7 +30,10 @@ export async function issuesOfCall(
   }
   const named = namedIn(args);
   if (!named) return [];
-  return db.select({ id: issue.id, projectId: issue.projectId }).from(issue).where(named);
+  return db
+    .select({ id: issue.id, projectId: issue.projectId })
+    .from(issue)
+    .where(and(named, isNull(issue.deletedAt)));
 }
 
 function namedIn(args: Record<string, unknown>): SQL | undefined {
@@ -108,15 +111,22 @@ export async function contentsOfMany(ids: number[], subtasks: unknown): Promise<
   const [[tree], comments, files] = await Promise.all([
     db.execute<{ count: number }>(sql`
       with recursive tree as (
-        select id from ${issue} where parent_id in (${taken})
-        ${goesAlong ? sql`union select child.id from ${issue} child join tree on child.parent_id = tree.id` : sql``}
+        select id from ${issue} where parent_id in (${taken}) and deleted_at is null
+        ${goesAlong ? sql`union select child.id from ${issue} child join tree on child.parent_id = tree.id where child.deleted_at is null` : sql``}
       )
       select count(*)::int as count from tree where id not in (${taken})`),
     db.$count(
       issueActivity,
-      and(inArray(issueActivity.issueId, ids), eq(issueActivity.kind, 'comment')),
+      and(
+        inArray(issueActivity.issueId, ids),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+      ),
     ),
-    db.$count(issueAttachment, inArray(issueAttachment.issueId, ids)),
+    db.$count(
+      issueAttachment,
+      and(inArray(issueAttachment.issueId, ids), isNull(issueAttachment.deletedAt)),
+    ),
   ]);
   return [
     { of: 'subtasks', count: tree.count, ...(goesAlong ? {} : { stays: true }) },

@@ -121,7 +121,7 @@ function waitingIssues(scope: CycleScope): Promise<WaitingIssue[]> {
            pc.id AS "columnId", pc.name AS "columnName",
            (extract(epoch FROM ${ts(scope.at)} - s.entered_at) / 86400)::float8 AS days
       FROM issue_status s
-      JOIN issue i ON i.id = s.issue_id
+      JOIN issue i ON i.id = s.issue_id AND i.deleted_at IS NULL
       JOIN project p ON p.id = i.project_id
       JOIN project_column pc ON pc.id = s.column_id
      WHERE ${among(sql`s.issue_id`, scope.issueIds)}
@@ -149,6 +149,7 @@ function byAssignee(scope: CycleScope): Promise<AssigneeSums[]> {
                     AND ${day} >= ${ts(scope.start)} AND ${day} < ${ts(scope.at)}
                   GROUP BY issue_id) w ON w.issue_id = i.id
      WHERE ${among(sql`i.id`, scope.issueIds)}
+       AND i.deleted_at IS NULL
      GROUP BY i.assignee_user_id
      ORDER BY i.assignee_user_id`);
 }

@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {# işi sil} other {# işi sil}}",
-      "description": "Yorumları, etkinlik geçmişi ve ekleri de silinecek. Bu işlem geri alınamaz."
+      "description": "{count, plural, one {Yorumları ve ekleri de Çöp Kutusuna taşınır. Çöp Kutusundan geri yükleyebilirsiniz.} other {Yorumları ve ekleri de Çöp Kutusuna taşınır. Çöp Kutusundan geri yükleyebilirsiniz.}}"
     }
   },
   "share": {

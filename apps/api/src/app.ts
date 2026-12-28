@@ -200,6 +200,10 @@ export const app = new Elysia()
               { name: 'Issue Templates', description: 'Presets a new issue can be created from' },
               { name: 'Issues', description: 'Issues, their fields, feed, and comments' },
               {
+                name: 'Trash',
+                description: 'Per-project trash for deleted issues, comments, and attachments',
+              },
+              {
                 name: 'Initiatives',
                 description: 'Initiatives (issue groupings) and their activity feed',
               },

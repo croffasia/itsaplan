@@ -32,6 +32,7 @@ import sections from '../../messages/en/sections.json';
 import settings from '../../messages/en/settings.json';
 import shell from '../../messages/en/shell.json';
 import teams from '../../messages/en/teams.json';
+import trash from '../../messages/en/trash.json';
 import updates from '../../messages/en/updates.json';
 import views from '../../messages/en/views.json';
 import whatsNew from '../../messages/en/whatsNew.json';
@@ -76,6 +77,7 @@ const coreMessages = {
   god,
   newProject,
   teams,
+  trash,
   agentAnalytics,
   updates,
   whatsNew,

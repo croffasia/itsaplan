@@ -97,7 +97,7 @@ async function progressOf(where: SQL) {
     })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(where, isNull(issue.archivedAt)));
+    .where(and(where, isNull(issue.archivedAt), isNull(issue.deletedAt)));
   return row;
 }
 
@@ -107,12 +107,15 @@ async function under(
   id: number,
   all: boolean,
 ): Promise<number> {
-  if (!all) return db.$count(table, eq(table.parentId, id));
+  const active = table === issue ? isNull(issue.deletedAt) : undefined;
+  if (!all) return db.$count(table, and(eq(table.parentId, id), active));
+  const activeSql = table === issue ? sql`and deleted_at is null` : sql``;
+  const activeChildSql = table === issue ? sql`where child.deleted_at is null` : sql``;
   const [tree] = await db.execute<{ count: number }>(sql`
     with recursive tree as (
-      select id from ${table} where parent_id = ${id}
+      select id from ${table} where parent_id = ${id} ${activeSql}
       union
-      select child.id from ${table} child join tree on child.parent_id = tree.id
+      select child.id from ${table} child join tree on child.parent_id = tree.id ${activeChildSql}
     )
     select count(*)::int as count from tree`);
   return tree.count;
@@ -135,7 +138,7 @@ async function subtasksOf(issueId: number): Promise<SubjectSubtask[]> {
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(eq(issue.parentId, issueId))
+    .where(and(eq(issue.parentId, issueId), isNull(issue.deletedAt)))
     .orderBy(issue.sequenceNumber)
     .limit(SHOWN_SUBTASKS);
   return rows.map(({ projectKey, number, ...row }) => ({ ...row, key: `${projectKey}-${number}` }));
@@ -155,15 +158,25 @@ const issues = source<number>('issue', async (id, { projects }, args, effect) =>
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(issueType, eq(issueType.id, issue.typeId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(and(eq(issue.id, id), inArray(issue.projectId, projects)));
+    .where(and(eq(issue.id, id), inArray(issue.projectId, projects), isNull(issue.deletedAt)));
   if (!row) return undefined;
   const { issue: one } = row;
   const isLeaving = effect === 'delete' || effect === 'archive';
   const [subtaskCount, subtasks, comments, files, labels] = await Promise.all([
     under(issue, id, args.subtasks === 'cascade'),
     isLeaving ? subtasksOf(id) : [],
-    db.$count(issueActivity, and(eq(issueActivity.issueId, id), eq(issueActivity.kind, 'comment'))),
-    db.$count(issueAttachment, eq(issueAttachment.issueId, id)),
+    db.$count(
+      issueActivity,
+      and(
+        eq(issueActivity.issueId, id),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+      ),
+    ),
+    db.$count(
+      issueAttachment,
+      and(eq(issueAttachment.issueId, id), isNull(issueAttachment.deletedAt)),
+    ),
     Array.isArray(args.labelIds)
       ? db
           .select({ id: issueLabel.labelId })
@@ -470,7 +483,14 @@ const comments = source<number>('comment', async (id, reach) => {
     .leftJoin(issue, eq(issue.id, issueActivity.issueId))
     .leftJoin(project, eq(project.id, issue.projectId))
     .leftJoin(initiative, eq(initiative.id, issueActivity.initiativeId))
-    .where(and(eq(issueActivity.id, id), eq(issueActivity.kind, 'comment')));
+    .where(
+      and(
+        eq(issueActivity.id, id),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+        or(isNull(issueActivity.issueId), isNull(issue.deletedAt)),
+      ),
+    );
   if (!row || (row.projectId !== null && !reach.projects.includes(row.projectId))) return undefined;
   return {
     card: {
@@ -479,7 +499,13 @@ const comments = source<number>('comment', async (id, reach) => {
       person: row.person,
       text: start(row.body),
       place: row.initiative ?? row.issue,
-      contents: content('replies', await db.$count(issueActivity, eq(issueActivity.replyToId, id))),
+      contents: content(
+        'replies',
+        await db.$count(
+          issueActivity,
+          and(eq(issueActivity.replyToId, id), isNull(issueActivity.deletedAt)),
+        ),
+      ),
     },
     values: { body: row.body },
   };
@@ -520,7 +546,14 @@ const attachments = source<string>('file', async (id, { projects: reached }) => 
     .from(issueAttachment)
     .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
     .innerJoin(project, eq(project.id, issue.projectId))
-    .where(and(sql`${issueAttachment.publicId}::text = ${id}`, inArray(issue.projectId, reached)));
+    .where(
+      and(
+        sql`${issueAttachment.publicId}::text = ${id}`,
+        inArray(issue.projectId, reached),
+        isNull(issueAttachment.deletedAt),
+        isNull(issue.deletedAt),
+      ),
+    );
   return row && { card: { id, ...row } };
 });
 

@@ -895,7 +895,7 @@
       "add": "Ajouter à une équipe",
       "move": "Transférer dans une autre équipe",
       "confirmMove": "Transférer",
-      "moveTitle": "Transférer {name} dans {team} ?",
+      "moveTitle": "Transférer {name} dans {team} ?",
       "moveDescription": "Cette personne quittera {source} et tous ses projets. Ses tâches lui resteront attribuées. Elle rejoindra {team} en tant que membre.",
       "moved": "Transfert de {name} dans {team} effectué",
       "added": "Ajout de {name} à {team} effectué",

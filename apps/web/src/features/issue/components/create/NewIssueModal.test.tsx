@@ -10,7 +10,7 @@ import { qk } from '@/services/queryKeys';
 import common from '../../../../../messages/en/common.json';
 import issue from '../../../../../messages/en/issue.json';
 
-it('keeps mobile edits after a failed share claim and uploads once even if a file fails', async () => {
+it('keeps the reviewed project and retries a mobile share without duplicate uploads', async () => {
   const dom = new JSDOM('<div id="root"></div>', {
     url: 'https://example.test/',
     pretendToBeVisual: true,
@@ -86,7 +86,9 @@ it('keeps mobile edits after a failed share claim and uploads once even if a fil
     assignees: [],
     labels: [],
   } as unknown as ProjectDetail;
-  client.setQueryData(qk.projects, [project.project]);
+  const other = { ...project.project, id: 2, ref: 'ops.OPS', name: 'Operations' };
+  client.setQueryData(qk.projects, [project.project, other]);
+  client.setQueryData(qk.project(other.ref), { ...project, project: other });
   client.setQueryData(qk.project(project.project.ref), project);
   const files = [
     new File(['a'], 'notes.txt', { type: 'text/plain' }),
@@ -138,6 +140,32 @@ it('keeps mobile edits after a failed share claim and uploads once even if a fil
     )!;
     assert.ok(review);
     assert.equal(review.disabled, false);
+    const picker = document.querySelector('select')!;
+    function pick(ref: string) {
+      act(() => {
+        picker.value = ref;
+        picker.dispatchEvent(new win.Event('change', { bubbles: true }));
+      });
+    }
+    async function refresh(projects: ProjectDetail['project'][]) {
+      await act(async () => {
+        client.setQueryData(qk.projects, projects);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+    pick(other.ref);
+    assert.equal(picker.value, other.ref);
+    await refresh([project.project, { ...other, isHidden: true }]);
+    assert.equal(picker.value, '');
+    assert.equal(review.disabled, true);
+    assert.equal(claims, 0);
+    // A different project may also reuse the old ref before its detail query updates.
+    await refresh([project.project, { ...other, id: 3 }]);
+    assert.equal(picker.value, '');
+    pick(other.ref);
+    assert.equal(review.disabled, true);
+    pick(project.project.ref);
+    assert.equal(review.disabled, false);
     await act(async () => review.click());
     const submit = document.querySelector<HTMLButtonElement>('header button:last-child')!;
     assert.equal(submit.textContent, issue.create.submitShort);
@@ -161,6 +189,32 @@ it('keeps mobile edits after a failed share claim and uploads once even if a fil
       setTitle.call(title, 'Shared page');
       title.dispatchEvent(new win.Event('input', { bubbles: true }));
     });
+    await refresh([other, { ...project.project, id: 3, isHidden: true }]);
+    await act(async () => submit.click());
+    assert.equal(claims, 0);
+    assert.deepEqual(writes, []);
+    await refresh([other]);
+    assert.equal(picker.value, project.project.ref);
+    await act(async () => submit.click());
+    assert.equal(claims, 0);
+    assert.deepEqual(writes, []);
+    await refresh([other, project.project]);
+    async function refreshDetail(id: number) {
+      await act(async () => {
+        client.setQueryData(qk.project(project.project.ref), {
+          ...project,
+          project: { ...project.project, id },
+        });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+    await refreshDetail(3);
+    assert.equal(submit.isConnected, true);
+    await act(async () => submit.click());
+    assert.equal(claims, 0);
+    assert.deepEqual(writes, []);
+    assert.equal(title.value, 'Shared page');
+    await refreshDetail(project.project.id);
     await act(async () => submit.click());
     assert.deepEqual(writes, []);
     assert.equal(claims, 1);

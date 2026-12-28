@@ -43,10 +43,15 @@ export default function ShareTargetPicker({
             {t('actions.moveChooseProject')}
             <select
               className="h-11 w-full min-w-0 rounded-md border bg-background px-2 text-base"
-              value={selected}
+              value={selected ?? ''}
               disabled={busy}
               onChange={(e) => onPick(e.target.value)}
             >
+              {!selected && (
+                <option value="" disabled>
+                  {t('actions.moveChooseProject')}
+                </option>
+              )}
               {choices.map((p) => (
                 <option key={p.id} value={p.ref}>
                   {p.name} · {p.workspaceSlug} / {p.ref}

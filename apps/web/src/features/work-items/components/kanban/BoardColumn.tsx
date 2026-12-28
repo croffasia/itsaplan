@@ -170,7 +170,7 @@ export const BoardColumn = memo(function BoardColumn({
             const issue = issues[vi.index];
             return (
               <div
-                key={vi.key}
+                key={issue.id}
                 data-index={vi.index}
                 ref={virtualizer.measureElement}
                 style={{

@@ -5,7 +5,10 @@ import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { Column } from '@/lib/api/endpoints/columns';
+import { defaultViewSettings, type ViewSettings } from '@/utils/viewSettings';
+import type { WorkItemsView } from '@/utils/viewTypes';
 import display from '../../../messages/en/display.json';
+import DisplaySettingsBody from './DisplaySettingsBody';
 import DisplayStatusOrderSection from './DisplayStatusOrderSection';
 
 const replacedGlobals = [
@@ -15,6 +18,7 @@ const replacedGlobals = [
   'Node',
   'Element',
   'HTMLElement',
+  'HTMLFormElement',
   'getComputedStyle',
   'IS_REACT_ACT_ENVIRONMENT',
 ] as const;
@@ -42,6 +46,7 @@ beforeEach(async () => {
     Node: { configurable: true, value: dom.window.Node },
     Element: { configurable: true, value: dom.window.Element },
     HTMLElement: { configurable: true, value: dom.window.HTMLElement },
+    HTMLFormElement: { configurable: true, value: dom.window.HTMLFormElement },
     getComputedStyle: { configurable: true, value: dom.window.getComputedStyle.bind(dom.window) },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
@@ -98,5 +103,62 @@ describe('DisplayStatusOrderSection', () => {
     assert.equal(reset.textContent, display.rows.resetOrder);
     act(() => reset.click());
     assert.deepEqual(changes, [[]]);
+  });
+});
+
+function renderBody(view: WorkItemsView, patch: Partial<ViewSettings>, cols: Column[] = columns) {
+  const settings: ViewSettings = { ...defaultViewSettings(view), ...patch };
+  act(() =>
+    root.render(
+      <NextIntlClientProvider locale="en" messages={{ display }} timeZone="UTC" onError={() => {}}>
+        <DisplaySettingsBody
+          view={view}
+          onViewChange={() => {}}
+          settings={settings}
+          onSettingsChange={() => {}}
+          columns={cols}
+          customFields={[]}
+          issueTypes={[]}
+        />
+      </NextIntlClientProvider>,
+    ),
+  );
+  return [...document.querySelectorAll('h3')].some(
+    (el) => el.textContent === display.sections.stateOrder,
+  );
+}
+
+describe('DisplaySettingsBody state order visibility', () => {
+  it('shows State order only when status order affects the active view', () => {
+    assert.equal(
+      renderBody('table', { group: 'none', sort: { field: 'status', dir: 'asc' } }),
+      true,
+    );
+    assert.equal(
+      renderBody('table', { group: 'priority', sort: { field: 'status', dir: 'desc' } }),
+      true,
+    );
+    assert.equal(
+      renderBody('kanban', { group: 'priority', sort: { field: 'status', dir: 'asc' } }),
+      true,
+    );
+    assert.equal(renderBody('table', { group: 'priority', subgroup: 'status' }), true);
+    assert.equal(renderBody('table', { group: 'none', subgroup: 'status' }), false);
+    assert.equal(
+      renderBody('table', { group: 'none', sort: { field: 'priority', dir: 'asc' } }),
+      false,
+    );
+    assert.equal(
+      renderBody('kanban', { group: 'priority', sort: { field: 'manual', dir: 'asc' } }),
+      false,
+    );
+    assert.equal(
+      renderBody('calendar', { group: 'status', sort: { field: 'status', dir: 'asc' } }),
+      false,
+    );
+    assert.equal(
+      renderBody('table', { group: 'none', sort: { field: 'status', dir: 'asc' } }, [columns[0]]),
+      false,
+    );
   });
 });

@@ -32,6 +32,11 @@ export default function DisplaySettingsBody({
   issueTypes: IssueType[];
 }) {
   const set = (patch: Partial<ViewSettings>) => onSettingsChange({ ...settings, ...patch });
+  const showStatusOrder =
+    columns.length > 1 &&
+    (settings.group === 'status' ||
+      (settings.group !== 'none' && settings.subgroup === 'status') ||
+      settings.sort.field === 'status');
 
   return (
     <>
@@ -54,14 +59,13 @@ export default function DisplaySettingsBody({
               customFields={customFields}
               onChange={set}
             />
-            {(settings.group === 'status' || settings.subgroup === 'status') &&
-              columns.length > 1 && (
-                <DisplayStatusOrderSection
-                  columns={columns}
-                  statusOrder={settings.statusOrder}
-                  onChange={(statusOrder) => set({ statusOrder })}
-                />
-              )}
+            {showStatusOrder && (
+              <DisplayStatusOrderSection
+                columns={columns}
+                statusOrder={settings.statusOrder}
+                onChange={(statusOrder) => set({ statusOrder })}
+              />
+            )}
             <DisplayShowRows view={view} settings={settings} onChange={set} />
             <DisplaySubtaskRows view={view} settings={settings} onChange={set} />
             <DisplayPropertiesSection

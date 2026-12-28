@@ -3,7 +3,7 @@ import { AnswerStream, type AgUiEvent } from '../agui';
 import { Client, type Run } from '../client';
 import type { RunnerConfig } from '../config';
 import { runTask } from '../run';
-import { handleRun } from '../tasks';
+import { handleChat, handleRun } from '../tasks';
 
 const sessionId = '0199a213-81c0-7800-8aa1-bbab2a035a53';
 
@@ -250,6 +250,170 @@ function isFinalBatch(body: Record<string, unknown>): boolean {
   return events.some((event) => event.type === 'RUN_FINISHED' || event.type === 'RUN_ERROR');
 }
 
+for (const feed of ['run', 'chat']) {
+  it(`splits an oversized ${feed} event batch and retries only the unacknowledged part`, async () => {
+    const original = globalThis.fetch;
+    const stored: AgUiEvent[] = [];
+    const reports: Record<string, unknown>[] = [];
+    const offsets: number[] = [];
+    let refused = false;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (String(input).endsWith('/result')) {
+        reports.push(body);
+        return Response.json({});
+      }
+      if (body.events.length > 2) return new Response(null, { status: 413 });
+      offsets.push(body.offset);
+      if (body.offset === 2 && !refused) {
+        refused = true;
+        return new Response(null, { status: 503 });
+      }
+      stored.push(...body.events);
+      return Response.json({});
+    }) as typeof fetch;
+    const client = new Client(shortTaskConfig);
+    try {
+      if (feed === 'run') await handleRun(shortTaskConfig, client, () => {}, shortRun);
+      else
+        await handleChat(shortTaskConfig, client, () => {}, {
+          ...shortRun,
+          threadId: 't',
+          sessionId,
+        });
+      expect(reports).toEqual([expect.objectContaining({ status: 'success', attempt: 2 })]);
+      if (feed === 'run') expect(reports[0].output).toBe('Done');
+      expect(offsets).toEqual([0, 2, 2, 4]);
+      expect(stored.map((e) => e.type)).toEqual([
+        'RUN_STARTED',
+        'TEXT_MESSAGE_START',
+        'TEXT_MESSAGE_CONTENT',
+        'TEXT_MESSAGE_END',
+        'RUN_FINISHED',
+      ]);
+      expect(stored[2]).toMatchObject({ delta: 'Done' });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it(`retries the same ${feed} result when the server is temporarily unavailable`, async () => {
+    const original = globalThis.fetch;
+    const results: Record<string, unknown>[] = [];
+    let starts = 0;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (String(input).endsWith('/result')) {
+        results.push(body);
+        if (results.length === 1) return new Response('Unavailable', { status: 503 });
+      } else if (body.events.some((event: AgUiEvent) => event.type === 'RUN_STARTED')) {
+        starts++;
+      }
+      return Response.json({});
+    }) as typeof fetch;
+    const client = new Client(shortTaskConfig);
+    try {
+      if (feed === 'run') {
+        await handleRun(shortTaskConfig, client, () => {}, { ...shortRun, sessionId });
+      } else {
+        await handleChat(shortTaskConfig, client, () => {}, {
+          ...shortRun,
+          threadId: 't',
+          sessionId,
+        });
+      }
+      expect(starts).toBe(1);
+      expect(results).toHaveLength(2);
+      expect(results[0]).toMatchObject({ status: 'success', attempt: 2 });
+      if (feed === 'run') expect(results[0]).toMatchObject({ output: 'Done', sessionId });
+      expect(results[1]).toEqual(results[0]);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+}
+
+it('reads Retry-After from a proxy as a date or a delay in seconds', async () => {
+  const request = spyOn(globalThis, 'fetch');
+  const now = spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 1));
+  const client = new Client(shortTaskConfig);
+  try {
+    for (const [header, seconds] of [
+      ['Thu, 01 Jan 2026 00:00:30 GMT', 30],
+      ['1.5', 2],
+      ['invalid', 0],
+    ] as const) {
+      request.mockResolvedValueOnce(
+        new Response(null, { status: 429, headers: { 'retry-after': header } }),
+      );
+      await expect(client.claim()).rejects.toMatchObject({ retryAfterSeconds: seconds });
+    }
+  } finally {
+    now.mockRestore();
+    request.mockRestore();
+  }
+});
+
+for (const feed of ['run', 'chat']) {
+  it(`waits out the key limit before retrying the last ${feed} upload`, async () => {
+    const original = globalThis.fetch;
+    const attempts: string[] = [];
+    const delivered: string[] = [];
+    let limitedUntil = 0;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      const result = String(input).endsWith('/result');
+      if (feed === 'run' ? result : !result && isFinalBatch(body)) {
+        attempts.push(String(init?.body));
+        if (!limitedUntil) limitedUntil = performance.now() + 950;
+      }
+      if (performance.now() < limitedUntil)
+        return new Response('Slow down', { status: 429, headers: { 'retry-after': '1' } });
+      if (result) delivered.push(body.status);
+      return Response.json({});
+    }) as typeof fetch;
+    const client = new Client(shortTaskConfig);
+    try {
+      if (feed === 'run') await handleRun(shortTaskConfig, client, () => {}, shortRun);
+      else
+        await handleChat(shortTaskConfig, client, () => {}, {
+          ...shortRun,
+          threadId: 't',
+          sessionId,
+        });
+      expect(delivered).toEqual(['success']);
+      expect(attempts).toHaveLength(2);
+      expect(attempts[1]).toBe(attempts[0]);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+}
+
+for (const [status, expected] of [
+  [404, ['success']],
+  [503, ['success', 'success']],
+  [400, ['success', 'failed']],
+  [413, ['success', 'failed']],
+  [422, ['success', 'failed']],
+] as const) {
+  it(`reports a failed run only for an invalid result on HTTP ${status}`, async () => {
+    const original = globalThis.fetch;
+    const results: string[] = [];
+    globalThis.fetch = (async (input, init) => {
+      if (!String(input).endsWith('/result')) return Response.json({});
+      results.push(JSON.parse(String(init?.body)).status);
+      return new Response('Refused', { status });
+    }) as typeof fetch;
+    try {
+      await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
+      expect(results).toEqual([...expected]);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+}
+
 it('retries a transient final event failure before reporting the successful command once', async () => {
   const original = globalThis.fetch;
   const reports: Record<string, unknown>[] = [];
@@ -297,7 +461,7 @@ it('reports a long plain text answer whole, leaving the cut to the instance', as
 });
 
 // 400 is a batch an older replica cannot read while an upgrade rolls out.
-for (const status of [503, 400]) {
+for (const status of [503, 400, 413]) {
   it(`warns about a final trace answered ${status} without replacing the command outcome`, async () => {
     const original = globalThis.fetch;
     const warning = spyOn(console, 'error').mockImplementation(() => {});
@@ -305,7 +469,7 @@ for (const status of [503, 400]) {
     let finalAttempts = 0;
     globalThis.fetch = (async (input, init) => {
       const body = JSON.parse(String(init?.body));
-      if (String(input).endsWith('/events') && isFinalBatch(body)) {
+      if (String(input).endsWith('/events') && (status === 413 || isFinalBatch(body))) {
         finalAttempts++;
         return new Response('Refused', { status });
       }
@@ -314,7 +478,7 @@ for (const status of [503, 400]) {
     }) as typeof fetch;
     try {
       await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
-      expect(finalAttempts).toBe(2);
+      expect(finalAttempts).toBe(status === 413 ? 3 : 2);
       expect(reports).toEqual([
         expect.objectContaining({ status: 'success', output: 'Done', attempt: 2 }),
       ]);
@@ -326,6 +490,26 @@ for (const status of [503, 400]) {
     }
   });
 }
+
+it('fails an answer when even one chat event exceeds the proxy limit', async () => {
+  const original = globalThis.fetch;
+  const reports: string[] = [];
+  globalThis.fetch = (async (input, init) => {
+    if (String(input).endsWith('/events')) return new Response(null, { status: 413 });
+    reports.push(JSON.parse(String(init?.body)).status);
+    return Response.json({});
+  }) as typeof fetch;
+  try {
+    await handleChat(shortTaskConfig, new Client(shortTaskConfig), () => {}, {
+      ...shortRun,
+      threadId: 't',
+      sessionId,
+    });
+    expect(reports).toEqual(['failed']);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 
 it('keeps a run whose stored batch was answered as a failure', async () => {
   const original = globalThis.fetch;

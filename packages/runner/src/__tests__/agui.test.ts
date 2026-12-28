@@ -342,6 +342,64 @@ describe('answer stream', () => {
     expect(stream.answer()).toBe('Done.');
   });
 
+  for (const [format, steps] of [
+    [
+      'claude-stream-json',
+      [
+        { type: 'assistant', message: { content: [{ type: 'text', text: 'Looking.' }] } },
+        { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Read' }] } },
+        {
+          type: 'user',
+          message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },
+        },
+        { type: 'result', subtype: 'success', result: 'Done.' },
+      ],
+    ],
+    [
+      'antigravity-stream-json',
+      [
+        {
+          event: 'step_update',
+          step_update: { step_type: 'agent_response', text_delta: 'Looking.' },
+        },
+        {
+          event: 'step_update',
+          step_update: { step_type: 'tool', step_index: 2, tool_info: { output: 'ok' } },
+        },
+        { event: 'result', result: { status: 'SUCCESS', response: 'Done.' } },
+      ],
+    ],
+  ] as const) {
+    it(`keeps the ${format} answer reported only in the result after a tool call`, async () => {
+      const sink = collect();
+      const stream = new AnswerStream(format, 'thread', '1', sink.send);
+      stream.write(lines(...steps));
+      await stream.finish();
+
+      expect(stream.answer()).toBe('Done.');
+      expect(text(sink.events)).toBe('Looking.Done.');
+    });
+  }
+
+  it('ignores Claude subagent results and a repeated final paragraph', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'thread', '1', sink.send);
+    stream.write(
+      lines(
+        {
+          type: 'assistant',
+          message: { content: [{ type: 'tool_use', id: 't1', name: 'Agent' }] },
+        },
+        { type: 'result', parent_tool_use_id: 't1', result: 'Nested.' },
+        { type: 'assistant', message: { content: [{ type: 'text', text: 'Done.' }] } },
+        { type: 'result', result: 'Done.' },
+      ),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Done.');
+  });
+
   it('takes the final message when the command reported no partials', async () => {
     const sink = collect();
     const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);
@@ -1141,6 +1199,28 @@ describe('answer stream', () => {
     expect(stream.contextUsage()).toEqual({ inputTokens: 9100, outputTokens: 5 });
     const result = sink.events.find((e) => e.type === 'TOOL_CALL_RESULT');
     expect((result as { content: string }).content).toBe('hello');
+  });
+
+  it('does not replay the Mastra Code transcript after the last tool call', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('mastracode-jsonl', 'thread', '1', sink.send);
+    stream.write(
+      lines(
+        { type: 'message_start', message: { id: 'a1', role: 'assistant' } },
+        { type: 'message_update', id: 'a1', event: { type: 'text-delta', delta: 'Reading.' } },
+        { type: 'tool_start', toolCallId: 't1', toolName: 'view' },
+        { type: 'tool_end', toolCallId: 't1', result: 'ok' },
+        { type: 'message_start', message: { id: 'a2', role: 'assistant' } },
+        { type: 'message_update', id: 'a2', event: { type: 'text-delta', delta: 'Writing.' } },
+        { type: 'tool_start', toolCallId: 't2', toolName: 'edit' },
+        { type: 'tool_end', toolCallId: 't2', result: 'ok' },
+        { type: 'result', status: 'completed', text: 'Reading.Writing.' },
+      ),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Reading.Writing.');
+    expect(stream.answer()).toBe('Writing.');
   });
 
   it('takes the Mastra Code result text, or its error, when no delta arrived', async () => {

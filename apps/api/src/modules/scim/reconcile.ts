@@ -117,6 +117,8 @@ async function reconcileProject(projectId: number): Promise<void> {
   const { maxSeats } = await getLimits(workspaceId);
   const seats = maxSeats > 0 ? new Set(await listSeatHolderIds(workspaceId)) : new Set<string>();
 
+  // Grant replacement owners before demoting anyone, without reordering seat claims.
+  const demotions = new Map<string, number | null>();
   for (const [userId, want] of desired) {
     const have = byUser.get(userId);
     if (!have) {
@@ -148,7 +150,15 @@ async function reconcileProject(projectId: number): Promise<void> {
     // nothing on top of it and never takes it away.
     if (have.source !== 'scim') continue;
     if (have.role === want.role && have.roleId === want.roleId) continue;
+    if (have.role === 'owner' && want.role === 'member') {
+      demotions.set(userId, want.roleId);
+      continue;
+    }
     await setMembership(projectId, userId, want.role, want.roleId, 'scim');
+  }
+
+  for (const [userId, roleId] of demotions) {
+    await setMembership(projectId, userId, 'member', roleId, 'scim');
   }
 
   for (const row of existing) {

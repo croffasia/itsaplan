@@ -10,10 +10,12 @@ type Sort<F extends string> = { field: F; dir: 'asc' | 'desc' };
 
 // A manual order has no direction, so the direction button shows only for a sort field.
 export default function DisplayOrderingRow<F extends string>({
+  label,
   sort,
   options,
   onChange,
 }: {
+  label?: string;
   sort: Sort<F>;
   options: { value: F; label: string }[];
   onChange: (sort: Sort<F>) => void;
@@ -24,7 +26,7 @@ export default function DisplayOrderingRow<F extends string>({
   const { ref, triggerProps } = useIconHover();
 
   return (
-    <DisplaySettingsRow label={t('ordering')}>
+    <DisplaySettingsRow label={label ?? t('ordering')}>
       {sort.field !== 'manual' && (
         <Button
           {...triggerProps}

@@ -1,6 +1,13 @@
-import { KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import {
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type KeyboardCoordinateGetter,
+} from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 
 // How far the pointer must move before a press becomes a drag. Also the threshold
 // a draggable uses to tell a click apart from the click the browser fires after a
@@ -26,11 +33,19 @@ const MOUSE_OPTIONS = { activationConstraint: { distance: DRAG_ACTIVATION_DISTAN
 const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 8 } };
 const KEYBOARD_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
 
-export function useDndSensors(inert = false) {
+export function useDndSensors(
+  inert = false,
+  coordinateGetter: KeyboardCoordinateGetter = sortableKeyboardCoordinates,
+) {
+  const keyboardOptions = useMemo(
+    () =>
+      coordinateGetter === sortableKeyboardCoordinates ? KEYBOARD_OPTIONS : { coordinateGetter },
+    [coordinateGetter],
+  );
   const sensors = useSensors(
     useSensor(MouseSensor, MOUSE_OPTIONS),
     useSensor(TouchSensor, TOUCH_OPTIONS),
-    useSensor(KeyboardSensor, KEYBOARD_OPTIONS),
+    useSensor(KeyboardSensor, keyboardOptions),
   );
   const inertSensors = useSensors();
   return inert ? inertSensors : sensors;

@@ -327,4 +327,41 @@ describe('useViewEditor filters', () => {
       Q: { all: { conditions: [inQ] } },
     });
   });
+
+  it('persists statusOrder per project on the All tab and only on Save for a saved view', async () => {
+    const patches: unknown[] = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const patch = JSON.parse(String(init?.body));
+      patches.push(patch);
+      return Response.json({ ...view, ...patch });
+    }) as typeof fetch;
+
+    render({ projectKey: 'P', activeViewId: null });
+    act(() => editor.changeSettings({ ...editor.settings, statusOrder: [3, 1, 2] }));
+
+    remount({ projectKey: 'P', activeViewId: null });
+    assert.deepEqual(editor.settings.statusOrder, [3, 1, 2]);
+
+    render({ projectKey: 'Q', activeViewId: null });
+    assert.deepEqual(editor.settings.statusOrder, []);
+
+    render({ projectKey: 'P', activeViewId: 7 });
+    assert.deepEqual(editor.settings.statusOrder, []);
+    act(() => editor.changeSettings({ ...editor.settings, statusOrder: [2, 1] }));
+    remount({ projectKey: 'P', activeViewId: 7 });
+    assert.deepEqual(editor.settings.statusOrder, []);
+
+    act(() => editor.beginEditView(view));
+    act(() => editor.changeSettings({ ...editor.settings, statusOrder: [2, 1] }));
+    act(() => editor.cancelEdits());
+    assert.deepEqual(editor.settings.statusOrder, []);
+
+    act(() => editor.beginEditView(view));
+    act(() => editor.changeSettings({ ...editor.settings, statusOrder: [2, 1] }));
+    await act(() => editor.saveEdits());
+    assert.deepEqual(
+      (patches[0] as { display: { statusOrder: number[] } }).display.statusOrder,
+      [2, 1],
+    );
+  });
 });

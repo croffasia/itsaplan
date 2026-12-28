@@ -2,7 +2,7 @@ import { t } from 'elysia';
 import { ActivityPayloadResponse } from '#shared/activity';
 import { agentRunTrigger } from '#modules/agents/model';
 import { ActorSourceResponse } from '#modules/git/model';
-import { idListQuery, instantQuery } from '#shared/schemas';
+import { idListQuery, instantQuery, isoDate } from '#shared/schemas';
 
 export const StatsDto = t.Object({
   open: t.Number(),
@@ -11,6 +11,32 @@ export const StatsDto = t.Object({
   overdue: t.Number(),
   unassigned: t.Number(),
   closedLast7d: t.Number(),
+});
+
+export const managementQuery = t.Object({
+  from: t.Optional(isoDate('First day, inclusive (UTC).')),
+  to: t.Optional(isoDate('Last day, inclusive (UTC).')),
+  initiativeId: t.Optional(t.Integer({ minimum: 1, maximum: 2_147_483_647 })),
+});
+
+export const ManagementDto = t.Object({
+  people: t.Array(
+    t.Object({
+      userId: t.Nullable(t.String()),
+      name: t.Nullable(t.String()),
+      assigned: t.Number(),
+      completed: t.Number(),
+      overdue: t.Number(),
+      blocked: t.Number(),
+      withDueDate: t.Number(),
+      onTime: t.Number(),
+      estimateMinutes: t.Number(),
+      completedMinutes: t.Number(),
+      points: t.Number(),
+      completedPoints: t.Number(),
+      loggedMinutes: t.Number(),
+    }),
+  ),
 });
 
 const BreakdownItem = t.Object({

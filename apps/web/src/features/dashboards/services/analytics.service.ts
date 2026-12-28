@@ -6,6 +6,8 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   type AnalyticsSource,
+  type ManagementFilters,
+  getManagement,
   type BurnupParams,
   type PulseUnit,
   getBreakdown,
@@ -98,5 +100,18 @@ export function useActivityFeedQuery(
   return useQuery({
     queryKey: qk.analytics(source, 'activity', params),
     queryFn: () => listActivity(source, params),
+  });
+}
+
+export function useManagementQuery(
+  projectKey: string,
+  filters: ManagementFilters,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: qk.analytics({ projectKey }, 'management', filters),
+    queryFn: () => getManagement(projectKey, filters),
+    enabled,
+    staleTime: 0,
   });
 }

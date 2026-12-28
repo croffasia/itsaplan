@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
 import { authContext } from '#shared/auth-context';
-import { requireUser } from '#shared/access';
+import { assertFeatureEnabled, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { reachesFromProject } from '#modules/initiatives/access';
 import { guards } from '#shared/guards';
@@ -13,6 +13,7 @@ import {
   AgentWorkloadListResponse,
   BreakdownListResponse,
   BurnupDto,
+  ManagementDto,
   PulseListResponse,
   StatsDto,
   ThroughputListResponse,
@@ -22,12 +23,14 @@ import {
   breakdownQuery,
   burnupQuery,
   daysQuery,
+  managementQuery,
   pulseQuery,
   throughputQuery,
 } from './model';
 import { activityParams, burnupParams, pulseParams, throughputWeeks, windowDays } from './params';
 import {
   getStats,
+  getManagement,
   getBreakdown,
   getPulse,
   getThroughput,
@@ -62,6 +65,39 @@ export const analyticsRoutes = new Elysia({
         summary: 'Get project stats',
         description: 'Get issue counts by state: open, in progress, overdue and more.',
         ...mcpTool('get_project_stats'),
+      },
+    },
+  )
+
+  .get(
+    '/projects/:projectKey/analytics/management',
+    async ({ project, query, user, request }) => {
+      const { from, to, initiativeId } = query;
+      if (from && to && from > to) throw new HttpError(400, 'from must not be after to');
+      if (initiativeId != null) {
+        assertFeatureEnabled(project, 'initiatives');
+        if (
+          !(await reachesFromProject(
+            project.id,
+            initiativeId,
+            requireUser(user).id,
+            request.headers,
+          ))
+        )
+          throw new HttpError(404, 'Initiative not found');
+      }
+      return getManagement(project.id, query);
+    },
+    {
+      query: managementQuery,
+      permission: ['dashboards', 'read'],
+      feature: 'dashboards',
+      response: { 200: ManagementDto, ...commonErrors },
+      detail: {
+        summary: 'Get project progress and member contributions',
+        description:
+          'Count issues active in the period by current assignee and time spent in it by author. ' +
+          'Exclude archived and canceled issues. Use inclusive UTC dates.',
       },
     },
   )

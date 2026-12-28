@@ -1,5 +1,6 @@
 import {
   BadgeDollarSign,
+  BookText,
   Clock3,
   Coins,
   Hash,
@@ -9,7 +10,6 @@ import {
   MessagesSquare,
   Send,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useWorkspaceSections } from '@/cloud';
@@ -34,7 +34,7 @@ export function useWorkspaceSettingsSections(workspace: WorkspaceSummary): Works
     },
     { id: 'info', label: t('general'), icon: Info, group: 'workspace' },
     { id: 'managers', label: t('managers.title'), icon: ShieldCheck, group: 'workspace' },
-    { id: 'agent-skills', label: tSections('agentSkills.title'), icon: Sparkles, group: 'ai' },
+    { id: 'agent-skills', label: tSections('agentSkills.title'), icon: BookText, group: 'ai' },
     { id: 'model-prices', label: t('modelPrices.title'), icon: BadgeDollarSign, group: 'ai' },
     // They carry the secrets of the services notifications go through, so only the owner opens
     // them.

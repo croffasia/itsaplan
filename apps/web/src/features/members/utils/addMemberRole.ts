@@ -10,8 +10,8 @@ export function ownerOffered(canGrantOwner: boolean, targets: MemberOption[]): b
   );
 }
 
-// The role the dialog submits: the one picked, unless that is an owner no longer on
-// offer (an agent was chosen after it), and otherwise the team's default.
+// The role the dialog submits: the one picked, unless that is an owner not on offer, and
+// otherwise the team's default.
 export function chosenRole(
   roleValue: string,
   defaultRoleId: number | undefined,

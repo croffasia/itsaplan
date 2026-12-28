@@ -20,6 +20,7 @@
     "typeEmail": "Kimse bulunamadı. Davet etmek için tam bir e-posta adresi yazın.",
     "noCandidates": "Takımdaki herkes zaten bu projede yer alıyor.",
     "willJoinTeam": "{teamName} takımına ve bu projeye katılır",
+    "agentNotOwner": "Yapay zekâ ajanı sahip olamaz",
     "roleLabel": "Projedeki rolü",
     "rolePlaceholder": "Rol",
     "submit": "Projeye ekle",

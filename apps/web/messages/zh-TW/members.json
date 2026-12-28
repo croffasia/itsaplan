@@ -20,6 +20,7 @@
     "typeEmail": "沒有找到成員。輸入完整電子郵件地址即可邀請。",
     "noCandidates": "團隊成員都已在此專案中。",
     "willJoinTeam": "將加入團隊 {teamName} 和此專案",
+    "agentNotOwner": "AI 代理不能成為所有者",
     "roleLabel": "專案中的角色",
     "rolePlaceholder": "角色",
     "submit": "新增到專案",

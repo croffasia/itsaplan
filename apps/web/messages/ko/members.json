@@ -20,6 +20,7 @@
     "typeEmail": "일치하는 멤버가 없습니다. 초대하려면 전체 이메일 주소를 입력하세요.",
     "noCandidates": "팀의 모든 멤버가 이미 이 프로젝트에 참여하고 있습니다.",
     "willJoinTeam": "{teamName} 팀과 이 프로젝트에 참여합니다",
+    "agentNotOwner": "AI 에이전트는 소유자가 될 수 없습니다",
     "roleLabel": "프로젝트 역할",
     "rolePlaceholder": "역할",
     "submit": "프로젝트에 추가",

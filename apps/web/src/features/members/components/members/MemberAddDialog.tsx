@@ -144,6 +144,7 @@ export default function MemberAddDialog({
               invite={invite}
               canAdd={canAdd}
               canInvite={canInvite}
+              ownerPicked={role === OWNER_VALUE}
               disabled={busy}
             />
           </div>

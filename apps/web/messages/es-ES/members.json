@@ -20,6 +20,7 @@
     "typeEmail": "No se ha encontrado a nadie. Escribe una dirección de correo completa para invitarlo.",
     "noCandidates": "Todo el mundo del equipo ya está en este proyecto.",
     "willJoinTeam": "Se une al equipo {teamName} y a este proyecto",
+    "agentNotOwner": "Un agente de IA no puede ser propietario",
     "roleLabel": "Rol en el proyecto",
     "rolePlaceholder": "Rol",
     "submit": "Añadir al proyecto",

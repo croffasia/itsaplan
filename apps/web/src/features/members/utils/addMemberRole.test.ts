@@ -26,7 +26,7 @@ describe('add member role', () => {
     assert.equal(ownerOffered(false, [person]), false);
   });
 
-  it('falls back to the default role when Owner was picked before choosing an agent', () => {
+  it('falls back to the default role when Owner is not on offer', () => {
     assert.equal(chosenRole(OWNER_VALUE, 7, false), '7');
     assert.equal(chosenRole(OWNER_VALUE, 7, true), OWNER_VALUE);
     assert.equal(chosenRole('9', 7, false), '9');

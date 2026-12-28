@@ -20,6 +20,7 @@
     "typeEmail": "Nobody found. Type a full email address to invite them.",
     "noCandidates": "Everyone in the team is already in this project.",
     "willJoinTeam": "Joins the {teamName} team and this project",
+    "agentNotOwner": "An AI agent can't be an owner",
     "roleLabel": "Role in the project",
     "rolePlaceholder": "Role",
     "submit": "Add to project",

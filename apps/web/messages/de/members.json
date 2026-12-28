@@ -20,6 +20,7 @@
     "typeEmail": "Niemand gefunden. Geben Sie eine vollständige E-Mail-Adresse ein, um einzuladen.",
     "noCandidates": "Alle im Team sind bereits in diesem Projekt.",
     "willJoinTeam": "Tritt dem Team {teamName} und diesem Projekt bei",
+    "agentNotOwner": "Ein KI-Agent kann kein Inhaber sein",
     "roleLabel": "Rolle im Projekt",
     "rolePlaceholder": "Rolle",
     "submit": "Zum Projekt hinzufügen",

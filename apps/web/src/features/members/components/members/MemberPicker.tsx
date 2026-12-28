@@ -30,6 +30,7 @@ export default function MemberPicker({
   invite,
   canAdd,
   canInvite,
+  ownerPicked,
   disabled,
 }: {
   candidates: MemberCandidate[];
@@ -42,6 +43,9 @@ export default function MemberPicker({
   invite: { email: string; pending: boolean } | null;
   canAdd: boolean;
   canInvite: boolean;
+  // Agents are listed but not offered: the role applies to everyone picked, and an
+  // agent cannot be an owner.
+  ownerPicked: boolean;
   disabled: boolean;
 }) {
   const t = useTranslations('members.add');
@@ -82,6 +86,7 @@ export default function MemberPicker({
                   <CommandItem
                     key={candidate.userId}
                     value={`${candidate.name} ${candidate.email}`}
+                    disabled={ownerPicked && candidate.isAgent}
                     onSelect={() => onToggle({ kind: 'member', candidate })}
                     className="gap-2.5 py-2"
                   >
@@ -96,6 +101,9 @@ export default function MemberPicker({
                         <span className="truncate text-xs text-muted-foreground">
                           {candidate.email}
                         </span>
+                      )}
+                      {ownerPicked && candidate.isAgent && (
+                        <span className="text-xs text-muted-foreground">{t('agentNotOwner')}</span>
                       )}
                     </div>
                     {candidate.isAgent && <MemberAgentBadge />}

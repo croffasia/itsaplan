@@ -20,6 +20,7 @@
     "typeEmail": "Tidak ada yang ditemukan. Ketik alamat email lengkap untuk mengundang mereka.",
     "noCandidates": "Semua orang di tim sudah ada di proyek ini.",
     "willJoinTeam": "Bergabung dengan tim {teamName} dan proyek ini",
+    "agentNotOwner": "Agen AI tidak bisa menjadi pemilik",
     "roleLabel": "Peran dalam proyek",
     "rolePlaceholder": "Peran",
     "submit": "Tambahkan ke proyek",

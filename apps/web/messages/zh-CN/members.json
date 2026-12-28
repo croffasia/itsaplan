@@ -20,6 +20,7 @@
     "typeEmail": "没有找到成员。输入完整邮箱地址即可邀请。",
     "noCandidates": "团队成员都已在此项目中。",
     "willJoinTeam": "将加入团队 {teamName} 和此项目",
+    "agentNotOwner": "AI 代理不能成为所有者",
     "roleLabel": "项目中的角色",
     "rolePlaceholder": "角色",
     "submit": "添加到项目",

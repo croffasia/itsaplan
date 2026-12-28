@@ -25,6 +25,7 @@ const replaced = [
   'Event',
   'CustomEvent',
   'MouseEvent',
+  'KeyboardEvent',
   'MutationObserver',
   'ResizeObserver',
   'getComputedStyle',
@@ -34,13 +35,13 @@ const replaced = [
   'IS_REACT_ACT_ENVIRONMENT',
 ];
 
-const candidates: MemberCandidate[] = ['ann', 'bob', 'eve'].map((name) => ({
+const candidates: MemberCandidate[] = ['ann', 'bob', 'eve', 'bot'].map((name) => ({
   userId: name,
   name,
   email: `${name}@example.com`,
   username: name,
   image: null,
-  isAgent: false,
+  isAgent: name === 'bot',
 }));
 
 let dom: JSDOM;
@@ -85,6 +86,15 @@ async function type(value: string) {
     set!.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  await settle();
+}
+
+async function press(selector: string, text: string, key: string) {
+  const found = [...document.querySelectorAll<HTMLElement>(selector)].find((element) =>
+    element.textContent?.includes(text),
+  );
+  assert.ok(found, text);
+  await act(async () => found.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
   await settle();
 }
 
@@ -190,4 +200,19 @@ it('keeps only the refused person, says why, and sends only them again', async (
     [{ userId: 'bob', role: 'member', roleId: 7 }],
   );
   assert.equal(closed, 1);
+});
+
+it('does not offer an agent while Owner is the role', async () => {
+  const agent = () =>
+    [...document.querySelectorAll('[cmdk-item]')].find((item) => item.textContent?.includes('bot'));
+  assert.equal(agent()!.getAttribute('aria-disabled'), 'false');
+
+  await press('[role="combobox"]', 'Member', 'ArrowDown');
+  await press('[role="option"]', 'Owner', 'Enter');
+  await click('[role="combobox"]', 'Select people');
+  assert.equal(agent()!.getAttribute('aria-disabled'), 'true');
+  assert.match(agent()!.textContent!, /An AI agent can't be an owner/);
+
+  await click('[cmdk-item]', 'bot');
+  assert.deepEqual(rows(), []);
 });

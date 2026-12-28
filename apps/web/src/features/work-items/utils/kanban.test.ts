@@ -5,7 +5,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { buildGroups, type GroupLabels } from '@/utils/project';
 import type { GroupField } from '@/utils/viewSettings';
-import { columnDragId, draggedIds } from './dnd';
+import { boardKeyboardCoordinates, columnDragId, draggedIds } from './dnd';
 import { boardCollision, buildColumnGroups, swimlaneCollision } from './kanban';
 
 const project = {
@@ -175,5 +175,179 @@ describe('boardCollision', () => {
     };
     assert.equal(boardCollision(args)[0]?.id, colB);
     assert.equal(swimlaneCollision(args)[0]?.id, colB);
+
+    // Dropping outside the board bounds produces no target; keyboard drags (no pointer) still match.
+    assert.deepEqual(boardCollision({ ...args, pointerCoordinates: { x: -40, y: 30 } }), []);
+    assert.deepEqual(swimlaneCollision({ ...args, pointerCoordinates: { x: 170, y: -20 } }), []);
+    assert.equal(boardCollision({ ...args, pointerCoordinates: null })[0]?.id, colB);
+  });
+
+  it('uses the [data-board-area] rect to reject column drops outside the board', () => {
+    const { window } = new JSDOM(
+      '<!doctype html><div data-board-area=""><div id="a"></div><div id="b"></div></div>',
+    );
+    try {
+      const area = window.document.querySelector('[data-board-area]') as HTMLElement;
+      const nodeA = window.document.getElementById('a') as HTMLElement;
+      const nodeB = window.document.getElementById('b') as HTMLElement;
+      area.getBoundingClientRect = () =>
+        ({
+          x: 200,
+          y: 80,
+          top: 80,
+          left: 200,
+          bottom: 580,
+          right: 900,
+          width: 700,
+          height: 500,
+        }) as DOMRect;
+      const colA = columnDragId(1);
+      const colB = columnDragId(2);
+      const rectA = {
+        x: 216,
+        y: 80,
+        top: 80,
+        left: 216,
+        bottom: 120,
+        right: 564,
+        width: 348,
+        height: 40,
+      };
+      const rectB = {
+        x: 576,
+        y: 80,
+        top: 80,
+        left: 576,
+        bottom: 120,
+        right: 924,
+        width: 348,
+        height: 40,
+      };
+      const base = {
+        active: {
+          id: colA,
+          data: { current: { kind: 'column' } },
+          rect: { current: { initial: rectA, translated: rectB } },
+        },
+        collisionRect: rectB,
+        droppableRects: new Map([
+          [colA, rectA],
+          [colB, rectB],
+        ]),
+        droppableContainers: [
+          {
+            id: colA,
+            key: colA,
+            disabled: false,
+            data: { current: {} },
+            rect: { current: rectA },
+            node: { current: nodeA },
+          },
+          {
+            id: colB,
+            key: colB,
+            disabled: false,
+            data: { current: {} },
+            rect: { current: rectB },
+            node: { current: nodeB },
+          },
+        ],
+      };
+
+      // Pointer below the header row but inside the swimlane board still hits colB.
+      assert.equal(
+        swimlaneCollision({ ...base, pointerCoordinates: { x: 700, y: 300 } })[0]?.id,
+        colB,
+      );
+      // Pointer on the sidebar (left of area) or top bar (above area) cancels the drop.
+      assert.deepEqual(boardCollision({ ...base, pointerCoordinates: { x: 100, y: 100 } }), []);
+      assert.deepEqual(swimlaneCollision({ ...base, pointerCoordinates: { x: 700, y: 40 } }), []);
+    } finally {
+      window.close();
+    }
+  });
+});
+
+describe('boardKeyboardCoordinates', () => {
+  function step(
+    code: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp',
+    rects: [string, { left: number; width: number }][],
+    activeId: string,
+    overId = activeId,
+  ) {
+    const droppableRects = new Map(
+      rects.map(([id, { left, width }]) => [
+        id,
+        { top: 0, left, bottom: 400, right: left + width, width, height: 400 },
+      ]),
+    );
+    const containers = rects.map(([id]) => ({
+      id,
+      key: id,
+      disabled: false,
+      data: { current: {} },
+      rect: { current: droppableRects.get(id)! },
+      node: { current: null },
+    }));
+    const current = droppableRects.get(overId)!;
+    // Overlay preview is narrower than a full column (256px vs 348px).
+    const collisionRect = {
+      top: 0,
+      left: current.left,
+      bottom: 40,
+      right: current.left + 256,
+      width: 256,
+      height: 40,
+    };
+    const event = { code, preventDefault() {} } as KeyboardEvent;
+    return boardKeyboardCoordinates(event, {
+      active: activeId,
+      currentCoordinates: { x: collisionRect.left, y: collisionRect.top },
+      context: {
+        active: {
+          id: activeId,
+          data: { current: { kind: 'column' } },
+          rect: { current: { initial: current, translated: collisionRect } },
+        },
+        over: { id: overId, rect: current, disabled: false, data: { current: {} } },
+        collisionRect,
+        droppableRects,
+        droppableContainers: {
+          get: (id: string) => containers.find((c) => c.id === id),
+          getEnabled: () => containers,
+        },
+        scrollableAncestors: [],
+      } as unknown as Parameters<typeof boardKeyboardCoordinates>[1]['context'],
+    });
+  }
+
+  it('steps one column at a time past nested card targets and collapsed columns, mirrored in RTL', () => {
+    const col1 = columnDragId(1);
+    const col2 = columnDragId(2);
+    const col3 = columnDragId(3);
+    // LTR with an inset card target inside col1 and a narrow collapsed col2.
+    const ltr: [string, { left: number; width: number }][] = [
+      [col1, { left: 16, width: 348 }],
+      ['col:c1', { left: 24, width: 332 }],
+      [col2, { left: 376, width: 44 }],
+      [col3, { left: 432, width: 348 }],
+    ];
+    const ontoCollapsed = step('ArrowRight', ltr, col1, col1);
+    assert.ok(ontoCollapsed);
+    // Centered on col2 (center = 398) with 256px overlay -> left = 270.
+    assert.equal(ontoCollapsed.x + 128, 398);
+    assert.equal(step('ArrowUp', ltr, col1, col1), undefined);
+
+    // RTL: col1 is rightmost, col3 is leftmost. ArrowLeft advances col1 -> col2.
+    const rtl: [string, { left: number; width: number }][] = [
+      [col1, { left: 736, width: 348 }],
+      ['col:c1', { left: 744, width: 332 }],
+      [col2, { left: 376, width: 348 }],
+      [col3, { left: 16, width: 348 }],
+    ];
+    const rtlNext = step('ArrowLeft', rtl, col1, col1);
+    assert.ok(rtlNext);
+    assert.equal(rtlNext.x + 128, 376 + 174);
+    assert.equal(step('ArrowRight', rtl, col1, col1), undefined);
   });
 });

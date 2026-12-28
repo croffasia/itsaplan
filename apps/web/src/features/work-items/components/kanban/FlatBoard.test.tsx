@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import { ProjectAccessCtx } from '@/context/shellContext';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { defaultViewSettings, type ViewSettings } from '@/utils/viewSettings';
@@ -75,6 +76,20 @@ beforeEach(async () => {
     pretendToBeVisual: true,
   });
   dom.window.__ITSAPLAN_ENV__ = { apiUrl: 'http://localhost:3200', privacyUrl: '', termsUrl: '' };
+  const rawRect = dom.window.HTMLElement.prototype.getBoundingClientRect;
+  dom.window.HTMLElement.prototype.getBoundingClientRect = function () {
+    const isFixed = this.style.position === 'fixed';
+    const parentFixed = this.parentElement?.style.position === 'fixed';
+    if (isFixed || parentFixed) {
+      const style = isFixed ? this.style : this.parentElement!.style;
+      const left = Number.parseFloat(style.left) || 0;
+      const top = Number.parseFloat(style.top) || 0;
+      const width = isFixed ? Number.parseFloat(style.width) || 256 : 256;
+      const height = isFixed ? Number.parseFloat(style.height) || 40 : 40;
+      return makeRect(left, top, width, height);
+    }
+    return rawRect.call(this);
+  };
   dom.window.matchMedia = () =>
     ({
       matches: isPhone,
@@ -142,10 +157,22 @@ function renderBoard(
   patch: Partial<ViewSettings> = {},
   {
     readOnly = false,
+    canEdit = true,
     onSettingsChange,
-  }: { readOnly?: boolean; onSettingsChange?: (settings: ViewSettings) => void } = {},
+  }: {
+    readOnly?: boolean;
+    canEdit?: boolean;
+    onSettingsChange?: (settings: ViewSettings) => void;
+  } = {},
 ) {
   const initial: ViewSettings = { ...defaultViewSettings('kanban'), ...patch };
+  const access = {
+    viewer: { role: 'member' as const, teamRole: null, via: 'member' as const },
+    permissions: {
+      work_items: { read: true, edit: canEdit, create: canEdit, delete: canEdit },
+      views: { read: true, edit: false, create: false, delete: false },
+    },
+  } as unknown as Pick<ProjectDetail, 'viewer' | 'permissions'>;
   function Harness() {
     const [settings, setSettings] = useState(initial);
     return (
@@ -156,23 +183,25 @@ function renderBoard(
           timeZone="UTC"
           onError={() => {}}
         >
-          <TooltipProvider>
-            <KanbanBoard
-              project={project}
-              filters={EMPTY_FILTER_SET}
-              columnCounts={new Map()}
-              customFields={[]}
-              settings={settings}
-              onSettingsChange={(next) => {
-                setSettings(next);
-                onSettingsChange?.(next);
-              }}
-              onOpenIssue={() => {}}
-              onAddIssue={() => {}}
-              newIssueDefaults={{}}
-              readOnly={readOnly}
-            />
-          </TooltipProvider>
+          <ProjectAccessCtx.Provider value={access}>
+            <TooltipProvider>
+              <KanbanBoard
+                project={project}
+                filters={EMPTY_FILTER_SET}
+                columnCounts={new Map()}
+                customFields={[]}
+                settings={settings}
+                onSettingsChange={(next) => {
+                  setSettings(next);
+                  onSettingsChange?.(next);
+                }}
+                onOpenIssue={() => {}}
+                onAddIssue={() => {}}
+                newIssueDefaults={{}}
+                readOnly={readOnly}
+              />
+            </TooltipProvider>
+          </ProjectAccessCtx.Provider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );
@@ -186,27 +215,65 @@ function sortableHeaders() {
   return [...document.querySelectorAll<HTMLElement>('[aria-roledescription="sortable"]')];
 }
 
-function layoutHorizontally(elements: HTMLElement[], width = 348) {
+function makeRect(left: number, top: number, width: number, height: number): DOMRect {
+  return {
+    x: left,
+    y: top,
+    top,
+    bottom: top + height,
+    left,
+    right: left + width,
+    width,
+    height,
+    toJSON: () => ({}),
+  } as DOMRect;
+}
+
+function layoutHorizontally(
+  elements: HTMLElement[],
+  { rtl = false, offsetLeft = 0 }: { rtl?: boolean; offsetLeft?: number } = {},
+) {
+  const width = 348;
   elements.forEach((el, index) => {
-    const left = index * (width + 12);
-    const rect = () =>
-      ({
-        x: left,
-        y: 0,
-        top: 0,
-        bottom: 400,
-        left,
-        right: left + width,
-        width,
-        height: 400,
-        toJSON: () => ({}),
-      }) as DOMRect;
+    const slot = rtl ? elements.length - 1 - index : index;
+    const left = offsetLeft + slot * (width + 12);
+    const rect = () => makeRect(left, 0, width, 400);
     el.getBoundingClientRect = rect;
-    // SortableBoardColumn measures the wrapper div; give it the same horizontal rect.
     const wrapper = el.closest('[data-board-row] > div') as HTMLElement | null;
-    if (wrapper) wrapper.getBoundingClientRect = rect;
+    if (wrapper) {
+      wrapper.getBoundingClientRect = rect;
+      // Give nested drop areas inset rects so keyboard drag is tested with real card targets.
+      wrapper.querySelectorAll<HTMLElement>('[data-board-drop-layer] div').forEach((child) => {
+        child.getBoundingClientRect = () => makeRect(left + 8, 40, width - 16, 352);
+      });
+    }
     const swimlaneHeader = el.parentElement as HTMLElement | null;
     if (swimlaneHeader && !wrapper) swimlaneHeader.getBoundingClientRect = rect;
+  });
+}
+
+async function mouseDrag(
+  handle: HTMLElement,
+  from: { x: number; y: number },
+  points: { x: number; y: number }[],
+) {
+  await act(async () => {
+    handle.dispatchEvent(
+      new MouseEvent('mousedown', { button: 0, clientX: from.x, clientY: from.y, bubbles: true }),
+    );
+  });
+  for (const point of points) {
+    await act(async () => {
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { clientX: point.x, clientY: point.y, bubbles: true }),
+      );
+    });
+  }
+  const last = points[points.length - 1] ?? from;
+  await act(async () => {
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { clientX: last.x, clientY: last.y, bubbles: true }),
+    );
   });
 }
 
@@ -299,11 +366,14 @@ describe('KanbanBoard column drag-and-drop', () => {
     assert.deepEqual(updates, [[4, 1, 2, 3]]);
   });
 
-  it('disables column dragging on non-status groupings, read-only boards, and phones', async () => {
+  it('disables column dragging on non-status groupings, read-only boards, read-only members, and phones', async () => {
     await renderBoard({ group: 'priority' });
     assert.equal(sortableHeaders().length, 0);
 
     await renderBoard({}, { readOnly: true });
+    assert.equal(sortableHeaders().length, 0);
+
+    await renderBoard({}, { canEdit: false });
     assert.equal(sortableHeaders().length, 0);
 
     isPhone = true;
@@ -311,7 +381,58 @@ describe('KanbanBoard column drag-and-drop', () => {
     assert.equal(sortableHeaders().length, 0);
   });
 
-  it('drags state columns on SwimlaneBoard and disables it when readOnly or non-status', async () => {
+  it('mirrors keyboard column dragging in RTL on FlatBoard and SwimlaneBoard', async () => {
+    const flatUpdates: number[][] = [];
+    await renderBoard({}, { onSettingsChange: (s) => flatUpdates.push(s.statusOrder) });
+    const flatHeaders = sortableHeaders();
+    layoutHorizontally(flatHeaders, { rtl: true });
+
+    await keyboardDrag(flatHeaders[0], 'ArrowLeft', 1);
+    assert.deepEqual(flatUpdates, [[2, 1, 3, 4]]);
+
+    const nextFlat = sortableHeaders();
+    layoutHorizontally(nextFlat, { rtl: true });
+    await keyboardDrag(nextFlat[1], 'ArrowRight', 1);
+    assert.deepEqual(flatUpdates, [[2, 1, 3, 4], []]);
+
+    const laneUpdates: number[][] = [];
+    await renderBoard(
+      { subgroup: 'priority' },
+      { onSettingsChange: (s) => laneUpdates.push(s.statusOrder) },
+    );
+    const laneHeaders = sortableHeaders();
+    layoutHorizontally(laneHeaders, { rtl: true });
+
+    await keyboardDrag(laneHeaders[0], 'ArrowLeft', 2);
+    assert.deepEqual(laneUpdates, [[2, 3, 1, 4]]);
+  });
+
+  it('does not move a column dropped outside the board', async () => {
+    const updates: number[][] = [];
+    await renderBoard({}, { onSettingsChange: (s) => updates.push(s.statusOrder) });
+
+    const area = document.querySelector('[data-board-area]') as HTMLElement;
+    area.getBoundingClientRect = () => makeRect(200, 0, 1440, 400);
+    const headers = sortableHeaders();
+    layoutHorizontally(headers, { offsetLeft: 200 });
+
+    // Dragging over Todo and then releasing on the sidebar (left of the board) must not move it.
+    await mouseDrag(headers[0], { x: 250, y: 20 }, [
+      { x: 260, y: 20 },
+      { x: 650, y: 20 },
+      { x: 40, y: 20 },
+    ]);
+    assert.deepEqual(updates, []);
+
+    // Releasing inside the board over Todo moves Backlog after Todo.
+    await mouseDrag(headers[0], { x: 250, y: 20 }, [
+      { x: 260, y: 20 },
+      { x: 650, y: 20 },
+    ]);
+    assert.deepEqual(updates, [[2, 1, 3, 4]]);
+  });
+
+  it('drags state columns on SwimlaneBoard and disables it when readOnly, read-only member, or non-status', async () => {
     const updates: number[][] = [];
     await renderBoard(
       { subgroup: 'priority' },
@@ -326,6 +447,9 @@ describe('KanbanBoard column drag-and-drop', () => {
     assert.deepEqual(updates, [[2, 1, 3, 4]]);
 
     await renderBoard({ subgroup: 'priority' }, { readOnly: true });
+    assert.equal(sortableHeaders().length, 0);
+
+    await renderBoard({ subgroup: 'priority' }, { canEdit: false });
     assert.equal(sortableHeaders().length, 0);
 
     await renderBoard({ group: 'priority', subgroup: 'status' });

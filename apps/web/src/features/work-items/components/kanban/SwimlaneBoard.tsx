@@ -16,6 +16,7 @@ import {
 import { isActiveFilterSet } from '@/utils/filters';
 import { VirtualRows } from '@/components/common/virtual-rows/VirtualRows';
 import { useIsPhone } from '@/hooks/useIsPhone';
+import { usePermissions } from '@/hooks/usePermissions';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
@@ -79,15 +80,14 @@ export default function SwimlaneBoard({
   const groupLabels = useGroupLabels();
   const filtered = isActiveFilterSet(filters);
   const isPhone = useIsPhone();
+  const { can } = usePermissions();
+  const canDragColumns = !readOnly && can('work_items', 'edit') && settings.group === 'status';
   const allStatusColumns = useMemo(() => statusColumns(project).map(([c]) => c), [project]);
   const reorderColumn = useStableCallback((activeId: number, overId: number) => {
     const next = reorderStatusColumns(allStatusColumns, settings.statusOrder, activeId, overId);
     onSettingsChange({ ...settings, statusOrder: next });
   });
-  const dnd = useBoardDnd(
-    readOnly,
-    !readOnly && settings.group === 'status' ? reorderColumn : undefined,
-  );
+  const dnd = useBoardDnd(readOnly, canDragColumns ? reorderColumn : undefined);
   const moveIssues = useMoveIssues(project, settings.sort, columnCounts, settings.statusOrder);
   const selection = useSelection();
   const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
@@ -244,8 +244,7 @@ export default function SwimlaneBoard({
   // Inner width so the sticky header and every swimlane share one horizontal
   // scroll; gap-3 (12px) between columns matches the flat board.
   const innerWidth = columns.length * COLUMN_WIDTH + Math.max(0, columns.length - 1) * 12 + 32;
-  const canReorderColumns =
-    !readOnly && !isPhone && settings.group === 'status' && columns.length > 1;
+  const canReorderColumns = canDragColumns && !isPhone && columns.length > 1;
   const sortableIds = canReorderColumns
     ? columns.flatMap((c) => {
         const id = statusColumnId(c);
@@ -262,7 +261,12 @@ export default function SwimlaneBoard({
     >
       {/* A click on the board background (not a card or control) clears the
           selection, like Escape. */}
-      <div ref={scrollRef} className="h-full overflow-auto" onClick={selection.clear}>
+      <div
+        ref={scrollRef}
+        data-board-area=""
+        className="h-full overflow-auto"
+        onClick={selection.clear}
+      >
         <div className="relative" style={{ width: innerWidth }}>
           {/* Column header row, sticky so it stays put while swimlanes scroll. */}
           <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>

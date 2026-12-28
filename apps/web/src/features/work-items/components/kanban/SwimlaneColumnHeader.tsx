@@ -38,7 +38,7 @@ export function SwimlaneColumnHeader({
     isDragging,
   } = useSortable({
     id: columnId != null ? columnDragId(columnId) : `static:${column.key}`,
-    disabled: !enabled,
+    disabled: { draggable: !enabled, droppable: !enabled },
     data: { kind: 'column' },
   });
 

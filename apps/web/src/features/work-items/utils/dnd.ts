@@ -1,11 +1,15 @@
 import {
+  KeyboardCode,
   pointerWithin,
   type Active,
+  type ClientRect,
   type CollisionDetection,
   type DroppableContainer,
+  type KeyboardCoordinateGetter,
   type Over,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { GroupAssign } from '@/utils/project';
 
@@ -38,6 +42,42 @@ export function parseColumnDragId(id: UniqueIdentifier): number | null {
 
 export const isColumnDrag = (active: Active | null): boolean =>
   active != null && isColumnDragId(active.id);
+
+// Steps keyboard column drags one visual column per arrow key, ignoring nested card and
+// cell targets. Sorting by rect.left mirrors ArrowRight/ArrowLeft in RTL.
+export const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { active, collisionRect, droppableRects, droppableContainers, over } = args.context;
+  if (!active || !isColumnDragId(active.id)) return sortableKeyboardCoordinates(event, args);
+
+  if (event.code === KeyboardCode.Up || event.code === KeyboardCode.Down) {
+    event.preventDefault();
+    return undefined;
+  }
+  if (event.code !== KeyboardCode.Left && event.code !== KeyboardCode.Right) {
+    return undefined;
+  }
+
+  event.preventDefault();
+  if (!collisionRect) return undefined;
+
+  const columns = droppableContainers
+    .getEnabled()
+    .filter((c) => !c.disabled && isColumnDragId(c.id))
+    .map((c) => ({ id: c.id, rect: droppableRects.get(c.id) }))
+    .filter((c): c is { id: UniqueIdentifier; rect: ClientRect } => c.rect != null)
+    .sort((a, b) => a.rect.left - b.rect.left);
+
+  const currentId = over && isColumnDragId(over.id) ? over.id : active.id;
+  const currentIndex = columns.findIndex((c) => c.id === currentId);
+  const delta = event.code === KeyboardCode.Right ? 1 : -1;
+  const target = currentIndex === -1 ? null : columns[currentIndex + delta];
+  if (!target) return undefined;
+
+  return {
+    x: target.rect.left + (target.rect.width - collisionRect.width) / 2,
+    y: args.currentCoordinates.y,
+  };
+};
 
 // The issues a drag carries, written into the draggable's data by the card or row.
 export function draggedIds(active: Active | null): number[] {

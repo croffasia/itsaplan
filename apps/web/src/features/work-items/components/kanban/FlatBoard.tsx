@@ -56,18 +56,17 @@ export default function FlatBoard({
   const hiddenHeaderHover = useIconHover();
   const groupLabels = useGroupLabels();
   const isPhone = useIsPhone();
+  const { can } = usePermissions();
+  const canEdit = can('work_items', 'edit');
+  const canDragColumns = !readOnly && canEdit && settings.group === 'status';
   const allStatusColumns = useMemo(() => statusColumns(project).map(([c]) => c), [project]);
   const reorderColumn = useStableCallback((activeId: number, overId: number) => {
     const next = reorderStatusColumns(allStatusColumns, settings.statusOrder, activeId, overId);
     onSettingsChange({ ...settings, statusOrder: next });
   });
-  const dnd = useBoardDnd(
-    readOnly,
-    !readOnly && settings.group === 'status' ? reorderColumn : undefined,
-  );
+  const dnd = useBoardDnd(readOnly, canDragColumns ? reorderColumn : undefined);
   const moveIssues = useMoveIssues(project, settings.sort, columnCounts, settings.statusOrder);
   const selection = useSelection();
-  const { can } = usePermissions();
   const filtered = isActiveFilterSet(filters);
 
   // Hidden columns are stored in the view's display (settings.hiddenGroups). A
@@ -159,10 +158,8 @@ export default function FlatBoard({
   const collapseGroup = useStableCallback((group: IssueGroup) => setCollapsed(group.key, true));
   const togglePinGroup = useStableCallback((group: IssueGroup) => togglePin(group.key));
 
-  // Unpinned state columns can be reordered by dragging their headers; the pinned column
-  // stays first and collapsed/hidden columns keep their place in statusOrder.
   const sortableGroups =
-    !readOnly && !isPhone && settings.group === 'status'
+    canDragColumns && !isPhone
       ? orderedGroups.filter((g) => g !== pinnedGroup && statusColumnId(g) != null)
       : [];
   const canReorderColumns =
@@ -181,6 +178,7 @@ export default function FlatBoard({
       <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>
         <div
           data-board-row=""
+          data-board-area=""
           className="flex h-full gap-3 overflow-x-auto p-4"
           onClick={selection.clear}
         >
@@ -222,7 +220,7 @@ export default function FlatBoard({
                 pinned={group === pinnedGroup}
                 onTogglePin={togglePinGroup}
                 canCreate={can('work_items', 'create')}
-                canEdit={can('work_items', 'edit')}
+                canEdit={canEdit}
                 readOnly={readOnly}
               />
             );

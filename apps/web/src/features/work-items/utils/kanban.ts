@@ -1,4 +1,10 @@
-import { closestCenter, type CollisionDetection } from '@dnd-kit/core';
+import {
+  closestCenter,
+  type ClientRect,
+  type CollisionDetection,
+  type DroppableContainer,
+  type UniqueIdentifier,
+} from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { hasValue, type FilterSet } from '@/utils/filters';
 import { buildGroups, type GroupLabels, type IssueGroup } from '@/utils/project';
@@ -23,12 +29,42 @@ export const SHOW_ON_COLUMN_HOVER =
 export const statusColumnId = (group: IssueGroup): number | null =>
   group.assign?.patch.columnId ?? null;
 
-const columnCollision: CollisionDetection = (args) =>
-  closestCenter({
-    ...args,
-    droppableContainers: args.droppableContainers.filter((c) => isColumnDragId(c.id)),
-  });
+function columnBoardBounds(
+  containers: DroppableContainer[],
+  droppableRects: Map<UniqueIdentifier, ClientRect>,
+) {
+  const area = containers.find((c) => c.node.current)?.node.current?.closest('[data-board-area]');
+  const areaRect = area?.getBoundingClientRect();
+  if (areaRect && areaRect.width > 0 && areaRect.height > 0) return areaRect;
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const container of containers) {
+    const rect = droppableRects.get(container.id);
+    if (!rect) continue;
+    left = Math.min(left, rect.left);
+    right = Math.max(right, rect.right);
+    top = Math.min(top, rect.top);
+    bottom = Math.max(bottom, rect.bottom);
+  }
+  return left <= right ? { left, right, top, bottom } : null;
+}
 
+const columnCollision: CollisionDetection = (args) => {
+  const containers = args.droppableContainers.filter((c) => isColumnDragId(c.id));
+  if (args.pointerCoordinates) {
+    const bounds = columnBoardBounds(containers, args.droppableRects);
+    const { x, y } = args.pointerCoordinates;
+    if (!bounds || x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) {
+      return [];
+    }
+  }
+  return closestCenter({ ...args, droppableContainers: containers });
+};
+
+// A pinned column or a project's drop zones can cover cards in another column.
+// The browser lists the visible card before its container and everything behind it.
 const cardBoardCollision: CollisionDetection = ({ pointerCoordinates, droppableContainers }) => {
   if (!pointerCoordinates) return [];
   const { x, y } = pointerCoordinates;
@@ -41,9 +77,6 @@ const cardBoardCollision: CollisionDetection = ({ pointerCoordinates, droppableC
   return [];
 };
 
-// A pinned column or a project's drop zones can cover cards in another column.
-// The browser lists the visible card before its container and everything behind it.
-// Column drags match only column sortable targets, never cards or drop zones.
 export const boardCollision: CollisionDetection = (args) => {
   if (isColumnDrag(args.active)) return columnCollision(args);
   return cardBoardCollision({

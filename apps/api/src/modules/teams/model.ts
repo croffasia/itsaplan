@@ -201,7 +201,7 @@ export const TeamMemberProjectListResponse = t.Array(
 // One project the team owns: how its issues stand, and where the reader stands in it.
 export const TeamProjectDetailResponse = t.Object({
   lastActivityAt: t.Nullable(t.String()),
-  stats: StatsDto,
+  stats: t.Nullable(StatsDto),
   viewer: t.Object(
     {
       role: t.Union([t.Literal('owner'), t.Literal('member')]),

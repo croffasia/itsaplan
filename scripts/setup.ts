@@ -107,11 +107,19 @@ const openBrowser = (url: string) => exec(process.platform === 'darwin' ? 'open'
 
 const secrets = ['BETTER_AUTH_SECRET', 'APP_ENCRYPTION_KEY'];
 
+/**
+ * The example's database password and storage secret are published, so Generate env replaces
+ * them. Try it and Develop keep them: Postgres keeps the password it was first set up with, so a
+ * new one would not connect.
+ */
+const deploySecrets = ['POSTGRES_PASSWORD', 'S3_SECRET_ACCESS_KEY'];
+
 /** Every value the setup chooses, with the default to prefill when the file carries none. */
 const generated: Record<string, string> = {
   POSTGRES_USER: 'itsaplan',
-  POSTGRES_PASSWORD: 'itsaplan',
+  POSTGRES_PASSWORD: '',
   POSTGRES_DB: 'itsaplan',
+  S3_SECRET_ACCESS_KEY: '',
   ...Object.fromEntries(secrets.map((key) => [key, ''])),
 };
 
@@ -226,7 +234,11 @@ const mode = answer(
         label: 'Develop',
         hint: 'Postgres and RustFS in Docker, the apps on your machine',
       },
-      { value: 'env', label: 'Generate env', hint: 'the secrets and every value, step by step' },
+      {
+        value: 'env',
+        label: 'Generate env',
+        hint: 'the secrets and the database values, step by step',
+      },
     ],
   }),
 );
@@ -238,7 +250,10 @@ const env = new EnvFile(file('.env'), mode === 'env');
 
 if (mode === 'env') {
   secrets.forEach((key) => env.generate(key));
+  deploySecrets.forEach((key) => env.regenerate(key));
   await walk(env, generated);
+  // drizzle and a migration run outside the compose files read DATABASE_URL.
+  env.set('DATABASE_URL', env.databaseUrl(env.get('POSTGRES_PORT') || 5432));
 
   const web = new EnvFile(file('apps/web/.env'), true);
   web.set('API_URL', env.get('API_URL'));
@@ -371,12 +386,7 @@ if (mode === 'dev') {
   env.set('API_URL', `http://localhost:${apiPort}`);
   await writeSecrets(env, 'itsaplan-dev_postgres-dev-data');
 
-  const user = env.get('POSTGRES_USER');
-  const database = env.get('POSTGRES_DB');
-  // The password reaches DATABASE_URL as a URL component; a typed one may need escaping.
-  const password = encodeURIComponent(env.get('POSTGRES_PASSWORD'));
-
-  env.set('DATABASE_URL', `postgres://${user}:${password}@localhost:${dbPort}/${database}`);
+  env.set('DATABASE_URL', env.databaseUrl(dbPort));
   env.save();
 
   const web = new EnvFile(file('apps/web/.env'));
@@ -395,6 +405,8 @@ if (mode === 'dev') {
 
   // The integration suite TRUNCATEs every table, so it gets a database of its own
   // next to the dev one. Already created on a re-run, which psql reports as an error.
+  const user = env.get('POSTGRES_USER');
+  const database = env.get('POSTGRES_DB');
   const testDatabase = `${database}_test`;
   await exec(
     ...compose,
@@ -411,7 +423,7 @@ if (mode === 'dev') {
   );
 
   const test = new EnvFile(file('.env.test'));
-  test.set('DATABASE_URL', `postgres://${user}:${password}@localhost:${dbPort}/${testDatabase}`);
+  test.set('DATABASE_URL', env.databaseUrl(dbPort, testDatabase));
   test.set('API_URL', `http://localhost:${apiPort}`);
   test.set('APP_URL', env.get('APP_URL'));
   for (const key of ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'])

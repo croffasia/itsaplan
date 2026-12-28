@@ -4,6 +4,8 @@ import { HttpError, iso } from '#shared/lib';
 import { memberRoles } from '#shared/member-roles';
 import {
   PERMISSION_ACTIONS,
+  PERMISSION_RESOURCES,
+  needsWorkItems,
   normalizePermissions,
   permissionGaps,
   type Permissions,
@@ -133,7 +135,9 @@ function writablePermissions(input: unknown): Permissions {
     throw new HttpError(
       400,
       'Granting an action requires every supported one before it in the order ' +
-        `${PERMISSION_ACTIONS.join(', ')}. Fix: ${gaps.join(', ')}`,
+        `${PERMISSION_ACTIONS.join(', ')}, and ` +
+        `${PERMISSION_RESOURCES.filter(needsWorkItems).join(', ')} require reading work_items. ` +
+        `Fix: ${gaps.join(', ')}`,
     );
   }
   return permissions;

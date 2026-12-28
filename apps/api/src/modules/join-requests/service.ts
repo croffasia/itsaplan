@@ -349,6 +349,9 @@ export async function joinTeamAndProject(
     project: { id: number; roleId: number } | null;
   },
 ): Promise<void> {
+  // Ending a team membership drops the project memberships under this lock. Without it, the
+  // project row written here can land after that drop and outlive the team row.
+  await tx.select({ id: team.id }).from(team).where(eq(team.id, input.teamId)).for('update');
   await tx
     .insert(teamMember)
     .values({ teamId: input.teamId, userId: input.userId, role: input.teamRole })
@@ -403,6 +406,14 @@ export async function acceptJoinRequest(
   await assertSeatFree(target.teamId, request.userId);
 
   await db.transaction(async (tx) => {
+    // The join goes first so its foreign key lock on the project comes before this request's
+    // row lock, the order a project delete takes them in.
+    await joinTeamAndProject(tx, {
+      userId: request.userId,
+      teamId: target.teamId,
+      teamRole: 'member',
+      project: { id: input.projectId, roleId: role.id },
+    });
     const answered = await tx
       .update(workspaceJoinRequest)
       .set({
@@ -415,12 +426,6 @@ export async function acceptJoinRequest(
       .where(and(eq(workspaceJoinRequest.id, id), eq(workspaceJoinRequest.status, 'pending')))
       .returning({ id: workspaceJoinRequest.id });
     if (answered.length === 0) throw new HttpError(409, ANSWERED);
-    await joinTeamAndProject(tx, {
-      userId: request.userId,
-      teamId: target.teamId,
-      teamRole: 'member',
-      project: { id: input.projectId, roleId: role.id },
-    });
   });
   const accepted = await getJoinRequest(id);
   try {

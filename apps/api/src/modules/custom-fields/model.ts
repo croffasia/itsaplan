@@ -44,6 +44,9 @@ export const CustomFieldResponse = t.Object({
 
 export const CustomFieldListResponse = t.Array(CustomFieldResponse);
 
+// The bound caps the option rows one request writes.
+const MAX_OPTIONS = 1000;
+
 export const createCustomFieldBody = t.Object({
   issueTypeId: t.Optional(t.Nullable(t.Integer())),
   name: t.String({ minLength: 1 }),
@@ -51,7 +54,7 @@ export const createCustomFieldBody = t.Object({
   // Only read for a member field, where it defaults to 'all'.
   memberScope: t.Optional(memberScope),
   showInBody: t.Optional(t.Boolean()),
-  options: t.Optional(t.Array(t.String({ minLength: 1 }))),
+  options: t.Optional(t.Array(t.String({ minLength: 1 }), { maxItems: MAX_OPTIONS })),
 });
 
 // One option on the way in: with an id it renames the option that carries it and
@@ -72,5 +75,5 @@ export const updateCustomFieldBody = t.Object({
   // allows; the rest are kept.
   memberScope: t.Optional(memberScope),
   // The full option list of a select field, in display order.
-  options: t.Optional(t.Array(updateFieldOption)),
+  options: t.Optional(t.Array(updateFieldOption, { maxItems: MAX_OPTIONS })),
 });

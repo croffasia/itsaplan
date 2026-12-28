@@ -15,11 +15,11 @@ helm install itsaplan charts/itsaplan \
   --set api.env.API_URL=https://api.example.com \
   --set api.env.APP_URL=https://app.example.com \
   --set api.env.S3_BUCKET=planner-attachments \
-  --set secrets.postgresPassword=changeme \
+  --set secrets.postgresPassword=$(openssl rand -hex 32) \
   --set secrets.betterAuthSecret=$(openssl rand -base64 32) \
   --set secrets.appEncryptionKey=$(openssl rand -base64 32) \
   --set secrets.s3AccessKeyId=minioadmin \
-  --set secrets.s3SecretAccessKey=minioadmin
+  --set secrets.s3SecretAccessKey=$(openssl rand -base64 32)
 ```
 
 This deploys the full stack with the built-in PostgreSQL and RustFS. For production, use a values file instead of `--set`

@@ -130,6 +130,11 @@ it.
   the model's only signal. Use `jsonOrThrow` from `http.ts` for fetch calls.
 - **`execute` receives the decrypted credential**, keyed by `credentialSchema` field
   key. Read config values off it; the model never sees the secret.
+- **An id from the model that goes into the request path accepts only the service's id
+  form** (`discordId`, `igId`, `threadsId`). Otherwise a value such as `me` or
+  `1?method=delete` reaches another endpoint with the credential's token. Encoding the
+  segment with `encodeURIComponent` only keeps a value out of the query string and fragment:
+  `me` and `..` still pass.
 
 ## Config field types
 

@@ -131,7 +131,7 @@ export const memberRoutes = new Elysia({ name: 'members', detail: { tags: ['Memb
         await assertGrantablePermissions(project, user, role.permissions);
         roleId = role.id;
       }
-      if (!(await addMember(project.id, body.userId, body.role, roleId))) {
+      if (!(await addMember(project, body.userId, body.role, roleId))) {
         throw new HttpError(
           409,
           'This user is already a member of the project',

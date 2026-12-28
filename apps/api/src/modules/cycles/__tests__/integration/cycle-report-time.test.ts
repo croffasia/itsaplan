@@ -4,8 +4,6 @@ import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { addProjectMember } from '#tests/helpers/members';
-import { createRole } from '#tests/helpers/roles';
 
 // The time parts of the cycle report: time in columns, waiting issues, workload and
 // logged time; and the cycle's capacity, the same workload before it starts.
@@ -489,17 +487,5 @@ describe('cycle capacity', () => {
       usual: null,
       people: [{ userId: owner.userId, usual: null }],
     });
-  });
-
-  // It names assignees, as the report does.
-  it('needs work item read', async () => {
-    const { asOwner } = await setup();
-    const next = await createCycle(asOwner, 'Cycle 1', day(1), day(14));
-    const role = await createRole(asOwner, 'MKT', {
-      name: 'Cycles only',
-      permissions: { cycles: { read: true } },
-    });
-    const asMember = await addProjectMember(asOwner, 'MKT', role.data!.id);
-    expect((await asMember.cycles({ cycleId: next.id }).capacity.get()).status).toBe(403);
   });
 });

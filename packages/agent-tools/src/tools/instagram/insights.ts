@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { creds, igRequest } from './client';
+import { creds, igId, igRequest } from './client';
 import { timeFilter, toUnixSeconds } from '../time';
 
 // Reads account-level insights. Metric names, periods, and breakdowns are passed
@@ -62,7 +62,7 @@ export const instagramMediaInsights: CustomToolEntry = {
   description:
     'Read insights for a single media object. Specify metrics (comma-separated, e.g. reach, likes, comments, saved, shares, total_interactions, views); supported metrics depend on the media type.',
   inputSchema: z.object({
-    mediaId: z.string().describe('The IG media id (must be owned by the connected account).'),
+    mediaId: igId('mediaId').describe('The IG media id (must be owned by the connected account).'),
     metric: z.string().describe('Comma-separated metric names to fetch.'),
     breakdown: z
       .string()

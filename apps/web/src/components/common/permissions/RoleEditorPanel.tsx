@@ -2,20 +2,21 @@
 
 import { useMemo, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { PermissionCatalog, Permissions, Role } from '@/lib/api/endpoints/roles';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { matrixFromCatalog, permissionGaps } from '@/utils/permissions';
+import { matrixFromCatalog, missingWorkItems, outOfOrder } from '@/utils/permissions';
+import { usePermissionLabels } from '@/hooks/usePermissionLabels';
 import AccessLevelList from './AccessLevelList';
 import RolePanel from './RolePanel';
 import RoleStartFrom from './RoleStartFrom';
 
 // Create or edit a role: a team's role or a system role, whichever `onSave` writes. A role
-// saved before the granting order can hold resources out of it: they are marked, and the role
-// is not saved until they are fixed.
+// saved before the granting order, or before some resources needed work items, can break these
+// rules: what does is marked, and the role is not saved until it is fixed.
 export default function RoleEditorPanel({
   role,
   roles,
@@ -33,12 +34,18 @@ export default function RoleEditorPanel({
 }) {
   const t = useTranslations('permissions');
   const tCommon = useTranslations('common');
+  const format = useFormatter();
+  const { resourceLabel } = usePermissionLabels();
   const [name, setName] = useState(role?.name ?? '');
   const [source, setSource] = useState(() => roles.find((r) => r.isDefault) ?? null);
   const [matrix, setMatrix] = useState<Permissions>(() =>
     matrixFromCatalog(catalog, (role ?? source)?.permissions),
   );
-  const gaps = useMemo(() => permissionGaps(catalog, matrix), [catalog, matrix]);
+  const [unordered, missing] = useMemo(
+    () => [outOfOrder(catalog, matrix), missingWorkItems(catalog, matrix)],
+    [catalog, matrix],
+  );
+  const broken = unordered.length > 0 || missing.length > 0;
 
   function startFrom(next: Role | null) {
     setSource(next);
@@ -65,7 +72,7 @@ export default function RoleEditorPanel({
           <Button variant="ghost" onClick={onClose} disabled={saving}>
             {tCommon('cancel')}
           </Button>
-          <Button onClick={save} disabled={saving || !name.trim() || gaps.length > 0}>
+          <Button onClick={save} disabled={saving || !name.trim() || broken}>
             {role ? t('editor.saveRole') : t('editor.createRole')}
           </Button>
         </>
@@ -85,11 +92,20 @@ export default function RoleEditorPanel({
 
       {!role && <RoleStartFrom roles={roles} value={source} onChange={startFrom} />}
 
-      {gaps.length > 0 && (
+      {unordered.length > 0 && (
         <Alert className="border-warning/35 bg-warning/10 [&>svg]:text-warning">
           <TriangleAlert />
           <AlertTitle>{t('gaps.title')}</AlertTitle>
           <AlertDescription>{t('gaps.description')}</AlertDescription>
+        </Alert>
+      )}
+      {missing.length > 0 && (
+        <Alert className="border-warning/35 bg-warning/10 [&>svg]:text-warning">
+          <TriangleAlert />
+          <AlertTitle>{t('missing.title')}</AlertTitle>
+          <AlertDescription>
+            {t('missing.description', { list: format.list(missing.map(resourceLabel)) })}
+          </AlertDescription>
         </Alert>
       )}
 

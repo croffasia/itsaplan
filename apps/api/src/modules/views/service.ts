@@ -9,6 +9,7 @@ import {
 } from '@repo/db';
 import { and, eq, exists, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { iso, num, shareLive } from '#shared/lib';
+import { listedOrder } from '#shared/reorder';
 import { projectRefSql } from '#modules/teams/ref';
 
 export interface ViewRow {
@@ -332,13 +333,10 @@ export async function reorderViews(
   withProjectViews: boolean,
 ): Promise<UserViewRow[]> {
   const movable = withProjectViews ? visibleTo(userId) : ownPrivate(userId);
-  await db.transaction(async (tx) => {
-    for (const [position, id] of orderedIds.entries()) {
-      await tx
-        .update(projectView)
-        .set({ position })
-        .where(and(eq(projectView.id, id), eq(projectView.projectId, projectId), movable));
-    }
-  });
+  const { position, listed } = listedOrder(projectView.id, orderedIds);
+  await db
+    .update(projectView)
+    .set({ position })
+    .where(and(listed, eq(projectView.projectId, projectId), movable));
   return listViews(projectId, userId);
 }

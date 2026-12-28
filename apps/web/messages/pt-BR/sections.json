@@ -30,6 +30,10 @@
       "label": "Funções do sistema",
       "description": "Funções padrão disponíveis para todas as equipes desta instância."
     },
+    "problems": {
+      "label": "Problemas",
+      "description": "O que na configuração desta instância a coloca em risco, e como corrigir cada item."
+    },
     "general": {
       "label": "Geral",
       "description": "Configurações que valem para todos os workspaces desta instância."

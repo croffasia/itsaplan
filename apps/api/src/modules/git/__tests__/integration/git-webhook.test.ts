@@ -37,6 +37,16 @@ function createIssue(client: Api, columnId: number, title = 'Task') {
   return client.projects({ projectKey: 'MKT' }).issues.post({ columnId, title });
 }
 
+async function moveBack(asOwner: Api, columnId: number) {
+  const other = (await createProject(asOwner, { key: 'OPS', name: 'Operations' })).data!;
+  const issue = (await createIssue(asOwner, columnId)).data!;
+  const route = asOwner.issues({ issueId: issue.id });
+  await route.move.post({ projectId: other.id });
+  const current = (await route.move.post({ projectId: issue.projectId })).data!;
+  expect(current.identifier).not.toBe(issue.identifier);
+  return { issue, current, route };
+}
+
 // A minimal pull_request payload with the fields the handler reads.
 function prPayload(overrides: {
   action?: string;
@@ -141,6 +151,7 @@ function gitlabPayload(
   headSha = 'gitlab-head-1',
   sourceBranch = 'feature/site',
   mergeCommitSha?: string,
+  state?: string,
 ) {
   return {
     object_kind: 'merge_request',
@@ -154,6 +165,7 @@ function gitlabPayload(
       target_branch: 'main',
       last_commit: { id: headSha },
       merge_commit_sha: mergeCommitSha,
+      state,
     },
     project: {
       path_with_namespace: 'acme/site',
@@ -296,6 +308,84 @@ describe('Repository webhook', () => {
     expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
   });
 
+  it('ignores a late push to a merged pull request so the next merge can close the issue', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const body = `Fixes ${issue.identifier}`;
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ number: 43, action: 'opened', merged: false, body }),
+    );
+    await deliver(webhookId, secret, prPayload({ body }));
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'synchronize', merged: false, body, headSha: 'old' }),
+    );
+    await deliver(webhookId, secret, prPayload({ number: 43, body }));
+
+    const after = await issueState(asOwner, issue.id);
+    expect(after.columnId).toBe(columns.find((column) => column.stateType === 'completed')!.id);
+    expect(after.development.find((link) => link.number === 42)).toMatchObject({
+      state: 'merged',
+      headSha: 'head-sha-1',
+    });
+  });
+
+  it('ignores a late GitLab close after a merge without recording a false close', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const send = (action: string) =>
+      deliverRaw(webhookId, gitlabPayload(`Refs ${issue.identifier}`, action), {
+        'x-gitlab-event': 'Merge Request Hook',
+        'x-gitlab-token': secret,
+        'idempotency-key': crypto.randomUUID(),
+      });
+    await send('merge');
+    await send('close');
+    expect(await prActor(asOwner, issue.id)).toBeUndefined();
+    expect((await issueState(asOwner, issue.id)).development).toMatchObject([{ state: 'merged' }]);
+  });
+
+  it('honors skip when a closing word uses the old number of a moved issue', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const { issue, current } = await moveBack(asOwner, columns[0].id);
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({
+        body: `Fixes ${issue.identifier}\nSkip ${current.identifier}`,
+      }),
+    );
+    const after = await issueState(asOwner, issue.id);
+    expect(after.columnId).toBe(current.columnId);
+    expect(after.development).toEqual([]);
+    expect(await prActor(asOwner, issue.id)).toBeUndefined();
+  });
+
+  it('records one link and activity when a branch and body name the same issue before and after a move', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const { issue, current, route } = await moveBack(asOwner, columns[0].id);
+
+    const res = await deliver(
+      webhookId,
+      secret,
+      prPayload({
+        action: 'opened',
+        merged: false,
+        headRef: `fix/${issue.identifier}`,
+        body: `Refs ${current.identifier}`,
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect((await issueState(asOwner, issue.id)).development).toHaveLength(1);
+    const feed = await route.feed.get({ query: {} });
+    expect(feed.data!.items.filter((item) => item.action === 'git_pr')).toHaveLength(1);
+  });
+
   it('rejects a delivery with a bad signature', async () => {
     const { asOwner, webhookId, secret, columns } = await setupProject();
     const issue = (await createIssue(asOwner, columns[0].id)).data!;
@@ -331,7 +421,7 @@ describe('Repository webhook', () => {
     expect((await issueState(asOwner, issue.id)).columnId).toBe(columns[0].id);
   });
 
-  it('ignores a closed-without-merge PR', async () => {
+  it('records a PR closed without merging and leaves the issue in its column', async () => {
     const { asOwner, webhookId, secret, columns } = await setupProject();
     const issue = (await createIssue(asOwner, columns[0].id)).data!;
 
@@ -340,8 +430,12 @@ describe('Repository webhook', () => {
       secret,
       prPayload({ body: `Fixes MKT-${issue.sequenceNumber}`, merged: false }),
     );
-    expect(res.data).toMatchObject({ handled: 'ignored' });
+    expect(res.data).toMatchObject({ handled: 'closed' });
     expect((await issueState(asOwner, issue.id)).columnId).toBe(columns[0].id);
+    const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: {} });
+    expect(feed.data!.items.filter((item) => item.action === 'git_pr')).toMatchObject([
+      { payload: { subject: { value: 'closed' }, from: { value: 'acme/site#42' } } },
+    ]);
   });
 
   it('leaves an issue named by skip alone', async () => {
@@ -1026,6 +1120,59 @@ describe('Repository webhook', () => {
       pipelineStatus: 'failed',
       pipelineUrl: 'https://gitlab.com/acme/site/-/pipelines/99',
     });
+  });
+
+  it('keeps a closed GitHub pull request closed when it is edited', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const body = `Refs MKT-${issue.sequenceNumber}`;
+    const closed = prPayload({ merged: false, body });
+    const edited = prPayload({ action: 'edited', merged: false, body, title: 'New title' });
+
+    await deliver(webhookId, secret, closed);
+    await deliver(webhookId, secret, {
+      ...edited,
+      pull_request: { ...edited.pull_request, state: 'closed' },
+    });
+
+    expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+      { title: 'New title', state: 'closed' },
+    ]);
+  });
+
+  it('keeps a merged GitLab merge request and its pipeline when it is edited', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const send = (payload: unknown, event = 'Merge Request Hook') =>
+      deliverRaw(webhookId, payload, {
+        'x-gitlab-event': event,
+        'x-gitlab-token': secret,
+        'idempotency-key': crypto.randomUUID(),
+      });
+    const mergeRequest = (action: string, state: string) =>
+      gitlabPayload(
+        `Refs MKT-${issue.sequenceNumber}`,
+        action,
+        'source-head',
+        'feature/site',
+        'merge-head',
+        state,
+      );
+
+    await send(mergeRequest('merge', 'merged'));
+    await send(
+      {
+        object_kind: 'pipeline',
+        object_attributes: { id: 100, status: 'success', ref: 'main', sha: 'merge-head' },
+        project: { path_with_namespace: 'acme/site', default_branch: 'main' },
+      },
+      'Pipeline Hook',
+    );
+    await send(mergeRequest('update', 'merged'));
+
+    expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+      { state: 'merged', headSha: 'merge-head', pipelineStatus: 'success' },
+    ]);
   });
 
   it('attaches a post-merge GitLab release pipeline to its work item', async () => {

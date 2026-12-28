@@ -28,6 +28,7 @@ const ROUTE_SECTIONS: Record<string, string[]> = {
   'oidc-settings': ['auth-provider'],
   scim: ['scim'],
   updates: ['updates'],
+  problems: ['problems'],
 };
 
 export function assertRouteSectionOn(path: string): void {

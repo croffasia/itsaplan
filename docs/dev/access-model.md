@@ -242,6 +242,13 @@ answers 400.
 - `memberAdmin: ["members_manage", "<action>"]` passes on the role matrix, or for an owner or
   manager of the team without a `project_member` row. List, candidates, add and assign a role use
   it. Nobody changes their own role (400).
+- **Add from the team:** a `project_member` row stands on a `team_member` row in the owning team.
+  The add checks the team row again and inserts the project row under the row lock on `team` that
+  removing a member, leaving, `dropWorkspaceMemberships` and SCIM's `dropUnusedTeamMembership`
+  take. An add that overlaps one of them answers 400 once the person is out of the team. SCIM
+  checks that no project row is left in the team under the same lock, so it keeps the team row
+  when the add got in first. SCIM's own grant, accepting an invite, and joining through a join
+  request or auto-join write the team row and the project row under that lock too.
 - `memberSelfOrAdmin` is on the two other `:userId` routes, describe and remove. A member acts on
   their own row, leaving the project or saying what they do in it, with no member permission.
   Anyone else needs what `memberAdmin` asks for.

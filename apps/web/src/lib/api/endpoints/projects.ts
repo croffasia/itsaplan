@@ -71,6 +71,7 @@ export interface Project {
   // /projects list response; absent on the create/copy responses.
   role?: MemberRole;
   via?: AccessVia;
+  canReadWorkItems?: boolean;
 }
 
 export interface Assignee {

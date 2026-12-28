@@ -1,5 +1,6 @@
 {
   "title": "Döngüler",
+  "noAccess": "Döngülere erişiminiz yok.",
   "newCycle": "Yeni döngü",
   "status": {
     "upcoming": "Gelecek",

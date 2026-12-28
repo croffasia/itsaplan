@@ -69,5 +69,22 @@
     "title": "Permisos fuera de orden",
     "description": "Elige un nivel para cada elemento marcado para guardar el rol.",
     "hint": "Algunos permisos están fuera de orden. Edita el rol para corregirlos."
+  },
+  "missing": {
+    "title": "Sin acceso a los elementos de trabajo",
+    "description": "Solo funciona con acceso a los elementos de trabajo: {list}. Para guardar el rol, permítele ver los elementos de trabajo o desactiva estos permisos.",
+    "hint": "Algunos permisos solo funcionan con acceso a los elementos de trabajo. Edita el rol para corregirlos."
+  },
+  "linked": {
+    "open": {
+      "title": "¿Activar más permisos?",
+      "text": "«{name}» solo funciona con estos permisos, así que también se activarán:",
+      "confirm": "Activar"
+    },
+    "close": {
+      "title": "¿Desactivar más permisos?",
+      "text": "Estos permisos solo funcionan con «{name}», así que también se desactivarán:",
+      "confirm": "Desactivar"
+    }
   }
 }

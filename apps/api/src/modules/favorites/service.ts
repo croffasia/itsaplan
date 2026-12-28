@@ -13,8 +13,9 @@ import {
   type DbExecutor,
 } from '@repo/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { readableProjectIds } from '#shared/access';
+import { projectAccesses, readableProjectIds } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { hasPermission } from '#shared/permissions';
 import { listBoardsByIds } from '#modules/boards/service';
 import { favoriteDocuments, homeSpaces } from '#modules/documents/service';
 import { homeScope, listInitiativeOptionsByIds } from '#modules/initiatives/service';
@@ -221,6 +222,17 @@ function rowKey(row: FavoriteRow): string | null {
   return kind ? `${kind}:${row[targetKey[kind]]}` : null;
 }
 
+// A person keeps their own board when their roles close the work items of every project of the
+// workspace, but cannot open it.
+async function favoriteBoards(ids: number[], workspaceId: number, userId: string) {
+  if (ids.length === 0) return [];
+  const accesses = [...(await projectAccesses(userId, { workspaceId })).values()];
+  const closed =
+    accesses.length > 0 &&
+    !accesses.some((access) => hasPermission(access.permissions, 'work_items', 'read'));
+  return closed ? [] : listBoardsByIds(userId, ids);
+}
+
 // What each favorite marks, among those the user may open now.
 async function targetsOf(
   rows: FavoriteRow[],
@@ -244,7 +256,7 @@ async function targetsOf(
   ]);
   const [issues, boards, initiatives, views, documents, extensions] = await Promise.all([
     favoriteIssues(issueIds, workItemProjects),
-    listBoardsByIds(userId, ids('boardId')),
+    favoriteBoards(ids('boardId'), workspaceId, userId),
     initiativeIds.length
       ? homeScope(workspaceId, userId, null, headers).then((scope) =>
           listInitiativeOptionsByIds(scope, initiativeIds),

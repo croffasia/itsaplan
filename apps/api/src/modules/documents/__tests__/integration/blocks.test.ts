@@ -127,6 +127,59 @@ describe('document blocks', () => {
     });
   });
 
+  it('reads a block element up to the first closing tag after it', async () => {
+    const { asOwner, docs } = await setup();
+    const open = (ref: string) => `<div data-document-block="template" data-ref="${ref}">`;
+    const page = (
+      await docs.post({
+        title: 'Drafts',
+        content: `${element('a1')}\n\n${open('a2')}\n\nDraft ${element('a3')}\n\n${open('a4')}`,
+      })
+    ).data!;
+    const asked: unknown[] = [];
+    setDocumentBlockSource(async (blocks) => {
+      asked.push(blocks);
+      return new Map(
+        ['a1', 'a2', 'a3', 'a4'].map((ref) => [
+          documentBlockKey('template', ref),
+          { markdown: ref.toUpperCase(), json: [] },
+        ]),
+      );
+    });
+
+    const read = await asOwner.documents({ documentId: page.id }).get();
+
+    expect(read.data!.content).toBe(
+      `${element('a1', 'A1')}\n\n${element('a2', 'A2')}\n\n${open('a4')}`,
+    );
+    expect(asked).toEqual([
+      [
+        { kind: 'template', ref: 'a1' },
+        { kind: 'template', ref: 'a2' },
+      ],
+    ]);
+  });
+
+  // A scan that starts over from each opening tag takes over half a second on this page and
+  // blocks every other request. The bound leaves room for a loaded machine.
+  it('reads a page of block tags that never close without delay', async () => {
+    const { asOwner, docs } = await setup();
+    const content = Array.from(
+      { length: 5_000 },
+      (_, i) => `<div data-document-block="a" data-ref="r${i}">`,
+    ).join('');
+    const created = await docs.post({ title: 'Unclosed', content });
+    expect(created.status).toBe(201);
+    const page = created.data!;
+
+    const started = performance.now();
+    const read = await asOwner.documents({ documentId: page.id }).get();
+
+    expect(read.status).toBe(200);
+    expect(performance.now() - started).toBeLessThan(300);
+    expect(read.data!.content).toBe(content);
+  });
+
   it('keeps the block when the expanded Markdown is written back', async () => {
     const { asOwner, page } = await setup();
     setDocumentBlockSource(

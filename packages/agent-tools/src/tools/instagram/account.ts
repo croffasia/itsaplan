@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { creds, igRequest } from './client';
+import { creds, igRequest, graphFields } from './client';
 
 const DEFAULT_PROFILE_FIELDS =
   'id,username,name,biography,website,profile_picture_url,followers_count,follows_count,media_count';
@@ -17,8 +17,7 @@ export const instagramGetAccount: CustomToolEntry = {
   description:
     "Read the connected Instagram Business/Creator account's own profile (username, name, bio, website, follower/follows/media counts, profile picture).",
   inputSchema: z.object({
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated fields to return. Defaults to ${DEFAULT_PROFILE_FIELDS}.`),
   }),
@@ -39,8 +38,7 @@ export const instagramListMedia: CustomToolEntry = {
   description:
     "List the connected account's own published media (posts, reels), most recent first, with pagination cursors.",
   inputSchema: z.object({
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated media fields. Defaults to ${DEFAULT_MEDIA_FIELDS}.`),
     limit: z.number().optional().describe('Max items per page (default 25).'),
@@ -68,8 +66,7 @@ export const instagramListStories: CustomToolEntry = {
   description:
     "List the connected account's currently active stories (live for the last 24 hours).",
   inputSchema: z.object({
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated media fields. Defaults to ${DEFAULT_MEDIA_FIELDS}.`),
   }),
@@ -89,8 +86,7 @@ export const instagramListTaggedMedia: CustomToolEntry = {
   label: 'Instagram List Tagged Media',
   description: 'List media in which the connected account has been tagged by other users.',
   inputSchema: z.object({
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated media fields. Defaults to ${DEFAULT_MEDIA_FIELDS}.`),
     limit: z.number().optional().describe('Max items per page (default 25).'),
@@ -114,8 +110,7 @@ export const instagramListLiveMedia: CustomToolEntry = {
   label: 'Instagram List Live Media',
   description: "List the connected account's currently active live video broadcasts.",
   inputSchema: z.object({
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated media fields. Defaults to ${DEFAULT_MEDIA_FIELDS}.`),
   }),
@@ -136,7 +131,7 @@ export const instagramContentPublishingLimit: CustomToolEntry = {
   description:
     'Read how many containers the account has published in the rolling 24-hour window (quota_usage) and the allowed quota (config.quota_total / config.quota_duration). Check before bulk publishing.',
   inputSchema: z.object({
-    fields: z.string().optional().describe('Fields to return. Defaults to config,quota_usage.'),
+    fields: graphFields().optional().describe('Fields to return. Defaults to config,quota_usage.'),
   }),
   execute: async (credential, input) => {
     const { token, igUserId } = creds(credential);

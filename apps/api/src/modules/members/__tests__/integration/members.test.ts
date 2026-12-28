@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db } from '@repo/db';
+import { sql } from 'drizzle-orm';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { createRole, listProjectRoles } from '#tests/helpers/roles';
 
 // Integration coverage for the members feature: listing a project's members, adding
@@ -195,6 +198,49 @@ describe('members', () => {
       expect((await owner.api.projects({ projectKey: 'MKT' }).members.post(body)).status).toBe(204);
       expect((await owner.api.projects({ projectKey: 'MKT' }).members.post(body)).status).toBe(409);
     });
+
+    const overlaps = [
+      { how: 'removed from', inProject: 'not in' },
+      { how: 'removed from', inProject: 'already in' },
+      { how: 'leaving', inProject: 'not in' },
+    ];
+    for (const { how, inProject } of overlaps) {
+      it(`refuses with 400 an add that overlaps someone ${how} the team (${inProject} the project)`, async () => {
+        const owner = await setupOwner();
+        const leaving = await addTeamMember(owner);
+        const leavingApi = authedApi(leaving.cookie);
+        const body = { userId: leaving.userId, role: 'member' as const };
+        if (inProject === 'already in') {
+          expect((await owner.api.projects({ projectKey: 'MKT' }).members.post(body)).status).toBe(
+            204,
+          );
+        }
+        const teamId = (await owner.api.projects.get()).data!.find((p) => p.key === 'MKT')!.teamId;
+
+        const requests = await db.transaction(async (tx) => {
+          // Hold the team change at its last write, after it has dropped the project memberships.
+          await tx.execute(
+            sql`SELECT 1 FROM team_member WHERE team_id = ${teamId} AND user_id = ${leaving.userId} FOR UPDATE`,
+          );
+          const ending =
+            how === 'leaving'
+              ? leavingApi.teams({ teamId }).leave.post()
+              : owner.api.teams({ teamId }).members({ userId: leaving.userId }).delete();
+          const pid = await blockedBy(tx, null);
+          if (pid === null) throw new Error('Expected the team change to be held');
+          const adding = send(() => owner.api.projects({ projectKey: 'MKT' }).members.post(body));
+          await blockedBy(tx, pid, () => adding.done);
+          return { ending, adding: adding.response };
+        });
+        const [ended, added] = await Promise.all([requests.ending, requests.adding]);
+        expect(ended.status).toBe(204);
+        expect(added.status).toBe(400);
+
+        const members = await owner.api.projects({ projectKey: 'MKT' }).members.get();
+        expect(members.data!.items.map((m) => m.userId)).not.toContain(leaving.userId);
+        expect((await leavingApi.projects({ projectKey: 'MKT' }).get()).status).toBe(403);
+      });
+    }
 
     it('denies a member without the permission with 403', async () => {
       const owner = await setupOwner();

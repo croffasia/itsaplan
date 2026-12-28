@@ -1,8 +1,10 @@
+import { useContext } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Ban, Check, ChevronLeft, Clock, LoaderCircle, Send, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
+import { ClosedWorkItemsCtx } from '@/context/closedWorkItems';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { issuePath } from '@/utils/paths';
@@ -39,9 +41,21 @@ export default function RunnerQueueRunHeader({
   const Icon = run.executionState === 'queued' && run.runnerState === 'push' ? Send : StateIcon;
   const detail = outcomeDetail(run, t, relativeTime);
   const issueKey = runIssueKey(run);
+  const isClosed = useContext(ClosedWorkItemsCtx).includes(run.projectRef);
   const href =
-    run.sequenceNumber == null ? null : issuePath(ws, run.projectRef, run.sequenceNumber);
-  const hasSubtitle = href !== null || !!run.scheduleName;
+    run.sequenceNumber == null || isClosed
+      ? null
+      : issuePath(ws, run.projectRef, run.sequenceNumber);
+  const subject = issueKey ? (
+    <>
+      <span className="me-1.5 text-muted-foreground tabular-nums">{issueKey}</span>
+      <span className="group-hover:underline">{run.issueTitle}</span>
+    </>
+  ) : (
+    run.scheduleName && (
+      <span className="text-muted-foreground">{t('scheduleRun', { name: run.scheduleName })}</span>
+    )
+  );
 
   return (
     <header className="space-y-4">
@@ -55,10 +69,7 @@ export default function RunnerQueueRunHeader({
         </Link>
       )}
       <div
-        className={cn(
-          'flex flex-wrap gap-x-3.5 gap-y-3',
-          hasSubtitle ? 'items-start' : 'items-center',
-        )}
+        className={cn('flex flex-wrap gap-x-3.5 gap-y-3', subject ? 'items-start' : 'items-center')}
       >
         <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', tone)}>
           <Icon aria-hidden className="size-5" />
@@ -68,7 +79,7 @@ export default function RunnerQueueRunHeader({
             {waitsForRunner(run) ? t('waitingForRunner') : t(run.executionState)}
             {detail && <span className="font-normal text-muted-foreground"> · {detail}</span>}
           </h2>
-          {hasSubtitle && (
+          {subject && (
             <p className="line-clamp-2 text-sm">
               {href ? (
                 <Link
@@ -78,15 +89,10 @@ export default function RunnerQueueRunHeader({
                   className="group"
                   dir="auto"
                 >
-                  <span className="me-1.5 text-muted-foreground tabular-nums">{issueKey}</span>
-                  <span className="group-hover:underline">{run.issueTitle}</span>
+                  {subject}
                 </Link>
               ) : (
-                run.scheduleName && (
-                  <span className="text-muted-foreground">
-                    {t('scheduleRun', { name: run.scheduleName })}
-                  </span>
-                )
+                <span dir="auto">{subject}</span>
               )}
             </p>
           )}

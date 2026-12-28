@@ -188,7 +188,7 @@
         "create": "Neu",
         "update": "Überschreiben",
         "skip": "Überspringen (Systemrolle)",
-        "invalid": "Überspringen (Berechtigungen in falscher Reihenfolge)"
+        "invalid": "Überspringen (Berechtigungen müssen korrigiert werden)"
       }
     },
     "transferErrors": {

@@ -393,6 +393,7 @@
     "agentStarted": "에이전트가 이슈 작업을 시작하였습니다",
     "agentFinished": "에이전트가 이슈 작업을 완료하였습니다",
     "agentFailed": "에이전트가 이슈 작업에 실패하였습니다",
+    "pullRequestClosed": "님이 Pull Request <v>{pr}</v>을(를) 닫았습니다",
     "pullRequestMerged": "님이 Pull Request <v>{pr}</v>을(를) 병합하였습니다",
     "pullRequestOpened": "님이 Pull Request <v>{pr}</v>을(를) 생성하였습니다",
     "worklogAdded": "님이 <v>{date}</v>에 <v>{time}</v>을(를) 기록하였습니다",

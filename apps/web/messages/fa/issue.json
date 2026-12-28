@@ -393,6 +393,7 @@
     "agentStarted": "تسک را برداشت",
     "agentFinished": "کار روی تسک را تمام کرد",
     "agentFailed": "نتوانست تسک را تمام کند",
+    "pullRequestClosed": "درخواست ادغام <v>{pr}</v> را بست",
     "pullRequestMerged": "درخواست ادغام <v>{pr}</v> را ادغام کرد",
     "pullRequestOpened": "درخواست ادغام <v>{pr}</v> را باز کرد",
     "worklogAdded": "<v>{time}</v> را در <v>{date}</v> ثبت کرد",

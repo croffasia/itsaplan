@@ -248,8 +248,9 @@ async function clearMembersOutOfScope(
 }
 
 // Writes the option list a select field should end up with. An option that arrives
-// with an id is renamed in place, so the issues holding it keep it; one that is left
-// out is deleted, and its selections go with it.
+// with an id of the field is renamed in place, so the issues holding it keep it; one that
+// is left out is deleted, and its selections go with it. Only the first entry with an id
+// renames that option: a repeat, like an unknown id, is a new option.
 async function syncOptions(
   tx: Transaction,
   fieldId: number,
@@ -260,24 +261,49 @@ async function syncOptions(
   if (new Set(values).size !== values.length) {
     throw new HttpError(400, 'Option values must be unique');
   }
-  const byId = new Map(existing.map((o) => [o.id, o]));
-  const kept = new Set(
-    next.map((o) => o.id).filter((id): id is number => id != null && byId.has(id)),
-  );
-  const removed = existing.filter((o) => !kept.has(o.id)).map((o) => o.id);
-  if (removed.length > 0) {
-    await tx.delete(customFieldOption).where(inArray(customFieldOption.id, removed));
+  const free = new Set(existing.map((o) => o.id));
+  const renamed: { id: number; value: string; position: number }[] = [];
+  const added: { fieldId: number; value: string; position: number }[] = [];
+  for (const [position, { id, value }] of next.entries()) {
+    if (id != null && free.delete(id)) renamed.push({ id, value, position });
+    else added.push({ fieldId, value, position });
   }
-  for (const [position, option] of next.entries()) {
-    if (option.id != null && kept.has(option.id)) {
-      await tx
-        .update(customFieldOption)
-        .set({ value: option.value, position })
-        .where(eq(customFieldOption.id, option.id));
-    } else {
-      await tx.insert(customFieldOption).values({ fieldId, value: option.value, position });
-    }
+  if (free.size > 0) {
+    await tx.delete(customFieldOption).where(inArray(customFieldOption.id, [...free]));
   }
+  if (renamed.length > 0) {
+    // UNIQUE(field_id, value) is checked row by row, so a rename into a value another
+    // renamed option still holds would fail by row order. Each renamed option first takes
+    // a value no option holds before or after: '#' repeated before its id.
+    const taken = new Set([...existing.map((o) => o.value), ...values]);
+    const placeholder = (id: number) => {
+      let value = `#${id}`;
+      while (taken.has(value)) value = `#${value}`;
+      return value;
+    };
+    await writeOptions(
+      tx,
+      renamed.map((o) => ({ ...o, value: placeholder(o.id) })),
+    );
+    await writeOptions(tx, renamed);
+  }
+  if (added.length > 0) await tx.insert(customFieldOption).values(added);
+}
+
+async function writeOptions(
+  tx: Transaction,
+  rows: { id: number; value: string; position: number }[],
+): Promise<void> {
+  const ids = sql.param(rows.map((o) => o.id));
+  const values = sql.param(rows.map((o) => o.value));
+  const positions = sql.param(rows.map((o) => o.position));
+  await tx
+    .update(customFieldOption)
+    .set({ value: sql`next.value`, position: sql`next.position` })
+    .from(
+      sql`unnest(${ids}::int[], ${values}::text[], ${positions}::int[]) AS next(id, value, position)`,
+    )
+    .where(eq(customFieldOption.id, sql`next.id`));
 }
 
 // Updates a field, scoped to its project. Returns null when no field of that id

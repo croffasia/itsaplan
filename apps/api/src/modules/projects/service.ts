@@ -35,7 +35,7 @@ import {
 } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { PROJECT_KEY_PATTERN } from './key';
-import type { Permissions } from '#shared/permissions';
+import { hasPermission, type Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
 import { PROJECT_FEATURES, featureLabel, type ProjectFeature } from '#shared/features';
 import { getLimits, getTeamLimits } from '#shared/limits';
@@ -122,6 +122,7 @@ export interface ProjectListItem extends ProjectRow {
   lastActivityAt: string | null;
   isFavorite: boolean;
   isHidden: boolean;
+  canReadWorkItems: boolean;
   // The caller's resolved permission matrix in this project. Present only when the
   // list is requested with permissions (opts.withPermissions); omitted otherwise.
   permissions?: Permissions;
@@ -353,6 +354,7 @@ async function readProjects(
           lastActivityAt: lastActivityAt ? iso(lastActivityAt) : null,
           isFavorite: isFavorite ?? false,
           isHidden: isHidden ?? false,
+          canReadWorkItems: hasPermission(access.permissions, 'work_items', 'read'),
         };
         if (opts.withPermissions) item.permissions = access.permissions;
         return item;

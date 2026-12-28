@@ -63,6 +63,25 @@ describe('EnvFile', () => {
     expect(env.get('S3_SECRET_ACCESS_KEY')).toBe('kept');
   });
 
+  test('regenerate replaces the example value with 64 hex characters', () => {
+    const env = write('POSTGRES_PASSWORD=itsaplan\nS3_SECRET_ACCESS_KEY=minioadmin\n');
+    env.regenerate('POSTGRES_PASSWORD');
+    env.regenerate('S3_SECRET_ACCESS_KEY');
+
+    expect(env.get('POSTGRES_PASSWORD')).toMatch(/^[0-9a-f]{64}$/);
+    expect(env.get('S3_SECRET_ACCESS_KEY')).toMatch(/^[0-9a-f]{64}$/);
+    expect(env.get('S3_SECRET_ACCESS_KEY')).not.toBe(env.get('POSTGRES_PASSWORD'));
+  });
+
+  test('databaseUrl carries the credentials of the file, the password escaped', () => {
+    const env = write('POSTGRES_USER=vela\nPOSTGRES_PASSWORD=a/b@c\nPOSTGRES_DB=plans\n');
+
+    expect(env.databaseUrl(5433)).toBe('postgres://vela:a%2Fb%40c@localhost:5433/plans');
+    expect(env.databaseUrl(5433, 'plans_test')).toBe(
+      'postgres://vela:a%2Fb%40c@localhost:5433/plans_test',
+    );
+  });
+
   test('fresh reads the example, ignoring the file next to it', () => {
     const path = tempPath();
     writeFileSync(path, 'POSTGRES_USER=vela\n');

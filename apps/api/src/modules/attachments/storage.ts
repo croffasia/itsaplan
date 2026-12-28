@@ -318,14 +318,48 @@ export function attachmentResponseHeaders(input: {
 // gone. Strip any construct whose URL carries this attachment's publicId: a
 // markdown image/link, or an inline <img>/<video>. The publicId is a uuid, so a
 // URL substring match is specific to this one attachment.
+//
+// Each tag is matched whole and the publicId checked in the match. A pattern with the publicId
+// inside it fails at each opener of a text that lacks it after scanning to the end, so a text of
+// unclosed openers would take quadratic time.
 export function stripAttachmentEmbeds(text: string, publicId: string): string {
-  const id = publicId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text
-    .replace(new RegExp(`!?\\[[^\\]]*\\]\\([^)]*${id}[^)]*\\)`, 'g'), '')
-    .replace(new RegExp(`<img\\b[^>]*${id}[^>]*>`, 'g'), '')
-    .replace(new RegExp(`<video\\b[^>]*${id}[^>]*>(?:\\s*</video>)?`, 'g'), '')
+  return stripMarkdownLinks(text, publicId)
+    .replace(/<img\b[^>]*>?/g, (tag) => (tag.endsWith('>') && tag.includes(publicId) ? '' : tag))
+    .replace(/<video\b[^>]*(>(?:\s*<\/video>)?)?/g, (tag, end?: string) =>
+      end && tag.includes(publicId) ? '' : tag,
+    )
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+// Removes `[text](target)` and `![text](target)` whose target holds the publicId. The text runs
+// to the first `]` and the target to the first `)`. The `)` and the publicId found for one link
+// are kept for the next, so the scan does not start over from each `[`.
+function stripMarkdownLinks(text: string, publicId: string): string {
+  let kept = '';
+  let copied = 0;
+  let close = -1;
+  let found = -1;
+  let open = text.indexOf('[');
+  while (open !== -1) {
+    const end = text.indexOf(']', open + 1);
+    if (end === -1) break;
+    if (text[end + 1] === '(') {
+      if (close < end + 2) close = text.indexOf(')', end + 2);
+      if (found < end + 2) found = text.indexOf(publicId, end + 2);
+      if (close === -1 || found === -1) break;
+      if (found + publicId.length <= close) {
+        const start = open > copied && text[open - 1] === '!' ? open - 1 : open;
+        kept += text.slice(copied, start);
+        copied = close + 1;
+        open = text.indexOf('[', copied);
+        continue;
+      }
+    }
+    // Every `[` before `end` shares this `]`, so none of them opens a link that matches.
+    open = text.indexOf('[', end + 1);
+  }
+  return kept + text.slice(copied);
 }
 
 // The body of a public raw-download route. The bytes behind a publicId can be

@@ -1,5 +1,6 @@
 {
   "title": "週期",
+  "noAccess": "你無權存取週期。",
   "newCycle": "新建週期",
   "status": {
     "upcoming": "即將開始",

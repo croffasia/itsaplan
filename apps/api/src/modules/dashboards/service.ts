@@ -1,6 +1,7 @@
 import { db, projectDashboard } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
+import { listedOrder } from '#shared/reorder';
 
 // Saved dashboards: the analytics tabs of a project. layout is a jsonb blob owned
 // by the UI (an ordered list of widget entries); this layer stores and returns it
@@ -90,19 +91,16 @@ export async function deleteDashboard(id: number): Promise<void> {
   await db.delete(projectDashboard).where(eq(projectDashboard.id, id));
 }
 
-// Sets each dashboard's position to its index in orderedIds, in one transaction,
-// so the tab order the UI sends is stored exactly. Ids not on the project are ignored.
+// Sets each dashboard's position to its index in orderedIds, so the tab order the UI
+// sends is stored exactly. Ids not on the project are ignored.
 export async function reorderDashboards(
   projectId: number,
   orderedIds: number[],
 ): Promise<DashboardRow[]> {
-  await db.transaction(async (tx) => {
-    for (const [position, id] of orderedIds.entries()) {
-      await tx
-        .update(projectDashboard)
-        .set({ position })
-        .where(and(eq(projectDashboard.id, id), eq(projectDashboard.projectId, projectId)));
-    }
-  });
+  const { position, listed } = listedOrder(projectDashboard.id, orderedIds);
+  await db
+    .update(projectDashboard)
+    .set({ position })
+    .where(and(listed, eq(projectDashboard.projectId, projectId)));
   return listDashboards(projectId);
 }

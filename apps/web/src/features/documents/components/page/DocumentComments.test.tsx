@@ -58,6 +58,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  // Tiptap removes window listeners on the next tick.
+  await new Promise<void>((resolve) => setTimeout(resolve, 5));
   client.clear();
   dom.window.close();
   for (const [name, descriptor] of originals) {

@@ -77,6 +77,7 @@ export interface AgentSettings {
   // ones (agents/core/runtime/trace-retention.ts). 0 keeps them.
   traceRetentionDays: number;
   maxRunSeconds: number;
+  maxModelWaitSeconds: number;
   // Runs of internal agents in flight at once across the instance; the rest wait in the
   // queue. 0 sets no limit.
   maxConcurrentRuns: number;
@@ -98,6 +99,7 @@ function defaultAgentSettings(): AgentSettings {
   return {
     traceRetentionDays: 30,
     maxRunSeconds: 240,
+    maxModelWaitSeconds: 0,
     maxConcurrentRuns: 5,
     maxAnswerChars: 200_000,
     countExternalAgents: false,

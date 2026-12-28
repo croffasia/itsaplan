@@ -582,6 +582,7 @@
     "toolTime": "ferramentas {duration}",
     "stepErrors": "{count, plural, one {# erro} other {# erros}}",
     "modelCall": "Chamada de modelo",
+    "modelWait": "Aguardando o primeiro token",
     "thinking": "Raciocínio",
     "runsCount": "{count, plural, one {# sessão} other {# sessões}}",
     "noResultYet": "O resultado aparece quando o agente responder.",

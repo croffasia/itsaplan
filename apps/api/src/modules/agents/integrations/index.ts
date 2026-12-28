@@ -6,6 +6,7 @@ import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
+import { getAgentSettings } from '#modules/settings/service';
 import { teamParams } from '#modules/teams/model';
 import { integrationCatalog, integrationKind } from './catalog';
 import { listModelsForProvider } from './provider-models';
@@ -35,12 +36,16 @@ import {
   checkStoredCredential,
 } from './service';
 
+async function formCatalog() {
+  const { maxModelWaitSeconds } = await getAgentSettings();
+  return integrationCatalog(maxModelWaitSeconds > 0);
+}
+
 // The credential store belongs to the team and serves every project it owns, so every
 // route sits under :teamId, gated by the integrations resource on the team: its owner
 // and managers always, an owner of one of its projects always, another member when a
 // project role of theirs grants it. The catalog, a provider's models and the picker
-// options are open to any team member — the first two are constants of this codebase
-// and a public registry, and the options carry no credential field. The writes are not
+// options are open to any team member. None of them carries a stored secret. The writes are not
 // exposed as MCP tools, because a credential body carries the provider's secret in
 // plain text.
 export const integrationRoutes = new Elysia({
@@ -52,7 +57,7 @@ export const integrationRoutes = new Elysia({
 
   // The frontend builds the credential form from credentialSchema. Open to any team
   // member: the catalog holds no team data.
-  .get('/teams/:teamId/integrations/catalog', () => integrationCatalog(), {
+  .get('/teams/:teamId/integrations/catalog', formCatalog, {
     params: teamParams,
     teamMember: true,
     response: { 200: IntegrationCatalogResponse, ...accessErrors },

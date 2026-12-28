@@ -6,6 +6,7 @@ import { getLimits, getRunLimit } from '#shared/limits';
 import { isTeamLocked } from '#shared/workspace-locks';
 import { framePrompt, peopleContext, runModePreamble } from './prompt/framing';
 import { agentRunStarted, recordAgentRunFinished } from './run-activity';
+import { RunBudget } from './run-budget';
 import { runAdmissionDelay } from './run-admission';
 import { runRefusal } from './run-refusal';
 import {
@@ -15,6 +16,7 @@ import {
   deferRun,
   markRunFailed,
   markRunSuccess,
+  reserveModelWait,
   runEnded,
   runRetryDelayMs,
   scheduleRunRetry,
@@ -47,12 +49,12 @@ async function processRun(run: ClaimedRun): Promise<void> {
   const limits = await getLimits(workspaceId);
   const runLimit = await getRunLimit(workspaceId, limits);
   if (runLimit > 0 && (await countRunsAhead(workspaceId, run.id)) >= runLimit) {
-    await deferRun(run.id, 30);
+    await deferRun(run.id, 30, db, run.attempts);
     return;
   }
   const wait = await runAdmissionDelay(run);
   if (wait > 0) {
-    await deferRun(run.id, wait);
+    await deferRun(run.id, wait, db, run.attempts);
     return;
   }
   // Refused before anything is recorded on the issue, and not retried: the attempt would
@@ -64,31 +66,49 @@ async function processRun(run: ClaimedRun): Promise<void> {
     userId: run.requesterUserId,
   });
   if (refused) {
-    await markRunFailed(run.id, refused);
+    await markRunFailed(run.id, refused, undefined, run.attempts);
     return;
   }
   // The issue's timeline entries are written here, where the agent's work actually
   // starts and ends. A failure that will be retried is not the end of the run, so only
   // the last attempt logs one.
+  const { maxRunSeconds, maxModelWaitSeconds } = await getAgentSettings();
   const configuredTimeoutMs = runTimeoutMs(
     run.agentRunTimeoutSec,
-    (await getAgentSettings()).maxRunSeconds,
+    maxRunSeconds,
     limits.maxRunSeconds,
   );
   if (run.executionDeadline <= performance.now()) return;
-  const canceled = whenCanceled(run.id);
+  const canceled = whenCanceled(run.id, run.attempts);
+  let budget: RunBudget | undefined;
+  let timeout: AbortSignal | undefined;
+  let timeoutMs = 0;
+  async function fail(message: string, output?: string) {
+    if (await markRunFailed(run.id, message, output, run.attempts)) {
+      await recordAgentRunFinished(run, 'failed');
+    }
+  }
+  function timedOut(output?: string) {
+    const message =
+      budget?.signal.reason?.message ?? `Timed out after ${Math.round(timeoutMs / 1000)}s`;
+    return fail(message, output);
+  }
   try {
     if (!(await admitWorkspaceRun(run, workspaceId, runLimit))) return;
     if (run.attempts === 1) await agentRunStarted(run);
-    const timeoutMs = Math.floor(
+    timeoutMs = Math.floor(
       Math.min(configuredTimeoutMs, run.executionDeadline - performance.now()),
     );
-    if (timeoutMs <= 0) {
-      if (await markRunFailed(run.id, 'Claim execution budget exhausted')) {
-        await recordAgentRunFinished(run, 'failed');
-      }
-      return;
+    if (timeoutMs <= 0) return await fail('Claim execution budget exhausted');
+    if (maxModelWaitSeconds > 0) {
+      budget = new RunBudget(
+        timeoutMs,
+        maxModelWaitSeconds * 1000,
+        limits.maxRunSeconds > 0 ? limits.maxRunSeconds * 1000 : Infinity,
+        () => reserveModelWait(run.id, run.attempts, maxModelWaitSeconds),
+      );
     }
+    timeout = budget?.signal ?? AbortSignal.timeout(timeoutMs);
     const result = await runAgent(run.agentId, [run.projectId], framePrompt(run), {
       callerUserId: run.agentUserId,
       threadId: run.threadId,
@@ -99,47 +119,38 @@ async function processRun(run: ClaimedRun): Promise<void> {
       trigger: run.trigger,
       initiatorUserId: run.requesterUserId,
       contextPreamble: runModePreamble(run) + peopleContext(run),
-      abortSignal: AbortSignal.any([AbortSignal.timeout(timeoutMs), canceled.signal]),
+      budget,
+      abortSignal: AbortSignal.any([timeout, canceled.signal]),
     });
     // A canceled run is already ended, so nothing more is written for it.
     if (canceled.signal.aborted) return;
-    if (result.aborted) {
-      // Mastra resolves generate() on abort, so the partial text would read as a success.
-      // Not retried: a run that hits the time limit will hit it again.
-      const error = `Timed out after ${Math.round(timeoutMs / 1000)}s`;
-      if (await markRunFailed(run.id, error, result.text)) {
-        await recordAgentRunFinished(run, 'failed');
-      }
-      return;
-    }
-    if (result.stepLimit) {
-      if (await markRunFailed(run.id, STEP_LIMIT_MESSAGE)) {
-        await recordAgentRunFinished(run, 'failed');
-      }
-      return;
-    }
-    if (await markRunSuccess(run.id, result.text, result.usage)) {
+    if (result.aborted || timeout.aborted) return await timedOut(result.text);
+    if (result.stepLimit) return await fail(STEP_LIMIT_MESSAGE);
+    if (await markRunSuccess(run.id, result.text, result.usage, run.attempts)) {
       await recordAgentRunFinished(run, 'success');
     }
   } catch (error) {
     if (canceled.signal.aborted) return;
+    // A streaming provider can throw on abort. Replaying the prompt can repeat a tool action.
+    if (timeout?.aborted) return await timedOut();
     const message = error instanceof Error ? error.message : String(error);
-    if (run.attempts < (await getJobSettings()).agentRuns.maxAttempts) {
-      await scheduleRunRetry(run.id, runRetryDelayMs(run.attempts), message);
+    if (!budget?.usedTool && run.attempts < (await getJobSettings()).agentRuns.maxAttempts) {
+      await scheduleRunRetry(run.id, runRetryDelayMs(run.attempts), message, run.attempts);
       return;
     }
-    if (await markRunFailed(run.id, message)) await recordAgentRunFinished(run, 'failed');
+    await fail(message);
   } finally {
+    budget?.stop();
     canceled.stop();
   }
 }
 
 // Aborts once the run is canceled while at work, so its model call and tool loop stop
 // spending instead of running to an answer that is dropped.
-function whenCanceled(runId: number): { signal: AbortSignal; stop: () => void } {
+function whenCanceled(runId: number, attempt: number): { signal: AbortSignal; stop: () => void } {
   const controller = new AbortController();
   const timer = setInterval(() => {
-    runEnded(runId).then(
+    runEnded(runId, attempt).then(
       (ended) => ended && controller.abort(),
       // A failed check is made again on the next tick.
       () => {},

@@ -582,6 +582,7 @@
     "toolTime": "alat {duration}",
     "stepErrors": "{count, plural, other {# kesalahan}}",
     "modelCall": "Panggilan model",
+    "modelWait": "Menunggu token pertama",
     "thinking": "Proses berpikir",
     "runsCount": "{count, plural, other {# sesi}}",
     "noResultYet": "Hasil muncul saat agen menjawab.",

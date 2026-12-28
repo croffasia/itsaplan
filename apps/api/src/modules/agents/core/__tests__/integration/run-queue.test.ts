@@ -11,6 +11,8 @@ import {
   claimDueRuns,
   markRunSuccess,
   markRunFailed,
+  reserveModelWait,
+  runEnded,
   scheduleRunRetry,
 } from '../../run-queue';
 
@@ -55,6 +57,31 @@ async function readRun(runId: number) {
 describe('agent_run queue store', () => {
   beforeEach(async () => {
     await resetDb();
+  });
+
+  it('reserves wait time for the current claim and rejects a stale attempt', async () => {
+    const { asOwner, columnId } = await setup();
+    const { runId } = await enqueueRun(asOwner, columnId);
+    await claimDueRuns();
+    const lease = (await readRun(runId)).nextAttemptAt;
+    expect(await reserveModelWait(runId, 1, 120)).toBe(true);
+    expect((await readRun(runId)).nextAttemptAt.getTime()).toBe(lease.getTime() + 120_000);
+    expect(await runEnded(runId, 1)).toBe(false);
+
+    await db
+      .update(agentRun)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(eq(agentRun.id, runId));
+    expect(await reserveModelWait(runId, 1, 120)).toBe(false);
+    await claimDueRuns();
+    const reclaimed = await readRun(runId);
+    expect(reclaimed.attempts).toBe(2);
+    expect(await runEnded(runId, 1)).toBe(true);
+    expect(await reserveModelWait(runId, 1, 120)).toBe(false);
+    await scheduleRunRetry(runId, 1000, 'late retry', 1);
+    expect(await markRunFailed(runId, 'late failure', undefined, 1)).toBe(false);
+    expect(await markRunSuccess(runId, 'late result', null, 1)).toBe(false);
+    expect(await readRun(runId)).toEqual(reclaimed);
   });
 
   it('enqueues a run as pending with zero attempts', async () => {

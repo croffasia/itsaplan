@@ -77,10 +77,26 @@ describe('god agent settings', () => {
     expect(res.data).toEqual({
       traceRetentionDays: 7,
       maxRunSeconds: 900,
+      maxModelWaitSeconds: 0,
       maxConcurrentRuns: 5,
       maxAnswerChars: 200_000,
       countExternalAgents: false,
     });
+  });
+
+  it('keeps the model wait allowance separate from execution time and off by default', async () => {
+    const { god } = await setup();
+    const settings = god.api.god['agent-settings'];
+    expect((await settings.get()).data?.maxModelWaitSeconds).toBe(0);
+    for (const seconds of [-1, 1.5, 3601]) {
+      expect((await settings.put({ maxModelWaitSeconds: seconds })).status).toBe(400);
+    }
+    for (const seconds of [1, 3600, 0]) {
+      expect((await settings.put({ maxModelWaitSeconds: seconds })).data).toMatchObject({
+        maxModelWaitSeconds: seconds,
+        maxRunSeconds: 240,
+      });
+    }
   });
 
   it('counts external agents only once switched on', async () => {

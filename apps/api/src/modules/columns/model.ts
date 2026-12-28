@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { orderedIdsField } from '#shared/reorder';
 
 export const stateType = t.Union([
   t.Literal('backlog'),
@@ -58,7 +59,7 @@ export const createColumnBody = t.Object({
 export const updateColumnBody = t.Partial(createColumnBody);
 
 export const reorderColumnsBody = t.Object({
-  orderedIds: t.Array(t.Integer(), { minItems: 1 }),
+  orderedIds: orderedIdsField,
 });
 
 export const ColumnIssueCountResponse = t.Object({ total: t.Number(), archived: t.Number() });

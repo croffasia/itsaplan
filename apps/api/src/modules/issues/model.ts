@@ -11,6 +11,7 @@ import {
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
 import { PG_INT_MAX } from '#shared/lib';
 import { instantQuery, isoDate, idListQuery } from '#shared/schemas';
+import { orderedIdsField } from '#shared/reorder';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
 // and a custom field value. Each of them is scanned for mentions.
@@ -302,7 +303,7 @@ export const ChecklistItemContentSchema = t.String({
 // A reorder sends the ids in their new order. The route ignores an id outside the
 // parent in the path. An id the caller omits keeps its position after the listed ones.
 export const OrderedIdsSchema = t.Object({
-  orderedIds: t.Array(t.Integer(), { minItems: 1 }),
+  orderedIds: orderedIdsField,
 });
 
 export const checklistParams = t.Object({ checklistId: t.Numeric() });

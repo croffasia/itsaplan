@@ -332,7 +332,7 @@ export class AnswerStream {
 
   // A new thread is named on thread_created, before the answer. The task arrives as a
   // message of its own under the role `signal`, so only the deltas of an assistant message
-  // count. The closing result repeats the text, and carries the error of a failed run:
+  // count. The closing result repeats the whole run's text and carries any error:
   // Mastra Code writes nothing to stderr in this mode.
   private readMastraLine(message: MastraLine): void {
     switch (message.type) {
@@ -360,9 +360,11 @@ export class AnswerStream {
         if (message.toolCallId)
           this.pushToolResult(message.toolCallId, toolResultText(message.result));
         return;
-      case 'result':
-        this.appendResult(message.text || message.error?.message);
+      case 'result': {
+        const text = message.text || message.error?.message;
+        if (typeof text === 'string' && !this.answer()) this.appendText(text);
         return;
+      }
     }
   }
 

@@ -59,6 +59,13 @@ export class RequestError extends Error {
   }
 }
 
+function retryAfterSeconds(header: string | null): number {
+  if (!header) return 0;
+  if (/^\d+(?:\.\d+)?$/.test(header)) return Math.ceil(Number(header));
+  if (!/^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(header)) return 0;
+  return Math.ceil((Date.parse(header) - Date.now()) / 1000);
+}
+
 // The api counts requests in one-minute windows. Retrying inside the same window costs
 // the last chance to deliver the answer.
 export async function waitForKeyLimit(error: unknown): Promise<void> {
@@ -106,7 +113,7 @@ export class Client {
       throw new RequestError(
         res.status,
         `POST ${path} failed with ${res.status}: ${(await res.text()).slice(0, 200)}`,
-        Number(res.headers.get('retry-after')),
+        retryAfterSeconds(res.headers.get('retry-after')),
       );
     }
     return res;

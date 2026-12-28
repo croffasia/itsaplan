@@ -287,6 +287,27 @@ for (const feed of ['run', 'chat']) {
   });
 }
 
+it('reads Retry-After from a proxy as a date or a delay in seconds', async () => {
+  const request = spyOn(globalThis, 'fetch');
+  const now = spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 1));
+  const client = new Client(shortTaskConfig);
+  try {
+    for (const [header, seconds] of [
+      ['Thu, 01 Jan 2026 00:00:30 GMT', 30],
+      ['1.5', 2],
+      ['invalid', 0],
+    ] as const) {
+      request.mockResolvedValueOnce(
+        new Response(null, { status: 429, headers: { 'retry-after': header } }),
+      );
+      await expect(client.claim()).rejects.toMatchObject({ retryAfterSeconds: seconds });
+    }
+  } finally {
+    now.mockRestore();
+    request.mockRestore();
+  }
+});
+
 for (const feed of ['run', 'chat']) {
   it(`waits out the key limit before retrying the last ${feed} upload`, async () => {
     const original = globalThis.fetch;
@@ -326,6 +347,7 @@ for (const feed of ['run', 'chat']) {
 for (const [status, expected] of [
   [404, ['success']],
   [503, ['success', 'success']],
+  [400, ['success', 'failed']],
   [413, ['success', 'failed']],
   [422, ['success', 'failed']],
 ] as const) {

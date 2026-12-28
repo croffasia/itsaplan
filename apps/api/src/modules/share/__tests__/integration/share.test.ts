@@ -420,6 +420,42 @@ describe('share', () => {
       },
     );
 
+    it('follows current initiative titles without exposing them on a shared view', async () => {
+      const { asOwner, issueId, columnId } = await setup();
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const january = await project.initiatives.post({ title: 'Январь · Операции' });
+      const initiativeId = january.data!.id;
+      await asOwner.issues({ issueId }).patch({ initiativeId });
+      const unlinked = await project.issues.post({ columnId, title: 'Операции' });
+      const view = await project.views.post({
+        name: 'Monthly review',
+        filters: {
+          conditions: [
+            { id: 'c1', field: 'initiativeTitle', op: 'contains', values: ['  оПеРаЦ  '] },
+          ],
+        },
+      });
+      const token = (await asOwner.views({ viewId: view.data!.id }).share.post()).data!.token;
+      const shared = api.share.view({ token });
+      const ids = async () => (await shared.get()).data.issues.map((i: { id: number }) => i.id);
+      expect(await ids()).toEqual([issueId]);
+      expect((await shared.get()).data.issues[0].initiative).toBeNull();
+      expect((await shared.issues({ issueId }).get()).data.issue.initiative).toBeNull();
+      expect((await shared.issues({ issueId: unlinked.data!.id }).get()).status).toBe(404);
+
+      const march = await project.initiatives.post({ title: 'Операции · Март' });
+      const added = await project.issues.post({
+        columnId,
+        title: 'Review',
+        initiativeId: march.data!.id,
+      });
+      expect(await ids()).toEqual(expect.arrayContaining([issueId, added.data!.id]));
+      const renamed = await asOwner.initiatives({ initiativeId }).patch({ title: 'Archive' });
+      expect(renamed.status).toBe(200);
+      expect(await ids()).toEqual([added.data!.id]);
+      expect((await shared.issues({ issueId }).get()).status).toBe(404);
+    });
+
     it('excludes issues a cycle or initiative filter hides, by id and by status', async () => {
       const { asOwner, issueId, columnId } = await setup();
       const project = asOwner.projects({ projectKey: 'MKT' });

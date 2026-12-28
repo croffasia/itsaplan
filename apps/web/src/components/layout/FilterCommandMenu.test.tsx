@@ -105,7 +105,15 @@ let restoreSession: () => void;
 let changes: FilterSet[];
 let closed: number;
 
-function MenuProbe({ initial, omit }: { initial: FilterSet; omit?: string[] }) {
+function MenuProbe({
+  initial,
+  omit,
+  initiativesEnabled,
+}: {
+  initial: FilterSet;
+  omit?: string[];
+  initiativesEnabled: boolean;
+}) {
   const [set, setSet] = useState(initial);
   return (
     <FilterCommandMenu
@@ -114,7 +122,7 @@ function MenuProbe({ initial, omit }: { initial: FilterSet; omit?: string[] }) {
         changes.push(next);
         setSet(next);
       }}
-      project={project}
+      project={{ ...project, project: { ...project.project, initiativesEnabled } }}
       customFields={[notes]}
       onClose={() => closed++}
       omit={omit}
@@ -124,13 +132,17 @@ function MenuProbe({ initial, omit }: { initial: FilterSet; omit?: string[] }) {
 
 let FilterCommandMenu: typeof import('./FilterCommandMenu').default;
 
-async function render(initial: FilterSet = { conditions: [] }, omit?: string[]) {
+async function render(
+  initial: FilterSet = { conditions: [] },
+  omit?: string[],
+  initiativesEnabled = false,
+) {
   FilterCommandMenu = (await import('./FilterCommandMenu')).default;
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={{ common, display, filters }} timeZone="UTC">
-          <MenuProbe initial={initial} omit={omit} />
+          <MenuProbe initial={initial} omit={omit} initiativesEnabled={initiativesEnabled} />
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -291,6 +303,20 @@ describe('FilterCommandMenu', () => {
     assert.equal(row('Todo').getAttribute('aria-checked'), 'true');
     await act(async () => row('Done').click());
     assert.deepEqual(lastConditions(), [{ field: 'status', op: 'is', values: [1, 2] }]);
+  });
+
+  it('offers a title search only with initiatives enabled', async () => {
+    await render();
+    assert.ok(!texts().includes(filters.fields.initiativeTitle));
+    await render({ conditions: [] }, [], true);
+    assert.ok(texts().includes(filters.fields.initiative));
+    await act(async () => row(filters.fields.initiativeTitle).click());
+    await type(' Operations ');
+    await act(async () => rows()[0].click());
+    assert.deepEqual(lastConditions(), [
+      { field: 'initiativeTitle', op: 'contains', values: ['Operations'] },
+    ]);
+    assert.equal(closed, 1);
   });
 
   it('adds what is typed for a text field', async () => {

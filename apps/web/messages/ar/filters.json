@@ -46,6 +46,7 @@
     "priority": "الأولوية",
     "type": "النوع",
     "initiative": "المبادرة",
+    "initiativeTitle": "عنوان المبادرة",
     "cycle": "الدورة",
     "labels": "الوسوم",
     "dueDate": "تاريخ الاستحقاق",

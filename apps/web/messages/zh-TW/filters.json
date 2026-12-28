@@ -46,6 +46,7 @@
     "priority": "優先順序",
     "type": "類型",
     "initiative": "計畫",
+    "initiativeTitle": "計畫標題",
     "cycle": "週期",
     "labels": "標籤",
     "dueDate": "截止日期",

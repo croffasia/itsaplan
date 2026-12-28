@@ -22,7 +22,7 @@ import { parseDate } from '@/utils/dates';
 import { fieldSaveKey, hasFieldValue } from '@/utils/fieldValues';
 import { assignableMembers } from '@/utils/project';
 import DelegateSelect from '@/components/common/fields/DelegateSelect';
-import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
+import IssueInitiativeProperty from '@/components/common/issue-properties/IssueInitiativeProperty';
 import CycleSelect from '@/components/common/fields/CycleSelect';
 import CycleHistoryBadge from '@/components/common/fields/CycleHistoryBadge';
 import EstimatePill from '@/components/common/fields/EstimatePill';
@@ -214,17 +214,9 @@ export function useIssuePropertyRows({
             kind: 'pill',
             filled: issue.initiative != null,
             icon: <Navigation2 />,
-            node: readOnly ? (
-              // Read-only shows the linked initiative from the issue itself, avoiding
-              // the authenticated initiatives query the editable select runs.
-              <ReadOnlyPill>
-                <Pill active={!!issue.initiative}>
-                  <Navigation2 />
-                  <span className="truncate">{issue.initiative?.title ?? t('initiative')}</span>
-                </Pill>
-              </ReadOnlyPill>
-            ) : (
-              <InitiativeSelect
+            node: (
+              <IssueInitiativeProperty
+                readOnly={readOnly}
                 project={project}
                 value={issue.initiative}
                 onChange={(picked) => onPatch({ initiativeId: picked?.id ?? null })}

@@ -1,7 +1,7 @@
 // Client-side filter model and matching engine for the project views. A view's
 // filters are stored in the DB (kanban_views.filters) as a FilterSet; the same
 // set is applied to every layout (Project, Table, Timeline, Calendar) before the
-// issues are handed to the view. The server never inspects this shape.
+// issues are handed to the view. Keep matching in sync with the API for public views.
 
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -24,6 +24,7 @@ export type BuiltinFilterField =
   | 'priority' // priority string, or null for "no priority"
   | 'type' // issue type id, or null for "no type"
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
+  | 'initiativeTitle'
   | 'cycle' // cycle id or `status:<status>`, or null for "no cycle"
   | 'labels' // label ids (a issue has any/none of the chosen ones)
   | 'project' // project id, on a board
@@ -283,6 +284,13 @@ export function hasValue(values: FilterValue[]): boolean {
 
 // Whether one issue satisfies one condition.
 function matchCondition(issue: Issue, cond: FilterCondition, lookup: Lookup): boolean {
+  if (cond.field === 'initiativeTitle') {
+    const value = cond.values?.[0];
+    if (cond.op !== 'contains' || !issue.initiative || typeof value !== 'string') return false;
+    const needle = value.trim().toLowerCase();
+    return needle !== '' && issue.initiative.title.toLowerCase().includes(needle);
+  }
+
   const cfId = parseCustomFieldKey(cond.field);
   const isDate = cfId == null && DATE_FIELDS.includes(cond.field as BuiltinFilterField);
 

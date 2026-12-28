@@ -149,6 +149,34 @@ describe('FilterBar', () => {
     assert.deepEqual(changes, [{ conditions: [] }]);
   });
 
+  it('keeps a title filter editable when initiatives are switched off', async () => {
+    await render({
+      conditions: [{ id: 'a', field: 'initiativeTitle', op: 'contains', values: ['Operations'] }],
+    });
+    assert.ok(document.body.textContent?.includes(filters.operators.contains));
+    assert.equal(document.querySelector('[role="combobox"]'), null);
+    const input = document.querySelector<HTMLInputElement>(
+      `input[aria-label="${filters.fields.initiativeTitle}"]`,
+    );
+    assert.equal(input?.value, 'Operations');
+    act(() =>
+      document.querySelector<HTMLButtonElement>(`button[title="${filters.remove}"]`)!.click(),
+    );
+    assert.deepEqual(changes.at(-1), { conditions: [] });
+  });
+
+  for (const op of ['contains', 'is_set'] as const) {
+    it(`can remove a title condition stored with ${op} and no values`, async () => {
+      await render({
+        conditions: [{ id: 'a', field: 'initiativeTitle', op }],
+      } as FilterSet);
+      act(() =>
+        document.querySelector<HTMLButtonElement>(`button[title="${filters.remove}"]`)!.click(),
+      );
+      assert.deepEqual(changes.at(-1), { conditions: [] });
+    });
+  }
+
   it('names an initiative the project does not list', async () => {
     client.setQueryData(qk.initiativeOptions(project.project.ref, { include: [12] }), [
       { id: 12, title: 'Launch', status: 'active', teamId: 1 },

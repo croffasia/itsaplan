@@ -338,6 +338,12 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
         ],
       },
       {
+        field: 'initiativeTitle',
+        label: t('fields.initiativeTitle'),
+        icon: <Navigation2 />,
+        kind: 'text',
+      },
+      {
         field: 'cycle',
         label: t('fields.cycle'),
         icon: <CirclePlay />,
@@ -405,9 +411,10 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
     // grouping fields and display properties are.
     const features = projectFeatures(project.project, project.merged != null);
     const used = new Set((kept?.conditions ?? []).map((c) => c.field));
-    return specs.filter(
-      (s) => isFieldEnabled(s.field as GroupField, features) || used.has(s.field),
-    );
+    return specs.filter((s) => {
+      const field = s.field === 'initiativeTitle' ? 'initiative' : s.field;
+      return isFieldEnabled(field as GroupField, features) || used.has(s.field);
+    });
   };
 
   // Short display of a condition's chosen values for the pill.
@@ -440,8 +447,9 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
       const spec = byField.get(cond.field);
       if (!spec) continue;
       const presence = cond.op === 'is_set' || cond.op === 'is_not_set';
-      if (!presence && cond.values.length === 0) continue;
-      const op = operatorLabel(cond.op, cond.values.length);
+      const count = Array.isArray(cond.values) ? cond.values.length : 0;
+      if (!presence && !count) continue;
+      const op = operatorLabel(cond.op, count);
       out.push(presence ? `${spec.label} ${op}` : `${spec.label} ${op} ${valuesLabel(spec, cond)}`);
     }
     return out;

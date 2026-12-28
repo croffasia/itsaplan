@@ -29,6 +29,52 @@ const toAda: FilterCondition = { id: 'c2', field: 'assignee', op: 'is', values: 
 // 1: in Todo, Ada's. 2: in Todo, nobody's. 3: Done, Ada's. 4: Done, Bob's.
 const issues = [issue(1, 1, 'ada'), issue(2, 1), issue(3, 2, 'ada'), issue(4, 2, 'bob')];
 
+describe('initiative title filters', () => {
+  const condition: FilterCondition = {
+    id: 'name',
+    field: 'initiativeTitle',
+    op: 'contains',
+    values: ['oPeRaTiOnS'],
+  };
+  const linked = (id: number, title: string): Issue => ({
+    ...issue(id, 1),
+    initiative: { id, title, status: 'active' },
+  });
+
+  it('matches current titles on reload, including new initiatives and renames', () => {
+    const saved = toFilterSet({ conditions: [condition] });
+    const current = [linked(1, 'January Operations'), linked(2, 'Operations review'), issue(3, 1)];
+    const ids = (rows: Issue[]) => applyFilters(rows, saved, project).map((item) => item.id);
+    assert.deepEqual(ids(current), [1, 2]);
+    assert.deepEqual(
+      ids([linked(1, 'January planning'), ...current.slice(1), linked(4, 'March Operations')]),
+      [2, 4],
+    );
+  });
+
+  it('matches no issues for unsupported stored operators or blank search terms', () => {
+    const rows = [linked(1, 'Operations'), issue(2, 1)];
+    const unsupported = { field: 'initiativeTitle', op: 'is_set' } as FilterCondition;
+    const blank = { ...condition, values: ['   '] };
+    for (const invalid of [unsupported, blank]) {
+      assert.deepEqual(applyFilters(rows, { conditions: [invalid] }, project), []);
+    }
+  });
+
+  it('matches only the title and combines with the existing status filter', () => {
+    const rows = [linked(1, 'Active work'), linked(2, 'Draft'), issue(3, 1)];
+    const byTitle = { ...condition, values: ['  ACTIVE  '] };
+    const byStatus: FilterCondition = {
+      id: 'status',
+      field: 'initiative',
+      op: 'is',
+      values: ['status:active'],
+    };
+    assert.deepEqual(applyFilters(rows, { conditions: [byTitle, byStatus] }, project), [rows[0]]);
+    assert.deepEqual(applyFilters(rows, { conditions: [byStatus] }, project), rows.slice(0, 2));
+  });
+});
+
 describe('filter sets', () => {
   for (const { name, filters, shown } of [
     { name: 'all conditions', filters: { conditions: [inTodo, toAda] }, shown: [1] },

@@ -17,7 +17,7 @@ import FilterValueEditor from '@/components/layout/FilterValueEditor';
 // the operator, the values, and a remove button.
 export default function FilterConditionPill({
   spec,
-  cond,
+  cond: saved,
   project,
   onOperatorChange,
   onValuesChange,
@@ -33,6 +33,8 @@ export default function FilterConditionPill({
   const t = useTranslations('filters');
   const tCommon = useTranslations('common');
   const { operatorLabel } = useFilterFields();
+  // Older or incomplete saved conditions can omit the values array.
+  const cond = Array.isArray(saved.values) ? saved : { ...saved, values: [] };
   const opLabel = (op: FilterOperator) => operatorLabel(op, cond.values.length);
   return (
     <div className="flex h-7 max-w-full items-stretch rounded-md bg-muted text-sm">
@@ -40,21 +42,27 @@ export default function FilterConditionPill({
         {spec.icon}
         {spec.label}
       </span>
-      <Select value={cond.op} onValueChange={(v) => onOperatorChange(v as FilterOperator)}>
-        <SelectTrigger
-          size="sm"
-          className="gap-1 rounded-none border-0 border-s border-background bg-transparent px-2 py-0 text-sm text-muted-foreground shadow-none hover:bg-accent focus-visible:ring-inset data-[size=sm]:h-auto dark:bg-transparent dark:hover:bg-accent [&_svg]:hidden"
-        >
-          <SelectValue>{opLabel(cond.op)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {OPERATORS_BY_KIND[spec.kind].map((op) => (
-            <SelectItem key={op} value={op}>
-              {opLabel(op)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {spec.field === 'initiativeTitle' ? (
+        <span className="flex items-center border-s border-background px-2 text-muted-foreground">
+          {operatorLabel(cond.op)}
+        </span>
+      ) : (
+        <Select value={cond.op} onValueChange={(v) => onOperatorChange(v as FilterOperator)}>
+          <SelectTrigger
+            size="sm"
+            className="gap-1 rounded-none border-0 border-s border-background bg-transparent px-2 py-0 text-sm text-muted-foreground shadow-none hover:bg-accent focus-visible:ring-inset data-[size=sm]:h-auto dark:bg-transparent dark:hover:bg-accent [&_svg]:hidden"
+          >
+            <SelectValue>{opLabel(cond.op)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {OPERATORS_BY_KIND[spec.kind].map((op) => (
+              <SelectItem key={op} value={op}>
+                {opLabel(op)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       <FilterValueEditor spec={spec} cond={cond} onChange={onValuesChange} project={project} />
       <button
         type="button"

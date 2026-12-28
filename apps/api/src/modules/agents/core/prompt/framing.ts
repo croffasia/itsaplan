@@ -43,8 +43,6 @@ export interface RunForPrompt {
   initiativeTitle: string | null;
   // What people decided on the actions the run before it asked to approve.
   decisions: string | null;
-  // The run resumes a session that already holds the comments above the source one.
-  resumed?: boolean;
 }
 
 // System-instruction block describing how this run was started, so the agent knows
@@ -187,7 +185,7 @@ function frameMention(run: RunForPrompt, titled: string): string {
     'result or answer. Keep it short.',
     'Do not mention yourself.',
   ];
-  if (run.threadContext && !run.resumed) {
+  if (run.threadContext) {
     lines.push(
       '',
       'The comment is a reply. The comments above it in the thread, oldest first:',
@@ -215,7 +213,7 @@ function frameInitiativeMention(run: RunForPrompt): string {
     'tool when the answer depends on it.',
     'Do not mention yourself.',
   ];
-  if (run.threadContext && !run.resumed) {
+  if (run.threadContext) {
     lines.push('', 'The comments above it in the thread, oldest first:', '', run.threadContext);
   }
   lines.push(
@@ -248,7 +246,7 @@ function frameDocumentMention(run: RunForPrompt): string {
   if (run.documentQuote) {
     lines.push('', 'The thread is about this text of the document:', '', run.documentQuote);
   }
-  if (run.threadContext && !run.resumed) {
+  if (run.threadContext) {
     lines.push('', 'The comments above it in the thread, oldest first:', '', run.threadContext);
   }
   lines.push(

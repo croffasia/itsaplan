@@ -425,8 +425,10 @@ attempt ends.
   on the run with the Codex session ID, and on no trace, so a stopped run still hands its session
   to the next run.
 - A run on an issue, a page or an initiative resumes the session of the latest earlier run of the
-  same agent on it that reported one, also when that run was stopped. A run on none of them, a
-  cron schedule's or an API task, starts a new session.
+  same agent on it that reported one, also when that run was stopped. If a run that reached its
+  runner or endpoint fails without recording a session, the next run starts a new session. A run on
+  none of them, a cron schedule's or an API task, starts a new session.
+
 ### Attempts
 
 - The runner sends the attempt number with heartbeats and results. After a new claim of the run,

@@ -71,9 +71,9 @@ the person who started the chain. It is `null` when nobody did, as in a schedule
 `sessionId` is set for a run that continues a conversation of the agent: a run on an issue, a
 page or an initiative continues the agent's conversation on it. It is the session the result
 of an earlier run of that conversation named, or its events named when that run was stopped.
-Resume that session and send it the prompt; it already holds the earlier turns, so the prompt
-leaves out the comments above the one that started the run. Report the session the run worked
-in with its result, so the next run of the conversation resumes it: up to 200 letters, digits,
+Resume that session and send it the prompt; if a run that reached the agent fails without
+recording a session, the next run starts a new session. Report the session the run worked in
+with its result, so the next run of the conversation resumes it: up to 200 letters, digits,
 `.`, `_`, `:` and `-`, starting with a letter or a digit.
 
 `apiUrl` is the `API_URL` of the instance, or `null` if `API_URL` is not set. An

@@ -17,7 +17,7 @@ import updates from '../../../messages/en/updates.json';
 import common from '../../../messages/en/common.json';
 
 // The god mode sidebar lists the sections that are on: none until the build knows which are off,
-// then every section but those.
+// then every section but those. Problems carries the number of problems it lists.
 
 type SessionSnapshot = ReturnType<typeof auth.useSession>;
 const { spyOn } = createRequire(import.meta.url)('bun:test') as {
@@ -49,6 +49,9 @@ const replacedGlobals = [
 ] as const;
 
 let sectionsOff: string[] | undefined;
+let problems: unknown = null;
+let role = 'god';
+let asked: string[] = [];
 let dom: JSDOM;
 let root: Root;
 let descriptors: Map<string, PropertyDescriptor | undefined>;
@@ -93,14 +96,21 @@ beforeEach(async () => {
         disconnect() {}
       },
     },
-    fetch: { configurable: true, value: async () => Response.json(null) },
+    fetch: {
+      configurable: true,
+      value: async (input: RequestInfo | URL) => {
+        const { pathname } = new URL(String(input));
+        asked.push(pathname);
+        return Response.json(pathname === '/god/problems' ? problems : null);
+      },
+    },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
   Object.defineProperty(window, '__ITSAPLAN_ENV__', {
     value: { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' },
   });
   const session = spyOn(auth, 'useSession').mockImplementation(
-    () => ({ data: { user: { role: 'god' } } }) as SessionSnapshot,
+    () => ({ data: { user: { role } } }) as SessionSnapshot,
   );
   const off = spyOn(cloud, 'useGodSectionsOff').mockImplementation(() => sectionsOff);
   restoreSpies = () => {
@@ -112,6 +122,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  problems = null;
+  role = 'god';
+  asked = [];
   await act(async () => root.unmount());
   restoreSpies();
   dom.window.close();
@@ -173,4 +186,25 @@ it('lists no section until the build knows which are off', async () => {
     links().filter((href) => href.startsWith('/god/')),
     [],
   );
+});
+
+it('shows on Problems how many problems it lists', async () => {
+  problems = [
+    { key: 'exampleAuthSecret', severity: 'critical' },
+    { key: 'exampleStorageSecret', severity: 'warning' },
+  ];
+  await renderSidebar([]);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+  const item = document.querySelector('a[href="/god/problems"]')?.closest('li');
+  assert.equal(item?.querySelector('[data-sidebar="menu-badge"]')?.textContent, '2');
+});
+
+it('does not ask for the problems for anyone but the instance owner', async () => {
+  role = 'user';
+  problems = [{ key: 'exampleAuthSecret', severity: 'critical' }];
+  await renderSidebar([]);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+  assert.ok(!asked.includes('/god/problems'));
 });

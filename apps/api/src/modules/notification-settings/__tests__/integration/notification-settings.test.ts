@@ -112,20 +112,22 @@ describe('workspace notification settings', () => {
     expect(JSON.stringify(again.data)).not.toContain('secret');
   });
 
-  it('ask for the password again for another server, port or username', async () => {
+  it('ask for the password again for another server, port, encryption or username', async () => {
     const { api, workspaceId } = await setup();
     const settings = ofWorkspace(api, workspaceId);
-    const saved = { ...smtp, username: 'mailer@example.com' };
+    const saved = { ...smtp, encryption: 'tls' as const, username: 'mailer@example.com' };
     await settings.put({ smtp: { ...saved, password: 'secret' }, from: 'noreply@example.com' });
 
     const moved = [
       { ...saved, host: 'smtp.other.example' },
       { ...saved, port: 2525 },
+      { ...saved, encryption: 'none' as const },
       { ...saved, username: 'other@example.com' },
     ];
     for (const other of moved) expect((await settings.put({ smtp: other })).status).toBe(400);
     expect((await settings.get()).data!.smtp).toMatchObject({
       host: saved.host,
+      encryption: 'tls',
       hasPassword: true,
     });
 

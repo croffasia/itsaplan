@@ -90,11 +90,16 @@
     "swimlanes": "스윔레인",
     "subGrouping": "하위 그룹화",
     "ordering": "정렬",
+    "workItemOrder": "작업 순서",
+    "stateOrder": "상태 순서",
+    "stateOrderDefault": "기본",
+    "stateOrderCustom": "사용자 지정",
     "ascending": "오름차순",
     "descending": "내림차순",
     "emptyColumns": "빈 열",
     "emptyGroups": "빈 그룹",
     "separateGroups": "그룹 분리",
+    "imagePreviews": "이미지 미리보기",
     "links": "링크",
     "separateCards": "별도 카드로",
     "separateRows": "별도 행으로",
@@ -112,7 +117,8 @@
     "scale": "시간 단위",
     "dragToReorder": "드래그하여 순서 변경",
     "customField": "사용자 지정 필드",
-    "viewIcon": "보기 아이콘"
+    "viewIcon": "보기 아이콘",
+    "resetOrder": "초기화"
   },
   "sections": {
     "board": "보드",

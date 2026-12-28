@@ -52,6 +52,26 @@ describe('normalizeSavedDisplay', () => {
     assert.equal(display.showEmptyGroups, false);
   });
 
+  it('shows image previews only when explicitly enabled on cards or table rows', () => {
+    for (const layout of ['kanban', 'table']) {
+      assert.equal(normalizeSavedDisplay({ layout }).showImagePreviews, false);
+      assert.equal(
+        normalizeSavedDisplay({ layout, showImagePreviews: 'true' }).showImagePreviews,
+        false,
+      );
+      assert.equal(
+        normalizeSavedDisplay({ layout, showImagePreviews: true }).showImagePreviews,
+        true,
+      );
+    }
+    for (const layout of ['calendar', 'timeline']) {
+      assert.equal(
+        normalizeSavedDisplay({ layout, showImagePreviews: true }).showImagePreviews,
+        false,
+      );
+    }
+  });
+
   it('keeps a grouping by source', () => {
     const display = normalizeSavedDisplay({
       layout: 'kanban',
@@ -177,5 +197,51 @@ describe('withoutSourceGrouping', () => {
     });
     const byPriority = { ...table, group: 'assignee' as const, subgroup: 'priority' as const };
     assert.deepEqual(withoutSourceGrouping(byPriority), byPriority);
+  });
+});
+
+describe('statusOrder', () => {
+  it('defaults to an empty array and keeps valid positive integer ids without duplicates', () => {
+    assert.deepEqual(defaultViewSettings('kanban').statusOrder, []);
+    assert.deepEqual(normalizeSavedDisplay({ layout: 'kanban' }).statusOrder, []);
+    assert.deepEqual(
+      normalizeSavedDisplay({ layout: 'table', statusOrder: [5, 2, 5, 1] }).statusOrder,
+      [5, 2, 1],
+    );
+  });
+
+  it('drops invalid entries and falls back to empty when not an array', () => {
+    assert.deepEqual(
+      normalizeViewSettings(
+        { statusOrder: ['5', 0, -1, 1.5, null, Number.NaN, 3, 2] as unknown as number[] },
+        'kanban',
+      ).statusOrder,
+      [3, 2],
+    );
+    for (const invalid of [null, '3,2', 42, {}]) {
+      assert.deepEqual(
+        normalizeViewSettings({ statusOrder: invalid as unknown as number[] }, 'kanban')
+          .statusOrder,
+        [],
+      );
+    }
+  });
+
+  it('survives the hidden-section and source-grouping round trips', () => {
+    const stored: ViewSettings = {
+      ...defaultViewSettings('table'),
+      group: 'cycle',
+      statusOrder: [4, 2, 1],
+    };
+    const off = features({ cycles: false });
+    const hidden = withoutHiddenSections(stored, off);
+    assert.deepEqual(hidden.statusOrder, [4, 2, 1]);
+    assert.deepEqual(restoreHiddenSections(hidden, stored, off).statusOrder, [4, 2, 1]);
+
+    const edited = { ...hidden, statusOrder: [2, 4, 1] };
+    assert.deepEqual(restoreHiddenSections(edited, stored, off).statusOrder, [2, 4, 1]);
+
+    const publicSettings = withoutSourceGrouping({ ...stored, group: 'source' });
+    assert.deepEqual(publicSettings.statusOrder, [4, 2, 1]);
   });
 });

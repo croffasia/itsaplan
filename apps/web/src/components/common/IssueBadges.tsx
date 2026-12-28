@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 // One fact in a row of them: a label, a date, an estimate. Its icon is quieter than its value.
 export const FACT =
-  'border-0 p-0 text-xs leading-4 font-normal text-muted-foreground [&>svg]:text-subtle-foreground';
+  'rounded-none border-0 p-0 text-xs leading-4 font-normal text-muted-foreground [&>svg]:text-subtle-foreground';
 
 // Priority glyph with a "<priority> priority" tooltip.
 export function PriorityBadge({

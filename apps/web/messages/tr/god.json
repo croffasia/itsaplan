@@ -223,6 +223,8 @@
     "traceForever": "Süresiz",
     "maxRunTime": "Çalışma süresi sınırı",
     "maxRunTimeHint": "Daha uzun süren bir oturum durdurulur ve başarısız olarak kaydedilir. Bir ajanın kendi sınırı yalnızca daha kısa olabilir. Sohbetlerde sınır yoktur.",
+    "modelWait": "Oturum başına model bekleme süresi (saniye)",
+    "modelWaitHint": "Yalnızca ilk tokenı bekleme seçeneği açık olan OpenAI uyumlu kimlik bilgileri için geçerlidir. Oturumdaki tüm çağrılar ağ gecikmeleri, kuyruk ve istemin işlenmesi için bu ek süreyi paylaşır. Değer 0 olduğunda bekleme süresi oturum süresine dahildir.",
     "runMinutes": "{minutes, plural, one {# dakika} other {# dakika}}",
     "runSeconds": "{seconds} sn",
     "concurrentRuns": "Aynı anda çalışan oturumlar",
@@ -646,5 +648,30 @@
     "scopes": "Yetki Kapsamları (Scopes)",
     "scopesHint": "Boşlukla ayrılır. openid zorunludur; profile ve email ad ve adresi doldurur.",
     "oidcRedirectUriHint": "Bunu kimlik sağlayıcınızdaki istemciye yönlendirme URI'si olarak kaydedin. Birebir eşleşmezse sağlayıcı girişi reddeder."
+  },
+  "problems": {
+    "intro": "Her düzeltme bir ortam değişkenini belirtir. Helm'de, values dosyanızda secrets altındaki ilgili değeri ayarlayın.",
+    "noneTitle": "Sorun bulunamadı",
+    "noneDescription": "Bu sayfanın denetlediği gizli değerlerin hiçbiri örneklerde yayımlanan bir değer taşımıyor.",
+    "howToFix": "Nasıl düzeltilir",
+    "severity": {
+      "critical": "Kritik",
+      "warning": "Uyarı"
+    },
+    "exampleAuthSecret": {
+      "title": "Kimlik doğrulama gizli değeri yayımlanan örnekle aynı",
+      "risk": "<code>BETTER_AUTH_SECRET</code>, herkesin okuyabildiği örnek dosyalardaki bir değeri taşıyor. api'ye ulaşabilen herkes bununla, örneklem sahibininki dahil, herhangi bir hesap için oturum imzalayabilir.",
+      "fix": "<code>BETTER_AUTH_SECRET</code> değişkenini <code>openssl rand -base64 32</code> ile üretilen yeni bir değere ayarlayın, api'yi yeniden başlatın, ardından veritabanında <code>DELETE FROM jwks;</code> çalıştırın: gizli değer MCP belirteçlerini imzalayan anahtarı da şifreler. Herkesin oturumu kapanır, gönderilmiş e-posta bağlantıları çalışmaz olur ve MCP istemcileri yeniden bağlanır. Yeni bir gizli değer API anahtarlarını ve MCP bağlantılarını iptal etmez: örneklem örnek gizli değerle erişilebilir durumdaysa, <code>apikey</code> ve <code>oauth_refresh_token</code> tablolarında kimsenin oluşturmadığı kayıtları arayın."
+    },
+    "exampleDatabasePassword": {
+      "title": "Veritabanı parolası yayımlanan örnekle aynı",
+      "risk": "<code>DATABASE_URL</code> içindeki parola örnek dosyalardaki bir değer. Compose dosyaları ve chart Postgres'i genel ağın dışında tutar, ama bu ağın içinden ona ulaşan herkes tüm kayıtları okuyup değiştirebilir.",
+      "fix": "<code>openssl rand -hex 32</code> ile bir parola üretin ve önce Postgres'te ayarlayın: <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, kendi <code>POSTGRES_USER</code> değerinizle (compose yığınında psql'i <code>docker compose exec postgres psql -U itsaplan</code> ile açın). Sonra aynı değeri <code>POSTGRES_PASSWORD</code> değişkenine, kendiniz ayarlıyorsanız <code>DATABASE_URL</code> değişkenine de yazın ve yığını yeniden başlatın. Postgres oluşturulduğu parolayı korur; yalnızca değişkeni değiştirmek api'nin bağlanmasını engeller."
+    },
+    "exampleStorageSecret": {
+      "title": "Nesne deposunun gizli anahtarı yayımlanan örnekle aynı",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> örnek dosyalardaki bir değeri taşıyor. Compose dosyaları ve chart RustFS'i genel ağın dışında tutar, ama bu ağın içinden ona ulaşan herkes tüm ekleri okuyabilir, değiştirebilir ve silebilir.",
+      "fix": "<code>S3_SECRET_ACCESS_KEY</code> değişkenini <code>openssl rand -base64 32</code> ile üretilen yeni bir değere ayarlayın ve yığını yeniden başlatın. Birlikte gelen RustFS'te aynı değişken onun root parolasıdır, bu yüzden ikisi birlikte değişir. Harici bir depoda önce o depoda yeni bir anahtar oluşturun."
+    }
   }
 }

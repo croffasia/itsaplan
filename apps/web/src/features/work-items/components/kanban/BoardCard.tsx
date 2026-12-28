@@ -10,7 +10,7 @@ import type { PropertyKey } from '@/utils/viewSettings';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
 import { useIsBlocked } from '../../context/useIssueLinks';
 import { useSelectableIssue } from '../../hooks/useSelectableIssue';
-import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
+import { draggedIds } from '../../utils/dnd';
 import { IssueCardBody } from './IssueCardBody';
 
 // A draggable board card. Dragging it starts a move; the drop target that inserts
@@ -59,8 +59,9 @@ export const BoardCard = memo(function BoardCard({
         className={cn(
           // select-none so a Shift/Cmd-click toggles selection without the browser
           // also starting a native text selection across cards.
-          'kanban-card cursor-grab rounded-md p-3 select-none',
-          DRAGGABLE_FOCUS,
+          'kanban-card relative cursor-grab rounded-md p-3 outline-none select-none',
+          // The cover would hide the inset ring if the card painted it underneath.
+          'after:pointer-events-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset',
           isDragging && 'opacity-40',
           blocked && 'kanban-card-blocked',
           // Selected cards read as a primary-tinted fill, like Linear — no border,

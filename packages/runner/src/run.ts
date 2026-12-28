@@ -1,5 +1,11 @@
 import { AnswerStream, UsageReader } from './agui';
-import { isTransientEventError, type Client, type Run } from './client';
+import {
+  RequestError,
+  isTransientEventError,
+  waitForKeyLimit,
+  type Client,
+  type Run,
+} from './client';
 import type { RunnerConfig } from './config';
 import { execute } from './execute';
 import { usableSession } from './presets';
@@ -59,19 +65,24 @@ export async function runTask(
     );
     clearInterval(timer);
     usage.end();
-    try {
-      if (outcome.status === 'success') await stream.finish();
-      else await stream.fail(outcome.error ?? 'The command failed');
-    } catch (error) {
-      if (!isTransientEventError(error)) throw error;
+    for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        await stream.flush();
-      } catch (retryError) {
-        if (!isTransientEventError(retryError)) throw retryError;
-        // The command's result does not depend on its transcript.
+        if (attempt > 1) await stream.flush();
+        else if (outcome.status === 'success') await stream.finish();
+        else await stream.fail(outcome.error ?? 'The command failed');
+        break;
+      } catch (error) {
+        const transient = isTransientEventError(error);
+        if (transient && attempt === 1) {
+          await waitForKeyLimit(error);
+          continue;
+        }
+        // A single event may still exceed the proxy's limit. The run reports its answer separately.
+        if (!transient && !(error instanceof RequestError && error.status === 413)) throw error;
         console.error(
-          `Run ${run.id}: trace upload failed; reporting the command result: ${String(retryError)}`,
+          `Run ${run.id}: trace upload failed; reporting the command result: ${String(error)}`,
         );
+        break;
       }
     }
     if (stop.signal.aborted) return outcome;

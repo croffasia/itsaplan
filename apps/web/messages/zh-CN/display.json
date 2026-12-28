@@ -90,11 +90,16 @@
     "swimlanes": "泳道",
     "subGrouping": "次级分组",
     "ordering": "排序方式",
+    "workItemOrder": "工作项顺序",
+    "stateOrder": "状态顺序",
+    "stateOrderDefault": "默认",
+    "stateOrderCustom": "自定义",
     "ascending": "升序",
     "descending": "降序",
     "emptyColumns": "空状态列",
     "emptyGroups": "空分组",
     "separateGroups": "分开显示分组",
+    "imagePreviews": "图片预览",
     "links": "关联",
     "separateCards": "作为单独卡片",
     "separateRows": "作为单独行",
@@ -112,7 +117,8 @@
     "scale": "时间刻度",
     "dragToReorder": "拖动以调整顺序",
     "customField": "自定义字段",
-    "viewIcon": "视图图标"
+    "viewIcon": "视图图标",
+    "resetOrder": "重置"
   },
   "sections": {
     "board": "看板",

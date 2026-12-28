@@ -1,3 +1,4 @@
+import { RequestError } from './client';
 import type { OutputFormat } from './config';
 import { headAndTail, splitsSurrogatePair } from './cut';
 
@@ -74,6 +75,7 @@ const BATCH_LIMIT = 200;
 export class AnswerStream {
   private readonly messageId: string;
   private queued: AgUiEvent[] = [];
+  private batchLimit = BATCH_LIMIT;
   // The batch a send failed on. The server may have stored it before the answer was lost,
   // and it takes a stored batch back only as a replay of the same events, so this goes out
   // again unchanged, ahead of anything newer.
@@ -99,7 +101,6 @@ export class AnswerStream {
   // The same for reasoning, within one model call: Claude Code repeats its thinking deltas
   // as a thinking block, often before any text arrives, and pi's thinking_end repeats them.
   private sawPartialThinking = false;
-  private sawAnyText = false;
   // The text since the last tool call, and the last such stretch that held any. A run
   // reports the stretch the agent ended on as its output: what it wrote before a tool
   // call is narration on the way to it.
@@ -176,8 +177,16 @@ export class AnswerStream {
     this.drainThinking();
     this.drainText();
     while (this.unsent.length > 0 || this.queued.length > 0) {
-      if (this.unsent.length === 0) this.unsent = this.queued.splice(0, BATCH_LIMIT);
-      await this.send(this.unsent);
+      if (this.unsent.length === 0) this.unsent = this.queued.splice(0, this.batchLimit);
+      try {
+        await this.send(this.unsent);
+      } catch (error) {
+        // A proxy can refuse a batch of large tool results. Keep its events ahead of newer ones.
+        if (!(error instanceof RequestError) || error.status !== 413 || this.unsent.length === 1)
+          throw error;
+        this.batchLimit = Math.floor(this.unsent.length / 2);
+        this.queued.unshift(...this.unsent);
+      }
       this.unsent = [];
     }
   }
@@ -212,10 +221,17 @@ export class AnswerStream {
       text = `\n\n${text}`;
     }
     this.textBlockStarted = false;
-    this.sawAnyText = true;
     this.text += text;
     this.segment += text;
     if (this.text.length >= FLUSH_CHARS) this.drainText();
+  }
+
+  // A tool call can leave just its narration in the stream. A result that repeats
+  // that narration or text already streamed after the call adds nothing.
+  private appendResult(text: unknown): void {
+    if (typeof text !== 'string' || this.segment.trim() || text.trim() === this.lastSegment.trim())
+      return;
+    this.appendText(text);
   }
 
   private drainText(): void {
@@ -326,7 +342,7 @@ export class AnswerStream {
 
   // A new thread is named on thread_created, before the answer. The task arrives as a
   // message of its own under the role `signal`, so only the deltas of an assistant message
-  // count. The closing result repeats the text, and carries the error of a failed run:
+  // count. The closing result repeats the whole run's text and carries any error:
   // Mastra Code writes nothing to stderr in this mode.
   private readMastraLine(message: MastraLine): void {
     switch (message.type) {
@@ -354,9 +370,11 @@ export class AnswerStream {
         if (message.toolCallId)
           this.pushToolResult(message.toolCallId, toolResultText(message.result));
         return;
-      case 'result':
-        if (!this.sawAnyText) this.appendText(message.text || message.error?.message || '');
+      case 'result': {
+        const text = message.text || message.error?.message;
+        if (typeof text === 'string' && !this.answer()) this.appendText(text);
         return;
+      }
     }
   }
 
@@ -473,11 +491,7 @@ export class AnswerStream {
       message.conversation_id ?? step?.conversation_id ?? message.result?.conversation_id;
     if (conversationId) this.sessionId ??= conversationId;
     if (message.event === 'result') {
-      // The result repeats the text of the turn; it is the fallback for a run that
-      // streamed none.
-      if (!this.sawAnyText && typeof message.result?.response === 'string') {
-        this.appendText(message.result.response);
-      }
+      this.appendResult(message.result?.response);
       return;
     }
     if (!step) return;
@@ -594,9 +608,7 @@ export class AnswerStream {
         this.readToolResults(message.message?.content ?? []);
         break;
       case 'result':
-        // The final text repeats what was already streamed; it is the fallback for a
-        // command that reported no partials.
-        if (!this.sawAnyText && typeof message.result === 'string') this.appendText(message.result);
+        if (!message.parent_tool_use_id) this.appendResult(message.result);
         break;
     }
   }

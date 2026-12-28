@@ -223,6 +223,8 @@
     "traceForever": "Siempre",
     "maxRunTime": "Límite de tiempo de sesión",
     "maxRunTimeHint": "Una sesión que dura más se detiene y se guarda como fallida. El límite propio de un agente solo puede ser menor. Los chats no tienen límite.",
+    "modelWait": "Espera del modelo por sesión (segundos)",
+    "modelWaitHint": "Solo para credenciales compatibles con OpenAI con la espera del primer token activada. Las llamadas de cada sesión comparten este tiempo adicional para la red, la cola y el procesamiento de la solicitud. Con 0, la espera cuenta para el límite de tiempo de la sesión.",
     "runMinutes": "{minutes, plural, one {# minuto} other {# minutos}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sesiones a la vez",
@@ -646,5 +648,30 @@
     "scopes": "Ámbitos",
     "scopesHint": "Separados por espacios. openid es obligatoria; profile y email rellenan el nombre y la dirección.",
     "oidcRedirectUriHint": "Regístrala como una URI de redirección en el cliente de tu proveedor de identidades. El proveedor rechaza el inicio de sesión si no coincide exactamente."
+  },
+  "problems": {
+    "intro": "Cada corrección nombra una variable de entorno. En Helm, cambia el valor correspondiente bajo secrets en tu fichero de valores.",
+    "noneTitle": "No hay problemas",
+    "noneDescription": "Ninguno de los secretos que revisa esta página tiene un valor publicado en los ejemplos.",
+    "howToFix": "Cómo corregirlo",
+    "severity": {
+      "critical": "Crítico",
+      "warning": "Aviso"
+    },
+    "exampleAuthSecret": {
+      "title": "El secreto de autenticación es el del ejemplo publicado",
+      "risk": "<code>BETTER_AUTH_SECRET</code> tiene un valor de los ficheros de ejemplo, que cualquiera puede leer. Quien llegue a la api puede firmar con él una sesión de cualquier cuenta, incluida la del propietario de la instancia.",
+      "fix": "Pon en <code>BETTER_AUTH_SECRET</code> un valor nuevo de <code>openssl rand -base64 32</code>, reinicia la api y después ejecuta <code>DELETE FROM jwks;</code> en la base de datos: el secreto también cifra la clave que firma los tokens MCP. Se cierra la sesión de todo el mundo, los enlaces de correo ya enviados dejan de funcionar y los clientes MCP se vuelven a conectar. Un secreto nuevo no revoca las API keys ni las conexiones MCP: si la instancia era accesible con el secreto de ejemplo, revisa en las tablas <code>apikey</code> y <code>oauth_refresh_token</code> las que nadie creó."
+    },
+    "exampleDatabasePassword": {
+      "title": "La contraseña de la base de datos es la del ejemplo publicado",
+      "risk": "La contraseña de <code>DATABASE_URL</code> es un valor de los ficheros de ejemplo. Los ficheros compose y el chart dejan Postgres fuera de la red pública, pero quien llegue a él dentro de esa red puede leer y cambiar todos los registros.",
+      "fix": "Genera una contraseña con <code>openssl rand -hex 32</code> y ponla primero en Postgres: <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, con tu <code>POSTGRES_USER</code> (en el stack de compose, abre psql con <code>docker compose exec postgres psql -U itsaplan</code>). Después pon el mismo valor en <code>POSTGRES_PASSWORD</code>, y en <code>DATABASE_URL</code> si la defines tú, y reinicia el stack. Postgres conserva la contraseña con la que se creó, así que cambiar solo la variable impide que la api se conecte."
+    },
+    "exampleStorageSecret": {
+      "title": "La clave secreta del almacén de objetos es la del ejemplo publicado",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> tiene un valor de los ficheros de ejemplo. Los ficheros compose y el chart dejan RustFS fuera de la red pública, pero quien llegue a él dentro de esa red puede leer, sustituir y borrar todos los adjuntos.",
+      "fix": "Pon en <code>S3_SECRET_ACCESS_KEY</code> un valor nuevo de <code>openssl rand -base64 32</code> y reinicia el stack. Con el RustFS incluido, esa misma variable es su contraseña de root, así que cambian las dos a la vez. Con un almacén externo, crea antes una clave nueva en ese almacén."
+    }
   }
 }

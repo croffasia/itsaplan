@@ -40,7 +40,7 @@ export default function ReadOnlyBoard({
     // share has nothing to drop anyway: empty leaves the counters plain.
     columnCounts: new Map(),
     customFields: project.customFields,
-    settings,
+    settings: { ...settings, showImagePreviews: false },
     onSettingsChange: noop,
     onOpenIssue,
     onAddIssue: noop,

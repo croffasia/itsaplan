@@ -223,6 +223,8 @@
     "traceForever": "Toujours",
     "maxRunTime": "Durée maximale de session",
     "maxRunTimeHint": "Une session qui dure plus longtemps est arrêtée et enregistrée comme échouée. La limite propre d'un agent ne peut être que plus courte. Les discussions n'ont pas de limite.",
+    "modelWait": "Attente du modèle par session (secondes)",
+    "modelWaitHint": "Uniquement pour les identifiants compatibles OpenAI avec attente du premier jeton activée. Tous les appels de la session se partagent ce délai supplémentaire pour le réseau, la file d’attente et le traitement de la demande. À 0, l’attente compte dans la durée maximale de la session.",
     "runMinutes": "{minutes, plural, one {# minute} other {# minutes}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sessions simultanées",
@@ -646,5 +648,30 @@
     "scopes": "Scopes",
     "scopesHint": "Séparés par des espaces. openid est obligatoire ; profile et email renseignent le nom et l'adresse.",
     "oidcRedirectUriHint": "Enregistrez-la comme URI de redirection sur le client de votre fournisseur d'identité. Le fournisseur refuse la connexion si elle ne correspond pas exactement."
+  },
+  "problems": {
+    "intro": "Chaque correction nomme une variable d'environnement. Avec Helm, changez la valeur correspondante sous secrets dans votre fichier de valeurs.",
+    "noneTitle": "Aucun problème",
+    "noneDescription": "Aucun des secrets vérifiés par cette page ne contient une valeur publiée dans les exemples.",
+    "howToFix": "Comment corriger",
+    "severity": {
+      "critical": "Critique",
+      "warning": "Avertissement"
+    },
+    "exampleAuthSecret": {
+      "title": "Le secret d'authentification est celui de l'exemple publié",
+      "risk": "<code>BETTER_AUTH_SECRET</code> contient une valeur des fichiers d'exemple, que tout le monde peut lire. Quiconque atteint l'api peut signer avec elle une session pour n'importe quel compte, y compris celui du propriétaire de l'instance.",
+      "fix": "Donnez à <code>BETTER_AUTH_SECRET</code> une nouvelle valeur issue de <code>openssl rand -base64 32</code>, redémarrez l'api, puis exécutez <code>DELETE FROM jwks;</code> dans la base de données : le secret chiffre aussi la clé qui signe les jetons MCP. Tout le monde est déconnecté, les liens déjà envoyés par e-mail ne fonctionnent plus et les clients MCP se reconnectent. Un nouveau secret ne révoque ni les clés d'API ni les connexions MCP : si l'instance était accessible avec le secret d'exemple, cherchez dans les tables <code>apikey</code> et <code>oauth_refresh_token</code> celles que personne n'a créées."
+    },
+    "exampleDatabasePassword": {
+      "title": "Le mot de passe de la base de données est celui de l'exemple publié",
+      "risk": "Le mot de passe de <code>DATABASE_URL</code> est une valeur des fichiers d'exemple. Les fichiers compose et le chart gardent Postgres hors du réseau public, mais quiconque l'atteint dans ce réseau peut lire et modifier tous les enregistrements.",
+      "fix": "Générez un mot de passe avec <code>openssl rand -hex 32</code> et définissez-le d'abord dans Postgres : <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, avec votre <code>POSTGRES_USER</code> (dans la stack compose, ouvrez psql avec <code>docker compose exec postgres psql -U itsaplan</code>). Mettez ensuite la même valeur dans <code>POSTGRES_PASSWORD</code>, et dans <code>DATABASE_URL</code> si vous la définissez vous-même, puis redémarrez la stack. Postgres garde le mot de passe avec lequel il a été créé : changer seulement la variable empêche l'api de se connecter."
+    },
+    "exampleStorageSecret": {
+      "title": "La clé secrète du stockage d'objets est celle de l'exemple publié",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> contient une valeur des fichiers d'exemple. Les fichiers compose et le chart gardent RustFS hors du réseau public, mais quiconque l'atteint dans ce réseau peut lire, remplacer et supprimer toutes les pièces jointes.",
+      "fix": "Donnez à <code>S3_SECRET_ACCESS_KEY</code> une nouvelle valeur issue de <code>openssl rand -base64 32</code> et redémarrez la stack. Avec le RustFS fourni, cette même variable est son mot de passe root : les deux changent ensemble. Avec un stockage externe, créez d'abord une nouvelle clé dans ce stockage."
+    }
   }
 }

@@ -1,10 +1,15 @@
 import {
+  KeyboardCode,
   pointerWithin,
   type Active,
+  type ClientRect,
   type CollisionDetection,
   type DroppableContainer,
+  type KeyboardCoordinateGetter,
   type Over,
+  type UniqueIdentifier,
 } from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { GroupAssign } from '@/utils/project';
 
@@ -22,9 +27,71 @@ export function isOverSection(over: Over | null, section: string | null) {
   return section != null && (over?.data.current as DropData | undefined)?.section === section;
 }
 
+const COLUMN_DRAG_PREFIX = 'column-order:';
+
+export const columnDragId = (columnId: number): string => `${COLUMN_DRAG_PREFIX}${columnId}`;
+
+export const isColumnDragId = (id: UniqueIdentifier): boolean =>
+  typeof id === 'string' && id.startsWith(COLUMN_DRAG_PREFIX);
+
+export function parseColumnDragId(id: UniqueIdentifier): number | null {
+  if (!isColumnDragId(id)) return null;
+  const parsed = Number((id as string).slice(COLUMN_DRAG_PREFIX.length));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export const isColumnDrag = (active: Active | null): boolean =>
+  active != null && isColumnDragId(active.id);
+
+// Steps keyboard column drags one visual column per arrow key, ignoring nested card and
+// cell targets. Sorting by rect.left mirrors ArrowRight/ArrowLeft in RTL.
+export const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { active, collisionRect, droppableRects, droppableContainers, over } = args.context;
+  if (!active || !isColumnDragId(active.id)) return sortableKeyboardCoordinates(event, args);
+
+  if (event.code === KeyboardCode.Up || event.code === KeyboardCode.Down) {
+    event.preventDefault();
+    return undefined;
+  }
+  if (event.code !== KeyboardCode.Left && event.code !== KeyboardCode.Right) {
+    return undefined;
+  }
+
+  event.preventDefault();
+  if (!collisionRect) return undefined;
+
+  const columns = droppableContainers
+    .getEnabled()
+    .filter((c) => !c.disabled && isColumnDragId(c.id))
+    .map((c) => ({ id: c.id, rect: droppableRects.get(c.id) }))
+    .filter((c): c is { id: UniqueIdentifier; rect: ClientRect } => c.rect != null)
+    .sort((a, b) => a.rect.left - b.rect.left);
+
+  const currentId = over && isColumnDragId(over.id) ? over.id : active.id;
+  const currentIndex = columns.findIndex((c) => c.id === currentId);
+  const delta = event.code === KeyboardCode.Right ? 1 : -1;
+  const target = currentIndex === -1 ? null : columns[currentIndex + delta];
+  if (!target) return undefined;
+
+  // KeyboardSensor expects scrollLeft to be 0 or more. In RTL it is 0 or less, and the sensor
+  // drops the key press at the start edge. Scroll here and give the sensor nothing to scroll.
+  const [board] = args.context.scrollableAncestors;
+  if (board && getComputedStyle(board).direction === 'rtl') {
+    const { left, right } = board.getBoundingClientRect();
+    if (target.rect.left < left) board.scrollLeft += target.rect.left - left;
+    else if (target.rect.right > right) board.scrollLeft += target.rect.right - right;
+    args.context.scrollableAncestors = [];
+  }
+
+  return {
+    x: target.rect.left + (target.rect.width - collisionRect.width) / 2,
+    y: args.currentCoordinates.y,
+  };
+};
+
 // The issues a drag carries, written into the draggable's data by the card or row.
 export function draggedIds(active: Active | null): number[] {
-  if (!active) return [];
+  if (!active || isColumnDrag(active)) return [];
   const ids = (active.data.current as { issueIds?: number[] } | undefined)?.issueIds;
   return ids ?? [Number(active.id)];
 }

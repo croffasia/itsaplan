@@ -223,6 +223,8 @@
     "traceForever": "Sempre",
     "maxRunTime": "Limite de tempo de sessão",
     "maxRunTimeHint": "Uma sessão que demora mais é interrompida e salva como falha. O limite próprio de um agente só pode ser menor. Chats não têm limite.",
+    "modelWait": "Espera pelo modelo por sessão (segundos)",
+    "modelWaitHint": "Apenas para credenciais compatíveis com a OpenAI com a espera pelo primeiro token ativada. Todas as chamadas da sessão compartilham este tempo extra para a rede, a fila e o processamento da solicitação. Com 0, a espera conta para o limite de tempo da sessão.",
     "runMinutes": "{minutes, plural, one {# minuto} other {# minutos}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sessões simultâneas",
@@ -646,5 +648,30 @@
     "scopes": "Escopos",
     "scopesHint": "Separados por espaços. openid é obrigatório; profile e email preenchem o nome e o endereço.",
     "oidcRedirectUriHint": "Registre isto como um URI de redirecionamento no cliente no seu provedor de identidade. O provedor recusa o login se não corresponder exatamente."
+  },
+  "problems": {
+    "intro": "Cada correção cita uma variável de ambiente. No Helm, defina o valor correspondente em secrets no seu arquivo de valores.",
+    "noneTitle": "Nenhum problema encontrado",
+    "noneDescription": "Nenhum dos segredos que esta página verifica tem um valor publicado nos exemplos.",
+    "howToFix": "Como corrigir",
+    "severity": {
+      "critical": "Crítico",
+      "warning": "Aviso"
+    },
+    "exampleAuthSecret": {
+      "title": "O segredo de autenticação é o do exemplo publicado",
+      "risk": "<code>BETTER_AUTH_SECRET</code> tem um valor dos arquivos de exemplo, que qualquer pessoa pode ler. Quem alcança a api pode assinar com ele uma sessão de qualquer conta, inclusive a do dono da instância.",
+      "fix": "Defina <code>BETTER_AUTH_SECRET</code> com um novo valor de <code>openssl rand -base64 32</code>, reinicie a api e depois execute <code>DELETE FROM jwks;</code> no banco de dados: o segredo também criptografa a chave que assina os tokens MCP. Todos saem da conta, os links de e-mail já enviados param de funcionar e os clientes MCP se conectam de novo. Um novo segredo não revoga chaves de API nem conexões MCP: se a instância estava acessível com o segredo de exemplo, procure nas tabelas <code>apikey</code> e <code>oauth_refresh_token</code> as que ninguém criou."
+    },
+    "exampleDatabasePassword": {
+      "title": "A senha do banco de dados é a do exemplo publicado",
+      "risk": "A senha em <code>DATABASE_URL</code> é um valor dos arquivos de exemplo. Os arquivos compose e o chart mantêm o Postgres fora da rede pública, mas quem o alcança dentro dessa rede pode ler e alterar todos os registros.",
+      "fix": "Gere uma senha com <code>openssl rand -hex 32</code> e defina-a primeiro no Postgres: <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, com o seu <code>POSTGRES_USER</code> (no stack do compose, abra o psql com <code>docker compose exec postgres psql -U itsaplan</code>). Depois defina o mesmo valor em <code>POSTGRES_PASSWORD</code>, e em <code>DATABASE_URL</code> se você a define, e reinicie o stack. O Postgres mantém a senha com que foi criado, então mudar só a variável impede a api de se conectar."
+    },
+    "exampleStorageSecret": {
+      "title": "A chave secreta do armazenamento de objetos é a do exemplo publicado",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> tem um valor dos arquivos de exemplo. Os arquivos compose e o chart mantêm o RustFS fora da rede pública, mas quem o alcança dentro dessa rede pode ler, substituir e excluir todos os anexos.",
+      "fix": "Defina <code>S3_SECRET_ACCESS_KEY</code> com um novo valor de <code>openssl rand -base64 32</code> e reinicie o stack. Com o RustFS incluído, a mesma variável é a senha de root dele, então as duas mudam ao mesmo tempo. Com um armazenamento externo, crie antes uma nova chave nele."
+    }
   }
 }

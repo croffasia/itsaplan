@@ -90,11 +90,16 @@
     "swimlanes": "Swimlanes",
     "subGrouping": "Untergruppierung",
     "ordering": "Sortierung",
+    "workItemOrder": "Reihenfolge der Arbeitselemente",
+    "stateOrder": "Statusreihenfolge",
+    "stateOrderDefault": "Standard",
+    "stateOrderCustom": "Benutzerdefiniert",
     "ascending": "Aufsteigend",
     "descending": "Absteigend",
     "emptyColumns": "Leere Spalten",
     "emptyGroups": "Leere Gruppen",
     "separateGroups": "Getrennte Gruppen",
+    "imagePreviews": "Bildvorschau",
     "links": "Links",
     "separateCards": "Als eigene Karten",
     "separateRows": "Als eigene Zeilen",
@@ -112,7 +117,8 @@
     "scale": "Skalierung",
     "dragToReorder": "Zum Sortieren ziehen",
     "customField": "Benutzerdefiniertes Feld",
-    "viewIcon": "Ansichtssymbol"
+    "viewIcon": "Ansichtssymbol",
+    "resetOrder": "Zurücksetzen"
   },
   "sections": {
     "board": "Board",

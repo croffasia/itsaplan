@@ -1,5 +1,5 @@
 import { answer } from './chat';
-import type { ChatMessage, Client, Run } from './client';
+import { ResultUploadError, type ChatMessage, type Client, type Run } from './client';
 import type { RunnerConfig } from './config';
 import { runTask } from './run';
 
@@ -50,10 +50,9 @@ export async function handleRun(
       log(`${label}: stopped`);
       return;
     }
-    // The command itself never throws here; this is the runner failing to run or
-    // report it. Reporting the failure keeps the run from being retried blindly.
     const message = err instanceof Error ? err.message : String(err);
     log(`${label}: runner error — ${message}`);
+    if (err instanceof ResultUploadError) return;
     await client
       .report(run.id, {
         status: 'failed',
@@ -89,6 +88,7 @@ export async function handleChat(
     if (!stop.signal.aborted) {
       const text = err instanceof Error ? err.message : String(err);
       log(`chat ${message.id}: runner error — ${text}`);
+      if (err instanceof ResultUploadError) return;
       await client.chatResult(message, { status: 'failed', error: text }).catch(() => {});
       return;
     }

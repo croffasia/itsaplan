@@ -6,6 +6,7 @@ import {
   scimGroupMapping,
   scimGroupMember,
   scimUser,
+  team,
   teamMember,
   teamWorkspaceId,
   user,
@@ -128,16 +129,21 @@ async function reconcileProject(projectId: number): Promise<void> {
       }
       // A project membership only exists on top of one in the team that owns the
       // project, so the group grants that first. It never raises an existing rank.
-      await db
-        .insert(teamMember)
-        .values({ teamId: owner.teamId, userId, role: 'member', source: 'scim' })
-        .onConflictDoNothing();
-      await db.insert(projectMember).values({
-        projectId,
-        userId,
-        role: want.role,
-        roleId: want.roleId,
-        source: 'scim',
+      await db.transaction(async (tx) => {
+        // Ending a team membership holds this lock from its check to its delete. Without
+        // it, the team row this insert finds can be deleted before the project row lands.
+        await tx.select({ id: team.id }).from(team).where(eq(team.id, owner.teamId)).for('update');
+        await tx
+          .insert(teamMember)
+          .values({ teamId: owner.teamId, userId, role: 'member', source: 'scim' })
+          .onConflictDoNothing();
+        await tx.insert(projectMember).values({
+          projectId,
+          userId,
+          role: want.role,
+          roleId: want.roleId,
+          source: 'scim',
+        });
       });
       if (want.role === 'owner') owners += 1;
       continue;
@@ -168,23 +174,29 @@ async function reconcileProject(projectId: number): Promise<void> {
 // left alone, as their project membership is, and so is a row whose rank was raised
 // afterwards — a team is left with owners and managers it did not have to re-appoint.
 export async function dropUnusedTeamMembership(teamId: number, userId: string): Promise<void> {
-  const remaining = await db
-    .select({ projectId: projectMember.projectId })
-    .from(projectMember)
-    .innerJoin(project, eq(project.id, projectMember.projectId))
-    .where(and(eq(project.teamId, teamId), eq(projectMember.userId, userId)))
-    .limit(1);
-  if (remaining.length > 0) return;
-  await db
-    .delete(teamMember)
-    .where(
-      and(
-        eq(teamMember.teamId, teamId),
-        eq(teamMember.userId, userId),
-        eq(teamMember.role, 'member'),
-        eq(teamMember.source, 'scim'),
-      ),
-    );
+  await db.transaction(async (tx) => {
+    // Adding a member to a project checks the team membership under this lock. Without
+    // it, an add to another project of the team can land between the check below and
+    // the delete, and its row outlives the team membership it stands on.
+    await tx.select({ id: team.id }).from(team).where(eq(team.id, teamId)).for('update');
+    const remaining = await tx
+      .select({ projectId: projectMember.projectId })
+      .from(projectMember)
+      .innerJoin(project, eq(project.id, projectMember.projectId))
+      .where(and(eq(project.teamId, teamId), eq(projectMember.userId, userId)))
+      .limit(1);
+    if (remaining.length > 0) return;
+    await tx
+      .delete(teamMember)
+      .where(
+        and(
+          eq(teamMember.teamId, teamId),
+          eq(teamMember.userId, userId),
+          eq(teamMember.role, 'member'),
+          eq(teamMember.source, 'scim'),
+        ),
+      );
+  });
 }
 
 // The projects a group currently grants membership in. Read before and after a

@@ -48,6 +48,7 @@
   "api": "API",
   "mcpServer": "MCP 伺服器",
   "godMode": "管理模式",
+  "godModeProblems": "管理模式：設定問題",
   "godModeSection": "管理模式：{section}",
   "instanceSettings": "執行個體設定",
   "backToApp": "返回應用程式",

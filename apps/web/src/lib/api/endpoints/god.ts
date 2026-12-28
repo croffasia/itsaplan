@@ -299,6 +299,15 @@ export const updateInstanceAuthSettings = (patch: InstanceAuthSettingsPatch) =>
 
 export const listJoinTargets = () => request<JoinTarget[]>('/god/join-targets');
 
+// A problem in the configuration of this instance, read from the api's environment. It names the
+// problem, never the value.
+export interface InstanceProblem {
+  key: 'exampleAuthSecret' | 'exampleDatabasePassword' | 'exampleStorageSecret';
+  severity: 'critical' | 'warning';
+}
+
+export const listInstanceProblems = () => request<InstanceProblem[]>('/god/problems');
+
 export const getInstanceEmailSettings = () => request<InstanceEmailSettings>('/god/email-settings');
 
 export const updateInstanceEmailSettings = (patch: InstanceEmailSettingsPatch) =>
@@ -428,6 +437,7 @@ export interface AgentSettings {
   traceRetentionDays: number;
   // Seconds one agent run may take; an agent's own limit cannot exceed it.
   maxRunSeconds: number;
+  maxModelWaitSeconds: number;
   // Runs of internal agents in flight at once across the instance. 0 sets no limit.
   maxConcurrentRuns: number;
   // Characters of an agent's answer that are saved. 0 sets no limit.

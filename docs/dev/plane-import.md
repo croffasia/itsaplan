@@ -27,16 +27,18 @@ returns.
   source: [trello-import.md](trello-import.md).
 - `apps/web/src/features/settings/components/import-export/` — the Settings page.
 
-## Export: a JSON snapshot, not a live sync
+## Project JSON export
 
-`apps/api/src/modules/import-export/export.ts` (`GET /projects/:projectKey/import-jobs/export`,
-gated the same as starting an import) reads a project's states, labels, cycles, and issues
-(with their comments and relations) directly via `@repo/db` and shapes them into a
-self-contained, human-readable JSON document — issues, parents, and relation targets are
-referenced by their own identifier (`"MKT-42"`), not a database id, so the file reads
-sensibly opened on its own. `SettingsImportExportDownloadButton.tsx` fetches it and saves it
-client-side with the same blob + `createObjectURL` pattern `DocumentExportDialog` already
-uses for documents.
+`GET /projects/:projectKey/import-jobs/export` requires the same permission as starting an import.
+`apps/api/src/modules/import-export/export.ts` reads the project's states, labels, cycles and
+issues. The file uses issue identifiers such as `MKT-42` for issues, parents and relation targets.
+Each issue includes its comments, relations and time entries.
+
+`worklogs` lists the entries by day worked (`spentOn`), newest first. Each entry includes the
+author's name and email, minutes, note and creation time. `loggedMinutes` sums the entries in
+the file. An issue without entries has `worklogs: []` and `loggedMinutes: 0`.
+
+`SettingsImportExportDownloadButton.tsx` saves the JSON file in the browser.
 
 This is deliberately a download, not a live write-back into Plane or anywhere else: there is
 no write-capable adapter, no export job phase, and no target-specific format. Building a

@@ -223,6 +223,8 @@
     "traceForever": "Selamanya",
     "maxRunTime": "Batas waktu sesi",
     "maxRunTimeHint": "Sesi yang berjalan lebih lama dihentikan dan disimpan sebagai gagal. Batas milik agen hanya bisa lebih pendek. Obrolan tidak memiliki batas.",
+    "modelWait": "Waktu tunggu model per sesi (detik)",
+    "modelWaitHint": "Hanya untuk kredensial yang kompatibel dengan OpenAI dengan opsi menunggu token pertama aktif. Semua panggilan dalam sesi berbagi waktu tambahan ini untuk latensi jaringan, antrean, dan pemrosesan perintah. Jika nilainya 0, waktu tunggu termasuk dalam batas waktu sesi.",
     "runMinutes": "{minutes, plural, other {# menit}}",
     "runSeconds": "{seconds} dtk",
     "concurrentRuns": "Sesi bersamaan",
@@ -646,5 +648,30 @@
     "scopes": "Cakupan (Scopes)",
     "scopesHint": "Dipisahkan oleh spasi. openid wajib diisi; profile dan email mengisi nama dan alamat.",
     "oidcRedirectUriHint": "Daftarkan ini sebagai URI pengalihan pada klien di penyedia identitas Anda. Penyedia akan menolak proses masuk jika tidak cocok persis."
+  },
+  "problems": {
+    "intro": "Setiap perbaikan menyebut sebuah variabel lingkungan. Di Helm, atur nilai yang sesuai di bawah secrets dalam file values Anda.",
+    "noneTitle": "Tidak ada masalah",
+    "noneDescription": "Tidak satu pun rahasia yang diperiksa halaman ini berisi nilai yang diterbitkan di contoh.",
+    "howToFix": "Cara memperbaiki",
+    "severity": {
+      "critical": "Kritis",
+      "warning": "Peringatan"
+    },
+    "exampleAuthSecret": {
+      "title": "Rahasia autentikasi adalah contoh yang diterbitkan",
+      "risk": "<code>BETTER_AUTH_SECRET</code> berisi nilai dari file contoh, yang dapat dibaca siapa saja. Siapa pun yang dapat menjangkau api dapat menandatangani sesi untuk akun mana pun dengannya, termasuk akun pemilik instance.",
+      "fix": "Atur <code>BETTER_AUTH_SECRET</code> ke nilai baru dari <code>openssl rand -base64 32</code>, mulai ulang api, lalu jalankan <code>DELETE FROM jwks;</code> di database: rahasia itu juga mengenkripsi kunci yang menandatangani token MCP. Semua orang keluar, tautan email yang sudah dikirim tidak berfungsi lagi, dan klien MCP tersambung kembali. Rahasia baru tidak mencabut API key atau koneksi MCP: jika instance dapat dijangkau dengan rahasia contoh, periksa tabel <code>apikey</code> dan <code>oauth_refresh_token</code> untuk entri yang tidak dibuat siapa pun."
+    },
+    "exampleDatabasePassword": {
+      "title": "Kata sandi database adalah contoh yang diterbitkan",
+      "risk": "Kata sandi di <code>DATABASE_URL</code> adalah nilai dari file contoh. File compose dan chart menjaga Postgres di luar jaringan publik, tetapi siapa pun yang menjangkaunya di dalam jaringan itu dapat membaca dan mengubah setiap data.",
+      "fix": "Buat kata sandi dengan <code>openssl rand -hex 32</code> dan atur di Postgres terlebih dahulu: <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, dengan <code>POSTGRES_USER</code> Anda (di stack compose, buka psql dengan <code>docker compose exec postgres psql -U itsaplan</code>). Lalu atur nilai yang sama di <code>POSTGRES_PASSWORD</code>, dan di <code>DATABASE_URL</code> jika Anda mengaturnya sendiri, lalu mulai ulang stack. Postgres menyimpan kata sandi saat dibuat, jadi nilai baru hanya di variabel membuat api tidak dapat tersambung."
+    },
+    "exampleStorageSecret": {
+      "title": "Kunci rahasia penyimpanan objek adalah contoh yang diterbitkan",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> berisi nilai dari file contoh. File compose dan chart menjaga RustFS di luar jaringan publik, tetapi siapa pun yang menjangkaunya di dalam jaringan itu dapat membaca, mengganti, dan menghapus setiap lampiran.",
+      "fix": "Atur <code>S3_SECRET_ACCESS_KEY</code> ke nilai baru dari <code>openssl rand -base64 32</code> dan mulai ulang stack. Pada RustFS bawaan, variabel yang sama adalah kata sandi root-nya, jadi keduanya berubah bersama. Pada penyimpanan eksternal, buat kunci baru di penyimpanan itu terlebih dahulu."
+    }
   }
 }

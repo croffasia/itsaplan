@@ -90,11 +90,16 @@
     "swimlanes": "Kulvarlar (Swimlanes)",
     "subGrouping": "Alt gruplama",
     "ordering": "Sıralama",
+    "workItemOrder": "İş maddesi sırası",
+    "stateOrder": "Durum sırası",
+    "stateOrderDefault": "Varsayılan",
+    "stateOrderCustom": "Özel",
     "ascending": "Artan",
     "descending": "Azalan",
     "emptyColumns": "Boş sütunlar",
     "emptyGroups": "Boş gruplar",
     "separateGroups": "Ayrı gruplar",
+    "imagePreviews": "Görsel önizlemeleri",
     "links": "Bağlantılar",
     "separateCards": "Ayrı kartlar olarak",
     "separateRows": "Ayrı satırlar olarak",
@@ -112,7 +117,8 @@
     "scale": "Ölçek",
     "dragToReorder": "Sıralamak için sürükleyin",
     "customField": "Özel alan",
-    "viewIcon": "Görünüm simgesi"
+    "viewIcon": "Görünüm simgesi",
+    "resetOrder": "Sıfırla"
   },
   "sections": {
     "board": "Pano",

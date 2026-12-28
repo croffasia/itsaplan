@@ -30,6 +30,10 @@
       "label": "系统角色",
       "description": "实例中所有团队都可使用的默认角色。"
     },
+    "problems": {
+      "label": "问题",
+      "description": "本实例配置中带来风险的项目，以及每一项的修复方法。"
+    },
     "general": {
       "label": "通用",
       "description": "适用于本实例所有工作区的设置。"

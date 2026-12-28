@@ -15,21 +15,27 @@ cp .env.example .env
 docker compose up -d
 ```
 
-The stack refuses to start while one of these is missing:
+The stack refuses to start while one of these is missing. `.env.example` leaves
+`APP_ENCRYPTION_KEY` empty and fills the others with development values that are published:
+replace every one.
 
 | Variable                | Value                                      |
 | ----------------------- | ------------------------------------------ |
 | `API_URL`               | public URL of the api                      |
 | `APP_URL`               | public origin of the web app               |
-| `POSTGRES_PASSWORD`     | `openssl rand -base64 32`                  |
+| `POSTGRES_PASSWORD`     | `openssl rand -hex 32`                     |
 | `BETTER_AUTH_SECRET`    | `openssl rand -base64 32`                  |
 | `APP_ENCRYPTION_KEY`    | `openssl rand -base64 32`                  |
 | `S3_ACCESS_KEY_ID`      | the RustFS root user, any name over 3 chars |
 | `S3_SECRET_ACCESS_KEY`  | `openssl rand -base64 32`                  |
 
-On a machine with [Bun](https://bun.sh), the setup script generates them instead. Run
-`bun install && bun run setup`, answer **Generate env**, and answer no when it offers to
-write the files: it prints `.env` and `apps/web/.env` for you to copy onto the server.
+God mode lists under **Problems** each of `BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD` and
+`S3_SECRET_ACCESS_KEY` that holds a published example value, with the steps to replace it.
+
+On a machine with [Bun](https://bun.sh), the setup script generates the four secrets instead.
+Run `bun install && bun run setup`, answer **Generate env**, and answer no when it offers to
+write the files: it prints `.env` and `apps/web/.env` for you to copy onto the server. Set
+`API_URL` and `APP_URL` in what it prints before you start the stack.
 
 That starts the whole stack: Postgres, RustFS, api, worker, bot, and web. The four services
 run from the images published on each release. `VERSION` in `.env` pins a release instead

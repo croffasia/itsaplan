@@ -90,11 +90,16 @@
     "swimlanes": "Доріжки",
     "subGrouping": "Підгрупування",
     "ordering": "Сортування",
+    "workItemOrder": "Порядок задач",
+    "stateOrder": "Порядок статусів",
+    "stateOrderDefault": "За замовчуванням",
+    "stateOrderCustom": "Власний",
     "ascending": "За зростанням",
     "descending": "За спаданням",
     "emptyColumns": "Порожні колонки",
     "emptyGroups": "Порожні групи",
     "separateGroups": "Окремі групи",
+    "imagePreviews": "Попередній перегляд зображень",
     "links": "Зв'язки",
     "separateCards": "Окремими картками",
     "separateRows": "Окремими рядками",
@@ -112,7 +117,8 @@
     "scale": "Масштаб",
     "dragToReorder": "Перетягніть, щоб змінити порядок",
     "customField": "Власне поле",
-    "viewIcon": "Іконка подання"
+    "viewIcon": "Іконка подання",
+    "resetOrder": "Скинути"
   },
   "sections": {
     "board": "Дошка",

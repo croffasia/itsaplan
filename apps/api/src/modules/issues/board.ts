@@ -1,6 +1,7 @@
-import { db, revision } from '@repo/db';
-import { inArray } from 'drizzle-orm';
+import { db, issue, issueAttachment, revision } from '@repo/db';
+import { inArray, sql } from 'drizzle-orm';
 import { groupBy } from '#shared/lib';
+import { attachmentEtag, INLINE_IMAGE } from '#modules/attachments/storage';
 import type { ProjectRow } from '#modules/projects/service';
 import { checklists } from './checklists';
 import { boardLinks, toBoardLinks } from './links';
@@ -28,9 +29,18 @@ export async function boardIssuesByProject(projects: ProjectRow[]) {
     links: boardLinks,
     subtaskCount,
     checklists,
+    preview: sql<{ publicId: string; s3Key: string } | null>`(
+      SELECT json_build_object('publicId', a.public_id, 's3Key', a.s3_key)
+      FROM ${issueAttachment} a
+      WHERE a.issue_id = ${issue.id}
+        AND btrim(split_part(a.content_type, ';', 1)) ~* ${INLINE_IMAGE.source}
+      ORDER BY a.created_at, a.id LIMIT 1)`,
   });
-  const issues = rows.map(({ links, subtaskCount, checklists, ...row }) => ({
+  const issues = rows.map(({ links, subtaskCount, checklists, preview, ...row }) => ({
     ...toIssueRow(row),
+    ...(preview && {
+      imagePreviewUrl: `/attachments/${preview.publicId}/raw?v=${attachmentEtag(preview.s3Key).slice(1, -1)}`,
+    }),
     links: toBoardLinks(links),
     subtaskCount,
     checklists,

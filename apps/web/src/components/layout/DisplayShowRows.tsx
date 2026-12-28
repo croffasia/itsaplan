@@ -30,6 +30,13 @@ export default function DisplayShowRows({
           onCheckedChange={(separateGroups) => onChange({ separateGroups })}
         />
       )}
+      {(view === 'kanban' || view === 'table') && (
+        <DisplayToggleRow
+          label={t('rows.imagePreviews')}
+          checked={settings.showImagePreviews}
+          onCheckedChange={(showImagePreviews) => onChange({ showImagePreviews })}
+        />
+      )}
       <DisplayToggleRow
         label={t('rows.links')}
         checked={settings.showLinks}

@@ -223,6 +223,8 @@
     "traceForever": "永久",
     "maxRunTime": "会话时长上限",
     "maxRunTimeHint": "超过此时间的会话会被停止并记为失败。代理自身的上限只能更短。聊天不受限制。",
+    "modelWait": "每次会话的模型等待时间（秒）",
+    "modelWaitHint": "仅适用于已启用首个令牌等待功能的 OpenAI 兼容凭据。会话中的所有调用共享这段额外时间，用于网络延迟、排队和提示词处理。设为 0 时，等待时间计入会话时限。",
     "runMinutes": "{minutes, plural, other {# 分钟}}",
     "runSeconds": "{seconds} 秒",
     "concurrentRuns": "同时会话数",
@@ -646,5 +648,30 @@
     "scopes": "权限范围",
     "scopesHint": "以空格分隔。openid 为必需；profile 和 email 用于填充姓名和邮箱。",
     "oidcRedirectUriHint": "将此地址注册为身份提供方客户端的重定向 URI。不完全一致时提供方会拒绝登录。"
+  },
+  "problems": {
+    "intro": "每个修复方法都会给出一个环境变量。使用 Helm 时，请在 values 文件的 secrets 下设置对应的值。",
+    "noneTitle": "未发现问题",
+    "noneDescription": "本页检查的密钥中，没有一个使用示例中公开的值。",
+    "howToFix": "修复方法",
+    "severity": {
+      "critical": "严重",
+      "warning": "警告"
+    },
+    "exampleAuthSecret": {
+      "title": "身份验证密钥是公开的示例值",
+      "risk": "<code>BETTER_AUTH_SECRET</code> 使用的是示例文件中的值，任何人都能读到。能访问 api 的人可以用它为任意账号签发会话，包括实例所有者的账号。",
+      "fix": "将 <code>BETTER_AUTH_SECRET</code> 设为 <code>openssl rand -base64 32</code> 生成的新值，重启 api，然后在数据库中执行 <code>DELETE FROM jwks;</code>：该密钥还会加密用于签发 MCP 令牌的密钥。所有人都会被登出，已发送的邮件链接将失效，MCP 客户端需要重新连接。新密钥不会撤销 API 密钥和 MCP 连接：如果实例曾可用示例密钥访问，请在 <code>apikey</code> 和 <code>oauth_refresh_token</code> 表中查找无人创建的记录。"
+    },
+    "exampleDatabasePassword": {
+      "title": "数据库密码是公开的示例值",
+      "risk": "<code>DATABASE_URL</code> 中的密码是示例文件中的值。compose 文件和 chart 不会把 Postgres 暴露到公网，但能在该网络内访问它的人可以读取和修改所有记录。",
+      "fix": "用 <code>openssl rand -hex 32</code> 生成密码，先在 Postgres 中设置：<code>ALTER USER itsaplan PASSWORD 'new-password';</code>，用户为你的 <code>POSTGRES_USER</code>（在 compose 环境中，用 <code>docker compose exec postgres psql -U itsaplan</code> 打开 psql）。然后把同一个值写入 <code>POSTGRES_PASSWORD</code>，如果你自己设置了 <code>DATABASE_URL</code> 也一并修改，再重启整个服务。Postgres 会保留创建时的密码，只改变量会导致 api 无法连接。"
+    },
+    "exampleStorageSecret": {
+      "title": "对象存储密钥是公开的示例值",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> 使用的是示例文件中的值。compose 文件和 chart 不会把 RustFS 暴露到公网，但能在该网络内访问它的人可以读取、替换和删除所有附件。",
+      "fix": "将 <code>S3_SECRET_ACCESS_KEY</code> 设为 <code>openssl rand -base64 32</code> 生成的新值，然后重启整个服务。使用自带的 RustFS 时，同一个变量就是它的 root 密码，两者会一起更改。使用外部存储时，请先在该存储中创建新密钥。"
+    }
   }
 }

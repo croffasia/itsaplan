@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { threadsToken, threadsRequest, MEDIA_FIELDS } from './client';
+import { threadsToken, threadsRequest, MEDIA_FIELDS, graphFields } from './client';
 import { timeFilter, toUnixSeconds } from '../time';
 
 // List the token owner's own posts, most recent first, optionally windowed by a
@@ -30,8 +30,7 @@ export const threadsListPosts: CustomToolEntry = {
       .max(100)
       .optional()
       .describe('How many posts to return (default 25, max 100).'),
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe('Comma-separated fields to return per post. Defaults to a broad set.'),
   }),

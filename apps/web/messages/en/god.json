@@ -223,6 +223,8 @@
     "traceForever": "Forever",
     "maxRunTime": "Session time limit",
     "maxRunTimeHint": "A session that takes longer is stopped and saved as failed. An agent's own limit can only be shorter. Chats have no limit.",
+    "modelWait": "Model wait per run (seconds)",
+    "modelWaitHint": "Only for OpenAI-compatible credentials with first-token waiting enabled. All calls in a run share this extra time for network delays, queueing and prompt processing. At 0, waiting counts toward the run time limit.",
     "runMinutes": "{minutes, plural, one {# minute} other {# minutes}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sessions at once",
@@ -646,5 +648,30 @@
     "scopes": "Scopes",
     "scopesHint": "Separated by spaces. openid is required; profile and email fill in the name and address.",
     "oidcRedirectUriHint": "Register this as a redirect URI on the client at your identity provider. The provider refuses the sign-in if it does not match exactly."
+  },
+  "problems": {
+    "intro": "Each fix names an environment variable. On Helm, set the matching value under secrets in your values file.",
+    "noneTitle": "No problems found",
+    "noneDescription": "None of the secrets this page checks holds a value the examples publish.",
+    "howToFix": "How to fix",
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning"
+    },
+    "exampleAuthSecret": {
+      "title": "The authentication secret is the published example",
+      "risk": "<code>BETTER_AUTH_SECRET</code> holds a value from the example files, which anyone can read. Whoever reaches the api can sign a session for any account with it, the instance owner's included.",
+      "fix": "Set <code>BETTER_AUTH_SECRET</code> to a new value from <code>openssl rand -base64 32</code>, restart the api, then run <code>DELETE FROM jwks;</code> in the database: the secret also encrypts the key that signs MCP tokens. Everyone is signed out, email links already sent stop working, and MCP clients connect again. A new secret does not revoke API keys or MCP connections: if the instance was reachable with the example secret, check the <code>apikey</code> and <code>oauth_refresh_token</code> tables for ones nobody made."
+    },
+    "exampleDatabasePassword": {
+      "title": "The database password is the published example",
+      "risk": "The password in <code>DATABASE_URL</code> is a value from the example files. The compose files and the chart keep Postgres off the public network, but whoever reaches it inside that network can read and change every record.",
+      "fix": "Make a password with <code>openssl rand -hex 32</code> and set it in Postgres first: <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, with your <code>POSTGRES_USER</code> (in the compose stack, open psql with <code>docker compose exec postgres psql -U itsaplan</code>). Then set <code>POSTGRES_PASSWORD</code>, and <code>DATABASE_URL</code> where you set it yourself, to the same value and restart the stack. Postgres keeps the password it was created with, so a new value in the variable alone stops the api from connecting."
+    },
+    "exampleStorageSecret": {
+      "title": "The object store secret key is the published example",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> holds a value from the example files. The compose files and the chart keep RustFS off the public network, but whoever reaches it inside that network can read, replace and delete every attachment.",
+      "fix": "Set <code>S3_SECRET_ACCESS_KEY</code> to a new value from <code>openssl rand -base64 32</code> and restart the stack. With the bundled RustFS the same variable is its root password, so both change together. With an external store, create a new key in that store first."
+    }
   }
 }

@@ -17,8 +17,8 @@ settings in `@repo/db`, read on every pass. The import pipeline: `docs/dev/impor
   `X-Itsaplan-Event-Id`, so receivers deduplicate. Never mint a new id per attempt. Notifications
   have no `event_id`: a retry can send a duplicate.
 - **The worker queues cron schedules and runs no agent.** A due `cron` schedule of an active
-  project gets an `agent_run` row. The api queues the other runs and executes internal agents. A
-  runner or an invocation endpoint executes external ones.
+  project whose agent works in it gets an `agent_run` row. The api queues the other runs and
+  executes internal agents. A runner or an invocation endpoint executes external ones.
 - **Claims use a lease; `status` stays `pending`.** A claim pushes `next_attempt_at` forward by the
   webhook or notification lease of the job settings, or `LEASE_SECONDS` in `import-store.ts`. Cron
   schedules use a row lock in a transaction instead.

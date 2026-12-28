@@ -90,11 +90,16 @@
     "swimlanes": "Corsie",
     "subGrouping": "Sotto-raggruppamento",
     "ordering": "Ordinamento",
+    "workItemOrder": "Ordine degli elementi di lavoro",
+    "stateOrder": "Ordine degli stati",
+    "stateOrderDefault": "Predefinito",
+    "stateOrderCustom": "Personalizzato",
     "ascending": "Crescente",
     "descending": "Decrescente",
     "emptyColumns": "Colonne vuote",
     "emptyGroups": "Gruppi vuoti",
     "separateGroups": "Gruppi separati",
+    "imagePreviews": "Anteprime delle immagini",
     "links": "Link",
     "separateCards": "Come card separate",
     "separateRows": "Come righe separate",
@@ -112,7 +117,8 @@
     "scale": "Scala",
     "dragToReorder": "Trascina per riordinare",
     "customField": "Campo personalizzato",
-    "viewIcon": "Icona vista"
+    "viewIcon": "Icona vista",
+    "resetOrder": "Ripristina"
   },
   "sections": {
     "board": "Board",

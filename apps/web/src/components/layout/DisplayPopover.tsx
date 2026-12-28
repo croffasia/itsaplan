@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SlidersHorizontalIcon } from '@animateicons/react/lucide/sliders-horizontal-icon';
 import { useTranslations } from 'next-intl';
+import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
 import type { ViewSettings } from '@/utils/viewSettings';
@@ -16,6 +17,7 @@ export default function DisplayPopover({
   onViewChange,
   settings,
   onSettingsChange,
+  columns,
   customFields,
   issueTypes,
 }: {
@@ -23,6 +25,7 @@ export default function DisplayPopover({
   onViewChange: (view: WorkItemsView) => void;
   settings: ViewSettings;
   onSettingsChange: (settings: ViewSettings) => void;
+  columns: Column[];
   customFields: CustomField[];
   issueTypes: IssueType[];
 }) {
@@ -39,6 +42,7 @@ export default function DisplayPopover({
           onViewChange={onViewChange}
           settings={settings}
           onSettingsChange={onSettingsChange}
+          columns={columns}
           customFields={customFields}
           issueTypes={issueTypes}
         />

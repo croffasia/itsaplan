@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'bun:test';
-import { HttpError, iso, num, pgErrorCode, rethrowDuplicate, storable } from '../../lib';
+import {
+  errorAnswer,
+  HttpError,
+  iso,
+  num,
+  pgErrorCode,
+  rethrowDuplicate,
+  storable,
+} from '../../lib';
 
 describe('storable', () => {
   it('replaces every NUL in strings and keys at any depth, and leaves the rest as it is', () => {
@@ -32,6 +40,28 @@ describe('HttpError', () => {
     expect(err).toBeInstanceOf(Error);
     expect(err.status).toBe(404);
     expect(err.message).toBe('not found');
+  });
+});
+
+describe('errorAnswer', () => {
+  const answer = (anyOf: object[]) =>
+    errorAnswer('VALIDATION', {
+      all: [
+        { summary: "Property 'mode' should be one of: 'string', 'boolean'", schema: { anyOf } },
+      ],
+    }).body.error;
+
+  it('names the values of a union of literals', () => {
+    const soft = { type: 'string', const: 'soft' };
+    expect(answer([{ anyOf: [soft, { type: 'number', const: 0 }] }, { type: 'null' }])).toBe(
+      `Property 'mode' should be one of: "soft", 0, null`,
+    );
+  });
+
+  it('keeps the text of a union that takes more than literals', () => {
+    expect(answer([{ type: 'string', const: 'all' }, { type: 'boolean' }])).toBe(
+      "Property 'mode' should be one of: 'string', 'boolean'",
+    );
   });
 });
 

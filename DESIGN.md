@@ -81,8 +81,9 @@ popover, so a divider shows on every surface.
 
 ## Scale & shape
 
-- **Type:** Inter Variable (`--font-sans`, also `--font-heading`). Weight and size carry
-  hierarchy — do not add display faces. Body ≥ 14px in dense chrome, ≥ 16px for reading.
+- **Type:** Inter Variable (`--font-sans`, also `--font-heading`), with Vazirmatn Variable first in
+  `--font-sans` when the interface language is Persian (`fa`). Weight and size carry hierarchy — do
+  not add display faces. Body ≥ 14px in dense chrome, ≥ 16px for reading.
 - **Line-height:** the `--text-*--line-height` tokens in `globals.css` replace Tailwind's
   defaults, which are tuned for 16px prose and leave `text-xs`/`text-sm` cramped. Body sizes
   run 1.5–1.6; headings tighten as they grow (1.25 at `2xl` down to 1.1 at `4xl`) and take

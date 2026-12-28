@@ -30,6 +30,10 @@
       "label": "Sistem rolleri",
       "description": "Bu örneklemdeki her takımın kullanabileceği varsayılan roller."
     },
+    "problems": {
+      "label": "Sorunlar",
+      "description": "Bu örneklemin yapılandırmasında onu riske atanlar ve her birinin nasıl düzeltileceği."
+    },
     "general": {
       "label": "Genel",
       "description": "Bu örneklemdeki tüm çalışma alanları için geçerli ayarlar."

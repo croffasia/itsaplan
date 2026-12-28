@@ -30,10 +30,17 @@ Please give a reasonable amount of time for a fix before disclosing publicly.
 In scope: the API, the web app, the worker, the Telegram bot, the shared packages, and
 the deployment files in this repository.
 
-Out of scope: vulnerabilities in third-party dependencies that have no exploitable path
-in this project (report them upstream), findings that require an already compromised
-host or database, missing hardening headers with no demonstrated impact, and denial of
-service through raw request volume.
+Out of scope:
+
+- vulnerabilities in third-party dependencies that have no exploitable path in this
+  project (report them upstream),
+- findings that require an already compromised host or database,
+- missing hardening headers with no demonstrated impact,
+- denial of service through raw request volume,
+- denial of service that affects only the person who causes it, or that needs the rights of
+  an instance owner or of a workspace owner or admin (open a public issue or a pull request).
+
+Denial of service that a person without those rights can cause for other users is in scope.
 
 ## Self-hosting notes
 

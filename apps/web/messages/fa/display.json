@@ -90,11 +90,16 @@
     "swimlanes": "Swimlane‌ها",
     "subGrouping": "زیرگروه‌بندی",
     "ordering": "ترتیب",
+    "workItemOrder": "ترتیب تسک‌ها",
+    "stateOrder": "ترتیب وضعیت‌ها",
+    "stateOrderDefault": "پیش‌فرض",
+    "stateOrderCustom": "سفارشی",
     "ascending": "صعودی",
     "descending": "نزولی",
     "emptyColumns": "ستون‌های خالی",
     "emptyGroups": "گروه‌های خالی",
     "separateGroups": "گروه‌های جداگانه",
+    "imagePreviews": "پیش‌نمایش تصاویر",
     "links": "پیوندها",
     "separateCards": "به‌صورت کارت‌های جداگانه",
     "separateRows": "به‌صورت ردیف‌های جداگانه",
@@ -112,7 +117,8 @@
     "scale": "مقیاس",
     "dragToReorder": "برای تغییر ترتیب بکشید",
     "customField": "فیلد سفارشی",
-    "viewIcon": "آیکون نما"
+    "viewIcon": "آیکون نما",
+    "resetOrder": "بازنشانی"
   },
   "sections": {
     "board": "برد",

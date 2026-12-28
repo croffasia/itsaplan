@@ -235,7 +235,7 @@ describe('actions', () => {
       const { assignees, columns } = (await project.get()).data!;
       const member = assignees.find((a) => a.userId !== owner.userId)!.userId;
       const created = await project.issues.post({ title: 'Task', columnId: columns[0].id });
-      const effect = { priority: 'high', assigneeUserId: member };
+      const effect = { priority: 'high' as const, assigneeUserId: member };
       const saved = await project.actions.post({ name: 'Escalate', effect });
       const account = asOwner.god.users({ userId: member });
       expect((await account.deactivate.post()).status).toBe(200);
@@ -387,6 +387,34 @@ describe('actions', () => {
 
       const opsList = await asOwner.projects({ projectKey: 'OPS' }).actions.get();
       expect(opsList.data).toMatchObject([{ id: ops.id, position: 0 }]);
+    });
+
+    it('places a repeated id at its first place and skips unknown ids', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const a = (await asOwner.projects({ projectKey: 'MKT' }).actions.post({ name: 'A' })).data!;
+      const b = (await asOwner.projects({ projectKey: 'MKT' }).actions.post({ name: 'B' })).data!;
+
+      const reordered = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .actions.reorder.put({ orderedIds: [b.id, 999999, a.id, b.id] });
+      expect(reordered.status).toBe(200);
+      expect(reordered.data?.map((r) => r.id)).toEqual([b.id, a.id]);
+    });
+
+    it('takes up to 1000 ids and refuses more', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const a = (await asOwner.projects({ projectKey: 'MKT' }).actions.post({ name: 'A' })).data!;
+      const ids = (count: number) => [a.id, ...Array.from({ length: count - 1 }, (_, i) => -i)];
+
+      const atBound = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .actions.reorder.put({ orderedIds: ids(1000) });
+      expect(atBound.status).toBe(200);
+
+      const overBound = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .actions.reorder.put({ orderedIds: ids(1001) });
+      expect(overBound.status).toBe(400);
     });
   });
 

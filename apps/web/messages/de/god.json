@@ -223,6 +223,8 @@
     "traceForever": "Für immer",
     "maxRunTime": "Laufzeitlimit",
     "maxRunTimeHint": "Eine Sitzung, die länger dauert, wird gestoppt und als fehlgeschlagen gespeichert. Das eigene Limit eines Agenten kann nur kürzer sein. Chats haben kein Limit.",
+    "modelWait": "Wartezeit auf das Modell pro Sitzung (Sekunden)",
+    "modelWaitHint": "Gilt nur für OpenAI-kompatible Zugangsdaten mit aktivierter Wartezeit auf das erste Token. Alle Aufrufe einer Sitzung teilen sich diese zusätzliche Zeit für Netzwerk, Warteschlange und Prompt-Verarbeitung. Bei 0 zählt die Wartezeit zur Laufzeit der Sitzung.",
     "runMinutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Gleichzeitige Sitzungen",
@@ -646,5 +648,30 @@
     "scopes": "Bereiche",
     "scopesHint": "Durch Leerzeichen getrennt. openid ist erforderlich; profile und email füllen Name und Adresse.",
     "oidcRedirectUriHint": "Registrieren Sie dies als Weiterleitungs-URI am Client bei Ihrem Identity Provider. Der Anbieter lehnt die Anmeldung ab, wenn sie nicht exakt übereinstimmt."
+  },
+  "problems": {
+    "intro": "Jede Lösung nennt eine Umgebungsvariable. Unter Helm setzt du den passenden Wert unter secrets in deiner Values-Datei.",
+    "noneTitle": "Keine Probleme gefunden",
+    "noneDescription": "Keines der Geheimnisse, die diese Seite prüft, enthält einen Wert aus den Beispielen.",
+    "howToFix": "So behebst du es",
+    "severity": {
+      "critical": "Kritisch",
+      "warning": "Warnung"
+    },
+    "exampleAuthSecret": {
+      "title": "Das Authentifizierungsgeheimnis ist das veröffentlichte Beispiel",
+      "risk": "<code>BETTER_AUTH_SECRET</code> enthält einen Wert aus den Beispieldateien, die jeder lesen kann. Wer die api erreicht, kann damit eine Sitzung für jedes Konto signieren, auch für das des Instanzbesitzers.",
+      "fix": "Setze <code>BETTER_AUTH_SECRET</code> auf einen neuen Wert aus <code>openssl rand -base64 32</code>, starte die api neu und führe dann <code>DELETE FROM jwks;</code> in der Datenbank aus: Das Geheimnis verschlüsselt auch den Schlüssel, der MCP-Tokens signiert. Alle werden abgemeldet, bereits versendete E-Mail-Links funktionieren nicht mehr, und MCP-Clients verbinden sich neu. Ein neues Geheimnis widerruft keine API-Schlüssel und keine MCP-Verbindungen: War die Instanz mit dem Beispielgeheimnis erreichbar, prüfe die Tabellen <code>apikey</code> und <code>oauth_refresh_token</code> auf Einträge, die niemand angelegt hat."
+    },
+    "exampleDatabasePassword": {
+      "title": "Das Datenbankpasswort ist das veröffentlichte Beispiel",
+      "risk": "Das Passwort in <code>DATABASE_URL</code> ist ein Wert aus den Beispieldateien. Die Compose-Dateien und das Chart halten Postgres aus dem öffentlichen Netz heraus, aber wer es innerhalb dieses Netzes erreicht, kann jeden Datensatz lesen und ändern.",
+      "fix": "Erzeuge ein Passwort mit <code>openssl rand -hex 32</code> und setze es zuerst in Postgres: <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, mit deinem <code>POSTGRES_USER</code> (im Compose-Stack öffnest du psql mit <code>docker compose exec postgres psql -U itsaplan</code>). Setze dann <code>POSTGRES_PASSWORD</code>, und <code>DATABASE_URL</code>, wo du sie selbst setzt, auf denselben Wert und starte den Stack neu. Postgres behält das Passwort, mit dem es angelegt wurde; ein neuer Wert nur in der Variable hindert die api daran, sich zu verbinden."
+    },
+    "exampleStorageSecret": {
+      "title": "Der geheime Schlüssel des Objektspeichers ist das veröffentlichte Beispiel",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> enthält einen Wert aus den Beispieldateien. Die Compose-Dateien und das Chart halten RustFS aus dem öffentlichen Netz heraus, aber wer es innerhalb dieses Netzes erreicht, kann jeden Anhang lesen, ersetzen und löschen.",
+      "fix": "Setze <code>S3_SECRET_ACCESS_KEY</code> auf einen neuen Wert aus <code>openssl rand -base64 32</code> und starte den Stack neu. Beim mitgelieferten RustFS ist dieselbe Variable sein Root-Passwort, also ändern sich beide zusammen. Bei einem externen Speicher legst du dort zuerst einen neuen Schlüssel an."
+    }
   }
 }

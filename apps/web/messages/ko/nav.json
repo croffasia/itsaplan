@@ -48,6 +48,7 @@
   "api": "API",
   "mcpServer": "MCP 서버",
   "godMode": "최고 관리자 모드",
+  "godModeProblems": "최고 관리자 모드: 구성 문제",
   "godModeSection": "최고 관리자 모드: {section}",
   "instanceSettings": "인스턴스 설정",
   "backToApp": "앱으로 돌아가기",

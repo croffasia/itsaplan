@@ -21,7 +21,7 @@ import GodLimitRow from './GodLimitRow';
 const TRACE_DAYS = [7, 30, 90, 365];
 // The run time maximums offered, in seconds; a stored value outside them is offered too.
 const RUN_SECONDS = [120, 240, 300, 600, 900, 1800, 3600];
-// The highest run limit and answer limit the api takes.
+const MAX_MODEL_WAIT_SECONDS = 3600;
 const MAX_RUN_LIMIT = 1000;
 const MAX_ANSWER_CHARS = 10_000_000;
 
@@ -93,6 +93,16 @@ export default function GodAgentsSection({ agents }: { agents: AgentSettings }) 
               </SelectContent>
             </Select>
           }
+        />
+        <GodLimitRow
+          title={t('modelWait')}
+          description={t('modelWaitHint')}
+          value={agents.maxModelWaitSeconds ?? 0}
+          max={MAX_MODEL_WAIT_SECONDS}
+          invalidNote={t('concurrentRunsInvalid', { max: MAX_MODEL_WAIT_SECONDS })}
+          disabled={update.isPending}
+          inputClassName="w-24"
+          onSave={(value) => setAgentSettings({ maxModelWaitSeconds: value })}
         />
         <GodLimitRow
           title={t('concurrentRuns')}

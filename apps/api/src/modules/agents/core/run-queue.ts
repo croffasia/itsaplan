@@ -474,17 +474,35 @@ async function loadThreadContext(sourceActivityId: number | null): Promise<strin
     .join('\n\n');
 }
 
-// True once the run is no longer waiting or at work: canceled, or deleted with its issue.
-export async function runEnded(id: number): Promise<boolean> {
+// Cancellation, deletion or a new claim ends the current attempt.
+export async function runEnded(id: number, attempt: number): Promise<boolean> {
   const [row] = await db
-    .select({ status: agentRun.status })
+    .select({ id: agentRun.id })
     .from(agentRun)
-    .where(eq(agentRun.id, id));
-  return row?.status !== 'pending';
+    .where(pendingAttempt(id, attempt));
+  return !row;
 }
 
-// A run canceled while it was in flight keeps that outcome: each of these writes only
-// where the row is still 'pending'.
+// A slow attempt must not finish or reschedule a run another replica has reclaimed.
+function pendingAttempt(id: number, attempt?: number) {
+  return and(
+    eq(agentRun.id, id),
+    eq(agentRun.status, 'pending'),
+    attempt == null
+      ? undefined
+      : and(eq(agentRun.attempts, attempt), isNotNull(agentRun.claimedAt)),
+  );
+}
+
+// Only a run whose model has opted in needs the extra lease time.
+export async function reserveModelWait(id: number, attempt: number, seconds: number) {
+  const [row] = await db
+    .update(agentRun)
+    .set({ nextAttemptAt: sql`${agentRun.nextAttemptAt} + make_interval(secs => ${seconds})` })
+    .where(and(pendingAttempt(id, attempt), gt(agentRun.nextAttemptAt, sql`now()`)))
+    .returning({ id: agentRun.id });
+  return row != null;
+}
 
 // `usage` is what the last model call of the run read and wrote. Null where the model
 // reports none, which the run history shows as a dash.
@@ -492,6 +510,7 @@ export async function markRunSuccess(
   id: number,
   output: string,
   usage: { inputTokens: number; outputTokens: number } | null,
+  attempt?: number,
 ): Promise<boolean> {
   const rows = await db
     .update(agentRun)
@@ -504,13 +523,18 @@ export async function markRunSuccess(
       outputTokens: usage?.outputTokens ?? null,
       finishedAt: new Date(),
     })
-    .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')))
+    .where(pendingAttempt(id, attempt))
     .returning({ id: agentRun.id });
   await emitRunsFinished(rows.map((row) => row.id));
   return rows.length > 0;
 }
 
-export async function scheduleRunRetry(id: number, delayMs: number, error: string): Promise<void> {
+export async function scheduleRunRetry(
+  id: number,
+  delayMs: number,
+  error: string,
+  attempt?: number,
+): Promise<void> {
   const delaySeconds = Math.max(1, Math.ceil(delayMs / 1000));
   await db
     .update(agentRun)
@@ -521,10 +545,15 @@ export async function scheduleRunRetry(id: number, delayMs: number, error: strin
       nextAttemptAt: sql`now() + make_interval(secs => ${delaySeconds})`,
       lastError: limitError(error),
     })
-    .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')));
+    .where(pendingAttempt(id, attempt));
 }
 
-export async function markRunFailed(id: number, error: string, output?: string): Promise<boolean> {
+export async function markRunFailed(
+  id: number,
+  error: string,
+  output?: string,
+  attempt?: number,
+): Promise<boolean> {
   const rows = await db
     .update(agentRun)
     .set({
@@ -534,7 +563,7 @@ export async function markRunFailed(id: number, error: string, output?: string):
       ...(output ? { output: await limitAnswer(output) } : {}),
       finishedAt: new Date(),
     })
-    .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')))
+    .where(pendingAttempt(id, attempt))
     .returning({ id: agentRun.id });
   await emitRunsFinished(rows.map((row) => row.id));
   return rows.length > 0;

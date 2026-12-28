@@ -9,7 +9,8 @@
 # Required in .env (the stack refuses to start without them):
 #   POSTGRES_PASSWORD, BETTER_AUTH_SECRET, APP_ENCRYPTION_KEY,
 #   S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, API_URL, APP_URL
-# Generate each secret with: openssl rand -base64 32
+# Generate each secret with: openssl rand -base64 32, except POSTGRES_PASSWORD, which goes
+# into DATABASE_URL unescaped: openssl rand -hex 32
 #
 # The four services run from images published on each release; update with
 #   docker compose pull && docker compose up -d

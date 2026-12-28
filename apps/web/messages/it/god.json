@@ -223,6 +223,8 @@
     "traceForever": "Per sempre",
     "maxRunTime": "Limite di tempo di sessione",
     "maxRunTimeHint": "Una sessione che richiede più tempo viene fermata e salvata come fallita. Il limite di un agente può solo essere più corto. Le chat non hanno limiti.",
+    "modelWait": "Attesa del modello per sessione (secondi)",
+    "modelWaitHint": "Solo per le credenziali compatibili con OpenAI con attesa del primo token attiva. Tutte le chiamate della sessione condividono questo tempo extra per la rete, la coda e l’elaborazione della richiesta. Con 0, l’attesa rientra nel limite di tempo della sessione.",
     "runMinutes": "{minutes, plural, one {# minuto} other {# minuti}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sessioni simultanee",
@@ -646,5 +648,30 @@
     "scopes": "Scopes",
     "scopesHint": "Separati da spazi. openid è richiesto; profile ed email compilano il nome e l'indirizzo.",
     "oidcRedirectUriHint": "Registralo come redirect URI sul client presso il tuo provider di identità. Il provider rifiuta l'accesso se non corrisponde esattamente."
+  },
+  "problems": {
+    "intro": "Ogni correzione indica una variabile d'ambiente. Con Helm, imposta il valore corrispondente sotto secrets nel tuo file dei valori.",
+    "noneTitle": "Nessun problema",
+    "noneDescription": "Nessuno dei segreti che questa pagina controlla contiene un valore pubblicato negli esempi.",
+    "howToFix": "Come correggere",
+    "severity": {
+      "critical": "Critico",
+      "warning": "Avviso"
+    },
+    "exampleAuthSecret": {
+      "title": "Il segreto di autenticazione è quello dell'esempio pubblicato",
+      "risk": "<code>BETTER_AUTH_SECRET</code> contiene un valore dei file di esempio, che chiunque può leggere. Chi raggiunge l'api può firmare con esso una sessione per qualsiasi account, compreso quello del proprietario dell'istanza.",
+      "fix": "Imposta <code>BETTER_AUTH_SECRET</code> su un nuovo valore generato con <code>openssl rand -base64 32</code>, riavvia l'api e poi esegui <code>DELETE FROM jwks;</code> nel database: il segreto cifra anche la chiave che firma i token MCP. Tutti vengono disconnessi, i link email già inviati smettono di funzionare e i client MCP si ricollegano. Un nuovo segreto non revoca le chiavi API né le connessioni MCP: se l'istanza era raggiungibile con il segreto di esempio, cerca nelle tabelle <code>apikey</code> e <code>oauth_refresh_token</code> quelle che nessuno ha creato."
+    },
+    "exampleDatabasePassword": {
+      "title": "La password del database è quella dell'esempio pubblicato",
+      "risk": "La password in <code>DATABASE_URL</code> è un valore dei file di esempio. I file compose e il chart tengono Postgres fuori dalla rete pubblica, ma chi lo raggiunge dentro quella rete può leggere e modificare ogni record.",
+      "fix": "Genera una password con <code>openssl rand -hex 32</code> e impostala prima in Postgres: <code>ALTER USER itsaplan PASSWORD 'new-password';</code>, con il tuo <code>POSTGRES_USER</code> (nello stack compose, apri psql con <code>docker compose exec postgres psql -U itsaplan</code>). Poi imposta lo stesso valore in <code>POSTGRES_PASSWORD</code>, e in <code>DATABASE_URL</code> se la imposti tu, e riavvia lo stack. Postgres conserva la password con cui è stato creato, quindi cambiare solo la variabile impedisce all'api di connettersi."
+    },
+    "exampleStorageSecret": {
+      "title": "La chiave segreta dello storage a oggetti è quella dell'esempio pubblicato",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code> contiene un valore dei file di esempio. I file compose e il chart tengono RustFS fuori dalla rete pubblica, ma chi lo raggiunge dentro quella rete può leggere, sostituire ed eliminare ogni allegato.",
+      "fix": "Imposta <code>S3_SECRET_ACCESS_KEY</code> su un nuovo valore generato con <code>openssl rand -base64 32</code> e riavvia lo stack. Con il RustFS incluso, la stessa variabile è la sua password di root, quindi cambiano insieme. Con uno storage esterno, crea prima una nuova chiave in quello storage."
+    }
   }
 }

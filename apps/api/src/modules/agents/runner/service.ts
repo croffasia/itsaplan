@@ -8,7 +8,7 @@ import {
   projectMember,
   type DbExecutor,
 } from '@repo/db';
-import { and, eq, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { teamLockReason } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
@@ -164,6 +164,22 @@ function expireExhaustedRuns(agent: RunnerAgent, maxAttempts: number): Promise<v
   );
 }
 
+// Fails the runs queued in a project the agent has been detached from, as an internal
+// agent's are refused (prepareRun): its runner gets nothing more of that project.
+function failDetachedRuns(agent: RunnerAgent): Promise<void> {
+  return failPendingRuns(
+    agent,
+    'The agent no longer works in this project',
+    notInArray(
+      agentRun.projectId,
+      db
+        .select({ id: projectMember.projectId })
+        .from(projectMember)
+        .where(eq(projectMember.userId, agent.userId)),
+    ),
+  );
+}
+
 // Fails the runs of an agent whose team is in a locked workspace instead of handing them
 // out, as an internal agent's are refused (runRefusal), and drops a schedule's as the poller
 // does. Whether it did, that is whether the workspace is locked.
@@ -242,6 +258,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
   const agentId = agent.id;
   const { maxAttempts, leaseSeconds } = (await getJobSettings()).agentRuns;
   await expireExhaustedRuns(agent, maxAttempts);
+  await failDetachedRuns(agent);
   if (await failLockedRuns(agent)) return null;
   const rows = await db.execute(sql`
     UPDATE agent_run r

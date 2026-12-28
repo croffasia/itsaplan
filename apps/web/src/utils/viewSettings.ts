@@ -163,6 +163,7 @@ export interface ViewSettings {
   // panel never offers the primary field here, and normalizeViewSettings forces
   // it back to 'none' if it ever equals `group`.
   subgroup: GroupField;
+  showImagePreviews: boolean;
   showEmptyGroups: boolean;
   // Whether the sub-groups stand apart as blocks. It has no effect without a sub-group.
   separateGroups: boolean;
@@ -211,6 +212,8 @@ export interface ViewSettings {
   // Group key of the column pinned to the start edge of the flat project, or null
   // when none is. Namespaced like hiddenGroups, and null for every other layout.
   pinnedGroup: string | null;
+  // Column ids in custom display order; empty falls back to the project's column order.
+  statusOrder: number[];
 }
 
 const DEFAULT_SORT: Sort = { field: 'manual', dir: 'asc' };
@@ -218,6 +221,7 @@ const DEFAULT_SORT: Sort = { field: 'manual', dir: 'asc' };
 // Options shared by every view; group, subgroup and properties differ per view, the
 // week start per language.
 const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 'weekStart'> = {
+  showImagePreviews: false,
   showEmptyGroups: true,
   separateGroups: false,
   showLinks: false,
@@ -236,6 +240,7 @@ const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 
   hiddenGroups: [],
   collapsedGroups: [],
   pinnedGroup: null,
+  statusOrder: [],
 };
 
 // The properties shown by default per view; the Timeline and Calendar lay issues
@@ -299,6 +304,9 @@ const isGroupField = (value: unknown): value is GroupField =>
 const isCount = (value: unknown, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
 
+const isPositiveInt = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value > 0;
+
 function normalizeSort(sort: unknown): Sort | null {
   if (sort && typeof sort === 'object') {
     const s = sort as Partial<Sort>;
@@ -356,6 +364,7 @@ export function normalizeViewSettings(
     sort: normalizeSort(s.sort) ?? d.sort,
     group,
     subgroup: rawSubgroup !== 'none' && rawSubgroup !== group ? rawSubgroup : 'none',
+    showImagePreviews: (view === 'kanban' || view === 'table') && s.showImagePreviews === true,
     showEmptyGroups: typeof s.showEmptyGroups === 'boolean' ? s.showEmptyGroups : d.showEmptyGroups,
     separateGroups: typeof s.separateGroups === 'boolean' ? s.separateGroups : d.separateGroups,
     showLinks: typeof s.showLinks === 'boolean' ? s.showLinks : d.showLinks,
@@ -408,6 +417,9 @@ export function normalizeViewSettings(
       ? (s.collapsedGroups as unknown[]).filter((x): x is string => typeof x === 'string')
       : d.collapsedGroups,
     pinnedGroup: typeof s.pinnedGroup === 'string' ? s.pinnedGroup : d.pinnedGroup,
+    statusOrder: Array.isArray(s.statusOrder)
+      ? [...new Set((s.statusOrder as unknown[]).filter(isPositiveInt))]
+      : d.statusOrder,
   };
 }
 

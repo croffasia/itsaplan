@@ -20,12 +20,12 @@ function toolLabel(name: string): string {
 function stepIcon(part: TracePart) {
   if (part.error) return X;
   if (part.running) return LoaderCircle;
-  return part.type === 'model' ? MessageSquare : Wrench;
+  return part.type === 'tool' ? Wrench : MessageSquare;
 }
 
 function barTone(part: TracePart) {
   if (part.error) return 'bg-destructive';
-  return part.type === 'model' ? 'bg-muted-foreground/40' : 'bg-foreground/70';
+  return part.type === 'tool' ? 'bg-foreground/70' : 'bg-muted-foreground/40';
 }
 
 // One step of a run: when it started after the run's first step and, where the trace
@@ -59,8 +59,10 @@ export default function AgentRunStep({
         )}
       />
       <span className="flex min-w-0 items-baseline gap-2 text-sm">
-        {part.type === 'model' ? (
-          <span className="truncate text-muted-foreground">{tRuns('modelCall')}</span>
+        {part.type !== 'tool' ? (
+          <span className="truncate text-muted-foreground">
+            {part.type === 'model-wait' ? tRuns('modelWait') : tRuns('modelCall')}
+          </span>
         ) : (
           <span className={cn('truncate font-medium', part.error && 'text-destructive-text')}>
             {toolLabel(part.toolName)}
@@ -91,7 +93,7 @@ export default function AgentRunStep({
       {part.error}
     </p>
   );
-  if (part.type === 'model' || (!part.args && !part.result)) {
+  if (part.type !== 'tool' || (!part.args && !part.result)) {
     return (
       <div data-step-error={part.error ? '' : undefined}>
         <div className={STEP_ROW}>{cells}</div>

@@ -223,6 +223,8 @@
     "traceForever": "계속 보관",
     "maxRunTime": "세션 시간 제한",
     "maxRunTimeHint": "이 시간을 넘긴 세션은 중지되고 실패로 저장됩니다. 에이전트 자체 제한은 이보다 짧게만 설정할 수 있습니다. 채팅에는 제한이 없습니다.",
+    "modelWait": "세션당 모델 대기 시간(초)",
+    "modelWaitHint": "첫 토큰 대기가 활성화된 OpenAI 호환 인증 정보에만 적용됩니다. 세션의 모든 호출이 네트워크 지연, 대기열 및 프롬프트 처리에 이 추가 시간을 함께 사용합니다. 0으로 설정하면 대기 시간이 세션 제한 시간에 포함됩니다.",
     "runMinutes": "{minutes, plural, other {#분}}",
     "runSeconds": "{seconds}초",
     "concurrentRuns": "동시 세션 수",
@@ -646,5 +648,30 @@
     "scopes": "스코프",
     "scopesHint": "공백으로 구분합니다. openid는 필수이며 profile과 email을 사용하면 이름과 이메일 주소를 가져올 수 있습니다.",
     "oidcRedirectUriHint": "ID 공급자의 클라이언트에 이 주소를 리디렉션 URI로 등록하세요. 정확히 일치하지 않으면 공급자에서 로그인을 거부합니다."
+  },
+  "problems": {
+    "intro": "각 해결 방법은 환경 변수를 알려 줍니다. Helm에서는 values 파일의 secrets 아래에 해당 값을 설정하세요.",
+    "noneTitle": "문제가 없습니다",
+    "noneDescription": "이 페이지가 확인하는 비밀 값 중 예제에 공개된 값을 가진 것이 없습니다.",
+    "howToFix": "해결 방법",
+    "severity": {
+      "critical": "심각",
+      "warning": "경고"
+    },
+    "exampleAuthSecret": {
+      "title": "인증 비밀 값이 공개된 예제 값입니다",
+      "risk": "<code>BETTER_AUTH_SECRET</code>에 누구나 읽을 수 있는 예제 파일의 값이 들어 있습니다. api에 접근할 수 있는 사람은 이 값으로 인스턴스 소유자를 포함한 모든 계정의 세션에 서명할 수 있습니다.",
+      "fix": "<code>BETTER_AUTH_SECRET</code>를 <code>openssl rand -base64 32</code>로 만든 새 값으로 설정하고 api를 다시 시작한 뒤, 데이터베이스에서 <code>DELETE FROM jwks;</code>를 실행하세요. 이 비밀 값은 MCP 토큰에 서명하는 키도 암호화합니다. 모든 사용자가 로그아웃되고, 이미 보낸 이메일 링크는 더 이상 작동하지 않으며, MCP 클라이언트는 다시 연결합니다. 새 비밀 값은 API 키와 MCP 연결을 취소하지 않습니다. 예제 비밀 값으로 인스턴스에 접근할 수 있었다면 <code>apikey</code>와 <code>oauth_refresh_token</code> 테이블에서 아무도 만들지 않은 항목을 확인하세요."
+    },
+    "exampleDatabasePassword": {
+      "title": "데이터베이스 비밀번호가 공개된 예제 값입니다",
+      "risk": "<code>DATABASE_URL</code>의 비밀번호는 예제 파일의 값입니다. compose 파일과 chart는 Postgres를 공용 네트워크 밖에 두지만, 그 네트워크 안에서 접근할 수 있는 사람은 모든 레코드를 읽고 바꿀 수 있습니다.",
+      "fix": "<code>openssl rand -hex 32</code>로 비밀번호를 만들어 먼저 Postgres에 설정하세요: <code>ALTER USER itsaplan PASSWORD 'new-password';</code> (사용자는 <code>POSTGRES_USER</code> 값, compose 스택에서는 <code>docker compose exec postgres psql -U itsaplan</code>로 psql을 엽니다). 그다음 같은 값을 <code>POSTGRES_PASSWORD</code>와, 직접 설정하는 경우 <code>DATABASE_URL</code>에도 넣고 스택을 다시 시작하세요. Postgres는 처음 만들 때의 비밀번호를 유지하므로 변수만 바꾸면 api가 연결하지 못합니다."
+    },
+    "exampleStorageSecret": {
+      "title": "객체 저장소 비밀 키가 공개된 예제 값입니다",
+      "risk": "<code>S3_SECRET_ACCESS_KEY</code>에 예제 파일의 값이 들어 있습니다. compose 파일과 chart는 RustFS를 공용 네트워크 밖에 두지만, 그 네트워크 안에서 접근할 수 있는 사람은 모든 첨부 파일을 읽고, 바꾸고, 삭제할 수 있습니다.",
+      "fix": "<code>S3_SECRET_ACCESS_KEY</code>를 <code>openssl rand -base64 32</code>로 만든 새 값으로 설정하고 스택을 다시 시작하세요. 함께 제공되는 RustFS에서는 같은 변수가 root 비밀번호이므로 둘이 함께 바뀝니다. 외부 저장소를 쓰는 경우 먼저 그 저장소에서 새 키를 만드세요."
+    }
   }
 }

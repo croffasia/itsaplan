@@ -402,6 +402,116 @@ describe('custom-fields', () => {
       expect(patched.data!.options.map((o) => o.id)).toEqual(field.options.map((o) => o.id));
     });
 
+    it('sets the order of renamed, new and kept options', async () => {
+      const { asOwner } = await setupWithIssue();
+      const field = (
+        await fields(asOwner).post({
+          name: 'Priority',
+          fieldType: 'select',
+          options: ['Low', 'High'],
+        })
+      ).data!;
+      const [low, high] = field.options;
+
+      const patched = await fields(asOwner)({ fieldId: field.id }).patch({
+        options: [
+          { id: high.id, value: 'Highest, "really"' },
+          { value: 'Medium' },
+          { id: low.id, value: 'Low' },
+        ],
+      });
+      expect(patched.status).toBe(200);
+      expect(patched.data!.options).toMatchObject([
+        { id: high.id, value: 'Highest, "really"', position: 0 },
+        { value: 'Medium', position: 1 },
+        { id: low.id, value: 'Low', position: 2 },
+      ]);
+    });
+
+    it('renames options into values other options leave, in any list order', async () => {
+      const { asOwner } = await setupWithIssue();
+      const field = (
+        await fields(asOwner).post({ name: 'Priority', fieldType: 'select', options: ['A', 'B'] })
+      ).data!;
+      const [a, b] = field.options;
+      const rename = (options: { id: number; value: string }[]) =>
+        fields(asOwner)({ fieldId: field.id }).patch({ options });
+
+      const chain = await rename([
+        { id: b.id, value: 'C' },
+        { id: a.id, value: 'B' },
+      ]);
+      expect(chain.status).toBe(200);
+      expect(chain.data!.options).toMatchObject([
+        { id: b.id, value: 'C' },
+        { id: a.id, value: 'B' },
+      ]);
+
+      const reversed = await rename([
+        { id: a.id, value: 'A' },
+        { id: b.id, value: 'B' },
+      ]);
+      expect(reversed.status).toBe(200);
+      expect(reversed.data!.options).toMatchObject([
+        { id: a.id, value: 'A' },
+        { id: b.id, value: 'B' },
+      ]);
+
+      const swap = await rename([
+        { id: a.id, value: 'B' },
+        { id: b.id, value: 'A' },
+      ]);
+      expect(swap.status).toBe(200);
+      expect(swap.data!.options).toMatchObject([
+        { id: a.id, value: 'B' },
+        { id: b.id, value: 'A' },
+      ]);
+    });
+
+    it('renames an option once when its id is repeated, and adds the repeat as a new option', async () => {
+      const { asOwner } = await setupWithIssue();
+      const field = (
+        await fields(asOwner).post({ name: 'Priority', fieldType: 'select', options: ['Low'] })
+      ).data!;
+      const [low] = field.options;
+
+      const patched = await fields(asOwner)({ fieldId: field.id }).patch({
+        options: [
+          { id: low.id, value: 'Lowest' },
+          { id: low.id, value: 'Lower' },
+        ],
+      });
+      expect(patched.status).toBe(200);
+      expect(patched.data!.options.map((o) => o.value)).toEqual(['Lowest', 'Lower']);
+      expect(patched.data!.options[0].id).toBe(low.id);
+    });
+
+    it('takes up to 1000 options and refuses more', async () => {
+      const { asOwner } = await setupWithIssue();
+      const values = (count: number) => Array.from({ length: count }, (_, i) => `Option ${i}`);
+
+      const overOnCreate = await fields(asOwner).post({
+        name: 'Big',
+        fieldType: 'select',
+        options: values(1001),
+      });
+      expect(overOnCreate.status).toBe(400);
+
+      const field = (
+        await fields(asOwner).post({ name: 'Priority', fieldType: 'select', options: values(1000) })
+      ).data!;
+      expect(field.options).toHaveLength(1000);
+
+      const atBound = await fields(asOwner)({ fieldId: field.id }).patch({
+        options: values(1000).map((value) => ({ value })),
+      });
+      expect(atBound.status).toBe(200);
+      const overBound = await fields(asOwner)({ fieldId: field.id }).patch({
+        options: values(1001).map((value) => ({ value })),
+      });
+      expect(overBound.status).toBe(400);
+    });
+
     it('rejects an option list with a repeated value', async () => {
       const { asOwner } = await setupWithIssue();
       const field = (

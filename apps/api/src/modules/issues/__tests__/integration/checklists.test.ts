@@ -294,6 +294,45 @@ describe('checklists', () => {
       ]);
     });
 
+    it('places a repeated id at its first place and skips unknown ids', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { issue, checklist: first } = await issueWithChecklist(asOwner, columnId, 'First');
+      const second = (
+        await asOwner.issues({ issueId: issue.id }).checklists.post({ title: 'Second' })
+      ).data!;
+      const one = (await addItem(asOwner, first.id, 'One')).data!;
+      const two = (await addItem(asOwner, first.id, 'Two')).data!;
+
+      const lists = await asOwner
+        .issues({ issueId: issue.id })
+        .checklists.reorder.put({ orderedIds: [second.id, 999999, first.id, second.id] });
+      expect(lists.status).toBe(200);
+      expect(lists.data!.map((list) => list.id)).toEqual([second.id, first.id]);
+
+      const items = await asOwner
+        .checklists({ checklistId: first.id })
+        .items.reorder.put({ orderedIds: [two.id, 999999, one.id, two.id] });
+      expect(items.status).toBe(200);
+      expect(items.data!.map((item) => item.id)).toEqual([two.id, one.id]);
+    });
+
+    it('takes up to 1000 ids and refuses more', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { issue, checklist } = await issueWithChecklist(asOwner, columnId);
+      const item = (await addItem(asOwner, checklist.id, 'Only')).data!;
+      const ids = (first: number, count: number) => [
+        first,
+        ...Array.from({ length: count - 1 }, (_, i) => -i),
+      ];
+      const lists = asOwner.issues({ issueId: issue.id }).checklists;
+      const items = asOwner.checklists({ checklistId: checklist.id }).items;
+
+      expect((await lists.reorder.put({ orderedIds: ids(checklist.id, 1000) })).status).toBe(200);
+      expect((await lists.reorder.put({ orderedIds: ids(checklist.id, 1001) })).status).toBe(400);
+      expect((await items.reorder.put({ orderedIds: ids(item.id, 1000) })).status).toBe(200);
+      expect((await items.reorder.put({ orderedIds: ids(item.id, 1001) })).status).toBe(400);
+    });
+
     it('rejects an empty id list with 400', async () => {
       const { asOwner, columnId } = await setupProject();
       const { checklist } = await issueWithChecklist(asOwner, columnId);

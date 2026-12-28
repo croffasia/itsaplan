@@ -137,6 +137,7 @@ describe("a moved issue or page's agent memory", () => {
     return { doc, rootId: root.id };
   }
 
+  // The first case starts the agent runtime, runs a tool, moves the issue and runs the agent again.
   it('does not hand a run in the new project what the agent read in the former one', async () => {
     const { asOwner, dst, secret, task } = await setup();
     model.readNext(secret.id);
@@ -150,9 +151,9 @@ describe("a moved issue or page's agent memory", () => {
     await asOwner.issues({ issueId: task.id }).comments.post({ body: '@bot carry on' });
     await processAgentRuns();
 
-    expect(model.requests.length).toBeGreaterThan(0);
+    expect(model.requests).toHaveLength(1);
     expect(model.requests.some((body) => body.includes(SECRET))).toBe(false);
-  });
+  }, 20_000);
 
   it('still recalls the earlier runs while the issue stays in its project', async () => {
     const { asOwner, secret, task } = await setup();

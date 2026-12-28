@@ -1,3 +1,5 @@
+import { isCalendarDay } from './schemas';
+
 // Shared helpers for the planner API (projects, issues, and their dependent
 // entities). Each feature folder under modules/ holds a service.ts (Drizzle data
 // access) and an index.ts (Elysia routes) that exposes it over HTTP.
@@ -38,6 +40,13 @@ export function instantParam(name: string, value: string | undefined): Date | un
   const at = new Date(value);
   if (Number.isNaN(at.getTime())) throw new HttpError(400, `${name} is not a valid ISO timestamp`);
   return at;
+}
+
+// A calendar day from a query string. Empty means not set, as in instantParam.
+export function dayParam(name: string, value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  if (!isCalendarDay(value)) throw new HttpError(400, `${name} is not a valid YYYY-MM-DD date`);
+  return value;
 }
 
 // The items grouped by `key`, each group in the order of the items.

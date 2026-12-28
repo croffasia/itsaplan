@@ -116,9 +116,6 @@ async function reconcileProject(projectId: number): Promise<void> {
   // Those already in it keep their membership and still join the project.
   const { maxSeats } = await getLimits(workspaceId);
   const seats = maxSeats > 0 ? new Set(await listSeatHolderIds(workspaceId)) : new Set<string>();
-  // Tracked as rows change so the last-owner guard below stays correct without
-  // re-counting after every write.
-  let owners = existing.filter((row) => row.role === 'owner').length;
 
   for (const [userId, want] of desired) {
     const have = byUser.get(userId);
@@ -145,27 +142,20 @@ async function reconcileProject(projectId: number): Promise<void> {
           source: 'scim',
         });
       });
-      if (want.role === 'owner') owners += 1;
       continue;
     }
     // A membership a person set up outranks the identity provider: the group adds
     // nothing on top of it and never takes it away.
     if (have.source !== 'scim') continue;
     if (have.role === want.role && have.roleId === want.roleId) continue;
-    if (have.role === 'owner' && want.role !== 'owner' && owners <= 1) continue;
-    await setMembership(projectId, userId, want.role, want.roleId);
-    if (have.role === 'owner' && want.role !== 'owner') owners -= 1;
-    if (have.role !== 'owner' && want.role === 'owner') owners += 1;
+    await setMembership(projectId, userId, want.role, want.roleId, 'scim');
   }
 
   for (const row of existing) {
     if (row.source !== 'scim' || desired.has(row.userId)) continue;
-    // A project without an owner has nobody who can manage its members, so the
-    // last one stays even when the group no longer grants it.
-    if (row.role === 'owner' && owners <= 1) continue;
-    await removeMember(projectId, row.userId);
-    await dropUnusedTeamMembership(owner.teamId, row.userId);
-    if (row.role === 'owner') owners -= 1;
+    if (await removeMember(projectId, row.userId, 'scim')) {
+      await dropUnusedTeamMembership(owner.teamId, row.userId);
+    }
   }
 }
 

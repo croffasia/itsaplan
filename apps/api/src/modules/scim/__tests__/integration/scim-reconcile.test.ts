@@ -390,6 +390,44 @@ describe('SCIM group reconciliation', () => {
     );
   });
 
+  it('keeps the provisioned owner when a project departure overlaps group removal', async () => {
+    const setup = await setupScim();
+    const project = await createProject(setup.god, 'Marketing', 'MKT');
+    const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
+    const userId = ada.data!.id;
+    const groupId = await provisionGroup(setup, 'Leads', [userId]);
+    await setup.settings.groups({ groupId }).mappings.put({
+      mappings: [{ projectId: project.id, role: 'owner', roleId: null }],
+    });
+
+    const requests = await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        SELECT 1 FROM project_member
+        WHERE project_id = ${project.id} AND user_id = ${setup.god.id} FOR UPDATE
+      `);
+      const leaving = send(() =>
+        setup.god.api.projects({ projectKey: 'MKT' }).members({ userId: setup.god.id }).delete(),
+      );
+      const pid = await blockedBy(tx, null, () => leaving.done);
+      if (pid === null) throw new Error('Expected the project departure to be held');
+      const sync = send(() =>
+        setup.scim.scim.v2
+          .Groups({ id: groupId })
+          .patch(patchOps([{ op: 'remove', path: 'members', value: [{ value: userId }] }])),
+      );
+      await blockedBy(tx, pid, () => sync.done);
+      return [leaving.response, sync.response] as const;
+    });
+    const [left, synced] = await Promise.all(requests);
+    expect(left.status).toBe(204);
+    expect(synced.status).toBe(200);
+    const detail = await setup.god.api.god.users({ userId }).get();
+    expect(detail.data!.projects).toContainEqual(
+      expect.objectContaining({ projectKey: 'MKT', role: 'owner' }),
+    );
+    expect(await teamMemberIds(setup.god, project.teamId)).toContain(userId);
+  });
+
   it('refuses to edit or remove a membership the sync owns', async () => {
     const setup = await setupScim();
     const project = await createProject(setup.god, 'Marketing', 'MKT');

@@ -251,6 +251,52 @@ function isFinalBatch(body: Record<string, unknown>): boolean {
 }
 
 for (const feed of ['run', 'chat']) {
+  it(`splits an oversized ${feed} event batch and retries only the unacknowledged part`, async () => {
+    const original = globalThis.fetch;
+    const stored: AgUiEvent[] = [];
+    const reports: Record<string, unknown>[] = [];
+    const offsets: number[] = [];
+    let refused = false;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (String(input).endsWith('/result')) {
+        reports.push(body);
+        return Response.json({});
+      }
+      if (body.events.length > 2) return new Response(null, { status: 413 });
+      offsets.push(body.offset);
+      if (body.offset === 2 && !refused) {
+        refused = true;
+        return new Response(null, { status: 503 });
+      }
+      stored.push(...body.events);
+      return Response.json({});
+    }) as typeof fetch;
+    const client = new Client(shortTaskConfig);
+    try {
+      if (feed === 'run') await handleRun(shortTaskConfig, client, () => {}, shortRun);
+      else
+        await handleChat(shortTaskConfig, client, () => {}, {
+          ...shortRun,
+          threadId: 't',
+          sessionId,
+        });
+      expect(reports).toEqual([expect.objectContaining({ status: 'success', attempt: 2 })]);
+      if (feed === 'run') expect(reports[0].output).toBe('Done');
+      expect(offsets).toEqual([0, 2, 2, 4]);
+      expect(stored.map((e) => e.type)).toEqual([
+        'RUN_STARTED',
+        'TEXT_MESSAGE_START',
+        'TEXT_MESSAGE_CONTENT',
+        'TEXT_MESSAGE_END',
+        'RUN_FINISHED',
+      ]);
+      expect(stored[2]).toMatchObject({ delta: 'Done' });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it(`retries the same ${feed} result when the server is temporarily unavailable`, async () => {
     const original = globalThis.fetch;
     const results: Record<string, unknown>[] = [];
@@ -415,7 +461,7 @@ it('reports a long plain text answer whole, leaving the cut to the instance', as
 });
 
 // 400 is a batch an older replica cannot read while an upgrade rolls out.
-for (const status of [503, 400]) {
+for (const status of [503, 400, 413]) {
   it(`warns about a final trace answered ${status} without replacing the command outcome`, async () => {
     const original = globalThis.fetch;
     const warning = spyOn(console, 'error').mockImplementation(() => {});
@@ -423,7 +469,7 @@ for (const status of [503, 400]) {
     let finalAttempts = 0;
     globalThis.fetch = (async (input, init) => {
       const body = JSON.parse(String(init?.body));
-      if (String(input).endsWith('/events') && isFinalBatch(body)) {
+      if (String(input).endsWith('/events') && (status === 413 || isFinalBatch(body))) {
         finalAttempts++;
         return new Response('Refused', { status });
       }
@@ -432,7 +478,7 @@ for (const status of [503, 400]) {
     }) as typeof fetch;
     try {
       await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
-      expect(finalAttempts).toBe(2);
+      expect(finalAttempts).toBe(status === 413 ? 3 : 2);
       expect(reports).toEqual([
         expect.objectContaining({ status: 'success', output: 'Done', attempt: 2 }),
       ]);
@@ -444,6 +490,26 @@ for (const status of [503, 400]) {
     }
   });
 }
+
+it('fails an answer when even one chat event exceeds the proxy limit', async () => {
+  const original = globalThis.fetch;
+  const reports: string[] = [];
+  globalThis.fetch = (async (input, init) => {
+    if (String(input).endsWith('/events')) return new Response(null, { status: 413 });
+    reports.push(JSON.parse(String(init?.body)).status);
+    return Response.json({});
+  }) as typeof fetch;
+  try {
+    await handleChat(shortTaskConfig, new Client(shortTaskConfig), () => {}, {
+      ...shortRun,
+      threadId: 't',
+      sessionId,
+    });
+    expect(reports).toEqual(['failed']);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 
 it('keeps a run whose stored batch was answered as a failure', async () => {
   const original = globalThis.fetch;

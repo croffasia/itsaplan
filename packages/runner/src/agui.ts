@@ -1,3 +1,4 @@
+import { RequestError } from './client';
 import type { OutputFormat } from './config';
 import { headAndTail, splitsSurrogatePair } from './cut';
 
@@ -74,6 +75,7 @@ const BATCH_LIMIT = 200;
 export class AnswerStream {
   private readonly messageId: string;
   private queued: AgUiEvent[] = [];
+  private batchLimit = BATCH_LIMIT;
   // The batch a send failed on. The server may have stored it before the answer was lost,
   // and it takes a stored batch back only as a replay of the same events, so this goes out
   // again unchanged, ahead of anything newer.
@@ -175,8 +177,16 @@ export class AnswerStream {
     this.drainThinking();
     this.drainText();
     while (this.unsent.length > 0 || this.queued.length > 0) {
-      if (this.unsent.length === 0) this.unsent = this.queued.splice(0, BATCH_LIMIT);
-      await this.send(this.unsent);
+      if (this.unsent.length === 0) this.unsent = this.queued.splice(0, this.batchLimit);
+      try {
+        await this.send(this.unsent);
+      } catch (error) {
+        // A proxy can refuse a batch of large tool results. Keep its events ahead of newer ones.
+        if (!(error instanceof RequestError) || error.status !== 413 || this.unsent.length === 1)
+          throw error;
+        this.batchLimit = Math.floor(this.unsent.length / 2);
+        this.queued.unshift(...this.unsent);
+      }
       this.unsent = [];
     }
   }

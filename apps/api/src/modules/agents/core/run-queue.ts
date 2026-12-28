@@ -363,23 +363,27 @@ type RunThread = Pick<ClaimedRun, ThreadField> &
 
 export async function loadRunThread(
   run: Parameters<typeof loadThread>[0] & { id: number; trigger: AgentRunTrigger },
+  opts: { skipThreadContext?: boolean } = {},
 ): Promise<RunThread & Pick<ClaimedRun, 'decisions'>> {
   const [thread, decisions] = await Promise.all([
-    loadThread(run),
+    loadThread(run, opts.skipThreadContext),
     run.trigger === 'approval' ? runDecisions(run.id) : null,
   ]);
   return { ...thread, decisions };
 }
 
-async function loadThread(run: {
-  sourceActivityId: number | null;
-  documentId: number | null;
-  sourceDocumentCommentId: string | null;
-}): Promise<RunThread> {
+async function loadThread(
+  run: {
+    sourceActivityId: number | null;
+    documentId: number | null;
+    sourceDocumentCommentId: string | null;
+  },
+  skipThreadContext = false,
+): Promise<RunThread> {
   if (run.documentId != null)
-    return loadDocumentThread(run.documentId, run.sourceDocumentCommentId);
+    return loadDocumentThread(run.documentId, run.sourceDocumentCommentId, skipThreadContext);
   return {
-    threadContext: await loadThreadContext(run.sourceActivityId),
+    threadContext: skipThreadContext ? null : await loadThreadContext(run.sourceActivityId),
     documentTitle: null,
     documentQuote: null,
     threadRootId: null,
@@ -393,6 +397,7 @@ async function loadThread(run: {
 async function loadDocumentThread(
   documentId: number,
   commentId: string | null,
+  skipThreadContext = false,
 ): Promise<RunThread> {
   const [document] = await db
     .select({ title: projectDocument.title })
@@ -433,9 +438,10 @@ async function loadDocumentThread(
   const before = comments.slice(Math.max(0, at - THREAD_CONTEXT_DEPTH), Math.max(0, at));
   return {
     ...thread,
-    threadContext: before.length
-      ? before.map((c) => `${c.authorName ?? 'Unknown'}: ${c.body}`).join('\n\n')
-      : null,
+    threadContext:
+      before.length && !skipThreadContext
+        ? before.map((c) => `${c.authorName ?? 'Unknown'}: ${c.body}`).join('\n\n')
+        : null,
     documentQuote: comments.find((comment) => comment.id === rootId)?.quote || null,
     threadRootId: rootId,
     requesterName: source.authorName,

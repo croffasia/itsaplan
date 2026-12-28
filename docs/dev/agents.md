@@ -421,7 +421,12 @@ attempt ends.
   without storing them, so the runner can still report its result.
 - The api records up to 5,000 model calls of an attempt past that limit, so AI usage counts them.
 - The api builds the Codex link from the session ID and accepts no URL from the runner.
-
+- A batch may carry `cliSessionId`, the session of a command that is not Codex. The api stores it
+  on the run with the Codex session ID, and on no trace, so a stopped run still hands its session
+  to the next run.
+- A run on an issue, a page or an initiative resumes the session of the latest earlier run of the
+  same agent on it that reported one, also when that run was stopped. A run on none of them, a
+  cron schedule's or an API task, starts a new session.
 ### Attempts
 
 - The runner sends the attempt number with heartbeats and results. After a new claim of the run,

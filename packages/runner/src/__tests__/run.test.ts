@@ -595,3 +595,63 @@ it('kills the command and reports nothing more once the server says the run was 
     globalThis.fetch = original;
   }
 }, 15_000);
+
+async function eventBodies(config: RunnerConfig, run: Run) {
+  const original = globalThis.fetch;
+  const bodies: Record<string, unknown>[] = [];
+  globalThis.fetch = (async (input, init) => {
+    if (String(input).endsWith('/events')) bodies.push(JSON.parse(String(init?.body)));
+    return Response.json({ nextOffset: 100, truncated: false });
+  }) as typeof fetch;
+  try {
+    await handleRun(config, new Client(config), () => {}, run);
+  } finally {
+    globalThis.fetch = original;
+  }
+  return bodies;
+}
+
+it('reports the session of a command that is not Codex once, with the events', async () => {
+  const output = JSON.stringify({
+    conversation_id: 'conv-1',
+    event: 'result',
+    result: { response: 'Done' },
+  });
+  const config: RunnerConfig = {
+    ...shortTaskConfig,
+    command: `printf '%s' '${output}'`,
+    outputFormat: 'antigravity-stream-json',
+  };
+  const bodies = await eventBodies(config, shortRun);
+  expect(bodies[0]).toMatchObject({ cliSessionId: 'conv-1' });
+  expect(bodies[0]).not.toHaveProperty('sessionId');
+  expect(bodies.slice(1).every((body) => !('cliSessionId' in body))).toBe(true);
+});
+
+it('does not report the session of a run that resumed one', async () => {
+  const output = JSON.stringify({
+    conversation_id: 'conv-1',
+    event: 'result',
+    result: { response: 'Done' },
+  });
+  const config: RunnerConfig = {
+    ...shortTaskConfig,
+    command: `printf '%s' '${output}'`,
+    outputFormat: 'antigravity-stream-json',
+  };
+  const bodies = await eventBodies(config, { ...shortRun, sessionId: 'conv-1' });
+  expect(bodies.length).toBeGreaterThan(0);
+  expect(bodies.every((body) => !('cliSessionId' in body))).toBe(true);
+});
+
+it('reports a Codex session as the trace session, not as the run session', async () => {
+  const output = JSON.stringify({ type: 'thread.started', thread_id: sessionId });
+  const config: RunnerConfig = {
+    ...shortTaskConfig,
+    command: `printf '%s' '${output}'`,
+    outputFormat: 'codex-jsonl',
+  };
+  const bodies = await eventBodies(config, shortRun);
+  expect(bodies[0]).toMatchObject({ sessionId });
+  expect(bodies.every((body) => !('cliSessionId' in body))).toBe(true);
+});

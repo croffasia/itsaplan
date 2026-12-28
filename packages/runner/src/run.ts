@@ -20,18 +20,24 @@ export async function runTask(
   stop: AbortController,
 ) {
   let offset = 0;
+  // Reported once: repeating it on every batch is a field the server has to ignore.
+  let sessionReported = run.sessionId != null;
   const stream = new AnswerStream(
     config.outputFormat,
     `run-${run.id}`,
     String(run.id),
     async (events) => {
       if (!run.traceEvents || stop.signal.aborted) return;
-      const session = config.outputFormat === 'codex-jsonl' ? stream.startedSession() : null;
+      const started = stream.startedSession();
+      const session = config.outputFormat === 'codex-jsonl' ? started : null;
       const sessionId =
         session && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(session)
           ? session
           : undefined;
-      if (await client.runEvents(run, offset, events, sessionId)) stop.abort();
+      const cliSessionId =
+        sessionReported || sessionId ? undefined : (usableSession(started) ?? undefined);
+      if (await client.runEvents(run, offset, events, sessionId, cliSessionId)) stop.abort();
+      if (sessionId || cliSessionId) sessionReported = true;
       offset += events.length;
     },
     { thinking: run.thinkingEvents === true, usage: run.usageEvents === true },

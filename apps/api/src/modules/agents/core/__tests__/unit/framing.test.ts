@@ -132,6 +132,25 @@ describe('framePrompt', () => {
     expect(text).toContain('carry out the task above');
   });
 
+  it('leaves out the comments above a reply when the run resumes a session', () => {
+    const reply = {
+      ...run,
+      trigger: 'mention' as const,
+      prompt: 'Thanks, now the summary',
+      threadContext: 'Ann: Is Friday realistic?',
+    };
+    expect(framePrompt(reply)).toContain('Ann: Is Friday realistic?');
+    expect(framePrompt({ ...reply, resumed: true })).not.toContain('Ann: Is Friday realistic?');
+
+    const initiative = { ...reply, issueId: null, initiativeId: 3, initiativeTitle: 'Launch' };
+    expect(framePrompt(initiative)).toContain('Ann: Is Friday realistic?');
+    expect(framePrompt({ ...initiative, resumed: true })).not.toContain('Ann: Is Friday');
+
+    const document = { ...reply, issueId: null, documentId: 12, threadRootId: 'root-id' };
+    expect(framePrompt(document)).toContain('Ann: Is Friday realistic?');
+    expect(framePrompt({ ...document, resumed: true })).not.toContain('Ann: Is Friday');
+  });
+
   it.each(['event', 'delegation'] as const)(
     'frames a run of %s on no issue as a task',
     (trigger) => {

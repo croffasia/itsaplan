@@ -40,7 +40,13 @@ export function useUpdateBoard() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: BoardPatch }) => updateBoard(id, patch),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.boards }),
+    onSuccess: (saved) => {
+      // Reopening the editor before the list refreshes must start from the saved filters.
+      qc.setQueryData<Board[]>(qk.boards, (rows) =>
+        rows?.map((row) => (row.id === saved.id ? saved : row)),
+      );
+      void qc.invalidateQueries({ queryKey: qk.boards });
+    },
   });
 }
 

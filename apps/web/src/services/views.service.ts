@@ -73,8 +73,13 @@ export function useUpdateView(projectKey: string | null) {
     mutationKey: ['updateView', projectKey],
     mutationFn: ({ id, input }: { id: number; input: Parameters<typeof updateView>[1] }) =>
       updateView(id, input),
-    onSuccess: () => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
+    onSuccess: (saved) => {
+      if (!projectKey) return;
+      // Reopening the editor before the list refreshes must start from the saved filters.
+      qc.setQueryData<View[]>(qk.views(projectKey), (rows) =>
+        rows?.map((row) => (row.id === saved.id ? saved : row)),
+      );
+      void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
     },
   });
 }

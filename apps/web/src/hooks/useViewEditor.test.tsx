@@ -7,6 +7,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { View } from '@/lib/api/endpoints/views';
 import { EMPTY_FILTER_SET, type FilterCondition, type FilterSet } from '@/utils/filters';
+import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
+import { useViewsQuery } from '@/services/views.service';
 import { qk } from '@/services/queryKeys';
 import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { useViewEditor } from './useViewEditor';
@@ -204,6 +206,60 @@ describe('useViewEditor filters', () => {
 
     assert.deepEqual(editor.filters.conditions.map(strip), [strip(bugs)]);
   });
+
+  for (const board of [false, true]) {
+    it(`reopens the saved ${board ? 'board' : 'view'} while the list refreshes`, async () => {
+      const key = board ? qk.boards : qk.views('P');
+      const list = Promise.withResolvers<Response>();
+      let reads = 0;
+      globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PATCH')
+          return Response.json({ ...view, ...JSON.parse(String(init.body)) });
+        reads++;
+        return list.promise;
+      }) as typeof fetch;
+      client.setDefaultOptions({ queries: { staleTime: Infinity, retry: false } });
+      client.setQueryData(key, [anyView, view]);
+      function Tabs() {
+        const project = useViewsQuery(board ? null : 'P');
+        const boards = useBoardsQuery(board);
+        const update = useUpdateBoard();
+        editor = useViewEditor(
+          board ? 'boards' : 'P',
+          (board ? boards.data : project.data) ?? [],
+          view.id,
+          () => {},
+          true,
+          null,
+          board ? (id, patch) => update.mutateAsync({ id, patch }) : undefined,
+        );
+        return null;
+      }
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <NextIntlClientProvider locale="en" messages={{}} onError={() => {}}>
+              <Tabs />
+            </NextIntlClientProvider>
+          </QueryClientProvider>,
+        ),
+      );
+      act(() => editor.beginEditView(editor.activeView!));
+      act(() => {
+        editor.setDraftName('My urgent work');
+        editor.changeFilters({ conditions: [urgent] });
+      });
+      await act(async () => {
+        await editor.saveEdits();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      assert.equal(reads, 1);
+      act(() => editor.beginEditView(editor.activeView!));
+      assert.equal(editor.draftName, 'My urgent work');
+      assert.deepEqual(editor.filters.conditions.map(strip), [strip(urgent)]);
+      list.resolve(Response.json(client.getQueryData(key)));
+    });
+  }
 
   it('moves the stored set into the view on Save', async () => {
     const patches: unknown[] = [];

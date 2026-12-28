@@ -638,8 +638,21 @@ export async function getDocument(
   );
 }
 
-const BLOCK_ELEMENT =
-  /<div data-document-block="([a-z][a-z0-9-]{0,31})" data-ref="([A-Za-z0-9_-]{1,64})">[\s\S]*?<\/div>/g;
+// Each block element in the Markdown: its opening tag up to the first `</div>` after it. The
+// closing tag is found once per element: a lazy `[\s\S]*?<\/div>` would scan from every unclosed
+// opening tag to the end of the page, which is quadratic in a page of them.
+function blockElements(content: string) {
+  const open =
+    /<div data-document-block="([a-z][a-z0-9-]{0,31})" data-ref="([A-Za-z0-9_-]{1,64})">/g;
+  const elements: { start: number; end: number; kind: string; ref: string }[] = [];
+  for (let match; (match = open.exec(content));) {
+    const close = content.indexOf('</div>', open.lastIndex);
+    if (close === -1) break;
+    open.lastIndex = close + '</div>'.length;
+    elements.push({ start: match.index, end: open.lastIndex, kind: match[1]!, ref: match[2]! });
+  }
+  return elements;
+}
 
 // The page with the text of its extensions' blocks, for a reader outside the editor. The Markdown
 // keeps each block's element around its text, so the page written back keeps the block. With
@@ -648,9 +661,9 @@ const BLOCK_ELEMENT =
 export async function expandDocumentBlocks<
   T extends { content: string; contentJson: Record<string, unknown> | null },
 >(page: T, reader: DocumentBlockReader, json = false): Promise<T> {
+  const elements = blockElements(page.content);
   const blocks = new Map<string, { kind: string; ref: string }>();
-  for (const [, kind, ref] of page.content.matchAll(BLOCK_ELEMENT))
-    blocks.set(documentBlockKey(kind!, ref!), { kind: kind!, ref: ref! });
+  for (const { kind, ref } of elements) blocks.set(documentBlockKey(kind, ref), { kind, ref });
   if (json && page.contentJson) {
     const visit = (node: unknown) => {
       if (!isRecord(node)) return;
@@ -667,9 +680,14 @@ export async function expandDocumentBlocks<
   }
   if (blocks.size === 0) return page;
   const texts = await readDocumentBlocks([...blocks.values()], reader);
-  const content = page.content.replace(BLOCK_ELEMENT, (_match, kind: string, ref: string) =>
-    documentBlockMarkdown(kind, ref, texts.get(documentBlockKey(kind, ref))?.markdown),
-  );
+  let content = '';
+  let copied = 0;
+  for (const { start, end, kind, ref } of elements) {
+    const text = texts.get(documentBlockKey(kind, ref))?.markdown;
+    content += page.content.slice(copied, start) + documentBlockMarkdown(kind, ref, text);
+    copied = end;
+  }
+  content += page.content.slice(copied);
   if (!json || !page.contentJson) return { ...page, content };
   return { ...page, content, contentJson: withBlockContent(page.contentJson, texts) };
 }

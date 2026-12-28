@@ -43,7 +43,10 @@ describe('workspace members', () => {
       page: 1,
       pageSize: 1,
       items: [
-        { userId: ada.userId, teams: [{ teamId: fromTeamId, role: 'member', source: 'invite' }] },
+        {
+          userId: ada.userId,
+          teams: [{ teamId: fromTeamId, role: 'member', source: 'invite', scimProtected: false }],
+        },
       ],
     });
     expect(first.data!.items[0]!.teams).toHaveLength(1);
@@ -245,8 +248,12 @@ describe('workspace members', () => {
     }
   });
 
-  for (const source of ['invite', 'scim']) {
-    it(`keeps SCIM project access on move, removal and leave with team membership from ${source}`, async () => {
+  for (const [source, role] of [
+    ['invite', 'member'],
+    ['scim', 'member'],
+    ['scim', 'manager'],
+  ] as const) {
+    it(`keeps SCIM project access on move, removal and leave for a team ${role} from ${source}`, async () => {
       const { god, settings, scim } = await setupScim();
       const workspaceId = await ownWorkspaceId(god.api);
       const project = (await createProject(god.api, { key: 'OLD', name: 'Old project' })).data!;
@@ -267,15 +274,38 @@ describe('workspace members', () => {
       await settings.groups({ groupId: group.data!.id }).mappings.put({
         mappings: [{ projectId: project.id, role: 'member', roleId: null }],
       });
-      const directory = god.api.workspaces({ workspaceId }).members;
+      if (role === 'manager') {
+        expect((await team.members({ userId }).patch({ role })).status).toBe(204);
+      }
+      const workspace = god.api.workspaces({ workspaceId });
+      const directory = workspace.members;
       const moved = await directory({ userId }).teams.post({ teamId, fromTeamId: project.teamId });
       expect(moved.status).toBe(409);
       expect((await team.members({ userId }).delete()).status).toBe(409);
       expect((await member.teams({ teamId: project.teamId }).leave.post()).status).toBe(409);
       const found = (await directory.get()).data!.items.find((row) => row.userId === userId)!;
-      expect(found.teams).toMatchObject([{ teamId: project.teamId, source }]);
+      expect(found.teams).toMatchObject([
+        { teamId: project.teamId, source, role, scimProtected: true },
+      ]);
       const projects = await team.members({ userId }).projects.get();
       expect(projects.data).toMatchObject([{ membership: { source: 'scim' } }]);
+
+      if (source === 'invite') {
+        // Owning another team must not reveal this team's project grants.
+        const admin = await joinProject(god.api, 'OLD');
+        await workspace.managers.post({ userId: admin.userId });
+        await directory({ userId: admin.userId }).teams.post({ teamId });
+        await god.api.teams({ teamId }).members({ userId: admin.userId }).patch({ role: 'owner' });
+        const asAdmin = admin.api.workspaces({ workspaceId }).members;
+        const search = { query: { search: email } };
+        expect((await asAdmin.get(search)).data!.items[0]!.teams).toMatchObject([
+          { teamId: project.teamId, scimProtected: false },
+        ]);
+        await team.members({ userId: admin.userId }).patch({ role: 'owner' });
+        expect((await asAdmin.get(search)).data!.items[0]!.teams).toMatchObject([
+          { teamId: project.teamId, scimProtected: true },
+        ]);
+      }
     });
   }
 });

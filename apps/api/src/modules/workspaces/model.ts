@@ -156,6 +156,10 @@ export const WorkspaceMemberPageResponse = pageResponse(
         teamId: t.Number(),
         role: t.UnionEnum(['owner', 'manager', 'member']),
         source: t.UnionEnum(['invite', 'scim']),
+        scimProtected: t.Boolean({
+          description:
+            'True for team owners when SCIM prevents removal or a move. False for other viewers.',
+        }),
         joinedAt: t.String(),
       }),
     ),

@@ -19,7 +19,16 @@ function render(viewer: TeamRole, membership: Partial<Membership> = {}, self = f
     name: 'Alex',
     email: 'alex@example.org',
     image: null,
-    teams: [{ teamId: 1, role: 'member', joinedAt: '2026-01-01', source: 'invite', ...membership }],
+    teams: [
+      {
+        teamId: 1,
+        role: 'member',
+        joinedAt: '2026-01-01',
+        source: 'invite',
+        scimProtected: false,
+        ...membership,
+      },
+    ],
   };
   const choices = ['Design', 'Research'].map(
     (name, index) =>
@@ -64,6 +73,20 @@ describe('workspace member access', () => {
     const row = render('owner');
     assert.match(row, /Move to another team/);
     assert.match(row, /Remove from team/);
+  });
+
+  it('keeps manual and promoted members with SCIM project access in their team', () => {
+    for (const row of [
+      render('owner', { source: 'invite', scimProtected: true }),
+      render('owner', { source: 'scim', role: 'manager', scimProtected: true }),
+    ]) {
+      assert.doesNotMatch(row, /Move to another team|Remove from team/);
+      assert.match(row, /Project access/);
+      assert.match(row, /Add to team/);
+    }
+    const promoted = render('owner', { source: 'scim', role: 'manager' });
+    assert.match(promoted, /Move to another team/);
+    assert.match(promoted, /Remove from team/);
   });
 
   it('protects the only owner, provisioned memberships and the viewer', () => {

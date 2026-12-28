@@ -84,6 +84,7 @@ export interface WorkspaceMember extends WorkspacePerson {
     teamId: number;
     role: TeamRole;
     source: 'invite' | 'scim';
+    scimProtected: boolean;
     joinedAt: string;
   }[];
 }

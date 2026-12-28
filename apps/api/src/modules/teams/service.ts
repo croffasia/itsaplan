@@ -33,6 +33,7 @@ import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, ne, or, sql }
 import { alias } from 'drizzle-orm/pg-core';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
+import { scimProtectsMembership } from './provisioning';
 import { getLimits } from '#shared/limits';
 import { forgetWorkspaceLocks, lockedWorkspaceIds } from '#shared/workspace-locks';
 import {
@@ -1314,36 +1315,16 @@ async function dropTeamMembership(tx: Transaction, teamId: number, userId: strin
     .where(and(eq(teamMember.teamId, teamId), eq(teamMember.userId, userId)));
 }
 
-// Ending even a manually granted or promoted membership would drop every project
-// membership under it, including any the identity provider still grants.
 async function assertNotProvisioned(
   tx: Transaction,
   teamId: number,
   userId: string,
 ): Promise<void> {
-  const managedProject = tx
-    .select({ id: project.id })
-    .from(projectMember)
-    .innerJoin(project, eq(project.id, projectMember.projectId))
-    .where(
-      and(
-        eq(project.teamId, teamId),
-        eq(projectMember.userId, userId),
-        eq(projectMember.source, 'scim'),
-      ),
-    );
   const [managed] = await tx
     .select({ id: teamMember.teamId })
     .from(teamMember)
     .where(
-      and(
-        eq(teamMember.teamId, teamId),
-        eq(teamMember.userId, userId),
-        or(
-          and(eq(teamMember.source, 'scim'), eq(teamMember.role, 'member')),
-          exists(managedProject),
-        ),
-      ),
+      and(eq(teamMember.teamId, teamId), eq(teamMember.userId, userId), scimProtectsMembership(tx)),
     );
   if (managed) {
     throw new HttpError(409, 'This membership is managed by SCIM');

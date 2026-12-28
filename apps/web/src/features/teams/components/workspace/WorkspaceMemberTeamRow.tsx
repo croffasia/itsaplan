@@ -37,7 +37,8 @@ export default function WorkspaceMemberTeamRow({
   const name = member.name || member.email;
   const provisioned = membership.source === 'scim' && membership.role === 'member';
   const lastOwner = membership.role === 'owner' && team.ownerCount <= 1;
-  const canRemove = team.role === 'owner' && !self && !provisioned && !lastOwner;
+  const canRemove =
+    team.role === 'owner' && !self && !provisioned && !membership.scimProtected && !lastOwner;
   const canEdit = team.role === 'owner' || team.role === 'manager';
 
   return (

@@ -56,6 +56,7 @@ import {
 } from '#shared/workspace-roles';
 import { notifyPendingJoinRequests } from '#modules/join-requests/service';
 import type { MemberSource } from '#modules/members/service';
+import { scimProtectsMembership } from '#modules/teams/provisioning';
 import type { TeamRole, TeamStanding } from '#modules/teams/service';
 
 export type WorkspaceRole = 'owner' | 'admin';
@@ -660,7 +661,7 @@ export function activeWorkspacePerson(workspaceId: number) {
 }
 
 export async function listWorkspaceMembers(
-  workspaceId: number,
+  { workspaceId, role, userId: viewerId }: WorkspaceStanding,
   options: { limit: number; offset: number; search?: string },
 ) {
   const term = options.search?.trim();
@@ -681,10 +682,23 @@ export async function listWorkspaceMembers(
     db.$count(user, where),
   ]);
 
+  // Only an effective team owner may remove a membership. Do not expose the
+  // presence of a managed project grant to admins who only own other teams.
+  const ownsTeam =
+    workspaceRoleGrant(role) === 'owner'
+      ? undefined
+      : inArray(
+          team.id,
+          db
+            .select({ id: teamMember.teamId })
+            .from(teamMember)
+            .where(and(eq(teamMember.userId, viewerId), eq(teamMember.role, 'owner'))),
+        );
   const memberships = await db
     .select({
       userId: teamMember.userId,
       teamId: team.id,
+      scimProtected: and(ownsTeam, scimProtectsMembership(db))!.mapWith(Boolean),
       role: teamMember.role,
       source: teamMember.source,
       joinedAt: teamMember.createdAt,
@@ -705,14 +719,21 @@ export async function listWorkspaceMembers(
 
   const byUser = new Map<
     string,
-    { teamId: number; role: TeamRole; source: MemberSource; joinedAt: string }[]
+    {
+      teamId: number;
+      role: TeamRole;
+      source: MemberSource;
+      scimProtected: boolean;
+      joinedAt: string;
+    }[]
   >();
-  for (const { userId, teamId, role, source, joinedAt } of memberships) {
+  for (const { userId, teamId, role, source, scimProtected, joinedAt } of memberships) {
     const teams = byUser.get(userId) ?? [];
     teams.push({
       teamId,
       role: role as TeamRole,
       source: source as MemberSource,
+      scimProtected,
       joinedAt: iso(joinedAt),
     });
     byUser.set(userId, teams);

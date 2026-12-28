@@ -240,7 +240,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     ({ standing, query, request }) => {
       assertDirectoryAccess(request.headers);
       return paginate(query, (window) =>
-        listWorkspaceMembers(standing.workspaceId, { ...window, search: query.search }),
+        listWorkspaceMembers(standing, { ...window, search: query.search }),
       );
     },
     {

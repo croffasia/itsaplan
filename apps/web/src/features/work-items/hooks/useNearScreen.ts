@@ -7,7 +7,7 @@ export function useNearScreen(ref: RefObject<HTMLElement | null>, margin: number
   const [near, setNear] = useState(false);
   useLayoutEffect(() => {
     const element = ref.current;
-    const row = element?.parentElement;
+    const row = element?.closest('[data-board-row]') ?? element?.parentElement;
     if (!element || !row) return;
     const own = element.getBoundingClientRect();
     const shown = row.getBoundingClientRect();

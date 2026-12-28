@@ -1,11 +1,11 @@
 import { useRef } from 'react';
 import { closestCenter, DndContext, type DragEndEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
 import { useDndSensors } from '@/lib/dnd';
-import { orderColumns } from '@/utils/project';
+import { orderColumns, reorderStatusColumns } from '@/utils/project';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import DisplayStatusOrderRow from '@/components/layout/DisplayStatusOrderRow';
 
@@ -28,12 +28,7 @@ export default function DisplayStatusOrderPopover({
     draggingRef.current = false;
     const { active, over } = e;
     if (!over || active.id === over.id) return;
-    const from = ordered.findIndex((c) => c.id === active.id);
-    const to = ordered.findIndex((c) => c.id === over.id);
-    if (from === -1 || to === -1) return;
-    const next = arrayMove(ordered, from, to);
-    const matchesDefault = next.every((c, i) => c.id === columns[i].id);
-    onChange(matchesDefault ? [] : next.map((c) => c.id));
+    onChange(reorderStatusColumns(columns, statusOrder, Number(active.id), Number(over.id)));
   }
 
   // Keep the popover open when a drag moves outside its bounds or is canceled with Escape.

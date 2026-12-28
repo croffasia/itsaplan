@@ -1,18 +1,23 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { DndContext } from '@dnd-kit/core';
+import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
 import {
   buildGroups,
   groupIssues,
   mergeAssign,
   nestIssues,
+  reorderStatusColumns,
   sortIssues,
+  statusColumns,
   type WorkItemsViewProps,
   type IssueGroup,
 } from '@/utils/project';
 import { isActiveFilterSet } from '@/utils/filters';
 import { VirtualRows } from '@/components/common/virtual-rows/VirtualRows';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
 import { useMaps } from '../../hooks/useMaps';
 import { useMoveIssues } from '../../hooks/useMoveIssues';
@@ -20,18 +25,18 @@ import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { useSelection } from '../../context/useSelection';
-import { GroupDot } from '../shared/GroupDot';
-import { WipCount } from './WipCount';
-import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { CardOverlay } from './CardOverlay';
 import { SwimlaneCell } from './SwimlaneCell';
+import { SwimlaneColumnHeader } from './SwimlaneColumnHeader';
 import { SwimlaneHeader } from './SwimlaneHeader';
 import { SwimlaneHeaderCell } from './SwimlaneHeaderCell';
 import { isSubgroupFolded, toggleSubgroup } from '../../utils/subgroupFold';
+import { columnDragId } from '../../utils/dnd';
 import {
   buildColumnGroups,
   COLUMN_WIDTH,
   collapsedSwimlanesKey,
+  statusColumnId,
   swimlaneCollision,
 } from '../../utils/kanban';
 
@@ -66,13 +71,23 @@ export default function SwimlaneBoard({
   filters,
   columnCounts,
   settings,
+  onSettingsChange,
   onOpenIssue,
   readOnly,
   scoped,
 }: WorkItemsViewProps) {
   const groupLabels = useGroupLabels();
   const filtered = isActiveFilterSet(filters);
-  const dnd = useBoardDnd(readOnly);
+  const isPhone = useIsPhone();
+  const allStatusColumns = useMemo(() => statusColumns(project).map(([c]) => c), [project]);
+  const reorderColumn = useStableCallback((activeId: number, overId: number) => {
+    const next = reorderStatusColumns(allStatusColumns, settings.statusOrder, activeId, overId);
+    onSettingsChange({ ...settings, statusOrder: next });
+  });
+  const dnd = useBoardDnd(
+    readOnly,
+    !readOnly && settings.group === 'status' ? reorderColumn : undefined,
+  );
   const moveIssues = useMoveIssues(project, settings.sort, columnCounts, settings.statusOrder);
   const selection = useSelection();
   const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
@@ -229,6 +244,14 @@ export default function SwimlaneBoard({
   // Inner width so the sticky header and every swimlane share one horizontal
   // scroll; gap-3 (12px) between columns matches the flat board.
   const innerWidth = columns.length * COLUMN_WIDTH + Math.max(0, columns.length - 1) * 12 + 32;
+  const canReorderColumns =
+    !readOnly && !isPhone && settings.group === 'status' && columns.length > 1;
+  const sortableIds = canReorderColumns
+    ? columns.flatMap((c) => {
+        const id = statusColumnId(c);
+        return id != null ? [columnDragId(id)] : [];
+      })
+    : [];
 
   return (
     <DndContext
@@ -242,33 +265,27 @@ export default function SwimlaneBoard({
       <div ref={scrollRef} className="h-full overflow-auto" onClick={selection.clear}>
         <div className="relative" style={{ width: innerWidth }}>
           {/* Column header row, sticky so it stays put while swimlanes scroll. */}
-          <div
-            data-pinned-row=""
-            className="sticky top-0 z-10 flex gap-3 border-b border-divider bg-background px-4"
-            style={{ height: COLUMN_HEADER_H }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {columns.map((column) => (
-              <div
-                key={column.key}
-                className="group/column flex items-center gap-2 text-sm font-medium text-foreground"
-                style={{ width: COLUMN_WIDTH }}
-              >
-                <GroupDot group={column} />
-                <span className="truncate">{column.name}</span>
-                {/* The limit is the whole column's, so it sits here rather than on
-                    the swimlane cells, whose counts stay plain. */}
-                <WipCount
-                  filteredCount={columnTotals.get(column.key) ?? 0}
+          <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>
+            <div
+              data-pinned-row=""
+              className="sticky top-0 z-10 flex gap-3 border-b border-divider bg-background px-4"
+              style={{ height: COLUMN_HEADER_H }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {columns.map((column) => (
+                <SwimlaneColumnHeader
+                  key={column.key}
+                  column={column}
+                  total={columnTotals.get(column.key) ?? 0}
                   wip={scoped ? null : wipOf(column)}
                   filtered={filtered}
+                  issueIds={idsByColumn.get(column.key) ?? []}
+                  readOnly={readOnly}
+                  sortable={canReorderColumns}
                 />
-                {!readOnly && (
-                  <SelectAllToggle ids={idsByColumn.get(column.key) ?? []} className="ml-auto" />
-                )}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </SortableContext>
 
           <VirtualRows
             rows={rows}
@@ -283,7 +300,12 @@ export default function SwimlaneBoard({
         </div>
       </div>
 
-      <CardOverlay issues={project.issues} maps={maps} properties={settings.properties} />
+      <CardOverlay
+        issues={project.issues}
+        maps={maps}
+        properties={settings.properties}
+        groups={canReorderColumns ? columns : undefined}
+      />
     </DndContext>
   );
 }

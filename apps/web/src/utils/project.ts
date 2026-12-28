@@ -435,6 +435,25 @@ export function orderColumns(
   return [...columns].sort((a, b) => (rank.get(a.id) ?? unlisted) - (rank.get(b.id) ?? unlisted));
 }
 
+// Moves `activeId` to `overId`'s slot in the full column list so hidden, filtered,
+// collapsed and pinned columns keep their place. Returns `[]` when the result
+// matches the default project order.
+export function reorderStatusColumns(
+  columns: readonly Column[],
+  statusOrder: readonly number[],
+  activeId: number,
+  overId: number,
+): number[] {
+  const ordered = orderColumns(columns, statusOrder);
+  const from = ordered.findIndex((c) => c.id === activeId);
+  const to = ordered.findIndex((c) => c.id === overId);
+  if (from === -1 || to === -1 || from === to) return [...statusOrder];
+  const next = [...ordered];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next.every((c, i) => c.id === columns[i].id) ? [] : next.map((c) => c.id);
+}
+
 // Status columns merged by name on a board, in the view's custom order when set.
 export function statusColumns(
   project: ProjectDetail,

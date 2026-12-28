@@ -11,6 +11,7 @@ import {
   groupIssues,
   newIssueInput,
   orderColumns,
+  reorderStatusColumns,
   sortIssues,
   type GroupLabels,
 } from './project';
@@ -280,5 +281,17 @@ describe('custom status order', () => {
       cols.map((c) => c.id),
       before,
     );
+  });
+
+  it('reorders status columns while keeping hidden, collapsed, and pinned columns in place', () => {
+    assert.deepEqual(reorderStatusColumns(cols, [], 3, 1), [3, 1, 2, 4]);
+    assert.deepEqual(reorderStatusColumns(cols, [3, 1, 2, 4], 3, 2), []);
+    // Moving column 4 before 3 leaves column 2 (e.g. hidden or collapsed) in its slot.
+    assert.deepEqual(reorderStatusColumns(cols, [], 4, 3), [1, 2, 4, 3]);
+    // Moving column 4 before 1 keeps column 2 between 1 and 3 rather than pushing it to the end.
+    assert.deepEqual(reorderStatusColumns(cols, [], 4, 1), [4, 1, 2, 3]);
+    // Same id or unknown id leaves the order unchanged.
+    assert.deepEqual(reorderStatusColumns(cols, [3, 1, 2, 4], 2, 2), [3, 1, 2, 4]);
+    assert.deepEqual(reorderStatusColumns(cols, [3, 1, 2, 4], 99, 2), [3, 1, 2, 4]);
   });
 });

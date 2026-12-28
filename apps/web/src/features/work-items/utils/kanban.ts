@@ -1,9 +1,9 @@
-import type { CollisionDetection } from '@dnd-kit/core';
+import { closestCenter, type CollisionDetection } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { hasValue, type FilterSet } from '@/utils/filters';
 import { buildGroups, type GroupLabels, type IssueGroup } from '@/utils/project';
 import type { GroupField } from '@/utils/viewSettings';
-import { pinnedRowTargets } from './dnd';
+import { isColumnDrag, isColumnDragId, pinnedRowTargets } from './dnd';
 
 // Width of one board column, shared by the flat board and the swimlane grid so
 // the column header row lines up with the cells below it.
@@ -20,9 +20,16 @@ export const PINNED_COLUMN =
 export const SHOW_ON_COLUMN_HOVER =
   'opacity-0 group-hover/column:opacity-100 group-focus-within/column:opacity-100 pointer-coarse:opacity-100';
 
-// A pinned column or a project's drop zones can cover cards in another column.
-// The browser lists the visible card before its container and everything behind it.
-export const boardCollision: CollisionDetection = ({ pointerCoordinates, droppableContainers }) => {
+export const statusColumnId = (group: IssueGroup): number | null =>
+  group.assign?.patch.columnId ?? null;
+
+const columnCollision: CollisionDetection = (args) =>
+  closestCenter({
+    ...args,
+    droppableContainers: args.droppableContainers.filter((c) => isColumnDragId(c.id)),
+  });
+
+const cardBoardCollision: CollisionDetection = ({ pointerCoordinates, droppableContainers }) => {
   if (!pointerCoordinates) return [];
   const { x, y } = pointerCoordinates;
   const targets = new Map(droppableContainers.map(({ node, id }) => [node.current, id]));
@@ -34,11 +41,27 @@ export const boardCollision: CollisionDetection = ({ pointerCoordinates, droppab
   return [];
 };
 
+// A pinned column or a project's drop zones can cover cards in another column.
+// The browser lists the visible card before its container and everything behind it.
+// Column drags match only column sortable targets, never cards or drop zones.
+export const boardCollision: CollisionDetection = (args) => {
+  if (isColumnDrag(args.active)) return columnCollision(args);
+  return cardBoardCollision({
+    ...args,
+    droppableContainers: args.droppableContainers.filter((c) => !isColumnDragId(c.id)),
+  });
+};
+
 // A swimlane header holds one drop target per column.
 export const swimlaneCollision: CollisionDetection = (args) => {
-  const pinned = pinnedRowTargets(args);
-  if (!pinned) return boardCollision(args);
-  const x = args.pointerCoordinates?.x ?? 0;
+  if (isColumnDrag(args.active)) return columnCollision(args);
+  const cardArgs = {
+    ...args,
+    droppableContainers: args.droppableContainers.filter((c) => !isColumnDragId(c.id)),
+  };
+  const pinned = pinnedRowTargets(cardArgs);
+  if (!pinned) return cardBoardCollision(cardArgs);
+  const x = cardArgs.pointerCoordinates?.x ?? 0;
   return pinned
     .filter(({ node }) => {
       const rect = node.current?.getBoundingClientRect();

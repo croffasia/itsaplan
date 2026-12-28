@@ -4,6 +4,7 @@ import {
   type CollisionDetection,
   type DroppableContainer,
   type Over,
+  type UniqueIdentifier,
 } from '@dnd-kit/core';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { GroupAssign } from '@/utils/project';
@@ -22,9 +23,25 @@ export function isOverSection(over: Over | null, section: string | null) {
   return section != null && (over?.data.current as DropData | undefined)?.section === section;
 }
 
+const COLUMN_DRAG_PREFIX = 'column-order:';
+
+export const columnDragId = (columnId: number): string => `${COLUMN_DRAG_PREFIX}${columnId}`;
+
+export const isColumnDragId = (id: UniqueIdentifier): boolean =>
+  typeof id === 'string' && id.startsWith(COLUMN_DRAG_PREFIX);
+
+export function parseColumnDragId(id: UniqueIdentifier): number | null {
+  if (!isColumnDragId(id)) return null;
+  const parsed = Number((id as string).slice(COLUMN_DRAG_PREFIX.length));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export const isColumnDrag = (active: Active | null): boolean =>
+  active != null && isColumnDragId(active.id);
+
 // The issues a drag carries, written into the draggable's data by the card or row.
 export function draggedIds(active: Active | null): number[] {
-  if (!active) return [];
+  if (!active || isColumnDrag(active)) return [];
   const ids = (active.data.current as { issueIds?: number[] } | undefined)?.issueIds;
   return ids ?? [Number(active.id)];
 }

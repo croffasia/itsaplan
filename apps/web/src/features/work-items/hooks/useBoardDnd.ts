@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { useDndSensors } from '@/lib/dnd';
-import { draggedIds, type DropData } from '../utils/dnd';
+import { draggedIds, parseColumnDragId, type DropData } from '../utils/dnd';
 
 // Drag-and-drop wiring shared by the board layouts and the table and timeline rows
 // (useIssueReorder). The move itself is carried by the drop target's data (see
@@ -10,7 +10,10 @@ import { draggedIds, type DropData } from '../utils/dnd';
 // overlay reads the dragged item itself (useActiveDrag), so the start and the end of
 // a drag do not render the layout again. In a read-only share the layout keeps its
 // DndContext but gets inert sensors, so no drag can ever start (see useDndSensors).
-export function useBoardDnd(readOnly = false) {
+export function useBoardDnd(
+  readOnly = false,
+  onColumnDrop?: (activeId: number, overId: number) => void,
+) {
   // The issues the drag carries, kept from its start. By its end the grabbed card may have
   // scrolled out of a virtualized list and unmounted, and dnd-kit then holds no data of it.
   const carried = useRef<number[]>([]);
@@ -20,6 +23,14 @@ export function useBoardDnd(readOnly = false) {
     carried.current = draggedIds(e.active);
   };
   const onDragEnd = (e: DragEndEvent) => {
+    const activeColumn = parseColumnDragId(e.active.id);
+    if (activeColumn != null) {
+      const overColumn = e.over ? parseColumnDragId(e.over.id) : null;
+      if (overColumn != null && overColumn !== activeColumn) {
+        onColumnDrop?.(activeColumn, overColumn);
+      }
+      return;
+    }
     const data = e.over?.data.current as DropData | undefined;
     data?.onDrop(carried.current);
   };

@@ -5,7 +5,8 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { buildGroups, type GroupLabels } from '@/utils/project';
 import type { GroupField } from '@/utils/viewSettings';
-import { boardCollision, buildColumnGroups } from './kanban';
+import { columnDragId, draggedIds } from './dnd';
+import { boardCollision, buildColumnGroups, swimlaneCollision } from './kanban';
 
 const project = {
   columns: [
@@ -111,5 +112,68 @@ describe('boardCollision', () => {
       ['zone:ops'],
     );
     assert.deepEqual(drop(['card:2', 'col:own', 'layer'], ['col:own', 'card:2']), ['card:2']);
+  });
+
+  it('ignores column-reorder targets during card drags and matches only column targets during column drags', () => {
+    const colA = columnDragId(1);
+    const colB = columnDragId(2);
+    assert.deepEqual(drop([colA, 'card:2', 'col:own'], [colA, 'card:2', 'col:own']), ['card:2']);
+
+    const rectA = { x: 0, y: 0, top: 0, left: 0, bottom: 60, right: 100, width: 100, height: 60 };
+    const rectB = {
+      x: 120,
+      y: 0,
+      top: 0,
+      left: 120,
+      bottom: 60,
+      right: 220,
+      width: 100,
+      height: 60,
+    };
+    const active = {
+      id: colA,
+      data: { current: { kind: 'column' } },
+      rect: { current: { initial: rectA, translated: rectB } },
+    };
+    assert.deepEqual(draggedIds(active), []);
+
+    const args = {
+      active,
+      collisionRect: rectB,
+      pointerCoordinates: { x: 170, y: 30 },
+      droppableRects: new Map([
+        ['card:2', rectB],
+        [colA, rectA],
+        [colB, rectB],
+      ]),
+      droppableContainers: [
+        {
+          id: 'card:2',
+          key: 'card:2',
+          disabled: false,
+          data: { current: {} },
+          rect: { current: rectB },
+          node: { current: null },
+        },
+        {
+          id: colA,
+          key: colA,
+          disabled: false,
+          data: { current: {} },
+          rect: { current: rectA },
+          node: { current: null },
+        },
+        {
+          id: colB,
+          key: colB,
+          disabled: false,
+          data: { current: {} },
+          rect: { current: rectB },
+          node: { current: null },
+        },
+      ],
+    };
+    assert.equal(boardCollision(args)[0]?.id, colB);
+    assert.equal(swimlaneCollision(args)[0]?.id, colB);
   });
 });

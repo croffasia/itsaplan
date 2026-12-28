@@ -41,9 +41,17 @@ export function localeWeekStart(): 6 | 1 {
 // once by PreferencesSync when the preferences load. Empty means "use the browser
 // zone", which is what an unauthenticated or not-yet-loaded screen falls back to.
 let displayTimezone = '';
+const timezoneListeners = new Set<() => void>();
+
+export function onDisplayTimezoneChange(listener: () => void) {
+  timezoneListeners.add(listener);
+  return () => timezoneListeners.delete(listener);
+}
 
 export function setDisplayTimezone(timezone: string): void {
+  if (displayTimezone === timezone) return;
   displayTimezone = timezone;
+  for (const listener of timezoneListeners) listener();
 }
 
 // The clock times are written on, from the account preferences. Held and set like the
@@ -185,6 +193,10 @@ export function toZonedParts(value: string): { day: string; time: string } | nul
   if (Number.isNaN(date.getTime())) return null;
   const shifted = new Date(date.getTime() + zoneOffsetMs(date)).toISOString();
   return { day: shifted.slice(0, 10), time: shifted.slice(11, 16) };
+}
+
+export function displayDay(): string {
+  return toZonedParts(new Date().toISOString())!.day;
 }
 
 // The moment a day + time in the user's zone stands for, as an ISO string. The

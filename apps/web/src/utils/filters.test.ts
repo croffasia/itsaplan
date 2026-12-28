@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { dayKey, setDisplayTimezone } from './dates';
 import {
   applyFilters,
   requiredConditions,
@@ -105,5 +106,80 @@ describe('filter sets', () => {
     assert.deepEqual(shown('is', ['portal']), [2]);
     assert.deepEqual(shown('is', [null]), [3]);
     assert.deepEqual(shown('is_not', ['github']), [2, 3]);
+  });
+});
+
+describe('rolling due dates', () => {
+  const rows = [
+    null,
+    '2028-02-26',
+    '2028-02-27',
+    '2028-02-28',
+    '2028-02-29',
+    '2028-03-01',
+    '2028-03-02',
+    '2028-03-05',
+    '2028-03-06',
+  ].map((dueDate, id) => ({ ...issue(id, 1), dueDate }));
+  const due = (op: FilterCondition['op']): FilterCondition => ({
+    id: op,
+    field: 'dueDate',
+    op,
+    values: [],
+  });
+  const ids = (set: FilterSet, day = '2028-02-27') =>
+    applyFilters(rows, set, project, day).map((row) => row.id);
+
+  it('keeps operators through storage and matches inclusive ranges across leap day', () => {
+    for (const [op, shown] of [
+      ['overdue', [1]],
+      ['today', [2]],
+      ['next_3_days', [3, 4, 5]],
+      ['next_7_days', [3, 4, 5, 6, 7]],
+    ] as const) {
+      const set = { conditions: [due(op)] };
+      const saved = toFilterSet(JSON.parse(JSON.stringify(set)));
+      assert.deepEqual(saved, set);
+      assert.deepEqual(ids(saved), shown);
+    }
+  });
+
+  it('reevaluates the same saved conditions on another day, including any and nested sets', () => {
+    const set: FilterSet = {
+      conditions: [due('today'), due('next_3_days')],
+      match: 'any',
+      and: { conditions: [{ ...due('before'), values: ['2028-03-02'] }] },
+    };
+    assert.deepEqual(ids(set), [2, 3, 4, 5]);
+    assert.deepEqual(ids(set, '2028-02-28'), [3, 4, 5]);
+    assert.deepEqual(ids({ conditions: [], and: { conditions: [due('today')] } }), [2]);
+  });
+
+  it('uses the viewer’s day and counts calendar dates across a daylight saving change', () => {
+    const now = '2026-11-01T06:30:00Z';
+    const tasks = ['2026-10-31', '2026-11-01', '2026-11-03', '2026-11-04'].map((dueDate, id) => ({
+      ...issue(id, 1),
+      dueDate,
+    }));
+    const visible = (op: FilterCondition['op']) =>
+      applyFilters(tasks, { conditions: [due(op)] }, project, dayKey(now)).map((row) => row.id);
+    try {
+      setDisplayTimezone('America/Los_Angeles');
+      assert.deepEqual(visible('today'), [0]);
+      assert.deepEqual(visible('next_3_days'), [1, 2]);
+      setDisplayTimezone('Asia/Bangkok');
+      assert.deepEqual(visible('today'), [1]);
+      assert.deepEqual(visible('next_3_days'), [2, 3]);
+    } finally {
+      setDisplayTimezone('');
+    }
+  });
+
+  it('does not interpret a rolling operator on another field as a due date filter', () => {
+    for (const field of ['startDate', 'created', 'cf:1']) {
+      const wrong = { conditions: [{ ...due('today'), field }] };
+      assert.deepEqual(toFilterSet(wrong).conditions, []);
+      assert.deepEqual(ids(wrong), []);
+    }
   });
 });

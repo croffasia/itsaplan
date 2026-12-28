@@ -207,6 +207,22 @@ describe('FilterConditionPill', () => {
     assert.deepEqual(parts().slice(1, 3), [filters.operators.is, 'BABianca Active']);
   });
 
+  it('opens the value editor when switching from a rolling due date to a fixed one', async () => {
+    await render({ id: 'c1', field: 'dueDate', op: 'today', values: [] });
+    assert.deepEqual(parts(), [filters.fields.dueDate, filters.operators.today, '']);
+    await act(async () => {
+      chip()
+        .querySelector('[role="combobox"]')!
+        .dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    const before = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (item) => item.textContent === filters.operators.before,
+    );
+    assert.ok(before);
+    await act(async () => before.click());
+    assert.equal(valuesButton().textContent, filters.valuePlaceholder);
+  });
+
   it('shows a muted placeholder for a condition with no value yet', async () => {
     await render({ id: 'c1', field: 'dueDate', op: 'before', values: [] });
     const placeholder = valuesButton().querySelector('span');

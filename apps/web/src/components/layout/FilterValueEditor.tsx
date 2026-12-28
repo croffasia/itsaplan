@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { FilterCondition, FilterValue } from '@/utils/filters';
-import type { FieldSpec } from '@/utils/filterFields';
+import { needsFilterValue, type FieldSpec } from '@/utils/filterFields';
 import { useFilterCounts } from '@/hooks/useFilterCounts';
 import { useFilterFields } from '@/hooks/useFilterFields';
 import { Input } from '@/components/ui/input';
@@ -15,8 +15,7 @@ const SEGMENT =
   "flex max-w-56 min-w-0 items-center gap-1.5 border-s border-background px-2 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none [&_svg:not([class*='size-'])]:size-3.5";
 
 // The value part of a condition chip, chosen by field kind: the values of a list
-// field open the same list the filter menu shows. Presence operators (is_set and
-// is_not_set) need no value.
+// field open the same list the filter menu shows.
 export default function FilterValueEditor({
   spec,
   cond,
@@ -33,7 +32,7 @@ export default function FilterValueEditor({
   const countOf = useFilterCounts(project);
   const [open, setOpen] = useState(false);
 
-  if (cond.op === 'is_set' || cond.op === 'is_not_set') return null;
+  if (!needsFilterValue(cond.op)) return null;
 
   const trigger = (
     <button type="button" className={SEGMENT}>
@@ -45,7 +44,7 @@ export default function FilterValueEditor({
     </button>
   );
 
-  if (spec.kind === 'date') {
+  if (spec.kind === 'date' || spec.kind === 'dueDate') {
     const current = typeof cond.values[0] === 'string' ? (cond.values[0] as string) : null;
     return <DatePill value={current} onChange={(v) => onChange(v ? [v] : [])} trigger={trigger} />;
   }

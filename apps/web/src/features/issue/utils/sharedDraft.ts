@@ -31,17 +31,16 @@ export function draftFromForm(form: FormData) {
   for (const link of new Set([url, title])) {
     if (webLink(link) && !words.includes(link)) parts.push(link);
   }
+  // The share sheet allows a longer title than an issue. Keep the full text in the body.
+  const heading = webLink(title) ? '' : title;
+  if (heading.length > 500 && heading !== text) parts.unshift(heading);
   const body = parts.filter(Boolean).join('\n\n');
   const subject =
-    (!webLink(title) && title) ||
-    (webLink(body)
-      ? new URL(body).hostname
-      : Array.from(body.split('\n')[0] ?? '')
-          .slice(0, 120)
-          .join('')) ||
-    files[0]?.name;
+    heading || (webLink(body) ? new URL(body).hostname : body.split('\n')[0]) || files[0]?.name;
   if (!subject) return null;
-  return { title: subject.replace(/\s+/g, ' '), description: literalText(body), files };
+  const summary =
+    heading && heading.length <= 500 ? heading : Array.from(subject).slice(0, 120).join('');
+  return { title: summary.replace(/\s+/g, ' '), description: literalText(body), files };
 }
 
 export async function readSharedDraft(id: string, cache: Pick<Cache, 'match' | 'delete'>) {

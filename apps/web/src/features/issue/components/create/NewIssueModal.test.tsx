@@ -10,7 +10,7 @@ import { qk } from '@/services/queryKeys';
 import common from '../../../../../messages/en/common.json';
 import issue from '../../../../../messages/en/issue.json';
 
-it('reviews shared files on a phone and continues after one upload fails without creating twice', async () => {
+it('keeps mobile edits after a failed share claim and uploads once even if a file fails', async () => {
   const dom = new JSDOM('<div id="root"></div>', {
     url: 'https://example.test/',
     pretendToBeVisual: true,
@@ -25,11 +25,10 @@ it('reviews shared files on a phone and continues after one upload fails without
   });
   win.Range.prototype.getClientRects = () => [] as never;
   win.Range.prototype.getBoundingClientRect = () => new win.DOMRect();
-  let closed = 0;
   let claims = 0;
   const writes: string[] = [];
   const uploads: string[] = [];
-  const created: number[] = [];
+  const created: string[] = [];
   const saved = Object.getOwnPropertyDescriptors(globalThis);
   const globals: Record<string, unknown> = {
     window: win,
@@ -46,7 +45,7 @@ it('reviews shared files on a phone and continues after one upload fails without
       const body = JSON.parse(String(init.body));
       assert.equal(body.title, 'Shared page');
       assert.equal(body.description, 'https://example.org/');
-      return Response.json({ id: 27, ...body });
+      return Response.json({ id: 27, sequenceNumber: 42, ...body });
     },
   };
   for (const key of [
@@ -72,10 +71,13 @@ it('reviews shared files on a phone and continues after one upload fails without
   }
   const { createRoot } = await import('react-dom/client');
   const root = createRoot(document.querySelector('#root')!);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
   client.setQueryData(qk.storageSettings, { maxAttachmentMb: 2, attachmentMimeTypes: ['image/*'] });
   const project = {
-    project: { id: 1, ref: 'team.MKT', name: 'Market', teamName: 'Design' },
+    project: { id: 1, ref: 'team.MKT', name: 'Market', teamName: 'Design', workspaceSlug: 'acme' },
+    viewer: { role: 'owner' },
     columns: [{ id: 1, name: 'Todo', color: '#888888' }],
     issueTemplates: [],
     customFields: [],
@@ -84,18 +86,39 @@ it('reviews shared files on a phone and continues after one upload fails without
     assignees: [],
     labels: [],
   } as unknown as ProjectDetail;
+  client.setQueryData(qk.projects, [project.project]);
+  client.setQueryData(qk.project(project.project.ref), project);
   const files = [
     new File(['a'], 'notes.txt', { type: 'text/plain' }),
     new File([], 'empty.jpg', { type: 'image/jpeg' }),
     new File(['b'], 'photo.jpg', { type: 'image/jpeg' }),
     new File(['c'], 'screen.png', { type: 'image/png' }),
   ];
+  const form = new FormData();
+  form.set('title', 'Original title');
+  form.set('url', 'https://example.org/');
+  for (const file of files) form.append('files', file);
+  const cache = {
+    match: async () => ({
+      formData: async () => form,
+      headers: new Headers({ expires: new Date(Date.now() + 60_000).toUTCString() }),
+    }),
+    delete: async () => {
+      if (++claims === 1) throw new Error('Cache unavailable');
+      return true;
+    },
+  };
+  Object.defineProperty(win, 'caches', { value: { open: async () => cache } });
   try {
-    const { default: NewIssueModal } = await import('./NewIssueModal');
+    const { default: ShareTargetPage } = await import('../../ShareTargetPage');
     await act(async () =>
       root.render(
         <StrictMode>
-          <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
+          <AppRouterContext.Provider
+            value={
+              { push() {}, prefetch() {}, replace: (url: string) => created.push(url) } as never
+            }
+          >
             <QueryClientProvider client={client}>
               <NextIntlClientProvider
                 locale="en"
@@ -103,22 +126,19 @@ it('reviews shared files on a phone and continues after one upload fails without
                 messages={{ common, issue }}
                 onError={() => {}}
               >
-                <NewIssueModal
-                  project={project}
-                  defaults={{ title: 'Shared page', description: 'https://example.org/' }}
-                  initialFiles={files}
-                  beforeCreate={async () => ++claims === 1}
-                  onCreated={(value) => created.push(value.id)}
-                  onClose={() => {
-                    closed++;
-                  }}
-                />
+                <ShareTargetPage id={crypto.randomUUID()} />
               </NextIntlClientProvider>
             </QueryClientProvider>
           </AppRouterContext.Provider>
         </StrictMode>,
       ),
     );
+    const review = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === issue.shareTarget.review,
+    )!;
+    assert.ok(review);
+    assert.equal(review.disabled, false);
+    await act(async () => review.click());
     const submit = document.querySelector<HTMLButtonElement>('header button:last-child')!;
     assert.equal(submit.textContent, issue.create.submitShort);
     assert.equal(submit.disabled, true);
@@ -133,21 +153,35 @@ it('reviews shared files on a phone and continues after one upload fails without
       document.querySelector<HTMLButtonElement>('[aria-label="Remove empty.jpg"]')!.click(),
     );
     assert.equal(submit.disabled, false);
+    const title = document.querySelector<HTMLInputElement>(
+      'input[placeholder="' + issue.create.titlePlaceholder + '"]',
+    )!;
+    const setTitle = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setTitle.call(title, 'Shared page');
+      title.dispatchEvent(new win.Event('input', { bubbles: true }));
+    });
+    await act(async () => submit.click());
     assert.deepEqual(writes, []);
+    assert.equal(claims, 1);
+    assert.ok(document.body.textContent?.includes(issue.shareTarget.unavailable));
+    assert.equal(document.querySelectorAll('[aria-label^="Remove "]').length, 2);
+    assert.equal(submit.isConnected, true);
+    assert.equal(title.value, 'Shared page');
+    assert.equal(submit.disabled, false);
     await act(async () => {
       submit.click();
       submit.click();
       document.querySelector<HTMLButtonElement>('header button:first-child')!.click();
     });
-    assert.equal(closed, 0);
-    assert.equal(claims, 1);
+    assert.equal(claims, 2);
     assert.deepEqual(writes, [
       '/projects/team.MKT/issues',
       '/issues/27/attachments',
       '/issues/27/attachments',
     ]);
     assert.deepEqual(uploads, ['photo.jpg', 'screen.png']);
-    assert.deepEqual(created, [27]);
+    assert.deepEqual(created, ['/acme/team/issue/MKT-42']);
   } finally {
     act(() => root.unmount());
     client.clear();

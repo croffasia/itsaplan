@@ -14,13 +14,7 @@ import { viewerCan } from '@/utils/permissions';
 import type { SharedDraft } from '../../utils/sharedDraft';
 import NewIssueModal from './NewIssueModal';
 
-export default function ShareTargetProject({
-  draft,
-  onExpired,
-}: {
-  draft: SharedDraft;
-  onExpired: () => void;
-}) {
+export default function ShareTargetProject({ draft }: { draft: SharedDraft }) {
   const t = useTranslations('issue');
   const common = useTranslations('common');
   const router = useRouter();
@@ -46,10 +40,10 @@ export default function ShareTargetProject({
   const busy = step !== 'pick';
 
   async function beforeCreate() {
-    if (claimed.current) return true;
+    if (claimed.current) return;
     claimed.current = await draft.claim().catch(() => false);
-    if (!claimed.current) onExpired();
-    return claimed.current;
+    // Keep the edited issue open on expiration or a temporary storage failure.
+    if (!claimed.current) throw new Error(t('shareTarget.unavailable'));
   }
 
   const error =

@@ -52,7 +52,7 @@ export default function ShareTargetPage({ id }: { id: string }) {
             <Button onClick={() => router.replace('/')}>{common('close')}</Button>
           </>
         ) : (
-          <ShareTargetProject draft={draft} onExpired={() => setDraft(null)} />
+          <ShareTargetProject draft={draft} />
         )}
       </div>
     </main>

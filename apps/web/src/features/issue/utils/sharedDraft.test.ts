@@ -35,6 +35,15 @@ it('keeps links shared in text or url once, with the full query and a useful tit
   );
 });
 
+it('keeps oversized titles in the description and sends a valid issue title', () => {
+  const title = '📎'.repeat(251);
+  const draft = draftFromForm(fields({ title, text: 'Notes' }))!;
+  assert.equal(draft.title, '📎'.repeat(120));
+  assert.equal(draft.description, title + '\n\nNotes');
+  assert.equal(draftFromForm(fields({ title, text: title }))?.description, title);
+  assert.equal(draftFromForm(fields({ title: 'a'.repeat(500) }))?.title, 'a'.repeat(500));
+});
+
 it('keeps shared files in order and uses the first filename for a photo-only share', () => {
   const form = new FormData();
   form.append('files', new File(['jpeg'], 'снимок.jpg', { type: 'image/jpeg' }));

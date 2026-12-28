@@ -149,8 +149,8 @@ export default function TimelineView({
             indented={subgrouped}
             track={track}
             defaults={groupDefaults(row.assign)}
-            onAdd={async (title) => {
-              await quickCreate({ ...newIssueDefaults, ...groupDefaults(row.assign), title });
+            onAdd={async (draft) => {
+              await quickCreate({ ...newIssueDefaults, ...groupDefaults(row.assign), ...draft });
             }}
           />
         </AddRowDropZone>

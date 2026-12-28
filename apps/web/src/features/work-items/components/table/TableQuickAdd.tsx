@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { NewIssueDefaults } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import { QuickAddInput } from '../shared/QuickAddInput';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 // The last row of a section. Its title input sits in the title column.
 export function TableQuickAdd({
@@ -17,7 +18,7 @@ export function TableQuickAdd({
   gridTemplate: string;
   // What the section puts on a new issue.
   defaults: NewIssueDefaults;
-  onAdd: (title: string) => Promise<void>;
+  onAdd: (draft: QuickAddDraft) => Promise<void>;
 }) {
   const t = useTranslations('workItems');
   const { ref, triggerProps } = useIconHover();

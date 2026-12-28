@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { useQuickAddProject } from '../../hooks/useQuickAddProject';
 import { QuickAddProjectPick } from './QuickAddProjectPick';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 // A title input. Enter creates the issue and keeps the input open for the next
 // one; Escape or leaving the input closes it. On a board with several projects the issue
@@ -16,7 +17,7 @@ export function QuickAddInput({
   className,
   defaults,
 }: {
-  onAdd: (title: string) => Promise<void>;
+  onAdd: (draft: QuickAddDraft) => Promise<void>;
   onClose: () => void;
   className?: string;
   defaults?: NewIssueDefaults;
@@ -25,6 +26,7 @@ export function QuickAddInput({
   const tIssue = useTranslations('issue');
   const [title, setTitle] = useState('');
   const [saving, setSaving] = useState(false);
+  const revision = useRef(0);
   const { targets, picked, pick } = useQuickAddProject(defaults);
   const [picking, setPicking] = useState(false);
   const row = useRef<HTMLDivElement>(null);
@@ -34,10 +36,11 @@ export function QuickAddInput({
   async function submit() {
     const value = title.trim();
     if (!value || saving) return;
+    const submitted = revision.current;
     setSaving(true);
     try {
-      await onAdd(value);
-      setTitle('');
+      await onAdd(pickable ? { title: value, projectId: picked.project.id } : { title: value });
+      if (revision.current === submitted) setTitle('');
     } catch {
       // The MutationCache toasts the failure. The title stays for another try.
     } finally {
@@ -55,7 +58,10 @@ export function QuickAddInput({
       aria-label={t('addWorkItem')}
       aria-busy={saving}
       className={cn(pickable && 'min-w-0 flex-1', className)}
-      onChange={(e) => setTitle(e.target.value)}
+      onChange={(e) => {
+        revision.current++;
+        setTitle(e.target.value);
+      }}
       onBlur={pickable ? undefined : onClose}
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
@@ -80,7 +86,10 @@ export function QuickAddInput({
         targets={targets}
         open={picking}
         onOpenChange={setPicking}
-        onPick={pick}
+        onPick={(id) => {
+          if (id !== picked.project.id) revision.current++;
+          pick(id);
+        }}
         // Typing goes on in the title, unless a click outside the list took the focus.
         onCloseAutoFocus={(e) => {
           e.preventDefault();

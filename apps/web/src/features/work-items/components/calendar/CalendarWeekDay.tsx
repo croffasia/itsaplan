@@ -5,6 +5,7 @@ import { dropId } from '../../utils/calendar';
 import { CalendarDropZone } from './CalendarDropZone';
 import { CalendarIssueCard } from './CalendarIssueCard';
 import { CalendarQuickAdd } from './CalendarQuickAdd';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 export function CalendarWeekDay({
   project,
@@ -23,7 +24,7 @@ export function CalendarWeekDay({
   issues: Issue[];
   dot: (issue: Issue) => string;
   onOpen: (id: number) => void;
-  onQuickAdd?: (day: string, title: string) => Promise<void>;
+  onQuickAdd?: (day: string, draft: QuickAddDraft) => Promise<void>;
 }) {
   return (
     <CalendarDropZone
@@ -49,7 +50,7 @@ export function CalendarWeekDay({
       ))}
       {onQuickAdd && (
         <div className="mt-auto">
-          <CalendarQuickAdd onAdd={(title) => onQuickAdd(dateKey, title)} />
+          <CalendarQuickAdd onAdd={(draft) => onQuickAdd(dateKey, draft)} />
         </div>
       )}
     </CalendarDropZone>

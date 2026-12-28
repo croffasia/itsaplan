@@ -10,8 +10,7 @@ import {
 } from '../utils/quickAddProject';
 
 // On a board, the projects a quick add can create in and the one it creates in, for the
-// group whose `defaults` it stands in. useQuickCreate resolves the same project from the
-// same store. Outside a board there are none.
+// group whose `defaults` it stands in. Outside a board there are none.
 export function useQuickAddProject(defaults?: NewIssueDefaults) {
   const shell = useContext(ShellCtx);
   const reachable = useMoveToProject()?.projects;

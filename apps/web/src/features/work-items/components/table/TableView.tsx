@@ -199,8 +199,8 @@ export default function TableView({
               indented={subgrouped}
               gridTemplate={gridTemplate}
               defaults={groupDefaults(item.assign)}
-              onAdd={async (title) => {
-                await quickCreate({ ...newIssueDefaults, ...groupDefaults(item.assign), title });
+              onAdd={async (draft) => {
+                await quickCreate({ ...newIssueDefaults, ...groupDefaults(item.assign), ...draft });
               }}
             />
           </AddRowDropZone>

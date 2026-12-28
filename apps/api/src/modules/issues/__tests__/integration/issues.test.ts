@@ -153,6 +153,22 @@ describe('issues', () => {
       expect(over.status).toBe(400);
     });
 
+    it('accepts each valid priority and rejects non-enum strings', async () => {
+      const { asOwner, columnId } = await setupProject();
+      for (const p of ['urgent', 'high', 'medium', 'low'] as const) {
+        const res = await createIssue(asOwner, columnId, { priority: p });
+        expect(res.status).toBe(201);
+        expect(res.data).toMatchObject({ priority: p });
+      }
+      for (const bad of ['Urgent', 'URGENT', 'critical', 'none', '']) {
+        const res = await createIssue(asOwner, columnId, { priority: bad as never });
+        expect(res.status).toBe(400);
+        expect(res.error!.value).toEqual({
+          error: `Property 'priority' should be one of: "urgent", "high", "medium", "low", null`,
+        } as never);
+      }
+    });
+
     it('hands out an increasing per-project sequence number', async () => {
       const { asOwner, columnId } = await setupProject();
       const first = (await createIssue(asOwner, columnId)).data!;
@@ -499,6 +515,18 @@ describe('issues', () => {
       const issue = (await createIssue(asOwner, columnId)).data!;
       const res = await asOwner.issues({ issueId: issue.id }).patch({ title: '' });
       expect(res.status).toBe(400);
+    });
+
+    it('rejects an invalid priority and accepts the four canonical values', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      for (const bad of ['Urgent', 'URGENT', 'critical']) {
+        const res = await asOwner.issues({ issueId: issue.id }).patch({ priority: bad as never });
+        expect(res.status).toBe(400);
+      }
+      const ok = await asOwner.issues({ issueId: issue.id }).patch({ priority: 'medium' });
+      expect(ok.status).toBe(200);
+      expect(ok.data).toMatchObject({ priority: 'medium' });
     });
 
     it('rejects a non-numeric issue id', async () => {
@@ -1824,6 +1852,15 @@ describe('issues', () => {
       });
       expect(res.status).toBe(200);
       expect(res.data!.map((i) => i.id)).toContain(one.id);
+    });
+
+    it('refuses an unknown priority filter and names the known ones', async () => {
+      const { asOwner } = await setupProject();
+      const res = await list(asOwner, { priority: 'Urgent' as never });
+      expect(res.status).toBe(400);
+      expect(res.error!.value).toEqual({
+        error: "Expected string to match '^(urgent|high|medium|low)?$'",
+      } as never);
     });
 
     it('returns the dates, with completedAt set once the issue is completed', async () => {

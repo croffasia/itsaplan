@@ -10,7 +10,7 @@ import {
 } from '#modules/git/model';
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
 import { PG_INT_MAX } from '#shared/lib';
-import { instantQuery, isoDate, idListQuery } from '#shared/schemas';
+import { instantQuery, isoDate, idListQuery, PRIORITIES, PrioritySchema } from '#shared/schemas';
 import { orderedIdsField } from '#shared/reorder';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
@@ -586,7 +586,7 @@ export const createIssueBody = t.Object({
       description: 'Plain text or markdown.',
     }),
   ),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   estimatePoints: t.Optional(EstimatePointsSchema),
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),
@@ -701,7 +701,12 @@ export const listIssuesQuery = t.Object({
   parentId: t.Optional(t.Numeric({ description: 'Lists the subtasks of this issue.' })),
   assigneeUserId: t.Optional(t.String()),
   delegateUserId: t.Optional(t.String()),
-  priority: t.Optional(t.String()),
+  priority: t.Optional(
+    t.String({
+      pattern: `^(${PRIORITIES.join('|')})?$`,
+      description: 'urgent, high, medium or low. Empty for any.',
+    }),
+  ),
   ids: t.Optional(t.String({ description: 'Comma-separated issue ids. Lists only these.' })),
   labelIds: t.Optional(
     t.String({ description: 'Comma-separated label ids. The issue must have all of them.' }),
@@ -861,7 +866,7 @@ export const updateIssueBody = t.Object({
         'For a description-only update, write only if the stored description matches this text. Otherwise return the current issue unchanged.',
     }),
   ),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   estimatePoints: t.Optional(EstimatePointsSchema),
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),

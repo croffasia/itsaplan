@@ -515,7 +515,7 @@ function mapWorkItem(raw: PlaneWorkItem): CanonicalIssue {
     labelSourceIds: (raw.labels ?? []).map((l) => (typeof l === 'string' ? l : l.id)),
     cycleSourceId: raw.cycle_id ?? raw.cycle ?? null,
     parentSourceId: raw.parent_id ?? raw.parent ?? null,
-    priority: raw.priority ?? null,
+    priority: raw.priority === 'none' ? null : (raw.priority ?? null),
     startDate: raw.start_date ?? null,
     dueDate: raw.target_date ?? raw.due_date ?? null,
     // Custom fields are not read by this adapter: Plane scopes them to a work

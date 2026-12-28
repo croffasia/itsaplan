@@ -2039,7 +2039,7 @@ export const issueTemplateLabel = pgTable(
 // issue.initiative_id. status is a fixed lifecycle enum; health is not stored — it is
 // computed on the fly from the initiative's issue progress against its timeline.
 // owner_user_id is the person accountable. start_date/target_date bound the timeline
-// (start defaults to created_at when null); priority mirrors issue.priority (free text).
+// (start defaults to created_at when null); priority takes the values of issue.priority.
 export const initiative = pgTable(
   'initiative',
   {

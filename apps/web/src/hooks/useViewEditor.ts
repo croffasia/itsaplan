@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { View, ViewPatch } from '@/lib/api/endpoints/views';
 import type { WorkItemsView } from '@/utils/viewTypes';
 import {
@@ -159,6 +159,33 @@ export function useViewEditor(
   // editing is true while the name/Cancel/Save bar is shown. draftName/draftIcon
   // back the name input and icon picker in the bar.
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // A save belongs to a single edit, even when another edit opens on the same tab.
+  const session = useRef({ saving: false });
+  function resetSession() {
+    session.current = { saving: false };
+    setSaving(false);
+  }
+  useLayoutEffect(() => {
+    setSaving(false);
+    return () => {
+      session.current = { saving: false };
+    };
+  }, [projectKey, activeViewId]);
+
+  // The shell stays mounted on other pages of the same project. A tab click can also
+  // arrive before the router commits the new path.
+  function currentTab() {
+    const started = session.current;
+    const path = window.location.pathname;
+    return () => session.current === started && window.location.pathname === path;
+  }
+
+  function selectView(id: number | null) {
+    if (id !== activeViewId) resetSession();
+    onSelectView(id);
+  }
+
   const [draftName, setDraftName] = useState('');
   const [draftIcon, setDraftIcon] = useState<string | null>(null);
   // Whether Save creates a private view. New views start private for whoever may keep one,
@@ -252,6 +279,7 @@ export function useViewEditor(
   // Enters edit mode, seeding the name and icon inputs from the given view (or
   // blank for a new/All-tab draft).
   function beginEdit(from: EditableTab | null) {
+    resetSession();
     setEditing(true);
     setDraftName(from?.name ?? '');
     setDraftIcon(from?.icon ?? null);
@@ -302,6 +330,7 @@ export function useViewEditor(
 
   // Reset the live filters/display back to the selected view and leave edit mode.
   function cancelEdits() {
+    resetSession();
     setEditing(false);
     loadSelection(activeViewId);
   }
@@ -312,26 +341,38 @@ export function useViewEditor(
   // through the view. An update also clears the view's stored ad-hoc filters, which
   // the edit row held and the view now carries; ones kept out of the edit come back.
   async function saveEdits() {
-    if (!projectKey) return;
+    if (!projectKey || session.current.saving) return;
     const name = draftName.trim();
+    if (!activeView && !name) return;
     const display = toDisplay(view, settings);
-    if (activeView) {
-      const patch = { name: name || activeView.name, icon: draftIcon, filters, display };
-      if (updateTab) await updateTab(activeView.id, patch);
-      else await updateView.mutateAsync({ id: activeView.id, input: patch });
-      if (adHocFolded.current) storeFilters(projectKey, activeView.id, EMPTY_FILTER_SET);
-      setFilters(adHocFolded.current ? EMPTY_FILTER_SET : loadFilters(projectKey, activeView.id));
+    const edit = session.current;
+    const isCurrent = currentTab();
+    edit.saving = true;
+    setSaving(true);
+    try {
+      if (activeView) {
+        const patch = { name: name || activeView.name, icon: draftIcon, filters, display };
+        if (updateTab) await updateTab(activeView.id, patch);
+        else await updateView.mutateAsync({ id: activeView.id, input: patch });
+        if (!isCurrent()) return;
+        if (adHocFolded.current) storeFilters(projectKey, activeView.id, EMPTY_FILTER_SET);
+        setFilters(adHocFolded.current ? EMPTY_FILTER_SET : loadFilters(projectKey, activeView.id));
+      } else {
+        const created = normalizeView(
+          await createView.mutateAsync({
+            input: { name, icon: draftIcon, filters, display, isPrivate: draftPrivate },
+          }),
+        );
+        if (session.current !== edit) return;
+        setFilters(EMPTY_FILTER_SET);
+        if (isCurrent()) onSelectView(created.id);
+      }
       setEditing(false);
-    } else {
-      if (!name) return; // Save is disabled without a name for a new view.
-      const created = normalizeView(
-        await createView.mutateAsync({
-          input: { name, icon: draftIcon, filters, display, isPrivate: draftPrivate },
-        }),
-      );
-      setFilters(EMPTY_FILTER_SET);
-      setEditing(false);
-      onSelectView(created.id);
+    } finally {
+      if (session.current === edit) {
+        edit.saving = false;
+        setSaving(false);
+      }
     }
   }
 
@@ -366,8 +407,9 @@ export function useViewEditor(
   }
 
   async function deleteView(target: EditableTab) {
+    const isCurrent = currentTab();
     await deleteViewMutation.mutateAsync(target.id);
-    if (activeViewId === target.id) onSelectView(null);
+    if (activeViewId === target.id && isCurrent()) selectView(null);
   }
 
   // Stores the caller's own tab row. Nobody else's row changes.
@@ -376,8 +418,9 @@ export function useViewEditor(
   }
 
   async function hideView(target: EditableTab) {
+    const isCurrent = currentTab();
     await setViewHiddenMutation.mutateAsync({ id: target.id, hidden: true });
-    if (activeViewId === target.id) onSelectView(null);
+    if (activeViewId === target.id && isCurrent()) selectView(null);
   }
 
   function showView(target: EditableTab) {
@@ -410,6 +453,7 @@ export function useViewEditor(
     activeViewId,
     activeView,
     editing,
+    saving,
     draftName,
     setDraftName,
     draftIcon,
@@ -422,7 +466,7 @@ export function useViewEditor(
     changeFilters,
     // Selecting a saved view (or the All tab when id is null) navigates; the load
     // effect then applies its display and leaves edit mode.
-    selectView: onSelectView,
+    selectView,
     cancelEdits,
     saveEdits,
     beginEditView,

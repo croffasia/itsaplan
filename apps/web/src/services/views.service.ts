@@ -58,6 +58,7 @@ export function useViewsQuery(projectKey: string | null) {
 export function useCreateView(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['createView', projectKey],
     mutationFn: ({ input }: { input: Parameters<typeof createView>[1] }) =>
       createView(projectKey!, input),
     onSuccess: () => {
@@ -69,6 +70,7 @@ export function useCreateView(projectKey: string | null) {
 export function useUpdateView(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['updateView', projectKey],
     mutationFn: ({ id, input }: { id: number; input: Parameters<typeof updateView>[1] }) =>
       updateView(id, input),
     onSuccess: () => {
@@ -80,6 +82,7 @@ export function useUpdateView(projectKey: string | null) {
 export function useDeleteView(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['deleteView', projectKey],
     mutationFn: (id: number) => deleteView(id),
     onSuccess: () => {
       if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
@@ -114,6 +117,7 @@ export function usePublishView(projectKey: string | null) {
 export function useSetViewHidden(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['setViewHidden', projectKey],
     mutationFn: ({ id, hidden }: { id: number; hidden: boolean }) => setViewHidden(id, hidden),
     onSuccess: () => {
       if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });

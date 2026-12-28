@@ -55,14 +55,22 @@ export function useViewsQuery(projectKey: string | null) {
   });
 }
 
+// The editor opens the new tab before the refreshed list arrives. A live refresh
+// may already have put it in the user's tab order.
+export function withCreatedTab<T extends { id: number }>(rows: T[] | undefined, created: T): T[] {
+  return rows?.some((row) => row.id === created.id) ? rows : [...(rows ?? []), created];
+}
+
 export function useCreateView(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationKey: ['createView', projectKey],
     mutationFn: ({ input }: { input: Parameters<typeof createView>[1] }) =>
       createView(projectKey!, input),
-    onSuccess: () => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
+    onSuccess: (created) => {
+      if (!projectKey) return;
+      qc.setQueryData<View[]>(qk.views(projectKey), (rows) => withCreatedTab(rows, created));
+      void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
     },
   });
 }

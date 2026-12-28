@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { View } from '@/lib/api/endpoints/views';
 import { EMPTY_FILTER_SET, type FilterCondition, type FilterSet } from '@/utils/filters';
-import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
+import { useBoardsQuery, useCreateBoard, useUpdateBoard } from '@/services/boards.service';
 import { useViewsQuery } from '@/services/views.service';
 import { qk } from '@/services/queryKeys';
 import { normalizeSavedDisplay } from '@/utils/viewSettings';
@@ -208,6 +208,66 @@ describe('useViewEditor filters', () => {
   });
 
   for (const board of [false, true]) {
+    it(`selects the new ${board ? 'board' : 'view'} before the list refreshes`, async () => {
+      const key = board ? qk.boards : qk.views('P');
+      const list = Promise.withResolvers<Response>();
+      const created = { ...view, id: 10, name: 'Urgent', filters: { conditions: [urgent] } };
+      globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) =>
+        init?.method === 'POST' ? Response.json(created) : list.promise) as typeof fetch;
+      client.setDefaultOptions({ queries: { staleTime: Infinity, retry: false } });
+      client.setQueryData(key, [anyView, view]);
+      let create!: ReturnType<typeof useCreateBoard>;
+      function Tabs() {
+        const project = useViewsQuery(board ? null : 'P');
+        const boards = useBoardsQuery(board);
+        create = useCreateBoard();
+        editor = useViewEditor(
+          board ? 'boards' : 'P',
+          (board ? boards.data : project.data) ?? [],
+          null,
+          (id) => selections.push(id),
+          true,
+          null,
+        );
+        return null;
+      }
+      act(() =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <NextIntlClientProvider locale="en" messages={{}} onError={() => {}}>
+              <Tabs />
+            </NextIntlClientProvider>
+          </QueryClientProvider>,
+        ),
+      );
+      if (board) {
+        await act(async () => {
+          const saved = await create.mutateAsync({
+            name: created.name,
+            teamIds: [],
+            projectIds: [1],
+          });
+          selections.push(saved.id);
+        });
+      } else {
+        act(() => editor.beginNewView());
+        act(() => {
+          editor.setDraftName(created.name);
+          editor.changeFilters(created.filters);
+        });
+        await act(async () => editor.saveEdits());
+      }
+      assert.deepEqual(selections, [created.id]);
+      assert.equal(client.getQueryState(key)?.fetchStatus, 'fetching');
+      const tabs = client.getQueryData<View[]>(key)!;
+      assert.deepEqual(
+        tabs.map((t) => t.id),
+        [anyView.id, view.id, created.id],
+      );
+      assert.deepEqual(tabs.at(-1)?.filters, created.filters);
+      list.resolve(Response.json(tabs));
+    });
+
     it(`reopens the saved ${board ? 'board' : 'view'} while the list refreshes`, async () => {
       const key = board ? qk.boards : qk.views('P');
       const list = Promise.withResolvers<Response>();

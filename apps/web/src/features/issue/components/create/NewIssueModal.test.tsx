@@ -10,7 +10,12 @@ import { qk } from '@/services/queryKeys';
 import common from '../../../../../messages/en/common.json';
 import issue from '../../../../../messages/en/issue.json';
 
-it('keeps the reviewed project and retries a mobile share without duplicate uploads', async () => {
+it('keeps the reviewed project and retries a mobile share without duplicate uploads', () =>
+  reviewShare(true));
+
+it('checks files added during review before claiming a shared link', () => reviewShare(false));
+
+async function reviewShare(withFiles: boolean) {
   const dom = new JSDOM('<div id="root"></div>', {
     url: 'https://example.test/',
     pretendToBeVisual: true,
@@ -77,7 +82,8 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
   client.setQueryData(qk.storageSettings, { maxAttachmentMb: 2, attachmentMimeTypes: ['image/*'] });
   const project = {
     project: { id: 1, ref: 'team.MKT', name: 'Market', teamName: 'Design', workspaceSlug: 'acme' },
-    viewer: { role: 'owner' },
+    viewer: { role: withFiles ? 'owner' : 'member' },
+    permissions: { work_items: { read: true, create: true, edit: false } },
     columns: [{ id: 1, name: 'Todo', color: '#888888' }],
     issueTemplates: [],
     customFields: [],
@@ -97,16 +103,16 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
     new File(['c'], 'screen.png', { type: 'image/png' }),
   ];
   const form = new FormData();
-  form.set('title', 'Original title');
+  form.set('title', withFiles ? 'Original title' : 'Shared page');
   form.set('url', 'https://example.org/');
-  for (const file of files) form.append('files', file);
+  if (withFiles) for (const file of files) form.append('files', file);
   const cache = {
     match: async () => ({
       formData: async () => form,
       headers: new Headers({ expires: new Date(Date.now() + 60_000).toUTCString() }),
     }),
     delete: async () => {
-      if (++claims === 1) throw new Error('Cache unavailable');
+      if (++claims === 1 && withFiles) throw new Error('Cache unavailable');
       return true;
     },
   };
@@ -140,6 +146,26 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
     )!;
     assert.ok(review);
     assert.equal(review.disabled, false);
+    if (!withFiles) {
+      await act(async () => review.click());
+      const submit = document.querySelector<HTMLButtonElement>('header button:last-child')!;
+      const input = document.querySelector<HTMLInputElement>('input[type=file][multiple]')!;
+      Object.defineProperty(input, 'files', { value: [files[2]] });
+      act(() => input.dispatchEvent(new win.Event('change', { bubbles: true })));
+      assert.ok(document.querySelector('[aria-label="Remove photo.jpg"]'));
+      await act(async () => submit.click());
+      assert.equal(claims, 0);
+      assert.deepEqual(writes, []);
+      assert.ok(document.body.textContent?.includes(issue.shareTarget.cannotAttach));
+      act(() =>
+        document.querySelector<HTMLButtonElement>('[aria-label="Remove photo.jpg"]')!.click(),
+      );
+      await act(async () => submit.click());
+      assert.deepEqual(writes, ['/projects/team.MKT/issues']);
+      assert.equal(claims, 1);
+      assert.deepEqual(created, ['/acme/team/issue/MKT-42']);
+      return;
+    }
     const picker = document.querySelector('select')!;
     function pick(ref: string) {
       act(() => {
@@ -247,4 +273,4 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
       else Reflect.deleteProperty(globalThis, key);
     }
   }
-});
+}

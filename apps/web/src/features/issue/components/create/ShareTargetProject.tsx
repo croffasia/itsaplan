@@ -46,8 +46,20 @@ export default function ShareTargetProject({ draft }: { draft: SharedDraft }) {
       ? project.data
       : undefined;
 
-  async function beforeCreate() {
-    if (error) throw new Error(error);
+  function reviewError(hasFiles: boolean) {
+    if (projects.isError || project.isError || (project.data && !target))
+      return common('genericError');
+    if (!loading && !choices.length) return t('shareTarget.noProject');
+    if (target && !viewerCan(target, 'work_items', 'create')) return t('shareTarget.denied');
+    if (target && hasFiles && !viewerCan(target, 'work_items', 'edit'))
+      return t('shareTarget.cannotAttach');
+    return null;
+  }
+
+  // Files can be added or removed in the issue form before the share is claimed.
+  async function beforeCreate(hasFiles: boolean) {
+    const reason = reviewError(hasFiles);
+    if (reason) throw new Error(reason);
     if (!target || !choices.some((p) => p.ref === target.project.ref && p.id === target.project.id))
       throw new Error(common('genericError'));
     if (claimed.current) return;
@@ -56,16 +68,7 @@ export default function ShareTargetProject({ draft }: { draft: SharedDraft }) {
     if (!claimed.current) throw new Error(t('shareTarget.unavailable'));
   }
 
-  const error =
-    projects.isError || project.isError || (project.data && !target)
-      ? common('genericError')
-      : !loading && !choices.length
-        ? t('shareTarget.noProject')
-        : target && !viewerCan(target, 'work_items', 'create')
-          ? t('shareTarget.denied')
-          : target && draft.files.length && !viewerCan(target, 'work_items', 'edit')
-            ? t('shareTarget.cannotAttach')
-            : null;
+  const error = reviewError(draft.files.length > 0);
 
   return (
     <>

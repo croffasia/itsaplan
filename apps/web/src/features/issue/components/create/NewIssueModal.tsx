@@ -73,7 +73,7 @@ export default function NewIssueModal({
   project: ProjectDetail;
   defaults: NewIssueDefaults;
   initialFiles?: File[];
-  beforeCreate?: () => Promise<void>;
+  beforeCreate?: (hasFiles: boolean) => Promise<void>;
   // The header's words for an issue created from another one ("New subtask of ISS-12").
   heading?: string;
   // How it relates to the issue it is created from ("Blocked by ISS-12").
@@ -285,7 +285,7 @@ export default function NewIssueModal({
     setSaving(true);
     setError(null);
     try {
-      if (beforeCreate) await beforeCreate();
+      if (beforeCreate) await beforeCreate(attachments.pending.length > 0);
       const initialDescription = attachments.resolveEmbeds(description).trim();
       let created = await createIssue.mutateAsync({
         projectKey: project.project.ref,

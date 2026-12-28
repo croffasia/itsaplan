@@ -42,22 +42,44 @@ export function useMemberCandidatesQuery(projectKey: string, enabled = true) {
   });
 }
 
-// Puts a member of the project's team in the project. Someone outside the team is
-// invited by email instead.
-export function useAddMember(projectKey: string) {
+// Puts people in the project under one role: a member of its team joins straight away,
+// an address is invited. A refusal does not undo the others, so the result holds one
+// outcome for each target, in their order.
+export function useAddMembers(projectKey: string) {
   const t = useTranslations('members');
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { userId: string; role: MemberRole; roleId?: number | null }) =>
-      addMember(projectKey, input),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.members(projectKey) });
-      qc.invalidateQueries({ queryKey: qk.anyTeam });
-      toast.success(t('added'));
+    mutationFn: ({
+      targets,
+      ...input
+    }: {
+      targets: ({ userId: string } | { email: string })[];
+      role: MemberRole;
+      roleId?: number | null;
+    }) =>
+      Promise.allSettled(
+        targets.map((target) =>
+          'userId' in target
+            ? addMember(projectKey, { ...target, ...input })
+            : createInvite(projectKey, { ...target, ...input }),
+        ),
+      ),
+    onSuccess: (results) => {
+      void qc.invalidateQueries({ queryKey: qk.members(projectKey) });
+      void qc.invalidateQueries({ queryKey: qk.invites(projectKey) });
+      void qc.invalidateQueries({ queryKey: qk.anyTeam });
+
+      const accepted = results.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : []));
+      const invites = accepted.filter((one) => one != null);
+      const added = accepted.length - invites.length;
+      const queued = invites.filter((one) => one.emailQueued).length;
+      const failed = invites.filter((one) => one.emailFailed).length;
+      const unavailable = invites.length - queued - failed;
+      if (added > 0) toast.success(t('added', { count: added }));
+      if (queued > 0) toast.success(t('invites.emailQueued', { count: queued }));
+      if (failed > 0) toast.error(t('invites.emailFailed', { count: failed }));
+      if (unavailable > 0) toast.info(t('invites.emailUnavailable', { count: unavailable }));
     },
-    // The add dialog shows why the person was refused under its picker, so opt out
-    // of the global error toast.
-    meta: { suppressErrorToast: true },
   });
 }
 
@@ -148,29 +170,12 @@ export function useInvitesQuery(projectKey: string | null, enabled = true) {
   });
 }
 
-export function useCreateInvite(projectKey: string) {
-  const t = useTranslations('members.invites');
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { email: string; role: MemberRole; roleId?: number | null }) =>
-      createInvite(projectKey, input),
-    onSuccess: (result) => {
-      qc.invalidateQueries({ queryKey: qk.invites(projectKey) });
-      if (result.emailQueued) toast.success(t('emailQueued'));
-      else if (result.emailFailed) toast.error(t('emailFailed'));
-      else toast.info(t('emailUnavailable'));
-    },
-    // As with useAddMember: the add dialog owns the error UI.
-    meta: { suppressErrorToast: true },
-  });
-}
-
 export function useSendInviteEmail(projectKey: string) {
   const t = useTranslations('members.invites');
   return useMutation({
     mutationFn: (inviteId: number) => sendInviteEmail(projectKey, inviteId),
     onSuccess: (result) => {
-      if (result.emailQueued) toast.success(t('emailQueued'));
+      if (result.emailQueued) toast.success(t('emailQueued', { count: 1 }));
       else toast.info(t('resendUnavailable'));
     },
   });

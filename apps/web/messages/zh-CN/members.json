@@ -6,6 +6,7 @@
     "title": "添加成员",
     "personLabel": "团队成员或邮箱",
     "pickPlaceholder": "选择成员",
+    "remove": "移除 {name}",
     "searchPlaceholder": "搜索团队成员或输入邮箱",
     "searchTeamPlaceholder": "搜索团队成员",
     "fromTeam": "来自团队",
@@ -22,7 +23,7 @@
     "roleLabel": "项目中的角色",
     "rolePlaceholder": "角色",
     "submit": "添加到项目",
-    "sendInvite": "发送邀请"
+    "sendInvite": "{count, plural, =1 {发送邀请} other {发送 # 个邀请}}"
   },
   "columns": {
     "member": "成员",
@@ -54,9 +55,9 @@
     "pendingCount": "{count, plural, other {# 个待处理邀请}}",
     "copyLink": "复制链接",
     "copied": "已复制",
-    "emailQueued": "邀请邮件已加入发送队列",
-    "emailUnavailable": "邀请已创建，但邮件未加入发送队列。请复制链接进行分享。",
-    "emailFailed": "邀请已创建，但邮件发送失败。请复制链接进行分享。",
+    "emailQueued": "{count, plural, =1 {邀请邮件已加入发送队列} other {# 封邀请邮件已加入发送队列}}",
+    "emailUnavailable": "{count, plural, =1 {邀请已创建，但邮件未加入发送队列。请复制链接进行分享。} other {已创建 # 个邀请，但邮件未加入发送队列。请复制链接进行分享。}}",
+    "emailFailed": "{count, plural, =1 {邀请已创建，但邮件发送失败。请复制链接进行分享。} other {已创建 # 个邀请，但邮件发送失败。请复制链接进行分享。}}",
     "resendUnavailable": "邮件尚未配置。请复制邀请链接进行分享。",
     "resendEmail": "发送邮件",
     "resendingEmail": "正在加入队列…",
@@ -83,7 +84,7 @@
   "promoted": "成员已晋升为所有者",
   "roleUpdated": "成员角色已更新",
   "descriptionUpdated": "成员描述已更新",
-  "added": "已添加成员",
+  "added": "{count, plural, =1 {已添加成员} other {已添加 # 名成员}}",
   "provisioned": "由 SCIM 管理",
   "search": {
     "all": "搜索成员",

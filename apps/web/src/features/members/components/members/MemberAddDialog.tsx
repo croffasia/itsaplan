@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/core/client';
 import Modal from '@/components/common/overlay/Modal';
@@ -14,14 +13,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  useAddMember,
-  useCreateInvite,
+  useAddMembers,
   useInvitesQuery,
   useMemberCandidatesQuery,
 } from '@/services/members.service';
 import { useTeamRoleOptionsQuery } from '@/services/roles.service';
-import MemberPicker, { type MemberOption } from './MemberPicker';
+import MemberAddTargets from './MemberAddTargets';
+import MemberPicker from './MemberPicker';
 import { OWNER_VALUE, chosenRole, ownerOffered } from '../../utils/addMemberRole';
+import { optionKey, type MemberOption } from '../../utils/memberOption';
 
 // The message for each refusal the API can answer with; any other error falls back
 // to 'refused'.
@@ -37,8 +37,8 @@ const REFUSAL_KEY: Record<string, RefusalKey> = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Adds someone to the project. A member of the team joins straight away; anyone else
-// is invited by email and joins the team along with the project. Both carry the same
+// Adds people to the project. A member of the team joins straight away; anyone else
+// is invited by email and joins the team along with the project. All carry the same
 // role, so the dialog asks for who first and for the role second.
 export default function MemberAddDialog({
   projectKey,
@@ -66,13 +66,11 @@ export default function MemberAddDialog({
   const t = useTranslations('members.add');
   const tCommon = useTranslations('common');
   const [query, setQuery] = useState('');
-  const [target, setTarget] = useState<MemberOption | null>(null);
+  const [targets, setTargets] = useState<MemberOption[]>([]);
   const [roleValue, setRoleValue] = useState('');
-  const [refusal, setRefusal] = useState<string | null>(null);
   const candidatesQuery = useMemberCandidatesQuery(projectKey, canAdd);
   const rolesQuery = useTeamRoleOptionsQuery(teamId);
-  const addMember = useAddMember(projectKey);
-  const createInvite = useCreateInvite(projectKey);
+  const addMembers = useAddMembers(projectKey);
   const invitesQuery = useInvitesQuery(projectKey, canInvite && canReadInvites);
 
   const candidates = candidatesQuery.data ?? [];
@@ -80,7 +78,7 @@ export default function MemberAddDialog({
   // Start on the default role until another option is picked. Empty until
   // the roles load, so a submit before that cannot fall back to Owner.
   const defaultRoleId = roles.find((r) => r.isDefault)?.id ?? roles[0]?.id;
-  const offerOwner = ownerOffered(canGrantOwner, target);
+  const offerOwner = ownerOffered(canGrantOwner, targets);
   const role = chosenRole(roleValue, defaultRoleId, offerOwner);
 
   const typed = query.trim().toLowerCase();
@@ -94,42 +92,51 @@ export default function MemberAddDialog({
     EMAIL_PATTERN.test(typed) &&
     !candidates.some((c) => c.email.toLowerCase() === typed);
   const invite = typedIsNew ? { email: typed, pending: pendingEmails.includes(typed) } : null;
-  const busy = addMember.isPending || createInvite.isPending;
+  const busy = addMembers.isPending;
+  const onlyInvites = targets.length > 0 && targets.every((target) => target.kind === 'invite');
+
+  function toggle(option: MemberOption) {
+    const others = targets.filter((target) => optionKey(target) !== optionKey(option));
+    setTargets(others.length < targets.length ? others : [...targets, option]);
+  }
+
+  function refusalText(target: MemberOption, error: unknown) {
+    const code = error instanceof ApiError ? (error.code ?? '') : '';
+    const email = target.kind === 'invite' ? target.email : target.candidate.email;
+    return t(REFUSAL_KEY[code] ?? 'refused', { email });
+  }
 
   async function submit() {
-    if (!target || !role) return;
-    setRefusal(null);
-    const input =
-      role === OWNER_VALUE
+    const results = await addMembers.mutateAsync({
+      targets: targets.map((target) =>
+        target.kind === 'member' ? { userId: target.candidate.userId } : { email: target.email },
+      ),
+      ...(role === OWNER_VALUE
         ? { role: 'owner' as const }
-        : { role: 'member' as const, roleId: Number(role) };
-    try {
-      if (target.kind === 'member') {
-        await addMember.mutateAsync({ userId: target.candidate.userId, ...input });
-      } else {
-        await createInvite.mutateAsync({ email: target.email, ...input });
-      }
-      onClose();
-    } catch (error) {
-      // Kept open with the reason under the picker, so another person can be chosen.
-      const code = error instanceof ApiError ? (error.code ?? '') : '';
-      const email = target.kind === 'invite' ? target.email : target.candidate.email;
-      setRefusal(t(REFUSAL_KEY[code] ?? 'refused', { email }));
-    }
+        : { role: 'member' as const, roleId: Number(role) }),
+    });
+    const refused = targets.flatMap((target, i) => {
+      const result = results[i];
+      return result.status === 'rejected'
+        ? [{ ...target, refusal: refusalText(target, result.reason) }]
+        : [];
+    });
+    if (refused.length === 0) onClose();
+    else setTargets(refused);
   }
 
   return (
     <Modal title={t('title')} onClose={onClose} wide>
       <div className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <p className="text-xs font-medium text-muted-foreground">{t('personLabel')}</p>
             <MemberPicker
               candidates={candidates}
-              value={target}
-              onChange={(option) => {
-                setTarget(option);
-                setRefusal(null);
+              value={targets}
+              onToggle={(option) => {
+                toggle(option);
+                if (option.kind === 'invite') setQuery('');
               }}
               query={query}
               onQueryChange={setQuery}
@@ -138,7 +145,6 @@ export default function MemberAddDialog({
               canInvite={canInvite}
               disabled={busy}
             />
-            {refusal && <p className="text-xs text-destructive">{refusal}</p>}
           </div>
 
           <div className="space-y-2">
@@ -159,21 +165,18 @@ export default function MemberAddDialog({
           </div>
         </div>
 
-        {target?.kind === 'invite' && (
-          <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <Mail className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{target.email}</p>
-              <p className="text-xs text-muted-foreground">{t('willJoinTeam', { teamName })}</p>
-            </div>
-          </div>
+        {targets.length > 0 && (
+          <MemberAddTargets
+            targets={targets}
+            teamName={teamName}
+            disabled={busy}
+            onRemove={toggle}
+          />
         )}
 
         <div className="flex justify-end border-t pt-5">
-          <Button disabled={!target || !role || busy} onClick={submit}>
-            {target?.kind === 'invite' ? t('sendInvite') : t('submit')}
+          <Button disabled={targets.length === 0 || !role || busy} onClick={submit}>
+            {onlyInvites ? t('sendInvite', { count: targets.length }) : t('submit')}
           </Button>
         </div>
       </div>

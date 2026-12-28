@@ -81,7 +81,8 @@ export function useEmailForm(
   const [from, setFrom] = useState(settings.from);
 
   const passwordStored =
-    settings.smtp.hasPassword && sameSmtpAccount(settings.smtp, { host, port, username });
+    settings.smtp.hasPassword &&
+    sameSmtpAccount(settings.smtp, { host, port, encryption, username });
   const smtpDirty =
     host !== settings.smtp.host ||
     port !== initialPort ||

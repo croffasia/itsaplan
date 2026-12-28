@@ -47,7 +47,7 @@ export default function MemberAddTargets({
                 {label}
               </p>
               {target.refusal ? (
-                <p className="text-xs text-destructive">{target.refusal}</p>
+                <p className="text-xs wrap-anywhere text-destructive">{target.refusal}</p>
               ) : (
                 <p className="max-w-full truncate text-xs text-muted-foreground">
                   {detail(target)}

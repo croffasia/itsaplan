@@ -216,3 +216,9 @@ it('does not offer an agent while Owner is the role', async () => {
   await click('[cmdk-item]', 'bot');
   assert.deepEqual(rows(), []);
 });
+
+it('keeps the focus in the search when a member is pressed', async () => {
+  const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+  await act(async () => document.querySelector('[cmdk-item]')!.dispatchEvent(press));
+  assert.equal(press.defaultPrevented, true);
+});

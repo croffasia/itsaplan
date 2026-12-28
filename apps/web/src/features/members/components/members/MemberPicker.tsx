@@ -81,7 +81,11 @@ export default function MemberPicker({
           <CommandList className="max-h-56">
             <CommandEmpty>{canInvite ? t('typeEmail') : t('noCandidates')}</CommandEmpty>
             {canAdd && (
-              <CommandGroup heading={t('fromTeam')}>
+              <CommandGroup
+                heading={t('fromTeam')}
+                // The search keeps the focus, so typing still works after a mouse pick.
+                onMouseDown={(e) => e.preventDefault()}
+              >
                 {candidates.map((candidate) => (
                   <CommandItem
                     key={candidate.userId}

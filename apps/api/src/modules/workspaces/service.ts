@@ -34,7 +34,7 @@ import {
 } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
 import { requireUser, type AuthUser } from '#shared/access';
-import { HttpError, likePattern, pgErrorCode } from '#shared/lib';
+import { HttpError, iso, likePattern, pgErrorCode } from '#shared/lib';
 import type { JoinRequestResponders } from '#shared/join-request-responders';
 import { getLimits, tightestLimit } from '#shared/limits';
 import {
@@ -55,7 +55,8 @@ import {
   type WorkspaceGrant,
 } from '#shared/workspace-roles';
 import { notifyPendingJoinRequests } from '#modules/join-requests/service';
-import type { TeamStanding } from '#modules/teams/service';
+import type { MemberSource } from '#modules/members/service';
+import type { TeamRole, TeamStanding } from '#modules/teams/service';
 
 export type WorkspaceRole = 'owner' | 'admin';
 
@@ -637,6 +638,88 @@ function workspacePeople(workspaceId: number): SQL {
 const CANDIDATE_LIMIT = 20;
 
 // The people of the workspace: those in one of its teams, and its owner and admins.
+function inWorkspace(workspaceId: number) {
+  return or(
+    workspacePeople(workspaceId),
+    inArray(
+      user.id,
+      db
+        .select({ id: workspaceManager.userId })
+        .from(workspaceManager)
+        .where(eq(workspaceManager.workspaceId, workspaceId)),
+    ),
+  );
+}
+
+export function activeWorkspacePerson(workspaceId: number) {
+  return and(
+    inWorkspace(workspaceId),
+    sql`${user.active} IS DISTINCT FROM false`,
+    notExists(db.select({ id: aiAgent.id }).from(aiAgent).where(eq(aiAgent.userId, user.id))),
+  );
+}
+
+export async function listWorkspaceMembers(
+  workspaceId: number,
+  options: { limit: number; offset: number; search?: string },
+) {
+  const term = options.search?.trim();
+  const where = and(
+    activeWorkspacePerson(workspaceId),
+    term
+      ? or(ilike(user.name, likePattern(term)), ilike(user.email, likePattern(term)))
+      : undefined,
+  );
+  const [people, total] = await Promise.all([
+    db
+      .select({ userId: user.id, name: user.name, email: user.email, image: user.image })
+      .from(user)
+      .where(where)
+      .orderBy(user.name, user.id)
+      .limit(options.limit)
+      .offset(options.offset),
+    db.$count(user, where),
+  ]);
+
+  const memberships = await db
+    .select({
+      userId: teamMember.userId,
+      teamId: team.id,
+      role: teamMember.role,
+      source: teamMember.source,
+      joinedAt: teamMember.createdAt,
+    })
+    .from(teamMember)
+    .innerJoin(team, eq(team.id, teamMember.teamId))
+    .where(
+      and(
+        eq(team.workspaceId, workspaceId),
+        inArray(
+          teamMember.userId,
+          people.map((p) => p.userId),
+        ),
+        ne(teamMember.role, 'agent'),
+      ),
+    )
+    .orderBy(team.name, team.id);
+
+  const byUser = new Map<
+    string,
+    { teamId: number; role: TeamRole; source: MemberSource; joinedAt: string }[]
+  >();
+  for (const { userId, teamId, role, source, joinedAt } of memberships) {
+    const teams = byUser.get(userId) ?? [];
+    teams.push({
+      teamId,
+      role: role as TeamRole,
+      source: source as MemberSource,
+      joinedAt: iso(joinedAt),
+    });
+    byUser.set(userId, teams);
+  }
+  return { items: people.map((p) => ({ ...p, teams: byUser.get(p.userId) ?? [] })), total };
+}
+
 export async function listWorkspacePeople(workspaceId: number, search?: string) {
   const term = search?.trim();
   return db
@@ -644,13 +727,7 @@ export async function listWorkspacePeople(workspaceId: number, search?: string) 
     .from(user)
     .where(
       and(
-        or(
-          workspacePeople(workspaceId),
-          sql`${user.id} in (${db
-            .select({ id: workspaceManager.userId })
-            .from(workspaceManager)
-            .where(eq(workspaceManager.workspaceId, workspaceId))})`,
-        ),
+        inWorkspace(workspaceId),
         // By name alone: anyone who reads initiatives lists these people, and their emails
         // are not shown to them.
         term ? ilike(user.name, likePattern(term)) : undefined,

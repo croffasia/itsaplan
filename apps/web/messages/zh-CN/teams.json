@@ -888,6 +888,19 @@
       "ownerOnly": "只有所有者可以选择哪些团队能分享。",
       "saved": "公开链接设置已保存"
     },
+    "members": {
+      "title": "成员",
+      "description": "选择一位成员，管理其所属团队和项目角色。",
+      "readOnly": "只有团队所有者和管理员可以更改访问权限。",
+      "add": "添加到团队",
+      "move": "移至其他团队",
+      "confirmMove": "移动",
+      "moveTitle": "将 {name} 移至 {team} 吗？",
+      "moveDescription": "该成员将退出 {source} 及其所有项目。已分配的任务仍由该成员负责。该成员将以普通成员身份加入 {team}。",
+      "moved": "已将 {name} 移至 {team}",
+      "added": "已将 {name} 添加到 {team}",
+      "noTeams": "暂无团队"
+    },
     "managers": {
       "title": "管理者",
       "description": "所有者和管理者管理工作区。",

@@ -888,6 +888,19 @@
       "ownerOnly": "Hangi ekiplerin paylaşabileceğini yalnızca sahip seçer.",
       "saved": "Herkese açık bağlantı ayarları kaydedildi"
     },
+    "members": {
+      "title": "Üyeler",
+      "description": "Ekiplerini ve proje rollerini yönetmek için bir kişi seçin.",
+      "readOnly": "Yalnızca ekip sahipleri ve yöneticileri erişimi değiştirebilir.",
+      "add": "Ekibe ekle",
+      "move": "Başka bir ekibe taşı",
+      "confirmMove": "Taşı",
+      "moveTitle": "{name}, {team} ekibine taşınsın mı?",
+      "moveDescription": "Bu kişi {source} ekibinden ve tüm projelerinden ayrılacak. Atanan görevleri aynı kalacak. {team} ekibine üye olarak katılacak.",
+      "moved": "{name}, {team} ekibine taşındı",
+      "added": "{name}, {team} ekibine eklendi",
+      "noTeams": "Henüz ekip yok"
+    },
     "managers": {
       "title": "Yöneticiler",
       "description": "Çalışma alanını sahip ve yöneticiler yönetir.",

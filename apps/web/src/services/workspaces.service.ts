@@ -1,12 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addWorkspaceAdmin,
+  addWorkspaceMemberTeam,
   createWorkspaceScimToken,
   deleteWorkspace,
   getWorkspace,
   getWorkspaceScim,
   listWorkspaceManagerCandidates,
   listWorkspaceManagers,
+  listWorkspaceMembers,
   listWorkspaceProjectOptions,
   listWorkspaceScimGroups,
   listWorkspaces,
@@ -16,6 +18,8 @@ import {
   updateWorkspace,
   uploadWorkspaceAvatar,
   type WorkspaceManager,
+  type WorkspaceMemberParams,
+  type WorkspaceMemberTeamInput,
   type WorkspacePatch,
   type WorkspaceSummary,
   updateWorkspaceScim,
@@ -114,6 +118,28 @@ export function useDeleteWorkspace(workspaceId: number) {
       qc.removeQueries({ queryKey: qk.workspace(workspaceId) });
       void qc.invalidateQueries({ queryKey: qk.workspaces });
       void qc.invalidateQueries({ queryKey: qk.teams });
+    },
+  });
+}
+
+export function useWorkspaceMembersQuery(workspaceId: number, params: WorkspaceMemberParams) {
+  return useQuery({
+    queryKey: qk.workspaceMembers(workspaceId, params),
+    queryFn: () => listWorkspaceMembers(workspaceId, params),
+  });
+}
+
+export function useAddWorkspaceMemberTeam(workspaceId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WorkspaceMemberTeamInput) => addWorkspaceMemberTeam(workspaceId, input),
+    onSuccess: (_, { teamId, fromTeamId }) => {
+      void qc.invalidateQueries({ queryKey: qk.teams });
+      void qc.invalidateQueries({ queryKey: qk.team(teamId) });
+      if (fromTeamId != null) void qc.invalidateQueries({ queryKey: qk.team(fromTeamId) });
+      // Project pickers list people from their team, including newly added members.
+      void qc.invalidateQueries({ queryKey: qk.anyMembers });
+      void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) });
     },
   });
 }

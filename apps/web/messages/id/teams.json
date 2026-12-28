@@ -888,6 +888,19 @@
       "ownerOnly": "Hanya pemilik yang memilih tim mana yang bisa berbagi.",
       "saved": "Pengaturan tautan publik disimpan"
     },
+    "members": {
+      "title": "Anggota",
+      "description": "Pilih seseorang untuk mengelola tim dan perannya dalam proyek.",
+      "readOnly": "Hanya pemilik dan pengelola tim yang dapat mengubah akses.",
+      "add": "Tambahkan ke tim",
+      "move": "Pindahkan ke tim lain",
+      "confirmMove": "Pindahkan",
+      "moveTitle": "Pindahkan {name} ke {team}?",
+      "moveDescription": "Orang ini akan keluar dari {source} dan semua proyeknya. Tugas yang diberikan kepadanya tetap sama. Ia akan bergabung dengan {team} sebagai anggota.",
+      "moved": "{name} dipindahkan ke {team}",
+      "added": "{name} ditambahkan ke {team}",
+      "noTeams": "Belum ada tim"
+    },
     "managers": {
       "title": "Pengelola",
       "description": "Pemilik dan pengelola mengelola workspace.",

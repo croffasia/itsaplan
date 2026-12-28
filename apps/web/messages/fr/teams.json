@@ -888,6 +888,19 @@
       "ownerOnly": "Seul le propriétaire choisit les équipes qui peuvent partager.",
       "saved": "Paramètres des liens publics enregistrés"
     },
+    "members": {
+      "title": "Membres",
+      "description": "Sélectionnez une personne pour gérer ses équipes et ses rôles dans les projets.",
+      "readOnly": "Seuls les propriétaires et responsables des équipes peuvent modifier les accès.",
+      "add": "Ajouter à une équipe",
+      "move": "Transférer dans une autre équipe",
+      "confirmMove": "Transférer",
+      "moveTitle": "Transférer {name} dans {team} ?",
+      "moveDescription": "Cette personne quittera {source} et tous ses projets. Ses tâches lui resteront attribuées. Elle rejoindra {team} en tant que membre.",
+      "moved": "Transfert de {name} dans {team} effectué",
+      "added": "Ajout de {name} à {team} effectué",
+      "noTeams": "Aucune équipe pour le moment"
+    },
     "managers": {
       "title": "Responsables",
       "description": "Le propriétaire et les responsables gèrent l'espace de travail.",

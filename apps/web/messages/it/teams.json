@@ -888,6 +888,19 @@
       "ownerOnly": "Solo il proprietario sceglie quali squadre possono condividere.",
       "saved": "Impostazioni di condivisione salvate"
     },
+    "members": {
+      "title": "Membri",
+      "description": "Scegli una persona per gestire i suoi team e i ruoli nei progetti.",
+      "readOnly": "Solo i proprietari e i responsabili dei team possono modificare gli accessi.",
+      "add": "Aggiungi al team",
+      "move": "Trasferisci in un altro team",
+      "confirmMove": "Trasferisci",
+      "moveTitle": "Trasferire {name} in {team}?",
+      "moveDescription": "Questa persona lascerà {source} e tutti i suoi progetti. Le attività assegnate resteranno a suo carico. Entrerà in {team} come membro.",
+      "moved": "Trasferimento di {name} in {team} completato",
+      "added": "Aggiunta di {name} a {team} completata",
+      "noTeams": "Ancora nessun team"
+    },
     "managers": {
       "title": "Manager",
       "description": "Il proprietario e i manager gestiscono il workspace.",

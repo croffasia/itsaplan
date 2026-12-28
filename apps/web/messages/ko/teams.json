@@ -888,6 +888,19 @@
       "ownerOnly": "공유할 수 있는 팀은 소유자만 선택합니다.",
       "saved": "공개 링크 설정이 저장되었습니다"
     },
+    "members": {
+      "title": "멤버",
+      "description": "팀과 프로젝트 역할을 관리할 멤버를 선택하세요.",
+      "readOnly": "팀 소유자와 관리자만 접근 권한을 변경할 수 있습니다.",
+      "add": "팀에 추가",
+      "move": "다른 팀으로 이동",
+      "confirmMove": "이동",
+      "moveTitle": "{name} 님을 {team} 팀으로 이동할까요?",
+      "moveDescription": "{source} 팀과 모든 소속 프로젝트에서 나갑니다. 배정된 작업은 그대로 유지됩니다. {team} 팀에 멤버로 참여합니다.",
+      "moved": "{name} 님을 {team} 팀으로 이동했습니다",
+      "added": "{name} 님을 {team} 팀에 추가했습니다",
+      "noTeams": "아직 팀이 없습니다"
+    },
     "managers": {
       "title": "관리자",
       "description": "소유자와 관리자가 워크스페이스를 관리합니다.",

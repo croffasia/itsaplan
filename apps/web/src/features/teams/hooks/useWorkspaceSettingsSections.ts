@@ -9,6 +9,7 @@ import {
   MessagesSquare,
   Send,
   ShieldCheck,
+  Users,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useWorkspaceSections } from '@/cloud';
@@ -32,6 +33,7 @@ export function useWorkspaceSettingsSections(workspace: WorkspaceSummary): Works
       group: 'overview',
     },
     { id: 'info', label: t('general'), icon: Info, group: 'workspace' },
+    { id: 'members', label: t('members.title'), icon: Users, group: 'workspace' },
     { id: 'managers', label: t('managers.title'), icon: ShieldCheck, group: 'workspace' },
     { id: 'model-prices', label: t('modelPrices.title'), icon: BadgeDollarSign, group: 'ai' },
     // They carry the secrets of the services notifications go through, so only the owner opens

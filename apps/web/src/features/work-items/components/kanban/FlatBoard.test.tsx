@@ -407,6 +407,40 @@ describe('KanbanBoard column drag-and-drop', () => {
     assert.deepEqual(laneUpdates, [[2, 3, 1, 4]]);
   });
 
+  it('reaches both ends of an RTL board that scrolls sideways with the keyboard', async () => {
+    const updates: number[][] = [];
+    await renderBoard({}, { onSettingsChange: (s) => updates.push(s.statusOrder) });
+
+    const area = document.querySelector<HTMLElement>('[data-board-area]')!;
+    let scrollLeft = 0;
+    area.style.direction = 'rtl';
+    area.style.overflowX = 'auto';
+    area.getBoundingClientRect = () => makeRect(0, 0, 900, 400);
+    Object.defineProperty(area, 'scrollLeft', {
+      get: () => scrollLeft,
+      set: (value: number) => {
+        scrollLeft = Math.max(-528, Math.min(0, value));
+      },
+    });
+    const layoutHeaders = () => {
+      const headers = sortableHeaders();
+      headers.forEach((el, index) => {
+        const rect = () => makeRect(552 - index * 360 - scrollLeft, 0, 348, 400);
+        el.getBoundingClientRect = rect;
+        el.closest('[data-board-row] > div')!.getBoundingClientRect = rect;
+      });
+      return headers;
+    };
+
+    await keyboardDrag(layoutHeaders()[0], 'ArrowLeft', 3);
+    assert.deepEqual(updates.pop(), [2, 3, 4, 1]);
+    assert.equal(scrollLeft, -528);
+
+    await keyboardDrag(layoutHeaders()[3], 'ArrowRight', 3);
+    assert.deepEqual(updates.pop(), []);
+    assert.equal(scrollLeft, 0);
+  });
+
   it('does not move a column dropped outside the board', async () => {
     const updates: number[][] = [];
     await renderBoard({}, { onSettingsChange: (s) => updates.push(s.statusOrder) });

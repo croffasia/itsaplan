@@ -73,6 +73,16 @@ export const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) 
   const target = currentIndex === -1 ? null : columns[currentIndex + delta];
   if (!target) return undefined;
 
+  // KeyboardSensor expects scrollLeft to be 0 or more. In RTL it is 0 or less, and the sensor
+  // drops the key press at the start edge. Scroll here and give the sensor nothing to scroll.
+  const [board] = args.context.scrollableAncestors;
+  if (board && getComputedStyle(board).direction === 'rtl') {
+    const { left, right } = board.getBoundingClientRect();
+    if (target.rect.left < left) board.scrollLeft += target.rect.left - left;
+    else if (target.rect.right > right) board.scrollLeft += target.rect.right - right;
+    args.context.scrollableAncestors = [];
+  }
+
   return {
     x: target.rect.left + (target.rect.width - collisionRect.width) / 2,
     y: args.currentCoordinates.y,

@@ -774,6 +774,7 @@ export const listAllIssuesQuery = t.Composite([
     'includeArchived',
     'sort',
     'dir',
+    'startingAfter',
     'limit',
   ]),
   t.Object({

@@ -10,6 +10,7 @@ import { useRunningCycles } from '../hooks/useRunningCycles';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import HomeEmpty from './HomeEmpty';
 import HomeIssueRow from './HomeIssueRow';
+import HomeIssuePager from './HomeIssuePager';
 import HomeListGroup from './HomeListGroup';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
@@ -80,6 +81,7 @@ export default function HomeMyIssues({
       {groups.map((group) => (
         <HomeListGroup key={group.key} title={group.title} rows={group.rows} />
       ))}
+      <HomeIssuePager queries={[query]} />
     </div>
   );
 }

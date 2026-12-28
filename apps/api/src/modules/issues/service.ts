@@ -24,7 +24,7 @@ import {
   parentLinkProblem,
   type DbExecutor,
 } from '@repo/db';
-import { alias, type SelectedFields } from 'drizzle-orm/pg-core';
+import { alias, type PgSelect, type SelectedFields } from 'drizzle-orm/pg-core';
 import {
   and,
   eq,
@@ -605,6 +605,40 @@ export async function searchIssues(
   return attachExtensionSources(hits);
 }
 
+async function issuePage<T extends PgSelect>(
+  base: T,
+  conds: SQL[],
+  filters: IssueOrder & { startingAfter?: number; limit?: number },
+): Promise<T['_']['result']> {
+  let { limit } = filters;
+  if (filters.startingAfter !== undefined) {
+    const value = sortValues[filters.sort ?? 'updated'];
+    const after = filters.dir === 'desc' ? sql`<` : sql`>`;
+    const anchor = db
+      .select({ id: issue.id, value: sql`${value}`.as('anchor_value') })
+      .from(issue)
+      .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+      .where(and(...conds, eq(issue.id, filters.startingAfter)))
+      .as('anchor');
+
+    // Keep the anchor as a sentinel to distinguish a missing anchor from the last page in one query.
+    base.innerJoin(
+      anchor,
+      sql`${issue.id} = ${anchor.id}
+        or ${value} ${after} ${anchor.value}
+        or (${value} is null and ${anchor.value} is not null)
+        or (${value} is not distinct from ${anchor.value} and ${issue.id} ${after} ${anchor.id})`,
+    );
+    if (limit !== undefined) limit += 1;
+  }
+  const rows = await (limit !== undefined ? base.limit(limit) : base);
+  if (filters.startingAfter !== undefined) {
+    if (rows.length === 0) throw new HttpError(400, 'Invalid startingAfter issue ID');
+    rows.shift();
+  }
+  return rows;
+}
+
 // The filtered list (list_issues): every field set applies as an exact filter. Active
 // issues only unless includeArchived.
 export async function filterIssues(
@@ -686,32 +720,7 @@ export async function filterIssues(
     .where(and(...conds))
     .orderBy(...listOrder(filters, recentFirst))
     .$dynamic();
-  let { limit } = filters;
-  if (filters.startingAfter !== undefined) {
-    const value = sortValues[filters.sort ?? 'updated'];
-    const after = filters.dir === 'desc' ? sql`<` : sql`>`;
-    const anchor = db
-      .select({ id: issue.id, value: sql`${value}`.as('anchor_value') })
-      .from(issue)
-      .where(and(...conds, eq(issue.id, filters.startingAfter)))
-      .as('anchor');
-
-    // Keep the anchor as a sentinel to distinguish a missing anchor from the last page in one query.
-    base.innerJoin(
-      anchor,
-      sql`${issue.id} = ${anchor.id}
-        or ${value} ${after} ${anchor.value}
-        or (${value} is null and ${anchor.value} is not null)
-        or (${value} is not distinct from ${anchor.value} and ${issue.id} ${after} ${anchor.id})`,
-    );
-    if (limit !== undefined) limit += 1;
-  }
-  const rows = await (limit !== undefined ? base.limit(limit) : base);
-  if (filters.startingAfter !== undefined) {
-    if (rows.length === 0) throw new HttpError(400, 'Invalid startingAfter issue ID');
-    rows.shift();
-  }
-
+  const rows = await issuePage(base, conds, filters);
   const hits = rows.map((r) => toHit(r, project.key));
   return attachExtensionSources(hits);
 }
@@ -830,12 +839,16 @@ export async function issueIdsInProjects(
 // resolve against.
 export async function listIssuesInProjects(
   projectIds: number[],
-  filters: CrossProjectFilters & IssueOrder & { limit: number },
+  filters: CrossProjectFilters & IssueOrder & { limit: number; startingAfter?: number },
   opts: { includeArchived?: boolean } = {},
 ): Promise<CrossProjectIssueHit[]> {
-  if (!projectIds.length) return [];
+  if (!projectIds.length) {
+    if (filters.startingAfter !== undefined)
+      throw new HttpError(400, 'Invalid startingAfter issue ID');
+    return [];
+  }
   const conds = crossProjectConds(projectIds, filters, opts.includeArchived);
-  const rows = await db
+  const base = db
     .select(crossProjectHitColumns)
     .from(issue)
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
@@ -844,7 +857,8 @@ export async function listIssuesInProjects(
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(and(...conds))
     .orderBy(...listOrder(filters, recentFirst))
-    .limit(filters.limit);
+    .$dynamic();
+  const rows = await issuePage(base, conds, filters);
   const hits = rows.map(toCrossProjectHit);
   return attachExtensionSources(hits);
 }

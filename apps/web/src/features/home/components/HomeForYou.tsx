@@ -16,6 +16,7 @@ import { homeIssueRow } from '../utils/homeIssueRow';
 import { homeMentions } from '../utils/homeMentions';
 import HomeEmpty from './HomeEmpty';
 import HomeIssueRow from './HomeIssueRow';
+import HomeIssuePager from './HomeIssuePager';
 import HomeListGroup from './HomeListGroup';
 
 const MENTIONS = { types: ['mentioned' as const], includeRead: false };
@@ -152,6 +153,7 @@ export default function HomeForYou({
         .map((group) => (
           <HomeListGroup key={group.key} title={t(group.key)} rows={group.rows} />
         ))}
+      <HomeIssuePager queries={[due, ending]} />
     </div>
   );
 }

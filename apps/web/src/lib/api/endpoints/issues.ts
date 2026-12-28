@@ -494,6 +494,7 @@ export interface AllIssuesQuery {
   projectIds?: number[];
   sort?: 'updated' | 'dueDate' | 'priority';
   dir?: 'asc' | 'desc';
+  startingAfter?: number;
   limit?: number;
 }
 
@@ -507,6 +508,7 @@ export const listAllIssues = (params: AllIssuesQuery) => {
   if (params.projectIds?.length) qs.set('projectIds', params.projectIds.join(','));
   if (params.sort) qs.set('sort', params.sort);
   if (params.dir) qs.set('dir', params.dir);
+  if (params.startingAfter != null) qs.set('startingAfter', String(params.startingAfter));
   if (params.limit != null) qs.set('limit', String(params.limit));
   return request<CrossProjectIssueHit[]>(`/issues?${qs.toString()}`);
 };

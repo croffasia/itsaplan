@@ -86,5 +86,6 @@
     "today": "Heute",
     "overdueSince": "Überfällig seit {date}"
   },
+  "loadMoreIssues": "Weitere Vorgänge laden",
   "showMore": "{count} weitere anzeigen"
 }

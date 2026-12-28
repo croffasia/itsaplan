@@ -86,5 +86,6 @@
     "today": "오늘",
     "overdueSince": "{date}부터 기한 지남"
   },
+  "loadMoreIssues": "이슈 더 불러오기",
   "showMore": "{count}개 더 보기"
 }

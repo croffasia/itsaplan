@@ -30,6 +30,10 @@
       "label": "Roles del sistema",
       "description": "Roles por defecto disponibles para todos los equipos de esta instancia."
     },
+    "problems": {
+      "label": "Problemas",
+      "description": "Lo que en la configuración de esta instancia la pone en riesgo, y cómo corregir cada cosa."
+    },
     "general": {
       "label": "General",
       "description": "Ajustes que se aplican a todos los espacios de trabajo de esta instancia."

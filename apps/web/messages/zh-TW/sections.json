@@ -30,6 +30,10 @@
       "label": "系統角色",
       "description": "執行個體中所有團隊都可使用的預設角色。"
     },
+    "problems": {
+      "label": "問題",
+      "description": "本執行個體設定中帶來風險的項目，以及每一項的修正方法。"
+    },
     "general": {
       "label": "一般",
       "description": "適用於本執行個體所有工作區的設定。"

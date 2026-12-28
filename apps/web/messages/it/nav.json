@@ -48,6 +48,7 @@
   "api": "API",
   "mcpServer": "Server MCP",
   "godMode": "Modalità dio",
+  "godModeProblems": "Modalità dio: problemi di configurazione",
   "godModeSection": "Modalità dio: {section}",
   "instanceSettings": "Impostazioni dell'istanza",
   "backToApp": "Torna all'app",

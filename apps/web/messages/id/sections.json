@@ -30,6 +30,10 @@
       "label": "Peran sistem",
       "description": "Peran bawaan yang tersedia untuk setiap tim di instance ini."
     },
+    "problems": {
+      "label": "Masalah",
+      "description": "Hal dalam konfigurasi instance ini yang membuatnya berisiko, dan cara memperbaiki masing-masing."
+    },
     "general": {
       "label": "Umum",
       "description": "Pengaturan yang berlaku untuk semua workspace di instance ini."

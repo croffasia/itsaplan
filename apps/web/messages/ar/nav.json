@@ -48,6 +48,7 @@
   "api": "واجهة البرمجة (API)",
   "mcpServer": "خادم MCP",
   "godMode": "وضع المشرف",
+  "godModeProblems": "وضع المشرف: مشكلات في الإعداد",
   "godModeSection": "وضع المشرف: {section}",
   "instanceSettings": "إعدادات المثيل",
   "backToApp": "العودة إلى التطبيق",

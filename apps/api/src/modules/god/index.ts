@@ -69,6 +69,7 @@ import {
   EmailTestResponse,
   GoogleSettingsBody,
   GoogleSettingsResponse,
+  InstanceProblemListResponse,
   InstanceProjectDetailResponse,
   InstanceProjectPageResponse,
   InstanceTeamMemberPageResponse,
@@ -91,6 +92,7 @@ import {
   userParams,
 } from './model';
 import { checkedEmailConfig } from './email-config';
+import { listInstanceProblems } from './problems';
 import { deliverTestEmail } from './email-test';
 import { assertAuthFieldsOn, assertRouteSectionOn } from './sections';
 import {
@@ -250,6 +252,17 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       },
     },
   )
+
+  .get('/god/problems', () => listInstanceProblems(), {
+    response: { 200: InstanceProblemListResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'List configuration problems',
+      description:
+        'List what in the configuration of this instance puts it at risk, such as a secret ' +
+        'that still holds a value the examples publish. Each problem has a key and a ' +
+        'severity, never the value. An empty list means none was found.',
+    },
+  })
 
   .get('/god/join-targets', () => listJoinTargets(), {
     response: { 200: JoinTargetListResponse, ...errors(401, 403) },

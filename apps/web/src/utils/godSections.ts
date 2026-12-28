@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Timer,
+  TriangleAlert,
   Users,
   UsersRound,
   type LucideIcon,
@@ -61,6 +62,11 @@ export const GOD_SECTIONS: GodSection[] = godSections([
     slug: 'roles',
     group: 'management',
     icon: ShieldCheck,
+  },
+  {
+    slug: 'problems',
+    group: 'instance',
+    icon: TriangleAlert,
   },
   {
     slug: 'general',

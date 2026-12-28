@@ -109,13 +109,18 @@ export default function MemberPicker({
                 <CommandItem
                   value={invite.email}
                   disabled={invite.pending}
-                  onSelect={() => onToggle({ kind: 'invite', email: invite.email })}
+                  onSelect={() => {
+                    onToggle({ kind: 'invite', email: invite.email });
+                    setOpen(false);
+                  }}
                 >
                   <Mail className="size-4 text-muted-foreground" />
-                  {invite.pending
-                    ? t('alreadyInvited', { email: invite.email })
-                    : t('inviteEmail', { email: invite.email })}
-                  {picked.includes(invite.email) && <Check className="ms-auto size-4 shrink-0" />}
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    {invite.pending
+                      ? t('alreadyInvited', { email: invite.email })
+                      : t('inviteEmail', { email: invite.email })}
+                  </span>
+                  {picked.includes(invite.email) && <Check className="size-4 shrink-0" />}
                 </CommandItem>
               </CommandGroup>
             )}

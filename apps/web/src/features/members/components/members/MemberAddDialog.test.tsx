@@ -160,6 +160,7 @@ it('adds the picked members and invites the typed address with one submit', asyn
   await click('[cmdk-item]', 'eve');
   await type('new@example.com');
   await click('[cmdk-item]', 'Invite new@example.com');
+  assert.equal(document.querySelector('[cmdk-item]'), null);
   await click('button', 'Add to project');
 
   const role = { role: 'member', roleId: 7 };

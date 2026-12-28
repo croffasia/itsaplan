@@ -42,14 +42,16 @@ export default function MemberAddTargets({
                 <Mail className="size-4" />
               </span>
             )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium" dir="auto">
+            <div className="flex min-w-0 flex-1 flex-col items-start">
+              <p className="max-w-full truncate text-sm font-medium" dir="auto">
                 {label}
               </p>
               {target.refusal ? (
                 <p className="text-xs text-destructive">{target.refusal}</p>
               ) : (
-                <p className="truncate text-xs text-muted-foreground">{detail(target)}</p>
+                <p className="max-w-full truncate text-xs text-muted-foreground">
+                  {detail(target)}
+                </p>
               )}
             </div>
             {target.kind === 'member' && target.candidate.isAgent && <MemberAgentBadge />}

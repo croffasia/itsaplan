@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search, TriangleAlert, X } from 'lucide-react';
 import type {
   AgentSkill,
+  SkillLibrary,
   GithubSkillCandidate,
   NewSkillInput,
 } from '@/lib/api/endpoints/agentSkills';
@@ -38,11 +39,11 @@ function countOccurrences(haystack: string, needle: string): number {
 // two steps: discover the skills at a URL, then pick which ones to import. Each
 // picked skill is imported as its own row (SKILL.md plus its markdown references).
 export function SkillCreateDialog({
-  teamId,
+  library,
   onCreated,
   onClose,
 }: {
-  teamId: number;
+  library: SkillLibrary;
   // Given the skills the dialog created, before it closes.
   onCreated?: (skills: AgentSkill[]) => void;
   onClose: () => void;
@@ -86,8 +87,8 @@ export function SkillCreateDialog({
       .map((r) => r.c);
   }, [candidates, query]);
 
-  const create = useCreateSkill(teamId);
-  const discover = useDiscoverGithubSkills(teamId);
+  const create = useCreateSkill(library);
+  const discover = useDiscoverGithubSkills(library);
 
   async function onFile(file: File | undefined) {
     if (!file) return;

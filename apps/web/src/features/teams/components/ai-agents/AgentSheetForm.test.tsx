@@ -10,6 +10,7 @@ import type { ConfiguredTool } from '@/lib/api/endpoints/agentTools';
 import teams from '../../../../../messages/en/teams.json';
 import common from '../../../../../messages/en/common.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { qk } from '@/services/queryKeys';
 import { AgentSectionProvider } from '../../context/agentSection';
 
 // The sheet also opens for the test chat. It offers saving only to a viewer who may
@@ -82,9 +83,10 @@ const agent = (canManage: boolean): AiAgent => ({
   chatEnabled: true,
 });
 
-async function render(row: AiAgent | null, edit = true) {
+async function render(row: AiAgent | null, edit = true, cachedSkills?: AgentSkill[]) {
   const { AgentSheetForm } = await import('./AgentSheetForm');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (row && cachedSkills) client.setQueryData(qk.agentSkillLinks(1, row.id), cachedSkills);
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -102,7 +104,7 @@ async function render(row: AiAgent | null, edit = true) {
 }
 
 const saveButton = () =>
-  [...document.querySelectorAll('button[type="submit"]')].find((b) =>
+  [...document.querySelectorAll<HTMLButtonElement>('button[type="submit"]')].find((b) =>
     b.textContent?.includes(teams.agents.save),
   );
 
@@ -316,6 +318,106 @@ describe('AgentSheetForm', () => {
     assert.ok(!text.includes('Release notes'));
   });
 
+  it('distinguishes a workspace skill from a team skill with the same name', async () => {
+    const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
+    serve({ '/agent-skills/options': [skill(1, 'Triage'), shared], '/4/skills': [shared] });
+
+    await render(agent(true));
+    await openSection(teams.agents.skillsHint);
+    await waitForText(teams.workspace.settingsGroups.workspace);
+    assert.ok(document.body.textContent?.includes(teams.workspace.settingsGroups.workspace));
+
+    await openSection(teams.agents.chooseSkills);
+    await waitForText(teams.agents.selectAll);
+    const choices = Array.from(document.querySelectorAll('label')).filter(
+      (label) => label.textContent === 'Triage',
+    );
+    assert.deepEqual(
+      choices.map((item) => item.querySelector('[role="checkbox"]')?.getAttribute('aria-checked')),
+      ['false', 'true'],
+    );
+  });
+
+  it('waits for refreshed links before adding a skill and preserves shared links', async () => {
+    const local = skill(1, 'Release notes');
+    const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
+    let resolveLinks!: (skills: AgentSkill[]) => void;
+    const links = new Promise<AgentSkill[]>((resolve) => {
+      resolveLinks = resolve;
+    });
+    const writes = serve({
+      '/agent-skills/options': [local, shared],
+      '/4/skills': links,
+      '/ai-agents/4': agent(true),
+    });
+
+    await render(agent(true), true, [local]);
+    await openSection(teams.agents.skillsHint);
+    assert.ok(!document.body.textContent?.includes(teams.agents.chooseSkills));
+    await act(async () => resolveLinks([shared]));
+    await waitForText('Triage');
+    assert.ok(byLabel('Turn off Triage'));
+    assert.ok(!byLabel('Turn off Release notes'));
+    await openSection(teams.agents.chooseSkills);
+    await waitForText(teams.agents.selectAll);
+    const choice = [...document.querySelectorAll('label')].find(
+      (label) => label.textContent === local.name,
+    );
+    await act(async () => choice?.querySelector<HTMLButtonElement>('[role="checkbox"]')?.click());
+    assert.ok(byLabel('Turn off Release notes'));
+    await act(async () => saveButton()?.click());
+    assert.deepEqual(
+      writes.filter((write) => write.method === 'PUT').map((write) => write.body),
+      [{ skillIds: [9, 1] }],
+    );
+  });
+
+  it('does not replace links on an unrelated save, even after they have loaded', async () => {
+    const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
+    const writes = serve({
+      '/agent-skills/options': [shared],
+      '/4/skills': [shared],
+      '/ai-agents/4': agent(true),
+    });
+    await render(agent(true));
+    await openSection(teams.agents.skillsHint);
+    await waitForText('Triage');
+    assert.ok(byLabel('Turn off Triage'));
+    await act(async () => saveButton()?.click());
+    assert.deepEqual(
+      writes.map((write) => write.method),
+      ['PATCH'],
+    );
+  });
+
+  it('offers retry instead of an empty selection if linked skills fail to load', async () => {
+    const triage = skill(1, 'Triage');
+    const routes: Record<string, unknown> = { '/agent-skills/options': [triage] };
+    serve(routes);
+    await render(agent(true));
+    await openSection(teams.agents.skillsHint);
+    await waitForText(teams.agents.skillsLoadFailed);
+    assert.ok(document.body.textContent?.includes(teams.agents.skillsLoadFailed));
+    assert.ok(!document.body.textContent?.includes(teams.agents.chooseSkills));
+    routes['/4/skills'] = [triage];
+    await openSection(teams.agents.tryAgain);
+    await waitForText('Triage');
+    assert.ok(byLabel('Turn off Triage'));
+  });
+
+  it('hides the skill picker for viewers who cannot save the agent', async () => {
+    serve({
+      '/agent-skills/options': [],
+      '/4/skills': [],
+      '/agent-tools/options': [],
+      '/tool-configs': [],
+    });
+    await render(agent(false));
+    await waitForText(teams.agents.toolsHint);
+    assert.ok(document.body.textContent?.includes(teams.agents.toolsHint));
+    assert.ok(!document.body.textContent?.includes(teams.agents.skillsHint));
+  });
+
   it('keeps the action groups folded until one is opened', async () => {
     serve({
       '/ai-agents/tools': [
@@ -427,6 +529,7 @@ function skill(id: number, name: string): AgentSkill {
   return {
     id,
     teamId: 1,
+    workspaceId: null,
     name,
     description: '',
     source: 'inline',
@@ -438,10 +541,13 @@ function skill(id: number, name: string): AgentSkill {
 
 // The team, and each route whose path ends with a key of `routes`; every other route refuses.
 function serve(routes: Record<string, unknown>) {
+  const writes: { method: string; body: unknown }[] = [];
   const all = { read: true, create: true, edit: true, delete: true };
   Object.defineProperty(globalThis, 'fetch', {
     configurable: true,
-    value: async (input: RequestInfo | URL) => {
+    value: async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method && init.method !== 'GET')
+        writes.push({ method: init.method, body: JSON.parse(String(init.body)) });
       const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
       if (path.endsWith('/teams/1')) {
         return Response.json({
@@ -451,10 +557,11 @@ function serve(routes: Record<string, unknown>) {
         });
       }
       const route = Object.keys(routes).find((suffix) => path.endsWith(suffix));
-      if (route) return Response.json(routes[route]);
+      if (route) return Response.json(await routes[route]);
       return Response.json({ error: 'Access denied' }, { status: 403 });
     },
   });
+  return writes;
 }
 
 // The form's sections and its action groups start closed; each opens from the button that

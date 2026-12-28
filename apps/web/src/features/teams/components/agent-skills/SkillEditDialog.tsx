@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   type AgentSkill,
+  type SkillLibrary,
   type SkillPatch,
   getSkillMarkdown,
   getSkillReferenceContent,
 } from '@/lib/api/endpoints/agentSkills';
 import { qk } from '@/services/queryKeys';
 import { cn } from '@/lib/utils';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,12 +33,12 @@ const SKILL_MD = 'SKILL.md';
 // for the selected file. Each file's content is loaded on demand from the object
 // store and cached; edits are held per file until Save writes them all.
 export function SkillEditDialog({
-  teamId,
+  library,
   skill: initialSkill,
   canEdit,
   onClose,
 }: {
-  teamId: number;
+  library: SkillLibrary;
   skill: AgentSkill;
   canEdit: boolean;
   onClose: () => void;
@@ -46,7 +48,7 @@ export function SkillEditDialog({
   const skillId = initialSkill.id;
   // Read the skill back so the file explorer reflects add/delete immediately; fall
   // back to the snapshot the row passed in until it lands.
-  const skill = useSkillQuery(teamId, skillId).data ?? initialSkill;
+  const skill = useSkillQuery(library, skillId).data ?? initialSkill;
 
   const [name, setName] = useState(skill.name);
   const [description, setDescription] = useState(skill.description);
@@ -55,23 +57,23 @@ export function SkillEditDialog({
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  const update = useUpdateSkill(teamId);
-  const updateRef = useUpdateSkillReference(teamId);
-  const addRef = useAddSkillReference(teamId);
-  const deleteRef = useDeleteSkillReference(teamId);
+  const update = useUpdateSkill(library);
+  const updateRef = useUpdateSkillReference(library);
+  const addRef = useAddSkillReference(library);
+  const deleteRef = useDeleteSkillReference(library);
 
   // The selected file's saved content, cached per file by React Query.
   const contentQuery = useQuery({
-    queryKey: [...qk.agentSkills(teamId), skillId, 'file', selected],
+    queryKey: [...qk.agentSkills(library), skillId, 'file', selected],
     queryFn: () =>
       selected === SKILL_MD
-        ? getSkillMarkdown(teamId, skillId).then((r) => r.markdown)
-        : getSkillReferenceContent(teamId, skillId, selected).then((r) => r.content),
+        ? getSkillMarkdown(library, skillId).then((r) => r.markdown)
+        : getSkillReferenceContent(library, skillId, selected).then((r) => r.content),
   });
 
   const draft = drafts[selected];
   const content = draft ?? contentQuery.data ?? '';
-  const loading = draft === undefined && contentQuery.isLoading;
+  const loading = draft === undefined && contentQuery.isPending;
 
   const files: SkillFileEntry[] = [
     { path: SKILL_MD, label: SKILL_MD, size: null, deletable: false },
@@ -167,17 +169,21 @@ export function SkillEditDialog({
               <span className="text-[11px] text-muted-foreground">· {t('unsaved')}</span>
             )}
           </div>
-          <textarea
-            value={loading ? '' : content}
-            onChange={(e) => edit(e.target.value)}
-            disabled={!canEdit || loading}
-            spellCheck={false}
-            placeholder={loading ? tCommon('loading') : ''}
-            className={cn(
-              'h-full w-full resize-none bg-transparent px-6 py-4 focus-visible:ring-ring/40',
-              'font-mono text-xs leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-inset',
-            )}
-          />
+          {draft === undefined && contentQuery.isError ? (
+            <LoadFailed onRetry={() => void contentQuery.refetch()} />
+          ) : (
+            <textarea
+              value={loading ? '' : content}
+              onChange={(e) => edit(e.target.value)}
+              disabled={!canEdit || loading}
+              spellCheck={false}
+              placeholder={loading ? tCommon('loading') : ''}
+              className={cn(
+                'h-full w-full resize-none bg-transparent px-6 py-4 focus-visible:ring-ring/40',
+                'font-mono text-xs leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-inset',
+              )}
+            />
+          )}
         </section>
       </div>
     </Modal>

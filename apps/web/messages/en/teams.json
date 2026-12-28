@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Skills",
+      "workspaceDescription": "All teams in this workspace can enable these skills for their internal agents. Changes apply on the next run.",
       "description": "Reusable instructions you turn on for internal agents."
     },
     "agentTools": {

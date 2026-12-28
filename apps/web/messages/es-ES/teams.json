@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Habilidades",
+      "workspaceDescription": "Todos los equipos de este espacio de trabajo pueden activar estas habilidades para sus agentes internos. Los cambios se aplican en la siguiente ejecución.",
       "description": "Instrucciones reutilizables que activas en los agentes internos."
     },
     "agentTools": {

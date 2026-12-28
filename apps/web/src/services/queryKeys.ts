@@ -1,3 +1,4 @@
+import type { SkillLibrary } from '@/lib/api/endpoints/agentSkills';
 import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { FeedFilter, FeedOrder } from '@/lib/api/endpoints/activity';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
@@ -349,15 +350,14 @@ export const qk = {
   // credential mutation refreshes them too.
   integrationOptions: (teamId: number, kind?: string) =>
     ['integrations', 'team', teamId, 'options', kind ?? 'all'] as const,
-  // Everything skill-scoped in one team. A write invalidates at this prefix, so the
-  // page the section shows, the whole library the picker reads and the skill the
-  // editor has open all refresh together.
-  agentSkills: (teamId: number) => ['agentSkills', teamId] as const,
-  agentSkillPage: (teamId: number, params: unknown) =>
-    ['agentSkills', teamId, 'page', params] as const,
-  agentSkillOptions: (teamId: number) => ['agentSkills', teamId, 'options'] as const,
-  agentSkill: (teamId: number, skillId: number) =>
-    ['agentSkills', teamId, 'skill', skillId] as const,
+  // Teams and workspaces can have the same numeric id.
+  anyAgentSkills: ['agentSkills'] as const,
+  agentSkills: (library: SkillLibrary) => ['agentSkills', library] as const,
+  agentSkillPage: (library: SkillLibrary, params: unknown) =>
+    ['agentSkills', library, 'page', params] as const,
+  agentSkillOptions: (teamId: number) => ['agentSkills', { teamId }, 'options'] as const,
+  agentSkill: (library: SkillLibrary, skillId: number) =>
+    ['agentSkills', library, 'skill', skillId] as const,
   // The team's configured tools (its Tools section) and the tools enabled on one agent
   // (the agent editor's Tools section).
   configuredTools: (teamId: number) => ['configuredTools', teamId] as const,

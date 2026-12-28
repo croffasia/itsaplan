@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Fähigkeiten",
+      "workspaceDescription": "Alle Teams in diesem Workspace können diese Fähigkeiten für ihre internen Agenten aktivieren. Änderungen gelten ab dem nächsten Lauf.",
       "description": "Wiederverwendbare Anweisungen, die Sie für interne Agenten aktivieren."
     },
     "agentTools": {

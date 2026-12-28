@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "技能",
+      "workspaceDescription": "此工作區的所有團隊都可以為自己的內建代理啟用這些技能。變更將從下次執行起生效。",
       "description": "你為內建代理開啟的可重複使用指令。"
     },
     "agentTools": {

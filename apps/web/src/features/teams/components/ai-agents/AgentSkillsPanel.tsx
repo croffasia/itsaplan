@@ -23,10 +23,12 @@ export function AgentSkillsPanel({
   onToggle: (ids: number[], on: boolean) => void;
 }) {
   const t = useTranslations('teams.agents');
+  const tTeams = useTranslations('teams');
   const tSkills = useTranslations('teams.skills');
   const team = useTeamQuery(teamId).data;
   const library = useSkillOptionsQuery(teamId);
   const skills = library.data ?? [];
+  const hasSharedSkills = skills.some((skill) => skill.workspaceId != null);
   const [creating, setCreating] = useState(false);
   const canAdd = team?.permissions.agent_skills.create ?? false;
 
@@ -68,6 +70,13 @@ export function AgentSkillsPanel({
           id: skill.id,
           name: skill.name,
           description: skill.description,
+          group: hasSharedSkills
+            ? tTeams(
+                skill.workspaceId != null
+                  ? 'workspace.settingsGroups.workspace'
+                  : 'sections.groups.team',
+              )
+            : undefined,
         }))}
         selected={selected}
         onToggle={onToggle}
@@ -92,7 +101,7 @@ export function AgentSkillsPanel({
       {body}
       {creating && (
         <SkillCreateDialog
-          teamId={teamId}
+          library={{ teamId }}
           onCreated={(created) =>
             onToggle(
               created.map((skill) => skill.id),

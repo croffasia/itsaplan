@@ -5,7 +5,12 @@ export { agentParams } from '../model';
 
 export const skillParams = t.Object({
   teamId: t.Numeric(),
-  skillId: t.Numeric({ description: 'Skill id from list_agent_skills.' }),
+  skillId: t.Numeric({ description: 'Skill id from list_agent_skill_options.' }),
+});
+
+export const workspaceSkillParams = t.Object({
+  workspaceId: t.Numeric(),
+  skillId: t.Numeric(),
 });
 
 const refPath = t.String({
@@ -24,7 +29,8 @@ const SkillRefSchema = t.Object({
 
 export const SkillResponse = t.Object({
   id: t.Number(),
-  teamId: t.Number(),
+  teamId: t.Nullable(t.Number()),
+  workspaceId: t.Nullable(t.Number()),
   name: t.String(),
   description: t.String(),
   source: skillSource,
@@ -110,6 +116,6 @@ export const updateReferenceBody = t.Object({
 
 export const setAgentSkillsBody = t.Object({
   skillIds: t.Array(t.Number(), {
-    description: 'Skill ids from list_agent_skills. Replaces the whole set.',
+    description: 'Skill ids from list_agent_skill_options. Replaces the whole set.',
   }),
 });

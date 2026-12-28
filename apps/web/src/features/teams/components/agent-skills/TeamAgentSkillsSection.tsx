@@ -8,7 +8,7 @@ import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { SkillCreateDialog } from './SkillCreateDialog';
-import TeamAgentSkills from './TeamAgentSkills';
+import AgentSkillLibrary from './AgentSkillLibrary';
 
 // The skill library of a team: the SKILL.md documents its projects' internal agents
 // load on demand, shared by every one of them.
@@ -28,9 +28,9 @@ export default function TeamAgentSkillsSection({ teamId }: { teamId: number }) {
   return (
     <>
       {permissions?.read ? (
-        <TeamAgentSkills
+        <AgentSkillLibrary
           header={header}
-          teamId={teamId}
+          library={{ teamId }}
           permissions={permissions}
           hasSkills={hasSkills}
           onCreate={onCreate}
@@ -54,7 +54,7 @@ export default function TeamAgentSkillsSection({ teamId }: { teamId: number }) {
         </SectionPageView>
       )}
 
-      {creating && <SkillCreateDialog teamId={teamId} onClose={() => setCreating(false)} />}
+      {creating && <SkillCreateDialog library={{ teamId }} onClose={() => setCreating(false)} />}
     </>
   );
 }

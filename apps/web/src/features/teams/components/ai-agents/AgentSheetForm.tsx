@@ -30,6 +30,8 @@ import {
 } from '@/services/customTools.service';
 import { Button } from '@/components/ui/button';
 import { useAgentCan, useAgentSection } from '../../context/agentSection';
+import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import { AgentLoadFailed } from './AgentLoadFailed';
 import AgentAvatarField from './AgentAvatarField';
 import { AgentSkillsPanel } from './AgentSkillsPanel';
 import { AgentToolsPanel } from './AgentToolsPanel';
@@ -80,7 +82,8 @@ export function AgentSheetForm({
   // the user can't read them.
   const { teamId } = useAgentSection();
   const team = useTeamQuery(teamId).data;
-  const canManageSkills = team?.permissions.agent_skills.edit ?? false;
+  const skillPermissions = team?.permissions.agent_skills;
+  const canManageSkills = canSave && skillPermissions?.read && skillPermissions.edit;
   const canManageTools = team?.permissions.agent_tools.edit ?? false;
 
   const projectOptions = useTeamProjectOptionsQuery(teamId).data;
@@ -143,14 +146,20 @@ export function AgentSheetForm({
     if (start) setValue((v) => ({ ...v, projectIds: [start.id] }));
   }, [isCreate, projectOptions, openProjectId]);
 
-  // The agent's enabled skills, seeded from the server once loaded (edit mode only).
-  const [skillIds, setSkillIds] = useState<number[] | null>(null);
-  useEffect(() => {
-    if (agentSkillsQuery.data && skillIds === null) {
-      setSkillIds(agentSkillsQuery.data.map((s) => s.id));
-    }
-  }, [agentSkillsQuery.data, skillIds]);
-  const selectedSkills = skillIds ?? [];
+  // The API replaces all links. Keep only explicit changes so a refetch still updates
+  // untouched links and saving an unrelated edit never writes a stale list.
+  const [skillChanges, setSkillChanges] = useState(() => new Map<number, boolean>());
+  const linkedSkills = new Set(agentSkillsQuery.data?.map((skill) => skill.id));
+  const selected = new Set(linkedSkills);
+  for (const [id, on] of skillChanges) {
+    if (on) selected.add(id);
+    else selected.delete(id);
+  }
+  const selectedSkills = [...selected];
+  const skillsDirty =
+    selected.size !== linkedSkills.size || selectedSkills.some((id) => !linkedSkills.has(id));
+  const skillsReady = isCreate || (agentSkillsQuery.isSuccess && !agentSkillsQuery.isFetching);
+  const waitingForSkills = canManageSkills && skillChanges.size > 0 && !skillsReady;
 
   // The agent's enabled custom tools, seeded from the server once loaded (edit only).
   const [toolIds, setToolIds] = useState<number[] | null>(null);
@@ -189,10 +198,20 @@ export function AgentSheetForm({
   }
 
   function toggleSkill(ids: number[], on: boolean) {
-    setSkillIds((prev) => {
-      const base = prev ?? [];
-      return on ? [...new Set([...base, ...ids])] : base.filter((x) => !ids.includes(x));
+    setSkillChanges((prev) => {
+      const next = new Map(prev);
+      for (const id of ids) {
+        if (linkedSkills.has(id) === on) next.delete(id);
+        else next.set(id, on);
+      }
+      return next;
     });
+  }
+
+  async function saveSkills(agentId: number) {
+    if (!canManageSkills || !skillsDirty) return;
+    await setAgentSkills.mutateAsync({ agentId, skillIds: selectedSkills });
+    setSkillChanges((current) => (current === skillChanges ? new Map() : current));
   }
 
   function toggleTool(ids: number[], on: boolean) {
@@ -203,14 +222,12 @@ export function AgentSheetForm({
   }
 
   async function submit() {
-    if (!isAgentFormValid(value) || saving) return;
+    if (!isAgentFormValid(value) || saving || waitingForSkills) return;
     if (isCreate) {
       const res = await createAgent.mutateAsync(toCreateInput(value));
       // Link the picked skills/tools against the freshly created agent id (the join
       // tables need an id, which only exists after the create returns).
-      if (res.agent.kind === 'internal' && canManageSkills && skillIds && skillIds.length > 0) {
-        await setAgentSkills.mutateAsync({ agentId: res.agent.id, skillIds });
-      }
+      if (res.agent.kind === 'internal') await saveSkills(res.agent.id);
       if (canManageTools && toolIds && toolIds.length > 0) {
         await setAgentTools.mutateAsync({ agentId: res.agent.id, agentToolIds: toolIds });
       }
@@ -219,9 +236,7 @@ export function AgentSheetForm({
       onCreated(res.agent);
     } else {
       await updateAgent.mutateAsync({ id: agent.id, patch: toUpdatePatch(value) });
-      if (agent.kind === 'internal' && canManageSkills && skillIds !== null) {
-        await setAgentSkills.mutateAsync({ agentId: agent.id, skillIds });
-      }
+      if (agent.kind === 'internal') await saveSkills(agent.id);
       if (canManageTools && toolIds !== null) {
         await setAgentTools.mutateAsync({ agentId: agent.id, agentToolIds: toolIds });
       }
@@ -232,9 +247,23 @@ export function AgentSheetForm({
   const skillsLibrary = skillsLibraryQuery.data ?? [];
   const showSkills = value.kind === 'internal' && canManageSkills;
 
-  const skillsContent = showSkills ? (
-    <AgentSkillsPanel teamId={teamId} selected={selectedSkills} onToggle={toggleSkill} />
-  ) : null;
+  let skillsContent = null;
+  if (showSkills) {
+    if (skillsReady) {
+      skillsContent = (
+        <AgentSkillsPanel teamId={teamId} selected={selectedSkills} onToggle={toggleSkill} />
+      );
+    } else if (agentSkillsQuery.isError) {
+      skillsContent = (
+        <AgentLoadFailed
+          title={t('skillsLoadFailed')}
+          onRetry={() => void agentSkillsQuery.refetch()}
+        />
+      );
+    } else {
+      skillsContent = <ListSkeleton rows={3} rowClassName="h-8" />;
+    }
+  }
 
   const toolsLibrary = toolsLibraryQuery.data ?? [];
   const toolsContent = canManageTools ? (
@@ -271,7 +300,9 @@ export function AgentSheetForm({
       agent={agent}
       avatar={agent && canSave ? <AgentAvatarField agent={agent} /> : null}
       skillsContent={skillsContent}
-      skillsBadge={countBadge(selectedSkills.length, skillsLibrary.length)}
+      skillsBadge={
+        skillsReady ? countBadge(selectedSkills.length, skillsLibrary.length) : undefined
+      }
       toolsContent={toolsContent}
       toolsBadge={countBadge(selectedTools.length, toolsLibrary.length)}
       revealedKey={revealedKey}
@@ -302,7 +333,7 @@ export function AgentSheetForm({
             <Button
               type="submit"
               className={expanded ? 'min-w-40' : 'w-full'}
-              disabled={!isAgentFormValid(value) || saving}
+              disabled={!isAgentFormValid(value) || saving || waitingForSkills}
             >
               {saving ? tCommon('saving') : isCreate ? t('create') : t('save')}
             </Button>

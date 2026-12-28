@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Yetenekler",
+      "workspaceDescription": "Bu çalışma alanındaki tüm ekipler dahili ajanları için bu yetenekleri etkinleştirebilir. Değişiklikler bir sonraki çalıştırmada geçerli olur.",
       "description": "Dahili ajanlar için açtığınız yeniden kullanılabilir talimatlar."
     },
     "agentTools": {

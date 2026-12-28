@@ -2,7 +2,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ResourcePermissions } from '@/lib/api/endpoints/roles';
-import type { AgentSkill } from '@/lib/api/endpoints/agentSkills';
+import type { AgentSkill, SkillLibrary } from '@/lib/api/endpoints/agentSkills';
 import { useSkillsPageQuery, useDeleteSkill } from '@/services/agentSkills.service';
 import FilterChips from '@/components/common/filters/FilterChips';
 import FilterMenu, { type FilterSection } from '@/components/common/filters/FilterMenu';
@@ -24,21 +24,17 @@ import TeamAgentSkillsEmpty from './TeamAgentSkillsEmpty';
 
 const SOURCES: AgentSkill['source'][] = ['github', 'upload', 'inline'];
 
-// The team's skill library as a table: reusable instructions the internal agents of
-// its projects load on demand. A skill is a SKILL.md plus optional reference files;
-// it can be written inline, uploaded, or imported from GitHub. Editing opens a separate
-// dialog that also manages the reference files.
-export default function TeamAgentSkills({
+export default function AgentSkillLibrary({
   header,
-  teamId,
+  library,
   permissions,
   hasSkills,
   onCreate,
 }: {
   header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'wide'>;
-  teamId: number;
+  library: SkillLibrary;
   permissions: ResourcePermissions;
-  hasSkills: boolean;
+  hasSkills?: boolean;
   // Opens the dialog that creates a skill, for whoever may.
   onCreate?: () => void;
 }) {
@@ -49,14 +45,14 @@ export default function TeamAgentSkills({
   const { search, setSearch, term } = useSearchTerm();
   const [sourceFilter, setSourceFilter] = useState<AgentSkill['source'][]>([]);
 
-  const skillsQuery = useSkillsPageQuery(teamId, {
+  const skillsQuery = useSkillsPageQuery(library, {
     search: term,
     sources: sourceFilter.length > 0 ? sourceFilter : undefined,
     ...paging.params,
   });
   const skills = skillsQuery.data?.items ?? [];
   const total = skillsQuery.data?.total ?? 0;
-  const deleteSkill = useDeleteSkill(teamId);
+  const deleteSkill = useDeleteSkill(library);
 
   function onSearchChange(next: string) {
     setSearch(next);
@@ -139,7 +135,8 @@ export default function TeamAgentSkills({
             }
           }
           create={
-            onCreate && hasSkills && <PageCreateButton label={t('newSkill')} onClick={onCreate} />
+            onCreate &&
+            (hasSkills ?? listed) && <PageCreateButton label={t('newSkill')} onClick={onCreate} />
           }
         >
           {listed && <FilterMenu sections={filters} onChange={onSourceFilterChange} />}
@@ -150,7 +147,7 @@ export default function TeamAgentSkills({
 
       {editing && (
         <SkillEditDialog
-          teamId={teamId}
+          library={library}
           skill={editing}
           canEdit={permissions.edit}
           onClose={() => setEditing(null)}

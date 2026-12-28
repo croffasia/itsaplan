@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Keahlian",
+      "workspaceDescription": "Semua tim di workspace ini dapat mengaktifkan keahlian ini untuk agen internal mereka. Perubahan berlaku saat agen dijalankan kembali.",
       "description": "Instruksi yang dapat dipakai ulang dan Anda aktifkan untuk agen internal."
     },
     "agentTools": {

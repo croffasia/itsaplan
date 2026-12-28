@@ -1863,6 +1863,13 @@
       "when": 1798451630640,
       "tag": "0265_canonical_priority",
       "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1798482606940,
+      "tag": "0266_workspace_agent_skills",
+      "breakpoints": true
     }
   ]
 }

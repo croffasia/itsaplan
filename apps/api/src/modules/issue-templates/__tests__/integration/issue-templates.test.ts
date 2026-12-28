@@ -133,6 +133,12 @@ describe('issue-templates', () => {
       expect((await templates(asOwner).post({ name: '' })).status).toBe(400);
     });
 
+    it('rejects an unknown priority', async () => {
+      const { asOwner } = await setupProject();
+      const res = await templates(asOwner).post({ name: 'Bug', priority: 'Urgent' as never });
+      expect(res.status).toBe(400);
+    });
+
     it('rejects a name the project already uses', async () => {
       const { asOwner } = await setupProject();
       await templates(asOwner).post({ name: 'Bug report' });

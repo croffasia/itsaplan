@@ -248,10 +248,18 @@ export function issueColor(issue: Issue, maps: Maps): string {
 // no due date, …) always sort last, regardless of direction, matching Linear.
 // Ties fall back to the manual position so the order is stable. 'manual' returns
 // the input unchanged (already position-ordered by the API).
-export function sortIssues<T extends Issue>(issues: T[], sort: Sort, project: ProjectDetail): T[] {
+export function sortIssues<T extends Issue>(
+  issues: T[],
+  sort: Sort,
+  project: ProjectDetail,
+  statusOrder?: readonly number[],
+): T[] {
   if (sort.field === 'manual') return issues;
 
-  const columnIndex = new Map(project.columns.map((c, i) => [c.id, i]));
+  const columnIndex = new Map<number, number>();
+  statusColumns(project, statusOrder).forEach(([, ids], index) => {
+    for (const id of ids) columnIndex.set(id, index);
+  });
   const assigneeName = new Map(project.assignees.map((a) => [a.userId, a.name]));
   const typeName = new Map(project.issueTypes.map((t) => [t.id, t.name]));
   const dir = sort.dir === 'desc' ? -1 : 1;
@@ -411,8 +419,53 @@ export function buildGroups(
   group: GroupField,
   labels: GroupLabels,
   filters: FilterSet,
+  statusOrder?: readonly number[],
 ): IssueGroup[] {
-  return allowedGroups(allGroups(project, group, labels), group, filters);
+  return allowedGroups(allGroups(project, group, labels, statusOrder), group, filters);
+}
+
+// Unlisted columns follow in project order; ids not in `columns` are ignored.
+export function orderColumns(
+  columns: readonly Column[],
+  statusOrder?: readonly number[],
+): Column[] {
+  if (!statusOrder?.length) return [...columns];
+  const rank = new Map(statusOrder.map((id, i) => [id, i]));
+  const unlisted = statusOrder.length;
+  return [...columns].sort((a, b) => (rank.get(a.id) ?? unlisted) - (rank.get(b.id) ?? unlisted));
+}
+
+// Moves `activeId` to `overId`'s slot in the full column list so hidden, filtered,
+// collapsed and pinned columns keep their place. Returns `[]` when the result
+// matches the default project order.
+export function reorderStatusColumns(
+  columns: readonly Column[],
+  statusOrder: readonly number[],
+  activeId: number,
+  overId: number,
+): number[] {
+  const ordered = orderColumns(columns, statusOrder);
+  const from = ordered.findIndex((c) => c.id === activeId);
+  const to = ordered.findIndex((c) => c.id === overId);
+  if (from === -1 || to === -1 || from === to) return [...statusOrder];
+  const next = [...ordered];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next.every((c, i) => c.id === columns[i].id) ? [] : next.map((c) => c.id);
+}
+
+// Status columns merged by name on a board, in the view's custom order when set.
+export function statusColumns(
+  project: ProjectDetail,
+  statusOrder?: readonly number[],
+): [Column, number[]][] {
+  const groups = sameNameGroups(project.columns, sameName(project)?.columns);
+  if (!statusOrder?.length) return groups;
+  const byId = new Map(groups.map(([c, ids]) => [c.id, ids]));
+  return orderColumns(
+    groups.map(([c]) => c),
+    statusOrder,
+  ).map((c) => [c, byId.get(c.id)!]);
 }
 
 // The initiatives the loaded issues are in, by status, by title within one status.
@@ -423,11 +476,16 @@ export function issueInitiatives(project: ProjectDetail): InitiativeRef[] {
   return [...seen.values()].sort(compareByGroupOrder);
 }
 
-function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabels): IssueGroup[] {
+function allGroups(
+  project: ProjectDetail,
+  group: GroupField,
+  labels: GroupLabels,
+  statusOrder?: readonly number[],
+): IssueGroup[] {
   if (isCustomFieldKey(group)) return memberGroups(project, group, labels);
   switch (group) {
     case 'status':
-      return sameNameGroups(project.columns, sameName(project)?.columns).map(([c, ids]) => ({
+      return statusColumns(project, statusOrder).map(([c, ids]) => ({
         key: `c${c.id}`,
         name: c.name,
         color: c.color,

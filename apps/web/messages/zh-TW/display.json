@@ -90,6 +90,10 @@
     "swimlanes": "泳道",
     "subGrouping": "次級分組",
     "ordering": "排序方式",
+    "workItemOrder": "工作項目順序",
+    "stateOrder": "狀態順序",
+    "stateOrderDefault": "預設",
+    "stateOrderCustom": "自訂",
     "ascending": "升序",
     "descending": "降序",
     "emptyColumns": "空的狀態欄",
@@ -112,7 +116,8 @@
     "scale": "時間刻度",
     "dragToReorder": "拖曳以調整順序",
     "customField": "自訂欄位",
-    "viewIcon": "檢視圖示"
+    "viewIcon": "檢視圖示",
+    "resetOrder": "重設"
   },
   "sections": {
     "board": "看板",

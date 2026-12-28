@@ -37,7 +37,7 @@ import { useArchiveAction } from '../../hooks/useArchiveAction';
 import { ApplyActionDialog } from './ApplyActionDialog';
 import { DeleteIssueDialog } from './DeleteIssueDialog';
 import { buildIssueBranchName, buildIssuePrompt } from '../../utils/issuePrompt';
-import { writeClipboardText } from '../../utils/clipboard';
+import { copyIssueLinkWithTitle, writeClipboardText } from '../../utils/clipboard';
 import { delegatableAgents } from '../../utils/delegates';
 import { assignableMembers } from '@/utils/project';
 import { useSession } from '@/lib/auth-client';
@@ -128,7 +128,16 @@ export default function IssueMenu({
       .catch(() => toast.error(t('copyFailed')));
   }
 
-  const copyShortLink = () => copyText(`${window.location.origin}/${issue.identifier}`);
+  const shortLink = () => `${window.location.origin}/${issue.identifier}`;
+  async function copyWithTitle() {
+    if (await copyIssueLinkWithTitle(shortLink(), `${issue.identifier} ${issue.title}`)) {
+      toast.success(tCommon('copied'));
+    } else {
+      toast.error(t('copyFailed'));
+    }
+  }
+
+  const copyShortLink = () => copyText(shortLink());
   const copyFullUrl = () =>
     copyText(
       `${window.location.origin}${issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}`,
@@ -417,6 +426,7 @@ export default function IssueMenu({
             </ContextMenuItem>
             <ContextMenuItem onSelect={copyShortLink}>{t('copyShortLink')}</ContextMenuItem>
             <ContextMenuItem onSelect={copyFullUrl}>{t('copyFullUrl')}</ContextMenuItem>
+            <ContextMenuItem onSelect={copyWithTitle}>{t('copyLinkWithTitle')}</ContextMenuItem>
             <ContextMenuItem onSelect={() => copyText(issue.title)}>
               {t('copyTitle')}
             </ContextMenuItem>

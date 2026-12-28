@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { creds, igRequest, waitForContainer } from './client';
+import { creds, igId, igRequest, waitForContainer } from './client';
 
 const userTag = z.object({
   username: z.string().describe('Public Instagram account to tag on this photo.'),
@@ -130,7 +130,9 @@ export const instagramContainerStatus: CustomToolEntry = {
   description:
     "Read a media container's processing status. status_code is one of IN_PROGRESS, FINISHED, ERROR, EXPIRED, PUBLISHED. Only publish a FINISHED container.",
   inputSchema: z.object({
-    containerId: z.string().describe('The container id returned by a create-container tool.'),
+    containerId: igId('containerId').describe(
+      'The container id returned by a create-container tool.',
+    ),
   }),
   execute: async (credential, input) => {
     const { token } = creds(credential);

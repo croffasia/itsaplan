@@ -94,7 +94,10 @@ describe('agent run timeout', () => {
     finish: 'tool_calls' | 'stop',
     delayMs = 0,
   ) {
-    const stream = ((await request.json()) as { stream?: boolean }).stream;
+    const { stream, stream_options } = (await request.json()) as {
+      stream?: boolean;
+      stream_options?: { include_usage?: boolean };
+    };
     if (!stream) {
       if (delayMs) await Bun.sleep(delayMs);
       return Response.json({
@@ -105,14 +108,19 @@ describe('agent run timeout', () => {
         choices: [{ index: 0, message: { role: 'assistant', ...delta }, finish_reason: finish }],
       });
     }
-    const chunk = (choice: object) =>
-      `data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 0, model: 'any-model', choices: [{ index: 0, ...choice }] })}\n\n`;
+    const usage = stream_options?.include_usage
+      ? { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15 }
+      : undefined;
+    const chunk = (choice: object, usageCounts?: typeof usage) =>
+      `data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 0, model: 'any-model', choices: [{ index: 0, ...choice }], usage: usageCounts })}\n\n`;
     const body = new ReadableStream({
       async start(controller) {
         controller.enqueue(chunk({ delta: { role: 'assistant', content: '' } }));
         if (delayMs) await Bun.sleep(delayMs);
         controller.enqueue(
-          chunk({ delta }) + chunk({ delta: {}, finish_reason: finish }) + 'data: [DONE]\n\n',
+          chunk({ delta }) +
+            chunk({ delta: {}, finish_reason: finish }, usage) +
+            'data: [DONE]\n\n',
         );
         controller.close();
       },
@@ -134,7 +142,7 @@ describe('agent run timeout', () => {
     expect(await runOf(issueId)).toMatchObject({ status: 'success', output: 'Done.' });
   });
 
-  it('waits past the run limit for content after an empty model chunk and records the wait', async () => {
+  it('waits past the run limit for content after an empty model chunk and records the wait and token usage', async () => {
     const issueId = await queueRun(2, true);
     await setAgentSettings({ maxModelWaitSeconds: 5 });
     endpoint.reload({ fetch: (req) => reply(req, { content: 'Done.' }, 'stop', 2300) });
@@ -142,7 +150,13 @@ describe('agent run timeout', () => {
     await processAgentRuns();
 
     const run = await runOf(issueId);
-    expect(run).toMatchObject({ status: 'success', attempts: 1, output: 'Done.' });
+    expect(run).toMatchObject({
+      status: 'success',
+      attempts: 1,
+      output: 'Done.',
+      inputTokens: 12,
+      outputTokens: 3,
+    });
     await getMastra().observability.flush();
     const trace = await asOwner['agent-runs']({ runId: run.id }).trace.get();
     const wait = trace.data!.spans.find((span) => span.name === 'model-wait');

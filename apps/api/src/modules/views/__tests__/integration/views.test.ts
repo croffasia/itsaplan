@@ -225,6 +225,30 @@ describe('views', () => {
       expect(opsList.data).toMatchObject([{ id: ops.id, position: 0 }]);
     });
 
+    it('places a repeated id at its first place and skips unknown ids', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const a = (await asOwner.projects({ projectKey: 'MKT' }).views.post({ name: 'A' })).data!;
+      const b = (await asOwner.projects({ projectKey: 'MKT' }).views.post({ name: 'B' })).data!;
+
+      const reordered = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .views.reorder.put({ orderedIds: [b.id, 999999, a.id, b.id] });
+      expect(reordered.status).toBe(200);
+      expect(reordered.data?.map((v) => v.id)).toEqual([b.id, a.id]);
+    });
+
+    it('takes up to 1000 ids and refuses more, for the order and the tab row', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const a = (await asOwner.projects({ projectKey: 'MKT' }).views.post({ name: 'A' })).data!;
+      const ids = (count: number) => [a.id, ...Array.from({ length: count - 1 }, (_, i) => -i)];
+      const views = asOwner.projects({ projectKey: 'MKT' }).views;
+
+      expect((await views.reorder.put({ orderedIds: ids(1000) })).status).toBe(200);
+      expect((await views.reorder.put({ orderedIds: ids(1001) })).status).toBe(400);
+      expect((await views['tab-row'].put({ orderedIds: ids(1000) })).status).toBe(200);
+      expect((await views['tab-row'].put({ orderedIds: ids(1001) })).status).toBe(400);
+    });
+
     it('rejects a reorder with an empty list', async () => {
       const { asOwner } = await setupOwnerProject();
       const res = await asOwner

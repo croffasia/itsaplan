@@ -60,6 +60,24 @@ describe('applyMapping', () => {
     expect(applied[3].reason).toEqual({ code: 'invalidDate', value: 'bad-date' });
   });
 
+  it('reads a priority in any case and leaves out an unknown one', () => {
+    const rows = [
+      ['A', ' High '],
+      ['B', 'URGENT'],
+      ['C', 'critical'],
+    ];
+    const applied = applyMapping(
+      { headers: ['Task', 'Urgency'], totalRows: 3, rows },
+      validateMapping({ title: 'Task', priority: 'Urgency' }),
+      ctx,
+    );
+    expect(applied.map((row) => row.draft)).toEqual([
+      { title: 'A', priority: 'high' },
+      { title: 'B', priority: 'urgent' },
+      { title: 'C' },
+    ]);
+  });
+
   it('fails when the mapped column is gone from the file', () => {
     expect(() =>
       applyMapping({ ...parsed, headers: ['Name'] }, validateMapping({ title: 'Task' }), ctx),

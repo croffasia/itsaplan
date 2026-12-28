@@ -37,14 +37,13 @@ export function useIntegrationOptionsQuery(teamId: number | null, kind?: Integra
   });
 }
 
-// The integrations the instance offers. Changes only on deploy, so it is cached
-// for the session.
+// The credential fields depend on the current instance settings.
 export function useIntegrationCatalogQuery(teamId: number | null) {
   return useQuery({
     queryKey: qk.integrationCatalog(teamId ?? 0),
     queryFn: () => listIntegrationCatalog(teamId!),
     enabled: teamId != null,
-    staleTime: Infinity,
+    staleTime: 0,
   });
 }
 

@@ -1,4 +1,5 @@
 import type { ParsedSheet } from '#modules/chat-attachments/parse';
+import { PRIORITIES } from '#shared/schemas';
 
 // The column mapping an agent saves: which spreadsheet header feeds which issue
 // field. Rows are never stored with the mapping — the confirm step re-reads the
@@ -145,7 +146,7 @@ export function validateMapping(input: unknown): ImportMapping {
 
 // Applies the saved mapping to the whole file and returns one entry per row: the
 // create input, or the reason the row was skipped. An unmatched assignee is null;
-// a blank cell leaves the assignee unspecified.
+// a blank cell leaves the assignee unspecified. An unknown priority is left out.
 export function applyMapping(
   parsed: ParsedSheet,
   mapping: ImportMapping,
@@ -168,8 +169,11 @@ export function applyMapping(
       ? cellFor(mapping.description, parsed)[index]?.trim()
       : '';
     if (description) draft.description = description;
-    const priority = mapping.priority ? cellFor(mapping.priority, parsed)[index]?.trim() : '';
-    if (priority) draft.priority = priority;
+    if (mapping.priority) {
+      const name = cellFor(mapping.priority, parsed)[index]?.trim().toLowerCase();
+      const priority = PRIORITIES.find((value) => value === name);
+      if (priority) draft.priority = priority;
+    }
     if (mapping.dueDate) {
       const raw = cellFor(mapping.dueDate, parsed)[index]?.trim() ?? '';
       const dueDate = raw ? parseDateCell(raw) : null;

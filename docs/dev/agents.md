@@ -23,6 +23,10 @@ or across projects from the home page: see [Chat across projects](#chat-across-p
 - An internal agent may do what its role allows, and only through the actions turned on for it.
   Some actions are always on.
 - An external agent may do what its role allows.
+- An agent detached from a project gets no runs there. Its schedules in the project are kept and
+  start no run until the agent is attached again. A run on demand of such a schedule returns 409.
+- An external agent's run queued before the detach fails at the agent's next claim, by its runner
+  or for its invocation URL. An internal agent's run fails when the api runs it, after its retries.
 
 ### Who sees and manages an agent
 
@@ -191,7 +195,8 @@ server, enable both settings.
 1. In god mode under General › Agents, set **Model wait per run (seconds)** to a value from
    1 to 3,600. The default of 0 disables separate timing (`maxModelWaitSeconds`).
 2. On the **OpenAI-compatible (custom)** credential, turn on **Allow extra time for the first
-   token** (`waitForFirstToken`). Leave this off for endpoints that only send a complete reply.
+   token** (`waitForFirstToken`). This checkbox appears only with a positive instance allowance.
+   Leave it off for endpoints that only send a complete reply.
 
 The run's Steps show the wait inside each model call. It runs from the request until the first
 text, reasoning or tool input. An empty opening chunk keeps the timer running. This interval
@@ -200,6 +205,8 @@ The rest of the stream and tool execution use the normal run limit.
 
 All calls share one wait allowance. With 300 seconds configured, a first wait of 228 seconds
 leaves 72 seconds for later calls. A workspace wall time limit still covers the entire run.
+For these calls the api extends the socket idle timeout to cover the wait and requests token
+usage from the streaming endpoint. The provider may omit usage counts.
 
 ### When a run reaches the limit
 

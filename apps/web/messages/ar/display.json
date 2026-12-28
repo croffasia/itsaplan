@@ -90,6 +90,10 @@
     "swimlanes": "المسارات",
     "subGrouping": "التجميع الفرعي",
     "ordering": "الترتيب",
+    "workItemOrder": "ترتيب عناصر العمل",
+    "stateOrder": "ترتيب الحالات",
+    "stateOrderDefault": "افتراضي",
+    "stateOrderCustom": "مخصص",
     "ascending": "تصاعدي",
     "descending": "تنازلي",
     "emptyColumns": "الأعمدة الفارغة",
@@ -112,7 +116,8 @@
     "scale": "المقياس",
     "dragToReorder": "اسحب لإعادة الترتيب",
     "customField": "حقل مخصّص",
-    "viewIcon": "أيقونة العرض"
+    "viewIcon": "أيقونة العرض",
+    "resetOrder": "إعادة تعيين"
   },
   "sections": {
     "board": "اللوحة",

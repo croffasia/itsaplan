@@ -20,11 +20,11 @@ api:
     S3_BUCKET: "planner-attachments"
 
 secrets:
-  postgresPassword: ""    # openssl rand -base64 32
+  postgresPassword: ""    # openssl rand -hex 32
   betterAuthSecret: ""    # openssl rand -base64 32
   appEncryptionKey: ""    # openssl rand -base64 32
-  s3AccessKeyId: "minioadmin"
-  s3SecretAccessKey: "minioadmin"
+  s3AccessKeyId: "minioadmin"   # the RustFS root user
+  s3SecretAccessKey: ""         # openssl rand -base64 32
 ```
 
 Install the chart:
@@ -32,6 +32,9 @@ Install the chart:
 ```bash
 helm install itsaplan charts/itsaplan -f values.yaml
 ```
+
+God mode lists under **Problems** a `betterAuthSecret`, `postgresPassword` or `s3SecretAccessKey`
+that holds a value the examples publish, with the steps to replace it.
 
 ### Install from the OCI registry
 

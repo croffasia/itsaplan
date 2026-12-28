@@ -33,15 +33,24 @@ export async function assertModelAddress(provider: string, config: ToolConfig): 
 // How long a model may stay silent, as with the runtime's own fetch.
 const MODEL_IDLE_MS = 300_000;
 
+// Let the run's own timer report an exhausted wait before the socket times out.
+export function modelIdleTimeout(waitMs: number) {
+  return Math.max(MODEL_IDLE_MS, waitMs + 1_000);
+}
+
 // Checks the address again on each request and follows no redirect: a name that passed
 // assertModelAddress can answer with a private address later.
-export function publicModelFetch(url: string | URL, init: RequestInit = {}): Promise<Response> {
+export function publicModelFetch(
+  url: string | URL,
+  init: RequestInit = {},
+  timeoutMs = MODEL_IDLE_MS,
+): Promise<Response> {
   return pinnedFetch(String(url), {
     method: init.method,
     headers: init.headers as Record<string, string>,
     body: init.body as string,
     signal: init.signal ?? undefined,
-    timeoutMs: MODEL_IDLE_MS,
+    timeoutMs,
     publicOnly: true,
     streamBody: true,
   });
@@ -59,12 +68,14 @@ interface ModelAddress {
 export function modelCalledWith(
   fetch: typeof publicModelFetch,
   { providerId, modelId, apiKey, url }: ModelAddress,
+  includeUsage = false,
 ) {
   const model = createOpenAICompatible({
     name: providerId,
     apiKey,
     baseURL: url,
     supportsStructuredOutputs: true,
+    includeUsage,
     fetch: fetch as typeof globalThis.fetch,
   }).chatModel(modelId);
   // The package names it `<provider>.chat`; traces and model prices are kept by the provider.
@@ -74,7 +85,14 @@ export function modelCalledWith(
 // The model of an agent whose team entered its address, as an Agent takes it.
 export function modelAt(address: ModelAddress, budget?: RunBudget) {
   if (!budget) return publicModelsOnly ? modelCalledWith(publicModelFetch, address) : address;
-  const model = modelCalledWith(publicModelsOnly ? publicModelFetch : globalThis.fetch, address);
+  const timeout = modelIdleTimeout(budget.waitMs);
+  const model = modelCalledWith(
+    publicModelsOnly
+      ? (url, init) => publicModelFetch(url, init, timeout)
+      : (url, init) => fetch(url, { ...init, timeout }),
+    address,
+    true,
+  );
   const stream = model.doStream.bind(model);
   model.doStream = async (options) => {
     const endWait = budget.beginWait();

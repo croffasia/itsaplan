@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { orderedIdsField } from '#shared/reorder';
 
 export const dashboardParams = t.Object({ dashboardId: t.Numeric() });
 
@@ -28,5 +29,5 @@ export const createDashboardBody = t.Object({
 export const updateDashboardBody = t.Partial(createDashboardBody);
 
 export const reorderDashboardsBody = t.Object({
-  orderedIds: t.Array(t.Integer(), { minItems: 1 }),
+  orderedIds: orderedIdsField,
 });

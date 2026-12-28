@@ -153,6 +153,22 @@ describe('issues', () => {
       expect(over.status).toBe(400);
     });
 
+    it('accepts each valid priority and rejects non-enum strings', async () => {
+      const { asOwner, columnId } = await setupProject();
+      for (const p of ['urgent', 'high', 'medium', 'low'] as const) {
+        const res = await createIssue(asOwner, columnId, { priority: p });
+        expect(res.status).toBe(201);
+        expect(res.data).toMatchObject({ priority: p });
+      }
+      for (const bad of ['Urgent', 'URGENT', 'critical', 'none', '']) {
+        const res = await createIssue(asOwner, columnId, { priority: bad as never });
+        expect(res.status).toBe(400);
+        expect(res.error!.value).toEqual({
+          error: `Property 'priority' should be one of: "urgent", "high", "medium", "low", null`,
+        } as never);
+      }
+    });
+
     it('hands out an increasing per-project sequence number', async () => {
       const { asOwner, columnId } = await setupProject();
       const first = (await createIssue(asOwner, columnId)).data!;
@@ -332,6 +348,50 @@ describe('issues', () => {
       expect(res.status).toBe(400);
     });
 
+    it('rejects an impossible dueDate such as February 30', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Dated', dueDate: '2027-02-30' });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an impossible startDate such as November 31', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Dated', startDate: '2026-11-31' });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an impossible dueDate on update', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const res = await asOwner.issues({ issueId: issue.id }).patch({ dueDate: '2027-02-30' });
+      expect(res.status).toBe(400);
+    });
+
+    it('takes February 29 only in a leap year, and no year 0', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const statusOf = async (dueDate: string) =>
+        (await createIssue(asOwner, columnId, { dueDate })).status;
+      for (const day of ['2024-02-29', '2000-02-29']) expect(await statusOf(day)).toBe(201);
+      for (const day of ['2027-02-29', '1900-02-29', '0000-01-01'])
+        expect(await statusOf(day)).toBe(400);
+    });
+
+    it('rejects an impossible day in the due filters of both lists', async () => {
+      const { asOwner } = await setupProject();
+      const inProject = asOwner.projects({ projectKey: 'MKT' }).issues;
+      for (const query of [{ dueFrom: '2026-11-31' }, { dueTo: '2027-02-30' }]) {
+        const error = `${Object.keys(query)[0]} is not a valid YYYY-MM-DD date`;
+        for (const res of [await inProject.get({ query }), await asOwner.issues.get({ query })]) {
+          expect(res.status).toBe(400);
+          expect(res.error!.value).toEqual({ error } as never);
+        }
+      }
+    });
+
     it('rejects a due date before the start date on create', async () => {
       const { asOwner, columnId } = await setupProject();
       const res = await createIssue(asOwner, columnId, {
@@ -499,6 +559,18 @@ describe('issues', () => {
       const issue = (await createIssue(asOwner, columnId)).data!;
       const res = await asOwner.issues({ issueId: issue.id }).patch({ title: '' });
       expect(res.status).toBe(400);
+    });
+
+    it('rejects an invalid priority and accepts the four canonical values', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      for (const bad of ['Urgent', 'URGENT', 'critical']) {
+        const res = await asOwner.issues({ issueId: issue.id }).patch({ priority: bad as never });
+        expect(res.status).toBe(400);
+      }
+      const ok = await asOwner.issues({ issueId: issue.id }).patch({ priority: 'medium' });
+      expect(ok.status).toBe(200);
+      expect(ok.data).toMatchObject({ priority: 'medium' });
     });
 
     it('rejects a non-numeric issue id', async () => {
@@ -1821,9 +1893,20 @@ describe('issues', () => {
         typeId: 0,
         initiativeId: 0,
         priority: '',
+        dueFrom: '',
+        dueTo: '',
       });
       expect(res.status).toBe(200);
       expect(res.data!.map((i) => i.id)).toContain(one.id);
+    });
+
+    it('refuses an unknown priority filter and names the known ones', async () => {
+      const { asOwner } = await setupProject();
+      const res = await list(asOwner, { priority: 'Urgent' as never });
+      expect(res.status).toBe(400);
+      expect(res.error!.value).toEqual({
+        error: "Expected string to match '^(urgent|high|medium|low)?$'",
+      } as never);
     });
 
     it('returns the dates, with completedAt set once the issue is completed', async () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { setExtraIntegrations, type ToolConfig } from '@repo/agent-tools';
+import { getAgentSettings, setAgentSettings } from '#modules/settings/service';
 import { setCredentialChecker } from '#modules/agents/integrations/credential-check';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -49,6 +50,25 @@ describe('integrations', () => {
         }),
       ]),
     );
+  });
+
+  it('shows the first-token checkbox only while the instance allows extra wait time', async () => {
+    const { asOwner, teamId } = await setup();
+    const previous = await getAgentSettings();
+    async function fields() {
+      const { data } = await integrations(asOwner, teamId).catalog.get();
+      return data!.find((i) => i.key === 'openai-compatible')!.credentialSchema.map((f) => f.key);
+    }
+    try {
+      await setAgentSettings({ maxModelWaitSeconds: 0 });
+      expect(await fields()).toEqual(['apiKey', 'baseUrl']);
+      await setAgentSettings({ maxModelWaitSeconds: 600 });
+      expect(await fields()).toContain('waitForFirstToken');
+      await setAgentSettings({ maxModelWaitSeconds: 0 });
+      expect(await fields()).not.toContain('waitForFirstToken');
+    } finally {
+      await setAgentSettings(previous);
+    }
   });
 
   it('carries the brand mark of a tool integration and the website of each', async () => {

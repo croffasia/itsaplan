@@ -1,8 +1,37 @@
 import { t } from 'elysia';
+import { FormatRegistry } from 'elysia/type-system';
+
+// Elysia's built-in 'date' format validator accepts impossible dates like 2027-02-30
+// because it falls back to `new Date()`, which overflows silently (Feb 30 becomes Mar 2).
+// Override it with a strict calendar-day check that uses only month/day bounds.
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTH_DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const isLeapYear = (y: number): boolean => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+export const isCalendarDay = (value: string): boolean => {
+  const m = ISO_DATE_RE.exec(value);
+  if (!m) return false;
+  const [year, month, day] = m.slice(1).map(Number);
+  return (
+    year >= 1 &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= (month === 2 && isLeapYear(year) ? 29 : MONTH_DAYS[month])
+  );
+};
+FormatRegistry.Set('date', isCalendarDay);
 
 // A calendar day, as the `date` columns hold it.
 export const isoDate = (description?: string) =>
   t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$', format: 'date', description });
+
+// The priority of an issue, an initiative and an issue template. The columns are plain text.
+export const PrioritySchema = t.Union(
+  [t.Literal('urgent'), t.Literal('high'), t.Literal('medium'), t.Literal('low')],
+  { description: 'urgent, high, medium or low.' },
+);
+
+export const PRIORITIES = PrioritySchema.anyOf.map((option) => option.const);
 
 // A query bound on a timestamptz column, parsed with instantParam.
 export const instantQuery = (description: string) =>

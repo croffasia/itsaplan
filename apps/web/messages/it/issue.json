@@ -60,6 +60,7 @@
     "copyId": "Copia ID",
     "copyShortLink": "Copia link breve",
     "copyFullUrl": "Copia URL completo",
+    "copyLinkWithTitle": "Copia link con titolo",
     "copyTitle": "Copia titolo",
     "copyDescription": "Copia descrizione",
     "copyBranch": "Copia nome branch",

@@ -60,6 +60,7 @@
     "copyId": "Salin ID",
     "copyShortLink": "Salin tautan pendek",
     "copyFullUrl": "Salin URL lengkap",
+    "copyLinkWithTitle": "Salin tautan beserta judul",
     "copyTitle": "Salin judul",
     "copyDescription": "Salin deskripsi",
     "copyBranch": "Salin nama branch",

@@ -84,7 +84,7 @@ const LLM_INTEGRATIONS: UnifiedIntegration[] = AI_PROVIDERS.map((p) => ({
 
 // Built on each call: an extension of the api adds integrations after this module loads
 // (setExtraIntegrations in @repo/agent-tools).
-export function integrationCatalog(): UnifiedIntegration[] {
+export function integrationCatalog(showModelWait = true): UnifiedIntegration[] {
   const tools: UnifiedIntegration[] = integrationDescriptors().map((d) => ({
     key: d.key,
     label: d.label,
@@ -99,7 +99,17 @@ export function integrationCatalog(): UnifiedIntegration[] {
     recommended: d.recommended,
     locked: d.locked,
   }));
-  return [...LLM_INTEGRATIONS, ...tools];
+  const catalog = [...LLM_INTEGRATIONS, ...tools];
+  if (showModelWait) return catalog;
+  // Hide the control in the form only. Editing other fields keeps the stored preference.
+  return catalog.map((entry) =>
+    entry.key === 'openai-compatible'
+      ? {
+          ...entry,
+          credentialSchema: entry.credentialSchema.filter((f) => f.key !== 'waitForFirstToken'),
+        }
+      : entry,
+  );
 }
 
 // An integration a credential can be stored for: a locked one is left out.

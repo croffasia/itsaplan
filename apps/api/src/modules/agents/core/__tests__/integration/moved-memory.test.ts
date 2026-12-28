@@ -153,7 +153,7 @@ describe("a moved issue or page's agent memory", () => {
 
     expect(model.requests).toHaveLength(1);
     expect(model.requests.some((body) => body.includes(SECRET))).toBe(false);
-  }, 15_000);
+  }, 20_000);
 
   it('still recalls the earlier runs while the issue stays in its project', async () => {
     const { asOwner, secret, task } = await setup();

@@ -12,7 +12,7 @@ export class RunBudget {
 
   constructor(
     private readonly executionMs: number,
-    private readonly waitMs: number,
+    readonly waitMs: number,
     private readonly wallMs: number,
     private readonly reserve: () => Promise<boolean>,
   ) {

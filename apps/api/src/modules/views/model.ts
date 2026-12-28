@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { orderedIdsField } from '#shared/reorder';
 
 export const viewParams = t.Object({ viewId: t.Numeric() });
 
@@ -21,7 +22,7 @@ export const createViewBody = t.Object({
 export const updateViewBody = t.Partial(t.Omit(createViewBody, ['isPrivate']));
 
 export const reorderViewsBody = t.Object({
-  orderedIds: t.Array(t.Integer(), { minItems: 1 }),
+  orderedIds: orderedIdsField,
 });
 
 export const ViewResponse = t.Object({

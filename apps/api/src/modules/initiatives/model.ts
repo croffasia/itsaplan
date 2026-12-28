@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { isoDate } from '#shared/schemas';
+import { isoDate, PrioritySchema } from '#shared/schemas';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { ActivityPayloadResponse } from '#shared/activity';
 import { BurnupDto } from '#modules/analytics/model';
@@ -322,7 +322,7 @@ const initiativeFields = {
   description: t.Optional(t.String()),
   status: t.Optional(InitiativeStatus),
   ownerUserId: t.Optional(t.Nullable(t.String({ description: 'A person of the workspace.' }))),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   startDate: t.Optional(t.Nullable(isoDate())),
   targetDate: t.Optional(t.Nullable(isoDate())),
   labelIds: t.Optional(

@@ -10,7 +10,7 @@ import {
 } from '#modules/git/model';
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
 import { PG_INT_MAX } from '#shared/lib';
-import { instantQuery, isoDate, idListQuery } from '#shared/schemas';
+import { instantQuery, isoDate, idListQuery, PRIORITIES, PrioritySchema } from '#shared/schemas';
 import { orderedIdsField } from '#shared/reorder';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
@@ -539,11 +539,6 @@ export const IssueCycleResponse = t.Object({
 
 export const projectKeyParams = t.Object({ projectKey: t.String() });
 
-export const PrioritySchema = t.Union(
-  [t.Literal('urgent'), t.Literal('high'), t.Literal('medium'), t.Literal('low')],
-  { description: 'urgent, high, medium or low.' },
-);
-
 export const createIssueBody = t.Object({
   typeId: t.Optional(t.Nullable(t.Integer({ description: 'Issue type id from get_project.' }))),
   initiativeId: t.Optional(
@@ -706,7 +701,12 @@ export const listIssuesQuery = t.Object({
   parentId: t.Optional(t.Numeric({ description: 'Lists the subtasks of this issue.' })),
   assigneeUserId: t.Optional(t.String()),
   delegateUserId: t.Optional(t.String()),
-  priority: t.Optional(t.String()),
+  priority: t.Optional(
+    t.String({
+      pattern: `^(${PRIORITIES.join('|')})?$`,
+      description: 'urgent, high, medium or low. Empty for any.',
+    }),
+  ),
   ids: t.Optional(t.String({ description: 'Comma-separated issue ids. Lists only these.' })),
   labelIds: t.Optional(
     t.String({ description: 'Comma-separated label ids. The issue must have all of them.' }),

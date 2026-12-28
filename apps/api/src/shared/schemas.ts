@@ -4,6 +4,14 @@ import { t } from 'elysia';
 export const isoDate = (description?: string) =>
   t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$', format: 'date', description });
 
+// The priority of an issue, an initiative and an issue template. The columns are plain text.
+export const PrioritySchema = t.Union(
+  [t.Literal('urgent'), t.Literal('high'), t.Literal('medium'), t.Literal('low')],
+  { description: 'urgent, high, medium or low.' },
+);
+
+export const PRIORITIES = PrioritySchema.anyOf.map((option) => option.const);
+
 // A query bound on a timestamptz column, parsed with instantParam.
 export const instantQuery = (description: string) =>
   t.Optional(t.String({ description: `${description} ISO timestamp or YYYY-MM-DD.` }));

@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { PrioritySchema } from '#shared/schemas';
 
 export const templateParams = t.Object({ projectKey: t.String(), templateId: t.Numeric() });
 
@@ -27,7 +28,7 @@ export const createIssueTemplateBody = t.Object({
   descriptionTemplate: t.Optional(t.String()),
   typeId: t.Optional(t.Nullable(t.Integer())),
   columnId: t.Optional(t.Nullable(t.Integer())),
-  priority: t.Optional(t.Nullable(t.String())),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   assigneeUserId: t.Optional(t.Nullable(t.String())),
   labelIds: t.Optional(t.Array(t.Integer())),
 });

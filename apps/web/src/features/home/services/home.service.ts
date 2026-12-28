@@ -45,7 +45,9 @@ function useHomeIssues(
     data: query.data,
     isPending: query.isPending,
     isFetching: query.isFetching,
+    isError: query.isError,
     isFetchNextPageError: query.isFetchNextPageError,
+    refetch: query.refetch,
     hasNextPage: query.hasNextPage,
     loadMore,
   };

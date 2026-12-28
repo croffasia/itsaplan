@@ -44,7 +44,7 @@ export default function HomeMyIssues({
   const issues = (query.data ?? [])
     .map((issue) => ({ issue, due: homeDue(issue.dueDate, today, weekEnd) }))
     .sort((a, b) => (a.issue.dueDate ?? '').localeCompare(b.issue.dueDate ?? ''));
-  if (!issues.length) return <HomeEmpty text={t('empty')} />;
+  if (!issues.length && !query.isError) return <HomeEmpty text={t('empty')} />;
 
   const cycleOf = (one: (typeof issues)[number]) =>
     one.issue.cycleId == null ? undefined : running.cycles.get(one.issue.cycleId);

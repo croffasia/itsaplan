@@ -23,7 +23,7 @@ import { getProjectById } from '#modules/projects/service';
 import { unreadMentionIssueIds } from '#modules/notifications/service';
 import { countReceivedInvites } from '#modules/invites/service';
 import { idList } from '#shared/schemas';
-import { HttpError, instantParam, PG_INT_MAX } from '#shared/lib';
+import { dayParam, HttpError, instantParam, PG_INT_MAX } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { deleteObject } from '@repo/storage';
 import {
@@ -622,8 +622,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           delegateUserId: str(query.delegateUserId),
           priority: str(query.priority),
           labelIds: csvIds(query.labelIds),
-          dueFrom: str(query.dueFrom),
-          dueTo: str(query.dueTo),
+          dueFrom: dayParam('dueFrom', query.dueFrom),
+          dueTo: dayParam('dueTo', query.dueTo),
           createdFrom: instantParam('createdFrom', query.createdFrom),
           createdTo: instantParam('createdTo', query.createdTo),
           updatedFrom: instantParam('updatedFrom', query.updatedFrom),
@@ -805,8 +805,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           assigneeUserId: str(query.assigneeUserId),
           delegateUserId: str(query.delegateUserId),
           priority: str(query.priority),
-          dueFrom: str(query.dueFrom),
-          dueTo: str(query.dueTo),
+          dueFrom: dayParam('dueFrom', query.dueFrom),
+          dueTo: dayParam('dueTo', query.dueTo),
           createdFrom: instantParam('createdFrom', query.createdFrom),
           createdTo: instantParam('createdTo', query.createdTo),
           updatedFrom: instantParam('updatedFrom', query.updatedFrom),

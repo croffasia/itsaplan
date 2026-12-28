@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { creds, igRequest } from './client';
+import { creds, igId, igRequest, graphFields } from './client';
 
 // Replies to a mention of the account, either in a media caption or in a comment.
 export const instagramReplyToMention: CustomToolEntry = {
@@ -39,9 +39,8 @@ export const instagramGetMentionedComment: CustomToolEntry = {
   label: 'Instagram Get Mentioned Comment',
   description: 'Read a specific comment (by id) in which the connected account was @mentioned.',
   inputSchema: z.object({
-    commentId: z.string().describe('The id of the comment that mentioned the account.'),
-    fields: z
-      .string()
+    commentId: igId('commentId').describe('The id of the comment that mentioned the account.'),
+    fields: graphFields()
       .optional()
       .describe(
         'Comma-separated comment fields. Defaults to id,text,username,timestamp,like_count.',
@@ -66,9 +65,10 @@ export const instagramGetMentionedMedia: CustomToolEntry = {
   description:
     'Read a specific media object (by id) whose caption @mentioned the connected account.',
   inputSchema: z.object({
-    mediaId: z.string().describe('The id of the media that mentioned the account in its caption.'),
-    fields: z
-      .string()
+    mediaId: igId('mediaId').describe(
+      'The id of the media that mentioned the account in its caption.',
+    ),
+    fields: graphFields()
       .optional()
       .describe(
         'Comma-separated media fields. Defaults to id,caption,media_type,media_url,permalink,timestamp,like_count,comments_count.',

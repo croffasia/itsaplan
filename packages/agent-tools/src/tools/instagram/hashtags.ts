@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { creds, igRequest } from './client';
+import { creds, igId, igRequest, graphFields } from './client';
 
 const DEFAULT_HASHTAG_MEDIA_FIELDS =
   'id,caption,media_type,media_url,permalink,thumbnail_url,timestamp,like_count,comments_count';
@@ -35,9 +35,8 @@ export const instagramHashtagTopMedia: CustomToolEntry = {
   description:
     'Read the most popular public media tagged with a hashtag. Pass a hashtag id from instagram_hashtag_search.',
   inputSchema: z.object({
-    hashtagId: z.string().describe('The hashtag id from instagram_hashtag_search.'),
-    fields: z
-      .string()
+    hashtagId: igId('hashtagId').describe('The hashtag id from instagram_hashtag_search.'),
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated media fields. Defaults to ${DEFAULT_HASHTAG_MEDIA_FIELDS}.`),
     limit: z.number().optional().describe('Max items per page (max 50).'),
@@ -63,9 +62,8 @@ export const instagramHashtagRecentMedia: CustomToolEntry = {
   description:
     'Read the most recent public media tagged with a hashtag (only media from the last 24 hours). Pass a hashtag id from instagram_hashtag_search.',
   inputSchema: z.object({
-    hashtagId: z.string().describe('The hashtag id from instagram_hashtag_search.'),
-    fields: z
-      .string()
+    hashtagId: igId('hashtagId').describe('The hashtag id from instagram_hashtag_search.'),
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated media fields. Defaults to ${DEFAULT_HASHTAG_MEDIA_FIELDS}.`),
     limit: z.number().optional().describe('Max items per page (max 50).'),

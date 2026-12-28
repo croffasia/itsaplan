@@ -30,6 +30,10 @@
       "label": "System roles",
       "description": "Default roles available to every team on this instance."
     },
+    "problems": {
+      "label": "Problems",
+      "description": "What in this instance's configuration puts it at risk, and how to fix each one."
+    },
     "general": {
       "label": "General",
       "description": "Settings that apply to every workspace on this instance."

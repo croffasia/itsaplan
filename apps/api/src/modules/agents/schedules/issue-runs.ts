@@ -3,6 +3,7 @@ import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import { emitRunsCanceled } from '../core/run-finished';
 import { runOrigin } from '../core/run-initiator';
 import { rootRunOf } from '../core/run-queue';
+import { inProject } from '../core/service';
 import { runThreadId } from '../core/runtime/thread-ids';
 import { filterScheduleIssues, isScheduleSupported, type ScheduleForExtension } from './extension';
 
@@ -35,6 +36,12 @@ function notActor(actorUserId: string | null | undefined) {
   return actorUserId ? ne(aiAgent.userId, actorUserId) : undefined;
 }
 
+// The schedules that may start: active, and of an agent that still works in the project.
+// A detached agent keeps its schedules; they start once it is attached again.
+function startable() {
+  return and(eq(agentSchedule.status, 'active'), inProject(agentSchedule.projectId));
+}
+
 function extensionSchedules(scheduleIds: number[], actorUserId: string | null | undefined) {
   return db
     .select(scheduleFields)
@@ -44,7 +51,7 @@ function extensionSchedules(scheduleIds: number[], actorUserId: string | null | 
       and(
         inArray(agentSchedule.id, scheduleIds),
         notInArray(agentSchedule.type, ['cron', 'status']),
-        eq(agentSchedule.status, 'active'),
+        startable(),
         notActor(actorUserId),
       ),
     );
@@ -86,13 +93,7 @@ export async function queueStatusRuns(
     .from(agentSchedule)
     .innerJoin(aiAgent, eq(aiAgent.id, agentSchedule.agentId))
     .innerJoin(projectColumn, eq(projectColumn.id, agentSchedule.columnId))
-    .where(
-      and(
-        eq(agentSchedule.columnId, columnId),
-        eq(agentSchedule.status, 'active'),
-        notActor(actorUserId),
-      ),
-    );
+    .where(and(eq(agentSchedule.columnId, columnId), startable(), notActor(actorUserId)));
   await insertIssueRuns(
     schedules.map((schedule) => ({
       ...schedule,

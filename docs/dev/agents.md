@@ -23,6 +23,10 @@ or across projects from the home page: see [Chat across projects](#chat-across-p
 - An internal agent may do what its role allows, and only through the actions turned on for it.
   Some actions are always on.
 - An external agent may do what its role allows.
+- An agent detached from a project gets no runs there. Its schedules in the project are kept and
+  start no run until the agent is attached again. A run on demand of such a schedule returns 409.
+- An external agent's run queued before the detach fails at the agent's next claim, by its runner
+  or for its invocation URL. An internal agent's run fails when the api runs it, after its retries.
 
 ### Who sees and manages an agent
 

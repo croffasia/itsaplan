@@ -30,6 +30,10 @@
       "label": "Ruoli di sistema",
       "description": "Ruoli predefiniti disponibili per ogni squadra su questa istanza."
     },
+    "problems": {
+      "label": "Problemi",
+      "description": "Ciò che nella configurazione di questa istanza la mette a rischio, e come correggere ogni punto."
+    },
     "general": {
       "label": "Generale",
       "description": "Impostazioni che si applicano a ogni workspace su questa istanza."

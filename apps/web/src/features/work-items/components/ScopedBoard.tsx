@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useShell } from '@/context/shellContext';
 import { applyFilters } from '@/utils/filters';
-import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
+import { defaultsFromFilters, statusColumns, type NewIssueDefaults } from '@/utils/project';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useLocalBoardSettings } from '@/hooks/useLocalBoardSettings';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
@@ -45,6 +45,10 @@ export default function ScopedBoard({
   }, [project, field, id, board.filters]);
   // Across the board's projects: a column's limit counts the issues outside this scope too.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
+  const displayColumns = useMemo(
+    () => (project?.columns ? statusColumns(project).map(([c]) => c) : []),
+    [project],
+  );
 
   if (!project || !viewProject) return null;
 
@@ -72,6 +76,7 @@ export default function ScopedBoard({
             onViewChange={board.changeView}
             settings={board.settings}
             onSettingsChange={board.changeSettings}
+            columns={displayColumns}
             customFields={customFields}
             issueTypes={project.issueTypes}
           />

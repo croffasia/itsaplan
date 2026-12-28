@@ -1860,8 +1860,15 @@
     {
       "idx": 265,
       "version": "7",
-      "when": 1798403046292,
-      "tag": "0265_board_rev_on_attachments",
+      "when": 1798451630640,
+      "tag": "0265_canonical_priority",
+      "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1798480127154,
+      "tag": "0266_board_rev_on_attachments",
       "breakpoints": true
     }
   ]

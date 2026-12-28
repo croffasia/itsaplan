@@ -239,8 +239,8 @@ export interface InstanceEmailDto {
 
 // A partial write. Each section, when present, replaces that section's non-secret
 // fields; a secret keeps its stored value when omitted or sent empty (a masked
-// field the user did not edit), an SMTP one only for the same server, and the password only
-// for the same username.
+// field the user did not edit), an SMTP one only for the same server and encryption, and the
+// password only for the same username.
 export interface InstanceEmailPatch {
   smtp?: {
     enabled: boolean;
@@ -308,7 +308,7 @@ function resolveSmtp(
 
 // Resolve a prospective configuration without persisting it. The email test route uses
 // this so an owner can validate edited values first, while omitted secrets still reuse
-// the encrypted value already on the instance for the same server.
+// the encrypted value already on the instance for the same server and encryption.
 export async function resolveEmailConfig(
   patch: InstanceEmailPatch = {},
 ): Promise<InstanceEmailConfig> {

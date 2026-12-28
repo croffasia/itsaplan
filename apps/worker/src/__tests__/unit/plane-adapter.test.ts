@@ -253,6 +253,14 @@ describe('PlaneReader', () => {
     );
   });
 
+  it('reads the priority "none" as no priority', async () => {
+    const item = { id: 'w1', sequence_id: 1, name: 'One', description_html: '' };
+    const priorityOf = async (priority: string) =>
+      (await readerAnswering(Response.json({ ...item, priority })).getIssue('w1')).priority;
+    expect(await priorityOf('none')).toBeNull();
+    expect(await priorityOf('high')).toBe('high');
+  });
+
   it('names the read Plane answered 404 to', async () => {
     const reader = readerAnswering(new Response('', { status: 404 }));
     await expect(reader.listIssueRelations('issue-1')).rejects.toThrow(

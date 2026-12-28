@@ -299,6 +299,22 @@ describe('god email settings with Microsoft 365', () => {
     expect(authLines).toHaveLength(0);
   });
 
+  it('asks for the client secret again before a token is sent without TLS', async () => {
+    const { god } = await setup();
+    const saved = draft('client-plain');
+    await god.api.god['email-settings'].put({ smtp: { ...saved.smtp, encryption: 'tls' } });
+    const oauth = { tenantId: 'tenant-1', clientId: 'client-plain' };
+
+    const res = await god.api.god['email-settings'].test.post({ smtp: { ...saved.smtp, oauth } });
+
+    expect(res.status).toBe(400);
+    expect(res.error!.value).toMatchObject({
+      error: 'The Microsoft 365 client secret is required',
+    });
+    expect(tokenRequests).toHaveLength(0);
+    expect(authLines).toHaveLength(0);
+  });
+
   it('keeps the client secret for another mailbox on the same server', async () => {
     const { god } = await setup();
     const { smtp } = draft('client-mailbox');

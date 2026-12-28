@@ -212,6 +212,8 @@ export interface ViewSettings {
   // Group key of the column pinned to the start edge of the flat project, or null
   // when none is. Namespaced like hiddenGroups, and null for every other layout.
   pinnedGroup: string | null;
+  // Column ids in custom display order; empty falls back to the project's column order.
+  statusOrder: number[];
 }
 
 const DEFAULT_SORT: Sort = { field: 'manual', dir: 'asc' };
@@ -238,6 +240,7 @@ const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 
   hiddenGroups: [],
   collapsedGroups: [],
   pinnedGroup: null,
+  statusOrder: [],
 };
 
 // The properties shown by default per view; the Timeline and Calendar lay issues
@@ -300,6 +303,9 @@ const isGroupField = (value: unknown): value is GroupField =>
 
 const isCount = (value: unknown, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
+
+const isPositiveInt = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value > 0;
 
 function normalizeSort(sort: unknown): Sort | null {
   if (sort && typeof sort === 'object') {
@@ -411,6 +417,9 @@ export function normalizeViewSettings(
       ? (s.collapsedGroups as unknown[]).filter((x): x is string => typeof x === 'string')
       : d.collapsedGroups,
     pinnedGroup: typeof s.pinnedGroup === 'string' ? s.pinnedGroup : d.pinnedGroup,
+    statusOrder: Array.isArray(s.statusOrder)
+      ? [...new Set((s.statusOrder as unknown[]).filter(isPositiveInt))]
+      : d.statusOrder,
   };
 }
 

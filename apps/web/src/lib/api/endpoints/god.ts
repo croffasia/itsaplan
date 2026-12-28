@@ -299,6 +299,15 @@ export const updateInstanceAuthSettings = (patch: InstanceAuthSettingsPatch) =>
 
 export const listJoinTargets = () => request<JoinTarget[]>('/god/join-targets');
 
+// A problem in the configuration of this instance, read from the api's environment. It names the
+// problem, never the value.
+export interface InstanceProblem {
+  key: 'exampleAuthSecret' | 'exampleDatabasePassword' | 'exampleStorageSecret';
+  severity: 'critical' | 'warning';
+}
+
+export const listInstanceProblems = () => request<InstanceProblem[]>('/god/problems');
+
 export const getInstanceEmailSettings = () => request<InstanceEmailSettings>('/god/email-settings');
 
 export const updateInstanceEmailSettings = (patch: InstanceEmailSettingsPatch) =>

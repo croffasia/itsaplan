@@ -7,9 +7,17 @@ const PREVIEW_PATH =
 
 export const ImagePreviewsContext = createContext(false);
 
-export function useImagePreview({ imagePreviewUrl }: BoardIssue) {
-  const enabled = useContext(ImagePreviewsContext);
-  return enabled && imagePreviewUrl && PREVIEW_PATH.test(imagePreviewUrl)
-    ? mediaUrl(imagePreviewUrl)
-    : null;
+export const CARD_COVER_HEIGHT = 160;
+
+function previewPath({ imagePreviewUrl }: BoardIssue, enabled: boolean) {
+  return enabled && imagePreviewUrl && PREVIEW_PATH.test(imagePreviewUrl) ? imagePreviewUrl : null;
+}
+
+export function useImagePreview(issue: BoardIssue) {
+  const path = previewPath(issue, useContext(ImagePreviewsContext));
+  return path && mediaUrl(path);
+}
+
+export function cardCoverHeight(issue: BoardIssue, enabled: boolean) {
+  return previewPath(issue, enabled) ? CARD_COVER_HEIGHT : 0;
 }

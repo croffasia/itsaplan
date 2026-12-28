@@ -1,3 +1,4 @@
+import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
 import type { WorkItemsView } from '@/utils/viewTypes';
@@ -17,6 +18,7 @@ export default function DisplaySettingsBody({
   onViewChange,
   settings,
   onSettingsChange,
+  columns,
   customFields,
   issueTypes,
 }: {
@@ -24,6 +26,7 @@ export default function DisplaySettingsBody({
   onViewChange: (view: WorkItemsView) => void;
   settings: ViewSettings;
   onSettingsChange: (settings: ViewSettings) => void;
+  columns: Column[];
   customFields: CustomField[];
   issueTypes: IssueType[];
 }) {
@@ -47,6 +50,7 @@ export default function DisplaySettingsBody({
             <DisplayGroupingRows
               view={view}
               settings={settings}
+              columns={columns}
               customFields={customFields}
               onChange={set}
             />

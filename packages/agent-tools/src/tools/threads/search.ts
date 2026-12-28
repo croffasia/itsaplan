@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { threadsToken, threadsRequest, MEDIA_FIELDS } from './client';
+import { threadsToken, threadsRequest, MEDIA_FIELDS, graphFields } from './client';
 import { timeFilter, toUnixSeconds } from '../time';
 
 // Search public Threads posts by keyword or tag. Requires the token to carry the
@@ -41,8 +41,7 @@ export const threadsKeywordSearch: CustomToolEntry = {
       .max(100)
       .optional()
       .describe('How many results (default 25, max 100).'),
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe('Comma-separated fields per post. Defaults to a broad set.'),
   }),
@@ -86,8 +85,7 @@ export const threadsLocationSearch: CustomToolEntry = {
       .number()
       .optional()
       .describe('Longitude to search near (must be used with latitude).'),
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe(
         'Comma-separated fields per location. Default: id,name,address,city,country,latitude,longitude,postal_code.',

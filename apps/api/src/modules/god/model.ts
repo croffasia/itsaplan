@@ -3,6 +3,7 @@ import { REGISTRATION_MODES } from '@repo/auth';
 import { LOCALES } from '@repo/mailer';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { PermissionMatrixSchema } from '#shared/permissions';
+import { PROBLEM_KEYS } from './problems';
 import { USER_KINDS } from './service';
 
 const encryption = t.UnionEnum(['none', 'ssl', 'tls']);
@@ -403,5 +404,12 @@ export const JoinTargetListResponse = t.Array(
     workspaceImage: t.Nullable(t.String()),
     projects: t.Array(t.Object({ id: t.Number(), key: t.String(), name: t.String() })),
     roles: t.Array(t.Object({ id: t.Number(), name: t.String(), isDefault: t.Boolean() })),
+  }),
+);
+
+export const InstanceProblemListResponse = t.Array(
+  t.Object({
+    key: t.UnionEnum([...PROBLEM_KEYS]),
+    severity: t.UnionEnum(['critical', 'warning']),
   }),
 );

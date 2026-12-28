@@ -8,6 +8,8 @@ import { useTranslations } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { IssueGroup } from '@/utils/project';
 import { cn } from '@/lib/utils';
+import { useColumnDrag } from '../../context/useColumnDrag';
+import { DRAGGABLE_FOCUS } from '../../utils/dnd';
 import { GroupDot } from '../shared/GroupDot';
 import { HeaderIconButton } from '../shared/HeaderIconButton';
 import { SelectAllToggle } from '../shared/SelectAllToggle';
@@ -44,14 +46,24 @@ export const BoardColumnHeader = memo(function BoardColumnHeader({
   onAddIssue: (group: IssueGroup) => void;
 }) {
   const t = useTranslations('workItems');
+  const drag = useColumnDrag();
   return (
     <div
-      className="mb-2 flex items-center justify-between ps-1"
+      className="mb-2 flex items-center justify-between gap-1 ps-1"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <div
+        ref={drag?.setActivatorNodeRef}
+        {...drag?.attributes}
+        {...drag?.listeners}
+        className={cn(
+          'flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground',
+          drag && 'cursor-grab rounded-sm select-none active:cursor-grabbing',
+          drag && DRAGGABLE_FOCUS,
+        )}
+      >
         <GroupDot group={group} />
-        {group.name}
+        <span className="truncate">{group.name}</span>
         <WipCount filteredCount={issues.length} wip={wip} filtered={filtered} />
       </div>
       <div className="flex items-center gap-1">

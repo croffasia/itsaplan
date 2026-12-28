@@ -9,6 +9,7 @@ import {
 } from '@repo/db';
 import { and, eq, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
+import { listedOrder } from '#shared/reorder';
 import { assertAssignableMember, getAssignmentEligibility } from '#modules/members/service';
 import { recordActivityForIssues, statusSide } from '#modules/issues/activity';
 import {
@@ -218,20 +219,19 @@ export async function updateColumn(
 export async function reorderColumns(projectId: number, orderedIds: number[]): Promise<void> {
   const existing = await listColumns(projectId);
   const known = new Set(existing.map((c) => c.id));
-  const finalOrder = orderedIds.filter((id) => known.has(id));
-  for (const c of existing) if (!finalOrder.includes(c.id)) finalOrder.push(c.id);
+  const finalOrder = new Set(orderedIds.filter((id) => known.has(id)));
+  for (const c of existing) finalOrder.add(c.id);
+  const { position, listed } = listedOrder(projectColumn.id, [...finalOrder]);
 
   await db.transaction(async (tx) => {
     await tx
       .update(projectColumn)
       .set({ position: sql`${projectColumn.position} + 1000000` })
       .where(eq(projectColumn.projectId, projectId));
-    for (const [index, id] of finalOrder.entries()) {
-      await tx
-        .update(projectColumn)
-        .set({ position: index })
-        .where(and(eq(projectColumn.id, id), eq(projectColumn.projectId, projectId)));
-    }
+    await tx
+      .update(projectColumn)
+      .set({ position })
+      .where(and(listed, eq(projectColumn.projectId, projectId)));
   });
 }
 

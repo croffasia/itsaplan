@@ -1,3 +1,5 @@
+import { isCalendarDay } from './schemas';
+
 // Shared helpers for the planner API (projects, issues, and their dependent
 // entities). Each feature folder under modules/ holds a service.ts (Drizzle data
 // access) and an index.ts (Elysia routes) that exposes it over HTTP.
@@ -38,6 +40,13 @@ export function instantParam(name: string, value: string | undefined): Date | un
   const at = new Date(value);
   if (Number.isNaN(at.getTime())) throw new HttpError(400, `${name} is not a valid ISO timestamp`);
   return at;
+}
+
+// A calendar day from a query string. Empty means not set, as in instantParam.
+export function dayParam(name: string, value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  if (!isCalendarDay(value)) throw new HttpError(400, `${name} is not a valid YYYY-MM-DD date`);
+  return value;
 }
 
 // The items grouped by `key`, each group in the order of the items.
@@ -117,6 +126,29 @@ export function rethrowDuplicate(err: unknown, what: string): never {
   throw err;
 }
 
+interface UnionSchema {
+  type?: string;
+  const?: unknown;
+  anyOf?: UnionSchema[];
+}
+
+interface ValidationFault {
+  summary?: string;
+  schema?: UnionSchema;
+}
+
+const unionValues = ({ anyOf, type, const: value }: UnionSchema): unknown[] =>
+  anyOf ? anyOf.flatMap(unionValues) : [type === 'null' ? null : value];
+
+// Elysia names the members of a union by their type: "should be one of: 'string', 'string'".
+// A union of literals is answered with their values.
+function validationSummary(fault: ValidationFault): string | undefined {
+  const values = unionValues(fault.schema ?? {});
+  if (values.includes(undefined)) return fault.summary;
+  const listed = values.map((value) => JSON.stringify(value)).join(', ');
+  return fault.summary?.replace(/(?<=should be one of: ).*/, () => listed);
+}
+
 // The status and the { error } body the planner answers an error with. `code` is the
 // one Elysia hands to onError.
 export function errorAnswer(
@@ -130,8 +162,9 @@ export function errorAnswer(
   if (code === 'VALIDATION') {
     // The validator's first message is enough for the UI; the full report is
     // large JSON that the client would just show verbatim.
-    const first = (error as { all?: { summary?: string }[] }).all?.[0]?.summary;
-    return { status: 400, body: { error: first ?? 'Invalid request body' } };
+    const [first] = (error as { all?: ValidationFault[] }).all ?? [];
+    const summary = first && validationSummary(first);
+    return { status: 400, body: { error: summary ?? 'Invalid request body' } };
   }
   if (code === 'NOT_FOUND') return { status: 404, body: { error: 'Not found' } };
   if (pgErrorCode(error) === '23505') {

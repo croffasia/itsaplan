@@ -90,6 +90,10 @@
     "swimlanes": "Swimlane",
     "subGrouping": "Subkelompok",
     "ordering": "Urutan",
+    "workItemOrder": "Urutan item pekerjaan",
+    "stateOrder": "Urutan status",
+    "stateOrderDefault": "Bawaan",
+    "stateOrderCustom": "Kustom",
     "ascending": "Menaik",
     "descending": "Menurun",
     "emptyColumns": "Kolom kosong",
@@ -113,7 +117,8 @@
     "scale": "Skala",
     "dragToReorder": "Seret untuk mengurutkan",
     "customField": "Bidang kustom",
-    "viewIcon": "Ikon tampilan"
+    "viewIcon": "Ikon tampilan",
+    "resetOrder": "Atur ulang"
   },
   "sections": {
     "board": "Papan",

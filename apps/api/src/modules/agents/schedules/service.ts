@@ -16,7 +16,7 @@ import { HttpError, iso, likePattern, rethrowDuplicate } from '#shared/lib';
 import { getTeamLimits } from '#shared/limits';
 import { minCronIntervalSeconds, nextCronRun } from './cron';
 import { isScheduleSupported, type ScheduleOptions } from './extension';
-import { agentWorksInProject, canTriggerAgent, isTriggerableBy } from '../core/service';
+import { agentWorksInProject, canTriggerAgent, inProject, isTriggerableBy } from '../core/service';
 import { contextTokensOf, executionState, rootRunOf } from '../core/run-queue';
 import { runOrigin } from '../core/run-initiator';
 import { emitRunsCanceled } from '../core/run-finished';
@@ -51,7 +51,7 @@ export interface AgentScheduleRow {
   // Runs that have not been picked up yet — the ones cancelPendingScheduleRuns ends.
   pendingRuns: number;
   // Whether the member reading the schedule may send its agent a task: an 'owner'-scoped
-  // runner serves its owner only.
+  // runner serves its owner only, and an agent detached from the project takes none.
   canTrigger: boolean;
   supported: boolean;
   createdAt: string;
@@ -90,6 +90,7 @@ const columns = {
   kind: aiAgent.kind,
   runnerScope: aiAgent.runnerScope,
   ownerUserId: aiAgent.ownerUserId,
+  agentInProject: inProject(agentSchedule.projectId),
 };
 
 function baseQuery() {
@@ -103,14 +104,14 @@ function baseQuery() {
 type SelectedSchedule = Awaited<ReturnType<typeof baseQuery>>[number];
 
 function mapSchedule(row: SelectedSchedule, actorUserId: string): AgentScheduleRow {
-  const { kind, runnerScope, ownerUserId, ...schedule } = row;
+  const { kind, runnerScope, ownerUserId, agentInProject, ...schedule } = row;
   return {
     ...schedule,
     timezone: 'UTC',
     status: schedule.status as AgentScheduleStatus,
     nextRunAt: schedule.nextRunAt ? iso(schedule.nextRunAt) : null,
     lastRunAt: schedule.lastRunAt ? iso(schedule.lastRunAt) : null,
-    canTrigger: isTriggerableBy({ kind, runnerScope, ownerUserId }, actorUserId),
+    canTrigger: agentInProject && isTriggerableBy({ kind, runnerScope, ownerUserId }, actorUserId),
     supported: isScheduleSupported(schedule),
     createdAt: iso(schedule.createdAt),
     updatedAt: iso(schedule.updatedAt),
@@ -395,6 +396,9 @@ export async function enqueueManualScheduleRun(
     throw new HttpError(400, 'Only a cron schedule runs on demand');
   }
   await assertTriggerable(schedule.agentId, actorUserId);
+  if (!(await agentWorksInProject(schedule.agentId, projectId))) {
+    throw new HttpError(409, 'The agent no longer works in this project');
+  }
   const { startedByUserId, parentRunId } = await runOrigin(actorUserId);
   const [run] = await db
     .insert(agentRun)

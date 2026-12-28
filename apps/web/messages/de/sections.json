@@ -30,6 +30,10 @@
       "label": "Systemrollen",
       "description": "Standardrollen, die jedem Team dieser Instanz zur Verfügung stehen."
     },
+    "problems": {
+      "label": "Probleme",
+      "description": "Was an der Konfiguration dieser Instanz sie gefährdet, und wie du jeden Punkt behebst."
+    },
     "general": {
       "label": "Allgemein",
       "description": "Einstellungen, die für jeden Workspace dieser Instanz gelten."

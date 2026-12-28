@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { threadsToken, threadsRequest } from './client';
+import { threadsId, threadsToken, threadsRequest } from './client';
 
 // Delete one of the token owner's own Threads posts or replies.
 export const threadsDelete: CustomToolEntry = {
@@ -11,7 +11,7 @@ export const threadsDelete: CustomToolEntry = {
   scopes: ['threads_basic', 'threads_delete'],
   description: 'Delete one of your own Threads posts or replies by its media id.',
   inputSchema: z.object({
-    mediaId: z.string().min(1).describe('Media id of the post or reply to delete.'),
+    mediaId: threadsId('mediaId').describe('Media id of the post or reply to delete.'),
   }),
   execute: async (credential, input) => {
     const token = threadsToken(credential);

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { GraphApiResponse, ToolConfig } from '../../types';
 import { sleep } from '../time';
 
@@ -17,6 +18,47 @@ export function creds(credential: ToolConfig): { token: string; igUserId: string
   return { token: String(credential.accessToken), igUserId: String(credential.igUserId) };
 }
 
+// A model-supplied id becomes the Graph node of the request, or a field expansion on it, so
+// anything but a numeric Graph id is refused before it is sent: "me", a path or a query
+// string would reach other nodes and parameters with the credential's token.
+export function igId(what: string) {
+  return z.string().regex(/^\d+$/, `${what} is an Instagram id: digits only.`);
+}
+
+// A model-supplied Graph `fields` list. A numeric id can be a Facebook Page as well as a
+// media object, and a Page answers `fields=access_token` with its Page token, so the list is
+// held to field names with `{}` expansions and access_token is refused at any depth.
+export function graphFields() {
+  return z
+    .string()
+    .refine(
+      isFieldList,
+      'Comma-separated field names, with {} for nested fields; access_token is not allowed.',
+    );
+}
+
+function isFieldList(value: string): boolean {
+  let depth = 0;
+  let prev: 'start' | 'name' | 'open' | 'comma' | 'close' = 'start';
+  for (const token of value.match(/[a-z0-9_]+|./gs) ?? []) {
+    if (/^[a-z0-9_]+$/.test(token)) {
+      if (prev === 'close' || token === 'access_token') return false;
+      prev = 'name';
+    } else if (token === '{' && prev === 'name') {
+      depth++;
+      prev = 'open';
+    } else if (token === ',' && (prev === 'name' || prev === 'close')) {
+      prev = 'comma';
+    } else if (token === '}' && (prev === 'name' || prev === 'close') && depth > 0) {
+      depth--;
+      prev = 'close';
+    } else {
+      return false;
+    }
+  }
+  return depth === 0 && (prev === 'name' || prev === 'close');
+}
+
 // Calls a Graph API node. GET/DELETE put params in the query string, POST sends a
 // form body; the access token is added automatically. Null and undefined params
 // are dropped. Throws a clear Error on a transport or API-level failure (the Graph
@@ -28,7 +70,8 @@ export async function igRequest(
   path: string,
   params: Record<string, unknown> = {},
 ): Promise<GraphApiResponse> {
-  const url = new URL(`${IG_BASE}/${path}`);
+  // An approved call replays its stored arguments without the schema check.
+  const url = new URL(`${IG_BASE}/${path.split('/').map(encodeURIComponent).join('/')}`);
   const withToken = { ...params, access_token: token };
   const init: RequestInit = { method };
   if (method === 'POST') {

@@ -90,6 +90,10 @@
     "swimlanes": "Дорожки",
     "subGrouping": "Подгруппировка",
     "ordering": "Сортировка",
+    "workItemOrder": "Порядок задач",
+    "stateOrder": "Порядок статусов",
+    "stateOrderDefault": "По умолчанию",
+    "stateOrderCustom": "Свой",
     "ascending": "По возрастанию",
     "descending": "По убыванию",
     "emptyColumns": "Пустые колонки",
@@ -113,7 +117,8 @@
     "scale": "Масштаб",
     "dragToReorder": "Перетащите, чтобы изменить порядок",
     "customField": "Пользовательское поле",
-    "viewIcon": "Иконка представления"
+    "viewIcon": "Иконка представления",
+    "resetOrder": "Сбросить"
   },
   "sections": {
     "board": "Доска",

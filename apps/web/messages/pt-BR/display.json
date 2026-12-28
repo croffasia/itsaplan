@@ -90,6 +90,10 @@
     "swimlanes": "Raias",
     "subGrouping": "Sub-agrupamento",
     "ordering": "Ordenação",
+    "workItemOrder": "Ordem dos itens de trabalho",
+    "stateOrder": "Ordem dos estados",
+    "stateOrderDefault": "Padrão",
+    "stateOrderCustom": "Personalizada",
     "ascending": "Crescente",
     "descending": "Decrescente",
     "emptyColumns": "Colunas vazias",
@@ -113,7 +117,8 @@
     "scale": "Escala",
     "dragToReorder": "Arraste para reordenar",
     "customField": "Campo personalizado",
-    "viewIcon": "Ícone da visão"
+    "viewIcon": "Ícone da visão",
+    "resetOrder": "Restaurar"
   },
   "sections": {
     "board": "Quadro",

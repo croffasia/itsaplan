@@ -156,9 +156,9 @@ export function useViewEditor(
   const [view, setView] = useState<WorkItemsView>(loadView);
   const [settings, setSettings] = useState<ViewSettings>(() => defaultViewSettings(loadView()));
   const [filters, setFilters] = useState<FilterSet>(EMPTY_FILTER_SET);
-  // editing is true while the name/Cancel/Save bar is shown. draftName/draftIcon
-  // back the name input and icon picker in the bar.
-  const [editing, setEditing] = useState(false);
+  // A draft may open from another tab's menu before the router selects its target.
+  const selectionKey = `${projectKey}:${activeViewId}`;
+  const [editKey, setEditKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // A save belongs to a single edit, even when another edit opens on the same tab.
   const session = useRef({ saving: false });
@@ -182,7 +182,8 @@ export function useViewEditor(
   }
 
   function selectView(id: number | null) {
-    if (id !== activeViewId) resetSession();
+    if (editKey !== null && editKey !== selectionKey) cancelEdits();
+    else if (id !== activeViewId) resetSession();
     onSelectView(id);
   }
 
@@ -203,6 +204,7 @@ export function useViewEditor(
 
   const activeView =
     activeViewId != null ? (views.find((v) => v.id === activeViewId) ?? null) : null;
+  const editing = editKey === selectionKey && (activeViewId === null || activeView !== null);
 
   // What actually filters the screen: the active view's own conditions plus the
   // ad-hoc ones. While editing, the row already holds the view's conditions.
@@ -247,27 +249,17 @@ export function useViewEditor(
     setSettings(s);
   }
 
-  // Apply the selection's display whenever the routed view or the project changes,
-  // or once the selected view's data arrives. loadedRef keys on project+view so an
-  // unrelated views refetch (e.g. after Save) does not clobber the live edit.
-  // openEditNext lets beginNewView/beginEditView/beginDuplicate keep the edit bar open
-  // across the navigation that changes the selection; keepLiveNext lets beginNewView and
-  // beginDuplicate carry the drafted filters and display into the draft instead of
-  // reloading the selection.
+  // Refetches must keep live edits. A new or duplicated view carries its own filters
+  // and display to the All tab. A different destination cancels the draft.
   const loadedRef = useRef<string | null>(null);
-  const openEditNext = useRef(false);
-  const keepLiveNext = useRef(false);
   useEffect(() => {
-    if (activeViewId != null && !views.some((v) => v.id === activeViewId)) return; // wait for views
-    const key = `${projectKey}:${activeViewId}`;
-    if (loadedRef.current === key) return;
-    loadedRef.current = key;
-    if (keepLiveNext.current) keepLiveNext.current = false;
-    else loadSelection(activeViewId, openEditNext.current);
-    setEditing(openEditNext.current);
-    openEditNext.current = false;
+    if (loadedRef.current === selectionKey) return;
+    if (editKey !== selectionKey) setEditKey(null);
+    if (activeViewId != null && !activeView) return;
+    loadedRef.current = selectionKey;
+    if (activeViewId != null || !editing) loadSelection(activeViewId, editing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectKey, activeViewId, views]);
+  }, [selectionKey, activeView]);
 
   // A stored condition on a custom field deleted since is dropped once the project's
   // fields are known, whichever of the two arrives first. The updater runs after a
@@ -276,14 +268,13 @@ export function useViewEditor(
     if (customFields) setFilters((current) => withExistingFields(current, customFields));
   }, [customFields, filters]);
 
-  // Enters edit mode, seeding the name and icon inputs from the given view (or
-  // blank for a new/All-tab draft).
-  function beginEdit(from: EditableTab | null) {
+  function beginEdit(target: number | null, name: string, icon: string | null) {
     resetSession();
-    setEditing(true);
-    setDraftName(from?.name ?? '');
-    setDraftIcon(from?.icon ?? null);
+    setEditKey(`${projectKey}:${target}`);
+    setDraftName(name);
+    setDraftIcon(icon);
     setDraftPrivate(keepsPrivateViews);
+    if (activeViewId !== target) onSelectView(target);
   }
 
   // Enter edit mode for a new view, drafted from what is on screen: the active
@@ -292,12 +283,7 @@ export function useViewEditor(
   // (not updates).
   function beginNewView() {
     setFilters(editRow(activeView?.filters, filters));
-    if (activeViewId != null) {
-      openEditNext.current = true;
-      keepLiveNext.current = true;
-      onSelectView(null);
-    }
-    beginEdit(null);
+    beginEdit(null, '', null);
   }
 
   function changeView(next: WorkItemsView) {
@@ -331,7 +317,7 @@ export function useViewEditor(
   // Reset the live filters/display back to the selected view and leave edit mode.
   function cancelEdits() {
     resetSession();
-    setEditing(false);
+    setEditKey(null);
     loadSelection(activeViewId);
   }
 
@@ -341,7 +327,7 @@ export function useViewEditor(
   // through the view. An update also clears the view's stored ad-hoc filters, which
   // the edit row held and the view now carries; ones kept out of the edit come back.
   async function saveEdits() {
-    if (!projectKey || session.current.saving) return;
+    if (!projectKey || !editing || session.current.saving) return;
     const name = draftName.trim();
     if (!activeView && !name) return;
     const display = toDisplay(view, settings);
@@ -367,7 +353,7 @@ export function useViewEditor(
         setFilters(EMPTY_FILTER_SET);
         if (isCurrent()) onSelectView(created.id);
       }
-      setEditing(false);
+      setEditKey(null);
     } finally {
       if (session.current === edit) {
         edit.saving = false;
@@ -380,14 +366,11 @@ export function useViewEditor(
   // navigation) and show its own conditions in the filter row, with any ad-hoc
   // ones folded in so Save keeps what is on screen.
   function beginEditView(target: EditableTab) {
-    if (activeViewId !== target.id) {
-      openEditNext.current = true;
-      onSelectView(target.id); // the load effect fills the filter row for the edit
-    } else {
+    if (activeViewId === target.id) {
       // From `views`: a board's tab passes the board as stored, with ids another person picked.
       setFilters(editRow((activeView ?? target).filters, filters));
     }
-    beginEdit(target);
+    beginEdit(target.id, target.name, target.icon);
   }
 
   // A new-view draft seeded with the target as it is stored (its own conditions and
@@ -397,13 +380,7 @@ export function useViewEditor(
     setView(target.display.layout);
     const { layout: _layout, ...s } = target.display;
     setSettings(s);
-    if (activeViewId != null) {
-      openEditNext.current = true;
-      keepLiveNext.current = true;
-      onSelectView(null);
-    }
-    beginEdit(target);
-    setDraftName(name);
+    beginEdit(null, name, target.icon);
   }
 
   async function deleteView(target: EditableTab) {

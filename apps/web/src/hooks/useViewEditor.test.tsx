@@ -342,6 +342,54 @@ describe('useViewEditor filters', () => {
     });
   });
 
+  for (const action of ['new', 'duplicate', 'edit']) {
+    it(`waits for the target tab before saving (${action})`, async () => {
+      const requests: string[] = [];
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push(`${init?.method} ${new URL(String(input)).pathname}`);
+        return Response.json(anyView);
+      }) as typeof fetch;
+      render({ projectKey: 'P', activeViewId: view.id });
+      act(() => {
+        if (action === 'new') editor.beginNewView();
+        else if (action === 'duplicate') editor.beginDuplicate(anyView, 'Copy');
+        else editor.beginEditView(anyView);
+      });
+      const target = action === 'edit' ? anyView.id : null;
+      assert.deepEqual(selections, [target]);
+      await act(() => editor.saveEdits());
+      assert.deepEqual(requests, []);
+      assert.equal(editor.editing, false);
+
+      render({ projectKey: 'P', activeViewId: target });
+      assert.equal(editor.editing, true);
+      const conditions = action === 'new' ? [bugs] : [bugs, mine];
+      assert.deepEqual(editor.filters.conditions.map(strip), conditions.map(strip));
+      if (action === 'new') act(() => editor.setDraftName('New'));
+      await act(() => editor.saveEdits());
+      assert.deepEqual(requests, [action === 'edit' ? 'PATCH /views/8' : 'POST /projects/P/views']);
+    });
+  }
+
+  it('drops an interrupted duplicate when another project opens its All tab', () => {
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.beginDuplicate(anyView, 'Copy'));
+    render({ projectKey: 'Q', activeViewId: null });
+    assert.equal(editor.editing, false);
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+    render({ projectKey: 'P', activeViewId: null });
+    assert.equal(editor.editing, false);
+  });
+
+  it('does not reopen an edit cancelled during navigation', () => {
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.beginEditView(anyView));
+    act(() => editor.cancelEdits());
+    render({ projectKey: 'P', activeViewId: anyView.id });
+    assert.equal(editor.editing, false);
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+  });
+
   it('submits a new view once and leaves a later selection alone', async () => {
     const response = Promise.withResolvers<Response>();
     let requests = 0;

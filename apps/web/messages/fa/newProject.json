@@ -49,7 +49,6 @@
     "schedules": "زمان‌بندی‌ها"
   },
   "title": "پروژه جدید",
-  "copyTitle": "کپی پروژه «{name}»",
   "create": "ایجاد پروژه",
   "copyAction": "کپی پروژه",
   "defaultAgents": "ایجنت‌هایی که به این پروژه می‌پیوندند: {names}",

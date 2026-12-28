@@ -1,36 +1,43 @@
 'use client';
 
-import { FileBarChart, Workflow } from 'lucide-react';
+import { WorkflowIcon } from '@animateicons/react/lucide/workflow-icon';
+import { ChartColumnIcon } from '@animateicons/react/lucide/chart-column-icon';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import ReportsPage from '@/features/reports/ReportsPage';
 import { useTranslations } from 'next-intl';
-import type { HomeMenu, HomeSections } from '@/utils/homeSections';
+import type { HomeMenu, HomeSection, HomeSections } from '@/utils/homeSections';
+import RequestsPage from '@/features/requests/RequestsPage';
 import SettingsWorkflowsPreview from '@/features/settings/components/workflows/SettingsWorkflowsPreview';
 
-// A self-hosted instance lists the core's menu under Home, with a preview of the agent workflows
-// of its projects after the schedules, as Pro lists them there. The hosted build can return it
-// with places and groups of its own.
+// A self-hosted instance lists the core's menu, with the page of the agents' requests and a preview
+// of the agent workflows Pro adds after the schedules. The hosted build can return it with spaces, groups and places of its own.
 export default function useHomeSections(core: HomeMenu): HomeSections {
   const t = useTranslations('sections.settings');
   const workspace = useCurrentWorkspace();
-  const at = core.sections.findIndex((section) => section.slug === 'schedules') + 1;
-  const sections = [
-    ...core.sections.slice(0, at),
-    {
-      slug: 'workflows',
-      label: t('workflows.label'),
-      icon: Workflow,
-      group: 'ai-team',
-      Component: SettingsWorkflowsPreview,
-    },
-    ...core.sections.slice(at),
-  ];
-  if (workspace && !workspace.locked)
-    sections.splice(sections.findIndex((section) => section.slug === 'inbox') + 1, 0, {
+  const withRequests = core.sections.map((one) =>
+    one.slug === 'requests' ? { ...one, Component: RequestsPage } : one,
+  );
+  const sections = insertAfter(withRequests, 'schedules', {
+    slug: 'workflows',
+    label: t('workflows.label'),
+    icon: WorkflowIcon,
+    group: 'ai-team',
+    Component: SettingsWorkflowsPreview,
+  });
+  if (!workspace || workspace.locked) return { ...core, sections, pending: false };
+  return {
+    ...core,
+    sections: insertAfter(sections, 'inbox', {
       slug: 'reports',
       label: t('reports.label'),
-      icon: FileBarChart,
+      icon: ChartColumnIcon,
       Component: ReportsPage,
-    });
-  return { ...core, sections, pending: false };
+    }),
+    pending: false,
+  };
+}
+
+function insertAfter(sections: HomeSection[], slug: string, section: HomeSection) {
+  const at = sections.findIndex((one) => one.slug === slug) + 1;
+  return [...sections.slice(0, at), section, ...sections.slice(at)];
 }

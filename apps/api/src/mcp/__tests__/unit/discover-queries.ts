@@ -57,6 +57,9 @@ export const DISCOVER_QUERIES: [query: string, tool: string][] = [
   ['subscribe user to ticket', 'add_issue_watcher'],
   ['block ticket by another ticket', 'link_issues'],
   ['star project', 'update_project_preferences'],
+  ['disable sprints in project', 'update_project_features'],
+  ['turn off project features', 'update_project_features'],
+  ['enable epics', 'update_project_features'],
 
   // A field of the resource, which only the input schema may name
   ['set due date on ticket', 'update_issue'],

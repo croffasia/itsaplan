@@ -109,7 +109,7 @@ describe('bounded pinned fetch', () => {
       async (url) => {
         await expect(
           pinnedFetch(url, { timeoutMs: 500, signal: AbortSignal.timeout(80) }),
-        ).rejects.toThrow('aborted');
+        ).rejects.toThrow('timed out');
       },
     );
   });
@@ -147,6 +147,100 @@ describe('bounded pinned fetch', () => {
         await expect(pinnedFetch(url, { signal: AbortSignal.timeout(100) })).rejects.toThrow(
           'invalid HTTP status',
         );
+      },
+    );
+  });
+
+  // Sends one part, then keeps the response open until the client leaves.
+  function openEnded(closed: () => void): RequestListener {
+    return (_req, res) => {
+      res.on('close', closed);
+      res.write('first');
+    };
+  }
+
+  it('hands over a streamed body while the server is still sending it', async () => {
+    const finish = Promise.withResolvers<void>();
+    await withServer(
+      async (_req, res) => {
+        res.writeHead(201, { 'x-kind': 'stream' });
+        res.write('first');
+        await finish.promise;
+        res.end('second');
+      },
+      async (url) => {
+        const res = await pinnedFetch(url, { streamBody: true });
+        expect(res.status).toBe(201);
+        expect(res.headers.get('x-kind')).toBe('stream');
+        const reader = res.body!.getReader();
+        const read = async () => new TextDecoder().decode((await reader.read()).value);
+        expect(await read()).toBe('first');
+        finish.resolve();
+        expect(await read()).toBe('second');
+        expect((await reader.read()).done).toBe(true);
+      },
+    );
+  });
+
+  it('ends a streamed body with the reason of the signal, and closes the connection', async () => {
+    const closed = Promise.withResolvers<void>();
+    await withServer(openEnded(closed.resolve), async (url) => {
+      const controller = new AbortController();
+      const res = await pinnedFetch(url, { streamBody: true, signal: controller.signal });
+      const reader = res.body!.getReader();
+      await reader.read();
+      const next = reader.read();
+      controller.abort();
+      await expect(next).rejects.toMatchObject({ name: 'AbortError' });
+      await closed.promise;
+    });
+  });
+
+  it('closes the connection of a streamed body its reader gave up on', async () => {
+    const closed = Promise.withResolvers<void>();
+    await withServer(openEnded(closed.resolve), async (url) => {
+      const res = await pinnedFetch(url, { streamBody: true });
+      await res.body!.cancel();
+      await closed.promise;
+    });
+  });
+
+  // One signal covers every request of an agent's run, so it fires after most of them ended.
+  it('ignores the signal once a streamed body was read or given up', async () => {
+    await withServer(
+      (_req, res) => res.end('all'),
+      async (url) => {
+        const controller = new AbortController();
+        const init = { streamBody: true, signal: controller.signal, timeoutMs: 50 };
+        expect(await (await pinnedFetch(url, init)).text()).toBe('all');
+        await (await pinnedFetch(url, init)).body!.cancel();
+        controller.abort();
+        await Bun.sleep(100);
+      },
+    );
+  });
+
+  it('closes the connection of a streamed answer that has no body to read', async () => {
+    const closed = Promise.withResolvers<void>();
+    await withServer(
+      (_req, res) => {
+        res.on('close', closed.resolve);
+        res.writeHead(205, { 'transfer-encoding': 'chunked' });
+        res.write('more');
+      },
+      async (url) => {
+        expect((await pinnedFetch(url, { streamBody: true })).body).toBeNull();
+        await closed.promise;
+      },
+    );
+  });
+
+  it('ends a streamed body that falls silent', async () => {
+    await withServer(
+      openEnded(() => {}),
+      async (url) => {
+        const res = await pinnedFetch(url, { streamBody: true, timeoutMs: 100 });
+        await expect(res.text()).rejects.toThrow('timed out');
       },
     );
   });

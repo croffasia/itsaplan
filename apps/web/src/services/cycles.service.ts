@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import {
   type CycleGroupsParams,
+  type CyclesPlace,
   type ListedCycle,
   type CyclePatch,
   type NewCycleInput,
@@ -34,6 +35,8 @@ import {
   getCycleVelocity,
   getTeamCycleVelocity,
   getWorkspaceCycleVelocity,
+  listActiveCycles,
+  getActiveLoad,
 } from '@/lib/api/endpoints/cycles';
 import { nextPageParam } from '@/lib/api/core/paging';
 import { qk } from '@/services/queryKeys';
@@ -43,8 +46,7 @@ const COMPLETED_CYCLES_PAGE = 25;
 
 // Where a cycles screen reads its cycles: a project's page, which lists the project's own
 // cycles and its team's, or the workspace under Home, narrowed to some projects or not.
-export type CyclesSource =
-  { projectKey: string } | { workspaceId: number; projectIds: number[] | null };
+export type CyclesSource = CyclesPlace;
 
 // Every cycle write changes the lists, which a team cycle shares with every project of its
 // team, and can change the cycle a detail page is showing. Home lists the user's issues by
@@ -161,7 +163,7 @@ export function useCompletedCyclesQuery(source: CyclesSource | null) {
   });
 }
 
-const groupsPlace = (source: CyclesSource) =>
+const sourcePlace = (source: CyclesSource) =>
   'projectKey' in source
     ? source.projectKey
     : `workspace:${source.workspaceId}:${source.projectIds?.join(',') ?? 'all'}`;
@@ -175,7 +177,7 @@ const readGroups = (source: CyclesSource, params: CycleGroupsParams) =>
 // showing the last one.
 export function useCycleGroupsQuery(source: CyclesSource | null, params: CycleGroupsParams) {
   return useQuery({
-    queryKey: qk.cycleGroups(source ? groupsPlace(source) : '', params),
+    queryKey: qk.cycleGroups(source ? sourcePlace(source) : '', params),
     queryFn: () => readGroups(source!, params),
     enabled: source != null,
     placeholderData: keepPreviousData,
@@ -185,7 +187,7 @@ export function useCycleGroupsQuery(source: CyclesSource | null, params: CycleGr
 // One more page of one group, `params.key`. For useQueries, one entry per page "Show more"
 // asked for.
 export const cycleGroupPageQuery = (source: CyclesSource, params: CycleGroupsParams) => ({
-  queryKey: qk.cycleGroups(groupsPlace(source), params),
+  queryKey: qk.cycleGroups(sourcePlace(source), params),
   queryFn: () => readGroups(source, params),
 });
 
@@ -231,11 +233,34 @@ export function useTeamCycleVelocityQuery(teamId: number, enabled = true) {
 
 // The velocity of every project with its own cycles and every team with team cycles under
 // Home, narrowed to some projects or not.
-export function useWorkspaceCycleVelocityQuery(workspaceId: number, projectIds: number[] | null) {
+export function useWorkspaceCycleVelocityQuery(
+  workspaceId: number,
+  projectIds: number[] | null,
+  enabled = true,
+) {
   return useQuery({
     queryKey: qk.homeCycleVelocity(workspaceId, projectIds),
     queryFn: () => getWorkspaceCycleVelocity(workspaceId, projectIds),
     placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+// The running cycles with their summary and day series, for the dashboards.
+export function useActiveCyclesQuery(source: CyclesSource | null) {
+  return useQuery({
+    queryKey: qk.activeCycles(source ? sourcePlace(source) : ''),
+    queryFn: () => listActiveCycles(source!),
+    enabled: source != null,
+  });
+}
+
+// What each person holds on the running cycles against their usual.
+export function useActiveLoadQuery(source: CyclesSource | null) {
+  return useQuery({
+    queryKey: qk.activeLoad(source ? sourcePlace(source) : ''),
+    queryFn: () => getActiveLoad(source!),
+    enabled: source != null,
   });
 }
 

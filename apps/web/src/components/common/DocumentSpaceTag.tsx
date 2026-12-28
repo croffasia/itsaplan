@@ -5,6 +5,7 @@ import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { cn } from '@/lib/utils';
 import TeamMark from './TeamMark';
+import WorkspaceMark from './WorkspaceMark';
 
 // Where a page is, in a list of pages from several Docs, marked as the Docs rail marks it: a
 // project by its key, a team's own pages by the team's mark and name, the workspace's by its name.
@@ -32,10 +33,10 @@ export default function DocumentSpaceTag({
       </span>
     );
   }
-  const name =
-    space.teamId !== null
-      ? teams?.find((one) => one.id === space.teamId)?.name
-      : workspaces?.find((one) => one.id === space.workspaceId)?.name;
+  const team = space.teamId !== null ? teams?.find((one) => one.id === space.teamId) : undefined;
+  const workspace =
+    space.teamId === null ? workspaces?.find((one) => one.id === space.workspaceId) : undefined;
+  const name = team?.name ?? workspace?.name;
   if (!name) return null;
   return (
     <span
@@ -44,10 +45,16 @@ export default function DocumentSpaceTag({
         className,
       )}
     >
-      {space.teamId !== null ? (
-        <TeamMark name={name} small />
+      {team ? (
+        <TeamMark name={name} image={team.image} small />
       ) : (
-        <Building2 className="size-3.5! shrink-0" />
+        <WorkspaceMark
+          name={name}
+          color={workspace?.color ?? null}
+          image={workspace?.image}
+          icon={<Building2 className="size-3.5! shrink-0" />}
+          className="size-3.5 rounded-[3px] text-[8px]"
+        />
       )}
       <span className="truncate" dir="auto">
         {name}

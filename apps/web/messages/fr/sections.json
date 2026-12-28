@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Demandes",
-      "description": "Comment les personnes extérieures à l'équipe envoient des demandes au projet."
+      "description": "Canaux pour les demandes de personnes extérieures à l'équipe et des agents IA."
     },
     "git": {
       "label": "Dépôts",
@@ -150,7 +150,11 @@
     }
   },
   "previews": {
-    "available": "Disponible dans It's a Plan Pro.",
+    "availableOn": {
+      "team": "Disponible dans Team, Pro et Cloud.",
+      "pro": "Disponible dans Pro et Cloud Business."
+    },
+    "seePlans": "Voir les offres",
     "dashboard": {
       "title": "Tableau de bord",
       "description": "L'activité des équipes et des projets de cet espace de travail.",
@@ -219,14 +223,18 @@
       }
     },
     "forms": {
-      "channels": "Canaux",
       "channelsHint": "Un formulaire sur un lien ou sur votre site, ou l'API.",
+      "publicLocked": "Le lien, le widget et le portail sont inclus dans Pro",
       "queueHint": "Une page du projet pour répondre aux demandes et en faire des tickets.",
-      "queueTabs": {
-        "queued": "En attente",
-        "snoozed": "Reportées",
-        "decided": "Traitées"
-      },
+      "title": "Contacter le support",
+      "name": "Votre nom",
+      "email": "E-mail",
+      "subject": "Objet",
+      "subjectValue": "La facture s'ouvre vide",
+      "details": "Détails",
+      "detailsValue": "Je télécharge le PDF, mais toutes les pages sont blanches.",
+      "send": "Envoyer",
+      "waiting": "En attente",
       "dock": {
         "reply": "Répondre",
         "accept": "Accepter",
@@ -234,8 +242,15 @@
         "decline": "Refuser",
         "snooze": "Reporter"
       },
-      "name": "Votre nom",
-      "email": "E-mail"
+      "replyTo": "Répondre à {name}…",
+      "agents": {
+        "nameValue": "Paiements",
+        "descriptionValue": "Remboursements, factures et tout ce qui dépense de l'argent",
+        "actionValues": {
+          "refund": "Rembourser un paiement",
+          "payInvoice": "Payer une facture"
+        }
+      }
     },
     "workflows": {
       "steps": "Étapes",
@@ -245,7 +260,7 @@
       "history": "Historique",
       "costSoFar": "Coût à ce stade",
       "tokensSoFar": "Tokens à ce stade",
-      "agentRuns": "Exécutions d'agents",
+      "agentRuns": "Sessions d'agents",
       "tokens": "Tokens",
       "cost": "Coût",
       "took": "Durée",
@@ -275,10 +290,12 @@
     },
     "documentTemplates": {
       "title": "Modèles",
-      "description": "Les modèles de page et les blocs dont chaque projet de l’espace de travail peut partir. Seuls le propriétaire et les admins de l’espace de travail voient cette page.",
+      "description": "Des pages et des blocs tout prêts pour vos documents",
       "pages": "Modèles de page",
+      "pagesText": "Les modèles sont des pages toutes prêtes pour bien démarrer, comme un compte rendu de réunion ou une note de cadrage.",
       "pagesPlans": "Dans It's a Plan Pro avec les offres Team et Pro, et avec toutes les offres d'It's a Plan Cloud.",
       "blocks": "Blocs",
+      "blocksText": "Les blocs sont des morceaux de page tout prêts, comme une checklist. Insérez-les dans n’importe quelle page avec \"/\".",
       "blocksPlans": "Dans It's a Plan Pro avec l'offre Pro, et avec l'offre Business d'It's a Plan Cloud.",
       "columns": {
         "name": "Nom",
@@ -294,6 +311,45 @@
         "risks": "Risques et parades",
         "checklist": "Checklist de mise en production"
       }
+    }
+  },
+  "channels": {
+    "new": "Nouveau canal",
+    "types": {
+      "form": "Formulaire",
+      "agents": "Agents"
+    },
+    "typeHints": {
+      "form": "Des personnes extérieures à l'équipe le remplissent, ou la demande arrive par l'API.",
+      "agents": "Une personne approuve les actions que les agents envoient ici."
+    },
+    "columns": {
+      "channel": "Canal",
+      "type": "Type",
+      "details": "Détails",
+      "enabled": "Accepte les demandes"
+    },
+    "agentsHint": "Toutes les demandes des agents IA arrivent ici.",
+    "always": "Toujours",
+    "decides": "Décide : {name}",
+    "rules": {
+      "initiator": "Personne pour qui l'agent travaille",
+      "owner": "Propriétaire du projet"
+    },
+    "fields": {
+      "name": "Nom",
+      "description": "Description",
+      "descriptionHint": "Les agents choisissent le canal d'après elle.",
+      "incoming": "Ce qui arrive ici",
+      "actions": "Toujours ces actions",
+      "actionsHint": "L'agent ne choisit pas.",
+      "conditions": "Seulement ces tickets",
+      "conditionsHint": "Laissez vide pour tout accepter.",
+      "decider": "Qui décide",
+      "person": "Décideur",
+      "deadline": "Si personne ne décide en",
+      "deadlinePlans": "Pro et Cloud Business",
+      "passTo": "transmettre à"
     }
   }
 }

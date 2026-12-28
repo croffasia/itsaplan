@@ -90,10 +90,9 @@ export function AgentSkillsPanel({
   return (
     <>
       {body}
-      {creating && team && (
+      {creating && (
         <SkillCreateDialog
           teamId={teamId}
-          teamName={team.name}
           onCreated={(created) =>
             onToggle(
               created.map((skill) => skill.id),

@@ -1,13 +1,13 @@
 {
   "title": "Server MCP",
-  "description": "Collega agenti AI a questo progetto tramite il Model Context Protocol. Un agente vede ciò che la sua chiave API consente.",
+  "description": "Collega {app} alla tua app di AI e gestisci il lavoro dalla chat che usi già.",
   "disabled": "Disattivato",
   "offForTeam": "MCP è disattivato per il team {team}.",
   "offForProject": "Il team {team} ha MCP attivato, ma questo progetto è disattivato.",
   "openTeamSettings": "Apri le impostazioni MCP del team",
   "askManager": "Chiedi a un proprietario o a un manager del team di attivarlo:",
   "keyHint": "Crea una chiave nella pagina <link>Chiavi API</link>, poi sostituisci <code>{apiKey}</code> nello snippet.",
-  "endpoint": "Endpoint MCP",
+  "endpoint": "URL del server",
   "clientTabsAria": "Client",
   "addToFile": "Aggiungi a <code>{file}</code>",
   "notes": {
@@ -24,15 +24,30 @@
     "methodTabsAria": "Metodo di connessione",
     "method": "OAuth",
     "personalKey": "Chiave API",
-    "description": "Usalo per qualsiasi client MCP che supporta OAuth, come ChatGPT o Claude. Ti autentichi con il tuo account {app}. Il client non riceve mai una chiave API.",
-    "discovery": "Scoperta OAuth",
+    "description": "Per Claude, ChatGPT e altre app con accesso OAuth.",
     "steps": {
-      "add": "Aggiungi un'app MCP nel tuo client.",
-      "paste": "Incolla l'endpoint MCP.",
-      "choose": "Scegli OAuth quando il client chiede come accedere.",
-      "signIn": "Accedi a {app} e autorizza l'accesso."
+      "claudeOpen": "Apri Customize › Connectors e scegli Add custom connector.",
+      "pasteUrl": "Incolla l'URL del server.",
+      "claudeOAuth": "Scegli OAuth come metodo di accesso e fai clic su Add.",
+      "claudeConnect": "Fai clic su Connect e accedi a {app}.",
+      "chatgptOpen": "Apri Plugins, premi + e scegli Add custom MCP server.",
+      "chatgptOAuth": "Incolla l'URL del server e scegli OAuth.",
+      "chatgptInstall": "Crea e installa il plugin.",
+      "chatgptSignIn": "Usalo in una chat e accedi a {app} la prima volta.",
+      "terminalAdd": "Aggiungi il server nel terminale:",
+      "terminalSignIn": "Accedi a {app}. Il comando apre il browser:",
+      "addToFile": "Aggiungi a <code>{file}</code>:",
+      "signInWhenAsked": "Accedi a {app} quando l'app lo chiede.",
+      "vscodeSignIn": "Accedi a {app} nel browser che si apre alla prima connessione.",
+      "otherAdd": "Nella tua app, aggiungi un connettore personalizzato o un server MCP.",
+      "otherOAuth": "Se l'app chiede come accedere, scegli OAuth.",
+      "otherSignIn": "Accedi a {app} e consenti l'accesso."
     },
-    "security": "OAuth usa PKCE (S256), registrazione dinamica dei client e token di accesso limitati al tuo account {app}.",
+    "notes": {
+      "claude": "Nei piani Team ed Enterprise un proprietario aggiunge il connettore in Organization settings.",
+      "chatgpt": "Solo nei piani Business, Enterprise ed Edu, sul web.",
+      "vscode": "Richiede GitHub Copilot."
+    },
     "consent": {
       "title": "Consentire a {client} di accedere al tuo account?",
       "titleUnnamed": "Consentire a un'app senza nome di accedere al tuo account?",

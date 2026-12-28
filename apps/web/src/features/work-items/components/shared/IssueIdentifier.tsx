@@ -24,7 +24,7 @@ export function IssueIdentifier({
   const hidden = ancestors.slice(1, -1);
   const shown = hidden.length > 0 ? [ancestors[0], ancestors[ancestors.length - 1]] : ancestors;
   const separator = (
-    <ChevronRight className="size-3 shrink-0 text-muted-foreground/60 rtl:rotate-180" />
+    <ChevronRight className="size-3 shrink-0 text-subtle-foreground rtl:rotate-180" />
   );
 
   return (
@@ -44,7 +44,7 @@ export function IssueIdentifier({
                   onOpenAncestor?.(ancestor.id);
                 }}
                 className={cn(
-                  'text-muted-foreground/60',
+                  'text-subtle-foreground',
                   onOpenAncestor && 'cursor-pointer hover:text-foreground hover:underline',
                 )}
               >
@@ -58,7 +58,7 @@ export function IssueIdentifier({
             <>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="text-muted-foreground/60">…</span>
+                  <span className="text-subtle-foreground">…</span>
                 </TooltipTrigger>
                 <TooltipContent>{hidden.map((h) => h.identifier).join(' › ')}</TooltipContent>
               </Tooltip>

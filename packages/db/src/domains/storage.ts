@@ -69,8 +69,8 @@ export function defaultStorageSettings(): StorageSettings {
   };
 }
 
-export async function getStorageSettings(): Promise<StorageSettings> {
-  const stored = await getSetting<Partial<StorageSettings>>(STORAGE_SETTING_KEY);
+export async function getStorageSettings(executor: DbExecutor = db): Promise<StorageSettings> {
+  const stored = await getSetting<Partial<StorageSettings>>(STORAGE_SETTING_KEY, executor);
   // Merge over the default so a value written before a field was added stays valid.
   return { ...defaultStorageSettings(), ...(stored ?? {}) };
 }

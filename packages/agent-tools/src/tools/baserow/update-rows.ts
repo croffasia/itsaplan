@@ -4,6 +4,7 @@ import { baserowRequest, idRef, rowValues, tableInput, type BaserowRow } from '.
 
 export const baserowUpdateRows: CustomToolEntry = {
   key: 'baserow_update_rows',
+  effect: 'write',
   group: 'Rows',
   label: 'Baserow Update Rows',
   scopes: ['Update'],

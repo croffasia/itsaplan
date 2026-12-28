@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash } from 'lucide-react';
 import { formatDate } from '@/utils/dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,7 +49,7 @@ export function ToolConfigRow({
             {tool.description && (
               <ClampedDescription text={tool.description} className="pe-10 text-xs" />
             )}
-            <span className="truncate text-xs text-muted-foreground/70">{on}</span>
+            <span className="truncate text-xs text-subtle-foreground">{on}</span>
             {!tool.supported &&
               (locked ? (
                 <NeedsProLink
@@ -98,7 +98,7 @@ export function ToolConfigRow({
               }}
               aria-label={t('deleteLabel', { tool: tool.label })}
             >
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
             </Button>
           )}
         </div>

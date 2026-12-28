@@ -1,7 +1,7 @@
 import { Flag, MessageSquareText, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Markdown from '@/components/common/Markdown';
-import type { TracePart } from './externalTraceParts';
+import type { TracePart } from './traceParts';
 import { STEP_ROW } from './agentRunStepRow';
 import AgentRunStepTime from './AgentRunStepTime';
 

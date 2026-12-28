@@ -2,7 +2,7 @@ import { Brain } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import type { TracePart } from './externalTraceParts';
+import type { TracePart } from './traceParts';
 import { STEP_ROW, UNDER_NAME } from './agentRunStepRow';
 import AgentRunStepTime from './AgentRunStepTime';
 

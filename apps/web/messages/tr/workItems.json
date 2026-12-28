@@ -77,6 +77,7 @@
       "custom": "Tüm işlerin tarihi var."
     }
   },
+  "noAccess": "İş maddelerine erişiminiz yok.",
   "empty": {
     "title": "İş yok",
     "description": "İşler burada görünecek.",
@@ -107,12 +108,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {# iş arşivlensin mi?}}",
       "confirm": "{count, plural, one {# işi arşivle} other {# işi arşivle}}",
       "description": "Panodan kaldırılır ve daha sonra geri yüklenebilir."
     },
     "delete": {
-      "title": "{count, plural, other {# iş silinsin mi?}}",
       "confirm": "{count, plural, one {# işi sil} other {# işi sil}}",
       "description": "Yorumları, etkinlik geçmişi ve ekleri de silinecek. Bu işlem geri alınamaz."
     }
@@ -129,6 +128,7 @@
     "noType": "Tür yok",
     "noInitiative": "Girişim yok",
     "noCycle": "Döngü yok",
+    "noSource": "Kaynak yok",
     "noMember": "Değer yok"
   },
   "boardDrop": {
@@ -145,22 +145,16 @@
     "emptyTitle": "Henüz pano yok",
     "emptyDescription": "Pano, birkaç ekibin ve projenin iş maddelerini tek yerde gösterir.",
     "options": "Pano seçenekleri",
-    "pin": "Kenar çubuğuna sabitle",
-    "unpin": "Kenar çubuğundan kaldır",
+    "addFavorite": "Favorilere ekle",
+    "removeFavorite": "Favorilerden çıkar",
     "edit": "Filtreleri ve görünümü düzenle",
     "settings": "Pano ayarları",
     "delete": "Panoyu sil",
-    "deleteTitle": "Pano silinsin mi?",
-    "deleteText": "“{name}” onu gören herkes için silinir. İş maddeleri projelerinde kalır.",
+    "deleteText": "<b>{name}</b> onu gören herkes için silinir. İş maddeleri projelerinde kalır.",
     "deleted": "Pano silindi",
     "saved": "Pano kaydedildi",
     "created": "Pano oluşturuldu",
-    "name": "Ad",
     "namePlaceholder": "Mobil sürüm",
-    "workspace": "Çalışma alanı",
-    "onlyMe": "Yalnızca ben",
-    "sources": "Ekipler ve projeler",
-    "wholeTeam": "tüm projeler, yenileri de",
     "create": "Pano oluştur"
   }
 }

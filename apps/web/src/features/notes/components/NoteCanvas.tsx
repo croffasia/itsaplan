@@ -55,11 +55,11 @@ export default function NoteCanvas({
 
   // The canvas autosave and the access changes report through one status line, so
   // changing who sees the board shows Saving…/Saved too.
-  const canvasStatus = useCanvasAutosave(projectKey, board.id, nodes, edges, canEdit);
+  const canvas = useCanvasAutosave(projectKey, board.id, nodes, edges, canEdit);
   let saveStatus: SaveStatus = 'saved';
-  if (canvasStatus === 'saving' || setVisibility.isPending) saveStatus = 'saving';
-  else if (canvasStatus === 'error' || setVisibility.isError) saveStatus = 'error';
-  else if (canvasStatus === 'unsaved') saveStatus = 'unsaved';
+  if (canvas.status === 'saving' || setVisibility.isPending) saveStatus = 'saving';
+  else if (canvas.status === 'error' || setVisibility.isError) saveStatus = 'error';
+  else if (canvas.status === 'unsaved') saveStatus = 'unsaved';
 
   const onConnect = useCallback(
     (conn: Connection) => setEdges((eds) => addEdge(conn, eds)),
@@ -95,7 +95,9 @@ export default function NoteCanvas({
 
       <NoteCanvasControls
         projectKey={projectKey}
+        boardId={board.id}
         canEdit={canEdit}
+        onSave={canvas.flush}
         visibility={board.visibility}
         ownerUserId={board.ownerUserId}
         memberIds={board.memberIds}

@@ -15,6 +15,8 @@ export interface GodOidcForm {
   setClientId: (v: string) => void;
   clientSecret: string;
   setClientSecret: (v: string) => void;
+  // A blank secret keeps the stored one, which the API drops for another discovery URL.
+  secretStored: boolean;
   // Space-separated in the field, an array over the wire.
   scopes: string;
   setScopes: (v: string) => void;
@@ -33,7 +35,8 @@ function parseScopes(value: string): string[] {
 }
 
 // Form state for the generic OIDC provider. Same contract as the Google credentials:
-// the secret starts blank and an empty field on save keeps the stored one.
+// the secret starts blank and an empty field on save keeps the stored one while the
+// discovery URL is the same.
 export function useGodOidcForm(settings: InstanceOidcSettings): GodOidcForm {
   const update = useUpdateInstanceOidcSettings();
 
@@ -44,10 +47,9 @@ export function useGodOidcForm(settings: InstanceOidcSettings): GodOidcForm {
   const [clientSecret, setClientSecret] = useState('');
   const [scopes, setScopes] = useState(settings.scopes.join(' '));
 
-  const hasCredentials =
-    discoveryUrl.trim().length > 0 &&
-    clientId.trim().length > 0 &&
-    (settings.hasClientSecret || clientSecret.length > 0);
+  const secretStored = settings.hasClientSecret && discoveryUrl.trim() === settings.discoveryUrl;
+  const hasProvider = discoveryUrl.trim().length > 0 && clientId.trim().length > 0;
+  const hasCredentials = hasProvider && (secretStored || clientSecret.length > 0);
 
   const dirty =
     enabled !== settings.enabled ||
@@ -59,7 +61,8 @@ export function useGodOidcForm(settings: InstanceOidcSettings): GodOidcForm {
 
   async function save() {
     await update.mutateAsync({
-      enabled: enabled && hasCredentials,
+      // Without only the secret the API refuses the save, so sign-in is not turned off silently.
+      enabled: enabled && hasProvider,
       label: label.trim(),
       discoveryUrl: discoveryUrl.trim(),
       clientId: clientId.trim(),
@@ -80,6 +83,7 @@ export function useGodOidcForm(settings: InstanceOidcSettings): GodOidcForm {
     setClientId,
     clientSecret,
     setClientSecret,
+    secretStored,
     scopes,
     setScopes,
     hasCredentials,

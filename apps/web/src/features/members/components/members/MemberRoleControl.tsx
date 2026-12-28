@@ -1,8 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
 import type { MemberRow } from '@/lib/api/endpoints/members';
 import type { Role } from '@/lib/api/endpoints/roles';
+import GhostSelectTrigger from '@/components/common/fields/GhostSelectTrigger';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -29,6 +31,7 @@ export default function MemberRoleControl({
   canManage,
   canGrantOwner,
   isLastOwner,
+  borderless = false,
 }: {
   projectKey: string;
   member: Pick<MemberRow, 'userId' | 'role' | 'roleId' | 'roleName' | 'isAgent'>;
@@ -38,6 +41,7 @@ export default function MemberRoleControl({
   // promotes to it — the member permission alone does not.
   canGrantOwner: boolean;
   isLastOwner: boolean;
+  borderless?: boolean;
 }) {
   const t = useTranslations('members');
   const tCommon = useTranslations('common');
@@ -68,20 +72,21 @@ export default function MemberRoleControl({
     else setMemberRole.mutate({ userId: member.userId, role: 'member', roleId: Number(next) });
   }
 
+  const Trigger = borderless ? GhostSelectTrigger : SelectTrigger;
   return (
     <Select
       value={value}
       disabled={setMemberRole.isPending || roles.length === 0 || (isOwnerRow && isLastOwner)}
       onValueChange={onValueChange}
     >
-      <SelectTrigger
+      <Trigger
         size="sm"
-        className="h-7 w-36 text-xs"
+        className={cn('h-7', borderless ? 'max-w-full text-muted-foreground' : 'w-36 text-xs')}
         title={isOwnerRow && isLastOwner ? t('lastOwner') : undefined}
       >
         <SelectValue placeholder={t('selectRole')} />
-      </SelectTrigger>
-      <SelectContent>
+      </Trigger>
+      <SelectContent position={borderless ? 'popper' : undefined} align="end">
         {roles.map((r) => (
           <SelectItem key={r.id} value={String(r.id)}>
             {r.name}

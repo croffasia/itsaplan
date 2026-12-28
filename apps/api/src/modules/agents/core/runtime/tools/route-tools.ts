@@ -14,8 +14,9 @@ import type { Permission } from '#shared/guards';
 import { dispatchTool } from '#mcp/dispatch';
 import { getMcpApp } from '#mcp/app-ref';
 import { compactProjectActivity } from './activity-result';
-import { allActions, alwaysOnKeys, normalizeToolKeys, toolMeta, type ToolMeta } from './catalog';
+import { allActions, grantedActions, toolMeta, type ToolMeta } from './catalog';
 import { collapseNumericSchema } from './numeric-schema';
+import { restoreNullableTypes } from './nullable-schema';
 import { actFor, type AgentWork } from '../../run-initiator';
 
 // The tools an internal agent uses to work in its projects, built from the routes
@@ -46,7 +47,7 @@ function jsonSchemaInput(schema: McpInputSchema): z.ZodType<Record<string, unkno
   return {
     [AI_SDK_SCHEMA]: true,
     _type: undefined,
-    jsonSchema: collapseNumericSchema(schema),
+    jsonSchema: collapseNumericSchema(restoreNullableTypes(schema)),
     validate: undefined,
   } as unknown as z.ZodType<Record<string, unknown>>;
 }
@@ -101,10 +102,8 @@ export const ACROSS_PROJECT_TOOLS = [
   'list_cycles_all_projects',
 ];
 
-// Builds the route-backed tools for one agent, keyed by tool id. The read-only
-// always-on actions are always included; a mutating action only when its key is in
-// enabledActions (the agent's granted actions, from ai_agent.tools), with what it needs.
-// A locked action gives nothing.
+// Builds the route-backed tools for one agent, keyed by tool id. `enabledActions` is the
+// agent's ai_agent.tools.
 // `work` is the run or chat the tools serve, passed on to the runs their calls start.
 export function buildRouteTools(
   projects: ProjectRow[],
@@ -112,14 +111,7 @@ export function buildRouteTools(
   enabledActions: string[],
   work: AgentWork,
 ): Record<string, ReturnType<typeof createTool>> {
-  const granted = new Set(alwaysOnKeys());
-  for (const key of normalizeToolKeys(enabledActions)) {
-    const action = toolMeta(key);
-    if (!action || action.locked) continue;
-    granted.add(key);
-    for (const need of action.needs ?? []) granted.add(need);
-  }
-  return buildNamedRouteTools(projects, apiKey, granted, work);
+  return buildNamedRouteTools(projects, apiKey, grantedActions(enabledActions), work);
 }
 
 // The tools of the routes with these names, whatever the catalog grants.

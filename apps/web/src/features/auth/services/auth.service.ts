@@ -5,6 +5,7 @@ import {
   resetPassword,
   sendVerificationEmail,
 } from '@/lib/auth-client';
+import type { Locale } from '@/i18n/locales';
 
 // Where a link in an email lands the reader. The auth handler runs on the API
 // origin, so every link it builds needs the web origin passed in explicitly —
@@ -65,12 +66,27 @@ export async function signInWithPassword(input: {
 //
 // On an invite-only instance the API rejects the sign-up unless the address has a
 // pending project invite, with a code the form words.
-export async function signUpWithEmail(input: { email: string; password: string }): Promise<void> {
-  const result = await signUp.email({
-    ...input,
-    name: input.email.split('@')[0] || input.email,
-    callbackURL: appUrl('/login?verified=1'),
-  });
+//
+// The API starts a new account in the language of the request's Accept-Language. `language`
+// replaces the browser's there.
+export async function signUpWithEmail({
+  email,
+  password,
+  language,
+}: {
+  email: string;
+  password: string;
+  language?: Locale;
+}): Promise<void> {
+  const result = await signUp.email(
+    {
+      email,
+      password,
+      name: email.split('@')[0] || email,
+      callbackURL: appUrl('/login?verified=1'),
+    },
+    language && { headers: { 'accept-language': language } },
+  );
   if (result.error) throw authError(result.error);
 }
 
@@ -104,13 +120,13 @@ export async function setNewPassword(input: {
 }
 
 // Sends a one-time sign-in link. Rejected by the API when the instance has magic
-// links turned off.
-export async function sendMagicLink(email: string): Promise<void> {
+// links turned off. `returnTo` is the web path the link leads to.
+export async function sendMagicLink(email: string, returnTo: string): Promise<void> {
   // A refused sign-up comes back to errorCallbackURL; on / it would be lost in the
   // redirect to the sign-in page.
   const result = await signIn.magicLink({
     email,
-    callbackURL: appUrl('/'),
+    callbackURL: appUrl(returnTo),
     errorCallbackURL: appUrl('/login'),
   });
   if (result.error) throw authError(result.error);
@@ -128,16 +144,17 @@ export async function resendVerificationEmail(email: string): Promise<void> {
 // Starts the Google round trip. Unlike every other call here this one navigates away
 // instead of returning a result: better-auth redirects to Google, and Google comes
 // back to the API callback, which then sends the browser to one of these two URLs.
-// Both must be on the web origin — the handler runs on the API origin. `returnTo` is a
-// web path both lead to instead, the invite screen for an invitee.
+// Both must be on the web origin — the handler runs on the API origin. `returnTo` is the web
+// path a sign-in leads to and `errorTo` the one a refusal does, both the invite screen for an
+// invitee.
 //
 // It covers sign-up as well: an unknown address gets an account, subject to the
 // instance registration mode, and a known one signs into the account it belongs to.
-export async function signInWithGoogle(returnTo?: string): Promise<void> {
+export async function signInWithGoogle(returnTo = '/', errorTo = '/login'): Promise<void> {
   const result = await signIn.social({
     provider: 'google',
-    callbackURL: appUrl(returnTo ?? '/'),
-    errorCallbackURL: appUrl(returnTo ?? '/login'),
+    callbackURL: appUrl(returnTo),
+    errorCallbackURL: appUrl(errorTo),
   });
   if (result.error) throw authError(result.error);
 }
@@ -145,11 +162,11 @@ export async function signInWithGoogle(returnTo?: string): Promise<void> {
 // Starts the round trip through the instance's own OIDC provider. Same shape as the
 // Google call above: it navigates away, and both callback URLs must be on the web
 // origin. The provider id is fixed — the instance has exactly one.
-export async function signInWithOidc(returnTo?: string): Promise<void> {
+export async function signInWithOidc(returnTo = '/', errorTo = '/login'): Promise<void> {
   const result = await signIn.social({
     provider: 'oidc',
-    callbackURL: appUrl(returnTo ?? '/'),
-    errorCallbackURL: appUrl(returnTo ?? '/login'),
+    callbackURL: appUrl(returnTo),
+    errorCallbackURL: appUrl(errorTo),
   });
   if (result.error) throw authError(result.error);
 }

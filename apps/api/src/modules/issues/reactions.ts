@@ -1,10 +1,11 @@
 import { db, issueActivity, issueActivityReaction, user } from '@repo/db';
 import { and, eq, inArray } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
-import { notifyReaction } from '#modules/notifications/service';
+import { notifyInitiativeReaction, notifyReaction } from '#modules/notifications/service';
+import type { InitiativeOwner } from '#modules/initiatives/access';
 
-// Emoji reactions on issue comments. A member reacts to a comment with any number of
-// different emoji, each one once.
+// Emoji reactions on the comments of issues and initiatives. A member reacts to a comment
+// with any number of different emoji, each one once.
 
 // One emoji on a comment and the members who reacted with it, the first first.
 export interface CommentReactionRow {
@@ -21,7 +22,7 @@ export const MAX_COMMENT_EMOJI = 20;
 // expression is built from a string.
 const SINGLE_EMOJI = new RegExp('^\\p{RGI_Emoji}$', 'v');
 
-function assertEmoji(emoji: string): void {
+export function assertEmoji(emoji: string): void {
   if (!SINGLE_EMOJI.test(emoji)) throw new HttpError(400, 'emoji must be a single emoji');
 }
 
@@ -31,8 +32,7 @@ function assertEmoji(emoji: string): void {
 export async function listReactions(
   commentIds: number[],
 ): Promise<Map<number, CommentReactionRow[]>> {
-  const byComment = new Map<number, CommentReactionRow[]>();
-  if (commentIds.length === 0) return byComment;
+  if (commentIds.length === 0) return new Map();
   const rows = await db
     .select({
       activityId: issueActivityReaction.activityId,
@@ -44,9 +44,17 @@ export async function listReactions(
     .innerJoin(user, eq(user.id, issueActivityReaction.userId))
     .where(inArray(issueActivityReaction.activityId, commentIds))
     .orderBy(issueActivityReaction.createdAt, issueActivityReaction.userId);
+  return groupReactions(rows.map((row) => ({ ...row, commentId: row.activityId })));
+}
+
+// Reaction rows, read in the order they were added, grouped by comment and then by emoji.
+export function groupReactions<Id>(
+  rows: { commentId: Id; emoji: string; userId: string; userName: string }[],
+): Map<Id, CommentReactionRow[]> {
+  const byComment = new Map<Id, CommentReactionRow[]>();
   for (const row of rows) {
-    const reactions = byComment.get(row.activityId) ?? [];
-    byComment.set(row.activityId, reactions);
+    const reactions = byComment.get(row.commentId) ?? [];
+    byComment.set(row.commentId, reactions);
     let reaction = reactions.find((r) => r.emoji === row.emoji);
     if (!reaction) {
       reaction = { emoji: row.emoji, users: [] };
@@ -57,15 +65,15 @@ export async function listReactions(
   return byComment;
 }
 
-// Adds the user's reaction, tells the comment's author (see notifyReaction), and returns
-// the comment's reactions. Reacting again with the same emoji changes nothing. The
-// comment row is locked while the emoji are counted, so two members adding at once
-// cannot pass the limit together.
+// Adds the user's reaction, tells the comment's author (see notifyReaction), and returns the
+// comment's reactions. `target` is the issue's project, or the initiative of its own comment.
+// Reacting again with the same emoji changes nothing. The comment row is locked while the
+// emoji are counted, so two members adding at once cannot pass the limit together.
 export async function addReaction(
   commentId: number,
   userId: string,
   emoji: string,
-  projectId: number,
+  target: { projectId: number } | { initiative: InitiativeOwner },
 ): Promise<CommentReactionRow[]> {
   assertEmoji(emoji);
   const added = await db.transaction(async (tx) => {
@@ -92,8 +100,10 @@ export async function addReaction(
       .returning({ activityId: issueActivityReaction.activityId });
     return rows.length > 0 ? comment : null;
   });
-  if (added?.issueId != null)
-    await notifyReaction(projectId, { ...added, issueId: added.issueId }, userId, emoji);
+  if (added?.issueId != null && 'projectId' in target)
+    await notifyReaction(target.projectId, { ...added, issueId: added.issueId }, userId, emoji);
+  else if (added && 'initiative' in target)
+    await notifyInitiativeReaction(target.initiative, added, userId, emoji);
   return (await listReactions([commentId])).get(commentId) ?? [];
 }
 

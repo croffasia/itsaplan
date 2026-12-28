@@ -19,7 +19,7 @@ export default function TeamProjectLeaveDialog({
 
   return (
     <ConfirmDialog
-      title={t('title', { name: project.name })}
+      title={t('confirm')}
       confirmLabel={t('confirm')}
       onClose={onClose}
       onConfirm={async () => {

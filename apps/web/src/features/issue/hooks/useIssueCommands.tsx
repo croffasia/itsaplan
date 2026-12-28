@@ -4,17 +4,17 @@ import {
   Archive,
   ArchiveRestore,
   Bot,
-  CalendarClock,
+  CalendarPlus,
   CircleDashed,
-  ClipboardCopy,
+  Clipboard,
   PanelRight,
   Share2,
   SquareArrowOutUpRight,
   Star,
   StarOff,
   Tag,
-  Trash2,
-  User,
+  Trash,
+  UserRound,
   X,
 } from 'lucide-react';
 import type { ActionDef } from '@/lib/api/endpoints/actions';
@@ -23,9 +23,11 @@ import type { IssuePatch } from '@/lib/api/endpoints/issues';
 import { matchedActions } from '@/utils/actions';
 import { actionIcon } from '@/utils/actionIcons';
 import { calendarSystem, toDateStr } from '@/utils/dates';
+import { projectPlace } from '@/utils/dialogPlace';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useQuickActionsQuery } from '@/services/actions.service';
+import { useIsFavorite } from '@/services/favorites.service';
 import {
-  useFavoriteIssuesQuery,
   useIssueQuery,
   useRestoreIssue,
   useSetIssueFavorite,
@@ -43,6 +45,7 @@ import { ApplyActionDialog } from '../components/actions/ApplyActionDialog';
 import { DeleteIssueDialog } from '../components/actions/DeleteIssueDialog';
 import { useArchiveAction } from './useArchiveAction';
 import StateIcon from '@/components/common/StateIcon';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { dueDatePresets } from '../utils/dueDatePresets';
 import { useDueDatePresetLabel } from './useDueDatePresetLabel';
 import { buildIssuePrompt } from '../utils/issuePrompt';
@@ -78,7 +81,8 @@ export function useIssueCommands(
   const { archive, dialog: archiveDialog } = useArchiveAction(project, onDeleted);
   const restoreIssue = useRestoreIssue(projectKey);
   const tFavorite = useTranslations('issue.favorite');
-  const favorites = useFavoriteIssuesQuery(issueId != null).data;
+  const tFavorites = useTranslations('nav.favorites');
+  const favorite = useIsFavorite('issue', issueId);
   const setFavorite = useSetIssueFavorite();
   const actionsQuery = useQuickActionsQuery(projectKey);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -86,7 +90,7 @@ export function useIssueCommands(
 
   const dialogs =
     project && issue ? (
-      <>
+      <DialogPlaceProvider value={projectPlace(project.project)}>
         {confirmingDelete && (
           <DeleteIssueDialog
             project={project}
@@ -104,7 +108,7 @@ export function useIssueCommands(
           />
         )}
         {archiveDialog}
-      </>
+      </DialogPlaceProvider>
     ) : null;
 
   if (!project || !issue) return { section: null, dialogs };
@@ -194,7 +198,7 @@ export function useIssueCommands(
       items.push({
         id: 'issue.assignee',
         label: t('assignee'),
-        icon: <User />,
+        icon: <UserRound />,
         keywords: 'owner member',
         submenu: {
           heading: t('assignee'),
@@ -210,7 +214,7 @@ export function useIssueCommands(
             ...members.map((a) => ({
               id: `issue.assignee.${a.userId}`,
               label: a.name,
-              icon: <User />,
+              icon: <UserRound />,
               checked: a.userId === issue.assigneeUserId,
               run: () => patch({ assigneeUserId: a.userId }),
             })),
@@ -239,7 +243,7 @@ export function useIssueCommands(
             ...agents.map((a) => ({
               id: `issue.delegate.${a.userId}`,
               label: a.name,
-              icon: <Bot />,
+              icon: <AgentIcon image={a.image} />,
               checked: a.userId === issue.delegateUserId,
               run: () => patch({ delegateUserId: a.userId }),
             })),
@@ -251,7 +255,7 @@ export function useIssueCommands(
     items.push({
       id: 'issue.due-date',
       label: t('dueDate'),
-      icon: <CalendarClock />,
+      icon: <CalendarPlus />,
       keywords: 'deadline schedule',
       submenu: {
         heading: t('dueDate'),
@@ -260,7 +264,7 @@ export function useIssueCommands(
           ...dueDatePresets().map((p) => ({
             id: `issue.due-date.${p.key}`,
             label: presetLabel(p.key),
-            icon: <CalendarClock />,
+            icon: <CalendarPlus />,
             shortcut: format.dateTime(p.date, {
               weekday: 'short',
               month: 'short',
@@ -322,14 +326,17 @@ export function useIssueCommands(
     }
   }
 
-  if (favorites) {
-    const favorite = favorites.some((i) => i.id === issue.id);
+  if (favorite !== undefined) {
     items.push({
       id: 'issue.favorite',
       label: favorite ? tFavorite('remove') : tFavorite('add'),
       icon: favorite ? <StarOff /> : <Star />,
-      keywords: 'favorite star sidebar',
-      run: () => setFavorite.mutate({ id: issue.id, favorite: !favorite }),
+      keywords: 'favorite star',
+      run: () =>
+        setFavorite.mutate(
+          { id: issue.id, favorite: !favorite },
+          { onSuccess: () => toast.success(tFavorites(favorite ? 'removed' : 'added')) },
+        ),
     });
   }
 
@@ -344,7 +351,7 @@ export function useIssueCommands(
     {
       id: 'issue.copy-prompt',
       label: t('copyPrompt'),
-      icon: <ClipboardCopy />,
+      icon: <Clipboard />,
       keywords: 'ai markdown clipboard',
       run: () => void copyPrompt(),
     },
@@ -372,7 +379,7 @@ export function useIssueCommands(
     items.push({
       id: 'issue.delete',
       label: t('delete'),
-      icon: <Trash2 />,
+      icon: <Trash />,
       destructive: true,
       run: () => setConfirmingDelete(true),
     });

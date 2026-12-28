@@ -1,12 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { usePlannedCyclesQuery } from '@/services/cycles.service';
 import { TIMELINE_ROW_H } from '@/utils/timelineTrack';
-import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { TimelineBoard } from '@/components/common/timeline/TimelineBoard';
 import { TimelineRowShell } from '@/components/common/timeline/TimelineRowShell';
@@ -17,6 +15,7 @@ import { cycleHref } from '../../utils/cycleHref';
 import { isOwnedCycle, ownerPath } from '../../utils/cycleOwner';
 import { buildCycleLanes, CYCLE_DAY_W, cycleLabelWidthKey } from '../../utils/cycleTimeline';
 import CyclePath from '../CyclePath';
+import CyclesEmpty from '../CyclesEmpty';
 import CycleTimelineBar from './CycleTimelineBar';
 
 // The cycles under Home on a day track, one lane per owner: each project with its own cycles
@@ -30,7 +29,6 @@ export default function CyclesTimeline({
   source: { workspaceId: number; projectIds: number[] | null };
   place: string;
 }) {
-  const t = useTranslations('cycles');
   const router = useRouter();
   const ws = useWorkspaceSlug();
   const rights = useCycleRights();
@@ -53,9 +51,7 @@ export default function CyclesTimeline({
   if (planned.isLoading || completed.isLoading) {
     return <ListSkeleton className="px-(--page-x) py-6" rowClassName="h-12" />;
   }
-  if (lanes.length === 0) {
-    return <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />;
-  }
+  if (lanes.length === 0) return <CyclesEmpty />;
 
   return (
     <TimelineBoard

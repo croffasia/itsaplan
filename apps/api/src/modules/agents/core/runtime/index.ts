@@ -10,7 +10,9 @@ import {
 } from '../service';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import { getCredentialSecret } from '../../integrations/service';
+import { assertModelAddress, modelAt } from '../../integrations/model-address';
 import { listAgentSkills } from '../../skills/service';
+import { chatDecisions } from '../../approvals/continue';
 import { agentToolSet } from '../../tools/service';
 import { buildCustomTools } from './tools/custom-tools';
 import { ACROSS_PROJECT_TOOLS, buildNamedRouteTools, buildRouteTools } from './tools/route-tools';
@@ -47,21 +49,11 @@ const DEFAULT_INSTRUCTIONS = 'You help the team plan and track its work.';
 // Upper bound on the agent's tool-use loop when the agent has no maxSteps set.
 const DEFAULT_MAX_STEPS = 12;
 
-// Mastra's model config: an object carrying the provider id, model id, and the
-// explicit apiKey (and url for OpenAI-compatible endpoints).
-type ModelConfig = {
-  providerId: string;
-  modelId: string;
-  apiKey: string;
-  url?: string;
-  headers?: Record<string, string>;
-};
-
 // Builds the model config for an agent from its model credential. The credential's
 // integration key is the provider id; its decrypted config carries the apiKey and an
 // optional base URL. The model id is stored on the agent. OpenCode Go rejects a request
 // without an x-opencode-session header, which has to stay the same across one conversation.
-async function resolveModel(row: AiAgentRow, sessionId: string): Promise<ModelConfig> {
+async function resolveModel(row: AiAgentRow, sessionId: string): Promise<AgentConfig['model']> {
   if (row.modelCredentialId == null) {
     throw new HttpError(400, 'Agent has no model credential set');
   }
@@ -72,12 +64,15 @@ async function resolveModel(row: AiAgentRow, sessionId: string): Promise<ModelCo
   if (!modelId) {
     throw new HttpError(400, `Agent has no model set for provider "${provider}"`);
   }
-  const baseUrl = secret.config.baseUrl ? String(secret.config.baseUrl) : null;
+  await assertModelAddress(provider, secret.config);
+  const apiKey = String(secret.config.apiKey ?? '');
+  if (secret.config.baseUrl) {
+    return modelAt({ providerId: provider, modelId, apiKey, url: String(secret.config.baseUrl) });
+  }
   return {
     providerId: provider,
     modelId,
-    apiKey: String(secret.config.apiKey ?? ''),
-    ...(baseUrl ? { url: baseUrl } : {}),
+    apiKey,
     ...(provider === 'opencode-go' ? { headers: { 'x-opencode-session': sessionId } } : {}),
   };
 }
@@ -151,7 +146,10 @@ async function buildAgent(
     // the real API with its key, so its role applies; get_current_date is the one
     // tool with no route; read_skill loads any enabled skills on demand; custom tools
     // are the tools configured on the team and enabled here.
-    tools: { ...coreTools, ...buildCustomTools(customTools, new Set(Object.keys(coreTools))) },
+    tools: {
+      ...coreTools,
+      ...buildCustomTools(customTools, new Set(Object.keys(coreTools)), work),
+    },
     // Conversation memory (last N messages of a thread) when enabled.
     ...(remembers(row, opts)
       ? { memory: buildMemory(row.memoryLastMessages ?? DEFAULT_LAST_MESSAGES) }
@@ -351,6 +349,8 @@ async function prepareRun(
   const threadId = remembers(row, opts)
     ? (opts.threadId ?? newChatThreadId(row.id, opts.callerUserId))
     : null;
+  work.projectIds = open;
+  if (opts.runId == null) work.threadId = threadId;
   const agent = await buildAgent(row, open, opts, threadId ?? randomUUID(), work);
 
   // Mastra's generate/stream have overloaded options; type the shape we use. In
@@ -368,7 +368,11 @@ async function prepareRun(
         teamId: row.teamId,
         ...(projectId != null ? { projectId } : {}),
         ...(opts.runId != null
-          ? { runId: opts.runId, trigger: opts.trigger }
+          ? {
+              runId: opts.runId,
+              trigger: opts.trigger,
+              ...(opts.initiatorUserId ? { requestedByUserId: opts.initiatorUserId } : {}),
+            }
           : { userId: opts.callerUserId }),
         ...(opts.issueId != null ? { issueId: opts.issueId } : {}),
         ...(opts.scheduleId != null ? { scheduleId: opts.scheduleId } : {}),
@@ -396,6 +400,8 @@ async function prepareRun(
       prompt,
     );
     options.memory = { thread: threadId, resource: opts.callerUserId };
+    const decisions = opts.runId == null ? await chatDecisions(threadId) : null;
+    if (decisions) options.context = [{ role: 'user', content: decisions }];
   }
   return { agent, row, options, threadId };
 }
@@ -436,6 +442,8 @@ type RunOptions = {
   modelSettings?: { temperature: number };
   providerOptions?: ProviderOptions;
   memory?: { thread: string; resource: string };
+  // Read by this answer only: the memory does not keep it.
+  context?: AgentExecutionOptions['context'];
   abortSignal?: AbortSignal;
 };
 

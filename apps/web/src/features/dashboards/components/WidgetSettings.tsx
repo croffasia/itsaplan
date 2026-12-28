@@ -7,14 +7,16 @@ import PulseWidgetSettings from './widgets/PulseWidgetSettings';
 import RecentIssuesWidgetSettings from './widgets/RecentIssuesWidgetSettings';
 import ActivityFeedWidgetSettings from './widgets/ActivityFeedWidgetSettings';
 import AgentRunsWidgetSettings from './widgets/AgentRunsWidgetSettings';
+import CycleProjectSelect from './widgets/CycleProjectSelect';
 import WidgetDaysSettings from './widgets/WidgetDaysSettings';
 
-// Widget types with nothing to configure. The header hides its settings button for
-// them, so the popover is never empty.
-const WITHOUT_SETTINGS: WidgetType[] = ['agent_workload', 'velocity', 'cycle_people', 'cycle_time'];
+const CYCLE_WIDGETS: WidgetType[] = ['velocity', 'cycle_people', 'cycle_time'];
 
-export function hasWidgetSettings(type: WidgetType): boolean {
-  return !WITHOUT_SETTINGS.includes(type);
+// Whether the header shows its settings button, so the popover is never empty. A cycle widget
+// only takes the project it shows, on a Home dashboard, which counts `several`.
+export function hasWidgetSettings(type: WidgetType, several: boolean): boolean {
+  if (CYCLE_WIDGETS.includes(type)) return several;
+  return type !== 'agent_workload';
 }
 
 // The settings controls for a given type, shown in the widget's header popover
@@ -48,6 +50,10 @@ export default function WidgetSettings({
     case 'agent_health':
     case 'webhook_health':
       return <WidgetDaysSettings config={config} onConfigChange={onConfigChange} />;
+    case 'velocity':
+    case 'cycle_people':
+    case 'cycle_time':
+      return <CycleProjectSelect config={config} onConfigChange={onConfigChange} />;
     default:
       return null;
   }

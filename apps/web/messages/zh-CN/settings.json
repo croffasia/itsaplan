@@ -25,7 +25,7 @@
     "selectColumn": "选择状态",
     "delay": "启动前等待",
     "minutes": "分钟",
-    "statusHint": "每个移入该状态或在其中创建的工作项都会启动一次运行。若工作项在等待期间离开该状态，运行将被取消。",
+    "statusHint": "每个移入该状态或在其中创建的工作项都会启动一个会话。若工作项在等待期间离开该状态，会话将被取消。",
     "entersColumn": "工作项进入 {column}",
     "startsAfter": "{minutes} 分钟后启动",
     "startsAtOnce": "立即启动",
@@ -56,11 +56,11 @@
     "noRunsShort": "暂无运行记录",
     "pause": "暂停定时任务",
     "resume": "恢复定时任务",
-    "runHistory": "运行记录",
+    "runHistory": "会话记录",
     "moreActions": "更多操作",
     "runNow": "立即运行",
-    "cancelPending": "结束待处理的运行（{count}）",
-    "cancelRun": "结束此次运行",
+    "cancelPending": "结束待处理的会话（{count}）",
+    "cancelRun": "结束此会话",
     "stopAllPending": "停止全部待处理",
     "edit": "编辑定时任务",
     "delete": "删除定时任务",
@@ -71,7 +71,7 @@
       "canceled": "已取消",
       "running": "运行中"
     },
-    "noRuns": "暂无运行记录。",
+    "noRuns": "暂无会话记录。",
     "pendingGroup": "待处理",
     "runningGroup": "运行中",
     "completedGroup": "已完成",
@@ -83,10 +83,11 @@
     "tryAgain": "重试",
     "noAgents": "没有可用于定时任务的代理",
     "noAgentsHint": "计划会为你的某个智能体运行一个任务。",
-    "createAgent": "新建代理",
     "empty": "暂无定时任务",
-    "emptyHint": "选择代理、任务和运行频率。",
-    "deleteMessage": "定时任务 <v>{name}</v> 及其运行记录将被删除。此操作无法撤销。",
+    "emptyHint": "定时任务会自动启动代理：在设定的时间，或当工作项进入某个状态时。例如，代理每天早上汇总项目情况。",
+    "emptyAsk": "请团队所有者或管理员创建一个定时任务。",
+    "needsAgent": "请先为定时任务创建一个代理。",
+    "deleteMessage": "定时任务 <v>{name}</v> 及其会话记录将被删除。此操作无法撤销。",
     "search": "按名称或任务查找",
     "noMatch": "未找到定时任务",
     "noMatchHint": "请尝试其他搜索或更改筛选条件。",
@@ -94,7 +95,6 @@
     "filterStatus": "状态",
     "home": {
       "subtitle": "{workspace} 中你可打开的所有项目的代理定时任务。",
-      "emptyHint": "定时任务会为你某个项目中的代理运行任务。",
       "team": "团队",
       "project": "项目"
     },
@@ -107,6 +107,9 @@
       "comment": {
         "created": "添加评论"
       },
+      "document_comment": {
+        "created": "页面添加了评论"
+      },
       "request": {
         "received": "收到请求",
         "accepted": "请求被接受",
@@ -116,12 +119,12 @@
     },
     "groups": {
       "issue": "工作项",
+      "document": "文档",
       "request": "请求"
     }
   },
   "agents": {
-    "empty": "还没有代理",
-    "emptyHint": "团队在其设置中把代理接入项目。"
+    "emptyHint": "如果团队已有代理，请在团队设置中将其添加到项目。"
   },
   "transfer": {
     "actions": {
@@ -142,6 +145,7 @@
     "project": "项目",
     "projectHint": "项目标识是工作项编号的前缀，创建后无法更改。",
     "key": "标识",
+    "ownerOnly": "只有项目所有者可以更改名称和描述。",
     "features": "功能",
     "featuresHint": "选择此项目显示的功能区。关闭功能只会隐藏入口，不会删除内容。",
     "featureHints": {
@@ -170,9 +174,12 @@
     "pointsEstimate": "故事点",
     "pointsEstimateHint": "每个工作项上的一个数字。",
     "timeEstimate": "工时",
-    "timeEstimateHint": "按小时和分钟填写，例如 1h 30m。",
+    "timeEstimateHint": "按天、小时和分钟填写，例如 2d 4h。1 天按 8 小时计算。",
     "timeLogging": "工时记录",
     "timeLoggingHint": "成员记录他们在事项上花费的时间。",
+    "dailyLimit": "每日上限",
+    "dailyLimitHint": "一名成员每天在一个事项上最多可记录的小时数。留空表示不限制。",
+    "hours": "小时",
     "checklists": "检查清单",
     "checklistsHint": "工作项何时可以完成。",
     "requireClosedChecklists": "检查清单全部完成后才能完成工作项",
@@ -195,13 +202,12 @@
     "dragToReorder": "拖动以重新排序",
     "edit": "编辑状态",
     "delete": "删除状态",
-    "deleteTitle": "删除状态“{name}”",
     "deleteConfirm": "删除状态",
     "moveAndDelete": "移动工作项并删除状态",
     "deleteWithIssues": "{count, plural, other {删除状态和 # 个工作项}}",
-    "deleteNoIssues": "此状态下没有工作项，将删除该状态。",
-    "deleteHasIssues": "此状态下有 {count, plural, other {# 个工作项}}。请选择如何处理。",
-    "deleteHasArchived": "{count, plural, =1 {此状态下有 1 个已归档的工作项。请选择如何处理。} other {此状态下有 # 个工作项，其中 {archived} 个已归档。请选择如何处理。}}",
+    "deleteNoIssues": "状态 <b>{name}</b> 下没有工作项，将删除该状态。",
+    "deleteHasIssues": "状态 <b>{name}</b> 下有 {count, plural, other {# 个工作项}}。请选择如何处理。",
+    "deleteHasArchived": "{count, plural, =1 {状态 <b>{name}</b> 下有 1 个已归档的工作项。请选择如何处理。} other {状态 <b>{name}</b> 下有 # 个工作项，其中 {archived} 个已归档。请选择如何处理。}}",
     "moveIssues": "将工作项移至另一个状态",
     "selectState": "选择状态",
     "deleteIssues": "永久删除工作项",
@@ -247,9 +253,8 @@
     "issueCount": "{count, plural, =0 {没有工作项} other {# 个工作项}}",
     "edit": "编辑工作项类型",
     "delete": "删除工作项类型",
-    "deleteTitle": "删除类型“{name}”",
     "deleteConfirm": "删除类型",
-    "deleteMessage": "{count, plural, =0 {没有工作项使用此类型。} other {# 个工作项将不再具有类型。}}此类型专用的自定义字段也会删除。此操作无法撤销。",
+    "deleteMessage": "{count, plural, =0 {没有工作项使用类型 <b>{name}</b>。} other {# 个工作项使用类型 <b>{name}</b>，将不再具有类型。}}此类型专用的自定义字段也会删除。此操作无法撤销。",
     "menu": "工作项类型导入和导出",
     "copy": "复制工作项类型",
     "paste": "粘贴工作项类型",
@@ -281,10 +286,8 @@
     "dragToGroup": "拖动到组",
     "dragLabel": "拖动标签",
     "issueCount": "{count, plural, other {# 个工作项}}",
-    "deleteLabelTitle": "删除标签“{name}”",
-    "deleteLabelMessage": "{count, plural, =0 {没有工作项使用此标签。} other {将从 # 个工作项中移除此标签。}}此操作无法撤销。",
-    "deleteGroupTitle": "删除分组“{name}”",
-    "deleteGroupMessage": "{count, plural, =0 {此分组没有标签。} other {# 个标签将取消分组但继续保留。}}此操作无法撤销。",
+    "deleteLabelMessage": "{count, plural, =0 {没有工作项使用标签 <b>{name}</b>。} other {将从 # 个工作项中移除标签 <b>{name}</b>。}}此操作无法撤销。",
+    "deleteGroupMessage": "{count, plural, =0 {分组 <b>{name}</b> 没有标签。} other {分组 <b>{name}</b> 的 # 个标签将取消分组但继续保留。}}此操作无法撤销。",
     "menu": "标签导入和导出",
     "copy": "复制标签",
     "paste": "粘贴标签",
@@ -319,9 +322,9 @@
     "addFieldTo": "向 {group} 添加字段",
     "noFields": "暂无字段。",
     "editField": "编辑字段",
+    "editFieldIn": "编辑 {group} 的字段",
     "deleteField": "删除字段",
-    "deleteTitle": "删除字段“{name}”",
-    "deleteMessage": "此字段及工作项中为它设置的所有值都会删除。此操作无法撤销。",
+    "deleteMessage": "字段 <b>{name}</b> 及工作项中为它设置的所有值都会删除。此操作无法撤销。",
     "namePlaceholder": "字段名称",
     "optionsPlaceholder": "低、中、高",
     "options": "选项",
@@ -375,8 +378,7 @@
     "duplicate": "复制操作",
     "delete": "删除操作",
     "copySuffix": "{name} 副本",
-    "deleteTitle": "删除操作“{name}”",
-    "deleteMessage": "此操作将从所有工作项中删除。此操作无法撤销。",
+    "deleteMessage": "操作 <b>{name}</b> 将从所有工作项中删除。此操作无法撤销。",
     "dialogNew": "新建操作",
     "dialogEdit": "编辑操作",
     "namePlaceholder": "操作名称（例如：批准）",
@@ -407,7 +409,6 @@
     "revealSecret": "显示密钥",
     "copySecret": "复制密钥",
     "rotateSecret": "重新生成密钥",
-    "rotateSecretTitle": "重新生成签名密钥？",
     "rotateSecretMessage": "向 <v>{url}</v> 的投递将立即使用新密钥签名。请在接收端更新，否则它会拒绝后续投递。",
     "secretRotated": "签名密钥已重新生成",
     "deliveryHistory": "投递记录",
@@ -444,7 +445,8 @@
     "eventGroups": {
       "issue": "工作项",
       "comment": "评论",
-      "agent_run": "代理运行"
+      "document_comment": "页面评论",
+      "agent_run": "代理会话"
     },
     "eventTypes": {
       "issue": {
@@ -491,10 +493,24 @@
           "hint": "删除了评论。"
         }
       },
+      "document_comment": {
+        "created": {
+          "label": "已创建",
+          "hint": "页面上发布了评论。私有页面不发送。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "页面评论被编辑，或其讨论被解决或重新打开。"
+        },
+        "deleted": {
+          "label": "已删除",
+          "hint": "页面评论连同回复被删除。"
+        }
+      },
       "agent_run": {
         "finished": {
           "label": "已结束",
-          "hint": "代理运行结束：success、failed 或 canceled。不包含代理返回的内容。"
+          "hint": "代理会话结束：success、failed 或 canceled。不包含代理返回的内容。"
         }
       }
     }
@@ -519,7 +535,8 @@
     "commandCopied": "命令已复制。替换 owner/repo 后运行。",
     "nativeConnections": "代码托管平台连接",
     "nativeDescription": "仓库服务上的账号。项目从这里选择自己的仓库。",
-    "nativeEmpty": "还没有连接任何服务。项目通过这里连接的账号与仓库同步。",
+    "nativeEmptyTitle": "尚未连接 Git",
+    "nativeEmpty": "连接一个仓库服务的账号。团队的项目从中选择仓库，并与其同步工作项和 pull request。",
     "nativeConnectionsHint": "授权 Git 代码托管平台，选择仓库，然后由 Plan 自动配置 webhook。",
     "nativeAskTeamManager": "请联系团队所有者或管理员连接代码托管平台账户。",
     "nativeConnectHostTitle": "连接仓库服务",
@@ -556,7 +573,7 @@
     "nativeWebhookError": "需要处理",
     "nativeDisconnectProvider": "断开 {provider}",
     "nativeDisconnect": "断开连接",
-    "nativeDisconnectTitle": "要断开 {provider} 吗？",
+    "nativeDisconnectTitle": "断开 {provider}",
     "nativeDisconnectWarning": "项目将停止与其仓库同步工作项和拉取请求。Plan 会删除它在那里创建的 webhook。",
     "nativeDisconnectRepository": "断开仓库连接",
     "nativeDisconnected": "已断开 {provider}",
@@ -719,11 +736,12 @@
       "apiKey": "API 密钥",
       "apiKeyHint": "在 Linear 的 Settings → Security & access → Personal API keys 中创建。只读权限即可。",
       "stepScope": "选择团队和项目",
-      "scopeHint": "选择一个团队，然后选择它的一个项目，或该团队中没有项目的工作项。已归档的工作项也会导入。",
+      "scopeHint": "选择一个团队，然后选择整个团队、它的一个项目，或该团队中没有项目的工作项。已归档的工作项也会导入。将整个团队导入到没有工作项的项目时，会保留 Linear 的工作项编号。",
       "team": "团队",
       "teamPlaceholder": "选择一个团队",
       "project": "项目",
       "projectPlaceholder": "选择一个项目",
+      "entireTeam": "整个团队",
       "noProject": "无项目的工作项",
       "noTeams": "此 API 密钥看不到任何团队。"
     },
@@ -776,14 +794,21 @@
       "issue_type": "工作项类型",
       "initiative": "计划",
       "worklog": "工时记录"
+    },
+    "log": {
+      "title": "日志",
+      "lines": "{count, plural, other {# 行}}",
+      "warnings": "{count, plural, other {# 条警告}}",
+      "errors": "{count, plural, other {# 个错误}}",
+      "showEarlier": "{count, plural, other {显示前面 # 行}}",
+      "repeated": "写入 {count} 次，最后一次 {time}"
     }
   },
   "issueTemplates": {
     "addTemplate": "新建模板",
     "editTemplate": "编辑模板",
     "deleteTemplate": "删除模板",
-    "deleteTitle": "删除模板“{name}”",
-    "deleteMessage": "模板将被删除，由它创建的问题不受影响。此操作无法撤销。",
+    "deleteMessage": "模板 <b>{name}</b> 将被删除，由它创建的问题不受影响。此操作无法撤销。",
     "namePlaceholder": "模板名称",
     "descriptionPlaceholder": "该模板的用途",
     "issueTitle": "问题标题",

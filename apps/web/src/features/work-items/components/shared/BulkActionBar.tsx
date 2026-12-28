@@ -1,7 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Archive, Bot, CircleDashed, RefreshCw, Tag, Target, Trash2, User, X } from 'lucide-react';
+import {
+  Archive,
+  Bot,
+  CircleDashed,
+  CirclePlay,
+  Tag,
+  Navigation2,
+  Trash,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -16,11 +26,12 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import StateIcon from '@/components/common/StateIcon';
-import { useSelection } from '../../context/useSelection';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
+import { useSelected, useSelection } from '../../context/useSelection';
 import { useBulkActions } from '../../hooks/useBulkActions';
 import { BarMenu } from './BarMenu';
 import { BulkRemovalDialog } from './BulkRemovalDialog';
-import IssueInitiativePicker from '@/features/issue/components/fields/IssueInitiativePicker';
+import IssueInitiativePicker from '@/components/common/fields/IssueInitiativePicker';
 
 // Floating bar shown while a board layout has a selection. Each control
 // applies one field to every selected issue at once; archive and delete run their
@@ -32,21 +43,20 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
   const tCommon = useTranslations('common');
   const priorityLabel = usePriorityLabel();
   const selection = useSelection();
+  const selected = useSelected((ids) => ids);
   const { can } = usePermissions();
   const bulk = useBulkActions(project);
   const [confirming, setConfirming] = useState<'delete' | 'archive' | null>(null);
   const [pickingInitiative, setPickingInitiative] = useState(false);
 
-  if (!selection.isSelecting) return null;
+  if (selected.size === 0) return null;
 
-  const ids = [...selection.selected];
+  const ids = [...selected];
   const subtasks = subtaskCount(project.issues, ids);
   const canEdit = can('work_items', 'edit');
   const canDelete = can('work_items', 'delete');
   const members = assignableMembers(project.assignees);
-  const hasAssigned = project.issues.some(
-    (i) => selection.selected.has(i.id) && i.assigneeUserId != null,
-  );
+  const hasAssigned = project.issues.some((i) => selected.has(i.id) && i.assigneeUserId != null);
   const agents = project.assignees.filter((a) => a.kind === 'agent');
   const disabled = bulk.pending;
 
@@ -97,7 +107,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
 
               {(members.length > 0 || hasAssigned) && (
                 <BarMenu
-                  icon={<User className="size-4" />}
+                  icon={<UserRound className="size-4" />}
                   label={t('assignee')}
                   disabled={disabled}
                 >
@@ -110,7 +120,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                       key={a.userId}
                       onSelect={() => void bulk.patch(ids, { assigneeUserId: a.userId })}
                     >
-                      <User />
+                      <UserRound />
                       <span className="flex-1 truncate">{a.name}</span>
                     </DropdownMenuItem>
                   ))}
@@ -132,7 +142,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                       key={a.userId}
                       onSelect={() => void bulk.patch(ids, { delegateUserId: a.userId })}
                     >
-                      <Bot />
+                      <AgentIcon image={a.image} />
                       <span className="flex-1 truncate">{a.name}</span>
                     </DropdownMenuItem>
                   ))}
@@ -147,14 +157,14 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                   disabled={disabled}
                   onClick={() => setPickingInitiative(true)}
                 >
-                  <Target className="size-4" />
+                  <Navigation2 className="size-4" />
                   {t('initiative')}
                 </Button>
               )}
 
               {project.plannedCycles.length > 0 && (
                 <BarMenu
-                  icon={<RefreshCw className="size-4" />}
+                  icon={<CirclePlay className="size-4" />}
                   label={t('cycle')}
                   disabled={disabled}
                 >
@@ -217,7 +227,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
               disabled={disabled}
               onClick={() => setConfirming('delete')}
             >
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
               {tCommon('delete')}
             </Button>
           )}

@@ -10,12 +10,15 @@
   "showDescription": "顯示描述",
   "noDescription": "暫無描述。",
   "noOwner": "無負責人",
+  "noLabels": "無標籤",
   "startDate": "開始日期",
   "targetDate": "目標日期",
   "activity": "活動記錄",
   "noActivity": "暫無活動記錄。",
   "emptyTitle": "暫無計畫",
-  "emptyDescription": "計畫將相關工作項目歸入同一目標。",
+  "emptyDescription": "計畫是為期數月的較大目標，例如推出一款行動應用程式。加入工作項目並追蹤進度。",
+  "emptyOpenTitle": "沒有未關閉的計畫",
+  "emptyOpenDescription": "若要查看已完成或已取消的計畫，請在篩選中選擇對應狀態。",
   "emptyFilteredTitle": "沒有符合的計畫",
   "emptyFilteredDescription": "變更或清除篩選以查看更多。",
   "showMore": "顯示更多",
@@ -43,6 +46,12 @@
     "overview": "概覽",
     "progress": "進度",
     "issues": "工作項目"
+  },
+  "side": {
+    "info": "資訊"
+  },
+  "watchers": {
+    "title": "關注者"
   },
   "issuesEmpty": {
     "title": "暫無工作項目",
@@ -151,7 +160,7 @@
     "downloadFile": "下載 {name}",
     "deleteFile": "刪除 {name}",
     "deleteTitle": "刪除附件",
-    "deleteConfirmation": "刪除 {name}？它也會從描述中所有嵌入的位置移除。此操作無法復原。"
+    "deleteConfirmation": "刪除 <b>{name}</b>？它也會從描述中所有嵌入的位置移除。此操作無法復原。"
   },
   "documents": {
     "title": "文件",

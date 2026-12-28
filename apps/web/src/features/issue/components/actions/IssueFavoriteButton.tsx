@@ -1,12 +1,13 @@
 import { Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useFavoriteIssuesQuery, useSetIssueFavorite } from '@/services/issues.service';
+import { useIsFavorite } from '@/services/favorites.service';
+import { useSetIssueFavorite } from '@/services/issues.service';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
-// Adds the issue to the signed-in user's favorites, the group at the top of the sidebar,
-// or removes it. The state is read from that list, so the button and the sidebar agree.
+// Adds the issue to the signed-in user's favorites, the list behind the rail's star, or removes
+// it. The state is read from that list, so the button and the list agree.
 export default function IssueFavoriteButton({
   issueId,
   size,
@@ -15,9 +16,9 @@ export default function IssueFavoriteButton({
   size: 'icon-xs' | 'icon-sm';
 }) {
   const t = useTranslations('issue.favorite');
-  const favorites = useFavoriteIssuesQuery();
+  const isFavorite = useIsFavorite('issue', issueId);
   const setFavorite = useSetIssueFavorite();
-  const favorite = favorites.data?.some((i) => i.id === issueId) ?? false;
+  const favorite = isFavorite ?? false;
   const label = favorite ? t('remove') : t('add');
 
   return (
@@ -33,7 +34,7 @@ export default function IssueFavoriteButton({
           )}
           aria-label={label}
           aria-pressed={favorite}
-          disabled={!favorites.data || setFavorite.isPending}
+          disabled={isFavorite === undefined || setFavorite.isPending}
           onClick={() => setFavorite.mutate({ id: issueId, favorite: !favorite })}
         >
           <Star className={cn('size-4', favorite && 'fill-current')} />

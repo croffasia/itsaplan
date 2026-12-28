@@ -13,10 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useStartTelegramLink, useTelegramAccountQuery } from '../../services/telegram.service';
+import { useStartTelegramLink, useTelegramAccountsQuery } from '../../services/telegram.service';
 
-// Connects the user's Telegram account. Opening the bot hands it a one-time code; the bot
-// writes the connection, so the dialog has no way to know it happened except by asking
+// Connects the user's Telegram account to one bot. Opening the bot hands it a one-time code;
+// the bot writes the connection, so the dialog has no way to know it happened except by asking
 // again — it polls while the user is in the bot chat and closes once the connection appears.
 
 const POLL_INTERVAL_MS = 2000;
@@ -25,29 +25,32 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 3 * 60_000;
 
 export default function AccountTelegramConnectDialog({
+  bot,
   open,
   onOpenChange,
 }: {
+  bot: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations('account.notifications');
   const tCommon = useTranslations('common');
   const [waiting, setWaiting] = useState(false);
-  const { data } = useTelegramAccountQuery(waiting ? POLL_INTERVAL_MS : undefined);
+  const { data } = useTelegramAccountsQuery(waiting ? POLL_INTERVAL_MS : undefined);
   const start = useStartTelegramLink();
-  const linked = Boolean(data?.link);
+  const linked = data?.some((account) => account.bot === bot && account.link) ?? false;
 
   useEffect(() => {
     if (!waiting) return;
-    if (linked) {
-      setWaiting(false);
-      toast.success(t('telegramConnected'));
-      onOpenChange(false);
-      return;
-    }
     const stop = setTimeout(() => setWaiting(false), POLL_TIMEOUT_MS);
     return () => clearTimeout(stop);
+  }, [waiting]);
+
+  useEffect(() => {
+    if (!waiting || !linked) return;
+    setWaiting(false);
+    toast.success(t('telegramConnected'));
+    onOpenChange(false);
   }, [waiting, linked, t, onOpenChange]);
 
   function change(next: boolean) {
@@ -62,7 +65,7 @@ export default function AccountTelegramConnectDialog({
     const tab = window.open('about:blank', '_blank');
     if (tab) tab.opener = null;
     try {
-      const { url } = await start.mutateAsync();
+      const { url } = await start.mutateAsync(bot);
       setWaiting(true);
       if (tab) tab.location.replace(url);
       else window.location.href = url;

@@ -9,6 +9,8 @@ import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Marker, MarkerContent } from '@/components/ui/marker';
 import { Message, MessageContent, MessageFooter, MessageHeader } from '@/components/ui/message';
 import { MessageScrollerItem } from '@/components/ui/message-scroller';
+import { approvalIdOf } from '@/utils/agentApproval';
+import ApprovalCards from '@/components/common/agent-approvals/ApprovalCards';
 import AgentChatToolCalls from './AgentChatToolCalls';
 import AgentTile from './AgentTile';
 import AgentChatUserText from './AgentChatUserText';
@@ -32,22 +34,37 @@ function blocksOf(parts: AiChatPart[]): Block[] {
   return blocks;
 }
 
+// The requests for approval the agent made while it wrote the message.
+function approvalIdsOf(parts: AiChatPart[]): number[] {
+  const ids = parts.flatMap((part) =>
+    part.type === 'text' ? [] : (approvalIdOf(part.result) ?? []),
+  );
+  return [...new Set(ids)];
+}
+
 // The time of a message is there while it is pointed at, and always on a touch screen.
 // `statusLabel` is what the agent is doing while it writes this message.
 export default function AgentChatMessage({
   message,
   agentName,
+  agentImage,
   showDate,
   statusLabel,
+  isLast,
+  onSend,
 }: {
   message: ChatMessage;
   agentName: string;
+  agentImage: string | null;
   showDate: boolean;
   statusLabel: string | null;
+  isLast: boolean;
+  onSend?: (text: string) => void;
 }) {
   const t = useTranslations('common.agentChat');
   const isUser = message.role === 'user';
   const blocks = blocksOf(message.parts);
+  const approvalIds = approvalIdsOf(message.parts);
   const time = (
     <time
       dateTime={message.createdAt}
@@ -72,7 +89,7 @@ export default function AgentChatMessage({
         <MessageContent>
           {!isUser && (
             <MessageHeader className="gap-2 text-foreground">
-              <AgentTile />
+              <AgentTile image={agentImage} />
               <span className="truncate text-[13px] font-semibold">{agentName}</span>
               {time}
             </MessageHeader>
@@ -101,6 +118,9 @@ export default function AgentChatMessage({
                     )}
                   </BubbleContent>
                 ),
+              )}
+              {approvalIds.length > 0 && (
+                <ApprovalCards ids={approvalIds} isLast={isLast} onSend={onSend} />
               )}
               {statusLabel !== null && (
                 <Marker role="status">

@@ -6,11 +6,14 @@
   "member": "Member",
   "owner": "Owner",
   "delete": "Delete",
+  "open": "Open",
   "more": "More",
   "back": "Back",
   "save": "Save",
   "saving": "Saving…",
   "close": "Close",
+  "previous": "Previous",
+  "next": "Next",
   "name": "Name",
   "edit": "Edit",
   "language": "Language",
@@ -26,15 +29,22 @@
     "medium": "Medium",
     "low": "Low"
   },
+  "delegate": {
+    "tooltip": "Delegated to {name}",
+    "working": "{name} is working on it"
+  },
   "add": "Add",
   "showMore": "Show more",
   "archived": "Archived",
   "clear": "Clear",
+  "clearAll": "Clear all",
   "noLabels": "No labels.",
   "enabled": "Enabled",
   "fullscreen": "Fullscreen",
   "exitFullscreen": "Exit fullscreen",
   "resizePropertiesPanel": "Resize the properties panel",
+  "resizeSidePanel": "Resize the side panel",
+  "resizeIssuePanel": "Resize the issue panel",
   "resizeTitleColumn": "Resize the title column",
   "today": "Today",
   "openGeneralSettings": "Open General settings",
@@ -65,16 +75,18 @@
         "stop": "Stop the agent's reply"
       },
       "runs": {
-        "toggle": "Show or hide agent runs"
+        "toggle": "Show or hide agent sessions"
       },
       "issue": {
-        "new": "New issue"
+        "new": "New issue",
+        "next": "Open the next issue in the side panel",
+        "prev": "Open the previous issue in the side panel"
       },
       "initiative": {
         "new": "New initiative"
       },
       "view": {
-        "kanban": "Board layout",
+        "kanban": "Kanban layout",
         "table": "Table layout",
         "timeline": "Timeline layout",
         "calendar": "Calendar layout"
@@ -132,6 +144,11 @@
     "importFailed": "The import failed.",
     "importConfirmed": "{count, plural, one {Created # issue} other {Created # issues}}",
     "importSkippedRow": "Skipped row {row}: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "The title is empty",
+      "duplicateTitle": "An issue with this title already exists",
+      "invalidDate": "\"{value}\" is not a valid date"
+    },
     "contextSize": "Conversation context: {count, plural, one {# token} other {# tokens}}",
     "contextUnavailable": "The context size is not available for this agent"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "Full issue details",
     "fullDetailsHint": "Assignees, labels, custom fields and activity.",
     "includeSubpages": "Include subpages",
-    "includeIssues": "Show linked issues",
     "throughDocuments": "Public through shared documents",
     "throughDocumentsHint": "These shared pages name this issue and show linked issues, so it can be read through their links.",
-    "overviewTitle": "Public",
-    "overviewDescription": "Everything in this project that anyone with the link can read, and when each link stops working.",
-    "overviewEmpty": "Nothing in this project is shared publicly.",
+    "overviewDescription": "What anyone with a link can read in this project.",
+    "overviewEmptyTitle": "No public links yet",
+    "overviewEmptyDescription": "Show an issue, a document or a view to someone without an account, like a client. Create the link in the issue, document or view itself.",
+    "overviewOffTitle": "Public links are turned off",
+    "overviewOffDescription": "The workspace owner can turn them on in the workspace settings.",
     "overviewClosed": "Public links are turned off for this project. These links do not open until they are on again. You can still revoke them.",
-    "overviewDocuments": "Documents",
-    "overviewIssues": "Issues",
-    "overviewViews": "Views",
+    "overviewType": "Type",
+    "overviewDocument": "Document",
+    "overviewIssue": "Issue",
+    "overviewView": "View",
+    "overviewAlsoShows": "Also shows",
+    "overviewSubpages": "Subpages",
+    "overviewLinkedIssues": "Linked issues",
     "revokeAll": "Revoke all links",
     "revokeAllTitle": "Revoke all public links?",
     "revokeAllHint": "Every public link in this project that you may change stops working at once. Sharing again creates new links.",
@@ -376,5 +398,28 @@
     "application": "Discord application",
     "applicationHint": "The application the bot token belongs to. Members see its name when they connect."
   },
-  "fromHost": "From {host}"
+  "fromHost": "From {host}",
+  "findTeam": "Find a team",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Upload",
+    "change": "Change",
+    "uploading": "Uploading…",
+    "updated": "Avatar updated",
+    "removed": "Avatar removed",
+    "tooLarge": "Image exceeds the {mb} MB limit",
+    "formats": "PNG, JPEG, GIF, WebP, or AVIF.",
+    "maxSize": "Up to {mb} MB."
+  },
+  "projectSources": {
+    "title": "Teams and projects",
+    "wholeTeam": "all projects, new ones too",
+    "onlyMe": "Only me",
+    "workspace": "Workspace"
+  },
+  "loadFailed": {
+    "title": "Could not load the data",
+    "hint": "Check your connection and try again.",
+    "retry": "Try again"
+  }
 }

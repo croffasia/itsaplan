@@ -1,9 +1,11 @@
+import { useCallback } from 'react';
 import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import {
   removeIssueDevelopmentLink,
@@ -23,11 +25,9 @@ import {
   type NewIssueInput,
   type BoardIssue,
   type BoardIssues,
-  type FavoriteIssue,
   type SubtaskDisposition,
   getIssue,
   listIssueAgentRuns,
-  getIssueAgentRunTrace,
   listIssueCycles,
   getIssueBySeq,
   searchIssues,
@@ -47,11 +47,9 @@ import {
   bulkArchiveIssues,
   bulkDeleteIssues,
   createIssue,
-  listFavoriteIssues,
-  reorderFavoriteIssues,
   setIssueFavorite,
 } from '@/lib/api/endpoints/issues';
-import { useOptimisticReorder } from '@/services/optimisticReorder';
+import { useInvalidateInbox } from '@/services/notifications.service';
 import { qk } from '@/services/queryKeys';
 
 // Deleting or archiving one issue. `subtasks` says what happens to the subtasks
@@ -149,18 +147,31 @@ export function useIssueCyclesQuery(issueId: number) {
 
 // Resolves an issue by its project-scoped number (the identifier-based URL). Seeds
 // the by-id cache from the result so the detail's useIssueQuery(id) is instant and
-// shares one fetch. Enabled only when a number is present.
+// shares one fetch.
+const issueBySeqQuery = (qc: QueryClient, projectKey: string, seq: number) => ({
+  queryKey: qk.issueBySeq(projectKey, seq),
+  queryFn: async () => {
+    const issue = await getIssueBySeq(projectKey, seq);
+    qc.setQueryData(qk.issue(issue.id), issue);
+    return issue;
+  },
+});
+
 export function useIssueBySeqQuery(projectKey: string | null, seq: number | null) {
   const qc = useQueryClient();
   return useQuery({
-    queryKey: qk.issueBySeq(projectKey ?? '', seq ?? -1),
-    queryFn: async () => {
-      const issue = await getIssueBySeq(projectKey!, seq!);
-      qc.setQueryData(qk.issue(issue.id), issue);
-      return issue;
-    },
+    ...issueBySeqQuery(qc, projectKey ?? '', seq ?? -1),
     enabled: projectKey != null && seq != null,
   });
+}
+
+// The same read once, for a click that needs the issue's id.
+export function useFetchIssueBySeq() {
+  const qc = useQueryClient();
+  return useCallback(
+    (projectKey: string, seq: number) => qc.fetchQuery(issueBySeqQuery(qc, projectKey, seq)),
+    [qc],
+  );
 }
 
 // Everything under the given issues, archived ones included, for a confirmation to
@@ -257,15 +268,17 @@ export function useUpdateIssue(projectKey: string | null) {
     mutationFn: ({
       id,
       patch,
+      onlyIfDescription,
       action,
     }: {
       id: number;
       patch: IssuePatch;
+      onlyIfDescription?: string;
       action?: { id: number; extensions: ActionBlocks; inputs: ActionInputs };
       projectKey?: string;
     }) =>
       action === undefined
-        ? updateIssue(id, patch)
+        ? updateIssue(id, patch, onlyIfDescription)
         : applyIssueAction(id, action.id, {
             effect: patch,
             extensions: action.extensions,
@@ -298,7 +311,7 @@ export function useUpdateIssue(projectKey: string | null) {
 
 // An issue write changes its initiative's progress/health and activity, and the
 // initiatives list shows that progress. The same holds for the cycle it is planned
-// into, for the home page's lists across projects, and for the favorites in the sidebar.
+// into, for the home page's lists across projects, and for the favorites list.
 // The mutations do not know those ids, so they invalidate by prefix; only active queries
 // refetch. A cycle belongs to the issue's project, so only the cycle lists of the
 // projects written to are refetched: a board keeps those of every project it shows.
@@ -308,7 +321,7 @@ function invalidateGroupings(
 ) {
   void qc.invalidateQueries({ queryKey: ['homeIssues'] });
   void qc.invalidateQueries({ queryKey: ['homeCounts'] });
-  void qc.invalidateQueries({ queryKey: qk.favoriteIssues });
+  void qc.invalidateQueries({ queryKey: qk.anyFavorites });
   void qc.invalidateQueries({ queryKey: qk.anyInitiative });
   void qc.invalidateQueries({ queryKey: qk.anyInitiativeFeed });
   void qc.invalidateQueries({ queryKey: qk.anyInitiatives });
@@ -326,10 +339,12 @@ interface IssueMove {
 
 // The issue and its subtasks leave one board and join another, so both are refetched.
 export function useMoveIssue(projectKey: string) {
+  const invalidateInbox = useInvalidateInbox();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, target, columnId }: IssueMove) => moveIssue(id, target.id, columnId),
     onSuccess: (_data, { id, target }) => {
+      invalidateInbox();
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
       void qc.invalidateQueries({ queryKey: qk.boardIssues(target.ref) });
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
@@ -407,10 +422,6 @@ export function useRestoreIssue(projectKey: string | null) {
   });
 }
 
-export function useFavoriteIssuesQuery(enabled = true) {
-  return useQuery({ queryKey: qk.favoriteIssues, queryFn: listFavoriteIssues, enabled });
-}
-
 export function useSetIssueFavorite() {
   const qc = useQueryClient();
   return useMutation({
@@ -418,12 +429,8 @@ export function useSetIssueFavorite() {
       setIssueFavorite(id, favorite),
     // Returned, so the mutation stays pending until the list the star reads is fresh:
     // a second click before that would repeat the first one.
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.favoriteIssues }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.anyFavorites }),
   });
-}
-
-export function useReorderFavoriteIssues() {
-  return useOptimisticReorder<FavoriteIssue>(qk.favoriteIssues, reorderFavoriteIssues);
 }
 
 // The issue's field values with one field's entry replaced by what is being sent.
@@ -626,12 +633,5 @@ export function useIssueAgentRunsQuery(issueId: number, enabled: boolean) {
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
-  });
-}
-
-export function useIssueAgentRunTraceQuery(issueId: number, runId: number, traceId?: string) {
-  return useQuery({
-    queryKey: qk.issueAgentRunTrace(issueId, runId, traceId),
-    queryFn: () => getIssueAgentRunTrace(issueId, runId, traceId),
   });
 }

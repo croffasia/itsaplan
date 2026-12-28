@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import SettingsImportExportJobCounts from './SettingsImportExportJobCounts';
 import SettingsImportExportJobActions from './SettingsImportExportJobActions';
 import SettingsImportExportJobRetryBanner from './SettingsImportExportJobRetryBanner';
+import SettingsImportExportJobLog from './SettingsImportExportJobLog';
 
 export interface JobSource {
   label: string;
@@ -39,6 +40,7 @@ export default function SettingsImportExportJobRow({
   editable: boolean;
 }) {
   const t = useTranslations('settings.importExport');
+  const tLog = useTranslations('settings.importExport.log');
   const [open, setOpen] = useState(false);
   const foldable = job.status === 'completed' || job.status === 'failed';
   const expanded = !foldable || open;
@@ -88,7 +90,21 @@ export default function SettingsImportExportJobRow({
           <p className="text-xs text-muted-foreground">
             {project ? `${source.label} · ${date}` : date}
           </p>
-          {!expanded && summary && <p className="pt-1 text-sm">{summary}</p>}
+          {!expanded && (summary || job.log.warnings > 0 || job.log.errors > 0) && (
+            <p className="flex flex-wrap gap-x-2 pt-1 text-sm">
+              {summary && <span>{summary}</span>}
+              {job.log.warnings > 0 && (
+                <span className="text-warning">
+                  {tLog('warnings', { count: job.log.warnings })}
+                </span>
+              )}
+              {job.log.errors > 0 && (
+                <span className="text-destructive-text">
+                  {tLog('errors', { count: job.log.errors })}
+                </span>
+              )}
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {(isWorking || retryError) && (
@@ -120,6 +136,7 @@ export default function SettingsImportExportJobRow({
           )}
           {failure && <p className="text-xs text-destructive">{failure}</p>}
           {expanded && <SettingsImportExportJobCounts counts={job.counts} />}
+          {expanded && job.log.lines > 0 && <SettingsImportExportJobLog job={job} />}
         </div>
       )}
     </div>

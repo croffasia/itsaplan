@@ -60,6 +60,14 @@
     "open": "Abrir caixa de entrada",
     "empty": "Nenhuma notificação não lida."
   },
+  "requests": {
+    "title": "Solicitações",
+    "open": "Todas as solicitações",
+    "empty": "Nenhuma solicitação aguardando."
+  },
+  "discussions": {
+    "open": "Abrir discussões"
+  },
   "ask": {
     "agent": "Agente",
     "placeholder": "Pergunte a um agente sobre qualquer projeto ou time…",

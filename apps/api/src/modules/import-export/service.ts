@@ -1,4 +1,13 @@
-import { db, importJob, importRecord } from '@repo/db';
+import {
+  appendImportJobLog,
+  countImportJobLog,
+  db,
+  importJob,
+  importRecord,
+  readImportJobLog,
+  user,
+  type ImportLogLevel,
+} from '@repo/db';
 import { desc, eq, sql } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { HttpError, iso } from '#shared/lib';
@@ -47,6 +56,7 @@ export interface ImportJobDto {
   phase: ImportJobPhase;
   status: ImportJobStatus;
   counts: Record<ImportEntityType, EntityCount>;
+  log: { lines: number; warnings: number; errors: number };
   lastError: string | null;
   nextAttemptAt: string;
   createdAt: string;
@@ -77,7 +87,17 @@ async function entityCounts(jobId: number): Promise<Record<ImportEntityType, Ent
   return counts;
 }
 
-function toDto(row: ImportJobRow, counts: Record<ImportEntityType, EntityCount>): ImportJobDto {
+interface JobCounts {
+  counts: Record<ImportEntityType, EntityCount>;
+  log: ImportJobDto['log'];
+}
+
+async function jobCounts(jobId: number): Promise<JobCounts> {
+  const [counts, log] = await Promise.all([entityCounts(jobId), countImportJobLog(jobId)]);
+  return { counts, log };
+}
+
+function toDto(row: ImportJobRow, { counts, log }: JobCounts): ImportJobDto {
   return {
     id: row.id,
     projectId: row.projectId,
@@ -88,6 +108,7 @@ function toDto(row: ImportJobRow, counts: Record<ImportEntityType, EntityCount>)
     phase: row.phase as ImportJobPhase,
     status: row.status as ImportJobStatus,
     counts,
+    log,
     lastError: row.lastError,
     nextAttemptAt: iso(row.nextAttemptAt),
     createdAt: iso(row.createdAt),
@@ -110,7 +131,7 @@ export async function getImportJobProjectId(id: number): Promise<number | null> 
 
 export async function getImportJobDto(id: number): Promise<ImportJobDto | null> {
   const row = await getRow(id);
-  return row ? toDto(row, await entityCounts(id)) : null;
+  return row ? toDto(row, await jobCounts(id)) : null;
 }
 
 // Not paged: a project accumulates at most a handful of import jobs, never a list
@@ -121,7 +142,7 @@ export async function listImportJobs(projectId: number): Promise<ImportJobDto[]>
     .from(importJob)
     .where(eq(importJob.projectId, projectId))
     .orderBy(desc(importJob.createdAt));
-  return Promise.all(rows.map(async (row) => toDto(row, await entityCounts(row.id))));
+  return Promise.all(rows.map(async (row) => toDto(row, await jobCounts(row.id))));
 }
 
 // Normalizes and validates a base URL without resolving it — the worker's own
@@ -224,12 +245,13 @@ export async function insertImportJob(
       credentialAuthTag: encrypted.authTag,
     })
     .returning();
-  return toDto(row!, await entityCounts(row!.id));
+  await logBy(row!.id, 'Created', actorUserId);
+  return toDto(row!, await jobCounts(row!.id));
 }
 
 // Only import_job.status values the worker's claim query (status = 'pending') will
 // ever pick up are eligible to pause; a job the worker has already finished cannot.
-export async function pauseImportJob(id: number): Promise<ImportJobDto> {
+export async function pauseImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
   if (row.status !== 'pending' && row.status !== 'running') {
@@ -240,7 +262,8 @@ export async function pauseImportJob(id: number): Promise<ImportJobDto> {
     .set({ status: 'paused', updatedAt: new Date() })
     .where(eq(importJob.id, id))
     .returning();
-  return toDto(updated!, await entityCounts(id));
+  await logBy(id, 'Paused', actorUserId);
+  return toDto(updated!, await jobCounts(id));
 }
 
 // Resets attempts so the job gets a fresh run of retries. next_attempt_at is only
@@ -251,7 +274,7 @@ export async function pauseImportJob(id: number): Promise<ImportJobDto> {
 // entirely: the external rate limit it was waiting out has not actually cleared
 // just because the job was paused, so the immediate retry only gets rate-limited
 // again right away, with a fresh countdown that reads as if resume broke something.
-export async function resumeImportJob(id: number): Promise<ImportJobDto> {
+export async function resumeImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
   if (row.status !== 'paused')
@@ -263,13 +286,14 @@ export async function resumeImportJob(id: number): Promise<ImportJobDto> {
     .set({ status: 'pending', attempts: 0, nextAttemptAt, updatedAt: now })
     .where(eq(importJob.id, id))
     .returning();
-  return toDto(updated!, await entityCounts(id));
+  await logBy(id, 'Resumed', actorUserId);
+  return toDto(updated!, await jobCounts(id));
 }
 
 // import_job_status_check has no 'canceled' value, so a cancel lands on 'failed' —
 // the terminal status the worker already treats as done, clearing the credential
 // the same way completeImportJob/failImportJob do.
-export async function cancelImportJob(id: number): Promise<ImportJobDto> {
+export async function cancelImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
   if (row.status === 'completed' || row.status === 'failed') {
@@ -287,7 +311,37 @@ export async function cancelImportJob(id: number): Promise<ImportJobDto> {
     })
     .where(eq(importJob.id, id))
     .returning();
-  return toDto(updated!, await entityCounts(id));
+  await logBy(id, 'Canceled', actorUserId);
+  return toDto(updated!, await jobCounts(id));
+}
+
+// A line of the job's log naming who acted on it, by their name when the line is written.
+async function logBy(jobId: number, action: string, actorUserId: string): Promise<void> {
+  const [actor] = await db.select({ name: user.name }).from(user).where(eq(user.id, actorUserId));
+  await appendImportJobLog(jobId, [
+    { level: 'info', message: actor ? `${action} by ${actor.name}` : action },
+  ]);
+}
+
+export interface ImportJobLogLineDto {
+  id: number;
+  level: ImportLogLevel;
+  message: string;
+  count: number;
+  createdAt: string;
+  lastAt: string;
+}
+
+// Not paged: a job keeps at most 1,000 lines.
+export async function getImportJobLog(id: number): Promise<{ lines: ImportJobLogLineDto[] }> {
+  const lines = await readImportJobLog(id);
+  return {
+    lines: lines.map((line) => ({
+      ...line,
+      createdAt: iso(line.createdAt),
+      lastAt: iso(line.lastAt),
+    })),
+  };
 }
 
 export interface PlaneProjectOption {

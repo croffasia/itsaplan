@@ -36,6 +36,7 @@ export function mapAttachment(row: typeof issueAttachment.$inferSelect): Attachm
 }
 
 export async function createAttachment(input: {
+  publicId?: string;
   projectId: number;
   issueId: number;
   s3Key: string;
@@ -50,6 +51,7 @@ export async function createAttachment(input: {
     const [row] = await tx
       .insert(issueAttachment)
       .values({
+        ...(input.publicId ? { publicId: input.publicId } : {}),
         issueId: input.issueId,
         s3Key: input.s3Key,
         filename: input.filename,

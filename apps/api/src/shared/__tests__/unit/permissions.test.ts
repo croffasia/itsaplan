@@ -4,6 +4,8 @@ import {
   emptyPermissions,
   fullPermissions,
   defaultMemberPermissions,
+  effectivePermissions,
+  needsWorkItems,
   permissionExtension,
   hasPermission,
   normalizePermissions,
@@ -82,6 +84,26 @@ describe('permissionGaps', () => {
   });
 });
 
+describe('effectivePermissions', () => {
+  it('closes what needs work items to who reads none, and changing them', () => {
+    const held = {
+      ...fullPermissions(),
+      work_items: { ...fullPermissions().work_items, read: false },
+    };
+    const effective = effectivePermissions(held);
+    expect(effective.work_items).toEqual({ read: false, create: true, edit: false, delete: false });
+    for (const resource of PERMISSION_RESOURCES.filter((r) => r !== 'work_items')) {
+      const expected = needsWorkItems(resource) ? emptyPermissions() : held;
+      expect(effective[resource]).toEqual(expected[resource]);
+    }
+  });
+
+  it('leaves everything to who reads them', () => {
+    const held = normalizePermissions({ work_items: { read: true }, webhooks: { read: true } });
+    expect(effectivePermissions(held)).toEqual(held);
+  });
+});
+
 describe('setPermissionExtensions', () => {
   const first = 'agent_first' as PermissionResource;
   const second = 'agent_second' as PermissionResource;
@@ -103,6 +125,14 @@ describe('setPermissionExtensions', () => {
     expect(PERMISSION_RESOURCES[docs - 1]).toBe(third);
     expect(permissionExtension(first)?.from).toBe('ai_agents');
     expect(permissionExtension('ai_agents')).toBeUndefined();
+  });
+
+  it('needs work items when it says so', () => {
+    setPermissionExtensions([{ resource: first, after: 'work_items', needsWorkItems: true }]);
+    expect(needsWorkItems(first)).toBe(true);
+    expect(permissionGaps(normalizePermissions({ [first]: { read: true } }))).toEqual([first]);
+    extend();
+    expect(needsWorkItems(first)).toBe(false);
   });
 
   it('supports every action unless it names its own', () => {

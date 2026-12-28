@@ -31,13 +31,11 @@
   "archived": "{name} arşivlendi",
   "restored": "{name} geri yüklendi",
   "deleteDialog": {
-    "title": "{name} silinsin mi?",
     "confirm": "Kalıcı olarak sil",
     "description": "<strong>{name}</strong> projesi tüm içeriğiyle birlikte silinir. Bu işlem geri alınamaz.",
     "typeToConfirm": "Onaylamak için <code>{key}</code> yazın."
   },
   "leaveDialog": {
-    "title": "{name} projesinden ayrıl?",
     "confirm": "Projeden ayrıl",
     "description": "<strong>{name}</strong> projesine ve işlerine erişiminizi kaybedeceksiniz. Tekrar katılmak için bir proje sahibinden davet almanız gerekir."
   },

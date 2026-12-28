@@ -382,7 +382,7 @@ describe('sync', () => {
   });
 
   describe('documents scope', () => {
-    it('moves for document, preference, and asset changes', async () => {
+    it('moves for document and asset changes', async () => {
       const { asOwner, projectId } = await setup();
       const scope = `documents:${projectId}`;
       const initial = await rev(asOwner, scope);
@@ -398,15 +398,11 @@ describe('sync', () => {
       const edited = await rev(asOwner, scope);
       expect(edited).not.toBe(created);
 
-      await asOwner.documents({ documentId: page.id }).preferences.patch({ isFavorite: true });
-      const favorited = await rev(asOwner, scope);
-      expect(favorited).not.toBe(edited);
-
       const asset = await asOwner.documents({ documentId: page.id }).assets.post({
         file: new File(['diagram'], 'diagram.png', { type: 'image/png' }),
       });
       const uploaded = await rev(asOwner, scope);
-      expect(uploaded).not.toBe(favorited);
+      expect(uploaded).not.toBe(edited);
 
       await asOwner
         .documents({ documentId: page.id })

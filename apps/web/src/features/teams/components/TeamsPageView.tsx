@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { ShellNotice } from '@/cloud';
-import { Button } from '@/components/ui/button';
+import PageBackButton from '@/components/common/page/PageBackButton';
 import TeamsPageRail from './TeamsPageRail';
 
 // The chrome of the teams page, which is full height and outside the app shell: its
@@ -21,15 +18,10 @@ export default function TeamsPageView({
   list: ReactNode;
   children: ReactNode;
 }) {
-  const t = useTranslations('common');
   return (
     <div className="flex h-svh flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-        <Button asChild variant="ghost" size="icon" className="size-8" title={t('back')}>
-          <Link href="/">
-            <ArrowLeft />
-          </Link>
-        </Button>
+        <PageBackButton />
         <span className="text-sm font-medium">{label}</span>
       </header>
       <ShellNotice />

@@ -8,6 +8,7 @@ import {
   MessageSquare,
   MoreHorizontal,
   SmilePlus,
+  UserPlus,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -48,6 +49,7 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   commented: MessageSquare,
   state_changed: CircleDot,
   reacted: SmilePlus,
+  join_request: UserPlus,
 };
 
 const dropdownMenu = {

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { act } from 'react';
+import { act, createRef } from 'react';
 import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import { SyncProvider } from '@/context/syncContext';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -52,6 +53,7 @@ const run = {
   id: 7,
   agentId: 1,
   username: 'runner',
+  agentName: 'Runner',
   kind: 'external',
   status: 'success',
   executionState: 'success',
@@ -76,6 +78,7 @@ const run = {
   parentRun: null,
   rootRun: null,
   document: null,
+  initiative: null,
   canReadSteps: false,
   runnerState: 'online',
   inputTokens: null,
@@ -113,6 +116,7 @@ async function renderPanel({
   client.setQueryData([...qk.runnerQueue, api, { page: 1, pageSize: 1, runId: 7 }], page);
   client.setQueryData([...qk.runnerQueue, 'initiators', api], []);
   const opened: (number | null)[] = [];
+  const panelRef = createRef<HTMLElement>();
   const { default: RunnerQueuePanel } = await import('./RunnerQueuePanel');
   await act(async () =>
     root.render(
@@ -125,15 +129,19 @@ async function renderPanel({
               messages={{ aiChat, common, documents, issue, teams }}
             >
               <RelativeTimeProvider>
-                <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
-                  <RunnerQueuePanel
-                    projectRef="eng.RUN"
-                    wide={wide}
-                    room={room}
-                    runId={runId}
-                    onOpenRun={(id) => opened.push(id)}
-                  />
-                </ShellCtx.Provider>
+                <ShellProvider value={{ project } as unknown as ShellContext}>
+                  <main>Page</main>
+                  <aside ref={panelRef}>
+                    <RunnerQueuePanel
+                      panelRef={panelRef}
+                      projectRef="eng.RUN"
+                      wide={wide}
+                      room={room}
+                      runId={runId}
+                      onOpenRun={(id) => opened.push(id)}
+                    />
+                  </aside>
+                </ShellProvider>
               </RelativeTimeProvider>
             </NextIntlClientProvider>
           </SyncProvider>
@@ -242,18 +250,38 @@ describe('RunnerQueuePanel', () => {
 
   it('shows a run beside the list, and in place of it in the compact view', async () => {
     await renderPanel({ teamRole: 'member', runId: 7 });
-    assert.ok(document.querySelector('section[aria-label="Run"]'));
+    assert.ok(document.querySelector('section[aria-label="Session"]'));
     assert.equal(list()!.closest('.hidden'), null);
 
     await renderPanel({ teamRole: 'member', runId: 7, view: 'compact' });
-    assert.equal(document.querySelector('section[aria-label="Run"]'), null);
+    assert.equal(document.querySelector('section[aria-label="Session"]'), null);
     assert.ok(document.body.textContent?.includes('Selected result'));
     assert.ok(list()!.closest('.hidden'));
   });
 
+  it('closes a run beside the list on a click on the page, and no other', async () => {
+    const click = (target: Element) =>
+      act(
+        async () =>
+          void target.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })),
+      );
+    const pageBehind = () => document.querySelector('main')!;
+
+    const beside = await renderPanel({ teamRole: 'member', runId: 7 });
+    await click(document.querySelector('section[aria-label="Session"]')!);
+    await click(list()!);
+    assert.deepEqual(beside, []);
+    await click(pageBehind());
+    assert.deepEqual(beside, [null]);
+
+    const inPlace = await renderPanel({ teamRole: 'member', runId: 7, view: 'compact' });
+    await click(pageBehind());
+    assert.deepEqual(inPlace, []);
+  });
+
   it('shows a run in place of the list where there is no room for both', async () => {
     await renderPanel({ teamRole: 'member', runId: 7, room: 300 });
-    assert.equal(document.querySelector('section[aria-label="Run"]'), null);
+    assert.equal(document.querySelector('section[aria-label="Session"]'), null);
     assert.ok(list()!.closest('.hidden'));
     assert.equal(document.querySelector('button[title="Full view"]'), null);
   });

@@ -4,6 +4,7 @@ import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { ActivityPayloadResponse } from '#shared/activity';
 import { BurnupDto } from '#modules/analytics/model';
 import { ColumnTimes, Count } from '#modules/cycles/model';
+import { CommentReactionResponse, ISSUE_TEXT_LIMIT } from '#modules/issues/model';
 
 // The initiative lifecycle enum, validated at the edge so an invalid value is a
 // 400 (not a Postgres CHECK violation → 500). Mirrors the DB check constraint.
@@ -32,7 +33,9 @@ const filterQueryFields = {
   priority: t.Optional(
     t.String({ description: 'Comma-separated: urgent, high, medium, low, none.' }),
   ),
-  label: t.Optional(t.String({ description: 'Comma-separated label ids: any of them.' })),
+  label: t.Optional(
+    t.String({ description: 'Comma-separated label ids: any of them; "none" for no label.' }),
+  ),
   health: t.Optional(
     t.String({ description: 'Comma-separated: on_track, at_risk, off_track, none.' }),
   ),
@@ -65,8 +68,8 @@ const homeQueryFields = {
   ids: t.Optional(
     t.String({
       description:
-        'Comma-separated project ids. Narrows the list to the initiatives their teams lead ' +
-        'and those holding their issues.',
+        'Comma-separated project ids. Narrows the list to the initiatives holding their ' +
+        'issues, and those their teams lead that hold no issue of the lead team’s open projects.',
     }),
   ),
 };
@@ -81,6 +84,8 @@ const groupQueryFields = {
         t.Literal('priority'),
         t.Literal('owner'),
         t.Literal('team'),
+        t.Literal('label'),
+        t.Literal('health'),
         t.Literal('none'),
       ],
       { description: 'What the initiatives are grouped by. Default status.' },
@@ -142,7 +147,11 @@ export const InitiativeLabelOptionsResponse = t.Object({
 export const initiativeOptionsQuery = t.Object({
   search: t.Optional(t.String({ description: 'Match by title.' })),
   include: t.Optional(
-    t.Numeric({ description: 'Keep this initiative in the list even when it is closed.' }),
+    t.String({
+      description:
+        'Comma-separated initiative ids. Keeps these in the list even when they are closed, or ' +
+        'when only another project of the team lists them.',
+    }),
   ),
 });
 
@@ -177,9 +186,19 @@ export const InitiativeSearchHitListResponse = t.Array(
 export const initiativeFeedQuery = t.Object({
   limit: t.Optional(t.String({ description: '1-100. Default 25.' })),
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
+  changes: t.Optional(
+    t.Union([t.Literal('true'), t.Literal('false')], {
+      description: "'true' leaves comments out and lists only changes.",
+    }),
+  ),
 });
 
-const InitiativeTeamResponse = t.Object({ id: t.Number(), name: t.String(), ref: t.String() });
+const InitiativeTeamResponse = t.Object({
+  id: t.Number(),
+  name: t.String(),
+  ref: t.String(),
+  image: t.Nullable(t.String()),
+});
 
 const InitiativeProjectResponse = t.Object({
   id: t.Number(),
@@ -234,9 +253,9 @@ export const InitiativeGroupListResponse = t.Array(
   t.Object({
     key: t.String({
       description:
-        'The status, priority, owner user id or team id the group holds; "none" for ' +
-        'an initiative without one, a global one when grouped by team; "all" without ' +
-        'grouping.',
+        'The status, priority, health, owner user id or team id the group holds, or the ' +
+        'comma-separated ids of its labels, which share one name; "none" for an initiative ' +
+        'without one, a global one when grouped by team; "all" without grouping.',
     }),
     items: t.Array(InitiativeResponse),
     total: t.Number({ description: 'Every initiative of the group the filter matches.' }),
@@ -290,6 +309,7 @@ const FeedItemResponse = t.Object({
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
   projectRef: t.Nullable(t.String({ description: "The issue's project." })),
+  reactions: t.Array(CommentReactionResponse),
 });
 
 export const FeedPageResponse = t.Object({
@@ -331,16 +351,24 @@ export const updateInitiativeBody = t.Partial(createWorkspaceInitiativeBody);
 
 const Assignee = t.Nullable(t.String({ description: 'The assignee, null for no assignee.' }));
 
+const ReportSummary = t.Object(
+  { scope: Count, completed: Count },
+  {
+    description:
+      'The issues linked to the initiative now, not canceled and not archived unfinished, ' +
+      'and how many of them are completed.',
+  },
+);
+
+export const InitiativeProgressResponse = t.Object({
+  initiative: InitiativeResponse,
+  summary: ReportSummary,
+  burnup: BurnupDto,
+});
+
 export const InitiativeReportResponse = t.Object({
   initiativeId: t.Number(),
-  summary: t.Object(
-    { scope: Count, completed: Count },
-    {
-      description:
-        'The issues linked to the initiative now, not canceled and not archived unfinished, ' +
-        'and how many of them are completed.',
-    },
-  ),
+  summary: ReportSummary,
   burnup: BurnupDto,
   people: t.Array(t.Object({ userId: Assignee, total: Count, completed: Count })),
   labels: t.Array(t.Object({ labelId: t.Number(), total: Count, completed: Count })),
@@ -382,4 +410,28 @@ export const InitiativeReportResponse = t.Object({
     ),
     total: t.Object({ loggedMinutes: t.Integer(), estimateMinutes: t.Integer() }),
   }),
+});
+
+const commentText = t.String({ minLength: 1, maxLength: ISSUE_TEXT_LIMIT });
+
+export const createInitiativeCommentBody = t.Object({
+  body: commentText,
+  replyToId: t.Optional(t.Number({ description: 'Reply to this comment of the same initiative.' })),
+});
+
+export const updateInitiativeCommentBody = t.Object({ body: commentText });
+
+export const initiativeCommentParams = t.Object({ commentId: t.Numeric() });
+
+// InitiativeCommentRow from comments.ts.
+export const InitiativeCommentResponse = t.Object({
+  id: t.Number(),
+  initiativeId: t.Number(),
+  replyToId: t.Nullable(t.Number()),
+  actorUserId: t.Nullable(t.String()),
+  actorName: t.Nullable(t.String()),
+  body: t.String(),
+  createdAt: t.String(),
+  editedAt: t.Nullable(t.String()),
+  reactions: t.Array(CommentReactionResponse),
 });

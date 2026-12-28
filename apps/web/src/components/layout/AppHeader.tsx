@@ -36,8 +36,8 @@ export default function AppHeader({
   const newIssueKey = useHotkeyLabel('issue.new');
   const canCreateIssue = hasProject && can('work_items', 'create');
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-4">
-      <SidebarTrigger />
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider px-2 sm:px-4">
+      <SidebarTrigger className="text-muted-foreground" />
       <Separator orientation="vertical" className="me-1 h-4" />
       <div className="min-w-0 truncate text-sm font-medium">{title}</div>
 
@@ -47,14 +47,11 @@ export default function AppHeader({
             type="button"
             onClick={onOpenCommand}
             aria-label={t('searchHint', { key: paletteKey ?? '' })}
-            className="ms-auto flex size-8 shrink-0 items-center justify-center rounded-md border text-sm text-muted-foreground transition-colors hover:bg-accent sm:w-auto sm:max-w-xs sm:min-w-0 sm:flex-1 sm:shrink sm:justify-start sm:gap-2 sm:px-3"
+            className="ms-auto flex size-8 shrink-0 items-center justify-center rounded-md border text-sm text-subtle-foreground transition-colors hover:bg-accent sm:w-auto sm:max-w-xs sm:min-w-0 sm:flex-1 sm:shrink sm:justify-start sm:gap-2 sm:px-3"
           >
             <Search className="size-4 shrink-0" />
             <span className="hidden truncate sm:inline">{t('search')}</span>
-            <kbd
-              dir="ltr"
-              className="ms-auto hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] sm:inline"
-            >
+            <kbd className="ms-auto hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] sm:inline">
               {paletteKey}
             </kbd>
           </button>
@@ -68,7 +65,7 @@ export default function AppHeader({
             <Button
               variant="outline"
               size="icon"
-              className="size-8 shrink-0"
+              className="size-8 shrink-0 text-muted-foreground"
               aria-label={t('newIssueHint', { key: newIssueKey ?? '' })}
               onClick={onNewIssue}
             >

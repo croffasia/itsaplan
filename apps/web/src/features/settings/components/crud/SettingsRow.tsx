@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
@@ -63,7 +63,7 @@ export function SettingsRow({
             title={deleteTitle}
             onClick={onDelete}
           >
-            <Trash2 className="size-4" />
+            <Trash className="size-4" />
           </Button>
         )}
       </ItemActions>

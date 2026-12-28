@@ -77,6 +77,7 @@
       "custom": "Todo el mundo tiene fecha."
     }
   },
+  "noAccess": "No tienes acceso a los elementos de trabajo.",
   "empty": {
     "title": "No hay tickets",
     "description": "Los tickets aparecerán aquí.",
@@ -107,12 +108,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {¿Archivar # ticket?} other {¿Archivar # tickets?}}",
       "confirm": "{count, plural, one {Archivar # ticket} other {Archivar # tickets}}",
       "description": "{count, plural, one {Deja el tablero y se puede restaurar más tarde.} other {Dejan el tablero y se pueden restaurar más tarde.}}"
     },
     "delete": {
-      "title": "{count, plural, one {¿Eliminar # ticket?} other {¿Eliminar # tickets?}}",
       "confirm": "{count, plural, one {Eliminar # ticket} other {Eliminar # tickets}}",
       "description": "También se eliminarán sus comentarios, actividad y adjuntos. No se puede deshacer."
     }
@@ -129,6 +128,7 @@
     "noType": "Sin tipo",
     "noInitiative": "Sin iniciativa",
     "noCycle": "Sin ciclo",
+    "noSource": "Sin origen",
     "noMember": "Sin valor"
   },
   "boardDrop": {
@@ -145,22 +145,16 @@
     "emptyTitle": "Aún no hay tableros",
     "emptyDescription": "Un tablero muestra los elementos de trabajo de varios equipos y proyectos en un solo lugar.",
     "options": "Opciones del tablero",
-    "pin": "Fijar en la barra lateral",
-    "unpin": "Quitar de la barra lateral",
+    "addFavorite": "Añadir a favoritos",
+    "removeFavorite": "Quitar de favoritos",
     "edit": "Editar filtros y vista",
     "settings": "Ajustes del tablero",
     "delete": "Eliminar tablero",
-    "deleteTitle": "¿Eliminar el tablero?",
-    "deleteText": "«{name}» se elimina para todos los que lo ven. Sus elementos se quedan en sus proyectos.",
+    "deleteText": "<b>{name}</b> se elimina para todos los que lo ven. Sus elementos se quedan en sus proyectos.",
     "deleted": "Tablero eliminado",
     "saved": "Tablero guardado",
     "created": "Tablero creado",
-    "name": "Nombre",
     "namePlaceholder": "Lanzamiento móvil",
-    "workspace": "Espacio de trabajo",
-    "onlyMe": "Solo yo",
-    "sources": "Equipos y proyectos",
-    "wholeTeam": "todos los proyectos, también los nuevos",
     "create": "Crear tablero"
   }
 }

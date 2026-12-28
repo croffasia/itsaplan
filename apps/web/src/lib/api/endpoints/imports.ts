@@ -2,6 +2,20 @@
 
 import { request } from '@/lib/api/core/client';
 
+export type ImportField = 'title' | 'description' | 'priority' | 'dueDate' | 'labels' | 'assignee';
+
+// Why the confirm passes a row over. `value` is the text of the cell it is about.
+export interface ImportSkipReason {
+  code: 'emptyTitle' | 'duplicateTitle' | 'invalidDate';
+  value: string;
+}
+
+export interface ImportPreview {
+  columns: { field: ImportField; header: string }[];
+  rows: { cells: string[]; skip: ImportSkipReason | null }[];
+  totalRows: number;
+}
+
 export interface IssueImport {
   id: string;
   filename: string;
@@ -11,16 +25,12 @@ export interface IssueImport {
   mapping: Record<string, string> | null;
   errorText: string | null;
   createdAt: string;
-  preview?: {
-    columns: { field: string; header: string }[];
-    rows: { cells: string[]; skip: string | null }[];
-    totalRows: number;
-  };
+  preview?: ImportPreview;
 }
 
 export interface ImportConfirmResult {
   imported: { key: string; title: string }[];
-  skipped: { row: number; reason: string }[];
+  skipped: { row: number; reason: ImportSkipReason }[];
 }
 
 export async function getImport(importId: string): Promise<IssueImport> {

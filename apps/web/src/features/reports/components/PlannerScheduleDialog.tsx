@@ -40,7 +40,7 @@ export default function PlannerScheduleDialog({
   return (
     <Modal
       title={t('editSchedule')}
-      crumb={item.identifier}
+      scope={<span dir="ltr">{item.identifier}</span>}
       onClose={() => {
         if (!saving) onClose();
       }}

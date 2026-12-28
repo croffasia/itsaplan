@@ -43,6 +43,7 @@ export function CollapsedColumn({
   const canCreateIssue = can('work_items', 'create') && group.assign != null && wipAllows(wip, 1);
   return (
     <div
+      data-board-drop-layer=""
       className={cn(
         'flex h-full w-10 shrink-0 flex-col items-center gap-2 rounded-md bg-kanban-column py-2',
         pinned && PINNED_COLUMN,
@@ -68,7 +69,7 @@ export function CollapsedColumn({
         <span
           className={cn(
             'text-xs font-normal',
-            showLimit && wip?.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-muted-foreground',
+            showLimit && wip?.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-subtle-foreground',
           )}
         >
           {count}

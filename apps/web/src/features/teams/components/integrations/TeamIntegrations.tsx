@@ -4,33 +4,26 @@ import type { ResourcePermissions } from '@/lib/api/endpoints/roles';
 import type { IntegrationCredential, IntegrationMeta } from '@/lib/api/endpoints/integrations';
 import { useDeleteCredential } from '@/services/integrations.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { integrationOf } from '@/utils/integrationLabels';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { CredentialDialog } from './CredentialDialog';
 import { CredentialRow } from './CredentialRow';
-import TeamIntegrationsEmpty from './TeamIntegrationsEmpty';
+import TeamIntegrationsNoMatch from './TeamIntegrationsNoMatch';
 
 // One page of the team's stored credentials as a table. Editing happens in a dialog;
 // deleting confirms first. Adding is done from the tab header.
 export default function TeamIntegrations({
   teamId,
-  teamName,
   catalog,
   credentials,
-  pending,
   permissions,
   searchTerm,
-  filtered,
 }: {
   teamId: number;
-  teamName: string;
   catalog: IntegrationMeta[];
   credentials: IntegrationCredential[];
-  pending: boolean;
   permissions: ResourcePermissions;
   searchTerm: string | undefined;
-  filtered: boolean;
 }) {
   const t = useTranslations('teams.integrations');
   const tCommon = useTranslations('common');
@@ -38,12 +31,10 @@ export default function TeamIntegrations({
   const [deleting, setDeleting] = useState<IntegrationCredential | null>(null);
   const deleteCredential = useDeleteCredential(teamId);
 
-  if (pending) return <ListSkeleton rows={3} rowClassName="h-12" />;
-
   return (
     <>
       {credentials.length === 0 ? (
-        <TeamIntegrationsEmpty searchTerm={searchTerm} filtered={filtered} />
+        <TeamIntegrationsNoMatch searchTerm={searchTerm} />
       ) : (
         <div className="overflow-x-auto">
           <Table className="min-w-[560px] table-fixed">
@@ -85,7 +76,6 @@ export default function TeamIntegrations({
       {editing && (
         <CredentialDialog
           teamId={teamId}
-          teamName={teamName}
           catalog={catalog}
           existing={editing}
           onClose={() => setEditing(null)}
@@ -94,9 +84,7 @@ export default function TeamIntegrations({
 
       {deleting && (
         <ConfirmDialog
-          title={t('deleteTitle', {
-            integration: integrationOf(catalog, deleting.integrationKey).label,
-          })}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={async () => {
             await deleteCredential.mutateAsync(deleting.id);
@@ -104,6 +92,12 @@ export default function TeamIntegrations({
           }}
           onClose={() => setDeleting(null)}
         >
+          <p className="text-sm">
+            <span className="font-medium">
+              {integrationOf(catalog, deleting.integrationKey).label}
+            </span>{' '}
+            <bdi className="text-muted-foreground">{deleting.label}</bdi>
+          </p>
           <div className="text-sm text-muted-foreground">
             {t('deleteMessage', { kind: integrationOf(catalog, deleting.integrationKey).kind })}
           </div>

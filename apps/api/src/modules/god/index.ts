@@ -6,7 +6,6 @@ import {
   personalWorkspacesAvailable,
   setAuthSettings,
   getEmailSettings,
-  resolveEmailConfig,
   setEmailSettings,
   getGoogleSettings,
   setGoogleSettings,
@@ -29,6 +28,7 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { noContent } from '#shared/http';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
+import { listJoinTargets, resolveJoinTarget } from '#modules/join-requests/auto-join';
 import {
   MappableProjectListResponse,
   ScimGroupMappingsBody,
@@ -59,6 +59,7 @@ import {
 import {
   AuthSettingsBody,
   AuthSettingsResponse,
+  JoinTargetListResponse,
   EmailSettingsBody,
   EmailSettingsResponse,
   EmailDraftBody,
@@ -89,6 +90,7 @@ import {
   teamParams,
   userParams,
 } from './model';
+import { checkedEmailConfig } from './email-config';
 import { deliverTestEmail } from './email-test';
 import { assertAuthFieldsOn, assertRouteSectionOn } from './sections';
 import {
@@ -229,6 +231,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       if (body.emailPassword === false && !sso) {
         throw new HttpError(400, 'Configure a single sign-on provider first');
       }
+      if (body.autoJoin) await resolveJoinTarget(body.autoJoin);
       const next = await setAuthSettings(body);
       return {
         ...next,
@@ -248,6 +251,15 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   )
 
+  .get('/god/join-targets', () => listJoinTargets(), {
+    response: { 200: JoinTargetListResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'List where new accounts may join',
+      description:
+        'Every team with its workspace, its open projects and the roles it assigns, for autoJoin.',
+    },
+  })
+
   .get('/god/email-settings', () => getEmailSettings(), {
     response: { 200: EmailSettingsResponse, ...errors(401, 403) },
     detail: {
@@ -256,21 +268,28 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   })
 
-  .put('/god/email-settings', ({ body }) => setEmailSettings(body), {
-    body: EmailSettingsBody,
-    response: { 200: EmailSettingsResponse, ...errors(400, 401, 403) },
-    detail: {
-      summary: 'Update instance email settings',
-      description: 'Update the mail provider used for authentication email.',
+  .put(
+    '/god/email-settings',
+    async ({ body }) => {
+      await checkedEmailConfig(body);
+      return setEmailSettings(body);
     },
-  })
+    {
+      body: EmailSettingsBody,
+      response: { 200: EmailSettingsResponse, ...errors(400, 401, 403) },
+      detail: {
+        summary: 'Update instance email settings',
+        description: 'Update the mail provider used for authentication email.',
+      },
+    },
+  )
 
   .post(
     '/god/email-settings/test',
     async ({ user, body: patch }) => {
       const current = requireGod(user);
       if (!current.email) throw new HttpError(400, 'The instance owner has no email address');
-      const config = await resolveEmailConfig(patch ?? {});
+      const config = await checkedEmailConfig(patch ?? {});
       if (!hasEmailProvider(config)) {
         throw new HttpError(400, 'Configure an email provider first');
       }
@@ -397,7 +416,9 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       const enabled = body.enabled ?? current.enabled;
       const discoveryUrl = body.discoveryUrl ?? current.discoveryUrl;
       const clientId = body.clientId ?? current.clientId;
-      const hasClientSecret = (body.clientSecret?.length ?? 0) > 0 || current.hasClientSecret;
+      const hasClientSecret =
+        (body.clientSecret?.length ?? 0) > 0 ||
+        (current.hasClientSecret && discoveryUrl === current.discoveryUrl);
       // Turning it on without credentials would only offer a button that fails at
       // the provider, the same rule the Google settings apply.
       if (enabled && (discoveryUrl.length === 0 || clientId.length === 0 || !hasClientSecret)) {
@@ -717,13 +738,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       if (body.enabled && !hasBotToken) {
         throw new HttpError(400, 'Add the bot token first');
       }
-      try {
-        return await setInstanceBotSettings(body);
-      } catch (err) {
-        // A token Telegram rejects is the administrator's mistake, not a server
-        // failure: report it as a bad request with what Telegram said.
-        throw new HttpError(400, err instanceof Error ? err.message : 'Invalid bot token');
-      }
+      return setInstanceBotSettings(body);
     },
     {
       body: TelegramSettingsBody,

@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "daily_log_limit_minutes" integer;

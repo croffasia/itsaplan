@@ -44,6 +44,10 @@ export const TeamResponse = t.Object({
   workspaceSlug: t.String({ description: 'The slug of the workspace that holds the team.' }),
   name: t.String(),
   slug: t.Nullable(t.String()),
+  previousSlug: t.Nullable(t.String(), {
+    description: 'The slug before the last change. Web paths with it lead to the current one.',
+  }),
+  image: t.Nullable(t.String()),
   ref: t.String({ description: 'How web URLs name the team: its slug, or its id without one.' }),
   mcpEnabled: t.Boolean({
     description:
@@ -54,6 +58,11 @@ export const TeamResponse = t.Object({
     description:
       'Whether the team plans in team cycles, which take issues of any of its projects, ' +
       'instead of cycles of each project.',
+  }),
+  ownNotificationSettings: t.Boolean({
+    description:
+      'Whether the team sends notifications through settings of its own instead of those of ' +
+      'its workspace.',
   }),
   role: t.Union(
     [t.Literal('owner'), t.Literal('manager'), t.Literal('member'), t.Literal('agent')],
@@ -167,10 +176,32 @@ export const TeamProjectOptionListResponse = t.Array(
   }),
 );
 
+export const TeamMemberProjectListResponse = t.Array(
+  t.Object({
+    id: t.Number(),
+    key: t.String(),
+    ref: t.String({ description: "'<teamRef>.<key>': how routes name the project." }),
+    name: t.String(),
+    archivedAt: t.Nullable(t.String()),
+    membership: t.Nullable(
+      t.Object({
+        role: t.Union([t.Literal('owner'), t.Literal('member')]),
+        roleId: t.Nullable(t.Number()),
+        roleName: t.Nullable(t.String()),
+        source: t.Union([t.Literal('invite'), t.Literal('scim')]),
+        isLastOwner: t.Boolean({
+          description: "The project's only owner can be neither demoted nor removed.",
+        }),
+      }),
+      { description: 'Null while the member is not in the project.' },
+    ),
+  }),
+);
+
 // One project the team owns: how its issues stand, and where the reader stands in it.
 export const TeamProjectDetailResponse = t.Object({
   lastActivityAt: t.Nullable(t.String()),
-  stats: StatsDto,
+  stats: t.Nullable(StatsDto),
   viewer: t.Object(
     {
       role: t.Union([t.Literal('owner'), t.Literal('member')]),

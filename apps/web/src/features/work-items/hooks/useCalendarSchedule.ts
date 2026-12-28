@@ -19,12 +19,14 @@ export function useCalendarSchedule({
   project,
   dateField,
   newIssueDefaults,
+  onAddIssue,
 }: {
   project: ProjectDetail;
   dateField: DateField;
   newIssueDefaults: NewIssueDefaults;
+  onAddIssue: (defaults: NewIssueDefaults) => void;
 }) {
-  const quickCreate = useQuickCreate(project);
+  const quickCreate = useQuickCreate(project, onAddIssue);
   const updateIssue = useUpdateIssue(project.project.ref);
   const setFieldValue = useSetFieldValue(project.project.ref);
   const builtin = calendarBuiltinField(dateField);

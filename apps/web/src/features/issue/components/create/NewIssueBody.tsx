@@ -6,7 +6,7 @@ import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import { cn } from '@/lib/utils';
 import { type Embeddable } from '@/components/common/editor/attachmentEmbed';
 import { DESCRIPTION_SECTION, OTHER_SECTION, fieldSection } from '../../utils/bodySections';
-import { hasFieldValue } from '../../utils/fieldValues';
+import { hasFieldValue } from '@/utils/fieldValues';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import NewIssueBodyFields from './NewIssueBodyFields';
 import NewIssueBodySwitcher from './NewIssueBodySwitcher';
@@ -29,6 +29,7 @@ export default function NewIssueBody({
   projectKey,
   assignees,
   onFieldValue,
+  onFieldInvalid,
   onFieldEditorReady,
   uploadFile,
 }: {
@@ -45,6 +46,7 @@ export default function NewIssueBody({
   projectKey: string;
   assignees: Assignee[];
   onFieldValue: (id: number, patch: IssueFieldValueInput) => void;
+  onFieldInvalid: (id: number, invalid: boolean) => void;
   onFieldEditorReady: (id: number, editor: Editor | null) => void;
   uploadFile: (file: File) => Promise<Embeddable>;
 }) {
@@ -131,6 +133,7 @@ export default function NewIssueBody({
             values={fieldValues}
             assignees={assignees}
             onChange={onFieldValue}
+            onInvalidChange={onFieldInvalid}
           />
         </div>
       )}

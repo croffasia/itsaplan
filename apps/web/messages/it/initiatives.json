@@ -10,12 +10,15 @@
   "showDescription": "Mostra descrizione",
   "noDescription": "Nessuna descrizione.",
   "noOwner": "Nessun proprietario",
+  "noLabels": "Nessuna etichetta",
   "startDate": "Data di inizio",
   "targetDate": "Data obiettivo",
   "activity": "Attività",
   "noActivity": "Nessuna attività ancora.",
   "emptyTitle": "Nessuna iniziativa ancora",
-  "emptyDescription": "Un'iniziativa raggruppa issue correlate sotto un unico obiettivo.",
+  "emptyDescription": "Un'iniziativa è un obiettivo più ampio, di alcuni mesi, come il lancio di un'app mobile. Aggiungi le issue e segui i progressi.",
+  "emptyOpenTitle": "Nessuna iniziativa aperta",
+  "emptyOpenDescription": "Per vedere quelle completate o annullate, scegli il loro stato nel filtro.",
   "emptyFilteredTitle": "Nessuna iniziativa corrisponde",
   "emptyFilteredDescription": "Cambia o pulisci i filtri per vederne altre.",
   "showMore": "Mostra altro",
@@ -43,6 +46,12 @@
     "overview": "Panoramica",
     "progress": "Avanzamento",
     "issues": "Issue"
+  },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Osservatori"
   },
   "issuesEmpty": {
     "title": "Nessuna issue ancora",
@@ -151,7 +160,7 @@
     "downloadFile": "Scarica {name}",
     "deleteFile": "Elimina {name}",
     "deleteTitle": "Elimina allegato",
-    "deleteConfirmation": "Elimino {name}? Viene rimosso anche dalla descrizione ovunque sia incorporato. Non è possibile annullare."
+    "deleteConfirmation": "Elimino <b>{name}</b>? Viene rimosso anche dalla descrizione ovunque sia incorporato. Non è possibile annullare."
   },
   "documents": {
     "title": "Documenti",

@@ -4,9 +4,11 @@ import { authContext } from './shared/auth-context';
 import { projectRoutes } from './modules/projects';
 import { teamRoutes } from './modules/teams';
 import { workspaceRoutes } from './modules/workspaces';
+import { slugRoutes } from './modules/slugs';
 import { memberRoutes } from './modules/members';
 import { roleRoutes } from './modules/roles';
 import { inviteRoutes } from './modules/invites';
+import { joinRequestRoutes } from './modules/join-requests';
 import { columnRoutes } from './modules/columns';
 import { issueTypeRoutes } from './modules/issue-types';
 import { labelRoutes } from './modules/labels';
@@ -14,6 +16,8 @@ import { aiAgentRoutes } from './modules/agents/core';
 import { integrationRoutes } from './modules/agents/integrations';
 import { agentSkillRoutes } from './modules/agents/skills';
 import { agentToolRoutes } from './modules/agents/tools';
+import { agentApprovalRoutes } from './modules/agents/approvals';
+import { approvalGate } from './modules/agents/approvals/gate';
 import { customFieldRoutes } from './modules/custom-fields';
 import { issueTemplateRoutes } from './modules/issue-templates';
 import { projectTemplateRoutes } from './modules/project-templates';
@@ -27,16 +31,19 @@ import { importExportRoutes } from './modules/import-export';
 import { avatarRoutes } from './modules/avatars';
 import { viewRoutes } from './modules/views';
 import { boardRoutes } from './modules/boards';
+import { favoriteRoutes } from './modules/favorites';
 import { shareRoutes } from './modules/share';
 import { actionRoutes } from './modules/actions';
 import { webhookRoutes } from './modules/webhooks';
 import { gitAccountRoutes, gitSettingsRoutes } from './modules/git';
 import { dashboardRoutes } from './modules/dashboards';
+import { homeDashboardRoutes } from './modules/home-dashboards';
 import { noteBoardRoutes } from './modules/note-boards';
 import { documentRoutes } from './modules/documents';
 import { mentionRoutes } from './modules/mentions';
 import { analyticsRoutes } from './modules/analytics';
 import { reportRoutes } from './modules/reports';
+import { homeAnalyticsRoutes } from './modules/analytics/home';
 import { chartRoutes } from './modules/charts';
 import { settingsRoutes } from './modules/settings';
 import { godRoutes } from './modules/god';
@@ -47,6 +54,7 @@ import { agentRunnerRoutes } from './modules/agents/runner';
 import { agentChatRoutes } from './modules/agents/chat';
 import { agentInvocationRoutes } from './modules/agents/invocation';
 import { notificationRoutes } from './modules/notifications';
+import { discussionRoutes } from './modules/discussions';
 import { notificationSettingsRoutes } from './modules/notification-settings';
 import { notificationPreferenceRoutes } from './modules/notification-preferences';
 import { userPreferenceRoutes } from './modules/user-preferences';
@@ -78,13 +86,16 @@ export const planner = new Elysia({ name: 'planner' })
     set.status = answer.status;
     return answer.body;
   })
+  .use(approvalGate)
   .use(projectRoutes)
   .use(teamRoutes)
   .use(projectTemplateRoutes)
   .use(workspaceRoutes)
+  .use(slugRoutes)
   .use(memberRoutes)
   .use(roleRoutes)
   .use(inviteRoutes)
+  .use(joinRequestRoutes)
   .use(columnRoutes)
   .use(issueTypeRoutes)
   .use(labelRoutes)
@@ -92,6 +103,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(integrationRoutes)
   .use(agentSkillRoutes)
   .use(agentToolRoutes)
+  .use(agentApprovalRoutes)
   .use(customFieldRoutes)
   .use(issueTemplateRoutes)
   .use(issueRoutes)
@@ -104,6 +116,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(avatarRoutes)
   .use(viewRoutes)
   .use(boardRoutes)
+  .use(favoriteRoutes)
   .use(shareRoutes)
   .use(actionRoutes)
   .use(webhookRoutes)
@@ -116,13 +129,16 @@ export const planner = new Elysia({ name: 'planner' })
   .use(agentChatRoutes)
   .use(agentInvocationRoutes)
   .use(dashboardRoutes)
+  .use(homeDashboardRoutes)
   .use(noteBoardRoutes)
   .use(documentRoutes)
   .use(mentionRoutes)
   .use(analyticsRoutes)
   .use(reportRoutes)
+  .use(homeAnalyticsRoutes)
   .use(chartRoutes)
   .use(notificationRoutes)
+  .use(discussionRoutes)
   .use(notificationSettingsRoutes)
   .use(notificationPreferenceRoutes)
   .use(userPreferenceRoutes)

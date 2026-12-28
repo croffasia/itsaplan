@@ -25,11 +25,11 @@ import {
   listInitiativeGroups,
   listInitiativeOwnerOptions,
   listInitiatives,
-  listFavoriteInitiatives,
   listInitiativeOptions,
   searchInitiatives,
   getInitiative,
   getInitiativeReport,
+  getInitiativeProgress,
   setInitiativeFavorite,
   createInitiative,
   updateInitiative,
@@ -38,23 +38,23 @@ import {
 } from '@/lib/api/endpoints/initiatives';
 import { qk } from '@/services/queryKeys';
 
-// One group per open status, each with its first page, or a group per status the filter
-// names; keepPreviousData holds the groups on screen while another filter loads.
+// The groups of a list, each with its first page. The groups on screen stay while another
+// filter loads, but not while another grouping does: their keys name nothing in it.
 export function useInitiativeGroupsQuery(
   scope: InitiativeScope | null,
-  grouping: InitiativeGrouping,
+  grouping: InitiativeGrouping | 'health',
   filter: InitiativeFilter,
   pageSize: number,
 ) {
   return useQuery({
-    queryKey: qk.initiatives(scope ? initiativeScopeKey(scope) : '', {
-      groups: grouping,
+    queryKey: qk.initiativeGroups(scope ? initiativeScopeKey(scope) : '', grouping, {
       filter,
       pageSize,
     }),
     queryFn: () => listInitiativeGroups(scope!, grouping, filter, pageSize),
     enabled: scope != null,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[4] === grouping ? previous : undefined,
   });
 }
 
@@ -115,11 +115,11 @@ export function useInitiativeOwnerOptionsQuery(workspaceId: number | null) {
 }
 
 // A project's open initiatives, for filters and charts. Read under work items, so it works
-// for a role without access to the initiatives pages. `include` keeps one listed after it
-// closes.
+// for a role without access to the initiatives pages. `include` keeps the chosen
+// ones listed after they close or leave the project's list.
 export function useInitiativeOptionsQuery(
   projectKey: string | null,
-  params: { search?: string; include?: number } = {},
+  params: { search?: string; include?: number[] } = {},
 ) {
   return useQuery({
     queryKey: qk.initiativeOptions(projectKey ?? '', params),
@@ -171,19 +171,20 @@ export function useInitiativeQuery(id: number | null) {
   });
 }
 
+// An initiative with its report's summary and burnup, for a dashboard.
+export function useInitiativeProgressQuery(id: number | null) {
+  return useQuery({
+    queryKey: qk.initiativeProgress(id ?? 0),
+    queryFn: () => getInitiativeProgress(id!),
+    enabled: id != null,
+  });
+}
+
 export function useInitiativeReportQuery(id: number, enabled = true) {
   return useQuery({
     queryKey: qk.initiativeReport(id),
     queryFn: () => getInitiativeReport(id),
     enabled,
-  });
-}
-
-export function useFavoriteInitiativesQuery(projectKey: string | null, enabled = true) {
-  return useQuery({
-    queryKey: qk.favoriteInitiatives(projectKey ?? ''),
-    queryFn: () => listFavoriteInitiatives(projectKey!),
-    enabled: projectKey != null && enabled,
   });
 }
 
@@ -233,7 +234,10 @@ export function useSetInitiativeFavorite() {
       setInitiativeFavorite(id, favorite),
     onMutate: ({ id, favorite }) => writeInitiative(qc, id, { favorite }),
     onError: (_err, _vars, before) => restoreInitiatives(qc, before),
-    onSettled: () => invalidate(),
+    onSettled: () => {
+      invalidate();
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
+    },
   });
 }
 
@@ -280,7 +284,9 @@ export function useDeleteInitiative() {
 export function useInitiativeFeedQuery(id: number | null) {
   return useInfiniteQuery({
     queryKey: qk.initiativeFeed(id ?? 0),
-    queryFn: ({ pageParam }) => listInitiativeFeed(id!, { cursor: pageParam, limit: 25 }),
+    // Comments are read in the Discussion tab.
+    queryFn: ({ pageParam }) =>
+      listInitiativeFeed(id!, { cursor: pageParam, limit: 25, changes: true }),
     initialPageParam: null as FeedCursor | null,
     getNextPageParam: (last) => last.nextCursor,
     enabled: id != null,

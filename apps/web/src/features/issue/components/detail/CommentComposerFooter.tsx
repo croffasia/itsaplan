@@ -35,8 +35,11 @@ export default function CommentComposerFooter({
       <div className="flex items-center gap-1.5">
         <IssueAttachButton size="icon-sm" onPick={onAttach} />
         {showHint && (
-          <span className="text-[11px] text-muted-foreground/70">
-            <kbd className="rounded bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium">
+          <span className="text-[11px] text-subtle-foreground">
+            <kbd
+              dir="ltr"
+              className="rounded bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium"
+            >
               {cmdKey} ↵
             </kbd>
             <span className="ms-1.5">{t('toSend')}</span>

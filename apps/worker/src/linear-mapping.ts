@@ -2,11 +2,14 @@ import type {
   CanonicalAttachment,
   CanonicalComment,
   CanonicalCycle,
+  CanonicalInitiative,
+  CanonicalInitiativeStatus,
   CanonicalIssue,
   CanonicalLabel,
   CanonicalRelation,
   CanonicalState,
   CanonicalStateCategory,
+  CanonicalStatusStretch,
 } from './canonical';
 import { contentTypeForFilename, uniqueFilenames } from './attachment-download';
 
@@ -70,6 +73,7 @@ export interface LinearIssueNode {
   updatedAt: string;
   trashed?: boolean | null;
   state: { id: string };
+  project: { id: string } | null;
   assignee: { email: string } | null;
   cycle: { id: string } | null;
   parent: LinearIssueRef | null;
@@ -87,15 +91,36 @@ export interface LinearCommentNode {
   externalUser: { name: string } | null;
 }
 
+// One entry of an issue's history. Most entries change something other than the state.
+export interface LinearHistoryNode {
+  createdAt: string;
+  fromState: { id: string } | null;
+  toState: { id: string } | null;
+}
+
 export interface LinearRelationNode {
   type: string;
   relatedIssue: { id: string };
 }
 
-// One import job: a team, and either one of its projects or its issues with no project.
+export interface LinearProjectNode {
+  id: string;
+  name: string;
+  description: string | null;
+  content: string | null;
+  status: { type: string } | null;
+  lead: { email: string } | null;
+  startDate: string | null;
+  targetDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// One import job: a team, and either all its issues, one of its projects or its issues
+// with no project.
 export interface LinearScope {
   teamId: string;
-  projectFilter: 'project' | 'none';
+  projectFilter: 'all' | 'project' | 'none';
   projectId: string | null;
 }
 
@@ -167,11 +192,46 @@ function mapCycle(c: LinearCycleNode, name: string): CanonicalCycle {
   };
 }
 
+// Linear's ProjectStatus.type. A paused project is still planned work.
+const INITIATIVE_STATUS_MAP: Record<string, CanonicalInitiativeStatus> = {
+  backlog: 'proposed',
+  planned: 'planned',
+  started: 'active',
+  paused: 'planned',
+  completed: 'completed',
+  canceled: 'canceled',
+};
+
+export function linearInitiativeStatus(type: string | undefined): CanonicalInitiativeStatus {
+  return INITIATIVE_STATUS_MAP[type ?? ''] ?? 'planned';
+}
+
+// A Linear project groups some of a team's issues, as an initiative does here. Its short
+// description comes first, then its markdown content.
+export function mapLinearProject(p: LinearProjectNode): CanonicalInitiative {
+  const parts = [p.description, p.content]
+    .map((text) => linearIssueLinksToIdentifiers(text ?? '').trim())
+    .filter(Boolean);
+  return {
+    sourceId: p.id,
+    title: p.name,
+    descriptionMarkdown: parts.join('\n\n'),
+    status: linearInitiativeStatus(p.status?.type),
+    ownerEmail: p.lead?.email || null,
+    priority: null,
+    startDate: p.startDate,
+    targetDate: p.targetDate,
+    labelSourceIds: [],
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+}
+
 // "https://linear.app/acme/issue/ATO-12/some-slug" and its markdown forms. The
 // Rewrite phase can only resolve a bare "ATO-12": inside a URL it would rewrite the
 // path and break the link.
 const ISSUE_URL = String.raw`https://linear\.app/[\w-]+/issue/([A-Z][A-Z0-9]*-\d+)(?:/[\w%-]*)?(?:[?#][^\s)>\]]*)?`;
-const ISSUE_LINK = new RegExp(String.raw`\[([^\]]*)\]\(${ISSUE_URL}\)`, 'g');
+const ISSUE_LINK = new RegExp(String.raw`\[((?:\\.|[^\]\\])*)\]\(${ISSUE_URL}\)`, 'g');
 const ISSUE_AUTOLINK = new RegExp(String.raw`<${ISSUE_URL}>`, 'g');
 const ISSUE_BARE_URL = new RegExp(ISSUE_URL, 'g');
 
@@ -199,8 +259,17 @@ export function isLinearUploadUrl(url: string): boolean {
   }
 }
 
+// A parent this job does not import: the issue comes without it.
+export function parentOutsideScope(
+  issue: LinearIssueNode,
+  scope: LinearScope,
+): issue is LinearIssueNode & { parent: LinearIssueRef } {
+  return !!issue.parent && !inScope(issue.parent, scope);
+}
+
 function inScope(ref: LinearIssueRef, scope: LinearScope): boolean {
   if (ref.team.id !== scope.teamId) return false;
+  if (scope.projectFilter === 'all') return true;
   return scope.projectFilter === 'none'
     ? ref.project === null
     : ref.project?.id === scope.projectId;
@@ -222,7 +291,7 @@ export function linearIssueDescription(issue: LinearIssueNode, scope: LinearScop
     const items = links.map((a) => `- [${escapeLinkText(a.title.trim() || a.url)}](${a.url})`);
     parts.push(['## Links', '', ...items].join('\n'));
   }
-  if (issue.parent && !inScope(issue.parent, scope)) {
+  if (parentOutsideScope(issue, scope)) {
     parts.push(`Parent in Linear: ${issue.parent.identifier}`);
   }
   parts.push(`Imported from Linear: ${issue.identifier}`);
@@ -236,6 +305,7 @@ export function mapLinearIssue(issue: LinearIssueNode, scope: LinearScope): Cano
     title: issue.title,
     descriptionMarkdown: linearIssueDescription(issue, scope),
     stateSourceId: issue.state.id,
+    initiativeSourceId: issue.project?.id ?? null,
     assigneeEmail: issue.assignee?.email || null,
     watcherEmails: [],
     labelSourceIds: issue.labels.nodes.map((l) => l.id),
@@ -283,6 +353,27 @@ export function mapLinearComments(nodes: LinearCommentNode[]): CanonicalComment[
     }));
 }
 
+// The states an issue moved through, from the entries of its history that changed the
+// state. An issue that never changed state has none, and keeps its one state from creation.
+export function mapLinearStatusHistory(
+  issueCreatedAt: string,
+  nodes: LinearHistoryNode[],
+): CanonicalStatusStretch[] {
+  const changes = nodes
+    .filter((node) => node.toState !== null)
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const first = changes[0];
+  if (!first) return [];
+  const stretches: CanonicalStatusStretch[] = [];
+  if (first.fromState) {
+    stretches.push({ stateSourceId: first.fromState.id, enteredAt: issueCreatedAt });
+  }
+  for (const change of changes) {
+    stretches.push({ stateSourceId: change.toState!.id, enteredAt: change.createdAt });
+  }
+  return stretches;
+}
+
 // Issue.relations lists only the relations this issue owns, each once; the same
 // relation seen from the other issue (inverseRelations) is never read. "similar" is a
 // suggestion Linear makes, not a link anyone created.
@@ -313,7 +404,8 @@ export function linearNextCursor(pageInfo: LinearPageInfo): string | null {
   return pageInfo.endCursor;
 }
 
-const UPLOAD_LINK = /\[([^\]]*)\]\((https:\/\/uploads\.linear\.app\/[^)\s]+)\)/g;
+const UPLOAD_LINK =
+  /\[((?:\\.|[^\]\\])*)\]\(\s*<?(https:\/\/uploads\.linear\.app\/[^)\s<>]+)>?(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))?\s*\)/g;
 const UPLOAD_URL = /https:\/\/uploads\.linear\.app\/[^\s)<>\]"'`]+/g;
 
 // The attachment's import_record source id: the upload URL, scoped to its issue, so
@@ -336,7 +428,7 @@ function lastPathSegment(url: string): string {
 }
 
 // Files uploaded into Linear text (description, then comments, then upload-hosted
-// link attachments), first mention wins. Linear reports no size or type for them:
+// link attachments), first nonempty label wins. Linear reports no size or type:
 // the type comes from the file name and the size check waits for the real bytes.
 export function extractLinearUploads(
   issueSourceId: string,
@@ -347,7 +439,7 @@ export function extractLinearUploads(
   for (const text of texts) {
     if (!text) continue;
     for (const [, label, url] of text.matchAll(UPLOAD_LINK)) {
-      if (!labels.has(url!)) labels.set(url!, label!.trim());
+      if (!labels.get(url!)) labels.set(url!, label!.trim().replace(/\\([\\[\]])/g, '$1'));
     }
     // Bare URLs: trailing sentence punctuation is not part of the URL. Link
     // destinations are exact, so they are removed before this scan.
@@ -357,7 +449,7 @@ export function extractLinearUploads(
     }
   }
   for (const link of links) {
-    if (isLinearUploadUrl(link.url) && !labels.has(link.url))
+    if (isLinearUploadUrl(link.url) && !labels.get(link.url))
       labels.set(link.url, link.title.trim());
   }
   const urls = [...labels.keys()];

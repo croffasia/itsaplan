@@ -1,5 +1,6 @@
 {
   "title": "사이클",
+  "noAccess": "사이클에 접근할 수 없습니다.",
   "newCycle": "새 사이클",
   "status": {
     "upcoming": "예정",
@@ -18,7 +19,7 @@
     "health": "진행 상태"
   },
   "emptyTitle": "아직 사이클이 없습니다",
-  "emptyDescription": "사이클은 팀이 정해진 기간 동안 진행할 이슈를 계획하는 단위입니다.",
+  "emptyDescription": "사이클은 2주처럼 짧은 기간 동안 진행할 이슈를 계획하는 단위입니다. 완료되지 않은 이슈는 다음 사이클로 이동합니다.",
   "options": "사이클 옵션",
   "transferIssues": "{count, plural, one {완료되지 않은 이슈 #개 이동} other {완료되지 않은 이슈 #개 이동}}",
   "finishedEarly": "조기 완료됨 · 예정 종료일 {date}",
@@ -35,9 +36,10 @@
     "saveFailed": "사이클을 저장할 수 없습니다."
   },
   "weeks": "{count, plural, one {#주} other {#주}}",
+  "days": "{count, plural, other {#일}}",
   "transfer": {
     "title": "완료되지 않은 이슈 이동",
-    "description": "완료되지 않은 이슈는 선택한 사이클로 이동합니다. 완료되거나 취소된 이슈는 현재 사이클에 남습니다.",
+    "description": "<b>{cycle}</b>에서 완료되지 않은 이슈는 선택한 사이클로 이동합니다. 완료되거나 취소된 이슈는 현재 사이클에 남습니다.",
     "moveTo": "이동할 사이클",
     "noCycle": "사이클 없음",
     "submit": "이슈 이동",
@@ -48,19 +50,19 @@
   "finish": {
     "action": "사이클 완료",
     "title": "사이클 조기 완료",
-    "description": "{cycle} 사이클이 {date} 대신 오늘 종료됩니다. 종료한 사이클은 다시 열 수 없습니다. {count, plural, =0 {완료되지 않은 이슈가 없습니다.} one {완료되지 않은 이슈 #개가 이 사이클에 남습니다.} other {완료되지 않은 이슈 #개가 이 사이클에 남습니다.}}",
+    "description": "<b>{cycle}</b> 사이클이 {date} 대신 오늘 종료됩니다. 종료한 사이클은 다시 열 수 없습니다. {count, plural, =0 {완료되지 않은 이슈가 없습니다.} one {완료되지 않은 이슈 #개가 이 사이클에 남습니다.} other {완료되지 않은 이슈 #개가 이 사이클에 남습니다.}}",
     "submit": "사이클 완료"
   },
   "startNext": {
     "action": "다음 사이클 오늘 시작",
     "title": "다음 사이클을 오늘 시작",
-    "description": "{cycle} 사이클은 오늘 종료되며 다시 열 수 없습니다. {next} 사이클은 오늘 시작되며 종료일은 {date}로 유지됩니다. {count, plural, =0 {다음 사이클로 이동할 이슈가 없습니다.} one {완료되지 않은 이슈 #개가 다음 사이클로 이동합니다.} other {완료되지 않은 이슈 #개가 다음 사이클로 이동합니다.}} 완료되거나 취소된 이슈는 {cycle} 사이클에 남습니다.",
+    "description": "<b>{cycle}</b> 사이클은 오늘 종료되며 다시 열 수 없습니다. <b>{next}</b> 사이클은 오늘 시작되며 종료일은 {date}로 유지됩니다. {count, plural, =0 {다음 사이클로 이동할 이슈가 없습니다.} one {완료되지 않은 이슈 #개가 다음 사이클로 이동합니다.} other {완료되지 않은 이슈 #개가 다음 사이클로 이동합니다.}} 완료되거나 취소된 이슈는 {cycle} 사이클에 남습니다.",
     "submit": "다음 사이클 시작",
     "started": "{cycle} 사이클이 시작되었습니다. {count, plural, =0 {이동된 이슈가 없습니다.} one {이슈 #개가 이동되었습니다.} other {이슈 #개가 이동되었습니다.}}"
   },
   "delete": {
     "title": "사이클 삭제",
-    "description": "{cycle} 사이클이 영구적으로 삭제됩니다. {count, plural, =0 {이 사이클에는 이슈가 없습니다.} one {이슈 #개는 사이클 없이 남습니다.} other {이슈 #개는 사이클 없이 남습니다.}}"
+    "description": "<b>{cycle}</b> 사이클이 영구적으로 삭제됩니다. {count, plural, =0 {이 사이클에는 이슈가 없습니다.} one {이슈 #개는 사이클 없이 남습니다.} other {이슈 #개는 사이클 없이 남습니다.}}"
   },
   "dragFailed": "사이클을 이동할 수 없습니다.",
   "notFound": "사이클을 찾을 수 없습니다.",
@@ -136,7 +138,7 @@
     "donePoints": "완료 SP",
     "averageDone": "평균 완료",
     "emptyTitle": "아직 끝난 사이클이 없습니다",
-    "emptyDescription": "사이클이 하나 끝나면 각 사이클이 계획하고 완료한 양을 보여 줍니다.",
+    "emptyDescription": "속도는 사이클마다 완료한 이슈 수를 보여 주어 얼마나 계획할지 알 수 있습니다. 사이클이 끝나면 첫 수치가 표시됩니다.",
     "everyOwner": "모든 팀과 프로젝트"
   },
   "hiddenIssues": "{count, plural, other {볼 수 없는 프로젝트의 이슈 #개}}",
@@ -158,7 +160,6 @@
     "label": "팀 또는 프로젝트",
     "find": "팀 또는 프로젝트 찾기",
     "empty": "팀이나 프로젝트를 찾을 수 없습니다.",
-    "teams": "팀",
-    "projects": "프로젝트"
+    "wholeTeam": "팀 전체"
   }
 }

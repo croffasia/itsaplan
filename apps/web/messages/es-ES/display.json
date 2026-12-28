@@ -25,6 +25,7 @@
     "statusType": "Tipo de estado",
     "assignee": "Asignatario",
     "delegate": "Delegado",
+    "source": "Origen",
     "priority": "Prioridad",
     "type": "Tipo",
     "initiative": "Iniciativa",
@@ -93,6 +94,7 @@
     "descending": "Descendente",
     "emptyColumns": "Columnas vacías",
     "emptyGroups": "Grupos vacíos",
+    "separateGroups": "Grupos separados",
     "links": "Enlaces",
     "separateCards": "Como tarjetas separadas",
     "separateRows": "Como filas separadas",
@@ -121,6 +123,5 @@
     "columns": "Columnas",
     "dates": "Fechas",
     "properties": "Propiedades"
-  },
-  "layoutCommand": "Disposición {layout}"
+  }
 }

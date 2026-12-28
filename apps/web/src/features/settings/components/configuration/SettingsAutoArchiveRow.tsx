@@ -1,11 +1,11 @@
 import { useTranslations } from 'next-intl';
 import SettingsRow from '@/components/common/page/SettingsRow';
-import { Input } from '@/components/ui/input';
+import AutosaveInput from '@/components/common/fields/AutosaveInput';
 import { Switch } from '@/components/ui/switch';
 
 // One state group's auto-archive threshold: the switch that turns archiving on for
-// the group and the day count it waits. The day count stays visible while the group
-// is off, disabled, so the stored value is still readable.
+// the group and the day count it waits, saved when its field loses focus. The day count
+// stays visible while the group is off, disabled, so the stored value is still readable.
 export default function SettingsAutoArchiveRow({
   title,
   description,
@@ -21,7 +21,7 @@ export default function SettingsAutoArchiveRow({
   days: string;
   editable: boolean;
   onToggle: (v: boolean) => void;
-  onDays: (v: string) => void;
+  onDays: (v: string) => Promise<void>;
 }) {
   const t = useTranslations('settings.configuration');
 
@@ -31,11 +31,12 @@ export default function SettingsAutoArchiveRow({
       description={description}
       control={
         <div className="flex shrink-0 items-center gap-3">
-          <Input
+          <AutosaveInput
             type="number"
             min={1}
             value={days}
-            onChange={(e) => onDays(e.target.value)}
+            valid={(draft) => /^\d+$/.test(draft.trim()) && Number(draft) >= 1}
+            onSave={onDays}
             disabled={!editable || !on}
             className="h-8 w-20"
           />

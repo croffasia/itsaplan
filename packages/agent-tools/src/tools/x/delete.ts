@@ -4,6 +4,7 @@ import { xRequest } from './client';
 
 export const xDeletePost: CustomToolEntry = {
   key: 'x_delete_post',
+  effect: 'delete',
   group: 'Publishing',
   label: 'X Delete Post',
   description: 'Delete one of your own posts or replies on X by its id.',

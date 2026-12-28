@@ -222,6 +222,62 @@ export async function seesInitiativeOf(
   return seesInitiative(owner, await initiativeReach(owner.workspaceId, userId, 'read', headers));
 }
 
+// The projects an initiative is discussed in, with initiatives on: those of its lead team and
+// those holding its issues, or every project of the workspace for a global initiative. A mention
+// in its comments reaches their members and agents.
+export async function initiativeProjectIds(owner: InitiativeOwner): Promise<number[]> {
+  if ((await getLimits(owner.workspaceId)).blockedFeatures.includes('initiatives')) return [];
+  const holding = exists(
+    db
+      .select({ one: sql`1` })
+      .from(issue)
+      .where(and(eq(issue.initiativeId, owner.id), eq(issue.projectId, project.id))),
+  );
+  const rows = await db
+    .select({ id: project.id })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(
+      and(
+        eq(team.workspaceId, owner.workspaceId),
+        eq(project.initiativesEnabled, true),
+        owner.teamId == null ? undefined : or(eq(project.teamId, owner.teamId), holding),
+      ),
+    )
+    .orderBy(project.id);
+  return rows.map((row) => row.id);
+}
+
+// Commenting on an initiative takes seeing it and a role in the workspace that edits
+// initiatives, so a role that only reads them reads its discussion too. Someone from a project
+// that holds its issues takes part without editing the initiative itself.
+export async function assertCommentsOnInitiative(
+  owner: InitiativeOwner,
+  user: AuthUser | null | undefined,
+  request: Request,
+): Promise<void> {
+  await assertInitiativeAction(owner, user, 'read', request);
+  const userId = requireUser(user).id;
+  if (!(await commentsOnInitiatives(owner.workspaceId, userId, request.headers))) {
+    await refuse(
+      owner.workspaceId,
+      userId,
+      'Initiative not found',
+      'You do not have permission to comment on this initiative',
+    );
+  }
+  await assertWorkspaceOpen(owner.workspaceId);
+}
+
+export async function commentsOnInitiatives(
+  workspaceId: number,
+  userId: string,
+  headers?: Headers,
+): Promise<boolean> {
+  const reach = await initiativeReach(workspaceId, userId, 'edit', headers);
+  return reach.all || reach.globals || reach.projects.length > 0;
+}
+
 export interface InitiativePermissions {
   read: boolean;
   // On the global initiatives.

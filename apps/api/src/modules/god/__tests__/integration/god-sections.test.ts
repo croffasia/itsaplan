@@ -48,6 +48,16 @@ describe('god sections that are off', () => {
     expect((await god.api.god['sharing-settings'].get()).status).toBe(403);
   });
 
+  it('refuses the check for a newer release while it is off', async () => {
+    const { god } = await setup();
+    setGodSectionsOff(['updates']);
+
+    expect((await god.api.god.updates.get()).status).toBe(403);
+    expect((await god.api.god.updates.releases.get()).status).toBe(403);
+    expect((await god.api.god.updates.check.post()).status).toBe(403);
+    expect((await god.api.god['job-settings'].get()).status).toBe(200);
+  });
+
   it('changes an auth setting only while the part that edits it is on', async () => {
     const { god } = await setup();
     setGodSectionsOff(['general.workspaces']);

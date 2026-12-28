@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   'Abre la invitación para iniciar sesión o crear una cuenta. Si no esperabas esta invitación, puedes ignorar este correo.';
 
+const DONE = 'Ya no tienes que decidir.';
+
 export const esES: EmailLocaleTexts = {
   linkHint: 'O abre este enlace:',
   words: {
@@ -11,6 +13,84 @@ export const esES: EmailLocaleTexts = {
     owner: 'propietario',
     manager: 'administrador',
     member: 'miembro',
+    due: 'Vence el {date}',
+    more: '{names} y {count} más',
+  },
+  notices: {
+    assigned: {
+      head: '{actor} te ha asignado un ticket',
+      subject: 'Te lo han asignado: {ref} {title}',
+      button: 'Abrir el ticket',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor} te ha mencionado en un ticket',
+      subject: 'Te han mencionado: {ref} {title}',
+      button: 'Abrir el ticket',
+    },
+    commentMentioned: {
+      head: '{actor} te ha mencionado en un comentario',
+      subject: 'Te han mencionado: {ref} {title}',
+      button: 'Responder',
+    },
+    commented: {
+      head: '{actor} ha comentado un ticket que sigues',
+      subject: 'Comentario nuevo: {ref} {title}',
+      button: 'Abrir el comentario',
+    },
+    stateChanged: {
+      head: '{actor} ha movido un ticket de {from} a {to}',
+      subject: 'Movido a {to}: {ref} {title}',
+      button: 'Abrir el ticket',
+    },
+    reacted: {
+      head: '{emoji} {actor} ha reaccionado a tu comentario',
+      subject: 'Reacción a tu comentario: {ref} {title}',
+      button: 'Abrir el comentario',
+    },
+    documentMentioned: {
+      head: '{actor} te ha mencionado en una página',
+      subject: 'Te han mencionado: {document}',
+      button: 'Abrir la página',
+    },
+    documentCommentMentioned: {
+      head: '{actor} te ha mencionado en un comentario de una página',
+      subject: 'Te han mencionado: {document}',
+      button: 'Responder',
+    },
+    approvalReceived: {
+      head: '{agent} necesita tu aprobación',
+      subject: 'Se necesita tu aprobación: {title}',
+      button: 'Aprobar o rechazar',
+    },
+    approvalAssigned: {
+      head: '{actor} te ha pasado una solicitud de {agent}',
+      subject: 'Se necesita tu aprobación: {title}',
+      button: 'Aprobar o rechazar',
+    },
+    approvalApproved: {
+      head: '{actor} ha aprobado una solicitud de {agent}',
+      subject: 'Aprobada: {title}',
+      button: 'Abrir la solicitud',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor} ha rechazado una solicitud de {agent}',
+      subject: 'Rechazada: {title}',
+      button: 'Abrir la solicitud',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent} ya no necesita tu aprobación',
+      subject: 'Ya no hace falta: {title}',
+      button: 'Abrir la solicitud',
+    },
+    approvalPassedOn: {
+      head: '{person} decide ahora sobre una solicitud de {agent}',
+      subject: 'Ahora decide {person}: {title}',
+      button: 'Abrir las solicitudes',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -38,40 +118,15 @@ export const esES: EmailLocaleTexts = {
       body: `{inviter} te ha invitado a unirte al equipo {team} como {role}.\n\n${INVITE_NEXT}`,
       button: 'Abrir la invitación',
     },
-    assigned: {
-      subject: '{ref}: te lo han asignado',
-      body: '{actor} te ha asignado este ticket.\n\n{ref}: {title}',
-      button: 'Abrir el ticket',
+    joinRequested: {
+      subject: '{requester} pide unirse a {workspace}',
+      body: '{requester} pide unirse al espacio de trabajo {workspace} en {site_name}.\n\nAñade a esta persona a un proyecto o rechaza la solicitud en tu bandeja de entrada.',
+      button: 'Abrir la solicitud',
     },
-    mentioned: {
-      subject: '{ref}: te han mencionado',
-      body: '{actor} te ha mencionado en este ticket.\n\n{ref}: {title}',
-      button: 'Abrir el ticket',
-    },
-    commented: {
-      subject: '{ref}: comentario nuevo',
-      body: '{actor} ha comentado este ticket.\n\n{ref}: {title}',
-      button: 'Abrir el comentario',
-    },
-    stateChanged: {
-      subject: '{ref}: estado cambiado a {to}',
-      body: '{actor} ha cambiado el estado de este ticket de {from} a {to}.\n\n{ref}: {title}',
-      button: 'Abrir el ticket',
-    },
-    reacted: {
-      subject: '{ref}: {actor} reaccionó a tu comentario',
-      body: '{actor} reaccionó a tu comentario con {emoji}.\n\n{ref}: {title}',
-      button: 'Abrir el comentario',
-    },
-    documentMentioned: {
-      subject: '{document}: te han mencionado',
-      body: '{actor} te ha mencionado en este documento.\n\n{document}',
-      button: 'Abrir el documento',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: te han mencionado',
-      body: '{actor} te ha mencionado en un comentario de este documento.\n\n{document}',
-      button: 'Abrir el documento',
+    joinAccepted: {
+      subject: 'Te han añadido a {workspace}',
+      body: '{actor} ha aceptado tu solicitud para unirte al espacio de trabajo {workspace} y te ha añadido al proyecto {project} como {role}.',
+      button: 'Abrir el proyecto',
     },
     test: {
       subject: 'Prueba de correo de {site_name}',

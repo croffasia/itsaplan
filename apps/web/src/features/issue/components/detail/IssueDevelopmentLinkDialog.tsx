@@ -3,14 +3,7 @@ import { Check, GitPullRequest } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import Modal from '@/components/common/overlay/Modal';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -78,116 +71,17 @@ export default function IssueDevelopmentLinkDialog({
     }
   }
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{t('linkExisting')}</DialogTitle>
-          <DialogDescription>{t('linkExistingDescription')}</DialogDescription>
-        </DialogHeader>
-        {repositoriesQuery.isPending ? (
-          <div className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            {t('loadingRepositories')}
-          </div>
-        ) : repositoriesQuery.data?.length === 0 ? (
-          <div className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            {t('noConnectedRepositories')}
-          </div>
-        ) : (
-          <>
-            <div className="flex gap-2">
-              <Select
-                value={repositoryId === null ? undefined : String(repositoryId)}
-                onValueChange={(value) => {
-                  setRepositoryId(Number(value));
-                  setSelectedNumber(null);
-                }}
-              >
-                <SelectTrigger className="min-w-0 flex-1 rounded-md">
-                  <SelectValue placeholder={t('chooseRepository')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {repositoriesQuery.data?.map((repository) => (
-                    <SelectItem key={repository.id} value={String(repository.id)}>
-                      {GIT_PROVIDER_CONFIG[repository.provider].label} · {repository.fullName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <div className="flex rounded-md border p-0.5">
-                {(['open', 'all'] as const).map((value) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    size="sm"
-                    variant={state === value ? 'secondary' : 'ghost'}
-                    className="h-7 rounded-sm px-2.5"
-                    onClick={() => {
-                      setState(value);
-                      setSelectedNumber(null);
-                    }}
-                  >
-                    {t(value === 'open' ? 'openOnly' : 'allPullRequests')}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t('searchPullRequests')}
-            />
-            <div className="max-h-80 space-y-1 overflow-y-auto rounded-md border p-1.5">
-              {pullRequestsQuery.isPending && (
-                <p className="p-3 text-sm text-muted-foreground">{t('loadingPullRequests')}</p>
-              )}
-              {!pullRequestsQuery.isPending && visiblePullRequests.length === 0 && (
-                <p className="p-3 text-sm text-muted-foreground">{t('noPullRequests')}</p>
-              )}
-              {visiblePullRequests.map((pullRequest) => (
-                <button
-                  key={pullRequest.number}
-                  type="button"
-                  disabled={pullRequest.linked}
-                  className="flex w-full items-start gap-3 rounded-md px-3 py-2 text-start hover:bg-muted/60 disabled:opacity-60"
-                  onClick={() => setSelectedNumber(pullRequest.number)}
-                >
-                  <GitPullRequest className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium" dir="auto">
-                      {pullRequest.title}
-                    </span>
-                    <span
-                      className="block truncate font-mono text-[11px] text-muted-foreground"
-                      dir="ltr"
-                    >
-                      #{pullRequest.number} · {pullRequest.sourceBranch ?? '?'} →{' '}
-                      {pullRequest.targetBranch}
-                    </span>
-                  </span>
-                  {pullRequest.linked ? (
-                    <span className="text-xs text-muted-foreground">{t('alreadyLinked')}</span>
-                  ) : selectedNumber === pullRequest.number ? (
-                    <Check className="mt-0.5 size-4 text-primary" />
-                  ) : null}
-                </button>
-              ))}
-              {pullRequestsQuery.hasNextPage && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full"
-                  disabled={pullRequestsQuery.isFetchingNextPage}
-                  onClick={() => void pullRequestsQuery.fetchNextPage()}
-                >
-                  {t('loadMore')}
-                </Button>
-              )}
-            </div>
-          </>
-        )}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+    <Modal
+      title={t('linkExisting')}
+      description={t('linkExistingDescription')}
+      onClose={() => onOpenChange(false)}
+      wide
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
           <Button
@@ -197,8 +91,110 @@ export default function IssueDevelopmentLinkDialog({
           >
             {link.isPending ? t('linking') : t('linkPullRequest')}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      {repositoriesQuery.isPending ? (
+        <div className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+          {t('loadingRepositories')}
+        </div>
+      ) : repositoriesQuery.data?.length === 0 ? (
+        <div className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+          {t('noConnectedRepositories')}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <Select
+              value={repositoryId === null ? undefined : String(repositoryId)}
+              onValueChange={(value) => {
+                setRepositoryId(Number(value));
+                setSelectedNumber(null);
+              }}
+            >
+              <SelectTrigger className="min-w-0 flex-1 rounded-md">
+                <SelectValue placeholder={t('chooseRepository')} />
+              </SelectTrigger>
+              <SelectContent>
+                {repositoriesQuery.data?.map((repository) => (
+                  <SelectItem key={repository.id} value={String(repository.id)}>
+                    {GIT_PROVIDER_CONFIG[repository.provider].label} · {repository.fullName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="flex rounded-md border p-0.5">
+              {(['open', 'all'] as const).map((value) => (
+                <Button
+                  key={value}
+                  type="button"
+                  size="sm"
+                  variant={state === value ? 'secondary' : 'ghost'}
+                  className="h-7 rounded-sm px-2.5"
+                  onClick={() => {
+                    setState(value);
+                    setSelectedNumber(null);
+                  }}
+                >
+                  {t(value === 'open' ? 'openOnly' : 'allPullRequests')}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('searchPullRequests')}
+          />
+          <div className="max-h-80 space-y-1 overflow-y-auto rounded-md border p-1.5">
+            {pullRequestsQuery.isPending && (
+              <p className="p-3 text-sm text-muted-foreground">{t('loadingPullRequests')}</p>
+            )}
+            {!pullRequestsQuery.isPending && visiblePullRequests.length === 0 && (
+              <p className="p-3 text-sm text-muted-foreground">{t('noPullRequests')}</p>
+            )}
+            {visiblePullRequests.map((pullRequest) => (
+              <button
+                key={pullRequest.number}
+                type="button"
+                disabled={pullRequest.linked}
+                className="flex w-full items-start gap-3 rounded-md px-3 py-2 text-start hover:bg-muted/60 disabled:opacity-60"
+                onClick={() => setSelectedNumber(pullRequest.number)}
+              >
+                <GitPullRequest className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium" dir="auto">
+                    {pullRequest.title}
+                  </span>
+                  <span
+                    className="block truncate font-mono text-[11px] text-muted-foreground"
+                    dir="ltr"
+                  >
+                    #{pullRequest.number} · {pullRequest.sourceBranch ?? '?'} →{' '}
+                    {pullRequest.targetBranch}
+                  </span>
+                </span>
+                {pullRequest.linked ? (
+                  <span className="text-xs text-muted-foreground">{t('alreadyLinked')}</span>
+                ) : selectedNumber === pullRequest.number ? (
+                  <Check className="mt-0.5 size-4 text-primary" />
+                ) : null}
+              </button>
+            ))}
+            {pullRequestsQuery.hasNextPage && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                disabled={pullRequestsQuery.isFetchingNextPage}
+                onClick={() => void pullRequestsQuery.fetchNextPage()}
+              >
+                {t('loadMore')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }

@@ -42,7 +42,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { IssueQuery } from '#modules/agents/core/issue-query';
-import { iso, num, numOrNull, shareLive, HttpError, withoutNul } from '#shared/lib';
+import { iso, num, numOrNull, shareLive, HttpError, storable } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { projectRefSql } from '#modules/teams/ref';
 import { assertProjectFeature } from '#shared/access';
@@ -140,7 +140,6 @@ export interface IssueRow {
   title: string;
   description: string;
   priority: string | null;
-  // Time is in minutes; the UI enters and shows it as hours and minutes.
   estimatePoints: number | null;
   estimateMinutes: number | null;
   // The time logged against the issue: the sum of its worklog entries, 0 when
@@ -338,8 +337,9 @@ const completedAt = sql<Date | null>`(
 const statusSince = sql<Date>`coalesce(
   (SELECT s.entered_at FROM ${issueStatus} s WHERE s.issue_id = ${issue}.id AND s.left_at IS NULL),
   ${issue}.created_at)`.mapWith(issueStatus.enteredAt);
+// float8, since the total of the entries can pass the int range.
 const loggedMinutes = sql<number>`(
-  SELECT coalesce(sum(w.minutes), 0)::int FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
+  SELECT coalesce(sum(w.minutes), 0)::float8 FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
 const labelIds = sql<number[]>`array(
   SELECT l.label_id FROM ${issueLabel} l WHERE l.issue_id = ${issue}.id)`;
 
@@ -592,7 +592,7 @@ export async function searchIssues(
   query: string,
   { limit, scope }: { limit: number; scope?: number[] },
 ): Promise<IssueSearchHit[]> {
-  const raw = withoutNul(query.trim());
+  const raw = storable(query.trim());
   const { ids, mode } = await findIssueHits([project.id], raw, { limit, scope });
   if (!ids.length) return [];
   const rows = await db
@@ -616,6 +616,7 @@ export async function filterIssues(
       createdTo?: Date;
       updatedFrom?: Date;
       updatedTo?: Date;
+      startingAfter?: number;
     },
   opts: { includeArchived?: boolean } = {},
 ): Promise<IssueSearchHit[]> {
@@ -683,8 +684,33 @@ export async function filterIssues(
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(and(...conds))
-    .orderBy(...listOrder(filters, recentFirst));
-  const rows = await (filters.limit !== undefined ? base.limit(filters.limit) : base);
+    .orderBy(...listOrder(filters, recentFirst))
+    .$dynamic();
+  let { limit } = filters;
+  if (filters.startingAfter !== undefined) {
+    const value = sortValues[filters.sort ?? 'updated'];
+    const after = filters.dir === 'desc' ? sql`<` : sql`>`;
+    const anchor = db
+      .select({ id: issue.id, value: sql`${value}`.as('anchor_value') })
+      .from(issue)
+      .where(and(...conds, eq(issue.id, filters.startingAfter)))
+      .as('anchor');
+
+    // Keep the anchor as a sentinel to distinguish a missing anchor from the last page in one query.
+    base.innerJoin(
+      anchor,
+      sql`${issue.id} = ${anchor.id}
+        or ${value} ${after} ${anchor.value}
+        or (${value} is null and ${anchor.value} is not null)
+        or (${value} is not distinct from ${anchor.value} and ${issue.id} ${after} ${anchor.id})`,
+    );
+    if (limit !== undefined) limit += 1;
+  }
+  const rows = await (limit !== undefined ? base.limit(limit) : base);
+  if (filters.startingAfter !== undefined) {
+    if (rows.length === 0) throw new HttpError(400, 'Invalid startingAfter issue ID');
+    rows.shift();
+  }
 
   const hits = rows.map((r) => toHit(r, project.key));
   return attachExtensionSources(hits);
@@ -726,7 +752,7 @@ export async function searchIssuesInProjects(
   query: string,
   { limit, perProjectLimit, scope }: { limit: number; perProjectLimit: number; scope?: number[] },
 ): Promise<CrossProjectIssueHit[]> {
-  const raw = withoutNul(query.trim());
+  const raw = storable(query.trim());
   const { ids, mode } = await findIssueHits(projectIds, raw, { limit, perProjectLimit, scope });
   if (!ids.length) return [];
   const rows = await db
@@ -1052,23 +1078,22 @@ export async function assertIssueType(
   if (rows.length === 0) throw new HttpError(400, 'Issue type must belong to this project');
 }
 
-// Enforces that a parent link stays inside one project and that no issue is its own
-// parent. The tree rules are in assertTreeLink. Throws 400 otherwise; clearing the
-// parent is always allowed.
-async function assertParent(
+// A move can change either end of the link while a write waits for the tree lock.
+async function lockAndCheckParent(
+  tx: DbExecutor,
   projectId: number,
   issueId: number | null,
-  parentId: number | null | undefined,
+  parentId: number,
 ): Promise<void> {
-  if (parentId == null) return;
-  await assertProjectFeature(projectId, 'subtasks');
   if (parentId === issueId) throw new HttpError(400, 'An issue cannot be its own parent');
-  const rows = await db
-    .select({ projectId: issue.projectId })
+  await lockIssueTree(tx, projectId);
+  const ids = issueId == null ? [parentId] : [parentId, issueId];
+  const rows = await tx
+    .select({ id: issue.id })
     .from(issue)
-    .where(eq(issue.id, parentId));
-  if (rows.length === 0 || rows[0].projectId !== projectId)
-    throw new HttpError(400, 'Parent must belong to this project');
+    .where(and(inArray(issue.id, ids), eq(issue.projectId, projectId)));
+  if (rows.length !== ids.length) throw new HttpError(400, 'Parent must belong to this project');
+  await assertTreeLink(issueId, parentId, tx);
 }
 
 // Rejects a link that puts the issue under one of its own subtasks, or the issue
@@ -1133,7 +1158,7 @@ export async function createIssue(
   await assertColumn(project.id, input.columnId);
   if (!opts?.skipWipLimit) await assertWipLimit(input.columnId);
   await assertIssueType(project.id, input.typeId);
-  await assertParent(project.id, null, input.parentId);
+  if (input.parentId != null) await assertProjectFeature(project.id, 'subtasks');
   assertDateOrder(input.startDate, input.dueDate);
   // Also checked by setIssueLabels below, but here it fails before the issue exists.
   await assertIssueLabels(project.id, input.labelIds);
@@ -1144,8 +1169,7 @@ export async function createIssue(
     (hasImportAssignee ? null : await columnAutoAssignee(project.id, input.columnId));
   const { id: issueId, createdAt } = await db.transaction(async (tx) => {
     if (input.parentId != null) {
-      await lockIssueTree(tx, project.id);
-      await assertTreeLink(null, input.parentId, tx);
+      await lockAndCheckParent(tx, project.id, null, input.parentId);
     }
     const [seqRow] = await tx
       .update(projectTable)
@@ -1367,6 +1391,7 @@ export async function updateIssue(
   actor?: ActivityActor,
   opts?: {
     onlyIfColumnId?: number;
+    onlyIfDescription?: string;
     skipIfMoveRefused?: boolean;
     skipAutoAssignee?: boolean;
     // Appended with every issue the subtask automations move because of this update.
@@ -1404,7 +1429,7 @@ export async function updateIssue(
     if (breach) return getIssue(id);
   }
   await assertIssueType(before.projectId, patch.typeId);
-  await assertParent(before.projectId, id, patch.parentId);
+  if (patch.parentId != null) await assertProjectFeature(before.projectId, 'subtasks');
 
   // Saved actions resolve automatic assignment before checking the confirmed effect.
   const autoAssignee =
@@ -1434,14 +1459,16 @@ export async function updateIssue(
   const changed = Object.keys(set).length > 0;
   if (changed) {
     set.updatedAt = sql`now()` as unknown as Date;
-    const guard =
-      opts?.onlyIfColumnId == null
-        ? eq(issue.id, id)
-        : and(eq(issue.id, id), eq(issue.columnId, opts.onlyIfColumnId));
+    const guard = and(
+      eq(issue.id, id),
+      opts?.onlyIfColumnId == null ? undefined : eq(issue.columnId, opts.onlyIfColumnId),
+      opts?.onlyIfDescription === undefined
+        ? undefined
+        : eq(issue.description, opts.onlyIfDescription),
+    );
     const updated = await db.transaction(async (tx) => {
       if (patch.parentId != null) {
-        await lockIssueTree(tx, before.projectId);
-        await assertTreeLink(id, patch.parentId, tx);
+        await lockAndCheckParent(tx, before.projectId, id, patch.parentId);
       }
       return tx.update(issue).set(set).where(guard).returning({ id: issue.id });
     });
@@ -1624,7 +1651,8 @@ export async function issuesInProject(
   const rows = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(column, values)));
+    .where(and(eq(issue.projectId, projectId), inArray(column, values)))
+    .orderBy(column);
   return rows.map((r) => r.id);
 }
 

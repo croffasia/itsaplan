@@ -10,11 +10,13 @@ import SectionPageView from '@/components/common/page/SectionPageView';
 export default function GodSectionPage({
   slug,
   actions,
+  toolbar,
   widthClassName,
   children,
 }: {
   slug: string;
   actions?: ReactNode;
+  toolbar?: ReactNode;
   widthClassName?: string;
   children: ReactNode;
 }) {
@@ -25,6 +27,7 @@ export default function GodSectionPage({
       description={section.description}
       widthClassName={widthClassName}
       actions={actions}
+      toolbar={toolbar}
     >
       {children}
       <GodSectionExtras slug={slug} />

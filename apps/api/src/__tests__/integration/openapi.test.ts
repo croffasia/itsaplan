@@ -51,6 +51,8 @@ describe('OpenAPI document', () => {
     expect(doc.paths['/']!.get!.security).toEqual([]);
     expect(doc.paths['/me']!.get!.security).toEqual([{}, { apiKey: [] }]);
     expect(doc.paths['/share/issue/{token}']!.get!.security).toEqual([]);
+    expect(doc.paths['/attachment-uploads/{token}']!.put!.security).toEqual([]);
+    expect(doc.paths['/attachment-uploads/{token}']!.post!.security).toEqual([]);
     expect(doc.paths['/scim/v2/Users']!.post!.security).toEqual([{ scimBearer: [] }]);
     expect(doc.paths['/webhooks/git/{webhookId}']!.post!.security).toContainEqual({
       gitLabToken: [],
@@ -67,6 +69,12 @@ describe('OpenAPI document', () => {
     expect(
       Object.keys(doc.paths['/issues/{issueId}/attachments']!.post!.requestBody!.content!),
     ).toEqual(['multipart/form-data']);
+    expect(
+      Object.keys(doc.paths['/attachment-uploads/{token}']!.put!.requestBody!.content!),
+    ).toEqual(['application/octet-stream']);
+    expect(
+      Object.keys(doc.paths['/attachment-uploads/{token}']!.post!.requestBody!.content!),
+    ).toEqual(['application/octet-stream']);
     expect(
       Object.keys(doc.paths['/webhooks/git/{webhookId}']!.post!.requestBody!.content!),
     ).toEqual(['application/json']);

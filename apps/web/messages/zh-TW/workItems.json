@@ -77,6 +77,7 @@
       "custom": "所有工作項目都已設定日期。"
     }
   },
+  "noAccess": "你無權存取工作項目。",
   "empty": {
     "title": "暫無工作項目",
     "description": "工作項目會顯示在這裡。",
@@ -107,12 +108,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {封存 # 個工作項目？}}",
       "confirm": "{count, plural, other {封存 # 個工作項目}}",
       "description": "它們將離開看板，之後可以恢復。"
     },
     "delete": {
-      "title": "{count, plural, other {刪除 # 個工作項目？}}",
       "confirm": "{count, plural, other {刪除 # 個工作項目}}",
       "description": "其留言、活動記錄和附件也會被刪除。此操作無法復原。"
     }
@@ -129,6 +128,7 @@
     "noType": "無類型",
     "noInitiative": "無計畫",
     "noCycle": "無週期",
+    "noSource": "無來源",
     "noMember": "無值"
   },
   "boardDrop": {
@@ -145,22 +145,16 @@
     "emptyTitle": "還沒有看板",
     "emptyDescription": "看板在一處顯示多個團隊和專案的工作項目。",
     "options": "看板選項",
-    "pin": "固定到側邊欄",
-    "unpin": "從側邊欄取消固定",
+    "addFavorite": "新增到收藏",
+    "removeFavorite": "從收藏中移除",
     "edit": "編輯篩選與顯示",
     "settings": "看板設定",
     "delete": "刪除看板",
-    "deleteTitle": "刪除看板？",
-    "deleteText": "「{name}」將對所有能看到它的人刪除。工作項目會留在各自的專案中。",
+    "deleteText": "<b>{name}</b>將對所有能看到它的人刪除。工作項目會留在各自的專案中。",
     "deleted": "看板已刪除",
     "saved": "看板已儲存",
     "created": "看板已建立",
-    "name": "名稱",
     "namePlaceholder": "行動版發布",
-    "workspace": "工作區",
-    "onlyMe": "僅自己",
-    "sources": "團隊與專案",
-    "wholeTeam": "所有專案，包含新專案",
     "create": "建立看板"
   }
 }

@@ -181,7 +181,9 @@ export function useActivityText() {
       case 'git_pr':
       case 'github_pr': {
         // The from side is "owner/repo#42", the to side the pull request's URL.
-        const key = subject === 'merged' ? 'pullRequestMerged' : 'pullRequestOpened';
+        let key = 'pullRequestOpened';
+        if (subject === 'merged') key = 'pullRequestMerged';
+        else if (subject === 'closed') key = 'pullRequestClosed';
         const pr = (chunks: ReactNode) =>
           to ? (
             <a

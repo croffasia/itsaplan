@@ -104,14 +104,26 @@ async function teamCycleAccesses(
 
 // The projects whose issues a project's cycle list counts: the project, and for its team's
 // cycles every project of the team where the person reads cycles, as the cycle's own page
-// counts them.
+// counts them. `named` keeps those whose issues the person also reads by name.
+export async function projectReach(
+  p: { id: number; teamId: number },
+  userId: string,
+  headers: Headers,
+): Promise<Pick<CycleReach, 'counted' | 'named'>> {
+  const accesses = await teamCycleAccesses(p.teamId, userId, headers);
+  const counted = [...new Set([p.id, ...allowing(accesses, 'cycles', 'read')])].sort(
+    (a, b) => a - b,
+  );
+  const named = allowing(accesses, 'work_items', 'read').filter((id) => counted.includes(id));
+  return { counted, named };
+}
+
 export async function projectCounted(
   p: { id: number; teamId: number },
   userId: string,
   headers: Headers,
 ): Promise<number[]> {
-  const accesses = await teamCycleAccesses(p.teamId, userId, headers);
-  return [...new Set([p.id, ...allowing(accesses, 'cycles', 'read')])].sort((a, b) => a - b);
+  return (await projectReach(p, userId, headers)).counted;
 }
 
 // What a person holds of one cycle for an action.
@@ -225,7 +237,7 @@ export async function cycleReach(
   const readable = allowing(accesses, 'cycles', 'read').filter(
     (id) => (bound == null || bound.includes(id)) && (opts.ids == null || opts.ids.includes(id)),
   );
-  if (readable.length === 0) return { projects: [], teams: [], counted: [] };
+  if (readable.length === 0) return { projects: [], teams: [], counted: [], named: [] };
   const found = await db
     .select({ id: project.id, teamId: project.teamId, workspaceId: team.workspaceId })
     .from(project)
@@ -243,7 +255,8 @@ export async function cycleReach(
   const rows = found.filter((row) => !blocked[workspaces.indexOf(row.workspaceId)]);
   const ids = rows.map((row) => row.id);
   noteWorkedProjects(headers, ids);
-  return { projects: ids, teams: [...new Set(rows.map((row) => row.teamId))], counted: ids };
+  const named = allowing(accesses, 'work_items', 'read').filter((id) => ids.includes(id));
+  return { projects: ids, teams: [...new Set(rows.map((row) => row.teamId))], counted: ids, named };
 }
 
 export interface CyclePermissions {

@@ -9,7 +9,8 @@ import { JSDOM } from 'jsdom';
 import * as auth from '@/lib/auth-client';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { FilterCondition } from '@/utils/filters';
-import { useFilterFields } from '@/hooks/useFilterFields';
+// The hook imports Radix through the extension registry. It must see the DOM on first import.
+let useFilterFields: typeof import('@/hooks/useFilterFields').useFilterFields;
 import common from '../../../messages/en/common.json';
 import display from '../../../messages/en/display.json';
 import filters from '../../../messages/en/filters.json';
@@ -99,6 +100,7 @@ function PillProbe({ initial }: { initial: FilterCondition }) {
 let FilterConditionPill: typeof import('./FilterConditionPill').default;
 
 async function render(cond: FilterCondition) {
+  ({ useFilterFields } = await import('@/hooks/useFilterFields'));
   FilterConditionPill = (await import('./FilterConditionPill')).default;
   await act(async () =>
     root.render(

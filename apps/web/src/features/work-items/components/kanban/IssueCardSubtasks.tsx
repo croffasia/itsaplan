@@ -46,14 +46,14 @@ export function IssueCardSubtasks({
   const progress = subtaskProgress(subtasks, maps.columnById);
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
   const headerClass =
-    '-mx-1.5 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] tracking-wide text-muted-foreground/70';
+    '-mx-1.5 flex items-center gap-2 rounded px-1.5 py-1 text-xs leading-4 text-subtle-foreground';
   const header = (
     <>
-      <ListTreeIcon {...hover.icon.list} size={12} className="shrink-0 text-muted-foreground" />
+      <ListTreeIcon {...hover.icon.list} size={12} className="shrink-0" />
       {t('subtasksProgress', { done: progress.done, total: progress.total })}
       <span className="ms-auto h-0.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted">
         <span
-          className="block h-full rounded-full bg-muted-foreground/50"
+          className="block h-full rounded-full bg-subtle-foreground"
           style={{
             width: `${progress.total === 0 ? 0 : (progress.done / progress.total) * 100}%`,
           }}
@@ -63,7 +63,7 @@ export function IssueCardSubtasks({
   );
 
   return (
-    <div className="mt-2 flex flex-col gap-1 border-t border-border/50 pt-1.5">
+    <div className="mt-3 -mb-1 flex flex-col border-t border-border/50 pt-2">
       {listed.length > 0 ? (
         <button
           type="button"
@@ -78,7 +78,7 @@ export function IssueCardSubtasks({
           }}
           className={cn(headerClass, 'hover:bg-foreground/8 hover:text-foreground')}
         >
-          <Chevron {...hover.icon.chevron} size={12} className="shrink-0 text-muted-foreground" />
+          <Chevron {...hover.icon.chevron} size={12} className="mx-px shrink-0" />
           {header}
         </button>
       ) : (

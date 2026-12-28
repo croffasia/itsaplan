@@ -11,8 +11,8 @@ settings in `@repo/db`, read on every pass. The import pipeline: `docs/dev/impor
 - **No migrations here.** Compose and Helm apply them in a separate step and the worker waits. On
   Railway and a plain `docker run` the api applies them at startup, so the worker can start first.
 - **A DB error is retried and can use up attempts.** `poll-loop.ts` logs a failed claim and the next
-  tick retries. During a notification send or an import phase the error goes only to `last_error`
-  and counts as an attempt.
+  tick retries. During a notification send or an import phase the error goes to `last_error`
+  (and to the import job's log) and counts as an attempt.
 - **Queued webhooks are at-least-once.** `event_id` is set at enqueue and sent in
   `X-Itsaplan-Event-Id`, so receivers deduplicate. Never mint a new id per attempt. Notifications
   have no `event_id`: a retry can send a duplicate.
@@ -34,9 +34,11 @@ settings in `@repo/db`, read on every pass. The import pipeline: `docs/dev/impor
   `packages/db/src/domains/`.** Only the worker decrypts it.
 - A new import source needs a `SourceReader` adapter, an entry in `import-sources.ts`, api routes
   and a web form. The phases do not change. Rewrite makes no requests to the source.
-- **Only `AttachmentRejectedError` is logged and skipped.** Any other attachment error fails the
-  tick, an SSRF refusal (`UrlNotAllowedError`) included. `MAX_ATTEMPTS` failed ticks in a row fail
-  the job (`import-retry.ts`).
+- **What an import leaves out goes to the job's log (`ImportLog`), never only to stdout.** People
+  read it on the job's card.
+- **Only `AttachmentRejectedError` is skipped, with a warning in the job's log.** Any other
+  attachment error fails the tick, an SSRF refusal (`UrlNotAllowedError`) included. `MAX_ATTEMPTS`
+  failed ticks in a row fail the job (`import-retry.ts`).
 
 ## Tests
 

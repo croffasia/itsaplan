@@ -25,7 +25,7 @@
     "selectColumn": "Select a state",
     "delay": "Wait before starting",
     "minutes": "min",
-    "statusHint": "Starts on each issue moved to this state or created in it. An issue that leaves the state during the wait cancels its run.",
+    "statusHint": "Starts on each issue moved to this state or created in it. An issue that leaves the state during the wait cancels its session.",
     "entersColumn": "Issue enters {column}",
     "startsAfter": "Starts after {minutes} min",
     "startsAtOnce": "Starts at once",
@@ -56,11 +56,11 @@
     "noRunsShort": "No runs yet",
     "pause": "Pause schedule",
     "resume": "Resume schedule",
-    "runHistory": "Run history",
+    "runHistory": "Session history",
     "moreActions": "More actions",
     "runNow": "Run now",
-    "cancelPending": "End pending runs ({count})",
-    "cancelRun": "End this run",
+    "cancelPending": "End pending sessions ({count})",
+    "cancelRun": "End this session",
     "stopAllPending": "Stop all pending",
     "edit": "Edit schedule",
     "delete": "Delete schedule",
@@ -71,7 +71,7 @@
       "canceled": "Canceled",
       "running": "Running"
     },
-    "noRuns": "No runs yet.",
+    "noRuns": "No sessions yet.",
     "pendingGroup": "Pending",
     "runningGroup": "Running",
     "completedGroup": "Completed",
@@ -83,10 +83,11 @@
     "tryAgain": "Try again",
     "noAgents": "No agents to schedule",
     "noAgentsHint": "A schedule runs a task for one of your agents.",
-    "createAgent": "Create an agent",
     "empty": "No schedules yet",
-    "emptyHint": "Pick an agent, a task, and how often it runs.",
-    "deleteMessage": "The schedule <v>{name}</v> and its run history will be removed. This cannot be undone.",
+    "emptyHint": "A schedule starts an agent on its own: at a set time or when an issue enters a given state. For example, an agent sums up the project every morning.",
+    "emptyAsk": "Ask a team owner or manager to create a schedule.",
+    "needsAgent": "Create an agent for the schedule first.",
+    "deleteMessage": "The schedule <v>{name}</v> and its session history will be removed. This cannot be undone.",
     "search": "Find by name or task",
     "noMatch": "No schedules found",
     "noMatchHint": "Try another search or change the filters.",
@@ -94,7 +95,6 @@
     "filterStatus": "Status",
     "home": {
       "subtitle": "Agent schedules of every project you can open in {workspace}.",
-      "emptyHint": "A schedule runs a task for an agent of one of your projects.",
       "team": "Team",
       "project": "Project"
     },
@@ -107,6 +107,9 @@
       "comment": {
         "created": "A comment is added"
       },
+      "document_comment": {
+        "created": "A comment is added to a page"
+      },
       "request": {
         "received": "A request comes in",
         "accepted": "A request is accepted",
@@ -116,12 +119,12 @@
     },
     "groups": {
       "issue": "Issue",
+      "document": "Docs",
       "request": "Request"
     }
   },
   "agents": {
-    "empty": "No agents yet",
-    "emptyHint": "The team attaches them to a project in its settings."
+    "emptyHint": "If the team already has an agent, add it to the project in the team's settings."
   },
   "transfer": {
     "actions": {
@@ -142,6 +145,7 @@
     "project": "Project",
     "projectHint": "The key prefixes every issue and cannot change.",
     "key": "Key",
+    "ownerOnly": "Only a project owner changes the name and description.",
     "features": "Features",
     "featuresHint": "Sections this project shows. Turning one off hides it and keeps its content.",
     "featureHints": {
@@ -170,9 +174,12 @@
     "pointsEstimate": "Story points",
     "pointsEstimateHint": "A plain number on each issue.",
     "timeEstimate": "Time",
-    "timeEstimateHint": "Entered as hours and minutes, for example 1h 30m.",
+    "timeEstimateHint": "Entered as days, hours and minutes, for example 2d 4h. A day is 8 hours.",
     "timeLogging": "Time logging",
     "timeLoggingHint": "Members log the time they spend on an issue.",
+    "dailyLimit": "Daily limit",
+    "dailyLimitHint": "The most hours one member can log on an issue in a day. Leave empty for no limit.",
+    "hours": "hours",
     "checklists": "Checklists",
     "checklistsHint": "When an issue can be completed.",
     "requireClosedChecklists": "Complete an issue only when its checklists are done",
@@ -195,13 +202,12 @@
     "dragToReorder": "Drag to reorder",
     "edit": "Edit state",
     "delete": "Delete state",
-    "deleteTitle": "Delete state \"{name}\"",
     "deleteConfirm": "Delete state",
     "moveAndDelete": "Move & delete state",
     "deleteWithIssues": "{count, plural, one {Delete state and # issue} other {Delete state and # issues}}",
-    "deleteNoIssues": "This state has no issues. It will be removed.",
-    "deleteHasIssues": "This state has {count, plural, one {# issue} other {# issues}}. Choose what happens to them.",
-    "deleteHasArchived": "{count, plural, =1 {This state has 1 archived issue. Choose what happens to it.} other {This state has # issues, {archived} of them archived. Choose what happens to them.}}",
+    "deleteNoIssues": "<b>{name}</b> has no issues. It will be removed.",
+    "deleteHasIssues": "<b>{name}</b> has {count, plural, one {# issue} other {# issues}}. Choose what happens to them.",
+    "deleteHasArchived": "{count, plural, =1 {<b>{name}</b> has 1 archived issue. Choose what happens to it.} other {<b>{name}</b> has # issues, {archived} of them archived. Choose what happens to them.}}",
     "moveIssues": "Move issues to another state",
     "selectState": "Select a state",
     "deleteIssues": "Delete issues permanently",
@@ -247,9 +253,8 @@
     "issueCount": "{count, plural, =0 {No issues} one {# issue} other {# issues}}",
     "edit": "Edit issue type",
     "delete": "Delete issue type",
-    "deleteTitle": "Delete type \"{name}\"",
     "deleteConfirm": "Delete type",
-    "deleteMessage": "{count, plural, =0 {No issues use this type.} one {# issue uses this type and will no longer have a type.} other {# issues use this type and will no longer have a type.}} Custom fields specific to this type are also removed. This cannot be undone.",
+    "deleteMessage": "{count, plural, =0 {No issues use <b>{name}</b>.} one {# issue uses <b>{name}</b> and will no longer have a type.} other {# issues use <b>{name}</b> and will no longer have a type.}} Custom fields specific to this type are also removed. This cannot be undone.",
     "menu": "Issue type import and export",
     "copy": "Copy issue types",
     "paste": "Paste issue types",
@@ -281,10 +286,8 @@
     "dragToGroup": "Drag to a group",
     "dragLabel": "Drag label",
     "issueCount": "{count, plural, one {# issue} other {# issues}}",
-    "deleteLabelTitle": "Delete label \"{name}\"",
-    "deleteLabelMessage": "{count, plural, =0 {No issues use this label.} one {This label is on # issue and will be removed from it.} other {This label is on # issues and will be removed from them.}} This cannot be undone.",
-    "deleteGroupTitle": "Delete group \"{name}\"",
-    "deleteGroupMessage": "{count, plural, =0 {This group has no labels.} one {# label will be ungrouped but kept.} other {# labels will be ungrouped but kept.}} This cannot be undone.",
+    "deleteLabelMessage": "{count, plural, =0 {No issues use <b>{name}</b>.} one {<b>{name}</b> is on # issue and will be removed from it.} other {<b>{name}</b> is on # issues and will be removed from them.}} This cannot be undone.",
+    "deleteGroupMessage": "{count, plural, =0 {<b>{name}</b> has no labels.} one {# label of <b>{name}</b> will be ungrouped but kept.} other {# labels of <b>{name}</b> will be ungrouped but kept.}} This cannot be undone.",
     "menu": "Label import and export",
     "copy": "Copy labels",
     "paste": "Paste labels",
@@ -319,9 +322,9 @@
     "addFieldTo": "Add field to {group}",
     "noFields": "No fields yet.",
     "editField": "Edit field",
+    "editFieldIn": "Edit field in {group}",
     "deleteField": "Delete field",
-    "deleteTitle": "Delete field \"{name}\"",
-    "deleteMessage": "This field and any values set for it on issues will be removed. This cannot be undone.",
+    "deleteMessage": "<b>{name}</b> and any values set for it on issues will be removed. This cannot be undone.",
     "namePlaceholder": "Field name",
     "optionsPlaceholder": "Low, Medium, High",
     "options": "Options",
@@ -375,8 +378,7 @@
     "duplicate": "Duplicate action",
     "delete": "Delete action",
     "copySuffix": "{name} copy",
-    "deleteTitle": "Delete action \"{name}\"",
-    "deleteMessage": "This action will be removed from every issue. This cannot be undone.",
+    "deleteMessage": "<b>{name}</b> will be removed from every issue. This cannot be undone.",
     "dialogNew": "New action",
     "dialogEdit": "Edit action",
     "namePlaceholder": "Action name (e.g. Approve)",
@@ -407,7 +409,6 @@
     "revealSecret": "Show secret",
     "copySecret": "Copy secret",
     "rotateSecret": "Regenerate secret",
-    "rotateSecretTitle": "Regenerate the signing secret?",
     "rotateSecretMessage": "Deliveries to <v>{url}</v> are signed with the new secret right away. Update it on your receiver, or it will reject the next deliveries.",
     "secretRotated": "Signing secret regenerated",
     "deliveryHistory": "Delivery history",
@@ -444,7 +445,8 @@
     "eventGroups": {
       "issue": "Issues",
       "comment": "Comments",
-      "agent_run": "Agent runs"
+      "document_comment": "Page comments",
+      "agent_run": "Agent sessions"
     },
     "eventTypes": {
       "issue": {
@@ -491,10 +493,24 @@
           "hint": "A comment is deleted."
         }
       },
+      "document_comment": {
+        "created": {
+          "label": "Created",
+          "hint": "A comment is posted on a page. Private pages send none."
+        },
+        "updated": {
+          "label": "Updated",
+          "hint": "A page comment is edited, or its thread is resolved or reopened."
+        },
+        "deleted": {
+          "label": "Deleted",
+          "hint": "A page comment is deleted, with its replies."
+        }
+      },
       "agent_run": {
         "finished": {
           "label": "Finished",
-          "hint": "An agent run ends: success, failed or canceled. The agent's output is left out."
+          "hint": "An agent session ends: success, failed or canceled. The agent's output is left out."
         }
       }
     }
@@ -519,7 +535,8 @@
     "commandCopied": "Command copied. Replace owner/repo, then run it.",
     "nativeConnections": "Provider connections",
     "nativeDescription": "Accounts on repository hosts. Projects pick their repositories from them.",
-    "nativeEmpty": "No hosts connected yet. Projects sync with repositories through the accounts connected here.",
+    "nativeEmptyTitle": "Git is not connected yet",
+    "nativeEmpty": "Connect an account on a repository host. The team's projects pick their repositories from it and sync work items and pull requests with them.",
     "nativeConnectionsHint": "Authorize a Git provider, choose repositories, and let Plan configure their webhooks.",
     "nativeAskTeamManager": "Ask a team owner or manager to connect a provider account.",
     "nativeConnectHostTitle": "Connect a repository host",
@@ -556,7 +573,7 @@
     "nativeWebhookError": "Needs attention",
     "nativeDisconnectProvider": "Disconnect {provider}",
     "nativeDisconnect": "Disconnect",
-    "nativeDisconnectTitle": "Disconnect {provider}?",
+    "nativeDisconnectTitle": "Disconnect {provider}",
     "nativeDisconnectWarning": "Projects stop syncing issues and pull requests with its repositories. Plan removes the webhooks it set up there.",
     "nativeDisconnectRepository": "Disconnect repository",
     "nativeDisconnected": "{provider} disconnected",
@@ -719,11 +736,12 @@
       "apiKey": "API key",
       "apiKeyHint": "Create one in Linear under Settings → Security & access → Personal API keys. Read-only access is enough.",
       "stepScope": "Pick a team and project",
-      "scopeHint": "Pick a team, then one of its projects or its issues with no project. Archived issues are imported too.",
+      "scopeHint": "Pick a team, then all of it, one of its projects or its issues with no project. Archived issues are imported too. An entire-team import into a project with no issues keeps Linear's issue numbers.",
       "team": "Team",
       "teamPlaceholder": "Select a team",
       "project": "Project",
       "projectPlaceholder": "Select a project",
+      "entireTeam": "Entire team",
       "noProject": "Issues with no project",
       "noTeams": "This API key can't see any teams."
     },
@@ -776,14 +794,21 @@
       "issue_type": "Issue types",
       "initiative": "Initiatives",
       "worklog": "Work logs"
+    },
+    "log": {
+      "title": "Log",
+      "lines": "{count, plural, one {# line} other {# lines}}",
+      "warnings": "{count, plural, one {# warning} other {# warnings}}",
+      "errors": "{count, plural, one {# error} other {# errors}}",
+      "showEarlier": "{count, plural, one {Show # earlier line} other {Show # earlier lines}}",
+      "repeated": "Written {count} times, last on {time}"
     }
   },
   "issueTemplates": {
     "addTemplate": "New template",
     "editTemplate": "Edit template",
     "deleteTemplate": "Delete template",
-    "deleteTitle": "Delete template \"{name}\"",
-    "deleteMessage": "The template is removed. The issues created from it are untouched. This cannot be undone.",
+    "deleteMessage": "<b>{name}</b> is removed. The issues created from it are untouched. This cannot be undone.",
     "namePlaceholder": "Template name",
     "descriptionPlaceholder": "What this template is for",
     "issueTitle": "Issue title",

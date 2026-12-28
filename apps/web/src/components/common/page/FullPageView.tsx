@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import PageBackButton from './PageBackButton';
 import PageHeader from './PageHeader';
-import { useTranslations } from 'next-intl';
 
 // The chrome for a standalone full-height page rendered outside the app shell:
 // its own top bar with a back link and a label, and a centered column with a
@@ -27,15 +24,10 @@ export default function FullPageView({
   nav?: ReactNode;
   children: ReactNode;
 }) {
-  const t = useTranslations('common');
   return (
     <div className="min-h-svh bg-background">
       <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-background px-4">
-        <Button asChild variant="ghost" size="icon" className="size-8" title={t('back')}>
-          <Link href="/">
-            <ArrowLeft />
-          </Link>
-        </Button>
+        <PageBackButton />
         <span className="text-sm font-medium">{label}</span>
       </header>
       <div

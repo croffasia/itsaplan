@@ -76,7 +76,7 @@ describe('closed checklists before completion', () => {
 
       const role = await createRole(asOwner, 'MKT', {
         name: 'Planner',
-        permissions: { workflow_config: { read: true, edit: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true, edit: true } },
       });
       const planner = await addProjectMember(asOwner, 'MKT', role.data!.id);
       expect((await setGate(planner, true)).status).toBe(200);

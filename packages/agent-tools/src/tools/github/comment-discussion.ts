@@ -4,6 +4,7 @@ import { discussionId, discussionInput, githubGraphql, repoInput } from './clien
 
 export const githubCommentDiscussion: CustomToolEntry = {
   key: 'github_comment_discussion',
+  effect: 'send',
   group: 'Discussions',
   label: 'GitHub Comment Discussion',
   description:

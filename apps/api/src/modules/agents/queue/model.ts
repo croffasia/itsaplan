@@ -15,8 +15,9 @@ export const queueQuery = t.Object({
   ...pageQueryFields,
   runId: t.Optional(t.Numeric({ minimum: 1, multipleOf: 1 })),
   state: t.Optional(
-    t.Union([t.Literal('failed'), t.Literal('active')], {
-      description: "'failed' lists the failed runs; 'active' the waiting and running ones.",
+    t.Union([t.Literal('failed'), t.Literal('active'), t.Literal('finished')], {
+      description:
+        "'failed' lists the failed runs; 'active' the waiting and running ones; 'finished' the ones that ended.",
     }),
   ),
   q: t.Optional(
@@ -45,6 +46,8 @@ export const RunnerQueueResponse = t.Object({
   ...pageResponse(
     t.Object({
       ...run.properties,
+      agentName: t.String(),
+      agentImage: t.Nullable(t.String()),
       issueId: t.Nullable(t.Number()),
       sequenceNumber: t.Nullable(t.Number()),
       issueTitle: t.Nullable(t.String()),
@@ -53,6 +56,9 @@ export const RunnerQueueResponse = t.Object({
       projectRef: t.String(),
       document: t.Nullable(t.Object({ id: t.Number(), title: t.String() }), {
         description: 'The document whose comment started the run.',
+      }),
+      initiative: t.Nullable(t.Object({ id: t.Number(), title: t.String() }), {
+        description: 'The initiative whose comment started the run.',
       }),
       initiator: t.Nullable(t.Object({ id: t.String(), ...person }), {
         description: "The person the run works for; null for the project's own work.",
@@ -107,7 +113,11 @@ export const RunProjectOptionsResponse = t.Array(
   t.Object({ id: t.Number(), name: t.String(), ref: t.String() }),
 );
 
-export const internalTraceQuery = t.Object({
+export const WorkingRunsResponse = t.Array(
+  t.Object({ issueId: t.Number(), agentUserId: t.String() }),
+);
+
+export const runTraceQuery = t.Object({
   ...issueAgentTraceQuery.properties,
   attempt: t.Optional(
     t.Numeric({

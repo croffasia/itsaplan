@@ -2,6 +2,7 @@
   "eyebrow": "Actualizado",
   "title": "Novedades de {version}",
   "done": "Entendido",
+  "hide": "No volver a mostrar",
   "backup": {
     "title": "Se ha hecho una copia de seguridad antes de la actualización",
     "body": "La base de datos se ha volcado antes de ejecutar las migraciones de esta versión: {size}, guardada hasta {expires}, después se elimina automáticamente. Restáurala si vuelves a la versión anterior.",

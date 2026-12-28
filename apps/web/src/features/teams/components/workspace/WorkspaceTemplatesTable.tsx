@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, Globe, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Globe, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type {
   ProjectTemplate,
@@ -126,7 +126,7 @@ export default function WorkspaceTemplatesTable({
                   onClick={() => setEditing(template)}
                 />
                 <RowAction
-                  icon={Trash2}
+                  icon={Trash}
                   label={t('templates.deleteAction')}
                   destructive
                   onClick={() => setDeleting(template)}

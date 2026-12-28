@@ -11,10 +11,10 @@ import {
 import type { DocumentPlacement } from '../utils/documentMove';
 import { useDocumentPin } from './useDocumentPin';
 
-// The writes a row of the page tree makes. A reorder and a favorite show in the rail, so only
-// the others toast.
+// The writes a row of the page tree makes. A reorder shows in the rail, so only the others toast.
 export function useDocumentTreeActions(spaceKey: string, activeId: number | null) {
   const t = useTranslations('documents');
+  const tFavorites = useTranslations('nav.favorites');
   const links = useDocumentLinks();
   const router = useRouter();
   const move = useMoveDocument(spaceKey);
@@ -45,7 +45,12 @@ export function useDocumentTreeActions(spaceKey: string, activeId: number | null
         },
       ),
     toggleFavorite: (document: ProjectDocumentSummary) =>
-      favorite.mutate({ documentId: document.id, isFavorite: !document.isFavorite }),
+      favorite.mutate(
+        { documentId: document.id, isFavorite: !document.isFavorite },
+        {
+          onSuccess: () => toast.success(tFavorites(document.isFavorite ? 'removed' : 'added')),
+        },
+      ),
     togglePinned: (document: ProjectDocumentSummary) => pin.setPinned(document, !document.isPinned),
     archive: (document: ProjectDocumentSummary) =>
       archive.mutate(ref(document), {

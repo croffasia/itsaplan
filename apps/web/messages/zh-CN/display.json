@@ -25,6 +25,7 @@
     "statusType": "状态类型",
     "assignee": "负责人",
     "delegate": "执行代理",
+    "source": "来源",
     "priority": "优先级",
     "type": "类型",
     "initiative": "计划",
@@ -93,6 +94,7 @@
     "descending": "降序",
     "emptyColumns": "空状态列",
     "emptyGroups": "空分组",
+    "separateGroups": "分开显示分组",
     "links": "关联",
     "separateCards": "作为单独卡片",
     "separateRows": "作为单独行",
@@ -121,6 +123,5 @@
     "columns": "列",
     "dates": "日期",
     "properties": "属性"
-  },
-  "layoutCommand": "{layout}布局"
+  }
 }

@@ -5,6 +5,7 @@ import type { useDocumentCollaboration } from '../../hooks/useDocumentCollaborat
 import DocumentConflictBanner from './DocumentConflictBanner';
 import DocumentReadOnlyBanner from './DocumentReadOnlyBanner';
 import DocumentSyncBanner from './DocumentSyncBanner';
+import DocumentUnseenBanner from './DocumentUnseenBanner';
 
 export default function DocumentEditorBanners({
   document,
@@ -65,6 +66,7 @@ export default function DocumentEditorBanners({
         />
       )}
       {conflict && <DocumentConflictBanner onReview={() => onDiscard('draft')} />}
+      <DocumentUnseenBanner key={document.id} documentId={document.id} title={title} />
     </>
   );
 }

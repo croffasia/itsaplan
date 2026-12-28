@@ -1,8 +1,9 @@
-import { MessagesSquare } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useRunningRuns } from '@/hooks/useRunningRuns';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import WorkingCount from '@/components/common/WorkingCount';
@@ -30,11 +31,14 @@ export default function AgentsButton({
       <TooltipTrigger asChild>
         <Button
           variant={open ? 'default' : 'outline'}
-          className="h-8 min-w-8 gap-1.5 px-1.5 has-[>svg]:px-1.5"
+          className={cn(
+            'h-8 min-w-8 gap-1.5 px-1.5 has-[>svg]:px-1.5',
+            !open && 'text-muted-foreground',
+          )}
           aria-pressed={open}
           onClick={onToggle}
         >
-          <MessagesSquare />
+          <Bot />
           <span className="sr-only">{t('agentsPanel')}</span>
           <WorkingCount
             count={running}

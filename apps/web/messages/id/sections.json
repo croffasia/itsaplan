@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Permintaan",
-      "description": "Cara orang di luar tim mengirim permintaan ke proyek."
+      "description": "Kanal untuk permintaan dari orang di luar tim dan dari agen AI."
     },
     "git": {
       "label": "Repositori",
@@ -150,7 +150,11 @@
     }
   },
   "previews": {
-    "available": "Tersedia di It's a Plan Pro.",
+    "availableOn": {
+      "team": "Tersedia di Team, Pro, dan Cloud.",
+      "pro": "Tersedia di Pro dan Cloud Business."
+    },
+    "seePlans": "Lihat paket",
     "dashboard": {
       "title": "Dasbor",
       "description": "Aktivitas tim dan proyek di workspace ini.",
@@ -219,14 +223,18 @@
       }
     },
     "forms": {
-      "channels": "Kanal",
       "channelsHint": "Formulir di tautan atau di situs Anda, atau API.",
+      "publicLocked": "Tautan, widget, dan portal tersedia di Pro",
       "queueHint": "Halaman proyek untuk membalas permintaan dan menjadikannya issue.",
-      "queueTabs": {
-        "queued": "Menunggu",
-        "snoozed": "Ditunda",
-        "decided": "Diputuskan"
-      },
+      "title": "Hubungi dukungan",
+      "name": "Nama Anda",
+      "email": "Email",
+      "subject": "Subjek",
+      "subjectValue": "Faktur terbuka kosong",
+      "details": "Detail",
+      "detailsValue": "Saya mengunduh PDF-nya, tetapi semua halamannya putih.",
+      "send": "Kirim",
+      "waiting": "Menunggu",
       "dock": {
         "reply": "Balas",
         "accept": "Terima",
@@ -234,8 +242,15 @@
         "decline": "Tolak",
         "snooze": "Tunda"
       },
-      "name": "Nama Anda",
-      "email": "Email"
+      "replyTo": "Balas ke {name}…",
+      "agents": {
+        "nameValue": "Pembayaran",
+        "descriptionValue": "Pengembalian dana, faktur, dan semua yang mengeluarkan uang",
+        "actionValues": {
+          "refund": "Kembalikan pembayaran",
+          "payInvoice": "Bayar faktur"
+        }
+      }
     },
     "workflows": {
       "steps": "Langkah",
@@ -245,7 +260,7 @@
       "history": "Riwayat",
       "costSoFar": "Biaya sejauh ini",
       "tokensSoFar": "Token sejauh ini",
-      "agentRuns": "Jalan agen",
+      "agentRuns": "Sesi agen",
       "tokens": "Token",
       "cost": "Biaya",
       "took": "Durasi",
@@ -275,10 +290,12 @@
     },
     "documentTemplates": {
       "title": "Templat",
-      "description": "Templat halaman dan blok yang bisa menjadi titik awal setiap proyek di workspace. Hanya pemilik dan admin workspace yang melihat halaman ini.",
+      "description": "Halaman dan blok siap pakai untuk dokumen Anda",
       "pages": "Templat halaman",
+      "pagesText": "Templat adalah halaman siap pakai untuk memulai, seperti catatan rapat atau ringkasan proyek.",
       "pagesPlans": "Di It's a Plan Pro pada paket Team dan Pro, serta di semua paket It's a Plan Cloud.",
       "blocks": "Blok",
+      "blocksText": "Blok adalah potongan halaman siap pakai, seperti daftar periksa. Sisipkan ke halaman mana pun dengan \"/\".",
       "blocksPlans": "Di It's a Plan Pro pada paket Pro, serta pada paket Business di It's a Plan Cloud.",
       "columns": {
         "name": "Nama",
@@ -294,6 +311,45 @@
         "risks": "Risiko dan mitigasi",
         "checklist": "Daftar periksa rilis"
       }
+    }
+  },
+  "channels": {
+    "new": "Kanal baru",
+    "types": {
+      "form": "Formulir",
+      "agents": "Agen"
+    },
+    "typeHints": {
+      "form": "Diisi orang di luar tim, atau dikirim melalui API.",
+      "agents": "Seseorang menyetujui tindakan yang dikirim agen ke sini."
+    },
+    "columns": {
+      "channel": "Kanal",
+      "type": "Jenis",
+      "details": "Detail",
+      "enabled": "Menerima permintaan"
+    },
+    "agentsHint": "Semua permintaan dari agen AI masuk ke sini.",
+    "always": "Selalu",
+    "decides": "Memutuskan: {name}",
+    "rules": {
+      "initiator": "Orang yang dibantu agen",
+      "owner": "Pemilik proyek"
+    },
+    "fields": {
+      "name": "Nama",
+      "description": "Deskripsi",
+      "descriptionHint": "Agen memilih kanal berdasarkan ini.",
+      "incoming": "Yang masuk ke sini",
+      "actions": "Selalu tindakan ini",
+      "actionsHint": "Agen tidak memilih.",
+      "conditions": "Hanya issue ini",
+      "conditionsHint": "Kosongkan untuk menerima semua.",
+      "decider": "Siapa yang memutuskan",
+      "person": "Orang",
+      "deadline": "Jika tidak ada keputusan dalam",
+      "deadlinePlans": "Pro dan Cloud Business",
+      "passTo": "alihkan ke"
     }
   }
 }

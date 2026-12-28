@@ -6,11 +6,14 @@
   "member": "Üye",
   "owner": "Sahip",
   "delete": "Sil",
+  "open": "Aç",
   "more": "Daha fazla",
   "back": "Geri",
   "save": "Kaydet",
   "saving": "Kaydediliyor…",
   "close": "Kapat",
+  "previous": "Önceki",
+  "next": "Sonraki",
   "name": "Ad",
   "edit": "Düzenle",
   "language": "Dil",
@@ -26,15 +29,22 @@
     "medium": "Orta",
     "low": "Düşük"
   },
+  "delegate": {
+    "tooltip": "Temsilci: {name}",
+    "working": "{name} üzerinde çalışıyor"
+  },
   "add": "Ekle",
   "showMore": "Daha fazla göster",
   "archived": "Arşivlendi",
   "clear": "Temizle",
+  "clearAll": "Tümünü temizle",
   "noLabels": "Etiket yok.",
   "enabled": "Etkin",
   "fullscreen": "Tam ekran",
   "exitFullscreen": "Tam ekrandan çık",
   "resizePropertiesPanel": "Özellikler panelini yeniden boyutlandır",
+  "resizeSidePanel": "Yan panelin genişliğini değiştir",
+  "resizeIssuePanel": "İş paneli boyutunu değiştir",
   "resizeTitleColumn": "Başlık sütununu yeniden boyutlandır",
   "today": "Bugün",
   "openGeneralSettings": "Genel ayarları aç",
@@ -65,16 +75,18 @@
         "stop": "Ajanın yanıtını durdur"
       },
       "runs": {
-        "toggle": "Ajan çalıştırmalarını göster veya gizle"
+        "toggle": "Ajan oturumlarını göster veya gizle"
       },
       "issue": {
-        "new": "Yeni iş"
+        "new": "Yeni iş",
+        "next": "Yan panelde sonraki işi aç",
+        "prev": "Yan panelde önceki işi aç"
       },
       "initiative": {
         "new": "Yeni girişim"
       },
       "view": {
-        "kanban": "Pano düzeni",
+        "kanban": "Kanban düzeni",
         "table": "Tablo düzeni",
         "timeline": "Zaman çizelgesi düzeni",
         "calendar": "Takvim düzeni"
@@ -132,6 +144,11 @@
     "importFailed": "İçe aktarma başarısız oldu.",
     "importConfirmed": "{count, plural, one {# iş oluşturuldu} other {# iş oluşturuldu}}",
     "importSkippedRow": "Satır {row} atlandı: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Başlık boş",
+      "duplicateTitle": "Bu başlıkta bir iş zaten var",
+      "invalidDate": "“{value}” geçerli bir tarih değil"
+    },
     "contextSize": "Sohbet bağlamı: {count, plural, one {# token} other {# token}}",
     "contextUnavailable": "Bu ajan için bağlam boyutu mevcut değil"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "Tüm iş ayrıntıları",
     "fullDetailsHint": "Sorumlular, etiketler, özel alanlar ve etkinlikler.",
     "includeSubpages": "Alt sayfaları dahil et",
-    "includeIssues": "Bağlantılı işleri göster",
     "throughDocuments": "Paylaşılan belgeler üzerinden herkese açık",
     "throughDocumentsHint": "Bu paylaşılan sayfalar bu işi anıyor ve bağlantılı işleri gösteriyor, bu yüzden bağlantıları üzerinden okunabilir.",
-    "overviewTitle": "Herkese açık",
-    "overviewDescription": "Bu projede bağlantıya sahip herkesin okuyabildiği her şey ve her bağlantının ne zaman çalışmayı bırakacağı.",
-    "overviewEmpty": "Bu projede herkese açık paylaşılan bir şey yok.",
+    "overviewDescription": "Bağlantısı olan herkesin bu projede okuyabildikleri.",
+    "overviewEmptyTitle": "Henüz herkese açık bağlantı yok",
+    "overviewEmptyDescription": "Bir işi, belgeyi veya görünümü müşteri gibi hesabı olmayan birine gösterin. Bağlantı, işin, belgenin veya görünümün kendisinde oluşturulur.",
+    "overviewOffTitle": "Herkese açık bağlantılar kapalı",
+    "overviewOffDescription": "Çalışma alanı sahibi bunları çalışma alanı ayarlarından açabilir.",
     "overviewClosed": "Herkese açık bağlantılar bu projede kapalı. Bu bağlantılar yeniden açılana kadar çalışmaz. Yine de iptal edebilirsiniz.",
-    "overviewDocuments": "Belgeler",
-    "overviewIssues": "İşler",
-    "overviewViews": "Görünümler",
+    "overviewType": "Tür",
+    "overviewDocument": "Belge",
+    "overviewIssue": "İş",
+    "overviewView": "Görünüm",
+    "overviewAlsoShows": "Ayrıca gösterir",
+    "overviewSubpages": "Alt sayfalar",
+    "overviewLinkedIssues": "Bağlantılı işler",
     "revokeAll": "Tüm bağlantıları kaldır",
     "revokeAllTitle": "Tüm genel bağlantılar kaldırılsın mı?",
     "revokeAllHint": "Bu projede değiştirebildiğiniz tüm genel bağlantılar hemen çalışmayı bırakır. Yeniden paylaşmak yeni bağlantılar oluşturur.",
@@ -195,7 +217,7 @@
   "features": {
     "initiatives": "Girişimler",
     "cycles": "Döngüler",
-    "dashboards": "Panolar",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "notes": "Notlar",
     "subtasks": "Alt işler",
@@ -376,5 +398,28 @@
     "application": "Discord uygulaması",
     "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
   },
-  "fromHost": "{host} kaynaklı"
+  "fromHost": "{host} kaynaklı",
+  "findTeam": "Ekip bul",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Yükle",
+    "change": "Değiştir",
+    "uploading": "Yükleniyor…",
+    "updated": "Profil resmi güncellendi",
+    "removed": "Profil resmi kaldırıldı",
+    "tooLarge": "Görsel boyutu {mb} MB sınırını aşıyor",
+    "formats": "PNG, JPEG, GIF, WebP veya AVIF.",
+    "maxSize": "En fazla {mb} MB."
+  },
+  "projectSources": {
+    "title": "Ekipler ve projeler",
+    "wholeTeam": "tüm projeler, yenileri de",
+    "onlyMe": "Yalnızca ben",
+    "workspace": "Çalışma alanı"
+  },
+  "loadFailed": {
+    "title": "Veriler yüklenemedi",
+    "hint": "Bağlantınızı kontrol edip tekrar deneyin.",
+    "retry": "Tekrar dene"
+  }
 }

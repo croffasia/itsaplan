@@ -1,11 +1,13 @@
+import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
+import { PrivateAddressError, resolvePublicHost } from '@repo/net';
 import { escapeHtml } from './templates/render';
 
 export * from './locale';
 export * from './templates/catalog';
 export * from './templates/layout';
 export * from './templates/render';
-export type { CoreEmailKey, EmailText, EmailWords } from './templates/types';
+export type { CoreEmailKey, EmailText, EmailWords, NoticeText } from './templates/types';
 
 // Outbound email transport, shared by the two senders in the app: project
 // notifications (credentials per project) and authentication mail (credentials per
@@ -13,6 +15,11 @@ export type { CoreEmailKey, EmailText, EmailWords } from './templates/types';
 // caller. ./templates holds what the emails say and how they look.
 
 const HTTP_TIMEOUT_MS = 15_000;
+
+// A whole SMTP send. The timeouts of nodemailer start over with every byte it receives, so a
+// server that answers a byte at a time would hold the worker's batch, and every notification
+// queued behind it, for hours.
+const SMTP_DEADLINE_MS = 60_000;
 
 // Microsoft 365 refuses a password once the mailbox has MFA, and is retiring password
 // SMTP altogether. 'microsoft365' signs in as an app registration (client credentials,
@@ -38,6 +45,21 @@ export interface SmtpConfig {
   oauth?: MicrosoftOAuthConfig;
 }
 
+type SmtpServer = Pick<SmtpConfig, 'host' | 'port'>;
+type SmtpAccount = Pick<SmtpConfig, 'host' | 'port' | 'username'>;
+
+// A stored secret is kept only for the server it was saved with. Reused for another one, it
+// would let whoever runs that server sign in as the mailbox.
+export function sameSmtpServer(a: SmtpServer, b: SmtpServer): boolean {
+  return a.host === b.host && a.port === b.port;
+}
+
+// A password is also of one username. The Microsoft 365 client secret is not: it belongs to
+// the app registration, which sends for several mailboxes.
+export function sameSmtpAccount(a: SmtpAccount, b: SmtpAccount): boolean {
+  return sameSmtpServer(a, b) && a.username === b.username;
+}
+
 export interface ResendConfig {
   enabled: boolean;
   apiKey: string;
@@ -48,6 +70,8 @@ export interface EmailConfig {
   resend: ResendConfig;
   // The From address. Falls back to EMAIL_FROM, then to the SMTP username.
   from?: string | null;
+  // Refuse an SMTP host on a private network.
+  publicSmtpOnly?: boolean;
 }
 
 export interface EmailMessage {
@@ -164,21 +188,26 @@ async function smtpAuth(smtp: SmtpConfig) {
 }
 
 async function sendSmtp(
-  smtp: SmtpConfig,
+  { smtp, publicSmtpOnly }: EmailConfig,
   message: EmailMessage,
   from: string,
 ): Promise<SendResult> {
   // The config stores the timeout in seconds, nodemailer takes milliseconds.
-  const timeoutMs = smtp.timeout ? smtp.timeout * 1000 : undefined;
+  const timeoutMs = Math.min(smtp.timeout ? smtp.timeout * 1000 : Infinity, SMTP_DEADLINE_MS);
   let auth: Awaited<ReturnType<typeof smtpAuth>>;
+  let address = smtp.host;
   try {
+    if (publicSmtpOnly) address = await resolvePublicHost(smtp.host);
     auth = await smtpAuth(smtp);
   } catch (err) {
-    const retryable = err instanceof TokenError ? err.retryable : true;
+    const retryable =
+      err instanceof TokenError ? err.retryable : !(err instanceof PrivateAddressError);
     return { ok: false, retryable, error: err instanceof Error ? err.message : 'smtp auth failed' };
   }
   const transporter = nodemailer.createTransport({
-    host: smtp.host,
+    host: address,
+    // The certificate is checked against the name, not the address it was resolved to.
+    tls: isIP(smtp.host) ? undefined : { servername: smtp.host },
     port: smtp.port ?? (smtp.encryption === 'ssl' ? 465 : 587),
     secure: smtp.encryption === 'ssl',
     requireTLS: smtp.encryption === 'tls',
@@ -187,14 +216,21 @@ async function sendSmtp(
     greetingTimeout: timeoutMs,
     socketTimeout: timeoutMs,
   });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('smtp send timed out')), SMTP_DEADLINE_MS);
+  });
   try {
-    await transporter.sendMail({
-      from,
-      to: message.to,
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-    });
+    await Promise.race([
+      transporter.sendMail({
+        from,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      }),
+      deadline,
+    ]);
     return { ok: true };
   } catch (err) {
     // SMTP 5xx is a permanent rejection; a 4xx code, connection error, or timeout is
@@ -202,6 +238,8 @@ async function sendSmtp(
     const code = (err as { responseCode?: number }).responseCode;
     const retryable = !(typeof code === 'number' && code >= 500 && code < 600);
     return { ok: false, retryable, error: err instanceof Error ? err.message : 'smtp send failed' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -257,7 +295,7 @@ export async function sendEmail(config: EmailConfig, message: EmailMessage): Pro
   if (smtpReady(smtp)) {
     const from = fromAddress(config, 'smtp');
     if (!from) return { ok: false, retryable: false, error: 'no From address for SMTP' };
-    return sendSmtp(smtp, message, from);
+    return sendSmtp(config, message, from);
   }
   if (resend.enabled && resend.apiKey.length > 0) {
     const from = fromAddress(config, 'resend');

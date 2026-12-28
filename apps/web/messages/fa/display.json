@@ -25,6 +25,7 @@
     "statusType": "نوع وضعیت",
     "assignee": "مسئول",
     "delegate": "نماینده",
+    "source": "منبع",
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",
@@ -93,6 +94,7 @@
     "descending": "نزولی",
     "emptyColumns": "ستون‌های خالی",
     "emptyGroups": "گروه‌های خالی",
+    "separateGroups": "گروه‌های جداگانه",
     "links": "پیوندها",
     "separateCards": "به‌صورت کارت‌های جداگانه",
     "separateRows": "به‌صورت ردیف‌های جداگانه",
@@ -121,6 +123,5 @@
     "columns": "ستون‌ها",
     "dates": "تاریخ‌ها",
     "properties": "ویژگی‌ها"
-  },
-  "layoutCommand": "چیدمان {layout}"
+  }
 }

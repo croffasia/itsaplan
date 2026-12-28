@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import NewIssueModal from '@/features/issue/components/create/NewIssueModal';
 import { useCycleOptionsQuery } from '@/services/cycles.service';
-import { useProjectQuery } from '@/services/projects.service';
+import { useProjectQuery, useProjectsQuery } from '@/services/projects.service';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import type { PlannerProject } from '@/lib/api/endpoints/reports';
@@ -29,13 +29,17 @@ export default function PlannerCreate({
       (projects.length === 1 ? projects[0]!.ref : ''),
   );
   const project = useProjectQuery(picked || null);
+  const available = useProjectsQuery().data ?? [];
+  const allowed = new Set(projects.map(({ id }) => id));
   const cycles = useCycleOptionsQuery(project.data?.project.cyclesEnabled ? picked : null);
   if (project.data?.permissions.work_items.create) {
     return (
       <NewIssueModal
         key={picked}
         project={{ ...project.data, plannedCycles: cycles.data ?? [] }}
-        projectChoices={projects.map(({ id, ref, name }) => ({ project: { id, key: ref, name } }))}
+        projectChoices={available
+          .filter(({ id }) => allowed.has(id))
+          .map((project) => ({ project }))}
         onProjectChange={(id) =>
           setPicked(projects.find((project) => project.id === id)?.ref ?? '')
         }

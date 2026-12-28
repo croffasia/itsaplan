@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import type { PinnedRequestInit } from '@repo/net';
 import { AttachmentRejectedError } from '../../attachment-download';
+import { ImportLogBuffer } from '../../import-log';
 import { SourceRateLimitedError } from '../../reader';
 import {
   TRELLO_API_URL,
@@ -21,14 +22,24 @@ interface SentRequest {
   init: PinnedRequestInit | undefined;
 }
 
-function readerAnswering(responses: Response[], sent: SentRequest[] = [], scope = SCOPE) {
+function readerAnswering(
+  responses: Response[],
+  sent: SentRequest[] = [],
+  scope = SCOPE,
+  log?: ImportLogBuffer,
+) {
   const queue = [...responses];
-  return new TrelloReader(CREDENTIAL, scope, async (url, init) => {
-    sent.push({ url, init });
-    const next = queue.shift();
-    if (!next) throw new Error(`unexpected request ${url}`);
-    return next;
-  });
+  return new TrelloReader(
+    CREDENTIAL,
+    scope,
+    async (url, init) => {
+      sent.push({ url, init });
+      const next = queue.shift();
+      if (!next) throw new Error(`unexpected request ${url}`);
+      return next;
+    },
+    log,
+  );
 }
 
 function card(id: string, overrides: Partial<TrelloCard> = {}): TrelloCard {
@@ -78,7 +89,7 @@ describe('TrelloReader requests', () => {
     expect(sent).toEqual([
       {
         url: `${TRELLO_API_URL}/boards/board-1/labels?fields=name%2Ccolor&limit=1000`,
-        init: { headers: AUTH, timeoutMs: 15_000 },
+        init: { headers: AUTH, timeoutMs: 15_000, maxBytes: 64 * 1024 * 1024 },
       },
     ]);
   });
@@ -124,11 +135,11 @@ describe('TrelloReader requests', () => {
       readerAnswering([new Response('', { status: 429 })]).listLabels(),
     ).rejects.toBeInstanceOf(SourceRateLimitedError);
     await expect(readerAnswering([new Response('', { status: 401 })]).listLabels()).rejects.toThrow(
-      'Trello request failed: HTTP 401',
+      'Trello request failed: GET /boards/board-1/labels -> HTTP 401',
     );
   });
 
-  it('links a card to another card of the same board only', async () => {
+  it('links a card to another card of the same board only, and logs one it may not read', async () => {
     const linked = (shortLink: string) => ({
       id: `link-${shortLink}`,
       name: `https://trello.com/c/${shortLink}`,
@@ -137,20 +148,42 @@ describe('TrelloReader requests', () => {
       bytes: null,
       mimeType: null,
     });
-    const reader = readerAnswering([
-      Response.json(
-        card('card-1', {
-          attachments: [linked('Same1'), linked('Other1'), linked('Gone1'), linked('zz')],
-        }),
-      ),
-      Response.json({ id: 'card-2', idBoard: 'board-1' }),
-      Response.json({ id: 'card-3', idBoard: 'board-other' }),
-      new Response('Card not found', { status: 404 }),
-      new Response('invalid id', { status: 400 }),
-    ]);
+    const log = new ImportLogBuffer();
+    const reader = readerAnswering(
+      [
+        Response.json(
+          card('card-1', {
+            attachments: [
+              linked('Same1'),
+              linked('Other1'),
+              linked('Gone1'),
+              linked('zz'),
+              linked('Hidden1'),
+            ],
+          }),
+        ),
+        Response.json({ id: 'card-2', idBoard: 'board-1' }),
+        Response.json({ id: 'card-3', idBoard: 'board-other' }),
+        new Response('Card not found', { status: 404 }),
+        new Response('invalid id', { status: 400 }),
+        new Response('unauthorized card permission requested', { status: 401 }),
+      ],
+      [],
+      SCOPE,
+      log,
+    );
 
     expect(await reader.listIssueRelations('card-1')).toEqual([
       { kind: 'relates', sourceIssueSourceId: 'card-1', targetIssueSourceId: 'card-2' },
+    ]);
+    expect(log.drain()).toEqual([
+      {
+        level: 'warn',
+        message:
+          'Trello answered HTTP 401 when asked for a card a link points to (the token has no access to it). The link stays a link, not a relation.',
+        count: 1,
+        once: false,
+      },
     ]);
   });
 

@@ -7,6 +7,9 @@ export const APP_NAME = "It's a Plan";
 // The product site. The product mark on the public share pages links to it.
 export const APP_SITE_URL = 'https://itsaplan.dev/';
 
+// The part of the install guide on putting an instance behind HTTPS.
+export const HTTPS_GUIDE_URL = 'https://itsaplan.dev/deploy/docker#proxy';
+
 // The gallery of project templates that workspaces publish.
 export const TEMPLATE_GALLERY_URL = 'https://itsaplan.dev/templates';
 
@@ -25,6 +28,7 @@ export type ProFeature =
   | 'agent-tools'
   | 'asana-import'
   | 'audit-log'
+  | 'dashboard-widgets'
   | 'document-blocks'
   | 'document-templates'
   | 'email-domains'
@@ -39,6 +43,36 @@ export type ProFeature =
   | 'workflows'
   | 'workspace-dashboard'
   | 'workspaces';
+
+// A plan of It's a Plan Pro. It's a Plan Cloud has what Team has on every plan, and what Pro has
+// on Business.
+export type ProPlan = 'team' | 'pro';
+
+// The lowest plan that has each, which a preview names. A place that shows a part of a feature on
+// a higher plan than the rest of it names that plan itself.
+export const PRO_FEATURE_PLAN: Record<ProFeature, ProPlan> = {
+  'agent-actions': 'team',
+  'agent-analytics': 'team',
+  'agent-budgets': 'team',
+  'agent-tools': 'team',
+  'asana-import': 'team',
+  'audit-log': 'pro',
+  'dashboard-widgets': 'team',
+  'document-blocks': 'pro',
+  'document-templates': 'team',
+  'email-domains': 'pro',
+  forms: 'team',
+  'http-tools': 'team',
+  'jira-import': 'team',
+  portal: 'pro',
+  schedules: 'team',
+  scim: 'pro',
+  sidebar: 'team',
+  sso: 'pro',
+  workflows: 'team',
+  'workspace-dashboard': 'team',
+  workspaces: 'team',
+};
 
 // The page about the other editions, linked wherever the app names what they add. The UTM
 // tags tell the site which place in the app the visitor came from.

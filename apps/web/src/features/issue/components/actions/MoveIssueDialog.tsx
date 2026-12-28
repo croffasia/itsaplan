@@ -6,7 +6,9 @@ import type { Issue } from '@/lib/api/endpoints/issues';
 import { useIssueSubtreeQuery, useMoveIssue } from '@/services/issues.service';
 import { useProjectQuery, useProjectsQuery } from '@/services/projects.service';
 import { issuePath } from '@/utils/paths';
+import { projectPlace } from '@/utils/dialogPlace';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
 import IssueSubtaskTree from './IssueSubtaskTree';
 import { Label } from '@/components/ui/label';
 import {
@@ -54,6 +56,7 @@ export default function MoveIssueDialog({
   return (
     <ConfirmDialog
       title={t('moveTitle')}
+      scope={<DialogPlaceName {...projectPlace(project.project)} full />}
       confirmLabel={t('move')}
       confirmDisabled={!target}
       wide={subtree.length > 0}

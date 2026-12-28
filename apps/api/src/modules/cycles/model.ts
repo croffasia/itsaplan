@@ -30,6 +30,8 @@ const homeQueryFields = {
 
 export const listHomeCyclesQuery = t.Object({ ...listCyclesQuery.properties, ...homeQueryFields });
 
+export const homeActiveCyclesQuery = t.Object(homeQueryFields);
+
 export const completedHomeCyclesQuery = t.Object({ ...pageQueryFields, ...homeQueryFields });
 
 export const cycleGroupsQuery = t.Object({
@@ -232,17 +234,23 @@ export const ColumnTimes = t.Object({
   ),
 });
 
+const CycleDays = t.Array(
+  t.Object({ date: t.String(), scope: Count, started: Count, completed: Count }),
+);
+
+const CycleSummary = t.Object({
+  scope: Count,
+  planned: Count,
+  added: Count,
+  started: Count,
+  completed: Count,
+  movedOn: Count,
+});
+
 export const CycleReportResponse = t.Object({
   cycleId: t.Number(),
-  days: t.Array(t.Object({ date: t.String(), scope: Count, started: Count, completed: Count })),
-  summary: t.Object({
-    scope: Count,
-    planned: Count,
-    added: Count,
-    started: Count,
-    completed: Count,
-    movedOn: Count,
-  }),
+  days: CycleDays,
+  summary: CycleSummary,
   addedIssues: t.Array(CycleReportIssue),
   movedIssues: t.Array(
     t.Composite([
@@ -323,6 +331,12 @@ export const CycleCapacityResponse = t.Object({
     }),
   ),
 });
+
+export const ActiveCycleListResponse = t.Array(
+  t.Composite([OwnedCycleResponse, t.Object({ summary: CycleSummary, days: CycleDays })]),
+);
+
+export const ActiveLoadResponse = t.Omit(CycleCapacityResponse, ['cycles']);
 
 const VelocityCycles = t.Array(
   t.Object({

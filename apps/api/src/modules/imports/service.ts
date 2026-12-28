@@ -21,6 +21,7 @@ import {
   titleKeys,
   validateMapping,
   type ImportMapping,
+  type SkipReason,
 } from './mapping';
 
 // Data access for issue imports and the confirm flow. An import is only the state
@@ -132,7 +133,7 @@ export async function existingTitles(projectId: number, keys: string[]): Promise
 
 export interface ConfirmResult {
   imported: { key: string; title: string }[];
-  skipped: { row: number; reason: string }[];
+  skipped: { row: number; reason: SkipReason }[];
 }
 
 // Re-reads the file, applies the saved mapping, and creates one issue per mappable

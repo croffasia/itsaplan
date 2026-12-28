@@ -59,14 +59,14 @@ export default function IssueChecklistItemRow({
         maxLength={CHECKLIST_ITEM_MAX}
         readOnly={!canEdit}
         onCommit={onRename}
-        className={cn('text-sm', item.done && 'text-muted-foreground/70')}
+        className={cn('text-sm', item.done && 'text-subtle-foreground')}
       />
 
       {canEdit && (
         <Button
           variant="ghost"
           size="icon"
-          className="size-6 shrink-0 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
+          className="size-6 shrink-0 text-subtle-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
           aria-label={t('removeItem', { item: item.content })}
           onClick={onRemove}
         >

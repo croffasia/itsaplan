@@ -9,9 +9,10 @@ import InitiativeBreadcrumb from '@/components/layout/InitiativeBreadcrumb';
 import NoteBoardBreadcrumb from '@/components/layout/NoteBoardBreadcrumb';
 import NoteBoardProjectBreadcrumb from '@/components/layout/NoteBoardProjectBreadcrumb';
 import IssueBreadcrumb from '@/components/layout/IssueBreadcrumb';
+import SettingsBreadcrumb from '@/components/layout/SettingsBreadcrumb';
 
-// The header title: a breadcrumb on an issue, initiative, cycle or note board page,
-// otherwise the page's own label.
+// The header title: a breadcrumb on an issue, initiative, cycle, note board or project settings
+// page, otherwise the page's own label.
 export default function ShellHeaderTitle({
   route,
   projectName,
@@ -40,6 +41,7 @@ export default function ShellHeaderTitle({
     }
     if (section) return known(section) ? sectionText(section).label : t('projectSettings');
     if (sub === 'members') return t('members');
+    if (sub === 'public') return t('public');
     if (sub === 'dashboards') return t('dashboards');
     if (sub === 'initiatives') return t('initiatives');
     if (sub === 'cycles') return t('cycles');
@@ -82,6 +84,9 @@ export default function ShellHeaderTitle({
   }
   if (route.routeCycleId != null) {
     return <CycleBreadcrumb projectKey={route.projectKey} cycleId={route.routeCycleId} />;
+  }
+  if (route.section && route.projectKey) {
+    return <SettingsBreadcrumb projectKey={route.projectKey} label={pageLabel()} />;
   }
   return <>{pageLabel()}</>;
 }

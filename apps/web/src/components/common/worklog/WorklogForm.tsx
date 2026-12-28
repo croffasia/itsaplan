@@ -11,25 +11,24 @@ import { Button } from '@/components/ui/button';
 import DatePill from '@/components/common/fields/DatePill';
 
 const NOTE_MAX = 500;
+const DAY_MINUTES = 24 * 60;
+
+type FormProps = {
+  day?: string;
+  saving: boolean;
+  onCancel: () => void;
+} & (
+  | { entry?: undefined; onSubmit: (input: WorklogInput) => void }
+  | { entry: Required<WorklogInput>; onSubmit: (patch: Partial<WorklogInput>) => void }
+);
 
 // The form behind a time entry, used both for a new one and for changing one that
 // is there. The time is typed the way the estimate is ('1h 30m'), and text it
 // cannot read leaves the form open. A new entry's day is `day`, or today, and the
 // calendar offers no later one, which is also what the API accepts.
-export default function WorklogForm({
-  entry,
-  day,
-  saving,
-  onSubmit,
-  onCancel,
-}: {
-  // The entry being changed, or undefined for a new one.
-  entry?: { minutes: number; spentOn: string; note: string | null };
-  day?: string;
-  saving: boolean;
-  onSubmit: (input: WorklogInput) => void;
-  onCancel: () => void;
-}) {
+export default function WorklogForm({ entry, day, saving, onSubmit, onCancel }: FormProps) {
+  // Compare with the values the editor opened with, even after a background refresh.
+  const [original] = useState(entry);
   const t = useTranslations('issue.worklog');
   const tCommon = useTranslations('common');
   const [time, setTime] = useState(entry ? formatMinutes(entry.minutes) : '');
@@ -39,40 +38,67 @@ export default function WorklogForm({
   // Text the parser cannot read and a typed zero both come out as no time, which is
   // not an entry.
   const minutes = parseMinutes(time) ?? 0;
+  const canSave = minutes > 0 && minutes <= DAY_MINUTES && !saving;
 
   function submit() {
-    if (minutes <= 0) return;
-    onSubmit({ minutes, spentOn, note: note.trim() || null });
+    if (!canSave) return;
+    const text = note.trim() || null;
+    if (!entry || !original) return onSubmit({ minutes, spentOn, note: text });
+    const patch: Partial<WorklogInput> = {};
+    if (minutes !== original.minutes) patch.minutes = minutes;
+    if (spentOn !== original.spentOn) patch.spentOn = spentOn;
+    if (note !== (original.note ?? '')) patch.note = text;
+    onSubmit(patch);
   }
 
-  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+  // An Escape left unhandled also closes the issue the form is on. One that closed the
+  // calendar arrives here already handled.
+  function cancelOnEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    e.preventDefault();
+    onCancel();
+  }
+
+  function onTimeKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') submit();
-    if (e.key === 'Escape') onCancel();
+  }
+
+  function onNoteKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      submit();
+    }
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
-      <div className="flex items-center gap-3 px-3 py-2.5 text-sm">
+    <div
+      className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
+      onKeyDown={cancelOnEscape}
+    >
+      <div className="flex items-start gap-3 px-3 py-2.5 text-sm">
         <input
           autoFocus
+          readOnly={saving}
           value={time}
           placeholder={t('timePlaceholder')}
           aria-label={t('time')}
           dir="ltr"
-          className="w-16 shrink-0 bg-transparent font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground/70"
+          className="w-16 shrink-0 bg-transparent font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-subtle-foreground"
           onChange={(e) => setTime(e.target.value)}
-          onKeyDown={onKeyDown}
+          onKeyDown={onTimeKeyDown}
         />
-        <span aria-hidden className="h-4 border-s" />
-        <input
+        <span aria-hidden className="mt-0.5 h-4 border-s" />
+        <textarea
+          readOnly={saving}
           value={note}
+          rows={1}
           placeholder={t('notePlaceholder')}
           aria-label={t('note')}
           maxLength={NOTE_MAX}
           dir="auto"
-          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
+          className="field-sizing-content min-h-5 min-w-0 flex-1 resize-none bg-transparent outline-none placeholder:text-subtle-foreground"
           onChange={(e) => setNote(e.target.value)}
-          onKeyDown={onKeyDown}
+          onKeyDown={onNoteKeyDown}
         />
       </div>
 
@@ -83,6 +109,7 @@ export default function WorklogForm({
         )}
       >
         <DatePill
+          readOnly={saving}
           value={spentOn}
           onChange={(value) => value && setSpentOn(value)}
           clearable={false}
@@ -92,7 +119,7 @@ export default function WorklogForm({
           <Button variant="ghost" size="sm" onClick={onCancel}>
             {tCommon('cancel')}
           </Button>
-          <Button size="sm" disabled={minutes <= 0 || saving} onClick={submit}>
+          <Button size="sm" disabled={!canSave} onClick={submit}>
             {tCommon('save')}
           </Button>
         </div>

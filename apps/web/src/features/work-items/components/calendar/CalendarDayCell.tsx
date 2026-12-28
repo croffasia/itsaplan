@@ -32,19 +32,16 @@ export function CalendarDayCell({
   onOpen: (id: number) => void;
   onQuickAdd?: (day: string, title: string) => Promise<void>;
 }) {
-  let dayNumberClass = 'text-muted-foreground/50';
+  let dayNumberClass = 'text-faint-foreground';
   if (isToday)
     dayNumberClass =
       'bg-primary text-primary-foreground flex size-5 items-center justify-center rounded-full font-semibold';
-  else if (inMonth) dayNumberClass = 'text-foreground';
+  else if (inMonth) dayNumberClass = 'text-muted-foreground';
 
   return (
     <CalendarDropZone
       id={dropId('day', dateKey)}
-      className={cn(
-        'group/add flex min-h-0 flex-col gap-0.5 overflow-hidden border-s border-t p-1 [&:nth-child(-n+7)]:border-t-0 [&:nth-child(7n+1)]:border-s-0',
-        !inMonth && 'bg-muted/20',
-      )}
+      className="group/add flex min-h-0 flex-col gap-0.5 overflow-hidden border-s border-t border-divider p-1 [&:nth-child(-n+7)]:border-t-0 [&:nth-child(7n+1)]:border-s-0"
     >
       <div className="flex h-5 shrink-0 items-center gap-1 px-1">
         <span className={cn('text-xs', dayNumberClass)}>{dayNumber}</span>

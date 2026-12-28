@@ -169,10 +169,8 @@
     "default": "Bawaan",
     "defaultUndeletable": "Peran bawaan tidak dapat dihapus",
     "columns": {
-      "role": "Peran",
-      "permissions": "Izin"
+      "role": "Peran"
     },
-    "edit": "Ubah peran",
     "delete": "Hapus peran",
     "deleteTitle": "Hapus peran \"{name}\"",
     "deleteDescription": "Tindakan ini tidak dapat dibatalkan."
@@ -211,27 +209,29 @@
     "keyRequestsPerMinuteHintCapped": "Berapa banyak permintaan yang bisa dikirim satu kunci per menit, termasuk panggilan alat MCP, paling banyak {max}. Setiap replika API menghitung sendiri. Dengan 0, batasnya {max}.",
     "keyRequestsPerMinuteInvalid": "Masukkan bilangan bulat dari 0 sampai {max}.",
     "agents": "Agen",
+    "countExternalAgents": "Lacak biaya agen eksternal",
+    "countExternalAgentsHint": "Menambahkan panggilan model yang dilaporkan agen eksternal ke Penggunaan AI dan Anggaran AI.",
     "agentsSaved": "Pengaturan agen disimpan",
     "embedding": "Penyematan",
     "embedSites": "Situs tepercaya",
     "embedSitesHint": "Hanya situs ini yang dapat menyematkan dokumen, isu, dan tampilan yang dibagikan lewat tautan publik. Jika daftar kosong, tidak ada situs yang bisa. Tulis setiap situs seperti https://example.com, dipisahkan dengan koma.",
     "embedSitesInvalid": "Tulis setiap situs seperti https://example.com, tanpa path.",
     "embedSaved": "Situs tepercaya disimpan. Berlaku dalam satu menit.",
-    "traceRetention": "Simpan trace eksekusi",
-    "traceRetentionHint": "Trace mencatat panggilan model dan alat dari satu eksekusi agen. Setelah waktu ini, trace dihapus dan dasbor penggunaan tidak lagi menghitung eksekusi itu.",
+    "traceRetention": "Simpan trace sesi",
+    "traceRetentionHint": "Trace mencatat panggilan model dan alat dari satu sesi agen. Setelah waktu ini, trace dihapus dan dasbor penggunaan tidak lagi menghitung sesi itu.",
     "traceDays": "{days} hari",
     "traceForever": "Selamanya",
-    "maxRunTime": "Batas waktu jalan",
-    "maxRunTimeHint": "Eksekusi yang berjalan lebih lama dihentikan dan disimpan sebagai gagal. Batas milik agen hanya bisa lebih pendek. Obrolan tidak memiliki batas.",
+    "maxRunTime": "Batas waktu sesi",
+    "maxRunTimeHint": "Sesi yang berjalan lebih lama dihentikan dan disimpan sebagai gagal. Batas milik agen hanya bisa lebih pendek. Obrolan tidak memiliki batas.",
     "runMinutes": "{minutes, plural, other {# menit}}",
     "runSeconds": "{seconds} dtk",
-    "concurrentRuns": "Eksekusi bersamaan",
-    "concurrentRunsHint": "Berapa banyak eksekusi agen yang berjalan bersamaan di instance ini. Sisanya menunggu dalam antrean. Obrolan dan agen eksternal tidak dihitung. 0 berarti tanpa batas.",
+    "concurrentRuns": "Sesi bersamaan",
+    "concurrentRunsHint": "Berapa banyak sesi agen yang berjalan bersamaan di instance ini. Sisanya menunggu dalam antrean. Obrolan dan agen eksternal tidak dihitung. 0 berarti tanpa batas.",
     "concurrentRunsInvalid": "Masukkan bilangan bulat dari 0 sampai {max}.",
     "answerLimit": "Batas panjang jawaban",
     "answerLimitHint": "Berapa banyak karakter jawaban agen yang disimpan. Sisanya dipotong. Obrolan menampilkan jawaban utuh, tetapi agen eksternal hanya menerima bagian yang disimpan sebagai riwayat. 0 berarti tanpa batas.",
     "answerLimitInvalid": "Masukkan bilangan bulat dari 0 sampai {max, number}.",
-    "answerLimitNone": "Tanpa batas. Jawaban panjang disimpan utuh dan bisa membuat daftar eksekusi lambat dimuat."
+    "answerLimitNone": "Tanpa batas. Jawaban panjang disimpan utuh dan bisa membuat daftar sesi lambat dimuat."
   },
   "authentication": {
     "saved": "Pengaturan autentikasi disimpan",
@@ -280,7 +280,28 @@
     "emailRateLimitHint": "Per menit, untuk email atur ulang kata sandi dan konfirmasi email.",
     "magicLinkRateLimit": "Permintaan tautan masuk",
     "magicLinkRateLimitHint": "Per menit, untuk meminta dan membuka tautan masuk.",
-    "signInLimitInvalid": "Masukkan bilangan bulat dari 1 sampai {max}."
+    "signInLimitInvalid": "Masukkan bilangan bulat dari 1 sampai {max}.",
+    "autoJoin": {
+      "title": "Akun baru",
+      "hint": "Akun yang dibuat tanpa undangan. Akun bergabung saat mendaftar, atau setelah email dikonfirmasi jika konfirmasi diwajibkan.",
+      "mode": "Tanpa undangan",
+      "modeHint": "Akun meminta pemilik workspace menambahkannya, atau langsung bergabung ke tim.",
+      "request": "Minta bergabung",
+      "auto": "Bergabung ke tim",
+      "noTeams": "Buat tim terlebih dahulu.",
+      "team": "Tim",
+      "teamHint": "Tim yang diikuti akun.",
+      "rank": "Tingkat di tim",
+      "rankHint": "Manajer membuat proyek di tim.",
+      "member": "Anggota",
+      "manager": "Manajer",
+      "project": "Proyek",
+      "projectHint": "Proyek tim yang juga diikuti akun.",
+      "noProject": "Tanpa proyek",
+      "role": "Peran di proyek",
+      "roleHint": "Apa yang boleh dilakukan akun di proyek.",
+      "defaultRole": "Peran bawaan"
+    }
   },
   "hotkeys": {
     "saved": "Pintasan keyboard disimpan"
@@ -308,7 +329,7 @@
     "webhookLeaseNote": "Atur durasi lease lebih lama dari batas waktu. Durasi lease dalam detik, batas waktu dalam milidetik.",
     "webhookTimeoutNote": "Atur batas waktu lebih pendek dari durasi lease. Durasi lease dalam detik, batas waktu dalam milidetik.",
     "agentLeaseNote": "Atur durasi lease lebih lama dari batas waktu di Agen dengan URL endpoint. Durasi lease dalam detik, batas waktu dalam milidetik.",
-    "invocationTimeoutNote": "Atur batas waktu lebih pendek dari durasi lease di Eksekusi agen dan Chat agen. Durasi lease dalam detik, batas waktu dalam milidetik.",
+    "invocationTimeoutNote": "Atur batas waktu lebih pendek dari durasi lease di Sesi agen dan Chat agen. Durasi lease dalam detik, batas waktu dalam milidetik.",
     "webhooks": {
       "title": "Webhook",
       "description": "Cara pengiriman dikirim dan dicoba ulang, kapan webhook yang terus gagal dinonaktifkan, dan berapa lama log disimpan.",
@@ -346,14 +367,14 @@
       "pollIntervalMsHint": "Seberapa sering impor dalam antrean dimulai."
     },
     "agentRuns": {
-      "title": "Eksekusi agen",
-      "description": "Cara eksekusi agen dari antrean dan jadwal dimulai dan dicoba ulang.",
+      "title": "Sesi agen",
+      "description": "Cara sesi agen dari antrean dan jadwal dimulai dan dicoba ulang.",
       "pollIntervalMs": "Interval pemeriksaan (ms)",
-      "pollIntervalMsHint": "Seberapa sering eksekusi diambil dari antrean dan jadwal yang sudah waktunya dimasukkan ke antrean.",
+      "pollIntervalMsHint": "Seberapa sering sesi diambil dari antrean dan jadwal yang sudah waktunya dimasukkan ke antrean.",
       "maxAttempts": "Percobaan maksimum",
-      "maxAttemptsHint": "Berapa kali eksekusi dimulai sebelum disimpan sebagai gagal.",
+      "maxAttemptsHint": "Berapa kali sesi dimulai sebelum disimpan sebagai gagal.",
       "leaseSeconds": "Durasi lease (dtk)",
-      "leaseSecondsHint": "Eksekusi yang terputus dimulai ulang setelah waktu ini. Untuk agen internal, waktu ini tidak pernah lebih pendek dari Batas waktu jalan di Umum."
+      "leaseSecondsHint": "Sesi yang terputus dimulai ulang setelah waktu ini. Untuk agen internal, waktu ini tidak pernah lebih pendek dari Batas waktu sesi di Umum."
     },
     "agentChat": {
       "title": "Chat agen",
@@ -381,11 +402,11 @@
     },
     "sweeps": {
       "title": "Arsip dan pembersihan",
-      "description": "Seberapa sering issue tertutup yang usang diarsipkan, serta trace eksekusi lama dan tautan publik kedaluwarsa dihapus.",
+      "description": "Seberapa sering issue tertutup yang usang diarsipkan, serta trace sesi lama dan tautan publik kedaluwarsa dihapus.",
       "autoArchiveMinutes": "Interval arsip (menit)",
       "autoArchiveMinutesHint": "Seberapa sering issue tertutup yang usang diarsipkan di proyek yang mengaktifkan Arsip.",
       "tracePruneMinutes": "Interval pembersihan trace (menit)",
-      "tracePruneMinutesHint": "Seberapa sering trace eksekusi yang lebih lama dari Simpan trace eksekusi di Umum dihapus.",
+      "tracePruneMinutesHint": "Seberapa sering trace sesi yang lebih lama dari Simpan trace sesi di Umum dihapus.",
       "shareExpiryMinutes": "Interval pembersihan tautan (menit)",
       "shareExpiryMinutesHint": "Seberapa sering tautan publik kedaluwarsa dihapus. Tautan berhenti terbuka saat kedaluwarsa, berapa pun nilai ini."
     },
@@ -437,8 +458,8 @@
     "timeout": "Batas waktu (d)",
     "optional": "Opsional",
     "apiKey": "Kunci API",
-    "teamNotifications": "Notifikasi tim",
-    "teamNotificationsHint": "Izinkan tim mengirim notifikasi mereka melalui penyedia ini daripada mengonfigurasi penyedia mereka sendiri. Setiap tim tetap memilih apakah akan menggunakannya.",
+    "workspaceNotifications": "Notifikasi workspace",
+    "workspaceNotificationsHint": "Izinkan workspace mengirim notifikasi melalui penyedia ini. Setiap workspace tetap bisa memakai penyedianya sendiri.",
     "test": "Kirim email uji",
     "testing": "Mengirim…",
     "testHint": "Kirim pesan nyata dengan pengaturan saat ini tanpa menyimpannya.",
@@ -521,11 +542,20 @@
       "inviteTeam": {
         "name": "Undangan tim"
       },
+      "joinRequested": {
+        "name": "Permintaan bergabung"
+      },
+      "joinAccepted": {
+        "name": "Permintaan bergabung disetujui"
+      },
       "assigned": {
         "name": "Issue ditugaskan"
       },
       "mentioned": {
         "name": "Disebut di issue"
+      },
+      "commentMentioned": {
+        "name": "Disebut di komentar"
       },
       "commented": {
         "name": "Komentar baru"
@@ -537,10 +567,28 @@
         "name": "Reaksi pada komentar"
       },
       "documentMentioned": {
-        "name": "Disebut di dokumen"
+        "name": "Disebut di halaman"
       },
       "documentCommentMentioned": {
-        "name": "Disebut di komentar dokumen"
+        "name": "Disebut di komentar halaman"
+      },
+      "approvalReceived": {
+        "name": "Agen memerlukan persetujuan"
+      },
+      "approvalAssigned": {
+        "name": "Permintaan agen diteruskan kepada Anda"
+      },
+      "approvalApproved": {
+        "name": "Permintaan agen disetujui"
+      },
+      "approvalRejected": {
+        "name": "Permintaan agen ditolak"
+      },
+      "approvalCanceled": {
+        "name": "Permintaan agen tidak diperlukan lagi"
+      },
+      "approvalPassedOn": {
+        "name": "Permintaan agen diteruskan ke orang lain"
       },
       "test": {
         "name": "Email tes",
@@ -559,14 +607,20 @@
     },
     "variableText": {
       "actor": "Pelaku tindakan",
+      "agent": "Nama agen",
+      "person": "Siapa yang memutuskan sekarang",
       "ref": "Nomor issue",
-      "title": "Judul issue",
+      "title": "Judul issue atau permintaan",
       "from": "Status sebelumnya",
       "to": "Status baru",
+      "comment": "Teks komentar",
+      "due": "Tenggat, misalnya \"Tenggat: 30 Des\"",
       "document": "Judul dokumen",
       "inviter": "Pengirim undangan",
       "project": "Nama proyek",
       "team": "Nama tim",
+      "requester": "Email pemohon",
+      "workspace": "Nama workspace",
       "role": "Peran setelah bergabung",
       "site_name": "Nama instance"
     }

@@ -5,6 +5,7 @@ import { ClipboardPaste, Copy, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
+import { formatCombo, pressedKey } from '@/utils/hotkeys';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import StatesImportDialog from './StatesImportDialog';
 import {
@@ -38,7 +40,7 @@ export default function StatesToolbar({
   const tTransfer = useTranslations('settings.transfer');
   const transferError = useTransferErrorMessage();
   const { can } = usePermissions();
-  const mod = useIsMac() ? '⌘' : 'Ctrl';
+  const isMac = useIsMac();
   const [importing, setImporting] = useState<PlannedState[] | null>(null);
 
   const copyStates = useCallback(async () => {
@@ -75,7 +77,7 @@ export default function StatesToolbar({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
-      const key = e.key.toLowerCase();
+      const key = pressedKey(e);
       if (key !== 'c' && key !== 'v') return;
       const target = e.target as HTMLElement | null;
       if (
@@ -101,30 +103,34 @@ export default function StatesToolbar({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground"
-            aria-label={t('menu')}
-          >
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem onClick={() => void copyStates()} disabled={columns.length === 0}>
-            <Copy className="size-4" />
-            {t('copy')}
-            <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void pasteStates()}>
-            <ClipboardPaste className="size-4" />
-            {t('paste')}
-            <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <PageToolbar
+        more={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('menu')}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onClick={() => void copyStates()} disabled={columns.length === 0}>
+                <Copy className="size-4" />
+                {t('copy')}
+                <DropdownMenuShortcut>{formatCombo('mod+c', isMac)}</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void pasteStates()}>
+                <ClipboardPaste className="size-4" />
+                {t('paste')}
+                <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
 
       {importing && (
         <StatesImportDialog

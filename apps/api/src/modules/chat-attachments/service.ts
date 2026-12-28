@@ -13,8 +13,8 @@ import {
 
 // Data access for chat attachments. File bytes live in the S3-compatible object
 // store (@repo/storage); these rows hold the metadata and the object key. publicId is
-// the unguessable id used in the public download URL and in the marker a chat
-// message carries for an attached file.
+// the unguessable id used in the download URL and in the marker a chat message carries
+// for an attached file.
 
 export interface ChatAttachmentRow {
   id: number;
@@ -43,6 +43,7 @@ function mapRow(row: typeof chatAttachment.$inferSelect): ChatAttachmentRow {
 }
 
 export async function createChatAttachment(input: {
+  publicId?: string;
   projectId: number;
   uploadedByUserId: string | null;
   s3Key: string;
@@ -53,7 +54,11 @@ export async function createChatAttachment(input: {
   return db.transaction(async (tx) => {
     await lockAttachmentStorage(tx, input.projectId);
     await assertAttachmentStorageCapacity(input.projectId, input.sizeBytes, 0, tx);
-    const [row] = await tx.insert(chatAttachment).values(input).returning();
+    const { publicId, ...rest } = input;
+    const [row] = await tx
+      .insert(chatAttachment)
+      .values({ ...(publicId ? { publicId } : {}), ...rest })
+      .returning();
     return mapRow(row);
   });
 }

@@ -21,6 +21,7 @@ import {
   updateProject,
 } from '#modules/projects/service';
 import { copyProject } from '#modules/projects/copy';
+import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
 import { createProjectFromTemplate } from '#modules/project-templates/service';
 import {
   TeamDetailResponse,
@@ -28,6 +29,7 @@ import {
   TeamMcpResponse,
   TeamProjectDefaultsResponse,
   TeamMemberPageResponse,
+  TeamMemberProjectListResponse,
   TeamProjectDetailResponse,
   TeamProjectMemberPageResponse,
   TeamProjectOptionListResponse,
@@ -45,17 +47,20 @@ import {
   updateTeamProjectDefaultsBody,
 } from './model';
 import {
+  clearTeamAvatar,
   createTeam,
   deleteTeam,
   getTeam,
   getTeamProject,
   leaveTeam,
+  listTeamMemberProjects,
   listTeamMembers,
   listTeamProjectMembers,
   listTeamProjectOptions,
   listTeamProjects,
   listTeams,
   removeTeamMember,
+  replaceTeamAvatar,
   updateTeam,
   setTeamMcp,
   getTeamProjectDefaults,
@@ -134,6 +139,22 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
           'One page of the members of a team you belong to, by name. `search` matches the ' +
           'name, the address or the handle, and `kind` narrows the list to the people or to ' +
           'the AI agents.',
+      },
+    },
+  )
+
+  .get(
+    '/teams/:teamId/members/:userId/projects',
+    ({ membership, params }) => listTeamMemberProjects(membership.teamId, params.userId),
+    {
+      teamManager: true,
+      params: teamMemberParams,
+      response: { 200: TeamMemberProjectListResponse, ...accessErrors },
+      detail: {
+        summary: "List a team member's projects",
+        description:
+          'Every project of the team with the role the member holds in it, or null where they ' +
+          'are not in the project. Reach they have by their rank in the team is not listed.',
       },
     },
   )
@@ -303,6 +324,39 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         summary: 'Update a team',
         description: 'Rename a team you own, or set the slug its web URLs use.',
       },
+    },
+  )
+
+  .post(
+    '/teams/:teamId/avatar',
+    async ({ membership, body }) => ({
+      image: await replaceTeamAvatar(membership.teamId, body.file),
+    }),
+    {
+      teamOwner: true,
+      params: teamParams,
+      body: uploadAvatarBody,
+      response: { 200: AvatarResponse, ...errors(400, 401, 403, 404, 413, 502) },
+      detail: {
+        summary: "Upload a team's avatar",
+        description:
+          'Set the image a team you own shows in place of its initial: a PNG, JPEG, GIF, WebP ' +
+          'or AVIF file.',
+      },
+    },
+  )
+
+  .delete(
+    '/teams/:teamId/avatar',
+    async ({ membership }) => {
+      await clearTeamAvatar(membership.teamId);
+      return noContent();
+    },
+    {
+      teamOwner: true,
+      params: teamParams,
+      response: { 204: t.Void(), ...accessErrors },
+      detail: { summary: "Remove a team's avatar" },
     },
   )
 

@@ -90,10 +90,18 @@ export function TimelineIssueRow({
               {issue.source && <ActorSourceIcon source={issue.source} />}
               <IssueIdentifier
                 issue={issue}
-                className="text-xs text-muted-foreground tabular-nums"
+                className="text-xs text-subtle-foreground tabular-nums"
                 onOpenAncestor={onOpen}
               />
-              <span dir="auto" className="min-w-0 flex-1 truncate text-sm text-foreground">
+              <span
+                dir="auto"
+                className={cn(
+                  'min-w-0 flex-1 truncate text-sm',
+                  maps.columnById.get(issue.columnId)?.stateType === 'completed'
+                    ? 'text-muted-foreground'
+                    : 'text-foreground',
+                )}
+              >
                 {issue.title}
               </span>
               <SubtaskProgress

@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from 'lucide-react';
 import type { IntegrationCredential, IntegrationMeta } from '@/lib/api/endpoints/integrations';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -87,7 +87,7 @@ export function CredentialRow({
               onClick={onDelete}
               aria-label={t('deleteLabel', { integration: integration.label })}
             >
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
             </Button>
           )}
         </div>

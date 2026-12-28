@@ -4,6 +4,7 @@
 // assignee picker in sync.
 
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -18,6 +19,7 @@ import {
   type AiChatThreadPage,
   listChatThreads,
   listFavoriteChatThreads,
+  rankChatAgents,
   setAiAgentThreadFavorite,
   getAiAgentThreadMessages,
   renameAiAgentThread,
@@ -25,6 +27,8 @@ import {
 } from '@/lib/api/endpoints/agentChat';
 import {
   listAiAgents,
+  listWorkspaceAiAgents,
+  listWorkspaceAgentProviders,
   listProjectAgents,
   listHomeChatAgents,
   getAgentAccess,
@@ -32,12 +36,21 @@ import {
   listAgentTools,
   createAiAgent,
   updateAiAgent,
+  uploadAiAgentAvatar,
+  removeAiAgentAvatar,
   regenerateAiAgentKey,
   deleteAiAgent,
   getInvocationSecret,
   rotateInvocationSecret,
   testInvocation,
+  type AgentProviderOption,
+  type AiAgent,
+  type WorkspaceAgentFilter,
+  type WorkspaceAgentPick,
 } from '@/lib/api/endpoints/agents';
+import type { Page, PageParams } from '@/lib/api/core/paging';
+import { useChatKey } from '@/hooks/useChatKey';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { qk } from '@/services/queryKeys';
 
 // Refetched on an interval because an external agent's runner presence comes from
@@ -55,17 +68,64 @@ export function useAiAgentsQuery(teamId: number | null, projectId?: number) {
   });
 }
 
-export function useHomeChatAgentsQuery(enabled: boolean) {
+// A pick that names no team and no project has no agents, and asks the api nothing.
+const coversAgents = (pick: WorkspaceAgentPick | null) =>
+  pick === null || pick.teamIds.length > 0 || pick.projectIds.length > 0;
+
+// One page of the agents of the workspace's teams under Home: of the `pick`, or every one for
+// null.
+export function useWorkspaceAiAgents(
+  workspaceId: number | null,
+  pick: WorkspaceAgentPick | null,
+  filter: WorkspaceAgentFilter,
+  params: PageParams,
+) {
   return useQuery({
-    queryKey: qk.homeChatAgents,
-    queryFn: listHomeChatAgents,
-    enabled,
+    queryKey: qk.workspaceAiAgentPage(workspaceId ?? 0, { pick, filter, params }),
+    queryFn: (): Promise<Page<AiAgent>> =>
+      coversAgents(pick)
+        ? listWorkspaceAiAgents(workspaceId!, pick, filter, params)
+        : Promise.resolve({ items: [], total: 0, page: 1, pageSize: params.pageSize }),
+    enabled: workspaceId != null,
+    placeholderData: keepPreviousData,
     refetchInterval: RUNNER_PRESENCE_REFRESH_MS,
   });
 }
 
+// The model providers of the agents that list can show, which its provider filter offers and
+// its rows are labelled by.
+export function useWorkspaceAgentProviders(
+  workspaceId: number | null,
+  pick: WorkspaceAgentPick | null,
+) {
+  return useQuery({
+    queryKey: qk.workspaceAgentProviders(workspaceId ?? 0, pick),
+    queryFn: (): Promise<AgentProviderOption[]> =>
+      coversAgents(pick) ? listWorkspaceAgentProviders(workspaceId!, pick) : Promise.resolve([]),
+    enabled: workspaceId != null,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// The agents of the current workspace the user may chat with from its Home.
+export function useHomeChatAgentsQuery(enabled: boolean) {
+  const workspaceId = useCurrentWorkspace()?.id ?? 0;
+  return useQuery({
+    queryKey: [...qk.homeChatAgents, workspaceId],
+    queryFn: () => listHomeChatAgents(workspaceId),
+    enabled: enabled && workspaceId > 0,
+    refetchInterval: RUNNER_PRESENCE_REFRESH_MS,
+  });
+}
+
+// What the user may do with agents in the current workspace.
 export function useAgentAccessQuery(enabled = true) {
-  return useQuery({ queryKey: qk.agentAccess, queryFn: getAgentAccess, enabled });
+  const workspaceId = useCurrentWorkspace()?.id ?? 0;
+  return useQuery({
+    queryKey: qk.agentAccess(workspaceId),
+    queryFn: () => getAgentAccess(workspaceId),
+    enabled: enabled && workspaceId > 0,
+  });
 }
 
 export function useAgentDirectoryQuery(
@@ -90,13 +150,15 @@ export function useAgentRuns(teamId: number | null, agentId: number | null) {
   });
 }
 
-// The caller's chat threads with the agents of a project (the chat history), newest first
-// and a page at a time. `q` searches them instead, over every page, and is cached as a
-// list of its own.
+// The caller's chat threads with the agents of a project, or for null of the current
+// workspace (the chat history), newest first and a page at a time. `q` searches them instead,
+// over every page, and is cached as a list of its own.
 export function useChatThreadsQuery(projectKey: string | null, q = '') {
+  const chatKey = useChatKey(projectKey);
+  const workspaceId = useCurrentWorkspace()?.id ?? 0;
   return useInfiniteQuery({
-    queryKey: qk.chatThreads(projectKey, q),
-    queryFn: ({ pageParam }) => listChatThreads(projectKey, pageParam, q),
+    queryKey: qk.chatThreads(chatKey, q),
+    queryFn: ({ pageParam }) => listChatThreads(projectKey, workspaceId, pageParam, q),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextPage ?? undefined,
   });
@@ -105,24 +167,35 @@ export function useChatThreadsQuery(projectKey: string | null, q = '') {
 // The starred conversations, in one go. Read by the group on top of the history and by
 // the star of the open chat, which share this one request.
 export function useFavoriteChatThreadsQuery(projectKey: string | null) {
+  const chatKey = useChatKey(projectKey);
+  const workspaceId = useCurrentWorkspace()?.id ?? 0;
   return useQuery({
-    queryKey: qk.favoriteChatThreads(projectKey),
-    queryFn: () => listFavoriteChatThreads(projectKey),
+    queryKey: qk.favoriteChatThreads(chatKey),
+    queryFn: () => listFavoriteChatThreads(projectKey, workspaceId),
+  });
+}
+
+export function useChatAgentRankingQuery(projectKey: string | null) {
+  const chatKey = useChatKey(projectKey);
+  const workspaceId = useCurrentWorkspace()?.id ?? 0;
+  return useQuery({
+    queryKey: qk.chatAgentRanking(chatKey),
+    queryFn: () => rankChatAgents(projectKey, workspaceId),
   });
 }
 
 // What a change to one conversation names it by.
 type ThreadRef = Pick<AiChatThread, 'id' | 'agentId'>;
 
-// The loaded lists of a project with one conversation changed in all of them.
+// The loaded lists of a chat with one conversation changed in all of them.
 function patchThread(
   qc: QueryClient,
-  projectKey: string | null,
+  chatKey: string,
   threadId: string,
   change: Partial<AiChatThread>,
 ) {
   qc.setQueriesData<InfiniteData<AiChatThreadPage>>(
-    { queryKey: qk.chatThreadLists(projectKey) },
+    { queryKey: qk.chatThreadLists(chatKey) },
     (prev) =>
       prev && {
         ...prev,
@@ -136,17 +209,18 @@ function patchThread(
   );
 }
 
-function invalidateThreads(qc: QueryClient, projectKey: string | null) {
-  void qc.invalidateQueries({ queryKey: qk.chatThreadLists(projectKey) });
-  void qc.invalidateQueries({ queryKey: qk.favoriteChatThreads(projectKey) });
+function invalidateThreads(qc: QueryClient, chatKey: string) {
+  void qc.invalidateQueries({ queryKey: qk.chatThreadLists(chatKey) });
+  void qc.invalidateQueries({ queryKey: qk.favoriteChatThreads(chatKey) });
 }
 
 // Stars a conversation or takes the star off it. The star flips before the request is
 // answered — it is the whole feedback of the click — and rolls back if it fails.
 export function useToggleChatThreadFavorite(projectKey: string | null) {
   const qc = useQueryClient();
-  const lists = qk.chatThreadLists(projectKey);
-  const favorites = qk.favoriteChatThreads(projectKey);
+  const chatKey = useChatKey(projectKey);
+  const lists = qk.chatThreadLists(chatKey);
+  const favorites = qk.favoriteChatThreads(chatKey);
   return useMutation({
     mutationFn: ({ thread, favorite }: { thread: ThreadRef; favorite: boolean }) =>
       setAiAgentThreadFavorite(projectKey, thread.agentId, thread.id, favorite),
@@ -159,7 +233,7 @@ export function useToggleChatThreadFavorite(projectKey: string | null) {
         ...qc.getQueriesData({ queryKey: lists }),
         ...qc.getQueriesData({ queryKey: favorites }),
       ];
-      patchThread(qc, projectKey, thread.id, { favorite });
+      patchThread(qc, chatKey, thread.id, { favorite });
       // The group holds the starred conversations themselves, so the one being starred
       // is moved into it and the one being unstarred out of it. A conversation no loaded
       // page holds is only added once the group is read again.
@@ -175,7 +249,7 @@ export function useToggleChatThreadFavorite(projectKey: string | null) {
     onError: (_err, _vars, context) => {
       for (const [key, data] of context?.previous ?? []) qc.setQueryData(key, data);
     },
-    onSettled: () => invalidateThreads(qc, projectKey),
+    onSettled: () => invalidateThreads(qc, chatKey),
   });
 }
 
@@ -222,12 +296,13 @@ export function useAgentThreadMessagesQuery(
 // right away: it is what the open chat is called.
 export function useRenameChatThread(projectKey: string | null) {
   const qc = useQueryClient();
+  const chatKey = useChatKey(projectKey);
   return useMutation({
     mutationFn: ({ thread, title }: { thread: ThreadRef; title: string }) =>
       renameAiAgentThread(projectKey, thread.agentId, thread.id, title),
     onSuccess: (_res, { thread, title }) => {
-      patchThread(qc, projectKey, thread.id, { title });
-      void qc.invalidateQueries({ queryKey: qk.favoriteChatThreads(projectKey) });
+      patchThread(qc, chatKey, thread.id, { title });
+      void qc.invalidateQueries({ queryKey: qk.favoriteChatThreads(chatKey) });
     },
   });
 }
@@ -235,9 +310,10 @@ export function useRenameChatThread(projectKey: string | null) {
 // Deletes one of the caller's chat threads and refreshes the history it was in.
 export function useDeleteChatThread(projectKey: string | null) {
   const qc = useQueryClient();
+  const chatKey = useChatKey(projectKey);
   return useMutation({
     mutationFn: (thread: ThreadRef) => deleteAiAgentThread(projectKey, thread.agentId, thread.id),
-    onSuccess: () => invalidateThreads(qc, projectKey),
+    onSuccess: () => invalidateThreads(qc, chatKey),
   });
 }
 
@@ -253,13 +329,16 @@ export function useAgentToolsQuery(teamId: number | null) {
 }
 
 // Attaching or detaching an agent changes who a project offers as an assignee, so every
-// board scaffold the caller has open is refreshed with the agent list.
+// board scaffold and list of members the caller has open is refreshed with the agent list.
 function useAgentInvalidator(teamId: number | null) {
   const qc = useQueryClient();
   return () => {
     if (teamId != null) void qc.invalidateQueries({ queryKey: qk.teamAiAgents(teamId) });
+    void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
     void qc.invalidateQueries({ queryKey: qk.homeChatAgents });
     void qc.invalidateQueries({ queryKey: ['workItems'] });
+    void qc.invalidateQueries({ queryKey: qk.anyMembers });
+    void qc.invalidateQueries({ queryKey: qk.anyTeam });
   };
 }
 
@@ -288,12 +367,28 @@ export function useUpdateAiAgent(teamId: number | null) {
   });
 }
 
+// AvatarUpload runs these calls as its own mutations, which toast the result.
+export function useAiAgentAvatar(teamId: number, agentId: number) {
+  const invalidate = useAgentInvalidator(teamId);
+  return {
+    upload: async (file: File) => {
+      await uploadAiAgentAvatar(teamId, agentId, file);
+      invalidate();
+    },
+    remove: async () => {
+      await removeAiAgentAvatar(teamId, agentId);
+      invalidate();
+    },
+  };
+}
+
 export function useRegenerateAiAgentKey(teamId: number | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => regenerateAiAgentKey(teamId!, id),
     onSuccess: () => {
       if (teamId != null) void qc.invalidateQueries({ queryKey: qk.teamAiAgents(teamId) });
+      void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
     },
   });
 }

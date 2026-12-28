@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { PRESETS, PRESET_NAMES, isPresetName, type Preset, type PresetName } from './presets';
 
 // Two ways to say what to run. `agent` names a CLI the runner knows (see presets.ts) and
@@ -224,7 +225,8 @@ function configFrom(fields: Fields, name: string, extraArgs: string[]): RunnerCo
     agent,
     command,
     args: [...argsFrom(fields.args), ...extraArgs],
-    cwd: textOf(fields.cwd)?.replace(/^~/, process.env.HOME ?? '~'),
+    // Windows sets no HOME.
+    cwd: textOf(fields.cwd)?.replace(/^~(?=$|[\\/])/, homedir()),
     env: (fields.env as Record<string, string> | undefined) ?? {},
     concurrency: intFrom(fields.concurrency, DEFAULTS.concurrency),
     pollIntervalMs: Math.max(

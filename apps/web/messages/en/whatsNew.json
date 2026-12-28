@@ -2,6 +2,7 @@
   "eyebrow": "Updated",
   "title": "What's new in {version}",
   "done": "Got it",
+  "hide": "Don't show again",
   "backup": {
     "title": "A backup was taken before the update",
     "body": "The database was dumped before this release's migrations ran: {size}, kept until {expires}, then deleted automatically. Restore it if you go back to the previous release.",

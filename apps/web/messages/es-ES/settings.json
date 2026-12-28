@@ -25,7 +25,7 @@
     "selectColumn": "Seleccionar un estado",
     "delay": "Esperar antes de empezar",
     "minutes": "min",
-    "statusHint": "Se inicia con cada ticket movido a este estado o creado en él. Si el ticket sale del estado durante la espera, se cancela su ejecución.",
+    "statusHint": "Se inicia con cada ticket movido a este estado o creado en él. Si el ticket sale del estado durante la espera, se cancela su sesión.",
     "entersColumn": "El ticket entra en {column}",
     "startsAfter": "Empieza tras {minutes} min",
     "startsAtOnce": "Empieza al momento",
@@ -56,11 +56,11 @@
     "noRunsShort": "Todavía no hay ejecuciones",
     "pause": "Posponer la programación",
     "resume": "Reanudar la programación",
-    "runHistory": "Historial de ejecuciones",
+    "runHistory": "Historial de sesiones",
     "moreActions": "Más acciones",
     "runNow": "Ejecutar ahora",
-    "cancelPending": "Terminar las ejecuciones pendientes ({count})",
-    "cancelRun": "Terminar esta ejecución",
+    "cancelPending": "Terminar las sesiones pendientes ({count})",
+    "cancelRun": "Terminar esta sesión",
     "stopAllPending": "Parar todas las pendientes",
     "edit": "Editar la programación",
     "delete": "Eliminar la programación",
@@ -71,7 +71,7 @@
       "canceled": "Cancelada",
       "running": "Ejecutando"
     },
-    "noRuns": "Todavía no hay ejecuciones.",
+    "noRuns": "Todavía no hay sesiones.",
     "pendingGroup": "Pendientes",
     "runningGroup": "Ejecutando",
     "completedGroup": "Completadas",
@@ -83,10 +83,11 @@
     "tryAgain": "Reintentar",
     "noAgents": "No hay agentes que programar",
     "noAgentsHint": "Una programación ejecuta una tarea para uno de tus agentes.",
-    "createAgent": "Crear un agente",
     "empty": "Todavía no hay programaciones",
-    "emptyHint": "Elige un agente, una tarea y cada cuánto se ejecuta.",
-    "deleteMessage": "La programación <v>{name}</v> y su historial de ejecuciones se quitarán. No se puede deshacer.",
+    "emptyHint": "Una programación inicia un agente por sí sola: a una hora fija o cuando un ticket entra en un estado concreto. Por ejemplo, cada mañana un agente resume el proyecto.",
+    "emptyAsk": "Pide al propietario o a un administrador del equipo que cree una programación.",
+    "needsAgent": "Primero crea un agente para la programación.",
+    "deleteMessage": "La programación <v>{name}</v> y su historial de sesiones se quitarán. No se puede deshacer.",
     "search": "Buscar por nombre o tarea",
     "noMatch": "No se encontraron programaciones",
     "noMatchHint": "Prueba otra búsqueda o cambia los filtros.",
@@ -94,7 +95,6 @@
     "filterStatus": "Estado",
     "home": {
       "subtitle": "Programaciones de agentes de todos los proyectos que puedes abrir en {workspace}.",
-      "emptyHint": "Una programación ejecuta una tarea para un agente de uno de tus proyectos.",
       "team": "Equipo",
       "project": "Proyecto"
     },
@@ -107,6 +107,9 @@
       "comment": {
         "created": "Se añade un comentario"
       },
+      "document_comment": {
+        "created": "Se añade un comentario a una página"
+      },
       "request": {
         "received": "Llega una solicitud",
         "accepted": "Se acepta una solicitud",
@@ -116,12 +119,12 @@
     },
     "groups": {
       "issue": "Ticket",
+      "document": "Documentos",
       "request": "Solicitud"
     }
   },
   "agents": {
-    "empty": "Todavía no hay agentes",
-    "emptyHint": "El equipo los asocia a un proyecto en sus ajustes."
+    "emptyHint": "Si el equipo ya tiene un agente, añádelo al proyecto en los ajustes del equipo."
   },
   "transfer": {
     "actions": {
@@ -142,6 +145,7 @@
     "project": "Proyecto",
     "projectHint": "La clave que prefija cada ticket y no puede cambiar.",
     "key": "Clave",
+    "ownerOnly": "Solo un propietario del proyecto cambia el nombre y la descripción.",
     "features": "Características",
     "featuresHint": "Las secciones que este proyecto muestra. Apagar una la oculta y conserva su contenido.",
     "featureHints": {
@@ -170,9 +174,12 @@
     "pointsEstimate": "Puntos de historia",
     "pointsEstimateHint": "Un número plano en cada ticket.",
     "timeEstimate": "Tiempo",
-    "timeEstimateHint": "Se introduce en horas y minutos, por ejemplo 1h 30m.",
+    "timeEstimateHint": "Se introduce en días, horas y minutos, por ejemplo 2d 4h. Un día son 8 horas.",
     "timeLogging": "Registro de tiempo",
     "timeLoggingHint": "Los miembros registran el tiempo que dedican a un ticket.",
+    "dailyLimit": "Límite diario",
+    "dailyLimitHint": "Horas que un miembro puede registrar como máximo en un ticket al día. Déjalo vacío para no poner límite.",
+    "hours": "horas",
     "checklists": "Listas de comprobación",
     "checklistsHint": "Cuándo se puede completar un ticket.",
     "requireClosedChecklists": "Completar un ticket solo cuando sus listas de comprobación estén hechas",
@@ -195,13 +202,12 @@
     "dragToReorder": "Arrastra para reordenar",
     "edit": "Editar el estado",
     "delete": "Eliminar el estado",
-    "deleteTitle": "Eliminar el estado «{name}»",
     "deleteConfirm": "Eliminar el estado",
     "moveAndDelete": "Mover y eliminar el estado",
     "deleteWithIssues": "{count, plural, one {Eliminar el estado y # ticket} other {Eliminar el estado y # tickets}}",
-    "deleteNoIssues": "Este estado no tiene tickets. Se quitará.",
-    "deleteHasIssues": "Este estado tiene {count, plural, one {# ticket} other {# tickets}}. Elige qué pasa con ellos.",
-    "deleteHasArchived": "{count, plural, =1 {Este estado tiene 1 ticket archivado. Elige qué pasa con él.} other {Este estado tiene # tickets, {archived} de ellos archivados. Elige qué pasa con ellos.}}",
+    "deleteNoIssues": "El estado <b>{name}</b> no tiene tickets. Se quitará.",
+    "deleteHasIssues": "El estado <b>{name}</b> tiene {count, plural, one {# ticket} other {# tickets}}. Elige qué pasa con ellos.",
+    "deleteHasArchived": "{count, plural, =1 {El estado <b>{name}</b> tiene 1 ticket archivado. Elige qué pasa con él.} other {El estado <b>{name}</b> tiene # tickets, {archived} de ellos archivados. Elige qué pasa con ellos.}}",
     "moveIssues": "Mover los tickets a otro estado",
     "selectState": "Seleccionar un estado",
     "deleteIssues": "Eliminar los tickets de forma definitiva",
@@ -247,9 +253,8 @@
     "issueCount": "{count, plural, =0 {Sin tickets} one {# ticket} other {# tickets}}",
     "edit": "Editar el tipo de ticket",
     "delete": "Eliminar el tipo de ticket",
-    "deleteTitle": "Eliminar el tipo «{name}»",
     "deleteConfirm": "Eliminar el tipo",
-    "deleteMessage": "{count, plural, =0 {Ningún ticket usa este tipo.} one {# ticket usa este tipo y ya no tendrá un tipo.} other {# tickets usan este tipo y ya no tendrán un tipo.}} Los campos personalizados propios de este tipo también se quitan. No se puede deshacer.",
+    "deleteMessage": "{count, plural, =0 {Ningún ticket usa el tipo <b>{name}</b>.} one {# ticket usa el tipo <b>{name}</b> y ya no tendrá un tipo.} other {# tickets usan el tipo <b>{name}</b> y ya no tendrán un tipo.}} Los campos personalizados propios de este tipo también se quitan. No se puede deshacer.",
     "menu": "Importación y exportación de tipos de ticket",
     "copy": "Copiar los tipos de ticket",
     "paste": "Pegar los tipos de ticket",
@@ -281,10 +286,8 @@
     "dragToGroup": "Arrastra a un grupo",
     "dragLabel": "Arrastrar la etiqueta",
     "issueCount": "{count, plural, one {# ticket} other {# tickets}}",
-    "deleteLabelTitle": "Eliminar la etiqueta «{name}»",
-    "deleteLabelMessage": "{count, plural, =0 {Ningún ticket usa esta etiqueta.} one {Esta etiqueta está en # ticket y se le quitará.} other {Esta etiqueta está en # tickets y se les quitará.}} No se puede deshacer.",
-    "deleteGroupTitle": "Eliminar el grupo «{name}»",
-    "deleteGroupMessage": "{count, plural, =0 {Este grupo no tiene etiquetas.} one {# etiqueta se dejará sin grupo pero se conservará.} other {# etiquetas se dejarán sin grupo pero se conservarán.}} No se puede deshacer.",
+    "deleteLabelMessage": "{count, plural, =0 {Ningún ticket usa la etiqueta <b>{name}</b>.} one {La etiqueta <b>{name}</b> está en # ticket y se le quitará.} other {La etiqueta <b>{name}</b> está en # tickets y se les quitará.}} No se puede deshacer.",
+    "deleteGroupMessage": "{count, plural, =0 {El grupo <b>{name}</b> no tiene etiquetas.} one {# etiqueta del grupo <b>{name}</b> se quedará sin grupo, pero se conservará.} other {# etiquetas del grupo <b>{name}</b> se quedarán sin grupo, pero se conservarán.}} No se puede deshacer.",
     "menu": "Importación y exportación de etiquetas",
     "copy": "Copiar las etiquetas",
     "paste": "Pegar las etiquetas",
@@ -319,9 +322,9 @@
     "addFieldTo": "Añadir un campo a {group}",
     "noFields": "Todavía no hay campos.",
     "editField": "Editar el campo",
+    "editFieldIn": "Editar un campo de {group}",
     "deleteField": "Eliminar el campo",
-    "deleteTitle": "Eliminar el campo «{name}»",
-    "deleteMessage": "Este campo y cualquier valor definido para él en los tickets se quitarán. No se puede deshacer.",
+    "deleteMessage": "El campo <b>{name}</b> y cualquier valor definido para él en los tickets se quitarán. No se puede deshacer.",
     "namePlaceholder": "Nombre del campo",
     "optionsPlaceholder": "Baja, Media, Alta",
     "options": "Opciones",
@@ -375,8 +378,7 @@
     "duplicate": "Duplicar la acción",
     "delete": "Eliminar la acción",
     "copySuffix": "Copia de {name}",
-    "deleteTitle": "Eliminar la acción «{name}»",
-    "deleteMessage": "Esta acción se quitará de cada ticket. No se puede deshacer.",
+    "deleteMessage": "La acción <b>{name}</b> se quitará de cada ticket. No se puede deshacer.",
     "dialogNew": "Nueva acción",
     "dialogEdit": "Editar la acción",
     "namePlaceholder": "Nombre de la acción (p. ej. Aprobar)",
@@ -407,7 +409,6 @@
     "revealSecret": "Mostrar el secreto",
     "copySecret": "Copiar el secreto",
     "rotateSecret": "Regenerar el secreto",
-    "rotateSecretTitle": "¿Regenerar el secreto de firma?",
     "rotateSecretMessage": "Las entregas a <v>{url}</v> se firmarán con el nuevo secreto de inmediato. Actualízalo en el receptor o rechazará las próximas entregas.",
     "secretRotated": "Secreto de firma regenerado",
     "deliveryHistory": "Historial de entregas",
@@ -444,7 +445,8 @@
     "eventGroups": {
       "issue": "Elementos de trabajo",
       "comment": "Comentarios",
-      "agent_run": "Ejecuciones de agentes"
+      "document_comment": "Comentarios de páginas",
+      "agent_run": "Sesiones de agentes"
     },
     "eventTypes": {
       "issue": {
@@ -491,10 +493,24 @@
           "hint": "Se elimina un comentario."
         }
       },
+      "document_comment": {
+        "created": {
+          "label": "Creado",
+          "hint": "Se publica un comentario en una página. Las páginas privadas no envían ninguno."
+        },
+        "updated": {
+          "label": "Actualizado",
+          "hint": "Se edita un comentario de una página, o su hilo se resuelve o se reabre."
+        },
+        "deleted": {
+          "label": "Eliminado",
+          "hint": "Se elimina un comentario de una página, con sus respuestas."
+        }
+      },
       "agent_run": {
         "finished": {
           "label": "Terminada",
-          "hint": "Termina una ejecución de un agente: success, failed o canceled. No incluye lo que devolvió el agente."
+          "hint": "Termina una sesión de un agente: success, failed o canceled. No incluye lo que devolvió el agente."
         }
       }
     }
@@ -519,7 +535,8 @@
     "commandCopied": "Comando copiado. Sustituye propietario/repositorio, después ejecútalo.",
     "nativeConnections": "Conexiones del proveedor",
     "nativeDescription": "Cuentas en servicios de repositorios. Los proyectos eligen sus repositorios de ellas.",
-    "nativeEmpty": "Aún no hay ningún servicio conectado. Los proyectos se sincronizan con los repositorios a través de las cuentas conectadas aquí.",
+    "nativeEmptyTitle": "Git aún no está conectado",
+    "nativeEmpty": "Conecta una cuenta de un servicio de repositorios. Los proyectos del equipo eligen de ella sus repositorios y sincronizan con ellos elementos de trabajo y pull requests.",
     "nativeConnectionsHint": "Autoriza un proveedor Git, elige repositorios y deja que Plan configure sus webhooks.",
     "nativeAskTeamManager": "Pide a un propietario o a un gestor del equipo que conecte una cuenta de proveedor.",
     "nativeConnectHostTitle": "Conectar un servicio de repositorios",
@@ -556,7 +573,7 @@
     "nativeWebhookError": "Necesita atención",
     "nativeDisconnectProvider": "Desconectar {provider}",
     "nativeDisconnect": "Desconectar",
-    "nativeDisconnectTitle": "¿Desconectar {provider}?",
+    "nativeDisconnectTitle": "Desconectar {provider}",
     "nativeDisconnectWarning": "Los proyectos dejan de sincronizar tickets y pull requests con sus repositorios. Plan quita los webhooks que creó allí.",
     "nativeDisconnectRepository": "Desconectar el repositorio",
     "nativeDisconnected": "{provider} desconectado",
@@ -719,11 +736,12 @@
       "apiKey": "Clave de API",
       "apiKeyHint": "Créala en Linear, en Settings → Security & access → Personal API keys. Basta con acceso de solo lectura.",
       "stepScope": "Elige un equipo y un proyecto",
-      "scopeHint": "Elige un equipo y, después, uno de sus proyectos o sus tickets sin proyecto. También se importan los tickets archivados.",
+      "scopeHint": "Elige un equipo y, después, el equipo entero, uno de sus proyectos o sus tickets sin proyecto. También se importan los tickets archivados. Al importar el equipo entero en un proyecto sin tickets se conservan los números de Linear.",
       "team": "Equipo",
       "teamPlaceholder": "Selecciona un equipo",
       "project": "Proyecto",
       "projectPlaceholder": "Selecciona un proyecto",
+      "entireTeam": "Equipo entero",
       "noProject": "Tickets sin proyecto",
       "noTeams": "Esta clave de API no ve ningún equipo."
     },
@@ -776,14 +794,21 @@
       "issue_type": "Tipos de ticket",
       "initiative": "Iniciativas",
       "worklog": "Registro de tiempo"
+    },
+    "log": {
+      "title": "Registro",
+      "lines": "{count, plural, one {# línea} other {# líneas}}",
+      "warnings": "{count, plural, one {# aviso} other {# avisos}}",
+      "errors": "{count, plural, one {# error} other {# errores}}",
+      "showEarlier": "{count, plural, one {Mostrar # línea anterior} other {Mostrar # líneas anteriores}}",
+      "repeated": "Escrita {count} veces, la última el {time}"
     }
   },
   "issueTemplates": {
     "addTemplate": "Nueva plantilla",
     "editTemplate": "Editar la plantilla",
     "deleteTemplate": "Eliminar la plantilla",
-    "deleteTitle": "Eliminar la plantilla «{name}»",
-    "deleteMessage": "La plantilla se quita. Los tickets creados a partir de ella no se tocan. No se puede deshacer.",
+    "deleteMessage": "La plantilla <b>{name}</b> se quita. Los tickets creados a partir de ella no se tocan. No se puede deshacer.",
     "namePlaceholder": "Nombre de la plantilla",
     "descriptionPlaceholder": "Para qué es esta plantilla",
     "issueTitle": "Título del ticket",

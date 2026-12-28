@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link2, Pencil, Reply, Trash2 } from 'lucide-react';
+import { Link2, Pencil, Reply, Trash } from 'lucide-react';
 import { toast } from 'sonner';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
@@ -7,18 +7,18 @@ import GitHostMark from '@/components/common/git/GitHostMark';
 import Avatar from '@/components/common/Avatar';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { readCommentDraft } from '@/utils/commentDrafts';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { commentPath } from '@/utils/paths';
 import CommentBody from './CommentBody';
 import CommentComposer, { type ComposerContext } from './CommentComposer';
-import CommentReactionPicker from './CommentReactionPicker';
-import CommentReactions from './CommentReactions';
+import CommentReactionPicker from '@/components/common/comments/CommentReactionPicker';
+import CommentReactions from '@/components/common/comments/CommentReactions';
 import { useCommentLink } from '../../context/commentLink';
 import { useCommentReactions } from '../../hooks/useCommentReactions';
 import { useDeleteComment } from '../../services/comments.service';
-import { reactedEmojis, type ReactionViewer } from '../../utils/reactions';
+import { reactedEmojis, type ReactionViewer } from '@/utils/reactions';
 import { writeClipboardText } from '../../utils/clipboard';
 import { GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
 import { useTranslations } from 'next-intl';
@@ -57,7 +57,6 @@ export default function CommentItem({
   const deleteComment = useDeleteComment();
   const link = useCommentLink();
   const ws = useWorkspaceSlug();
-  const relativeTime = useRelativeTime();
   const author = item.actorName ?? t('unknownAuthor');
   const [editing, setEditing] = useState<'clicked' | 'restored' | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -102,7 +101,7 @@ export default function CommentItem({
           {item.actorSource && <ActorSourceIcon source={item.actorSource} />}
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">
-          · {relativeTime(item.createdAt)}
+          · <RelativeTime value={item.createdAt} />
           {item.editedAt && ` · ${t('edited')}`}
         </span>
         {(onReply || canEdit || canDelete || toggle || item.repositoryComment) && (
@@ -163,7 +162,7 @@ export default function CommentItem({
                 className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
                 title={t('deleteComment')}
               >
-                <Trash2 className="size-3.5" />
+                <Trash className="size-3.5" />
               </Button>
             )}
             {onReply && (
@@ -193,11 +192,16 @@ export default function CommentItem({
       ) : (
         <CommentBody issueId={item.issueId} body={item.body ?? ''} canEdit={!!canEdit} />
       )}
-      <CommentReactions reactions={reactions} viewerId={viewer?.id} onToggle={toggle} />
+      <CommentReactions
+        className="ps-8.5"
+        reactions={reactions}
+        viewerId={viewer?.id}
+        onToggle={toggle}
+      />
 
       {confirmingDelete && (
         <ConfirmDialog
-          title={t('deleteCommentTitle')}
+          title={t('deleteComment')}
           confirmLabel={t('deleteComment')}
           onConfirm={async () => {
             await deleteComment.mutateAsync({ issueId: item.issueId, commentId: item.id });

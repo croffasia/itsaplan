@@ -140,6 +140,32 @@ describe('personal project preferences', () => {
     ]);
   });
 
+  it('keeps preferences for a team manager who is not a member of the project', async () => {
+    const { api } = await setup();
+    const teamId = (await api.teams.get()).data![0]!.id;
+    const manager = await signUpTestUser();
+    const invite = await api
+      .teams({ teamId })
+      .invites.post({ email: manager.email, role: 'manager' });
+    const asManager = authedApi(manager.cookie);
+    expect((await asManager.invites({ token: invite.data!.token }).accept.post()).status).toBe(200);
+    expect((await asManager.projects.get()).data?.[0]).toMatchObject({ key: 'MKT', via: 'team' });
+
+    const update = await asManager
+      .projects({ projectKey: 'MKT' })
+      .preferences.patch({ isFavorite: true });
+
+    expect(update.status).toBe(200);
+    expect(update.data).toMatchObject({ isFavorite: true, isHidden: false });
+    expect((await asManager.projects.get()).data?.[0]).toMatchObject({
+      key: 'MKT',
+      isFavorite: true,
+    });
+    const starred = await asManager.projects.search.get({ query: { favorite: 'true' } });
+    expect(starred.data?.items.map((item) => item.key)).toEqual(['MKT']);
+    expect((await api.projects.get()).data?.[0]).toMatchObject({ isFavorite: false });
+  });
+
   it("denies a non-member and leaves the owner's preferences unchanged", async () => {
     const { api } = await setup();
     const outsider = authedApi((await signUpTestUser()).cookie);

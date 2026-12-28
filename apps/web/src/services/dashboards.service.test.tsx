@@ -4,13 +4,14 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
-import { useCreateDashboard } from './dashboards.service';
+import { useCreateDashboard, useUpdateDashboard } from './dashboards.service';
 import { qk } from './queryKeys';
 import type { Dashboard } from '@/lib/api/endpoints/dashboards';
 
 let root: Root;
 let dom: JSDOM;
 let client: QueryClient;
+let update: ReturnType<typeof useUpdateDashboard>;
 let create: ReturnType<typeof useCreateDashboard>;
 let descriptors: Map<string, PropertyDescriptor | undefined>;
 const created: Dashboard = {
@@ -24,6 +25,7 @@ const created: Dashboard = {
 };
 function Harness() {
   create = useCreateDashboard('TEST');
+  update = useUpdateDashboard('TEST');
   return null;
 }
 beforeEach(async () => {
@@ -78,4 +80,14 @@ it('retains one copy when the list already contains the created dashboard', asyn
     await create.mutateAsync({ input: { name: created.name } });
   });
   assert.deepEqual(client.getQueryData(qk.dashboards('TEST')), [created]);
+});
+
+it('makes a saved layout available for the next edit before the list refetches', async () => {
+  const other = { ...created, id: 7 };
+  const old = { ...created, layout: [{ id: 't', type: 'text', x: 0, y: 0, w: 4, h: 4 }] };
+  client.setQueryData(qk.dashboards('TEST'), [other, old]);
+  await act(async () => {
+    await update.mutateAsync({ id: old.id, input: { layout: [] } });
+  });
+  assert.deepEqual(client.getQueryData(qk.dashboards('TEST')), [other, created]);
 });

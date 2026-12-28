@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { setEmailSettings } from '@repo/auth';
-import { setExtraEmailTemplates } from '@repo/mailer';
+import { LOCALES, setExtraEmailTemplates } from '@repo/mailer';
 import { resetDb } from '#tests/helpers/db';
 import { addUser, setup, type Actor } from '../helpers';
 
@@ -38,24 +38,33 @@ describe('god email templates', () => {
       'magic',
       'inviteProject',
       'inviteTeam',
+      'joinRequested',
+      'joinAccepted',
       'assigned',
       'mentioned',
+      'commentMentioned',
       'commented',
       'stateChanged',
       'reacted',
       'documentMentioned',
       'documentCommentMentioned',
+      'approvalReceived',
+      'approvalAssigned',
+      'approvalApproved',
+      'approvalRejected',
+      'approvalCanceled',
+      'approvalPassedOn',
       'test',
     ]);
     const assigned = res.data!.templates.find((template) => template.key === 'assigned')!;
     expect(assigned).toMatchObject({
       group: 'notifications',
-      variables: ['actor', 'ref', 'title', 'site_name'],
+      variables: ['actor', 'ref', 'title', 'due', 'project', 'site_name'],
       hasLink: true,
       edits: {},
     });
-    expect(Object.keys(assigned.defaults)).toHaveLength(14);
-    expect(assigned.defaults.ru!.subject).toBe('{ref}: назначена на вас');
+    expect(Object.keys(assigned.defaults).sort()).toEqual([...LOCALES].sort());
+    expect(assigned.defaults.ru!.subject).toBe('Назначено вам: {ref} {title}');
     expect(res.data!.layout).toEqual(res.data!.defaultLayout);
     expect(res.data!.canSend).toBe(false);
   });

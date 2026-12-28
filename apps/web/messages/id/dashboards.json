@@ -15,12 +15,9 @@
   "searchWidgets": "Cari widget",
   "clearSearch": "Bersihkan pencarian",
   "noWidgetMatches": "Tidak ada widget yang cocok dengan “{query}”. Coba kata lain atau hapus pencarian.",
-  "noWidgetMatchesInGroup": "Tidak ada widget di grup ini yang cocok dengan “{query}”. Pilih Semua untuk mencari di semua grup.",
   "addPanel": {
     "title": "Tambah widget",
-    "description": "Seret widget ke dasbor.",
-    "all": "Semua",
-    "groupFilter": "Grup widget",
+    "description": "Klik widget untuk menambahkannya di bagian atas, atau seret ke tempat yang diinginkan.",
     "added": "{count, plural, =1 {Ditambahkan} other {Ditambahkan #}}",
     "status": "{count, plural, =0 {Belum ada yang ditambahkan} other {# widget ditambahkan}}",
     "undo": "Hapus yang terakhir",
@@ -30,17 +27,41 @@
   "widgetName": "Nama widget",
   "widgetSettings": "Pengaturan widget",
   "widgetOptions": "Opsi widget",
+  "duplicateWidget": "Duplikat",
   "removeWidget": "Hapus widget",
   "lastDays": "{days} hari terakhir",
+  "rows": "Baris",
   "showRows": "Tampilkan {count}",
-  "currentCycle": "Siklus saat ini",
-  "noActiveCycle": "Tidak ada siklus aktif.",
-  "cycleEmpty": "Belum ada isu di siklus ini.",
-  "cyclesOff": "Siklus dinonaktifkan di proyek ini.",
+  "more": "{count} lagi",
+  "viewAll": "Lihat semua",
+  "height": {
+    "label": "Tinggi",
+    "fit": "Sesuaikan dengan isi",
+    "fixed": "Tinggi tetap"
+  },
+  "settings": {
+    "project": "Proyek",
+    "period": "Periode",
+    "filter": "Filter",
+    "issues": "Issue",
+    "groupBy": "Kelompokkan menurut",
+    "forecast": "Perkiraan",
+    "show": "Tampilkan",
+    "order": "Urutan",
+    "changes": "Perubahan",
+    "status": "Status"
+  },
+  "currentCycle": "Cycle saat ini",
+  "noActiveCycle": "Tidak ada cycle aktif.",
+  "cycleEmpty": "Belum ada isu di cycle ini.",
+  "cyclesOff": "Cycle dinonaktifkan di proyek ini.",
   "widgetGroups": {
     "issues": "Issue",
     "cycles": "Cycle",
-    "agents": "Agen AI & webhook"
+    "initiatives": "Inisiatif",
+    "reports": "Laporan",
+    "agents": "Agen AI & webhook",
+    "other": "Lainnya"
   },
   "widgets": {
     "stat": {
@@ -72,12 +93,12 @@
       "description": "Issue per status, prioritas, tipe, penerima tugas, atau delegasi"
     },
     "agent_runs": {
-      "label": "Eksekusi agen",
-      "description": "Eksekusi terbaru dan statusnya, misalnya gagal atau dalam antrean"
+      "label": "Sesi agen",
+      "description": "Sesi terbaru dan statusnya, misalnya gagal atau dalam antrean"
     },
     "agent_health": {
       "label": "Kesehatan agen",
-      "description": "Tingkat keberhasilan dan eksekusi gagal semua agen dalam periode pilihan"
+      "description": "Tingkat keberhasilan dan sesi gagal semua agen dalam periode pilihan"
     },
     "webhook_health": {
       "label": "Kesehatan webhook",
@@ -85,19 +106,79 @@
     },
     "agent_workload": {
       "label": "Beban kerja agen",
-      "description": "Per agen: issue terbuka yang didelegasikan dan eksekusi yang berhasil"
+      "description": "Per agen: issue terbuka yang didelegasikan dan sesi yang berhasil"
     },
     "velocity": {
       "label": "Velocity",
-      "description": "Issue yang direncanakan dan selesai di siklus terakhir yang sudah berakhir"
+      "description": "Issue yang direncanakan dan selesai di cycle terakhir yang sudah berakhir"
     },
     "cycle_people": {
-      "label": "Orang di siklus",
-      "description": "Progres siklus saat ini per orang atau label"
+      "label": "Orang di cycle",
+      "description": "Progres cycle saat ini per orang atau label"
     },
     "cycle_time": {
       "label": "Waktu di kolom",
-      "description": "Berapa lama issue yang selesai di siklus saat ini berada di setiap kolom"
+      "description": "Berapa lama issue yang selesai di cycle saat ini berada di setiap kolom"
+    },
+    "people_load": {
+      "label": "Beban kerja orang",
+      "description": "Yang dipegang tiap orang di cycle yang berjalan dibanding biasanya, atau semua issue terbukanya"
+    },
+    "active_cycle": {
+      "label": "Cycle aktif",
+      "description": "Cycle yang sedang berjalan: cakupan, selesai, laju, dan burnup"
+    },
+    "team_velocity": {
+      "label": "Velocity tim",
+      "description": "Yang diselesaikan tiap tim dan proyek per cycle"
+    },
+    "initiatives": {
+      "label": "Inisiatif",
+      "description": "Inisiatif terbuka menurut kesehatan, yang perlu perhatian lebih dulu"
+    },
+    "initiative": {
+      "label": "Inisiatif",
+      "description": "Satu inisiatif: kesehatan, kemajuan, tanggal target, dan burnup"
+    },
+    "text": {
+      "label": "Teks",
+      "description": "Catatan, tujuan, atau tautan, dalam markdown"
+    },
+    "report_figures": {
+      "label": "Angka utama",
+      "description": "Issue selesai dan cycle time dibanding periode sebelumnya, serta issue terbuka, macet, dan lewat tenggat saat ini, dengan target"
+    },
+    "report_compare": {
+      "label": "Perbandingan proyek",
+      "description": "Tiap tim dan proyek berdampingan: selesai, sedang dikerjakan, lewat tenggat, cycle time"
+    },
+    "report_flow": {
+      "label": "Aliran kumulatif",
+      "description": "Issue di tiap kolom per hari, untuk melihat di mana pekerjaan menumpuk"
+    },
+    "report_cycle_time": {
+      "label": "Cycle time",
+      "description": "Berapa lama issue dari mulai sampai selesai, dengan median dan persentil ke-85"
+    },
+    "report_stuck": {
+      "label": "Issue macet",
+      "description": "Issue terbuka yang dikerjakan jauh lebih lama dari biasanya"
+    },
+    "report_time": {
+      "label": "Waktu dicatat",
+      "description": "Waktu yang dicatat per orang atau proyek, minggu demi minggu"
+    },
+    "report_table": {
+      "label": "Tabel pivot",
+      "description": "Issue dihitung menurut dua bidang, misalnya penerima tugas dan status"
+    },
+    "report_forecast": {
+      "label": "Perkiraan penyelesaian",
+      "description": "Kapan sisa pekerjaan kemungkinan selesai, berdasarkan laju terakhir"
+    },
+    "roadmap": {
+      "label": "Roadmap",
+      "description": "Inisiatif pada linimasa, dengan hari ini ditandai"
     }
   },
   "breakdown": {
@@ -204,12 +285,13 @@
     "targetLabel": "Target",
     "today": "Hari ini",
     "wholeProject": "Seluruh proyek",
-    "forecastWeeks": "Laju selama {weeks, plural, other {# minggu}}"
+    "forecastWeeks": "Laju selama {weeks, plural, other {# minggu}}",
+    "noForecastYet": "Belum ada perkiraan"
   },
   "agentRuns": {
-    "empty": "Belum ada eksekusi agen.",
+    "empty": "Belum ada sesi agen.",
     "filters": {
-      "all": "Semua eksekusi",
+      "all": "Semua sesi",
       "failed": "Gagal",
       "pending": "Dalam antrean",
       "success": "Berhasil"
@@ -228,13 +310,14 @@
       "api": "dijalankan lewat API",
       "schedule": "berjalan sesuai jadwal",
       "status": "berjalan saat perubahan status",
-      "event": "berjalan saat peristiwa pada"
+      "event": "berjalan saat peristiwa pada",
+      "approval": "berlanjut setelah keputusan di"
     }
   },
   "agentHealth": {
-    "empty": "Tidak ada eksekusi agen.",
+    "empty": "Tidak ada sesi agen.",
     "successRate": "tingkat keberhasilan",
-    "runs": "{count, plural, one {# eksekusi} other {# eksekusi}}",
+    "runs": "{count, plural, one {# sesi} other {# sesi}}",
     "failed": "{count} gagal",
     "queued": "{count} dalam antrean"
   },
@@ -247,9 +330,10 @@
   },
   "agentWorkload": {
     "empty": "Tidak ada agen dalam proyek ini.",
+    "emptySeveral": "Tidak ada agen dalam proyek-proyek ini.",
     "agent": "Agen",
     "delegated": "Didelegasikan",
-    "runs": "Eksekusi",
+    "runs": "Sesi",
     "failed": "{count} gagal",
     "kind": {
       "external": "Eksternal",
@@ -261,5 +345,93 @@
     "inProgress": "Sedang dikerjakan",
     "backlog": "Backlog",
     "unassigned": "Belum ditugaskan"
+  },
+  "allProjects": "Semua proyek",
+  "lockedWidget": "Tidak tersedia di edisi ini",
+  "unknownWidget": "Widget ini tidak tersedia di sini.",
+  "mocks": {
+    "figures": {
+      "done": "Selesai",
+      "cycleTime": "Cycle time",
+      "inProgress": "Sedang dikerjakan",
+      "open": "Terbuka",
+      "stuck": "Macet",
+      "overdue": "Lewat tenggat"
+    },
+    "logged": "Dicatat",
+    "before": "{value} di periode sebelumnya",
+    "change": "{change} dibanding periode sebelumnya",
+    "teamAndProject": "Tim dan proyek",
+    "columns": {
+      "todo": "Akan dikerjakan",
+      "inProgress": "Sedang dikerjakan",
+      "review": "Review",
+      "done": "Selesai"
+    },
+    "cycleTimeLine": "Separuh dari {done} issue selesai butuh {p50} atau kurang, 85% butuh {p85} atau kurang",
+    "p50": "50%: {days}",
+    "p85": "85%: {days}",
+    "stuckHeading": "Lebih lama dari biasanya: {count} dari {started} yang sedang dikerjakan",
+    "usuallyLeaves": "85% keluar dari {column} dalam {days}",
+    "total": "Total",
+    "forecastSummary": "{open, plural, other {# issue terbuka}}, {pace} selesai per minggu dalam {weeks, plural, other {# minggu terakhir}}",
+    "likely": {
+      "p50": "Peluang 50% selesai pada",
+      "p85": "Peluang 85% selesai pada",
+      "p95": "Peluang 95% selesai pada"
+    }
+  },
+  "loadFailed": "Tidak dapat memuat data.",
+  "widgetProject": "Proyek",
+  "initiativesOff": "Inisiatif dinonaktifkan di proyek ini.",
+  "peopleLoad": {
+    "empty": "Tidak ada yang memegang issue.",
+    "usualTitle": "Biasanya menyelesaikan {usual} per cycle",
+    "source": "Yang dihitung",
+    "sources": {
+      "cycle": "Cycle yang berjalan",
+      "open": "Semua issue terbuka"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "Dari rencana",
+    "teamCycles": "Cycle tim"
+  },
+  "measures": {
+    "label": "Hitungan",
+    "issues": "Issue",
+    "points": "Story point",
+    "minutes": "Estimasi waktu"
+  },
+  "initiatives": {
+    "empty": "Tidak ada inisiatif terbuka."
+  },
+  "initiative": {
+    "label": "Inisiatif",
+    "pick": "Pilih inisiatif di pengaturan widget.",
+    "pickPlaceholder": "Pilih inisiatif",
+    "unavailable": "Inisiatif telah dihapus, atau Anda tidak dapat melihatnya.",
+    "target": "Target {date}"
+  },
+  "text": {
+    "label": "Teks",
+    "empty": "Belum ada teks.",
+    "write": "Klik untuk menulis. Markdown didukung: **tebal**, daftar, tautan.",
+    "edit": "Edit teks",
+    "placeholder": "Markdown: **bold**, daftar, tautan"
+  },
+  "home": {
+    "emptyTitle": "Belum ada dasbor",
+    "emptyDescription": "Dasbor menampilkan angka dan grafik utama dalam satu layar. Pilih tim dan proyek, lalu pantau perkembangan pekerjaannya.",
+    "namePlaceholder": "Ringkasan perusahaan",
+    "settings": "Pengaturan dasbor",
+    "create": "Buat dasbor",
+    "created": "Dasbor dibuat",
+    "saved": "Dasbor disimpan",
+    "delete": "Hapus dasbor",
+    "deleteText": "<b>{name}</b> dihapus untuk semua yang melihatnya. Proyek-proyeknya tidak berubah.",
+    "deleted": "Dasbor dihapus",
+    "noProjectsTitle": "Tidak ada proyek untuk ditampilkan",
+    "noProjectsDescription": "Anda tidak memiliki akses ke dasbor di satu pun proyeknya."
   }
 }

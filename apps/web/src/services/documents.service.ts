@@ -1,5 +1,9 @@
 import { hashKey, keepPreviousData, useQuery } from '@tanstack/react-query';
-import { listDocuments, searchWorkspaceDocuments } from '@/lib/api/endpoints/documents';
+import {
+  compareDocumentVersions,
+  listDocuments,
+  searchWorkspaceDocuments,
+} from '@/lib/api/endpoints/documents';
 import { qk } from '@/services/queryKeys';
 
 export const documentsQuery = (spaceKey: string, q = '', archived = false) => ({
@@ -43,5 +47,17 @@ export function useWorkspaceDocumentsSearchQuery(
     queryFn: () => searchWorkspaceDocuments(workspaceId!, projectIds, q),
     enabled: workspaceId !== null && (all || q.length > 0),
     placeholderData: all ? keepPreviousData : undefined,
+  });
+}
+
+// A page at two saved versions. Both are fixed once `to` is given; without it the comparison
+// ends at the current version, which may move.
+export function useDocumentChangesQuery(documentId: number, from: number, to?: number) {
+  return useQuery({
+    queryKey: ['documents', 'changes', documentId, from, to ?? null],
+    queryFn: () => compareDocumentVersions(documentId, from, to),
+    staleTime: to ? Infinity : 0,
+    // Stepping through versions keeps the last comparison up until the next one arrives.
+    placeholderData: keepPreviousData,
   });
 }

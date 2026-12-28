@@ -30,10 +30,10 @@ export function CalendarDayColumn({
   return (
     <CalendarDropZone
       id={dropId('day', dateKey)}
-      className="group/add flex min-h-0 min-w-0 flex-col border-s first:border-s-0"
+      className="group/add flex min-h-0 min-w-0 flex-col border-s border-divider first:border-s-0"
     >
-      <div className="flex flex-col items-start gap-1 border-b px-3 py-2">
-        <span className="text-xs text-muted-foreground">{weekday}</span>
+      <div className="flex flex-col items-start gap-1 border-b border-divider px-3 py-2">
+        <span className="text-xs text-subtle-foreground">{weekday}</span>
         <span
           className={cn(
             '-ms-1.5 rounded-md px-1.5 text-lg leading-7 font-medium text-foreground',

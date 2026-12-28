@@ -6,7 +6,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { usePaging } from '@/hooks/usePaging';
 import ListPager from '@/components/common/ListPager';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import SearchInput from '@/components/common/SearchInput';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import GodSectionPage from './components/GodSectionPage';
 import GodProjectDetailPanel from './components/projects/GodProjectDetailPanel';
 import GodProjectsTable from './components/projects/GodProjectsTable';
@@ -30,18 +30,23 @@ export default function GodProjectsPage() {
   const total = projectsQuery.data?.total ?? 0;
 
   return (
-    <GodSectionPage slug="projects" widthClassName="max-w-none">
-      <div className="space-y-4">
-        <SearchInput
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            paging.reset();
+    <GodSectionPage
+      slug="projects"
+      widthClassName="max-w-none"
+      toolbar={
+        <PageToolbar
+          search={{
+            value: search,
+            onChange: (value) => {
+              setSearch(value);
+              paging.reset();
+            },
+            placeholder: t('searchPlaceholder'),
           }}
-          placeholder={t('searchPlaceholder')}
-          className="max-w-md min-w-[240px]"
         />
-
+      }
+    >
+      <div className="space-y-4">
         {projectsQuery.isPending ? (
           <ListSkeleton rows={6} rowClassName="h-12" />
         ) : total === 0 ? (

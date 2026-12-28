@@ -44,7 +44,7 @@ export function IssueCardSubtaskRow({
             onOpen?.(subtask.id);
           }}
           className={cn(
-            '-mx-1.5 flex items-center gap-2 rounded px-1.5 py-1 text-start',
+            '-mx-1.5 flex items-center gap-2 rounded px-1.5 py-1 text-start text-xs leading-4',
             onOpen && 'cursor-pointer hover:bg-foreground/8',
           )}
         >
@@ -52,19 +52,17 @@ export function IssueCardSubtaskRow({
             <StateIcon
               stateType={column.stateType}
               color={column.color}
-              className="size-3 shrink-0"
+              className="size-3.5 shrink-0"
             />
           )}
           {showSource && subtask.source && <SourceMark source={subtask.source} />}
-          <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-            {subtask.identifier}
-          </span>
+          <span className="shrink-0 text-subtle-foreground">{subtask.identifier}</span>
           <span
             ref={titleRef}
             dir="auto"
             className={cn(
-              'truncate text-[11px] text-foreground/85',
-              column?.stateType === 'completed' && 'text-muted-foreground/70 line-through',
+              'truncate text-muted-foreground',
+              column?.stateType === 'completed' && 'line-through',
             )}
           >
             {subtask.title}

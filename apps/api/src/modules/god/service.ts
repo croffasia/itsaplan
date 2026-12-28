@@ -35,16 +35,12 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
-import { accountsManagedByScim } from '@repo/auth';
+import { accountReady, accountsManagedByScim } from '@repo/auth';
 import { iso } from '#shared/lib';
 import { deleteAccount } from '#shared/account-deletion';
-import {
-  defaultMemberPermissions,
-  fullPermissions,
-  normalizePermissions,
-  type Permissions,
-} from '#shared/permissions';
-import { listAllMembers, listMemberContexts } from '#modules/members/service';
+import { memberPermissions } from '#shared/member-roles';
+import { effectivePermissions, type Permissions } from '#shared/permissions';
+import { listAllMembers, listMemberContexts, toMemberContext } from '#modules/members/service';
 import type { TeamStanding } from '#modules/teams/service';
 
 // Data access for the instance directories (god mode): every account and every
@@ -89,8 +85,7 @@ export interface InstanceUserProject {
   role: 'owner' | 'member';
   roleId: number | null;
   roleName: string | null;
-  // The effective matrix: full for an owner, the assigned role's matrix for a
-  // member, the default member matrix when no role is assigned.
+  // The effective matrix.
   permissions: Permissions;
   ownerCount: number;
   joinedAt: string;
@@ -101,14 +96,6 @@ export interface InstanceUserDetail extends InstanceUserRow {
 }
 
 type UserRow = typeof user.$inferSelect;
-
-// The effective matrix of a membership: full for an owner, the assigned role's
-// matrix for a member, the default member matrix when no role is assigned.
-function resolvePermissions(role: 'owner' | 'member', rolePermissions: unknown): Permissions {
-  if (role === 'owner') return fullPermissions();
-  if (!rolePermissions) return defaultMemberPermissions();
-  return normalizePermissions(rolePermissions);
-}
 
 // The per-user facts that live in other tables. Collected in one grouped query
 // each and joined in memory, so the user query stays a plain select.
@@ -249,7 +236,7 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
         role: projectMember.role,
         roleId: projectMember.roleId,
         roleName: teamRole.name,
-        permissions: teamRole.permissions,
+        permissions: memberPermissions(),
         joinedAt: projectMember.createdAt,
       })
       .from(projectMember)
@@ -272,7 +259,7 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
       roleId: m.roleId,
       roleName: m.roleName,
       ownerCount: ownerCounts.get(m.projectId) ?? 0,
-      permissions: resolvePermissions(role, m.permissions),
+      permissions: effectivePermissions(toMemberContext(role, m.permissions).permissions),
       joinedAt: iso(m.joinedAt),
     };
   });
@@ -568,7 +555,7 @@ export async function getInstanceProject(projectId: number): Promise<InstancePro
         role: m.role,
         roleId: m.roleId,
         roleName: m.roleName,
-        permissions: context.permissions,
+        permissions: effectivePermissions(context.permissions),
         description: m.description,
         timezone: m.timezone,
         joinedAt: m.createdAt,
@@ -828,13 +815,15 @@ export async function listInstanceTeamMembers(
 }
 
 // Marks the account's email address as confirmed and returns the updated user.
-// Returns null for an unknown id.
+// Returns null for an unknown id. An account that waited for the confirmation is set up now, as
+// after the confirmation link.
 export async function verifyInstanceUserEmail(userId: string): Promise<InstanceUserDetail | null> {
-  const updated = await db
+  const [confirmed] = await db
     .update(user)
     .set({ emailVerified: true })
     .where(eq(user.id, userId))
-    .returning({ id: user.id });
-  if (updated.length === 0) return null;
+    .returning({ email: user.email });
+  if (!confirmed) return null;
+  await accountReady({ id: userId, email: confirmed.email });
   return getInstanceUser(userId);
 }

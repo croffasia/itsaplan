@@ -64,21 +64,20 @@
       "description": "Takım ajanlarının modellere harcadığı miktar (ajan, proje ve gün bazında)."
     },
     "queue": {
-      "title": "Ajan çalıştırmaları"
+      "title": "Ajan oturumları"
     }
   },
   "info": {
-    "team": "Takım",
-    "teamHint": "Takım projelerinin altında toplandığı ad.",
     "slug": "URL",
-    "slugHint": "Değişiklikleri kaydetmek için gereklidir. Küçük harfler, rakamlar ve tireler.",
+    "slugHint": "Takımın bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
     "slugInvalid": "Harfle başlayan, 2–40 arası küçük harf, rakam veya tire kullanın.",
+    "slugRedirects": "Bu URL daha önce başka bir takım veya çalışma alanına aitti. Eski bağlantıları artık çalışmayacak.",
     "role": "Rolünüz",
     "created": "Oluşturulma",
     "leads": "Sahipler ve yöneticiler",
     "leadsHint": "Bu takımı ve projelerini yönetebilen kişiler.",
     "saved": "Takım kaydedildi",
-    "leaveHint": "Üyesi olduğunuz projelerdeki erişiminiz kalır. Takıma tekrar katılmak için bir sahibin sizi eklemesi gerekir.",
+    "leaveHint": "Takımın tüm projelerinden de ayrılırsınız. Geri dönmek için bir sahibin sizi davet etmesi gerekir.",
     "delete": {
       "action": "Takımı sil",
       "hint": "Takım, ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur.",
@@ -86,10 +85,15 @@
       "blockedPages": "Önce takımın Belgeler sayfalarını taşıyın veya silin ya da çalışma alanı sahibinden isteyin.",
       "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
       "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
-      "title": "{name} silinsin mi?",
       "description": "<strong>{name}</strong> takımı ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Takım silindi"
     }
+  },
+  "slugChange": {
+    "redirect": "<code>{from}</code> içeren bağlantılar <code>{to}</code> adresini açacak.",
+    "lost": "<code>{previous}</code> içeren bağlantılar artık çalışmayacak.",
+    "once": "Yalnızca son eski URL saklanır. Bir sonraki değişiklikten sonra <code>{from}</code> içeren bağlantılar çalışmayacak.",
+    "confirm": "URL'yi değiştir"
   },
   "columns": {
     "project": "Proje",
@@ -99,8 +103,7 @@
     "created": "Oluşturulma",
     "account": "Ad",
     "role": "Rol",
-    "joined": "Katılma",
-    "permissions": "İzinler"
+    "joined": "Katılma"
   },
   "invite": {
     "action": "Takıma davet et",
@@ -125,16 +128,15 @@
     "resendEmail": "E-posta gönder",
     "resendingEmail": "Gönderiliyor…",
     "revokeAction": "Daveti iptal et",
-    "revokeTitle": "{email} için davet iptal edilsin mi?",
     "revokeConfirm": "Daveti iptal et",
-    "revokeDescription": "Bağlantı çalışmayı durdurur. Daha sonra tekrar davet edebilirsiniz.",
+    "revokeDescription": "<b>{email}</b> için bağlantı çalışmayı durdurur. Daha sonra tekrar davet edebilirsiniz.",
     "pending": "Davet edildi",
     "expiredAt": "süresi {date} tarihinde doldu",
     "renew": "Yenile",
     "renewing": "Yenileniyor…"
   },
   "manage": {
-    "label": "Takımları yönet",
+    "label": "Çalışma alanını yönet",
     "teams": "Takımlar",
     "yourTeams": "Takımlarınız",
     "otherTeams": "Diğer takımlar",
@@ -156,11 +158,9 @@
     "noMatches": "“{query}” ile eşleşen rol bulunamadı.",
     "default": "Varsayılan",
     "system": "Sistem",
-    "editAction": "Rolü düzenle",
     "deleteAction": "Rolü sil",
-    "deleteTitle": "\"{name}\" rolünü sil",
-    "deleteDescription": "Bu role bağlı hiçbir varlık yok. Bu işlem geri alınamaz.",
-    "deleteInUse": "Bu rol hala kullanımda. Bu roldeki her şeyin taşınacağı yeni rolü seçin.",
+    "deleteDescription": "<b>{name}</b> rolüne bağlı hiçbir varlık yok. Bu işlem geri alınamaz.",
+    "deleteInUse": "<b>{name}</b> rolü hala kullanımda. Bu roldeki her şeyin taşınacağı yeni rolü seçin.",
     "usageLoading": "Bu roldeki varlıklar denetleniyor…",
     "usageMembers": "Üyeler",
     "usageAgents": "Ajanlar",
@@ -188,7 +188,7 @@
         "create": "Yeni",
         "update": "Üzerine yaz",
         "skip": "Atla (sistem rolü)",
-        "invalid": "Atla (izin sırası uygun değil)"
+        "invalid": "Atla (izinlerin düzeltilmesi gerekiyor)"
       }
     },
     "transferErrors": {
@@ -275,7 +275,7 @@
   "panel": {
     "created": "{date} tarihinde oluşturuldu",
     "newProject": "Yeni proje",
-    "noProjects": "Bu takımın henüz projesi yok.",
+    "noProjects": "Henüz proje yok",
     "searchProjects": "Projeleri ara",
     "noProjectsMatch": "“{query}” ile eşleşen proje bulunamadı.",
     "projectMembers": "Proje üyeleri",
@@ -297,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "{name} takımından ayrıl?",
     "confirm": "Takımdan ayrıl",
     "description": "<strong>{name}</strong> takımından ve tüm projelerinden ayrılacaksınız. Projeler takımda kalır. Geri dönmek için bir takımdan davet almanız gerekir."
   },
@@ -306,9 +305,9 @@
     "email": "E-posta",
     "telegram": "Telegram",
     "emailProvider": "E-posta sağlayıcısı",
-    "emailProviderHint": "Sistem sağlayıcısı veya takımın kendi sağlayıcısı üzerinden gönderin. Kimlik bilgileri şifrelenmiş olarak saklanır.",
+    "emailProviderHint": "Sistem sağlayıcısı veya kendi sağlayıcınız üzerinden gönderin. Kimlik bilgileri şifrelenmiş olarak saklanır.",
     "systemAvailable": "Bildirimler bu örneklem için yapılandırılmış sağlayıcı üzerinden gönderilir. Burada ek bilgi gerekmez.",
-    "systemUnavailable": "Örneklem sağlayıcısı kullanılamıyor. Yöneticiden sağlayıcıyı yapılandırmasını ve takımlarla paylaşmasını isteyin veya bu takım için özel bir sağlayıcı kurun.",
+    "systemUnavailable": "Örnek sağlayıcısı kullanılamıyor. Yöneticiden sağlayıcıyı kurmasını ve çalışma alanlarıyla paylaşmasını isteyin veya kendi sağlayıcınızı kullanın.",
     "host": "Sunucu (Host)",
     "port": "Bağlantı Noktası (Port)",
     "encryption": "Şifreleme",
@@ -329,7 +328,15 @@
     "telegramBotHint": "Takımın her projesi için bildirimleri ileten bot. Üyeler kendi sohbetlerini bildirim ayarlarından seçerler. Jeton şifrelenmiş olarak saklanır.",
     "botToken": "Bot API jetonu (isteğe bağlı)",
     "emailSaved": "E-posta sağlayıcısı kaydedildi",
-    "telegramSaved": "Telegram sağlayıcısı kaydedildi"
+    "telegramSaved": "Telegram sağlayıcısı kaydedildi",
+    "followsWorkspace": "Bu takım, çalışma alanının e-posta ve Telegram ayarlarını kullanıyor.",
+    "leaving": {
+      "title": "Bu bölüm kaldırılacak",
+      "description": "E-posta ve Telegram artık çalışma alanında ayarlanıyor. Bu takım ayarları gelecek bir sürüme kadar çalışır.",
+      "switch": "Çalışma alanı ayarlarını kullan",
+      "switchWarning": "Takımın e-posta sağlayıcısı ve Telegram botu silinir. Bildirimler çalışma alanında ayarlandığı şekilde gönderilir.",
+      "switched": "Takım artık çalışma alanı ayarlarını kullanıyor"
+    }
   },
   "integrations": {
     "noAccess": "Bu takımın entegrasyonlarına erişiminiz yok.",
@@ -338,7 +345,6 @@
     "editLabel": "{integration} kimlik bilgisini düzenle",
     "delete": "Kimlik bilgisini sil",
     "deleteLabel": "{integration} kimlik bilgisini sil",
-    "deleteTitle": "{integration} kimlik bilgisi silinsin mi?",
     "label": "Etiket (isteğe bağlı)",
     "labelPlaceholder": "Örn. Takım hesabı",
     "labelHint": "Bu kimlik bilgisini aynı entegrasyonun diğer kimlik bilgilerinden ayırt eder. Gizli anahtarlar şifrelenmiş olarak saklanır.",
@@ -363,8 +369,9 @@
     "checkRejected": "{integration} kimlik bilgisini reddetti. Kontrol edip yeniden deneyin.",
     "checkUnavailable": "{integration} kontrole yanıt vermedi. Daha sonra yeniden deneyin.",
     "checkUnknown": "Bu kimlik bilgisi otomatik olarak kontrol edilemiyor. Yine de kaydedebilirsiniz.",
-    "empty": "Henüz kimlik bilgisi yok",
-    "emptyHint": "Ajanların bir yapay zekâ sağlayıcısını veya aracı kullanabilmesi için bir kimlik bilgisi ekleyin.",
+    "empty": "Henüz entegrasyon yok",
+    "emptyHint": "Entegrasyon, ajanlara dış bir hizmete erişim verir: bir yapay zekâ sağlayıcısının modeli veya bir araç. Anahtar şifreli saklanır ve takımın tüm projelerinde çalışır.",
+    "emptyAsk": "Bir entegrasyon eklemesi için takım sahibine veya yöneticisine danışın.",
     "deleteMessage": "{kind, select, llm {Bununla çalışan ajanlar, onlar için başka bir kimlik bilgisi seçene kadar çalışmayacak.} tool {Bunu kullanan araçlar silinecek ve ajanlar artık onları çağıramayacak.} service {Bunu kullanan araçlar silinecek ve ajanlar artık onları çağıramayacak.} other {}} Bu işlem geri alınamaz.",
     "groups": {
       "llm": {
@@ -389,12 +396,11 @@
     "newSkill": "Yeni yetenek",
     "create": "Yetenek oluştur",
     "delete": "Yeteneği sil",
-    "deleteTitle": "Yetenek silinsin mi?",
     "deleteLabel": "{name} yeteneğini sil",
-    "deleteMessage": "“{name}” silinecek ve onu kullanan tüm ajanlardan kaldırılacak. Bu işlem geri alınamaz.",
+    "deleteMessage": "<b>{name}</b> silinecek ve onu kullanan tüm ajanlardan kaldırılacak. Bu işlem geri alınamaz.",
     "editLabel": "{name} yeteneğini düzenle",
     "empty": "Henüz yetenek yok",
-    "emptyHint": "Bir yetenek oluşturun, ardından ihtiyaç duyan ajanlarda etkinleştirin.",
+    "emptyHint": "Yetenek, dahili bir ajanın gerektiğinde açtığı talimattır. Örneğin kodun nasıl inceleneceği veya raporun nasıl yazılacağı. Burada yazın, dosya yükleyin veya GitHub'dan alın.",
     "name": "Ad (isteğe bağlı)",
     "namePlaceholder": "Boş bırakırsanız ad markdown'dan alınır",
     "descriptionPlaceholder": "Ne yaptığı ve ne zaman kullanılacağı",
@@ -439,13 +445,12 @@
     "add": "Araç ekle",
     "delete": "Aracı sil",
     "deleteLabel": "{tool} aracını sil",
-    "deleteTitle": "{tool} silinsin mi?",
     "tool": "Araç",
     "scopes": "Belirteç izinleri",
     "dateAdded": "Eklendi",
     "noScopes": "Yok",
     "empty": "Henüz araç yok",
-    "emptyHint": "Bir araç ekleyin, ardından ihtiyaç duyan ajanlarda etkinleştirin.",
+    "emptyHint": "Araç, ajanın dış bir hizmetle çalışmasını sağlar: örneğin e-posta gönderir veya bir tabloyu doldurur. Takıma ekleyin, sonra gereken ajanlar için açın.",
     "search": "Araçları ara",
     "noMatches": "“{query}” ile eşleşen araç bulunamadı.",
     "nothingFound": "Sonuç bulunamadı",
@@ -457,7 +462,7 @@
     "noCredential": "Henüz {integration} kimlik bilgisi yok",
     "noCredentialHint": "Bu araçları seçmek için bir tane ekleyin.",
     "noCredentialAsk": "Takımın entegrasyonlarını yöneten kişiden bir tane eklemesini isteyin.",
-    "deleteMessage": "Bunu kullanan ajanlar artık onu çağıramaz.",
+    "deleteMessage": "<b>{name}</b> aracını kullanan ajanlar artık onu çağıramaz.",
     "selectGroup": "Tümünü seç",
     "clearGroup": "Temizle",
     "selectedCount": "{count, plural, one {# araç seçildi} other {# araç seçildi}}",
@@ -508,12 +513,11 @@
     "create": "Ajan oluştur",
     "save": "Ajanı kaydet",
     "delete": "Ajanı sil",
-    "deleteTitle": "Yapay zekâ ajanı silinsin mi?",
     "edit": "Ajanı düzenle",
     "empty": "Henüz yapay zekâ ajanı yok",
-    "emptyHint": "Bir ajan oluşturun, sonra onu çalışacağı projelere ekleyin.",
+    "emptyHint": "Ajan, takımın yapay zekâ üyesidir. Ona hemen veya zamanlanmış iş verin, onunla akışlar kurun, yorumlarda ya da sohbette konuşun.",
+    "emptyAsk": "Bir ajan eklemesi için takım sahibine veya yöneticisine danışın.",
     "agent": "Yapay zekâ ajanı",
-    "sheetSubtitle": "İş devredebileceğiniz bir bot kullanıcı",
     "kind": "Tür",
     "kindLabel": {
       "external": "Harici",
@@ -575,7 +579,6 @@
     "invocationSecretHint": "X-Itsaplan-Signature başlığını bununla kontrol edin.",
     "invocationSecretRotated": "İmza gizli anahtarı yeniden oluşturuldu",
     "invocationRotate": "Gizli anahtarı yeniden oluştur",
-    "invocationRotateTitle": "İmza gizli anahtarı yeniden oluşturulsun mu?",
     "invocationRotateMessage": "<v>{name}</v> için istekler hemen yeni anahtara geçer. Endpoint'inizi güncelleyin, yoksa sonraki görevleri reddeder.",
     "invocationTest": "Test isteği",
     "invocationTestHint": "Kayıtlı URL'ye imzalı bir ping gönderir.",
@@ -717,18 +720,18 @@
     "hideKey": "Anahtarı gizle",
     "copyKey": "Anahtarı kopyala",
     "dismiss": "Kapat",
-    "regenerateTitle": "API anahtarı yeniden oluşturulsun mu?",
     "regenerateConfirm": "Anahtarı yenile",
     "apiKey": "API anahtarı",
     "apiKeyValue": "API anahtarı {start}…",
-    "runHistory": "Çalışma geçmişi",
-    "noRuns": "Henüz çalıştırma yok. Tetikleyicilerden, zamanlamalardan ve manuel görevlerden gelen çalıştırmalar burada görünür.",
+    "runHistory": "Oturum geçmişi",
+    "noRuns": "Henüz oturum yok. Tetikleyicilerden, zamanlamalardan ve manuel görevlerden gelen oturumlar burada görünür.",
     "loadMore": "25 tane daha yükle",
-    "endOfHistory": "Daha eski çalıştırma yok",
+    "endOfHistory": "Daha eski oturum yok",
     "manualTask": "Manuel görev",
     "apiTask": "API görevi",
     "scheduledTask": "Zamanlanmış görev",
     "documentTask": "Belge yorumu",
+    "initiativeTask": "Girişim yorumu",
     "failed": "Başarısız",
     "task": "Görev",
     "error": "Hata",
@@ -767,7 +770,7 @@
     "noProjectsShort": "Proje yok",
     "chatNeedsAgent": "Burada test etmek için önce yapay zekâ ajanını oluşturun.",
     "chatNeedsProject": "Burada test etmek için yapay zekâ ajanını bir projeye ekleyin.",
-    "triggerFieldsTitle": "Çalıştırmayı başlatan özel alanlar",
+    "triggerFieldsTitle": "Oturumu başlatan özel alanlar",
     "search": "Ajan ara",
     "noMatches": "Aramaya veya filtrelere uyan ajan yok.",
     "provider": "Model sağlayıcısı",
@@ -777,15 +780,36 @@
     "triggerFieldCount": "{count, plural, one {# alan} other {# alan}}",
     "projectsCount": "{count, plural, one {# projede} other {# projede}} çalışır",
     "showAllProjects": "{count} projenin tümünü göster",
-    "changeProjects": "Projeleri değiştir"
+    "changeProjects": "Projeleri değiştir",
+    "home": {
+      "subtitle": "{workspace} içinde erişebildiğiniz yapay zekâ ajanları.",
+      "team": "Ekip",
+      "loadFailed": "Ajanlar yüklenemedi",
+      "loadFailedHint": "Bağlantınızı kontrol edip tekrar deneyin.",
+      "noMatch": "Ajan bulunamadı",
+      "noMatchHint": "Başka bir arama deneyin veya filtreleri değiştirin."
+    }
   },
   "members": {
     "roleSaved": "{name} artık {role}",
     "removeAction": "Takımdan çıkar",
-    "removeTitle": "{name} takımdan çıkarılsın mı?",
     "removeConfirm": "Takımdan çıkar",
-    "removeDescription": "Takımdan ve tüm projelerinden ayrılırlar. İşleri kendilerine atanmış olarak kalır. Daha sonra tekrar davet edebilirsiniz.",
+    "removeDescription": "<b>{name}</b> takımdan ve tüm projelerinden ayrılır. İşleri kendisine atanmış olarak kalır. Daha sonra tekrar davet edebilirsiniz.",
     "removed": "{name} takımdan çıkarıldı"
+  },
+  "memberProjects": {
+    "title": "Proje erişimi",
+    "add": "Projelere ekle",
+    "role": "Rol",
+    "submit": "{count, plural, =0 {Ekle} one {# projeye ekle} other {# projeye ekle}}",
+    "added": "{count, plural, one {# projeye eklendi} other {# projeye eklendi}}",
+    "remove": "Projeden çıkar",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> takım sahibidir ve tüm projelere tam erişimini korur.} manager {<b>{name}</b> takım yöneticisidir ve tüm projeleri görüntülemeye devam eder.} other {<b>{name}</b> bu projeye erişimini kaybeder. Daha sonra yeniden ekleyebilirsiniz.}}",
+    "emptyTitle": "Henüz proje yok",
+    "rank": {
+      "owner": "Takım sahiplerinin tüm projelere tam erişimi vardır.",
+      "manager": "Takım yöneticileri tüm projeleri görüntüleyebilir."
+    }
   },
   "mcp": {
     "title": "MCP",
@@ -817,8 +841,6 @@
     },
     "info": {
       "description": "Takımlarınızın bağlı olduğu çalışma alanı.",
-      "workspace": "Çalışma alanı",
-      "workspaceHint": "Herkesin bu çalışma alanı için gördüğü ad.",
       "slugHint": "Çalışma alanının bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
       "slugOwnerOnly": "URL'yi yalnızca sahip değiştirir.",
       "role": "Rolünüz",
@@ -834,11 +856,23 @@
       "managers": "Sahip ve yöneticiler",
       "members": "Takımlardaki herkes"
     },
+    "joinRequests": {
+      "title": "Katılma istekleri",
+      "description": "Çalışma alanının dışındaki kişiler başlangıç ekranından katılmak ister.",
+      "who": "Kim yanıtlar",
+      "whoHint": "Her isteği gelen kutusunda alır ve kişiyi herhangi bir projeye ekleyebilir.",
+      "ownerOnly": "İsteklere kimin yanıt vereceğini yalnızca sahip seçer.",
+      "owner": "Yalnızca sahip",
+      "managers": "Sahip ve yöneticiler",
+      "chosen": "Seçilen yöneticiler",
+      "noneChosen": "Kimse seçilmedi, bu yüzden sahip yanıtlar.",
+      "saved": "İstek ayarları kaydedildi"
+    },
     "runLimit": {
-      "title": "Aynı anda ajan çalıştırma",
-      "description": "Ajanlarının kaç çalıştırmasının aynı anda yürüyeceği. Diğerleri sırada bekler. 0 kendi sınırı yok demektir.",
-      "descriptionCapped": "Ajanlarının kaç çalıştırmasının aynı anda yürüyeceği, en fazla {max}. Diğerleri sırada bekler. 0 olursa sınır {max} olur.",
-      "ownerOnly": "Aynı anda kaç ajan çalıştırması yürüyeceğini yalnızca sahip değiştirir.",
+      "title": "Aynı anda çalışan ajan oturumları",
+      "description": "Ajanlarının kaç oturumunun aynı anda yürüyeceği. Diğerleri sırada bekler. 0 kendi sınırı yok demektir.",
+      "descriptionCapped": "Ajanlarının kaç oturumunun aynı anda yürüyeceği, en fazla {max}. Diğerleri sırada bekler. 0 olursa sınır {max} olur.",
+      "ownerOnly": "Aynı anda kaç ajan oturumunun yürüyeceğini yalnızca sahip değiştirir.",
       "none": "Sınır yok"
     },
     "sharing": {
@@ -980,6 +1014,25 @@
       "removePrice": "Fiyatı kaldır",
       "save": "Fiyatı kaydet"
     },
+    "email": {
+      "title": "E-posta",
+      "description": "Bu çalışma alanındaki projelerin bildirim e-postalarını nasıl gönderdiği."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Telegram botu.",
+      "saved": "Telegram ayarları kaydedildi",
+      "notifications": "Telegram bildirimleri",
+      "notificationsHint": "Açıkken Telegram hesabını bağlayan üyeler, seçtikleri olaylar için mesaj alır.",
+      "bot": "Telegram botu",
+      "instanceBot": "Örnek botu",
+      "ownBot": "Kendi botu",
+      "instanceBotHint": "Örnek yöneticisi tarafından kuruldu. Mesajlar {bot} botundan gelir.",
+      "instanceMissing": "Örnek yöneticisi bir Telegram botu kurmadı. Burada kurmak için \"Kendi botu\" seçeneğini seçin.",
+      "botToken": "Bot jetonu (token)",
+      "botTokenHint": "@BotFather içinde bir bot oluşturun ve jetonunu yapıştırın. Başka hiçbir uygulama bu botun mesajlarını okumamalıdır.",
+      "ownBotHint": "Mesajlar {bot} botundan gelir. Üyeler hesap ayarlarından bu bota bağlanır."
+    },
     "slack": {
       "title": "Slack",
       "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Slack uygulaması.",
@@ -1005,13 +1058,22 @@
       "instanceMissing": "Örnek yöneticisi bir Discord uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
     },
     "queue": {
-      "title": "Ajan çalıştırmaları"
+      "title": "Ajan oturumları"
     },
     "locked": {
       "title": "Bu çalışma alanı kilitli",
       "description": "Sahibinin bu örneğin izin verdiğinden fazla çalışma alanı var. Hiçbir şey silinmez; It's a Plan Pro ile yeniden açılır.",
       "badge": "Kilitli",
       "named": "{name} (kilitli)"
+    },
+    "ownSettings": {
+      "title": "Kendi ayarları olan takımlar",
+      "hint": "Bu takımlar yukarıdaki ayarları kullanmaz. Takım ayarları gelecek bir sürümde kaldırılacak.",
+      "hintUnsaved": "Bu takımlar yukarıdaki ayarları kullanmaz. Takım ayarları gelecek bir sürümde kaldırılacak. Bir takımın ayarlarını buraya taşıyın veya yukarıda ayarlayın.",
+      "move": "Çalışma alanı için kullan",
+      "moveTitle": "{team} ayarları çalışma alanı için kullanılsın mı?",
+      "moveWarning": "Bu takımın e-posta sağlayıcısı ve Telegram botu çalışma alanının olur. Kendi ayarı olmayan tüm takımlar bunlarla gönderir.",
+      "moved": "Çalışma alanı ayarları kaydedildi"
     }
   },
   "cycles": {

@@ -9,18 +9,26 @@ import {
   teamAccesses,
 } from '#shared/access';
 import { getLimits } from '#shared/limits';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
 import { getInitiativeOwner, seesInitiativeOf } from '#modules/initiatives/access';
 import { assertMcpAllowed, guards } from '#shared/guards';
 import { getProjectById, getProjectsByIds } from '#modules/projects/service';
 import { teamParams } from '#modules/teams/model';
 import { workspaceParams } from '#modules/workspaces/model';
 import { spaceSharingEnabled } from '#modules/workspaces/service';
+import { cancelMovedApprovals } from '#modules/agents/approvals/decide';
 import { emitRunsCanceled } from '#modules/agents/core/run-finished';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
+import { isMcpRequest } from '#shared/mcp-request';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { importAttachmentBody, rawAttachmentQuery } from '#modules/attachments/model';
+import {
+  AttachmentUploadUrlResponse,
+  createAttachmentUploadBody,
+  importAttachmentBody,
+  rawAttachmentQuery,
+} from '#modules/attachments/model';
 import {
   attachmentObjectResponse,
   deleteAttachmentObject,
@@ -28,6 +36,7 @@ import {
   safeAttachmentFilename,
   VIEWABLE_IMAGES,
 } from '#modules/attachments/storage';
+import { inferAttachmentContentType, mintAttachmentUpload } from '#modules/attachments/uploads';
 import {
   getChatAttachmentByPublicId,
   readAttachmentBytes,
@@ -44,6 +53,9 @@ import {
   documentParams,
   documentPinBody,
   documentRevisionParams,
+  documentChangesQuery,
+  DocumentChangesResponse,
+  DocumentVisitResponse,
   DocumentExportResponse,
   DocumentAssetListResponse,
   DocumentAssetResponse,
@@ -85,6 +97,7 @@ import {
 import {
   archiveDocument,
   assertDocumentAssetUploadTarget,
+  assertDocumentUploadAllowed,
   createDocument,
   deleteDocument,
   deleteDocumentAsset,
@@ -106,7 +119,7 @@ import {
   setDocumentAccess,
   setDocumentLocked,
   setDocumentPinned,
-  setDocumentPreference,
+  seesDocument,
   storeDocumentAsset,
   transferDocumentOwnership,
   updateDocument,
@@ -128,6 +141,7 @@ import {
 import { listDocumentAccessCandidates, listSpaceEditorCandidates } from './access';
 import { listDocumentThreadsForUser } from './comments';
 import { documentGuards } from './guards';
+import { getDocumentChanges, visitDocument } from './changes';
 import {
   documentRightsOf,
   getSpaceEditors,
@@ -868,8 +882,47 @@ export const documentRoutes = new Elysia({
       response: { 201: DocumentAssetResponse, ...commonErrors, ...errors(409, 413, 502) },
       detail: {
         summary: 'Add a document asset from a URL or base64',
-        description: `Store a file for an active, unlocked document, from \`url\` or \`contentBase64\`. ${EMBED_HINT}`,
+        description: `Store a file for an active, unlocked document, from \`url\` or \`contentBase64\`. Over MCP, upload a local file with \`create_document_asset_upload\`. ${EMBED_HINT}`,
         ...mcpTool('add_document_asset'),
+      },
+    },
+  )
+  .post(
+    '/documents/:documentId/assets/upload-url',
+    async ({ docs, params, user, body, set, request }) => {
+      const userId = requireUser(user).id;
+      if (!(await assertDocumentAssetUploadTarget(docs.space, params.documentId, userId))) {
+        throw new HttpError(404, 'Document not found');
+      }
+      const filename = safeAttachmentFilename(body.filename);
+      const contentType = inferAttachmentContentType(filename, body.contentType);
+      await assertDocumentUploadAllowed(docs.space, body.sizeBytes ?? 1, contentType);
+      const upload = await mintAttachmentUpload({
+        target: { kind: 'document', space: docs.space, documentId: params.documentId },
+        userId,
+        filename,
+        contentType,
+        sha256: body.sha256,
+        sizeBytes: body.sizeBytes,
+        viaMcp: isMcpRequest(request.headers),
+      });
+      set.status = 201;
+      return upload;
+    },
+    {
+      document: 'edit',
+      params: documentParams,
+      body: createAttachmentUploadBody,
+      response: { 201: AttachmentUploadUrlResponse, ...commonErrors, ...errors(409, 413) },
+      detail: {
+        summary: 'Create a signed upload URL for a document asset',
+        description:
+          'Create a short-lived, single-use upload URL bound to the file `sha256` to attach a ' +
+          'local file to an active, unlocked Docs page without base64. Upload raw file bytes ' +
+          'directly with `curl -fsS -T /path/to/file "<uploadUrl>"` (or ' +
+          '`curl -fsS --data-binary @/path/to/file "<uploadUrl>"`). ' +
+          EMBED_HINT,
+        ...mcpTool('create_document_asset_upload'),
       },
     },
   )
@@ -1028,6 +1081,51 @@ export const documentRoutes = new Elysia({
     },
   )
   .get(
+    '/documents/:documentId/changes',
+    async ({ docs, params, query, user }) => {
+      const changes = await getDocumentChanges(
+        docs.space,
+        params.documentId,
+        requireUser(user).id,
+        query.from,
+        query.to ?? null,
+      );
+      if (!changes) throw new HttpError(404, 'Document not found');
+      return changes;
+    },
+    {
+      document: 'read',
+      params: documentParams,
+      query: documentChangesQuery,
+      response: { 200: DocumentChangesResponse, ...commonErrors },
+      detail: {
+        summary: 'Compare two document versions',
+        description:
+          'The editor JSON of a document at two versions, the current one when `to` is left ' +
+          'out, and the people who saved the versions between them.',
+      },
+    },
+  )
+  .post(
+    '/documents/:documentId/visit',
+    async ({ docs, params, user }) => {
+      const visit = await visitDocument(docs.space, params.documentId, requireUser(user).id);
+      if (!visit) throw new HttpError(404, 'Document not found');
+      return visit;
+    },
+    {
+      document: 'read',
+      params: documentParams,
+      response: { 200: DocumentVisitResponse, ...accessErrors },
+      detail: {
+        summary: 'Record a document visit',
+        description:
+          'Records that you have the document open at its current version, and answers what ' +
+          'others saved since your last visit.',
+      },
+    },
+  )
+  .get(
     '/documents/:documentId/revisions/:revisionId',
     async ({ docs, params, user }) => {
       const revision = await getDocumentRevision(
@@ -1108,7 +1206,7 @@ export const documentRoutes = new Elysia({
           'its owner can do this. An admin of its Docs must first claim an orphaned public ' +
           'document with transfer_document_ownership. Subpages of a private document take its ' +
           'access and follow its changes; their own access cannot be changed (409).',
-        ...mcpTool('set_document_access'),
+        ...mcpTool('set_document_access', { additive: false }),
       },
     },
   )
@@ -1136,7 +1234,7 @@ export const documentRoutes = new Elysia({
         description:
           'Give a document to another person who reads its Docs. An admin of its Docs can claim ' +
           'or transfer a public document whose owner left.',
-        ...mcpTool('transfer_document_ownership'),
+        ...mcpTool('transfer_document_ownership', { additive: false }),
       },
     },
   )
@@ -1162,7 +1260,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Lock a document',
         description: `Lock a document against changes. ${OWNER_ONLY}`,
-        ...mcpTool('lock_document'),
+        ...mcpTool('lock_document', { additive: false }),
       },
     },
   )
@@ -1188,7 +1286,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Unlock a document',
         description: `Unlock a document so it can be changed. ${OWNER_ONLY}`,
-        ...mcpTool('unlock_document'),
+        ...mcpTool('unlock_document', { additive: false }),
       },
     },
   )
@@ -1213,7 +1311,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Archive a document tree',
         description: `Archive a document and its descendants. Content and history are kept. ${OWNER_ONLY}`,
-        ...mcpTool('archive_document'),
+        ...mcpTool('archive_document', { additive: false }),
       },
     },
   )
@@ -1238,6 +1336,7 @@ export const documentRoutes = new Elysia({
       });
       if (!moved) throw new HttpError(404, 'Document not found');
       await emitRunsCanceled(moved.canceledRunIds, userId);
+      await cancelMovedApprovals({ documentIds: moved.movedIds }, userId);
       return moved.document;
     },
     {
@@ -1278,7 +1377,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Restore a document tree',
         description: `Restore an archived document and its descendants. If its parent is still archived, it moves to the root. ${OWNER_ONLY}`,
-        ...mcpTool('restore_document'),
+        ...mcpTool('restore_document', { additive: false }),
       },
     },
   )
@@ -1312,14 +1411,13 @@ export const documentRoutes = new Elysia({
   .patch(
     '/documents/:documentId/preferences',
     async ({ docs, user, params, body }) => {
-      const preference = await setDocumentPreference(
-        docs.space,
-        params.documentId,
-        requireUser(user).id,
-        body.isFavorite,
-      );
-      if (!preference) throw new HttpError(404, 'Document not found');
-      return preference;
+      const userId = requireUser(user).id;
+      if (!(await seesDocument(docs.space, params.documentId, userId))) {
+        throw new HttpError(404, 'Document not found');
+      }
+      if (body.isFavorite) await addFavorite(userId, 'document', params.documentId);
+      else await removeFavorite(userId, 'document', params.documentId);
+      return { isFavorite: body.isFavorite };
     },
     {
       document: 'read',
@@ -1383,7 +1481,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Restore a document revision',
         description: 'Restore a past version as a new current version. History does not change.',
-        ...mcpTool('restore_document_revision'),
+        ...mcpTool('restore_document_revision', { additive: false }),
       },
     },
   )

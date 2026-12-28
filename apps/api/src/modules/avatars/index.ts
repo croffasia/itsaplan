@@ -4,7 +4,7 @@ import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { errors } from '#shared/responses';
 import { AvatarResponse, avatarParams, uploadAvatarBody } from './model';
-import { clearAvatar, readAvatar, replaceAvatar } from './service';
+import { clearUserAvatar, readAvatar, replaceUserAvatar } from './service';
 
 export const avatarRoutes = new Elysia({ name: 'avatars', detail: { tags: ['Avatars'] } })
   .use(authContext)
@@ -13,7 +13,7 @@ export const avatarRoutes = new Elysia({ name: 'avatars', detail: { tags: ['Avat
     '/me/avatar',
     async ({ user: sessionUser, body }) => {
       const current = requireUser(sessionUser);
-      const image = await replaceAvatar(current.id, sessionUser?.image, body.file);
+      const image = await replaceUserAvatar(current.id, sessionUser?.image, body.file);
       return { image };
     },
     {
@@ -27,7 +27,7 @@ export const avatarRoutes = new Elysia({ name: 'avatars', detail: { tags: ['Avat
     '/me/avatar',
     async ({ user: sessionUser }) => {
       const current = requireUser(sessionUser);
-      await clearAvatar(current.id, sessionUser?.image);
+      await clearUserAvatar(current.id, sessionUser?.image);
       return noContent();
     },
     {
@@ -56,6 +56,6 @@ export const avatarRoutes = new Elysia({ name: 'avatars', detail: { tags: ['Avat
       params: avatarParams,
       // Public route: no 401/403. Returns raw bytes, so no typed 200 body.
       response: { ...errors(404) },
-      detail: { summary: "Preview a user's avatar (public, no auth)" },
+      detail: { summary: 'Preview an avatar (public, no auth)' },
     },
   );

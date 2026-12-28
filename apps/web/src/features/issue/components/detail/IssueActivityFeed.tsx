@@ -85,7 +85,7 @@ export default function IssueActivityFeed({
 
   return (
     <div className="mt-8">
-      <h3 className="mb-4 text-xs font-medium tracking-wide text-muted-foreground/70 uppercase">
+      <h3 className="mb-4 text-xs font-medium tracking-wide text-subtle-foreground uppercase">
         {tIssue('activityHeading')}
       </h3>
 

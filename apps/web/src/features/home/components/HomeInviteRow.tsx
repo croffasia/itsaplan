@@ -2,11 +2,11 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { ReceivedInvite } from '@/lib/api/endpoints/invites';
-import { initials } from '@/utils/avatar';
 import { projectPath, projectRefOf } from '@/utils/paths';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { useAcceptReceivedInvite, useDeclineReceivedInvite } from '@/services/invites.service';
 import HomeScopePath from '@/components/common/home-scope/HomeScopePath';
+import TeamMark from '@/components/common/TeamMark';
 import { Button } from '@/components/ui/button';
 
 const EXPIRY_SHOWN_MS = 3 * 24 * 60 * 60 * 1000;
@@ -52,12 +52,16 @@ export default function HomeInviteRow({ invite }: { invite: ReceivedInvite }) {
 
   return (
     <li className="flex items-center gap-3 rounded-lg px-3 py-2.5">
-      <span
-        dir="ltr"
-        className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[10px] font-medium tracking-wider uppercase"
-      >
-        {invite.projectKey ?? initials(invite.teamName)}
-      </span>
+      {invite.projectKey ? (
+        <span
+          dir="ltr"
+          className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[10px] font-medium tracking-wider uppercase"
+        >
+          {invite.projectKey}
+        </span>
+      ) : (
+        <TeamMark name={invite.teamName} image={invite.teamImage} className="size-8 text-[11px]" />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {place.length > 0 && <HomeScopePath names={place} />}
         <span dir="auto" className="truncate text-sm font-medium">

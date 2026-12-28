@@ -77,6 +77,8 @@ export type PipelineStatus = 'pending' | 'running' | 'success' | 'failed' | 'can
 export interface PullRequestEvent {
   kind: 'pull_request';
   action: 'opened' | 'updated' | 'merged' | 'closed';
+  // The state after the action: a merged or closed pull request can still be edited.
+  state: PullRequestState;
   number: number;
   title: string;
   body: string;
@@ -235,6 +237,7 @@ interface GithubPayload {
     title?: string;
     body?: string | null;
     html_url?: string;
+    state?: string;
     merged?: boolean;
     draft?: boolean;
     base?: { ref?: string };
@@ -390,6 +393,11 @@ export function pipelineStatus(status: string | undefined): PipelineStatus | nul
   return null;
 }
 
+function pullRequestState(merged: boolean, closed: boolean): PullRequestState {
+  if (merged) return 'merged';
+  return closed ? 'closed' : 'open';
+}
+
 function parseGithubPullRequest(payload: unknown): PullRequestEvent | null {
   const { action, pull_request: pr, repository } = payload as GithubPayload;
   if (!pr?.number || !repository?.full_name) return null;
@@ -406,6 +414,7 @@ function parseGithubPullRequest(payload: unknown): PullRequestEvent | null {
   return {
     kind: 'pull_request',
     action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : 'updated',
+    state: pullRequestState(pr.merged === true, closed || pr.state === 'closed'),
     number: pr.number,
     title: pr.title ?? '',
     body: pr.body ?? '',
@@ -685,9 +694,14 @@ const gitlab: GitProvider = {
     const closed = mr.action === 'close';
     const updated = mr.action === 'update' && !readied;
     if (!opened && !merged && !closed && !updated) return null;
+    const state = pullRequestState(
+      merged || mr.state === 'merged',
+      closed || mr.state === 'closed',
+    );
     return {
       kind: 'pull_request',
       action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : 'updated',
+      state,
       number: mr.iid,
       title: mr.title ?? '',
       body: mr.description ?? '',
@@ -696,7 +710,7 @@ const gitlab: GitProvider = {
       sourceBranch: mr.source_branch ?? null,
       targetBranch: mr.target_branch ?? '',
       headSha:
-        (merged ? (mr.merge_commit_sha ?? mr.squash_commit_sha) : null) ??
+        (state === 'merged' ? (mr.merge_commit_sha ?? mr.squash_commit_sha) : null) ??
         mr.last_commit?.id ??
         null,
       defaultBranch: project.default_branch ?? null,
@@ -777,6 +791,7 @@ const bitbucket: GitProvider = {
     const event: PullRequestEvent = {
       kind: 'pull_request',
       action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : 'updated',
+      state: pullRequestState(merged, closed),
       number: pr.id,
       title: pr.title ?? '',
       body: pr.description ?? '',

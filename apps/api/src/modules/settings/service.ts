@@ -84,6 +84,9 @@ export interface AgentSettings {
   // agent's chat reply. It does not apply to Mastra's memory tables, which hold an
   // internal agent's chat. 0 sets no limit.
   maxAnswerChars: number;
+  // Whether the work of external agents counts in Usage and in budgets. Its steps are
+  // recorded either way; work done while this is off is never counted later.
+  countExternalAgents: boolean;
 }
 
 export const MIN_RUN_SECONDS = 10;
@@ -97,6 +100,7 @@ function defaultAgentSettings(): AgentSettings {
     maxRunSeconds: 240,
     maxConcurrentRuns: 5,
     maxAnswerChars: 200_000,
+    countExternalAgents: false,
   };
 }
 

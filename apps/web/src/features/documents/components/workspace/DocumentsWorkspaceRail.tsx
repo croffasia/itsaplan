@@ -27,6 +27,7 @@ export default function DocumentsWorkspaceRail({
   workspace,
   activeKey,
   activeTeam,
+  ownActive,
   activePlace,
   activeId,
   open,
@@ -36,6 +37,7 @@ export default function DocumentsWorkspaceRail({
   workspace: ReturnType<typeof useDocumentsOfWorkspace>;
   activeKey: string | null;
   activeTeam: string | null;
+  ownActive: boolean;
   activePlace: string | null;
   activeId: number | null;
   open: boolean;
@@ -127,7 +129,10 @@ export default function DocumentsWorkspaceRail({
           results={results.data}
           activeKey={activeKey}
           activeTeam={activeTeam}
-          homeActive={activeKey === null && activeTeam === null && activePlace === null}
+          ownActive={ownActive}
+          homeActive={
+            activeKey === null && activeTeam === null && !ownActive && activePlace === null
+          }
           places={
             <DocumentsRailPlaceLinks
               places={places.filter((place) => place.position === 'top')}

@@ -12,6 +12,7 @@ import {
 import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import { emphasis } from '@/utils/emphasis';
 import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsActionDialog } from './SettingsActionDialog';
 import { SettingsActionsTable } from './SettingsActionsTable';
@@ -107,7 +108,6 @@ export default function SettingsActions({
       {showDialog && (
         <SettingsActionDialog
           key={editingAction?.id ?? 'new'}
-          projectKey={projectKey}
           project={project}
           customFields={customFields}
           mode={editingAction ? 'edit' : 'new'}
@@ -124,9 +124,9 @@ export default function SettingsActions({
 
       {deleting && (
         <SettingsConfirmDeleteDialog
-          title={t('deleteTitle', { name: deleting.name })}
+          title={t('delete')}
           confirmLabel={t('delete')}
-          message={t('deleteMessage')}
+          message={t.rich('deleteMessage', { name: deleting.name, ...emphasis })}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteAction.mutateAsync(deleting.id);

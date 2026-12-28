@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { CheckCheck, ListFilter, MoreHorizontal, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { CheckCheck, ListFilter, MoreHorizontal, SlidersHorizontal, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { NotificationFilters, NotificationType } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
@@ -15,14 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-
-const TYPES: NotificationType[] = [
-  'assigned',
-  'mentioned',
-  'commented',
-  'state_changed',
-  'reacted',
-];
+import { INBOX_TYPES } from '../hooks/useInboxFilters';
 
 // The inbox list header: title with unread count, a type filter, display toggles
 // (show read / snoozed), and the bulk-action menu. The inbox of all projects puts its
@@ -71,7 +64,7 @@ export default function InboxToolbar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>{t('notificationType')}</DropdownMenuLabel>
-            {TYPES.map((type) => (
+            {INBOX_TYPES.map((type) => (
               <DropdownMenuCheckboxItem
                 key={type}
                 checked={selectedTypes.includes(type)}
@@ -121,11 +114,11 @@ export default function InboxToolbar({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onDeleteRead}>
-              <Trash2 />
+              <Trash />
               {t('deleteAllRead')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setConfirmingDeleteCompleted(true)}>
-              <Trash2 />
+              <Trash />
               {t('deleteAllCompleted')}
             </DropdownMenuItem>
           </DropdownMenuContent>

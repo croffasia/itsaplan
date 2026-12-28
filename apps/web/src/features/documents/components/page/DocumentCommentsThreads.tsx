@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/react';
 import type { DocumentComment } from '@/lib/api/endpoints/documents';
+import { useCommentApprovals } from '@/hooks/useCommentApprovals';
 import { useDocumentSpace } from '../../context/documentSpace';
 import { useSession } from '@/lib/auth-client';
 import type { useDocumentComments } from '../../hooks/useDocumentComments';
@@ -21,6 +22,8 @@ export default function DocumentCommentsThreads({
   canComment,
   reply,
   update,
+  remove,
+  react,
   onActiveChange,
   onReopen,
 }: {
@@ -33,12 +36,16 @@ export default function DocumentCommentsThreads({
   canComment: boolean;
   reply: DocumentCommentWrites['reply'];
   update: DocumentCommentWrites['update'];
+  remove: DocumentCommentWrites['remove'];
+  react: DocumentCommentWrites['react'];
   onActiveChange: (id: string | null) => void;
   onReopen: (id: string) => void;
 }) {
   const { data: session } = useSession();
   const space = useDocumentSpace();
   const images = new Map(space?.people.map((person) => [person.userId, person.image]));
+  const documentId = comments[0]?.documentId;
+  const { byComment } = useCommentApprovals(documentId == null ? null : { documentId });
   const busy = reply.isPending || update.isPending;
 
   return threads.map((comment) => (
@@ -48,7 +55,9 @@ export default function DocumentCommentsThreads({
       comment={comment}
       replies={comments.filter((item) => item.parentId === comment.id)}
       images={images}
+      approvals={byComment}
       userId={session?.user.id ?? null}
+      manages={space?.access?.viewer.role === 'owner'}
       active={comment.id === activeThreadId}
       canComment={canComment}
       busy={busy}
@@ -72,6 +81,11 @@ export default function DocumentCommentsThreads({
       onEdit={async (id, body) => {
         await update.mutateAsync({ id, input: { body } });
       }}
+      onDelete={async (id) => {
+        if (id === activeId) onActiveChange(null);
+        await remove.mutateAsync(id);
+      }}
+      onReact={(id, emoji, add) => react.mutate({ id, emoji, add })}
     />
   ));
 }

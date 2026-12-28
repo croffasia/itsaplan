@@ -77,6 +77,7 @@
       "custom": "همه‌چیز تاریخ دارد."
     }
   },
+  "noAccess": "شما به تسک‌ها دسترسی ندارید.",
   "empty": {
     "title": "تسکی وجود ندارد",
     "description": "تسک‌ها اینجا نمایش داده می‌شوند.",
@@ -107,12 +108,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {# تسک بایگانی شود؟} other {# تسک بایگانی شوند؟}}",
       "confirm": "{count, plural, one {بایگانی # تسک} other {بایگانی # تسک}}",
       "description": "{count, plural, one {از برد خارج می‌شود و بعداً قابل بازیابی است.} other {از برد خارج می‌شوند و بعداً قابل بازیابی هستند.}}"
     },
     "delete": {
-      "title": "{count, plural, one {# تسک حذف شود؟} other {# تسک حذف شوند؟}}",
       "confirm": "{count, plural, one {حذف # تسک} other {حذف # تسک}}",
       "description": "دیدگاه‌ها، فعالیت‌ها و پیوست‌ها نیز حذف می‌شوند. این عمل قابل بازگشت نیست."
     }
@@ -129,13 +128,14 @@
     "noType": "بدون نوع",
     "noInitiative": "بدون ابتکار",
     "noCycle": "بدون سیکل",
+    "noSource": "بدون منبع",
     "noMember": "بدون مقدار"
   },
   "boardDrop": {
     "otherProject": "این تسک در {project} است و به {name} منتقل نمی‌شود.",
     "noColumn": "{project} ستون «{name}» ندارد.",
     "noType": "{project} نوع «{name}» ندارد.",
-    "noCycle": "چرخه «{name}» در {project} نیست.",
+    "noCycle": "سیکل «{name}» در {project} نیست.",
     "noMember": "{name} عضو {project} نیست.",
     "moved": "با شناسه {identifier} منتقل شد"
   },
@@ -145,22 +145,16 @@
     "emptyTitle": "هنوز بردی نیست",
     "emptyDescription": "برد تسک‌های چند تیم و پروژه را یک‌جا نشان می‌دهد.",
     "options": "گزینه‌های برد",
-    "pin": "سنجاق در نوار کناری",
-    "unpin": "برداشتن از نوار کناری",
+    "addFavorite": "افزودن به موردعلاقه‌ها",
+    "removeFavorite": "حذف از موردعلاقه‌ها",
     "edit": "ویرایش فیلترها و نمایش",
     "settings": "تنظیمات برد",
     "delete": "حذف برد",
-    "deleteTitle": "برد حذف شود؟",
-    "deleteText": "«{name}» برای همه کسانی که آن را می‌بینند حذف می‌شود. تسک‌ها در پروژه‌های خود می‌مانند.",
+    "deleteText": "<b>{name}</b> برای همه کسانی که آن را می‌بینند حذف می‌شود. تسک‌ها در پروژه‌های خود می‌مانند.",
     "deleted": "برد حذف شد",
     "saved": "برد ذخیره شد",
     "created": "برد ساخته شد",
-    "name": "نام",
     "namePlaceholder": "انتشار موبایل",
-    "workspace": "فضای کاری",
-    "onlyMe": "فقط من",
-    "sources": "تیم‌ها و پروژه‌ها",
-    "wholeTeam": "همه پروژه‌ها، پروژه‌های جدید هم",
     "create": "ساخت برد"
   }
 }

@@ -25,6 +25,7 @@ import {
   listTeams,
   getTeam,
   listTeamMembers,
+  listTeamMemberProjects,
   listTeamProjects,
   listTeamProjectOptions,
   getTeamProject,
@@ -34,6 +35,8 @@ import {
   updateTeamProjectDefaults,
   createTeam,
   updateTeam,
+  uploadTeamAvatar,
+  removeTeamAvatar,
   setTeamMemberRole,
   removeTeamMember,
   deleteTeam,
@@ -43,10 +46,12 @@ import { nextPageParam } from '@/lib/api/core/paging';
 import {
   type NotificationSettingsPatch,
   getNotificationSettings,
+  removeNotificationSettings,
   setNotificationSettings,
 } from '@/lib/api/endpoints/notificationSettings';
 import { DEFAULT_PAGE_SIZE } from '@/hooks/usePaging';
 import { qk } from '@/services/queryKeys';
+import { releaseCachedSlug } from '@/services/slugs.service';
 
 export function useTeamsQuery() {
   return useQuery({ queryKey: qk.teams, queryFn: () => listTeams() });
@@ -73,6 +78,13 @@ export function useTeamMembersQuery(teamId: number, params: MemberListParams) {
     queryKey: qk.teamMembers(teamId, params),
     queryFn: () => listTeamMembers(teamId, params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useTeamMemberProjectsQuery(teamId: number, userId: string) {
+  return useQuery({
+    queryKey: qk.teamMemberProjects(teamId, userId),
+    queryFn: () => listTeamMemberProjects(teamId, userId),
   });
 }
 
@@ -152,25 +164,74 @@ export function useTeamProjectDefaultsQuery(teamId: number | null) {
   });
 }
 
+// Every write of one team's defaults shares this key, so each switch can wait on the others:
+// a write sends the whole list.
+export const teamProjectDefaultsMutationKey = (teamId: number) =>
+  ['team-project-defaults', teamId] as const;
+
 export function useUpdateTeamProjectDefaults(teamId: number) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: teamProjectDefaultsMutationKey(teamId),
     mutationFn: (defaultAgentIds: number[]) => updateTeamProjectDefaults(teamId, defaultAgentIds),
-    onSuccess: (defaults) => qc.setQueryData(qk.teamProjectDefaults(teamId), defaults),
+    onSuccess: (defaults) => {
+      qc.setQueryData(qk.teamProjectDefaults(teamId), defaults);
+      void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
+    },
   });
 }
 
 export function useCreateTeam() {
   const qc = useQueryClient();
+  const uploadAvatar = useMutation({
+    mutationFn: ({ teamId, file }: { teamId: number; file: File }) =>
+      uploadTeamAvatar(teamId, file),
+  });
   return useMutation({
-    mutationFn: (input: { name: string; slug: string; workspaceId: number }) => createTeam(input),
+    mutationFn: async ({
+      avatar,
+      ...input
+    }: Parameters<typeof createTeam>[0] & { avatar: File | null }) => {
+      const team = await createTeam(input);
+      if (!avatar) return team;
+      // The team exists by now, so a failed upload is toasted and does not fail the creation.
+      const uploaded = await uploadAvatar
+        .mutateAsync({ teamId: team.id, file: avatar })
+        .catch(() => null);
+      return uploaded ? { ...team, image: uploaded.image } : team;
+    },
     onSuccess: (team) => {
+      if (team.slug) releaseCachedSlug(qc, team.slug);
       // Put the team in the cached list right away so the switcher shows it before
-      // the refetch lands; it has no projects yet, so nothing else has to load.
+      // the refetch lands; it has no projects yet, so the project list stays.
       qc.setQueryData<Team[]>(qk.teams, (prev) => (prev ? [...prev, team] : [team]));
       void qc.invalidateQueries({ queryKey: qk.teams });
+      // The access names the teams an agent can be created in.
+      void qc.invalidateQueries({ queryKey: qk.agentAccess(team.workspaceId) });
     },
   });
+}
+
+// AvatarUpload runs these calls as its own mutations, which toast the result. The project
+// list carries the team's image for the marks drawn from a project.
+export function useTeamAvatar(teamId: number) {
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.teams }),
+      qc.invalidateQueries({ queryKey: qk.team(teamId) }),
+      qc.invalidateQueries({ queryKey: qk.projects }),
+    ]);
+  return {
+    upload: async (file: File) => {
+      await uploadTeamAvatar(teamId, file);
+      await refresh();
+    },
+    remove: async () => {
+      await removeTeamAvatar(teamId);
+      await refresh();
+    },
+  };
 }
 
 export function useUpdateTeam() {
@@ -179,6 +240,7 @@ export function useUpdateTeam() {
     mutationFn: (input: { teamId: number; name?: string; slug?: string }) =>
       updateTeam(input.teamId, { name: input.name, slug: input.slug }),
     onSuccess: (team) => {
+      if (team.slug) releaseCachedSlug(qc, team.slug);
       // The caller moves to the new slug right away; a list still holding the old one
       // would not find the team on that path.
       qc.setQueryData<Team[]>(qk.teams, (prev) =>
@@ -189,7 +251,7 @@ export function useUpdateTeam() {
       // The project list carries the team's name, which the switcher groups by, and
       // its ref, which every project path starts with. The favorites link by that ref.
       void qc.invalidateQueries({ queryKey: qk.projects });
-      void qc.invalidateQueries({ queryKey: qk.favoriteIssues });
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
     },
   });
 }
@@ -341,5 +403,21 @@ export function useUpdateNotificationSettings(teamId: number) {
   return useMutation({
     mutationFn: (input: NotificationSettingsPatch) => setNotificationSettings(teamId, input),
     onSuccess: (data) => qc.setQueryData(qk.notificationSettings(teamId), data),
+  });
+}
+
+// The team list says which teams have settings of their own, and the members may now be
+// written to by another bot.
+export function useRemoveNotificationSettings(team: Team) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => removeNotificationSettings(team.id),
+    onSuccess: async () => {
+      void qc.invalidateQueries({ queryKey: qk.workspaceNotifications(team.workspaceId) });
+      void qc.invalidateQueries({ queryKey: qk.telegramAccounts });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+      await qc.invalidateQueries({ queryKey: qk.teams });
+      qc.removeQueries({ queryKey: qk.notificationSettings(team.id) });
+    },
   });
 }

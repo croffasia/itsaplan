@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { db, issue } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -101,6 +101,43 @@ describe('move issue', () => {
     expect(after.fields.find((f) => f.fieldId === opsField.id)?.value).toBe('hi');
     expect(after.fields.some((f) => f.fieldId === gone.id)).toBe(false);
   });
+
+  for (const scenario of ['new subtask', 'moving parent', 'moving child']) {
+    it(`rejects a parent link across projects during a move (${scenario})`, async () => {
+      const { asOwner, ops, mktColumns } = await setup();
+      const parent = (await createIssue(asOwner, mktColumns[0].id)).data!;
+      const child =
+        scenario === 'new subtask'
+          ? null
+          : (await createIssue(asOwner, mktColumns[0].id, 'Child')).data!;
+      const issueId = scenario === 'moving child' ? child!.id : parent.id;
+      const requests = await db.transaction(async (tx) => {
+        // Hold the move at the target's number allocation, after it has read the subtree.
+        await tx.execute(sql`SELECT id FROM project WHERE id = ${ops.id} FOR UPDATE`);
+        const waitForBlock = async (blocker?: number) => {
+          for (let n = 0; n < 200; n++) {
+            const [row] = await tx.execute(sql`
+            SELECT pid FROM pg_locks WHERE NOT granted
+              AND coalesce(${blocker ?? null}::int, pg_backend_pid()) = ANY(pg_blocking_pids(pid))
+          `);
+            if (row) return Number(row.pid);
+            await Bun.sleep(10);
+          }
+          throw new Error('Expected a blocked request');
+        };
+        const moving = asOwner.issues({ issueId }).move.post({ projectId: ops.id });
+        const pid = await waitForBlock();
+        const linking = child
+          ? asOwner.issues({ issueId: child.id }).patch({ parentId: parent.id })
+          : createIssue(asOwner, mktColumns[0].id, 'Child', parent.id);
+        await waitForBlock(pid);
+        return { moving, linking };
+      });
+      const [moved, linked] = await Promise.all([requests.moving, requests.linking]);
+      expect(moved.status).toBe(200);
+      expect(linked.status).toBe(400);
+    });
+  }
 
   it('moves the subtasks with their parent and detaches a subtask moved alone', async () => {
     const { asOwner, ops, mktColumns } = await setup();

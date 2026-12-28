@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { formatRunDuration } from '@/utils/formatRunDuration';
-import type { TracePart } from './externalTraceParts';
+import type { TracePart } from './traceParts';
 import AgentRunStep from './AgentRunStep';
 
 const timeOf = (parts: TracePart[]) => parts.reduce((sum, part) => sum + (part.durationMs ?? 0), 0);
@@ -40,7 +40,7 @@ export default function AgentRunSteps({
       </div>
       <ol>
         {parts.map((part, index) => (
-          <li key={index}>
+          <li key={part.id}>
             <AgentRunStep
               part={part}
               start={start}

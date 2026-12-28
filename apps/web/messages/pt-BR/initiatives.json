@@ -10,12 +10,15 @@
   "showDescription": "Mostrar descrição",
   "noDescription": "Sem descrição.",
   "noOwner": "Sem dono",
+  "noLabels": "Sem etiquetas",
   "startDate": "Data de início",
   "targetDate": "Data alvo",
   "activity": "Atividade",
   "noActivity": "Nenhuma atividade ainda.",
   "emptyTitle": "Nenhuma iniciativa ainda",
-  "emptyDescription": "Uma iniciativa agrupa issues relacionadas sob um objetivo.",
+  "emptyDescription": "Uma iniciativa é um objetivo maior, de vários meses, como lançar um app móvel. Adicione issues e acompanhe o progresso.",
+  "emptyOpenTitle": "Nenhuma iniciativa aberta",
+  "emptyOpenDescription": "Para ver as concluídas ou canceladas, escolha o status delas no filtro.",
   "emptyFilteredTitle": "Nenhuma iniciativa corresponde",
   "emptyFilteredDescription": "Altere ou limpe os filtros para ver mais.",
   "showMore": "Mostrar mais",
@@ -43,6 +46,12 @@
     "overview": "Visão geral",
     "progress": "Progresso",
     "issues": "Issues"
+  },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Observadores"
   },
   "issuesEmpty": {
     "title": "Nenhuma issue ainda",
@@ -151,7 +160,7 @@
     "downloadFile": "Baixar {name}",
     "deleteFile": "Excluir {name}",
     "deleteTitle": "Excluir anexo",
-    "deleteConfirmation": "Excluir {name}? Ele também será removido da descrição onde estiver incorporado. Isso não pode ser desfeito."
+    "deleteConfirmation": "Excluir <b>{name}</b>? Ele também será removido da descrição onde estiver incorporado. Isso não pode ser desfeito."
   },
   "documents": {
     "title": "Documentos",

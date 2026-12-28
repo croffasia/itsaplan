@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Mail, Users } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { InviteTeamRole } from '@/lib/api/endpoints/invites';
 import type { TeamRole } from '@/lib/api/endpoints/teams';
@@ -35,12 +35,10 @@ const REFUSAL_KEY: Record<string, RefusalKey> = {
 // rank above member, so a manager is offered the member rank alone.
 export default function TeamInviteDialog({
   teamId,
-  teamName,
   teamRole,
   onClose,
 }: {
   teamId: number;
-  teamName: string;
   teamRole: TeamRole;
   onClose: () => void;
 }) {
@@ -71,18 +69,8 @@ export default function TeamInviteDialog({
   }
 
   return (
-    <Modal
-      title={t('title')}
-      scope={
-        <>
-          <Users className="size-3.5" />
-          {teamName}
-        </>
-      }
-      onClose={onClose}
-      wide
-    >
-      <form onSubmit={submit} className="space-y-6 py-1">
+    <Modal title={t('title')} onClose={onClose} wide>
+      <form onSubmit={submit} className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">{t('emailLabel')}</p>

@@ -49,7 +49,6 @@
     "schedules": "Schedules"
   },
   "title": "New project",
-  "copyTitle": "Copy project \"{name}\"",
   "create": "Create project",
   "copyAction": "Copy project",
   "defaultAgents": "Agents joining this project: {names}",

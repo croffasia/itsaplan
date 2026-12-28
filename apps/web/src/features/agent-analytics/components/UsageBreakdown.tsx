@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { AgentUsage } from '@/lib/api/endpoints/agentAnalytics';
 import Panel from './Panel';
@@ -9,6 +9,7 @@ import { formatCost, formatCount } from '../utils/format';
 export interface UsageItem extends AgentUsage {
   key: string;
   label: string;
+  icon?: ReactNode;
 }
 
 // What each item of the window used, largest first, read as tokens or as what they

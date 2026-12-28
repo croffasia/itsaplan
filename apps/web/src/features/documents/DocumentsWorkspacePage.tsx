@@ -5,9 +5,10 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useRenamedTeamRedirect } from '@/hooks/useRenamedTeamRedirect';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { homeDocumentsPath } from '@/utils/paths';
+import { homeDocumentsPath, homeWorkspaceDocumentsPath } from '@/utils/paths';
 import DocumentLoadingState from './components/DocumentLoadingState';
 import DocumentsWorkspaceLiveRefresh from './components/workspace/DocumentsWorkspaceLiveRefresh';
 import DocumentsWorkspaceRail from './components/workspace/DocumentsWorkspaceRail';
@@ -34,9 +35,12 @@ export default function DocumentsWorkspacePage({ children }: { children: ReactNo
   const documentId = Number(params.documentId) || null;
   const teamRef = params.teamRef ? decodeURIComponent(params.teamRef) : null;
   const workspace = useDocumentsOfWorkspace();
+  const moving = useRenamedTeamRedirect(
+    teamRef ?? (params.projectRef ? decodeURIComponent(params.projectRef) : null),
+  );
   const routed = params.projectRef !== undefined || documentId !== null;
   const active = routed ? (workspace.spaces.find(routeMatch(params, teamRef)) ?? null) : null;
-  const unknown = routed && !workspace.loading && !workspace.failed && !active;
+  const unknown = routed && !moving && !workspace.loading && !workspace.failed && !active;
   const { space, ready } = useDocumentsSpaceOf(active?.key ?? null);
   // The drawer belongs to the screen it was opened on, so moving to another screen closes it.
   const [railOpenedAt, setRailOpenedAt] = useState<string | null>(null);
@@ -74,6 +78,7 @@ export default function DocumentsWorkspacePage({ children }: { children: ReactNo
               workspace={workspace}
               activeKey={active?.key ?? null}
               activeTeam={documentId === null ? teamRef : null}
+              ownActive={pathname === homeWorkspaceDocumentsPath(ws)}
               activePlace={params.place ?? null}
               activeId={documentId}
               open={railOpen}

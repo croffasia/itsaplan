@@ -10,20 +10,20 @@ import DocumentsHomeRecent from '../home/DocumentsHomeRecent';
 import DocumentsWorkspaceHomeEmpty from './DocumentsWorkspaceHomeEmpty';
 import DocumentsWorkspacePinned from './DocumentsWorkspacePinned';
 
-// Docs home of the workspace or of one of its teams (`teamName`): the threads that wait for the
-// user, the pinned pages and the recent pages of its spaces, each with the key or name of its
-// space, or the ways to write the first page while there is none.
+// Docs home of the workspace, or of its own pages or one of its teams, named by `current`: the
+// threads that wait for the user, the pinned pages and the recent pages of its spaces, each with
+// the key or name of its space, or the ways to write the first page while there is none.
 export default function DocumentsWorkspaceHome({
-  teamName,
+  current,
   subtitle,
   docs,
 }: {
-  teamName?: string;
+  current?: string;
   subtitle: ReactNode;
   docs: ReturnType<typeof useDocumentsOfWorkspace>;
 }) {
   if (docs.failed) {
-    return <DocumentsState spaceKey="" current={teamName} kind="failed" onRetry={docs.retry} />;
+    return <DocumentsState spaceKey="" current={current} kind="failed" onRetry={docs.retry} />;
   }
   let lists: ReactNode;
   if (docs.documents.length === 0) {

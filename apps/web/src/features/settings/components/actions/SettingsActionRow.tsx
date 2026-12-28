@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ActionDef } from '@/lib/api/endpoints/actions';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
@@ -102,7 +102,7 @@ export function SettingsActionRow({
 }) {
   const t = useTranslations('settings.actions');
   const can = useSettingsCan();
-  const { describeConditions } = useFilterFields(project.project.ref);
+  const { describeConditions } = useFilterFields(project.project.ref, action.condition);
   const effectText = useEffectText();
   const conditions = describeConditions(action.condition, project, customFields);
   const effects = describeEffect(action.effect, project, effectText);
@@ -158,7 +158,7 @@ export function SettingsActionRow({
           )}
           {can('delete') && (
             <SettingsIconButton title={t('delete')} destructive onClick={onDelete}>
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
             </SettingsIconButton>
           )}
         </div>

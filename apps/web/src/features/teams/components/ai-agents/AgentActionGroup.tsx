@@ -1,13 +1,13 @@
 import {
   Blocks,
-  BookOpenText,
+  File,
   ChevronRight,
-  FolderKanban,
+  Box,
   Lock,
-  RefreshCw,
-  SquareKanban,
+  CirclePlay,
+  Copy,
   StickyNote,
-  Target,
+  Navigation2,
   type LucideIcon,
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -20,12 +20,12 @@ import { agentActionGroupIcons } from '@/cloud';
 import { AgentActionRow } from './AgentActionRow';
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
-  issues: SquareKanban,
-  initiatives: Target,
-  cycles: RefreshCw,
-  documents: BookOpenText,
+  issues: Copy,
+  initiatives: Navigation2,
+  cycles: CirclePlay,
+  documents: File,
   notes: StickyNote,
-  project: FolderKanban,
+  project: Box,
   ...agentActionGroupIcons,
 };
 
@@ -108,7 +108,7 @@ export function AgentActionGroup({
       <div className="flex items-center gap-1">
         <CollapsibleTrigger className="flex h-10 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-start hover:bg-muted/50">
           <ChevronRight
-            className={`size-4 shrink-0 text-muted-foreground/60 transition ${open ? 'rotate-90' : 'rtl:rotate-180'}`}
+            className={`size-4 shrink-0 text-subtle-foreground transition ${open ? 'rotate-90' : 'rtl:rotate-180'}`}
           />
           <Icon className="size-4 shrink-0 text-muted-foreground" />
           <span className="shrink-0 text-sm font-medium">{name}</span>

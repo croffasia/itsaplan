@@ -130,6 +130,7 @@ export function useDeleteNoteBoard(projectKey: string | null) {
 export function useSaveNoteCanvas(projectKey: string, boardId: number) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: qk.noteBoard(projectKey, boardId),
     scope: { id: `note-canvas-${projectKey}-${boardId}` },
     mutationFn: (canvas: NoteCanvas) => updateNoteBoard(projectKey, boardId, { canvas }),
     onSuccess: (updated) => {

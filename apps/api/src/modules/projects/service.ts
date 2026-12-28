@@ -11,7 +11,7 @@ import {
   projectColumn,
   projectMember,
   projectDocument,
-  teamRole,
+  projectPreference,
   projectSetting,
   team,
   teamMember,
@@ -35,10 +35,11 @@ import {
 } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { PROJECT_KEY_PATTERN } from './key';
-import type { Permissions } from '#shared/permissions';
+import { hasPermission, type Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
 import { PROJECT_FEATURES, featureLabel, type ProjectFeature } from '#shared/features';
 import { getLimits, getTeamLimits } from '#shared/limits';
+import { memberPermissions } from '#shared/member-roles';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { projectAccess, workspaceRoleGrant, type AccessVia } from '#shared/workspace-roles';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
@@ -61,6 +62,7 @@ export interface ProjectRow {
   id: number;
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   // The team's segment in web URLs: its slug, or its id while it has none.
   teamRef: string;
   workspaceId: number;
@@ -88,6 +90,7 @@ export interface ProjectRow {
   pointsEstimateEnabled: boolean;
   timeEstimateEnabled: boolean;
   timeLoggingEnabled: boolean;
+  dailyLogLimitMinutes: number | null;
   requireClosedChecklists: boolean;
   // The sections this project may use at all. A section missing here is blocked for
   // the team that owns the project: its flag above reads as off and the settings page
@@ -119,6 +122,7 @@ export interface ProjectListItem extends ProjectRow {
   lastActivityAt: string | null;
   isFavorite: boolean;
   isHidden: boolean;
+  canReadWorkItems: boolean;
   // The caller's resolved permission matrix in this project. Present only when the
   // list is requested with permissions (opts.withPermissions); omitted otherwise.
   permissions?: Permissions;
@@ -126,6 +130,7 @@ export interface ProjectListItem extends ProjectRow {
 
 type ProjectWithTeam = typeof project.$inferSelect & {
   teamName: string;
+  teamImage: string | null;
   teamSlug: string | null;
   teamMcpEnabled: boolean;
   teamCycles: boolean;
@@ -137,6 +142,7 @@ type ProjectWithTeam = typeof project.$inferSelect & {
 const projectWithTeam = {
   ...getTableColumns(project),
   teamName: team.name,
+  teamImage: team.image,
   teamSlug: team.slug,
   teamMcpEnabled: team.mcpEnabled,
   teamCycles: team.teamCycles,
@@ -155,6 +161,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     id: row.id,
     teamId: row.teamId,
     teamName: row.teamName,
+    teamImage: row.teamImage,
     teamRef: teamRef({ id: row.teamId, slug: row.teamSlug }),
     workspaceId: row.workspaceId,
     workspaceSlug: row.workspaceSlug,
@@ -176,6 +183,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     pointsEstimateEnabled: row.pointsEstimateEnabled,
     timeEstimateEnabled: row.timeEstimateEnabled,
     timeLoggingEnabled: row.timeLoggingEnabled,
+    dailyLogLimitMinutes: row.dailyLogLimitMinutes,
     requireClosedChecklists: row.requireClosedChecklists,
     availableFeatures: PROJECT_FEATURES.filter((feature) => !blockedFeatures.includes(feature)),
     archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
@@ -211,10 +219,10 @@ export function searchProjects(
   return readProjects(userId, { ...opts, favoritesFirst: true }, window);
 }
 
-// A project reached without a membership has no membership row, so its preference columns
-// are null and count as off.
+// A project the caller never starred or hid has no preference row, so its columns are null and
+// count as off.
 function preference(
-  column: typeof projectMember.isFavorite | typeof projectMember.isHidden,
+  column: typeof projectPreference.isFavorite | typeof projectPreference.isHidden,
   on?: boolean,
 ) {
   if (on === undefined) return undefined;
@@ -233,6 +241,10 @@ async function readProjects(
     eq(projectMember.projectId, project.id),
     eq(projectMember.userId, userId),
   );
+  const callerPreference = and(
+    eq(projectPreference.projectId, project.id),
+    eq(projectPreference.userId, userId),
+  );
   const where = and(
     or(
       isNotNull(projectMember.userId),
@@ -244,8 +256,8 @@ async function readProjects(
     opts.teamId !== undefined ? eq(project.teamId, opts.teamId) : undefined,
     opts.workspaceId !== undefined ? eq(team.workspaceId, opts.workspaceId) : undefined,
     opts.ids ? inArray(project.id, opts.ids) : undefined,
-    preference(projectMember.isFavorite, opts.favorite),
-    preference(projectMember.isHidden, opts.hidden),
+    preference(projectPreference.isFavorite, opts.favorite),
+    preference(projectPreference.isHidden, opts.hidden),
     term
       ? or(
           ilike(project.key, `%${term}%`),
@@ -257,6 +269,20 @@ async function readProjects(
   const readingTeams = [...grants]
     .filter(([, { grant }]) => grant === 'owner' || grant.work_items.read)
     .map(([teamId]) => teamId);
+  // The jsonpath reads one matrix and an array of them alike.
+  const readingProjects = db
+    .select({ id: projectMember.projectId })
+    .from(projectMember)
+    .where(
+      and(
+        eq(projectMember.userId, userId),
+        or(
+          eq(projectMember.role, 'owner'),
+          isNull(memberPermissions()),
+          sql`jsonb_path_exists(${memberPermissions()}, '$.work_items.read ? (@ == true)')`,
+        ),
+      ),
+    );
   const latestActivity = db
     .selectDistinctOn([issue.projectId], {
       projectId: issue.projectId,
@@ -267,19 +293,12 @@ async function readProjects(
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
     .leftJoin(projectMember, callerMember)
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
+    .leftJoin(projectPreference, callerPreference)
     .where(
       and(
         where,
         or(
-          and(
-            isNotNull(projectMember.userId),
-            or(
-              eq(projectMember.role, 'owner'),
-              isNull(teamRole.permissions),
-              sql`${teamRole.permissions} -> 'work_items' -> 'read' = 'true'::jsonb`,
-            ),
-          ),
+          inArray(project.id, readingProjects),
           readingTeams.length > 0 ? inArray(project.teamId, readingTeams) : undefined,
         ),
       ),
@@ -287,7 +306,7 @@ async function readProjects(
     .orderBy(issue.projectId, desc(issueActivity.createdAt))
     .as('latest_activity');
   const order: SQL[] = [];
-  if (opts.favoritesFirst) order.push(sql`${projectMember.isFavorite} is true desc`);
+  if (opts.favoritesFirst) order.push(sql`${projectPreference.isFavorite} is true desc`);
   if (opts.sort === 'activity') order.push(sql`${latestActivity.createdAt} desc nulls last`);
   else if (opts.sort === 'created') order.push(desc(project.createdAt));
   else if (opts.sort === 'name') order.push(sql`lower(${project.name})`);
@@ -295,16 +314,16 @@ async function readProjects(
     .select({
       ...projectWithTeam,
       memberRole: projectMember.role,
-      rolePermissions: teamRole.permissions,
+      rolePermissions: memberPermissions(),
       lastActivityAt: latestActivity.createdAt,
-      isFavorite: projectMember.isFavorite,
-      isHidden: projectMember.isHidden,
+      isFavorite: projectPreference.isFavorite,
+      isHidden: projectPreference.isHidden,
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(projectMember, callerMember)
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
+    .leftJoin(projectPreference, callerPreference)
     .leftJoin(latestActivity, eq(latestActivity.projectId, project.id))
     .where(where)
     .orderBy(...order, project.key, project.id)
@@ -317,6 +336,7 @@ async function readProjects(
           .from(project)
           .innerJoin(team, eq(team.id, project.teamId))
           .leftJoin(projectMember, callerMember)
+          .leftJoin(projectPreference, callerPreference)
           .where(where)
       : undefined,
   ]);
@@ -334,6 +354,7 @@ async function readProjects(
           lastActivityAt: lastActivityAt ? iso(lastActivityAt) : null,
           isFavorite: isFavorite ?? false,
           isHidden: isHidden ?? false,
+          canReadWorkItems: hasPermission(access.permissions, 'work_items', 'read'),
         };
         if (opts.withPermissions) item.permissions = access.permissions;
         return item;
@@ -373,7 +394,7 @@ function selectWithCaller(userId: string, where: SQL | undefined) {
     .select({
       ...projectWithTeam,
       memberRole: projectMember.role,
-      rolePermissions: teamRole.permissions,
+      rolePermissions: memberPermissions(),
       teamRank: teamMember.role,
       workspaceRole: workspaceManager.role,
     })
@@ -384,7 +405,6 @@ function selectWithCaller(userId: string, where: SQL | undefined) {
       projectMember,
       and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
     )
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
     .leftJoin(
       workspaceManager,
@@ -485,6 +505,7 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
     .select({
       id: team.id,
       name: team.name,
+      image: team.image,
       slug: team.slug,
       mcpEnabled: team.mcpEnabled,
       teamCycles: team.teamCycles,
@@ -515,6 +536,7 @@ export async function joinTeamAsCreator(
 export interface TargetTeam {
   id: number;
   name: string;
+  image: string | null;
   slug: string | null;
   mcpEnabled: boolean;
   teamCycles: boolean;
@@ -676,6 +698,7 @@ export async function createProject(
     return mapProject({
       ...row,
       teamName: ownerTeam.name,
+      teamImage: ownerTeam.image,
       teamSlug: ownerTeam.slug,
       teamMcpEnabled: ownerTeam.mcpEnabled,
       teamCycles: ownerTeam.teamCycles,
@@ -756,7 +779,6 @@ export async function setProjectFeatures(
   if (patch.subtasks !== undefined) values.subtasksEnabled = patch.subtasks;
   if (patch.checklists !== undefined) values.checklistsEnabled = patch.checklists;
   if (patch.issueStats !== undefined) values.issueStatsEnabled = patch.issueStats;
-  if (Object.keys(values).length === 0) return getProjectById(projectId);
   await db.update(project).set(values).where(eq(project.id, projectId));
   return getProjectById(projectId);
 }
@@ -770,13 +792,16 @@ export interface EstimateSettings {
   points: boolean;
   time: boolean;
   logging: boolean;
+  // The most one person may log on one issue in a day, or null for no limit.
+  dailyLimitMinutes: number | null;
 }
 
 // Turns them on or off. One turned off keeps what the issues already carry — the
-// estimates, the logged entries — which show again when it is turned back on.
+// estimates, the logged entries — which show again when it is turned back on. A daily limit
+// left out stays as it is.
 export async function setEstimateSettings(
   projectId: number,
-  input: EstimateSettings,
+  input: Omit<EstimateSettings, 'dailyLimitMinutes'> & { dailyLimitMinutes?: number | null },
 ): Promise<EstimateSettings | null> {
   const [row] = await db
     .update(project)
@@ -784,6 +809,7 @@ export async function setEstimateSettings(
       pointsEstimateEnabled: input.points,
       timeEstimateEnabled: input.time,
       timeLoggingEnabled: input.logging,
+      dailyLogLimitMinutes: input.dailyLimitMinutes,
     })
     .where(eq(project.id, projectId))
     .returning();
@@ -792,6 +818,7 @@ export async function setEstimateSettings(
         points: row.pointsEstimateEnabled,
         time: row.timeEstimateEnabled,
         logging: row.timeLoggingEnabled,
+        dailyLimitMinutes: row.dailyLogLimitMinutes,
       }
     : null;
 }

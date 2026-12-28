@@ -86,26 +86,25 @@ function withNewChat(chats: Chats, agentId: number, prompt: string | null): Chat
   return withShown(withChange(chats, blank.id, { agentId, prompt }), blank.id);
 }
 
-function readChats(projectKey: string | null): Chats {
-  const stored = readStoredChat(projectKey);
+function readChats(chatKey: string): Chats {
+  const stored = readStoredChat(chatKey);
   if (!stored) return NONE;
   const session = newSession(stored.agentId, stored.threadId, stored.title);
   return { sessions: [session], activeId: session.id };
 }
 
-// The sessions of the chat in one project, one of them shown. A session stays mounted
+// The sessions of one chat (useChatKey), one of them shown. A session stays mounted
 // behind the shown one, so it keeps its transcript and its composer and continues to
 // receive its reply. The chat always holds at least one, and the conversation shown last is
 // kept on the device, so a reload opens it.
 //
 // `agentIds` are the agents a new chat may start with.
-export function useChatSessions(projectKey: string | null, agentIds: number[]) {
+export function useChatSessions(chatKey: string, agentIds: number[]) {
   const [held, setChats] = useState(NONE);
-  // Undefined until the first read: null is the home page's chat.
-  const [loadedKey, setLoadedKey] = useState<string | null | undefined>(undefined);
-  // The chat outlives the route: until a move to a different project has loaded that
-  // project's chats, the ones held are not its own.
-  const loaded = loadedKey === projectKey;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  // The chat outlives the route: until a move to a different project or workspace has loaded
+  // its chats, the ones held are not its own.
+  const loaded = loadedKey === chatKey;
   const chats = loaded ? held : NONE;
   const { sessions } = chats;
   const active = activeOf(chats);
@@ -114,11 +113,11 @@ export function useChatSessions(projectKey: string | null, agentIds: number[]) {
   // Storage is read here rather than in the state initializer: this component also
   // renders on the server, where there is none.
   useEffect(() => {
-    setChats(readChats(projectKey));
-    setLoadedKey(projectKey);
-  }, [projectKey]);
+    setChats(readChats(chatKey));
+    setLoadedKey(chatKey);
+  }, [chatKey]);
 
-  // Only once this project's chat has been read: a fresh one made before that would take
+  // Only once the kept chat has been read: a fresh one made before that would take
   // the place of the kept one.
   useEffect(() => {
     if (firstAgentId == null || !loaded || sessions.length > 0) return;
@@ -130,8 +129,8 @@ export function useChatSessions(projectKey: string | null, agentIds: number[]) {
   useEffect(() => {
     if (!active?.threadId) return;
     const { agentId, threadId, title } = active;
-    writeStoredChat(projectKey, { agentId, threadId, title });
-  }, [projectKey, active]);
+    writeStoredChat(chatKey, { agentId, threadId, title });
+  }, [chatKey, active]);
 
   // A new chat starts with the agent asked for, or else the one of the shown chat, where
   // that one may be picked.
@@ -161,7 +160,7 @@ export function useChatSessions(projectKey: string | null, agentIds: number[]) {
     // Drops a conversation that was deleted. A new chat with its agent stands in for the
     // one that was shown.
     dropThread: (id: string) => {
-      forgetStoredChat(projectKey, id);
+      forgetStoredChat(chatKey, id);
       setChats((prev) => {
         const dropped = prev.sessions.find((session) => session.threadId === id);
         if (!dropped) return prev;

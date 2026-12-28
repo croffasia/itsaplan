@@ -41,10 +41,12 @@ describe('user preferences', () => {
       issueStatsView: 'compact',
       issueActivityView: 'flat',
       documentCommentsSort: 'position',
+      discussionPreviewOpen: true,
       autoWatch: true,
       onboardingSeen: false,
       showcaseSeen: false,
       unsentCommentNoticeHidden: false,
+      whatsNewHidden: false,
       lastProjectId: null,
       lastWorkspaceId: null,
       hotkeys: {},
@@ -92,10 +94,12 @@ describe('user preferences', () => {
       issueStatsView: 'timeline',
       issueActivityView: 'grouped',
       documentCommentsSort: 'created',
+      discussionPreviewOpen: false,
       autoWatch: false,
       onboardingSeen: true,
       showcaseSeen: true,
       unsentCommentNoticeHidden: true,
+      whatsNewHidden: true,
       hotkeys: { 'issue.new': 'i' },
     });
 
@@ -116,10 +120,12 @@ describe('user preferences', () => {
       issueStatsView: 'timeline',
       issueActivityView: 'grouped',
       documentCommentsSort: 'created',
+      discussionPreviewOpen: false,
       autoWatch: false,
       onboardingSeen: true,
       showcaseSeen: true,
       unsentCommentNoticeHidden: true,
+      whatsNewHidden: true,
       lastProjectId: null,
       lastWorkspaceId: null,
       hotkeys: { 'issue.new': 'i' },
@@ -210,6 +216,17 @@ describe('user preferences', () => {
     expect(res.status).toBe(400);
   });
 
+  it('saves German as a supported locale', async () => {
+    const u = await signUpTestUser();
+    const client = authedApi(u.cookie);
+
+    const res = await client.account.preferences.patch({ locale: 'de' });
+
+    expect(res.status).toBe(200);
+    const stored = await client.account.preferences.get();
+    expect(stored.data?.locale).toBe('de');
+  });
+
   it('rejects an unknown time format', async () => {
     const u = await signUpTestUser();
 
@@ -224,7 +241,7 @@ describe('user preferences', () => {
     const u = await signUpTestUser();
 
     const res = await authedApi(u.cookie).account.preferences.patch({
-      locale: 'de' as 'uk',
+      locale: 'ja' as 'uk',
     });
 
     expect(res.status).toBe(400);

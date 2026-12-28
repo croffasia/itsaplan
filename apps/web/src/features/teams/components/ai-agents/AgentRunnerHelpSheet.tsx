@@ -9,7 +9,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import SheetBar, { SHEET_CLASS } from '@/components/common/overlay/SheetBar';
+import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AgentRunnerCodeBlock } from './AgentRunnerCodeBlock';
 import { AgentRunnerHelpStep } from './AgentRunnerHelpStep';
@@ -209,11 +211,9 @@ export function AgentRunnerHelpSheet() {
       {/* Full height with the scroll inside: the tabs hold snippets of different
           lengths, and a sheet that resized to each of them would jump under the
           pointer. */}
-      <SheetContent side="bottom" className="flex h-dvh flex-col">
-        <SheetHeader>
-          <SheetTitle>{t('runnerHelpTitle')}</SheetTitle>
-        </SheetHeader>
-        <div className="mx-auto w-full max-w-[720px] flex-1 space-y-6 overflow-y-auto px-4 pb-8">
+      <SheetContent side="bottom" className={cn(SHEET_CLASS, 'h-dvh')}>
+        <SheetBar title={t('runnerHelpTitle')} />
+        <div className="mx-auto w-full max-w-[720px] flex-1 space-y-6 overflow-y-auto px-4 py-8">
           <AgentRunnerHelpStep n={1} title={t('runnerHelpKey')}>
             <p className="text-xs text-muted-foreground">{t('runnerHelpKeyHint')}</p>
           </AgentRunnerHelpStep>

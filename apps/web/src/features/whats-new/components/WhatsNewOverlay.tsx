@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { DatabaseBackup } from 'lucide-react';
 import type { WhatsNew } from '@/lib/api/endpoints/updates';
+import { Button } from '@/components/ui/button';
 import TakeoverScreen, { type TakeoverSection } from '@/components/common/page/TakeoverScreen';
 import { releaseSections } from './ReleaseSections';
 import WhatsNewBackup from './WhatsNewBackup';
@@ -14,9 +15,13 @@ import WhatsNewMigrationReport from './WhatsNewMigrationReport';
 export default function WhatsNewOverlay({
   data,
   onClose,
+  onHide,
 }: {
   data: WhatsNew;
   onClose: () => void;
+  // Closes the screen and turns it off for every later release. Left out for the
+  // instance owner, who can't turn it off.
+  onHide?: () => void;
 }) {
   const t = useTranslations('whatsNew');
   const tUpdates = useTranslations('updates');
@@ -46,6 +51,13 @@ export default function WhatsNewOverlay({
       eyebrow={t('eyebrow')}
       title={t('title', { version: data.version })}
       sections={sections}
+      aside={
+        onHide && (
+          <Button variant="ghost" className="w-full text-muted-foreground" onClick={onHide}>
+            {t('hide')}
+          </Button>
+        )
+      }
       actionLabel={t('done')}
       onAction={onClose}
     />

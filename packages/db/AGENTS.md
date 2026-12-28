@@ -34,8 +34,9 @@ Never `drizzle-kit push`. Every schema change goes through a committed migration
 
 ## Revision triggers
 
-Triggers write `revision`; application code leaves it alone. The one exception is `appendRunEvents`,
-which calls `bump_rev` because `agent_run_trace` has no trigger.
+Triggers write `revision`; application code leaves it alone. The exceptions are `appendRunEvents`
+and the agent trace exporter, which call `bump_rev` because `agent_run_trace` and `agent_trace_span`
+have no trigger.
 
 To make a table move an existing scope, add one line to a migration:
 
@@ -59,7 +60,8 @@ current `rev_issue` is in `0142_issue_key_alias.sql`.
 
 Inside a function, keep the lock order: board, then issue, then initiative, two of one kind in id
 order, with `documents` before issue and initiative. It stops two single-row writes from
-deadlocking. `inbox` and `runner-queue` are outside the order: each is taken alone.
+deadlocking. `inbox` and `runner-queue` are outside the order. Several inbox counters go project
+inboxes first, then workspace inboxes, by id, then by user.
 
 A new scope kind also needs its entry in `scopeKind` in `apps/api/src/modules/sync/service.ts`, its
 name in `apps/api/src/modules/sync/model.ts` and the mirror in `apps/web/src/utils/revScopes.ts`. A

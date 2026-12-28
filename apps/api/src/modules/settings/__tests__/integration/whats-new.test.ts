@@ -81,6 +81,21 @@ describe('whats-new', () => {
     expect(second.data?.pending).toBe(false);
   });
 
+  // The first account in a fresh database is the instance owner, who can't turn it off.
+  it.each([
+    { who: 'a member', owner: false, pending: false },
+    { who: 'the instance owner', owner: true, pending: true },
+  ])('turned off by $who is pending: $pending', async ({ owner, pending }) => {
+    if (!owner) await signUpClient();
+    const { api } = await signUpBeforeTheScreen();
+    expect((await api.settings['whats-new'].get()).data?.pending).toBe(true);
+
+    await api.account.preferences.patch({ whatsNewHidden: true });
+
+    const res = await api.settings['whats-new'].get();
+    expect(res.data?.pending).toBe(pending);
+  });
+
   it('keeps the language of the browser for a user with no preferences yet', async () => {
     const { user } = await signUpBeforeTheScreen();
     const api = authedApi(user.cookie, { 'accept-language': 'ru' });

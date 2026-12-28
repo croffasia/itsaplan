@@ -10,12 +10,15 @@
   "showDescription": "Tampilkan deskripsi",
   "noDescription": "Tidak ada deskripsi.",
   "noOwner": "Tanpa pemilik",
+  "noLabels": "Tanpa label",
   "startDate": "Tanggal mulai",
   "targetDate": "Tanggal target",
   "activity": "Aktivitas",
   "noActivity": "Belum ada aktivitas.",
   "emptyTitle": "Belum ada inisiatif",
-  "emptyDescription": "Inisiatif mengelompokkan issue terkait di bawah satu tujuan.",
+  "emptyDescription": "Inisiatif adalah tujuan yang lebih besar untuk beberapa bulan, misalnya peluncuran aplikasi seluler. Tambahkan issue dan pantau progresnya.",
+  "emptyOpenTitle": "Tidak ada inisiatif terbuka",
+  "emptyOpenDescription": "Untuk melihat yang selesai atau dibatalkan, pilih statusnya di filter.",
   "emptyFilteredTitle": "Tidak ada inisiatif yang cocok",
   "emptyFilteredDescription": "Ubah filter atau hapus untuk melihat lebih banyak.",
   "showMore": "Tampilkan lebih banyak",
@@ -43,6 +46,12 @@
     "overview": "Ringkasan",
     "progress": "Kemajuan",
     "issues": "Issue"
+  },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Pemantau"
   },
   "issuesEmpty": {
     "title": "Belum ada issue",
@@ -151,7 +160,7 @@
     "downloadFile": "Unduh {name}",
     "deleteFile": "Hapus {name}",
     "deleteTitle": "Hapus lampiran",
-    "deleteConfirmation": "Hapus {name}? Berkas ini juga akan dihapus dari deskripsi di mana pun disematkan. Tindakan ini tidak dapat dibatalkan."
+    "deleteConfirmation": "Hapus <b>{name}</b>? Berkas ini juga akan dihapus dari deskripsi di mana pun disematkan. Tindakan ini tidak dapat dibatalkan."
   },
   "documents": {
     "title": "Dokumen",

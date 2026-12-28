@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentRunStatsQuery } from '../../services/analytics.service';
@@ -9,15 +10,15 @@ import WidgetEmpty from './WidgetEmpty';
 // configured from the header popover. The success rate is over finished runs
 // (success + failed), so pending runs do not drag it down.
 export default function AgentHealthWidget({
-  projectKey,
+  source,
   config,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards');
   const days = config.days ?? 30;
-  const { data, isLoading } = useAgentRunStatsQuery(projectKey, days);
+  const { data, isLoading } = useAgentRunStatsQuery(source, days);
 
   if (isLoading || !data) return <Skeleton className="h-10 w-20" />;
 

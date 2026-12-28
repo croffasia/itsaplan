@@ -6,6 +6,7 @@ import { githubRequest, numberRef, pullInput, repoInput, repoPath } from './clie
 // Enterprise Server and answers before the merge is done, so this call merges directly.
 export const githubMergePullRequest: CustomToolEntry = {
   key: 'github_merge_pull_request',
+  effect: 'send',
   group: 'Pull requests',
   label: 'GitHub Merge Pull Request',
   description:

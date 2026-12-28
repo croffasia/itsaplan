@@ -11,8 +11,8 @@ import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { STATUS_META } from '@/utils/initiativeMeta';
 
-// What heads a group of a list: its status, priority, owner or lead team. An owner or a team
-// is named from the group's first initiative, since such a group is never empty.
+// What heads a group of a list: its status, priority, owner, lead team or label. An owner, a
+// team or a label is named from the group's first initiative, since such a group is never empty.
 export default function InitiativeGroupLabel({
   grouping,
   group,
@@ -67,6 +67,18 @@ export default function InitiativeGroupLabel({
       ) : (
         name(first?.team?.name)
       );
+    case 'label': {
+      const ids = group.key.split(',');
+      const label = first?.labels.find((one) => ids.includes(String(one.id)));
+      return label ? (
+        <>
+          {colorDot(label.color)}
+          {name(label.name)}
+        </>
+      ) : (
+        name(t('noLabels'))
+      );
+    }
     case 'none':
       return null;
   }

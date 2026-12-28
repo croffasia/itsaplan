@@ -8,10 +8,12 @@ import {
   linearUploadHeaders,
 } from '../../linear-adapter';
 import type { LinearIssueNode, LinearScope } from '../../linear-mapping';
+import { ImportLogBuffer } from '../../import-log';
 import { SourceRateLimitedError } from '../../reader';
 
 const API_KEY = 'lin_api_test';
 const SCOPE: LinearScope = { teamId: 'team-ato', projectFilter: 'project', projectId: 'proj-tool' };
+const ALL_SCOPE: LinearScope = { teamId: 'team-ato', projectFilter: 'all', projectId: null };
 const UPLOAD = 'https://uploads.linear.app/org-1/file-1/blob-1';
 const SIGNED = 'https://storage.example.test/bucket/blob-1?signature=abc';
 
@@ -25,14 +27,24 @@ interface GraphqlCall {
   variables: Record<string, unknown>;
 }
 
-function readerAnswering(responses: Response[], sent: SentRequest[] = [], scope = SCOPE) {
+function readerAnswering(
+  responses: Response[],
+  sent: SentRequest[] = [],
+  scope = SCOPE,
+  log?: ImportLogBuffer,
+) {
   const queue = [...responses];
-  return new LinearReader({ apiKey: API_KEY }, scope, async (url, init) => {
-    sent.push({ url, init });
-    const next = queue.shift();
-    if (!next) throw new Error(`unexpected request ${url}`);
-    return next;
-  });
+  return new LinearReader(
+    { apiKey: API_KEY },
+    scope,
+    async (url, init) => {
+      sent.push({ url, init });
+      const next = queue.shift();
+      if (!next) throw new Error(`unexpected request ${url}`);
+      return next;
+    },
+    log,
+  );
 }
 
 function graphqlCall(request: SentRequest): GraphqlCall {
@@ -55,6 +67,7 @@ function issueNode(overrides: Partial<LinearIssueNode> = {}): LinearIssueNode {
     createdAt: '2025-01-02T03:04:05.000Z',
     updatedAt: '2025-02-03T04:05:06.000Z',
     state: { id: 'state-todo' },
+    project: { id: 'proj-tool' },
     assignee: null,
     cycle: null,
     parent: null,
@@ -97,6 +110,85 @@ describe('LinearReader describeSource', () => {
       url: 'https://linear.app/acme/team/ATO/all',
     });
   });
+
+  it('names the team for an entire-team job', async () => {
+    const sent: SentRequest[] = [];
+    const reader = readerAnswering(
+      [
+        Response.json({
+          data: { team: { name: 'Automation', key: 'ATO', organization: { urlKey: 'acme' } } },
+        }),
+      ],
+      sent,
+      ALL_SCOPE,
+    );
+    expect(await reader.describeSource()).toEqual({
+      name: 'Automation',
+      url: 'https://linear.app/acme/team/ATO/all',
+    });
+    expect(graphqlCall(sent[0]!).variables).toEqual({ id: 'team-ato' });
+  });
+});
+
+describe('LinearReader listInitiatives', () => {
+  function projectNode(id: string, name: string) {
+    return {
+      id,
+      name,
+      description: null,
+      content: null,
+      status: { type: 'started' },
+      lead: null,
+      startDate: null,
+      targetDate: null,
+      createdAt: '2025-01-01T00:00:00.000Z',
+      updatedAt: '2025-01-01T00:00:00.000Z',
+    };
+  }
+
+  function projectPages() {
+    return [
+      Response.json({
+        data: { team: { connection: page([projectNode('proj-tool', 'Tooling')], 'c1', true) } },
+      }),
+      Response.json({
+        data: { team: { connection: page([projectNode('proj-web', 'Web')], null, false) } },
+      }),
+    ];
+  }
+
+  it('reads every project of the team, archived included, for an entire-team job', async () => {
+    const sent: SentRequest[] = [];
+    const reader = readerAnswering(projectPages(), sent, ALL_SCOPE);
+
+    const initiatives = await reader.listInitiatives();
+
+    expect(initiatives.map((i) => [i.sourceId, i.title, i.status])).toEqual([
+      ['proj-tool', 'Tooling', 'active'],
+      ['proj-web', 'Web', 'active'],
+    ]);
+    expect(sent.map((r) => graphqlCall(r).variables)).toEqual([
+      { teamId: 'team-ato', after: null },
+      { teamId: 'team-ato', after: 'c1' },
+    ]);
+    const query = graphqlCall(sent[0]!).query;
+    expect(query).toContain('projects(first: 50');
+    expect(query).toContain('includeArchived: true');
+  });
+
+  it('reads only the picked project for a project job', async () => {
+    const reader = readerAnswering(projectPages(), [], SCOPE);
+    expect((await reader.listInitiatives()).map((i) => i.sourceId)).toEqual(['proj-tool']);
+  });
+
+  it('reads nothing for a no-project job', async () => {
+    const reader = readerAnswering([], [], {
+      teamId: 'team-ato',
+      projectFilter: 'none',
+      projectId: null,
+    });
+    expect(await reader.listInitiatives()).toEqual([]);
+  });
 });
 
 describe('LinearReader requests', () => {
@@ -129,6 +221,7 @@ describe('LinearReader requests', () => {
       method: 'POST',
       headers: { Authorization: API_KEY, 'Content-Type': 'application/json' },
       timeoutMs: 15_000,
+      maxBytes: 64 * 1024 * 1024,
     });
     expect(sent.map((r) => graphqlCall(r).variables)).toEqual([
       { teamId: 'team-ato', after: null },
@@ -179,6 +272,54 @@ describe('LinearReader requests', () => {
     expect(graphqlCall(sent[0]!).query).toContain('trashed');
   });
 
+  it('logs an issue whose parent is not in the import', async () => {
+    const log = new ImportLogBuffer();
+    const inProject = {
+      id: 'issue-1',
+      identifier: 'ATO-1',
+      team: { id: 'team-ato' },
+      project: { id: 'proj-tool' },
+    };
+    const elsewhere = {
+      id: 'issue-2',
+      identifier: 'ATO-2',
+      team: { id: 'team-ato' },
+      project: { id: 'proj-other' },
+    };
+    const reader = readerAnswering(
+      [
+        Response.json({
+          data: {
+            connection: page(
+              [
+                issueNode({ id: 'a', parent: inProject }),
+                issueNode({ id: 'b', parent: elsewhere }),
+                issueNode({ id: 'c' }),
+              ],
+              null,
+              false,
+            ),
+          },
+        }),
+      ],
+      [],
+      SCOPE,
+      log,
+    );
+
+    await reader.listIssues(null);
+
+    expect(log.drain()).toEqual([
+      {
+        level: 'warn',
+        message:
+          "An issue's parent is not in this import: the issue comes without a parent, and its description names the parent in Linear.",
+        count: 1,
+        once: false,
+      },
+    ]);
+  });
+
   it("lists the team's issues with no project for a no-project job", async () => {
     const sent: SentRequest[] = [];
     const reader = readerAnswering(
@@ -192,6 +333,22 @@ describe('LinearReader requests', () => {
       filter: { team: { id: { eq: 'team-ato' } }, project: { null: true } },
       after: null,
     });
+  });
+
+  it('lists every issue of the team for an entire-team job, with its project', async () => {
+    const sent: SentRequest[] = [];
+    const reader = readerAnswering(
+      [Response.json({ data: { connection: page([issueNode()], null, false) } })],
+      sent,
+      ALL_SCOPE,
+    );
+
+    const result = await reader.listIssues(null);
+
+    expect(result.items.map((i) => i.initiativeSourceId)).toEqual(['proj-tool']);
+    const call = graphqlCall(sent[0]!);
+    expect(call.variables).toEqual({ filter: { team: { id: { eq: 'team-ato' } } }, after: null });
+    expect(call.query).toMatch(/state \{ id \}\s+project \{ id \}/);
   });
 
   it('reads the relations an issue owns, never its inverse relations', async () => {
@@ -308,13 +465,13 @@ describe('LinearReader errors', () => {
       ),
     ]);
     await expect(reader.listStates()).rejects.toThrow(
-      'Linear request failed: Authentication required, not authenticated',
+      'Linear request States failed: Authentication required, not authenticated',
     );
   });
 
   it('fails the tick on an HTTP error with no GraphQL body', async () => {
     const reader = readerAnswering([new Response('<html>bad gateway</html>', { status: 502 })]);
-    await expect(reader.listStates()).rejects.toThrow('Linear request failed: HTTP 502');
+    await expect(reader.listStates()).rejects.toThrow('Linear request States failed: HTTP 502');
   });
 });
 

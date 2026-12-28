@@ -10,12 +10,15 @@
   "showDescription": "Açıklamayı göster",
   "noDescription": "Açıklama yok.",
   "noOwner": "Sahip atanmamış",
+  "noLabels": "Etiket yok",
   "startDate": "Başlangıç tarihi",
   "targetDate": "Hedef tarih",
   "activity": "Etkinlik",
   "noActivity": "Henüz etkinlik yok.",
   "emptyTitle": "Henüz girişim yok",
-  "emptyDescription": "Bir girişim, bir hedef altındaki ilgili işleri bir araya toplar.",
+  "emptyDescription": "Girişim, mobil uygulama çıkarmak gibi birkaç ay süren daha büyük bir hedeftir. İşleri ekleyin ve ilerlemesini izleyin.",
+  "emptyOpenTitle": "Açık girişim yok",
+  "emptyOpenDescription": "Tamamlanan veya iptal edilenleri görmek için filtreden durumlarını seçin.",
   "emptyFilteredTitle": "Eşleşen girişim yok",
   "emptyFilteredDescription": "Daha fazlasını görmek için filtreleri değiştirin ya da temizleyin.",
   "showMore": "Daha fazla göster",
@@ -43,6 +46,12 @@
     "overview": "Genel Bakış",
     "progress": "İlerleme",
     "issues": "İşler"
+  },
+  "side": {
+    "info": "Bilgi"
+  },
+  "watchers": {
+    "title": "İzleyenler"
   },
   "issuesEmpty": {
     "title": "Henüz iş yok",
@@ -151,7 +160,7 @@
     "downloadFile": "{name} dosyasını indir",
     "deleteFile": "{name} dosyasını sil",
     "deleteTitle": "Eki sil",
-    "deleteConfirmation": "{name} silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz."
+    "deleteConfirmation": "<b>{name}</b> silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz."
   },
   "documents": {
     "title": "Belgeler",

@@ -25,6 +25,7 @@
     "statusType": "Тип статуса",
     "assignee": "Исполнитель",
     "delegate": "Делегат",
+    "source": "Источник",
     "priority": "Приоритет",
     "type": "Тип",
     "initiative": "Инициатива",
@@ -93,6 +94,7 @@
     "descending": "По убыванию",
     "emptyColumns": "Пустые колонки",
     "emptyGroups": "Пустые группы",
+    "separateGroups": "Отдельные группы",
     "links": "Связи",
     "separateCards": "Отдельными карточками",
     "separateRows": "Отдельными строками",
@@ -121,6 +123,5 @@
     "columns": "Столбцы",
     "dates": "Даты",
     "properties": "Свойства"
-  },
-  "layoutCommand": "Раскладка «{layout}»"
+  }
 }

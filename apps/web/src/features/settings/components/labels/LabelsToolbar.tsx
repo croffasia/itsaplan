@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { PermissionResource } from '@/lib/api/endpoints/roles';
 import type { Label, LabelGroup } from '@/lib/api/endpoints/labels';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
+import { formatCombo, pressedKey } from '@/utils/hotkeys';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import LabelsImportDialog from './LabelsImportDialog';
 import {
@@ -43,7 +45,7 @@ export default function LabelsToolbar({
   const t = useTranslations('settings.labels');
   const tTransfer = useTranslations('settings.transfer');
   const transferError = useTransferErrorMessage();
-  const mod = useIsMac() ? '⌘' : 'Ctrl';
+  const isMac = useIsMac();
   const [importing, setImporting] = useState<LabelsImportPlan | null>(null);
 
   const total = groups.length + labels.length;
@@ -83,7 +85,7 @@ export default function LabelsToolbar({
     if (!can(resource, 'create')) return;
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
-      const key = e.key.toLowerCase();
+      const key = pressedKey(e);
       if (key !== 'c' && key !== 'v') return;
       const target = e.target as HTMLElement | null;
       if (
@@ -109,30 +111,34 @@ export default function LabelsToolbar({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground"
-            aria-label={t('menu')}
-          >
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem onClick={() => void copyLabels()} disabled={total === 0}>
-            <Copy className="size-4" />
-            {t('copy')}
-            <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void pasteLabels()}>
-            <ClipboardPaste className="size-4" />
-            {t('paste')}
-            <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <PageToolbar
+        more={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('menu')}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onClick={() => void copyLabels()} disabled={total === 0}>
+                <Copy className="size-4" />
+                {t('copy')}
+                <DropdownMenuShortcut>{formatCombo('mod+c', isMac)}</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void pasteLabels()}>
+                <ClipboardPaste className="size-4" />
+                {t('paste')}
+                <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
 
       {importing && (
         <LabelsImportDialog

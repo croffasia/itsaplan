@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { startOfDay } from 'date-fns';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { calendarSystem, dayOfMonth, daysBetween, localeWeekStart } from '@/utils/dates';
-import { type MonthLabel } from '@/utils/timelineTrack';
+import { TIMELINE_HEADER_H, type MonthLabel } from '@/utils/timelineTrack';
 import { cn } from '@/lib/utils';
 
 // The sticky timeline header: the label column's corner, month labels, and the
@@ -55,15 +55,19 @@ export function TimelineHeader({
   }, [scrollRef, findPushedMonth]);
 
   return (
-    <div className="sticky top-0 z-20 flex border-b bg-background">
+    <div
+      data-pinned-row=""
+      className="sticky top-0 z-20 flex border-b border-divider bg-background"
+      style={{ height: TIMELINE_HEADER_H }}
+    >
       <div
-        className="sticky start-0 z-10 shrink-0 border-e bg-background"
+        className="sticky start-0 z-10 shrink-0 border-e border-divider bg-background"
         style={{ width: labelW }}
       >
         {corner}
       </div>
-      <div className="relative" style={{ width: trackWidth, height: 72 }}>
-        <div className="relative h-9 border-b">
+      <div className="relative" style={{ width: trackWidth }}>
+        <div className="relative h-9 border-b border-divider">
           {months.map((m, i) => (
             <div
               key={m.left}
@@ -109,7 +113,7 @@ export function TimelineHeader({
                 key={i}
                 className={cn(
                   'flex shrink-0 items-center justify-center text-[11px]',
-                  weekend ? 'text-muted-foreground/50' : 'text-muted-foreground',
+                  weekend ? 'text-faint-foreground' : 'text-subtle-foreground',
                   isToday && 'font-semibold text-primary',
                 )}
                 style={{ width: dayW }}

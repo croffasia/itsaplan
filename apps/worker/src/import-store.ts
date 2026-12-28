@@ -6,6 +6,7 @@ import {
   labelGroup,
   cycle,
   issue,
+  issueKeyAlias,
   issueType,
   issueWorklog,
   initiative,
@@ -59,6 +60,8 @@ import type {
   CanonicalWorklog,
 } from './canonical';
 import { AttachmentRejectedError } from './attachment-download';
+import { SourceNumberTakenError } from './import-retry';
+import { statusStretches, type ImportedStatusChange } from './status-history';
 import type { SourceProject } from './reader';
 
 export { AttachmentRejectedError };
@@ -159,11 +162,32 @@ export function decryptImportCredential(job: ClaimedImportJob): unknown {
 // counts consecutive claims with no successful tick in between, not ticks
 // claimed overall, so a transient error only fails the job after MAX_ATTEMPTS
 // in a row.
-export async function saveImportJobCursor(jobId: number, cursor: object): Promise<void> {
-  await db
+export async function saveImportJobCursor(
+  job: ClaimedImportJob,
+  cursor: object,
+  phase = job.phase,
+  executor: ImportDbExecutor = db,
+): Promise<boolean> {
+  // An expired worker can finish after the next worker advanced this job.
+  const [saved] = await executor
     .update(importJob)
-    .set({ cursor, attempts: 0, nextAttemptAt: sql`now()`, lastError: null, updatedAt: new Date() })
-    .where(eq(importJob.id, jobId));
+    .set({
+      phase,
+      cursor,
+      attempts: 0,
+      nextAttemptAt: sql`now()`,
+      lastError: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(importJob.id, job.id),
+        eq(importJob.phase, job.phase),
+        eq(importJob.cursor, job.cursor),
+      ),
+    )
+    .returning({ id: importJob.id });
+  return !!saved;
 }
 
 const SOURCE_PROJECT_NAME_MAX = 200;
@@ -187,22 +211,55 @@ export async function saveImportJobSourceProject(
     .where(eq(importJob.id, jobId));
 }
 
-export async function advanceImportJobPhase(
+// Decides once whether the job keeps the source's issue numbers, and stores the answer
+// in its config, so a resumed job or an issue created by hand later cannot change it.
+// Yes only when the source asks for it and the project holds no number yet: no issue,
+// archived ones included, and no number kept for an issue moved out (issue_key_alias).
+// The project row lock waits out an interactive create that is not committed yet.
+export async function decideKeepSourceNumbers(
   jobId: number,
-  phase: string,
-  cursor: object,
-): Promise<void> {
+  projectId: number,
+  wanted: boolean,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx
+      .select({ id: project.id })
+      .from(project)
+      .where(eq(project.id, projectId))
+      .for('update');
+    const [job] = await tx
+      .select({ keep: sql<boolean | null>`(${importJob.config} ->> 'keepSourceNumbers')::boolean` })
+      .from(importJob)
+      .where(eq(importJob.id, jobId));
+    if (job?.keep != null) return job.keep;
+    const issues = await tx
+      .select({ id: issue.id })
+      .from(issue)
+      .where(eq(issue.projectId, projectId))
+      .limit(1);
+    const aliases = await tx
+      .select({ id: issueKeyAlias.issueId })
+      .from(issueKeyAlias)
+      .where(eq(issueKeyAlias.projectId, projectId))
+      .limit(1);
+    const keep = wanted && issues.length === 0 && aliases.length === 0;
+    await tx
+      .update(importJob)
+      .set({
+        config: sql`${importJob.config} || jsonb_build_object('keepSourceNumbers', ${keep}::boolean)`,
+      })
+      .where(eq(importJob.id, jobId));
+    return keep;
+  });
+}
+
+// Moves the project's counter past the highest source number Discover has seen, so an
+// issue created by hand during the import takes a number the import does not need.
+export async function reserveSourceNumbers(projectId: number, highest: number): Promise<void> {
   await db
-    .update(importJob)
-    .set({
-      phase,
-      cursor,
-      attempts: 0,
-      nextAttemptAt: sql`now()`,
-      lastError: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(importJob.id, jobId));
+    .update(project)
+    .set({ nextSequence: sql`GREATEST(${project.nextSequence}, ${highest + 1})` })
+    .where(eq(project.id, projectId));
 }
 
 // Terminal states clear the credential columns: nothing needs to read them
@@ -365,31 +422,54 @@ export async function findImportRecord(
   return rows[0] ?? null;
 }
 
-// Resolves a cross-reference like "ROOMS-524" during the Rewrite phase: the
-// captured number is the source's own display id, not its sourceId (a UUID for
-// Plane), so this looks up by the column Create stashed it in instead.
-export async function findImportRecordByDisplayId(
-  jobId: number,
-  entityType: ImportEntityType,
-  sourceDisplayId: string,
-): Promise<{ localId: number | null } | null> {
-  const rows = await db
-    .select({ localId: importRecord.localId })
+// A moved issue keeps an alias in the import project. Its new number can belong
+// to a different issue there.
+export async function importedIssueReference(job: ClaimedImportJob, sourceDisplayId: string) {
+  const [row] = await db
+    .select({
+      id: issue.id,
+      key: project.key,
+      number: sql<number | null>`case when ${issue.projectId} = ${project.id}
+        then ${issue.sequenceNumber} else ${issueKeyAlias.sequenceNumber} end`,
+    })
     .from(importRecord)
+    .innerJoin(issue, eq(issue.id, importRecord.localId))
+    .innerJoin(project, eq(project.id, job.projectId))
+    .leftJoin(
+      issueKeyAlias,
+      and(eq(issueKeyAlias.issueId, issue.id), eq(issueKeyAlias.projectId, project.id)),
+    )
     .where(
       and(
-        eq(importRecord.importJobId, jobId),
-        eq(importRecord.sourceEntityType, entityType),
+        eq(importRecord.importJobId, job.id),
+        eq(importRecord.sourceEntityType, 'issue'),
         eq(importRecord.sourceDisplayId, sourceDisplayId),
       ),
     )
+    .orderBy(issueKeyAlias.sequenceNumber)
     .limit(1);
-  return rows[0] ?? null;
+  return row;
 }
 
 export interface ImportRecordRow {
   id: number;
   sourceId: string;
+}
+
+// How many of each kind the job found in the source and created here.
+export async function importRecordCounts(
+  jobId: number,
+): Promise<{ entityType: ImportEntityType; discovered: number; created: number }[]> {
+  const rows = await db
+    .select({
+      entityType: importRecord.sourceEntityType,
+      discovered: sql<number>`count(*)::int`,
+      created: sql<number>`count(${importRecord.localId})::int`,
+    })
+    .from(importRecord)
+    .where(eq(importRecord.importJobId, jobId))
+    .groupBy(importRecord.sourceEntityType);
+  return rows.map((row) => ({ ...row, entityType: row.entityType as ImportEntityType }));
 }
 
 export async function listImportRecords(
@@ -468,6 +548,23 @@ export async function listCreatedImportRecords(
   return rows as CreatedImportRecordRow[];
 }
 
+// State mappings can point at columns deleted between import ticks.
+export async function importStateColumns(job: ClaimedImportJob, sourceIds: string[]) {
+  const rows = await db
+    .select({ sourceId: importRecord.sourceId, columnId: projectColumn.id })
+    .from(importRecord)
+    .innerJoin(projectColumn, eq(projectColumn.id, importRecord.localId))
+    .where(
+      and(
+        eq(importRecord.importJobId, job.id),
+        eq(importRecord.sourceEntityType, 'state'),
+        eq(projectColumn.projectId, job.projectId),
+        inArray(importRecord.sourceId, [...new Set(sourceIds)]),
+      ),
+    );
+  return new Map(rows.map((row) => [row.sourceId, row.columnId]));
+}
+
 export async function firstProjectColumnId(projectId: number): Promise<number | null> {
   const rows = await db
     .select({ id: projectColumn.id })
@@ -476,23 +573,6 @@ export async function firstProjectColumnId(projectId: number): Promise<number | 
     .orderBy(projectColumn.position)
     .limit(1);
   return rows[0]?.id ?? null;
-}
-
-export async function getProjectKey(projectId: number): Promise<string> {
-  const [row] = await db
-    .select({ key: project.key })
-    .from(project)
-    .where(eq(project.id, projectId));
-  if (!row) throw new Error(`project ${projectId} not found`);
-  return row.key;
-}
-
-export async function getIssueSequenceNumber(issueId: number): Promise<number | null> {
-  const [row] = await db
-    .select({ sequenceNumber: issue.sequenceNumber })
-    .from(issue)
-    .where(eq(issue.id, issueId));
-  return row?.sequenceNumber ?? null;
 }
 
 // One piece of an issue's text: its description, a comment, or the value of a markdown
@@ -505,7 +585,7 @@ export interface IssueText {
 
 // What the Rewrite and Attachments phases scan, each already local (no more source
 // requests needed for them).
-export async function getIssueTexts(issueId: number): Promise<IssueText[]> {
+export async function getIssueTexts(jobId: number, issueId: number): Promise<IssueText[]> {
   const [issueRow] = await db
     .select({ description: issue.description })
     .from(issue)
@@ -513,6 +593,14 @@ export async function getIssueTexts(issueId: number): Promise<IssueText[]> {
   const comments = await db
     .select({ id: issueActivity.id, body: issueActivity.body })
     .from(issueActivity)
+    .innerJoin(
+      importRecord,
+      and(
+        eq(importRecord.importJobId, jobId),
+        eq(importRecord.localEntityType, 'comment'),
+        eq(importRecord.localId, issueActivity.id),
+      ),
+    )
     .where(and(eq(issueActivity.issueId, issueId), eq(issueActivity.kind, 'comment')));
   const fields = await db
     .select({ id: issueFieldValue.id, text: issueFieldValue.valueText })
@@ -526,17 +614,61 @@ export async function getIssueTexts(issueId: number): Promise<IssueText[]> {
   ];
 }
 
-export async function updateIssueText(piece: IssueText, text: string): Promise<void> {
-  if (piece.kind === 'description') {
-    await db.update(issue).set({ description: text }).where(eq(issue.id, piece.id));
+export interface ImportText {
+  kind: IssueText['kind'] | 'initiative';
+  id: number;
+  previous: string;
+  text: string;
+}
+
+export async function updateImportText(
+  piece: ImportText,
+  executor: ImportDbExecutor = db,
+): Promise<void> {
+  const { id, text, previous } = piece;
+  let updated: { id: number }[];
+  if (piece.kind === 'initiative') {
+    updated = await executor
+      .update(initiative)
+      .set({ description: text })
+      .where(and(eq(initiative.id, id), eq(initiative.description, previous)))
+      .returning({ id: initiative.id });
+  } else if (piece.kind === 'description') {
+    updated = await executor
+      .update(issue)
+      .set({ description: text })
+      .where(and(eq(issue.id, id), eq(issue.description, previous)))
+      .returning({ id: issue.id });
   } else if (piece.kind === 'comment') {
-    await db.update(issueActivity).set({ body: text }).where(eq(issueActivity.id, piece.id));
+    updated = await executor
+      .update(issueActivity)
+      .set({ body: text })
+      .where(and(eq(issueActivity.id, id), eq(issueActivity.body, previous)))
+      .returning({ id: issueActivity.id });
   } else {
-    await db
+    updated = await executor
       .update(issueFieldValue)
       .set({ valueText: text })
-      .where(eq(issueFieldValue.id, piece.id));
+      .where(and(eq(issueFieldValue.id, id), eq(issueFieldValue.valueText, previous)))
+      .returning({ id: issueFieldValue.id });
   }
+  if (!updated.length) throw new Error('Text changed during import');
+}
+
+// With the same project key on both sides, a retry could renumber a reference twice.
+export async function saveImportRewrites(
+  job: ClaimedImportJob,
+  cursor: object,
+  edits: ImportText[],
+) {
+  if (!edits.length) {
+    await saveImportJobCursor(job, cursor);
+    return;
+  }
+  await db.transaction(async (tx) => {
+    if (!(await saveImportJobCursor(job, cursor, job.phase, tx))) return;
+    for (const edit of edits) await updateImportText(edit, tx);
+  });
 }
 
 export async function getInitiativeDescription(initiativeId: number): Promise<string> {
@@ -545,13 +677,6 @@ export async function getInitiativeDescription(initiativeId: number): Promise<st
     .from(initiative)
     .where(eq(initiative.id, initiativeId));
   return row?.description ?? '';
-}
-
-export async function updateInitiativeDescription(
-  initiativeId: number,
-  description: string,
-): Promise<void> {
-  await db.update(initiative).set({ description }).where(eq(initiative.id, initiativeId));
 }
 
 // project_column has no unique constraint to upsert against like label does,
@@ -798,6 +923,11 @@ export interface NewLocalIssue {
   createdAt?: string;
   updatedAt?: string;
   archivedAt?: string | null;
+  // The source's own number, for a job that keeps them (decideKeepSourceNumbers).
+  sequenceNumber?: number | null;
+  // The columns the issue moved through, oldest first, when the source records them.
+  // Absent, the issue spent its whole life in columnId.
+  statusHistory?: ImportedStatusChange[];
 }
 
 function sourceTimestamp(value: string | undefined): Date | undefined {
@@ -825,14 +955,19 @@ function sourceTimestamp(value: string | undefined): Date | undefined {
 // so a crash between the insert and the mapping would otherwise duplicate
 // the issue on the next attempt. sourceDisplayId (the source's own issue
 // number) is stashed on that same mapping either way, for the Rewrite phase.
+//
+// With input.sequenceNumber the issue takes that number instead, and the counter moves
+// past it under the same lock. The number already identifies the issue, so no issue is
+// reused by title, and a number already taken stops the job (SourceNumberTakenError).
 export async function createLocalIssueAndRecord(
   jobId: number,
   sourceId: string,
   sourceDisplayId: string,
   input: NewLocalIssue,
 ): Promise<number> {
+  const kept = input.sequenceNumber ?? null;
   return db.transaction(async (tx) => {
-    if (input.title.trim()) {
+    if (kept === null && input.title.trim()) {
       const [existing] = await tx
         .select({ id: issue.id })
         .from(issue)
@@ -859,24 +994,41 @@ export async function createLocalIssueAndRecord(
       }
     }
     if (input.parentId !== null) await lockIssueTree(tx, input.projectId);
-    const [seqRow] = await tx
-      .update(project)
-      .set({ nextSequence: sql`next_sequence + 1` })
-      .where(eq(project.id, input.projectId))
-      .returning({ seq: sql<number>`next_sequence - 1` });
+    let sequenceNumber: number;
+    if (kept === null) {
+      const [seqRow] = await tx
+        .update(project)
+        .set({ nextSequence: sql`next_sequence + 1` })
+        .where(eq(project.id, input.projectId))
+        .returning({ seq: sql<number>`next_sequence - 1` });
+      sequenceNumber = Number(seqRow!.seq);
+    } else {
+      await tx
+        .update(project)
+        .set({ nextSequence: sql`GREATEST(next_sequence, ${kept + 1})` })
+        .where(eq(project.id, input.projectId));
+      if (await sequenceNumberTaken(tx, input.projectId, kept)) {
+        throw new SourceNumberTakenError(
+          `Issue number ${kept} is already taken in this project, so the import cannot keep ` +
+            "the source's numbers. It stops here rather than mix kept and new numbers.",
+        );
+      }
+      sequenceNumber = kept;
+    }
     const [posRow] = await tx
       .select({ pos: sql<number>`COALESCE(MAX(${issue.position}), 0) + 1000` })
       .from(issue)
       .where(eq(issue.columnId, input.columnId));
     const parentId =
-      input.parentId !== null && !(await parentLinkProblem(null, input.parentId, tx))
+      input.parentId !== null &&
+      !(await importedParentProblem(tx, input.projectId, null, input.parentId))
         ? input.parentId
         : null;
     const [row] = await tx
       .insert(issue)
       .values({
         projectId: input.projectId,
-        sequenceNumber: Number(seqRow!.seq),
+        sequenceNumber,
         columnId: input.columnId,
         typeId: input.typeId ?? null,
         initiativeId: input.initiativeId ?? null,
@@ -896,34 +1048,74 @@ export async function createLocalIssueAndRecord(
         archivedAt: input.archivedAt ? (sourceTimestamp(input.archivedAt) ?? new Date()) : null,
       })
       .returning({ id: issue.id, createdAt: issue.createdAt });
-    await openIssueHistory(tx, row!.id, row!.createdAt, input.columnId, input.cycleId);
+    await openIssueHistory(
+      tx,
+      row!.id,
+      row!.createdAt,
+      input.columnId,
+      input.cycleId,
+      input.statusHistory ?? [],
+    );
     await upsertImportRecordWith(tx, jobId, 'issue', sourceId, 'issue', row!.id, sourceDisplayId);
     return row!.id;
   });
 }
 
-// The open issue_status and issue_cycle rows apps/api's createIssue writes, which the
-// cycle reports and the status timeline read. The source does not say when an issue
-// joined its cycle, so it joins at the cycle's start, or at its creation when that is
-// later.
+async function sequenceNumberTaken(
+  tx: ImportDbExecutor,
+  projectId: number,
+  sequenceNumber: number,
+): Promise<boolean> {
+  const issues = await tx
+    .select({ id: issue.id })
+    .from(issue)
+    .where(and(eq(issue.projectId, projectId), eq(issue.sequenceNumber, sequenceNumber)));
+  const aliases = await tx
+    .select({ id: issueKeyAlias.issueId })
+    .from(issueKeyAlias)
+    .where(
+      and(eq(issueKeyAlias.projectId, projectId), eq(issueKeyAlias.sequenceNumber, sequenceNumber)),
+    );
+  return issues.length > 0 || aliases.length > 0;
+}
+
+// The issue_status and issue_cycle rows apps/api's createIssue writes, which the cycle
+// reports and the status timeline read. The issue_status rows follow the source's own
+// history when it gave one; the open one is the issue's column. The source does not say
+// when an issue joined its cycle, so it joins at the cycle's start, or at its creation
+// when that is later.
 async function openIssueHistory(
   tx: ImportDbExecutor,
   issueId: number,
   createdAt: Date,
   columnId: number,
   cycleId: number | null,
+  history: ImportedStatusChange[],
 ): Promise<void> {
-  const [column] = await tx
-    .select({ name: projectColumn.name, stateType: projectColumn.stateType })
+  const stretches = statusStretches(createdAt, columnId, history);
+  const columns = await tx
+    .select({ id: projectColumn.id, name: projectColumn.name, stateType: projectColumn.stateType })
     .from(projectColumn)
-    .where(eq(projectColumn.id, columnId));
-  await tx.insert(issueStatus).values({
-    issueId,
-    columnId,
-    columnName: column!.name,
-    stateType: column!.stateType,
-    enteredAt: createdAt,
-  });
+    .where(
+      inArray(projectColumn.id, [
+        ...new Set(stretches.map((s) => s.columnId).filter((id) => id !== null)),
+      ]),
+    )
+    .for('key share');
+  const byId = new Map(columns.map((c) => [c.id, c]));
+  await tx.insert(issueStatus).values(
+    stretches.map((stretch) => {
+      const column = stretch.columnId === null ? null : byId.get(stretch.columnId);
+      return {
+        issueId,
+        columnId: column?.id ?? null,
+        columnName: column?.name ?? null,
+        stateType: column?.stateType ?? null,
+        enteredAt: stretch.enteredAt,
+        leftAt: stretch.leftAt,
+      };
+    }),
+  );
   if (cycleId === null) return;
   const [planned] = await tx
     .select({ startDate: cycle.startDate })
@@ -1251,6 +1443,29 @@ export async function createLocalComment(
   return row!.id;
 }
 
+// An import mapping can outlive a move or deletion. Check both ends under the tree
+// lock and keep them from being deleted before the parent link is written.
+async function inImportProject(tx: ImportDbExecutor, projectId: number, ids: number[]) {
+  const rows = await tx
+    .select({ id: issue.id })
+    .from(issue)
+    .where(and(eq(issue.projectId, projectId), inArray(issue.id, ids)))
+    .for('key share');
+  return rows.length === ids.length;
+}
+
+async function importedParentProblem(
+  tx: ImportDbExecutor,
+  projectId: number,
+  issueId: number | null,
+  parentId: number,
+) {
+  if (issueId === parentId) return 'cycle';
+  const ids = issueId === null ? [parentId] : [issueId, parentId];
+  if (!(await inImportProject(tx, projectId, ids))) return 'missing';
+  return parentLinkProblem(issueId, parentId, tx);
+}
+
 // Sets an issue's parent the first time one resolves. Create sets parentId from
 // whatever import_record knows at that moment, which misses a sub-issue processed
 // before its parent exists; Link revisits every issue a second time (see runLink)
@@ -1258,48 +1473,33 @@ export async function createLocalComment(
 // a retry a no-op and never overwrites a parent Create already got right. A parent
 // that would put the issue past MAX_SUBTASK_DEPTH, or under itself, is not set: the
 // issue is imported without one.
-export async function setIssueParentIfUnset(
-  projectId: number,
-  issueId: number,
-  parentId: number,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function setIssueParentIfUnset(projectId: number, issueId: number, parentId: number) {
+  return db.transaction(async (tx) => {
     await lockIssueTree(tx, projectId);
-    if (await parentLinkProblem(issueId, parentId, tx)) return;
+    const problem = await importedParentProblem(tx, projectId, issueId, parentId);
+    if (problem) return problem;
     await tx
       .update(issue)
       .set({ parentId })
       .where(and(eq(issue.id, issueId), isNull(issue.parentId)));
+    return null;
   });
 }
 
-// issue_link's unique index is on the unordered pair + kind, so re-running the
-// Link phase for an issue whose relations were already created is a no-op:
-// the duplicate insert is caught and dropped rather than failing the tick.
+// A move removes links to issues left behind. A later Link tick must not restore them.
 export async function createIssueLink(
+  projectId: number,
   sourceIssueId: number,
   targetIssueId: number,
   kind: string,
-): Promise<void> {
-  if (sourceIssueId === targetIssueId) return;
-  try {
-    await db.insert(issueLink).values({ sourceIssueId, targetIssueId, kind });
-  } catch (err) {
-    if (isUniqueViolation(err)) return;
-    throw err;
-  }
-}
-
-// drizzle wraps the driver error in a DrizzleQueryError and keeps the Postgres
-// error in `cause`, so the code is looked for down the cause chain (the api's
-// pgErrorCode does the same).
-function isUniqueViolation(err: unknown): boolean {
-  let current: unknown = err;
-  for (let depth = 0; current && typeof current === 'object' && depth < 5; depth++) {
-    if ((current as { code?: unknown }).code === '23505') return true;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return false;
+): Promise<boolean> {
+  if (sourceIssueId === targetIssueId) return false;
+  return db.transaction(async (tx) => {
+    await lockIssueTree(tx, projectId);
+    if (!(await inImportProject(tx, projectId, [sourceIssueId, targetIssueId]))) return false;
+    await tx.insert(issueLink).values({ sourceIssueId, targetIssueId, kind }).onConflictDoNothing();
+    return true;
+  });
 }
 
 // Only a user who already belongs to the project is matched: an import never

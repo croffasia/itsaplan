@@ -5,7 +5,16 @@ export { getSetting, getOrCreateSetting, setSetting } from './settings';
 export { readSecret, writeSecret } from './secrets';
 export { createWorkspace, projectWorkspaceId, teamWorkspaceId } from './workspace';
 export { insertOwnedTeam } from './team';
-export { SLUG_PATTERN, freeSlug, isReservedSlug, slugStem, slugTaken } from './slug';
+export {
+  SLUG_PATTERN,
+  freeSlug,
+  isReservedSlug,
+  previousSlugAfter,
+  releaseSlug,
+  slugRedirects,
+  slugStem,
+  slugTaken,
+} from './slug';
 export {
   MAX_SUBTASK_DEPTH,
   ancestorIds,
@@ -14,9 +23,11 @@ export {
   subtreeIds,
 } from './issue-tree';
 export {
+  INSTANCE_BOT,
   TELEGRAM_BOT_SECRET_KEY,
   getInstanceBotConfig,
   isInstanceBotUsable,
+  telegramBotId,
   type InstanceBotConfig,
 } from './domains/telegram-bot';
 export {
@@ -29,12 +40,29 @@ export {
 } from './domains/instance-email';
 export {
   defaultNotificationConfig,
-  emailSource,
+  deliveryEmailConfig,
   getDeliveryConfig,
-  readNotificationConfig,
+  getDeliveryConfigs,
+  isPublicSmtpOnly,
+  listTelegramBots,
+  readTeamNotificationConfig,
+  readWorkspaceNotificationConfig,
+  setPublicSmtpOnly,
+  telegramSender,
+  type DeliveryConfig,
   type NotificationConfig,
+  type TelegramSender,
 } from './domains/notification-settings';
 export { getWebPushConfig, type WebPushConfig } from './domains/web-push';
+export {
+  appendImportJobLog,
+  countImportJobLog,
+  MAX_IMPORT_LOG_MESSAGE_LENGTH,
+  readImportJobLog,
+  type ImportLogEntry,
+  type ImportLogLevel,
+  type ImportLogLine,
+} from './import-log';
 export {
   SLACK_APP_SECRET_KEY,
   getInstanceSlackConfig,

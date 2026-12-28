@@ -6,6 +6,7 @@ import {
   applyOptimisticDocumentMove,
   documentMoveParents,
   documentMoveToParent,
+  documentStepTarget,
   documentSubpages,
   projectedDocumentMove,
 } from './documentMove';
@@ -186,6 +187,37 @@ describe('a page whose parent is not in the tree', () => {
       previousSiblingId: null,
       nextSiblingId: 1,
     });
+  });
+});
+
+describe('pinned pages', () => {
+  // Shown first among their siblings, so the list reads pinned, first, last.
+  const pinned = { ...page(5, null, 2048), isPinned: true, pinPosition: 0 };
+  const first = page(1, null, 1024);
+  const last = page(2, null, 3072);
+  const tree = {
+    ordered: [pinned, first, last],
+    byParent: new Map<number | null, ProjectDocumentSummary[]>([[null, [pinned, first, last]]]),
+    byId: new Map([pinned, first, last].map((item) => [item.id, item])),
+  };
+
+  it('takes no page beside a pinned one and keeps a pinned page in its place', () => {
+    assert.equal(projectedDocumentMove({ source: last, target: pinned, deltaX: 0, ...tree }), null);
+    assert.equal(projectedDocumentMove({ source: pinned, target: last, deltaX: 0, ...tree }), null);
+  });
+
+  it('still nests a page under a pinned one', () => {
+    assert.equal(
+      projectedDocumentMove({ source: last, target: pinned, deltaX: 32, ...tree })?.parentId,
+      pinned.id,
+    );
+  });
+
+  it('steps only among the pages that are not pinned', () => {
+    const siblings = tree.byParent.get(null)!;
+    assert.equal(documentStepTarget(first, -1, siblings), null);
+    assert.equal(documentStepTarget(last, -1, siblings), first);
+    assert.equal(documentStepTarget(pinned, 1, siblings), null);
   });
 });
 

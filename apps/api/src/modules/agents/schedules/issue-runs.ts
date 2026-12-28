@@ -123,12 +123,14 @@ export async function queueScheduleRuns(
 }
 
 // Queues one run of each of the schedules on no issue, for an extension whose types also start
-// on what has none. `lead` opens each run's prompt, as an issue's does. A schedule of a core
-// type or a paused one is skipped.
+// on what has none. `lead` opens each run's prompt, as an issue's does. `documentId` names the
+// Docs page the event happened on: the run list then names the page, and hides the run from
+// whoever may not open it. A schedule of a core type or a paused one is skipped.
 export async function queueScheduleRunsOnNone(
   scheduleIds: number[],
   actorUserId: string | null | undefined,
   lead: string,
+  documentId?: number,
 ): Promise<void> {
   if (scheduleIds.length === 0) return;
   const rows = await extensionSchedules(scheduleIds, actorUserId);
@@ -140,8 +142,13 @@ export async function queueScheduleRunsOnNone(
       agentId: schedule.agentId,
       projectId: schedule.projectId,
       scheduleId: schedule.id,
+      documentId,
       trigger: 'event',
-      threadId: runThreadId({ agentId: schedule.agentId, scheduleId: schedule.id }),
+      threadId: runThreadId({
+        agentId: schedule.agentId,
+        projectId: schedule.projectId,
+        scheduleId: schedule.id,
+      }),
       startedByUserId,
       parentRunId,
       rootRunId: rootRunOf(parentRunId),
@@ -199,7 +206,11 @@ async function insertIssueRuns(
           issueId: row.id,
           scheduleId: schedule.id,
           trigger: schedule.type === 'status' ? 'status' : 'event',
-          threadId: runThreadId({ agentId: schedule.agentId, issueId: row.id }),
+          threadId: runThreadId({
+            agentId: schedule.agentId,
+            projectId: row.projectId,
+            issueId: row.id,
+          }),
           startedByUserId,
           parentRunId,
           rootRunId: rootRunOf(parentRunId),

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -31,7 +32,10 @@ export default function BoardsPage() {
   return (
     <div className="flex flex-1 flex-col">
       <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
-        <Button onClick={() => setCreating(true)}>{t('newBoard')}</Button>
+        <Button size="sm" onClick={() => setCreating(true)}>
+          <Plus />
+          {t('newBoard')}
+        </Button>
       </EmptyState>
       {creating && <BoardDialog onClose={() => setCreating(false)} />}
     </div>

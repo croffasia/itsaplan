@@ -15,6 +15,11 @@ export const PALETTES = [
   'one',
   'tomorrow',
   'nightfox',
+  'dracula',
+  'tokyo-night',
+  'gruvbox',
+  'rose-pine',
+  'everforest',
   'custom',
 ] as const;
 
@@ -39,6 +44,15 @@ const BUILT_IN: Record<
   one: { name: 'One', light: ['#fafafa', '#376ee8'], dark: ['#282c34', '#61afef'] },
   tomorrow: { name: 'Tomorrow', light: ['#fafafa', '#4271ae'], dark: ['#1d1f21', '#81a2be'] },
   nightfox: { name: 'Nightfox', light: ['#f6f2ee', '#2848a9'], dark: ['#192330', '#719cd6'] },
+  dracula: { name: 'Dracula', light: ['#fffbeb', '#644ac9'], dark: ['#282a36', '#bd93f9'] },
+  'tokyo-night': {
+    name: 'Tokyo Night',
+    light: ['#e6e7ed', '#2959aa'],
+    dark: ['#1a1b26', '#7aa2f7'],
+  },
+  gruvbox: { name: 'Gruvbox', light: ['#f9f5d7', '#b57614'], dark: ['#1d2021', '#fabd2f'] },
+  'rose-pine': { name: 'Rosé Pine', light: ['#faf4ed', '#d7827e'], dark: ['#191724', '#ebbcba'] },
+  everforest: { name: 'Everforest', light: ['#fffbef', '#8da101'], dark: ['#272e33', '#a7c080'] },
 };
 
 export const paletteName = (palette: BuiltInPalette) => BUILT_IN[palette].name;

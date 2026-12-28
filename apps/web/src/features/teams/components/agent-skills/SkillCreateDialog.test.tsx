@@ -79,7 +79,7 @@ it('creates a written skill when no onCreated is given', async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={{ common, teams }} timeZone="UTC">
-          <SkillCreateDialog teamId={1} teamName="Team" onClose={() => (closed = true)} />
+          <SkillCreateDialog teamId={1} onClose={() => (closed = true)} />
         </NextIntlClientProvider>
       </QueryClientProvider>,
     );

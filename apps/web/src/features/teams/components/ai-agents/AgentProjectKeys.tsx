@@ -20,7 +20,7 @@ export function AgentProjectKeys({
 }) {
   const t = useTranslations('teams.agents');
   if (projects.length === 0) {
-    return <span className="text-xs text-muted-foreground/80">{t('noProjectsShort')}</span>;
+    return <span className="text-xs text-subtle-foreground">{t('noProjectsShort')}</span>;
   }
   const hit = (project: AgentProject) => highlight.includes(String(project.id));
   const ordered = [...projects].sort((a, b) => Number(hit(b)) - Number(hit(a)));

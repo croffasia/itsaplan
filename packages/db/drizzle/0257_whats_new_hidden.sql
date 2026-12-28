@@ -1,0 +1,1 @@
+ALTER TABLE "user_preference" ADD COLUMN "whats_new_hidden" boolean DEFAULT false NOT NULL;

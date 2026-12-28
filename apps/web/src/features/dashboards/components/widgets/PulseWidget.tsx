@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { useSession } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
-import type { PulseUnit } from '@/lib/api/endpoints/analytics';
+import type { AnalyticsSource, PulseUnit } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -46,13 +46,14 @@ function level(count: number, max: number): number {
 // count. The server returns a zero-filled, preformatted series (see analytics
 // store), so this component only measures width and lays cells out.
 export default function PulseWidget({
-  projectKey,
+  source,
   config,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.pulse');
+  const tDashboards = useTranslations('dashboards');
   const { data: session } = useSession();
   const scope = config.pulseScope ?? 'project';
   const unit = config.granularity ?? 'day';
@@ -89,13 +90,7 @@ export default function PulseWidget({
   const fetchColumns =
     settledColumns > 0 ? Math.min(settledColumns + COLUMN_BUFFER, geo.maxColumns) : 0;
 
-  const { data, isLoading } = usePulseQuery(
-    projectKey,
-    unit,
-    fetchColumns,
-    scope,
-    session?.user.id,
-  );
+  const { data, isLoading } = usePulseQuery(source, unit, fetchColumns, scope, session?.user.id);
 
   const [tip, setTip] = useState<{ label: string; count: number; x: number; y: number } | null>(
     null,
@@ -123,7 +118,10 @@ export default function PulseWidget({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        {t(`scope.${scope}`)} · {t(`caption.${unit}`)}
+        {'projectIds' in source && scope === 'project'
+          ? tDashboards('allProjects')
+          : t(`scope.${scope}`)}{' '}
+        · {t(`caption.${unit}`)}
       </p>
 
       {/* Full-width measuring wrapper; the grid draws only what fits (no scroll). Its

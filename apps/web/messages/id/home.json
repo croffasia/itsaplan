@@ -60,6 +60,14 @@
     "open": "Buka kotak masuk",
     "empty": "Tidak ada notifikasi yang belum dibaca."
   },
+  "requests": {
+    "title": "Permintaan",
+    "open": "Semua permintaan",
+    "empty": "Tidak ada permintaan yang menunggu."
+  },
+  "discussions": {
+    "open": "Buka diskusi"
+  },
   "ask": {
     "agent": "Agen",
     "placeholder": "Tanyakan agen tentang proyek atau tim mana pun…",

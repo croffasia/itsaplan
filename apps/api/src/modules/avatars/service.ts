@@ -1,53 +1,60 @@
-import { db, user, getStorageSettings, MB } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { db, team, user, workspace, getStorageSettings, MB } from '@repo/db';
+import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { HttpError } from '#shared/lib';
-import { putObject, getObject, deleteObject } from '@repo/storage';
+import { putObject, getObject, deleteObjects } from '@repo/storage';
 
-// Avatar images for the signed-in user. The bytes live in the S3-compatible
-// object store under `avatars/<uuid>`; the user's `image` column (managed by
-// better-auth) holds the relative serve URL.
+// Avatar images of people, agents (through their bot user), workspaces and teams. The
+// bytes are stored in the S3-compatible object store under `avatars/<uuid>`; the owner's
+// `image` column holds the relative serve URL.
 
 // Raster image types only. SVG is excluded on purpose: it can carry script and
 // the raw route is public and same-origin, so an inline SVG would be stored XSS.
 const ALLOWED_TYPES = /^image\/(png|jpe?g|gif|webp|avif)$/i;
 
-// The relative URL stored in user.image for one of our avatars. The frontend
+// The relative URL stored in an image column for one of our avatars. The frontend
 // prefixes it with the API origin when rendering.
 const avatarUrl = (id: string) => `/avatars/${id}/raw`;
 
 const avatarKey = (id: string) => `avatars/${id}`;
 
-// Pulls the avatar id out of a stored user.image URL, or null if it is not one
-// of our avatars (an external/OAuth image or empty). Used to delete the previous
-// object when the avatar is replaced or removed.
+// Pulls the avatar id out of a stored image URL, or null if it is not one of our
+// avatars (an external/OAuth image or empty).
 function avatarIdFromImage(image: string | null | undefined): string | null {
   if (!image) return null;
-  const match = image.match(/\/avatars\/([^/]+)\/raw$/);
+  const match = image.match(/^\/avatars\/([^/]+)\/raw$/);
   return match ? match[1] : null;
 }
 
-async function setUserImage(userId: string, image: string | null): Promise<void> {
-  await db.update(user).set({ image }).where(eq(user.id, userId));
+type WriteImage = (image: string | null) => Promise<unknown>;
+
+// Deletes the objects behind these image URLs that no user, workspace or team points at
+// any more. A person sets their own user.image through better-auth, so a URL there can
+// name an object another owner still shows.
+export async function deleteUnusedAvatars(images: (string | null | undefined)[]): Promise<void> {
+  const ids = [...new Set(images.map(avatarIdFromImage).filter((id) => id !== null))];
+  if (ids.length === 0) return;
+  const urls = ids.map(avatarUrl);
+  const used = await db
+    .select({ image: user.image })
+    .from(user)
+    .where(inArray(user.image, urls))
+    .union(
+      db.select({ image: workspace.image }).from(workspace).where(inArray(workspace.image, urls)),
+    )
+    .union(db.select({ image: team.image }).from(team).where(inArray(team.image, urls)));
+  const usedUrls = new Set(used.map((row) => row.image));
+  await deleteObjects(ids.filter((id) => !usedUrls.has(avatarUrl(id))).map(avatarKey));
 }
 
-async function deletePreviousAvatar(image: string | null | undefined): Promise<void> {
-  const id = avatarIdFromImage(image);
-  if (!id) return;
-  await deleteObject(avatarKey(id)).catch((err) => {
-    console.error(
-      `[planner] failed to delete previous avatar ${id}:`,
-      err instanceof Error ? err.message : err,
-    );
-  });
-}
-
-// The size limit is an instance setting (see modules/settings/service.ts), read per
-// call so a change in god mode takes effect without a restart.
-export async function replaceAvatar(
-  userId: string,
-  currentImage: string | null | undefined,
+// Stores the image, points the owner at it, then deletes the previous object; a failed
+// cleanup only orphans bytes. The size limit is an instance setting (see
+// modules/settings/service.ts), read per call so a change in god mode takes effect
+// without a restart.
+export async function uploadAvatarImage(
+  previous: string | null | undefined,
   file: unknown,
+  write: WriteImage,
 ): Promise<string> {
   if (!(file instanceof File)) throw new HttpError(400, 'No file uploaded (form field "file")');
   if (file.size === 0) throw new HttpError(400, 'Uploaded file is empty');
@@ -71,19 +78,38 @@ export async function replaceAvatar(
   }
 
   const url = avatarUrl(id);
-  // Point the account at the new object first, then drop the old one (the session
-  // user still carries the previous image); a failed cleanup only orphans bytes.
-  await setUserImage(userId, url);
-  await deletePreviousAvatar(currentImage);
+  await write(url);
+  await deleteUnusedAvatars([previous]);
   return url;
 }
 
-export async function clearAvatar(
+export async function removeAvatarImage(
+  previous: string | null | undefined,
+  write: WriteImage,
+): Promise<void> {
+  await write(null);
+  await deleteUnusedAvatars([previous]);
+}
+
+async function setUserImage(userId: string, image: string | null): Promise<void> {
+  await db.update(user).set({ image }).where(eq(user.id, userId));
+}
+
+// A person's avatar, or an agent's through its bot user. The caller passes the image the
+// account has now: the session user's own carries it.
+export function replaceUserAvatar(
+  userId: string,
+  currentImage: string | null | undefined,
+  file: unknown,
+): Promise<string> {
+  return uploadAvatarImage(currentImage, file, (image) => setUserImage(userId, image));
+}
+
+export function clearUserAvatar(
   userId: string,
   currentImage: string | null | undefined,
 ): Promise<void> {
-  await setUserImage(userId, null);
-  await deletePreviousAvatar(currentImage);
+  return removeAvatarImage(currentImage, (image) => setUserImage(userId, image));
 }
 
 export async function readAvatar(id: string) {

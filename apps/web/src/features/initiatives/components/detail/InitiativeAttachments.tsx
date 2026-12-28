@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Download, Plus, Trash2 } from 'lucide-react';
+import { Download, Plus, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
 import { attachmentPreviewKind } from '@/components/common/attachments/attachmentPreviewKind';
@@ -13,6 +13,7 @@ import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { formatSize } from '@/utils/fileSize';
 import { attachmentAccept, attachmentError, attachmentLimitHint } from '@/utils/uploadLimits';
+import { emphasis } from '@/utils/emphasis';
 import {
   useDeleteInitiativeAttachment,
   useInitiativeAttachmentsQuery,
@@ -141,7 +142,7 @@ export default function InitiativeAttachments({
                     aria-label={t('deleteFile', { name: a.filename })}
                     onClick={() => setDeleting(a)}
                   >
-                    <Trash2 />
+                    <Trash />
                   </Button>
                 )}
               </li>
@@ -163,7 +164,7 @@ export default function InitiativeAttachments({
           onClose={() => setDeleting(null)}
         >
           <p className="text-sm text-muted-foreground">
-            {t('deleteConfirmation', { name: deleting.filename })}
+            {t.rich('deleteConfirmation', { name: deleting.filename, ...emphasis })}
           </p>
         </ConfirmDialog>
       )}

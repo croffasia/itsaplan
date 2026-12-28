@@ -10,12 +10,15 @@
   "showDescription": "显示描述",
   "noDescription": "暂无描述。",
   "noOwner": "无负责人",
+  "noLabels": "无标签",
   "startDate": "开始日期",
   "targetDate": "目标日期",
   "activity": "活动记录",
   "noActivity": "暂无活动记录。",
   "emptyTitle": "暂无计划",
-  "emptyDescription": "计划将相关工作项归入同一目标。",
+  "emptyDescription": "计划是为期数月的较大目标，例如上线一款移动应用。添加工作项并跟踪进度。",
+  "emptyOpenTitle": "没有未关闭的计划",
+  "emptyOpenDescription": "要查看已完成或已取消的计划，请在筛选中选择相应状态。",
   "emptyFilteredTitle": "没有匹配的计划",
   "emptyFilteredDescription": "更改或清除筛选以查看更多。",
   "showMore": "显示更多",
@@ -43,6 +46,12 @@
     "overview": "概览",
     "progress": "进度",
     "issues": "工作项"
+  },
+  "side": {
+    "info": "信息"
+  },
+  "watchers": {
+    "title": "关注者"
   },
   "issuesEmpty": {
     "title": "暂无工作项",
@@ -151,7 +160,7 @@
     "downloadFile": "下载 {name}",
     "deleteFile": "删除 {name}",
     "deleteTitle": "删除附件",
-    "deleteConfirmation": "删除 {name}？它也会从描述中所有嵌入的位置移除。此操作无法撤销。"
+    "deleteConfirmation": "删除 <b>{name}</b>？它也会从描述中所有嵌入的位置移除。此操作无法撤销。"
   },
   "documents": {
     "title": "文档",

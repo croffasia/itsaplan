@@ -45,6 +45,7 @@ export default function DocumentDetailsAccessGroup({
       <DocumentDetailsTeam
         key="team"
         name={home.teamName}
+        image={home.teamImage}
         onMove={home.kind === 'team' ? onMove : undefined}
       />,
     ]);

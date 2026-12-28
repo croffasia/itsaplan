@@ -78,6 +78,18 @@ export default function ChecklistGateModal({
       onClose={onClose}
       wide={several}
       flush
+      footer={
+        <ChecklistGateFooter
+          left={left}
+          total={gate.issues.length + gate.readyIds.length}
+          readyCount={readyIds.length}
+          columnName={column.name}
+          busy={complete.isPending}
+          onCancel={onClose}
+          onMoveReady={() => move(readyIds)}
+          onMoveAll={() => move([...gate.readyIds, ...gate.issues.map((issue) => issue.id)])}
+        />
+      }
     >
       {several ? (
         <ChecklistGatePanes
@@ -104,16 +116,6 @@ export default function ChecklistGateModal({
           <ChecklistGateIssue issue={selected} ticked={ticked} onToggle={toggle} />
         </div>
       )}
-      <ChecklistGateFooter
-        left={left}
-        total={gate.issues.length + gate.readyIds.length}
-        readyCount={readyIds.length}
-        columnName={column.name}
-        busy={complete.isPending}
-        onCancel={onClose}
-        onMoveReady={() => move(readyIds)}
-        onMoveAll={() => move([...gate.readyIds, ...gate.issues.map((issue) => issue.id)])}
-      />
     </Modal>
   );
 }

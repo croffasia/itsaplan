@@ -5,6 +5,7 @@ import { formatShortDate } from '@/utils/dates';
 import { unfinishedCount } from '@/utils/progress';
 import { useStartNextCycle } from '@/services/cycles.service';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import { emphasis } from '@/utils/emphasis';
 
 // Confirm finishing the running cycle and starting the next one today. The unfinished
 // issues come along; the next cycle keeps its planned end date, so it runs longer.
@@ -32,11 +33,12 @@ export default function StartNextCycleDialog({
       onClose={onClose}
     >
       <p className="text-sm text-muted-foreground">
-        {t('description', {
+        {t.rich('description', {
           cycle: cycle.name,
           next: next.name,
           date: formatShortDate(next.endDate),
           count: unfinishedCount(cycle.progress),
+          ...emphasis,
         })}
       </p>
     </ConfirmDialog>

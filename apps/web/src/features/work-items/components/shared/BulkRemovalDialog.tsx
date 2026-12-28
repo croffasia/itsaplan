@@ -34,7 +34,7 @@ export function BulkRemovalDialog({
 
   return (
     <ConfirmDialog
-      title={t(`${action}.title`, { count: ids.length })}
+      title={t(`${action}.confirm`, { count: ids.length })}
       confirmLabel={t(`${action}.confirm`, { count: removalCount(ids, taken, disposition) })}
       confirmDisabled={subtaskCount > 0 && !dispositionReady(disposition)}
       wide={subtaskCount > 0 && 'xl'}

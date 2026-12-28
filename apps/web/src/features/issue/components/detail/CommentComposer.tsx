@@ -71,7 +71,7 @@ export default function CommentComposer({
   let draftBox: CommentDraftBox = 'new';
   if (commentId != null) draftBox = `edit:${commentId}`;
   else if (replyToId != null) draftBox = `reply:${replyToId}`;
-  const { body, setBody, discard, loaded } = useCommentDraft(
+  const { body, setBody, clearBody, discard, loaded } = useCommentDraft(
     userId,
     issueId,
     draftBox,
@@ -104,18 +104,23 @@ export default function CommentComposer({
   // `noticed` is set once the author saw that the comment stays here.
   async function post(noticed = false) {
     const next = body.trim();
-    if (!next || uploads.uploading) return;
+    if (!next || posting || uploads.uploading || !editor) return;
     if (!isEdit && !noticed && notice.host) {
       setNoticeHost(notice.host);
       return;
     }
+    const submitted = editor.state.doc;
     if (isEdit) {
       if (next === initialBody?.trim()) return cancel();
       await updateComment.mutateAsync({ issueId, commentId: commentId!, body: next });
     } else {
       await createComment.mutateAsync({ issueId, input: { body: next, replyToId } });
-      editor?.commands.clearContent();
-      setBody('');
+    }
+    if (editor.isDestroyed) return discard();
+    if (editor.state.doc !== submitted) return;
+    if (!isEdit) {
+      editor.commands.clearContent(false);
+      clearBody();
     }
     discard();
     onClose?.();

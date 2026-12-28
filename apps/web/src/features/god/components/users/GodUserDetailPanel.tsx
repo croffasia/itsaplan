@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Bot, FolderOpen, MailWarning, Shield, Trash2, X } from 'lucide-react';
+import { Bot, Box, MailWarning, Shield, Trash, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { formatDate, formatDateTime } from '@/utils/dates';
@@ -172,7 +172,7 @@ export default function GodUserDetailPanel({
                 </div>
                 {user.projects.length === 0 ? (
                   <div className="flex flex-col items-center gap-2 rounded-lg bg-muted/30 px-6 py-10 text-center">
-                    <FolderOpen className="size-5 text-muted-foreground" />
+                    <Box className="size-5 text-muted-foreground" />
                     <p className="text-sm font-medium">{t('noAccessTitle')}</p>
                     <p className="max-w-[36ch] text-xs text-muted-foreground">
                       {t('noAccessHint')}
@@ -203,7 +203,7 @@ export default function GodUserDetailPanel({
               className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
               onClick={() => setConfirming(true)}
             >
-              <Trash2 />
+              <Trash />
               {tCommon('delete')}
             </Button>
           </div>

@@ -41,7 +41,7 @@ export function TeamFormSection({
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{headerRight}</span>
         )}
         <ChevronRight
-          className={`size-4 shrink-0 text-muted-foreground/60 transition group-hover/section:text-muted-foreground ${
+          className={`size-4 shrink-0 text-subtle-foreground transition group-hover/section:text-muted-foreground ${
             open ? 'rotate-90' : 'rtl:rotate-180'
           }`}
         />

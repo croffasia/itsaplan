@@ -1,5 +1,6 @@
 {
   "title": "Cycle",
+  "noAccess": "Anda tidak memiliki akses ke cycle.",
   "newCycle": "Cycle baru",
   "status": {
     "upcoming": "Mendatang",
@@ -18,7 +19,7 @@
     "health": "Kesehatan"
   },
   "emptyTitle": "Belum ada cycle",
-  "emptyDescription": "Cycle adalah periode berbatas waktu tempat tim merencanakan issue yang akan dikerjakan.",
+  "emptyDescription": "Cycle adalah periode singkat, misalnya dua minggu, yang Anda isi dengan issue. Issue yang belum selesai pindah ke cycle berikutnya.",
   "options": "Opsi cycle",
   "transferIssues": "{count, plural, one {Pindahkan # issue belum selesai} other {Pindahkan # issue belum selesai}}",
   "finishedEarly": "Selesai lebih awal, direncanakan berakhir pada {date}",
@@ -35,9 +36,10 @@
     "saveFailed": "Gagal menyimpan cycle"
   },
   "weeks": "{count, plural, one {# minggu} other {# minggu}}",
+  "days": "{count, plural, other {# hari}}",
   "transfer": {
     "title": "Pindahkan issue belum selesai",
-    "description": "Issue yang belum selesai berpindah ke cycle yang Anda pilih. Issue yang sudah selesai dan dibatalkan tetap di sini.",
+    "description": "Issue yang belum selesai di <b>{cycle}</b> berpindah ke cycle yang Anda pilih. Issue yang sudah selesai dan dibatalkan tetap di sini.",
     "moveTo": "Pindahkan ke",
     "noCycle": "Tanpa cycle",
     "submit": "Pindahkan issue",
@@ -48,19 +50,19 @@
   "finish": {
     "action": "Selesaikan cycle",
     "title": "Selesaikan cycle lebih awal",
-    "description": "{cycle} ditutup hari ini bukan {date}. Anda tidak dapat membukanya kembali. {count, plural, =0 {Tidak ada yang belum selesai.} one {# issue belum selesai tetap ada di dalamnya.} other {# issue belum selesai tetap ada di dalamnya.}}",
+    "description": "<b>{cycle}</b> ditutup hari ini bukan {date}. Anda tidak dapat membukanya kembali. {count, plural, =0 {Tidak ada yang belum selesai.} one {# issue belum selesai tetap ada di dalamnya.} other {# issue belum selesai tetap ada di dalamnya.}}",
     "submit": "Selesaikan cycle"
   },
   "startNext": {
     "action": "Mulai cycle berikutnya hari ini",
     "title": "Mulai cycle berikutnya hari ini",
-    "description": "{cycle} ditutup hari ini dan Anda tidak dapat membukanya kembali. {next} dimulai hari ini dan tetap berakhir pada {date}. {count, plural, =0 {Tidak ada yang dialihkan.} one {# issue belum selesai dipindahkan ke sana.} other {# issue belum selesai dipindahkan ke sana.}} Issue yang selesai dan dibatalkan tetap berada di {cycle}.",
+    "description": "<b>{cycle}</b> ditutup hari ini dan Anda tidak dapat membukanya kembali. <b>{next}</b> dimulai hari ini dan tetap berakhir pada {date}. {count, plural, =0 {Tidak ada yang dialihkan.} one {# issue belum selesai dipindahkan ke sana.} other {# issue belum selesai dipindahkan ke sana.}} Issue yang selesai dan dibatalkan tetap berada di {cycle}.",
     "submit": "Mulai cycle berikutnya",
     "started": "{cycle} dimulai. {count, plural, =0 {Tidak ada issue yang dialihkan.} one {# issue dialihkan.} other {# issue dialihkan.}}"
   },
   "delete": {
     "title": "Hapus cycle",
-    "description": "{cycle} dihapus secara permanen. {count, plural, =0 {Tidak ada issue di dalamnya.} one {# issue tetap ada, tanpa cycle.} other {# issue tetap ada, tanpa cycle.}}"
+    "description": "<b>{cycle}</b> dihapus secara permanen. {count, plural, =0 {Tidak ada issue di dalamnya.} one {# issue tetap ada, tanpa cycle.} other {# issue tetap ada, tanpa cycle.}}"
   },
   "dragFailed": "Gagal memindahkan cycle",
   "notFound": "Cycle tidak ditemukan.",
@@ -103,7 +105,7 @@
     "formerMember": "Mantan anggota",
     "showIssues": "Tampilkan issue ini",
     "upcomingTitle": "Belum dimulai",
-    "upcomingDescription": "Kemajuan tampil di sini setelah siklus dimulai.",
+    "upcomingDescription": "Kemajuan tampil di sini setelah cycle dimulai.",
     "loadFailed": "Laporan gagal dimuat.",
     "timeInColumns": "Waktu di setiap kolom",
     "cycleTime": "Cycle time",
@@ -112,22 +114,22 @@
     "noneDone": "Belum ada issue yang selesai.",
     "noneStarted": "Tidak ada issue selesai yang melewati kolom dimulai.",
     "waitingIn": "{time} di {column}",
-    "pointsOver": "{points} story point, biasanya {usual} per siklus",
-    "timeOver": "Estimasi {time}, biasanya {usual} per siklus",
+    "pointsOver": "{points} story point, biasanya {usual} per cycle",
+    "timeOver": "Estimasi {time}, biasanya {usual} per cycle",
     "loggedOver": "{logged} dicatat dari estimasi {estimate}",
     "pointsValue": "{value} SP",
     "estimateValue": "est. {value}",
     "loggedValue": "{value} dicatat"
   },
   "velocity": {
-    "donePerCycle": "Issue selesai per siklus",
-    "plannedPerCycle": "Issue direncanakan per siklus",
-    "averageOver": "{count, plural, one {dari siklus terakhir} other {rata-rata # siklus terakhir}}",
+    "donePerCycle": "Issue selesai per cycle",
+    "plannedPerCycle": "Issue direncanakan per cycle",
+    "averageOver": "{count, plural, one {dari cycle terakhir} other {rata-rata # cycle terakhir}}",
     "doneOfPlanned": "Selesai dari rencana",
-    "movedPerCycle": "Dipindahkan per siklus",
-    "lastCycles": "{count, plural, one {Siklus terakhir} other {# siklus terakhir}}",
+    "movedPerCycle": "Dipindahkan per cycle",
+    "lastCycles": "{count, plural, one {Cycle terakhir} other {# cycle terakhir}}",
     "chartLabel": "Issue direncanakan dan selesai {count, plural, =1 {di {first}} other {dari {first} sampai {last}}}",
-    "cycle": "Siklus",
+    "cycle": "Cycle",
     "planned": "Direncanakan",
     "added": "Ditambahkan",
     "done": "Selesai",
@@ -135,8 +137,8 @@
     "plannedPoints": "SP direncanakan",
     "donePoints": "SP selesai",
     "averageDone": "Rata-rata selesai",
-    "emptyTitle": "Belum ada siklus yang selesai",
-    "emptyDescription": "Velocity menunjukkan berapa yang direncanakan dan diselesaikan tiap siklus, setelah satu siklus berakhir.",
+    "emptyTitle": "Belum ada cycle yang selesai",
+    "emptyDescription": "Velocity menunjukkan berapa issue yang selesai per cycle, agar Anda tahu berapa yang perlu direncanakan. Angka pertama muncul saat sebuah cycle berakhir.",
     "everyOwner": "Semua tim dan proyek"
   },
   "hiddenIssues": "{count, plural, other {# isu di proyek yang tidak dapat Anda lihat}}",
@@ -151,14 +153,13 @@
       "issues": "issue"
     },
     "over": "{amount} di atas biasanya",
-    "noUsual": "Belum ada siklus selesai untuk dibandingkan.",
-    "usualNote": "~ adalah rata-rata yang selesai dalam {count, plural, other {# siklus terakhir}}."
+    "noUsual": "Belum ada cycle selesai untuk dibandingkan.",
+    "usualNote": "~ adalah rata-rata yang selesai dalam {count, plural, other {# cycle terakhir}}."
   },
   "place": {
     "label": "Tim atau proyek",
     "find": "Cari tim atau proyek",
     "empty": "Tidak ada tim atau proyek yang ditemukan.",
-    "teams": "Tim",
-    "projects": "Proyek"
+    "wholeTeam": "Seluruh tim"
   }
 }

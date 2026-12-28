@@ -6,11 +6,14 @@
   "member": "Учасник",
   "owner": "Власник",
   "delete": "Видалити",
+  "open": "Відкрити",
   "more": "Ще",
   "back": "Назад",
   "save": "Зберегти",
   "saving": "Збереження…",
   "close": "Закрити",
+  "previous": "Попередній",
+  "next": "Наступний",
   "name": "Назва",
   "edit": "Редагувати",
   "language": "Мова",
@@ -26,15 +29,22 @@
     "medium": "Середній",
     "low": "Низький"
   },
+  "delegate": {
+    "tooltip": "Делегат: {name}",
+    "working": "{name} працює над завданням"
+  },
   "add": "Додати",
   "showMore": "Показати ще",
   "archived": "Архівовано",
   "clear": "Очистити",
+  "clearAll": "Зняти все",
   "noLabels": "Міток немає.",
   "enabled": "Увімкнено",
   "fullscreen": "На весь екран",
   "exitFullscreen": "Вийти з повноекранного режиму",
   "resizePropertiesPanel": "Змінити ширину блоку властивостей",
+  "resizeSidePanel": "Змінити ширину бічної панелі",
+  "resizeIssuePanel": "Змінити ширину панелі задачі",
   "resizeTitleColumn": "Змінити ширину колонки назв",
   "today": "Сьогодні",
   "openGeneralSettings": "Відкрити загальні налаштування",
@@ -65,16 +75,18 @@
         "stop": "Зупинити відповідь агента"
       },
       "runs": {
-        "toggle": "Показати або сховати запуски агентів"
+        "toggle": "Показати або сховати сесії агентів"
       },
       "issue": {
-        "new": "Нова задача"
+        "new": "Нова задача",
+        "next": "Відкрити в панелі наступну задачу",
+        "prev": "Відкрити в панелі попередню задачу"
       },
       "initiative": {
         "new": "Нова ініціатива"
       },
       "view": {
-        "kanban": "Вигляд «Дошка»",
+        "kanban": "Вигляд «Канбан»",
         "table": "Вигляд «Таблиця»",
         "timeline": "Вигляд «Таймлайн»",
         "calendar": "Вигляд «Календар»"
@@ -121,7 +133,7 @@
     "importRows": "{count, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}",
     "confirmImport": "Підтвердити імпорт",
     "cancelImport": "Скасувати",
-    "importWorking": "Створюємо завдання…",
+    "importWorking": "Створюємо задачі…",
     "importShowAllRows": "Показати всі рядки ({count})",
     "importShowFewerRows": "Показати перші {count}",
     "importRowState": "Імпорт",
@@ -130,8 +142,13 @@
     "importAdjustHint": "Попросіть агента скоригувати зіставлення, якщо щось не так.",
     "importCanceled": "Імпорт скасовано. Нічого не створено.",
     "importFailed": "Не вдалося виконати імпорт.",
-    "importConfirmed": "{count, plural, one {Створено # завдання} few {Створено # завдання} many {Створено # завдань} other {Створено # завдання}}",
+    "importConfirmed": "{count, plural, one {Створено # задачу} few {Створено # задачі} many {Створено # задач} other {Створено # задачі}}",
     "importSkippedRow": "Рядок {row} пропущено: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Назва порожня",
+      "duplicateTitle": "Задача з такою назвою вже є",
+      "invalidDate": "«{value}» не схоже на дату"
+    },
     "contextSize": "Контекст діалогу: {count, plural, one {# токен} few {# токени} many {# токенів} other {# токена}}",
     "contextUnavailable": "Розмір контексту для цього агента недоступний"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "Повні деталі задачі",
     "fullDetailsHint": "Виконавці, мітки, власні поля та активність.",
     "includeSubpages": "Включити підсторінки",
-    "includeIssues": "Показувати пов’язані задачі",
     "throughDocuments": "Публічна через спільні документи",
     "throughDocumentsHint": "Ці спільні сторінки згадують задачу й показують пов’язані задачі, тож її можна прочитати за їхніми посиланнями.",
-    "overviewTitle": "Публічне",
-    "overviewDescription": "Усе в цьому проєкті, що може прочитати будь-хто за посиланням, і коли кожне посилання перестає працювати.",
-    "overviewEmpty": "У цьому проєкті нічого не опубліковано.",
+    "overviewDescription": "Що в цьому проєкті може прочитати будь-хто, у кого є посилання.",
+    "overviewEmptyTitle": "Публічних посилань ще немає",
+    "overviewEmptyDescription": "Покажіть задачу, документ або подання тому, хто не має акаунта, наприклад клієнту. Посилання створюється в самій задачі, документі або поданні.",
+    "overviewOffTitle": "Публічні посилання вимкнено",
+    "overviewOffDescription": "Їх може ввімкнути власник у налаштуваннях воркспейсу.",
     "overviewClosed": "Публічні посилання вимкнено для цього проєкту. Ці посилання не відкриваються, доки їх знову не ввімкнуть. Відкликати їх усе ще можна.",
-    "overviewDocuments": "Документи",
-    "overviewIssues": "Задачі",
-    "overviewViews": "Подання",
+    "overviewType": "Тип",
+    "overviewDocument": "Документ",
+    "overviewIssue": "Задача",
+    "overviewView": "Подання",
+    "overviewAlsoShows": "Також видно",
+    "overviewSubpages": "Підсторінки",
+    "overviewLinkedIssues": "Пов’язані задачі",
     "revokeAll": "Відкликати всі посилання",
     "revokeAllTitle": "Відкликати всі публічні посилання?",
     "revokeAllHint": "Усі публічні посилання цього проєкту, які ви можете змінювати, одразу перестануть працювати. Повторне поширення створює нові посилання.",
@@ -238,18 +260,18 @@
     "insertNamed": "Вставити {name}",
     "noImages": "Зображень ще немає. Завантажте з панелі вкладень або перетягніть просто в редактор.",
     "image": "Зображення",
-    "linkPreview": "Link preview",
+    "linkPreview": "Попередній перегляд посилання",
     "personCard": "Картка учасника",
     "openIssues": "{count, plural, one {# відкрите завдання} few {# відкриті завдання} many {# відкритих завдань} other {# відкритого завдання}}",
-    "loadingPreview": "Loading preview…",
-    "previewUnavailable": "A preview is not available. Open the link to view this page.",
-    "internalPage": "ItsAPlan page",
-    "internalPreviewUnavailable": "This page is unavailable or you do not have access.",
-    "previewNoteCount": "{count, plural, one {# note} other {# notes}}",
-    "previewCustomField": "Custom field",
-    "previewAllWorkItems": "All work items",
-    "previewUpdated": "Updated {date}",
-    "previewOtherValues": "({count} more)",
+    "loadingPreview": "Завантаження попереднього перегляду…",
+    "previewUnavailable": "Попередній перегляд недоступний. Відкрийте посилання, щоб переглянути сторінку.",
+    "internalPage": "Сторінка ItsAPlan",
+    "internalPreviewUnavailable": "Сторінка недоступна, або ви не маєте до неї доступу.",
+    "previewNoteCount": "{count, plural, one {# нотатка} few {# нотатки} many {# нотаток} other {# нотатки}}",
+    "previewCustomField": "Власне поле",
+    "previewAllWorkItems": "Усі задачі",
+    "previewUpdated": "Оновлено {date}",
+    "previewOtherValues": "(ще {count})",
     "previewLink": "Перегляд посилання",
     "previewLinks": "Перегляд посилань ({count})",
     "previewNamedLink": "Перегляд: {name}",
@@ -376,5 +398,28 @@
     "application": "Застосунок Discord",
     "applicationHint": "Застосунок, якому належить токен бота. Учасники бачать його назву під час підключення."
   },
-  "fromHost": "З {host}"
+  "fromHost": "З {host}",
+  "findTeam": "Знайти команду",
+  "avatar": {
+    "title": "Аватар",
+    "upload": "Завантажити",
+    "change": "Змінити",
+    "uploading": "Завантаження…",
+    "updated": "Аватар оновлено",
+    "removed": "Аватар прибрано",
+    "tooLarge": "Зображення більше за ліміт у {mb} МБ",
+    "formats": "PNG, JPEG, GIF, WebP або AVIF.",
+    "maxSize": "До {mb} МБ."
+  },
+  "projectSources": {
+    "title": "Команди та проєкти",
+    "wholeTeam": "усі проєкти, і нові теж",
+    "onlyMe": "Лише я",
+    "workspace": "Воркспейс"
+  },
+  "loadFailed": {
+    "title": "Не вдалося завантажити дані",
+    "hint": "Перевірте з'єднання і спробуйте ще раз.",
+    "retry": "Спробувати ще раз"
+  }
 }

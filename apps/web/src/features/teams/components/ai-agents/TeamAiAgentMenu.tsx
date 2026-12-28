@@ -1,4 +1,4 @@
-import { History, MessageSquare, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { History, MessageSquare, MoreHorizontal, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,17 +15,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 export function TeamAiAgentMenu({
   onEdit,
   onRuns,
-  onChat,
+  onTestChat,
   onDelete,
 }: {
   onEdit?: () => void;
   onRuns?: () => void;
-  onChat?: () => void;
+  onTestChat?: () => void;
   onDelete?: () => void;
 }) {
   const t = useTranslations('teams.agents');
   const tCommon = useTranslations('common');
-  if (!onEdit && !onRuns && !onChat && !onDelete) return null;
+  if (!onEdit && !onRuns && !onTestChat && !onDelete) return null;
 
   return (
     <div className="flex justify-end">
@@ -57,20 +57,20 @@ export function TeamAiAgentMenu({
               {t('runHistory')}
             </DropdownMenuItem>
           )}
-          {onChat && (
-            <DropdownMenuItem className="min-h-11 sm:min-h-8" onSelect={onChat}>
+          {onTestChat && (
+            <DropdownMenuItem className="min-h-11 sm:min-h-8" onSelect={onTestChat}>
               <MessageSquare />
               {t('testChat')}
             </DropdownMenuItem>
           )}
-          {onDelete && (onEdit || onRuns || onChat) && <DropdownMenuSeparator />}
+          {onDelete && (onEdit || onRuns || onTestChat) && <DropdownMenuSeparator />}
           {onDelete && (
             <DropdownMenuItem
               className="min-h-11 sm:min-h-8"
               variant="destructive"
               onSelect={onDelete}
             >
-              <Trash2 />
+              <Trash />
               {tCommon('delete')}
             </DropdownMenuItem>
           )}

@@ -77,6 +77,7 @@
       "custom": "Tout a une date."
     }
   },
+  "noAccess": "Vous n'avez pas accès aux tickets.",
   "empty": {
     "title": "Aucun ticket",
     "description": "Les tickets apparaîtront ici.",
@@ -107,12 +108,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {Archiver # ticket ?} other {Archiver # tickets ?}}",
       "confirm": "{count, plural, one {Archiver # ticket} other {Archiver # tickets}}",
       "description": "{count, plural, one {Il quitte le tableau et pourra être restauré plus tard.} other {Ils quittent le tableau et pourront être restaurés plus tard.}}"
     },
     "delete": {
-      "title": "{count, plural, one {Supprimer # ticket ?} other {Supprimer # tickets ?}}",
       "confirm": "{count, plural, one {Supprimer # ticket} other {Supprimer # tickets}}",
       "description": "{count, plural, one {Ses commentaires, son activité et ses pièces jointes seront également supprimés.} other {Leurs commentaires, leur activité et leurs pièces jointes seront également supprimés.}} Cette action est irréversible."
     }
@@ -129,6 +128,7 @@
     "noType": "Aucun type",
     "noInitiative": "Aucune initiative",
     "noCycle": "Aucun cycle",
+    "noSource": "Aucune source",
     "noMember": "Aucune valeur"
   },
   "boardDrop": {
@@ -145,22 +145,16 @@
     "emptyTitle": "Aucun tableau pour l’instant",
     "emptyDescription": "Un tableau montre les tickets de plusieurs équipes et projets au même endroit.",
     "options": "Options du tableau",
-    "pin": "Épingler dans la barre latérale",
-    "unpin": "Retirer de la barre latérale",
+    "addFavorite": "Ajouter aux favoris",
+    "removeFavorite": "Retirer des favoris",
     "edit": "Modifier les filtres et l’affichage",
     "settings": "Paramètres du tableau",
     "delete": "Supprimer le tableau",
-    "deleteTitle": "Supprimer le tableau ?",
-    "deleteText": "« {name} » est supprimé pour tous ceux qui le voient. Ses tickets restent dans leurs projets.",
+    "deleteText": "<b>{name}</b> est supprimé pour tous ceux qui le voient. Ses tickets restent dans leurs projets.",
     "deleted": "Tableau supprimé",
     "saved": "Tableau enregistré",
     "created": "Tableau créé",
-    "name": "Nom",
     "namePlaceholder": "Version mobile",
-    "workspace": "Espace de travail",
-    "onlyMe": "Moi uniquement",
-    "sources": "Équipes et projets",
-    "wholeTeam": "tous les projets, y compris les nouveaux",
     "create": "Créer le tableau"
   }
 }

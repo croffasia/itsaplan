@@ -33,7 +33,7 @@ export default function IssueImageAnnotatorToolbar({
   const tCommon = useTranslations('common');
   const t = useTranslations('issue.annotator');
   return (
-    <div className="mt-4 flex items-center gap-1 border-t pt-3">
+    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
       {TOOLS.map((item) => (
         <EditorToolbarButton
           key={item.id}
@@ -69,7 +69,7 @@ export default function IssueImageAnnotatorToolbar({
         <Undo2 />
       </EditorToolbarButton>
 
-      <Button className="ml-auto" onClick={onSave}>
+      <Button className="ms-auto" onClick={onSave}>
         {tCommon('save')}
       </Button>
     </div>

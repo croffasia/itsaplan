@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSession } from '@/lib/auth-client';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
@@ -14,17 +13,18 @@ import { useProjectsQuery } from '@/services/projects.service';
 import { useInitiativeLeadTeams, type LeadTeam } from '@/hooks/useInitiativeLeadTeams';
 import { pickedHomeScopeOptions } from '@/utils/homeScopeOptions';
 import { homeInitiativesViewPath, type InitiativesView } from '@/utils/paths';
-import { Button } from '@/components/ui/button';
 import HomeScopeFilter from '@/components/common/home-scope/HomeScopeFilter';
 import InitiativeDialog from '@/components/common/overlay/InitiativeDialog';
 import SectionPageView from '@/components/common/page/SectionPageView';
+import InitiativesEmpty from './components/InitiativesEmpty';
 import InitiativesList from './components/list/InitiativesList';
+import { useInitiativesEmpty } from './hooks/useInitiativesEmpty';
 import { rememberInitiativesView } from './utils/initiativesView';
 
-// The initiatives of the workspace under its Home, narrowed by the list's teams and projects to
-// those their teams lead and those holding their issues. A new initiative is led by the one team
-// of the projects picked, else it is global when the person may create global ones, else it is
-// led by the first team they create initiatives for.
+// The initiatives of the workspace under its Home, narrowed by the list's teams and projects.
+// A new initiative is led by the one team of the projects picked, else it is global when the
+// person may create global ones, else it is led by the first team they create initiatives for.
+// A workspace with no initiative has only the empty state.
 export default function InitiativesHomePage({ view }: { view: InitiativesView }) {
   const t = useTranslations('initiatives');
   const tNav = useTranslations('nav');
@@ -48,6 +48,10 @@ export default function InitiativesHomePage({ view }: { view: InitiativesView })
     scope = { kind: 'workspace', workspaceId, projectIds: narrowed ? (scopeIds ?? []) : null };
   }
 
+  const { isPending, empty } = useInitiativesEmpty(
+    workspaceId != null ? { kind: 'workspace', workspaceId, projectIds: null } : null,
+  );
+
   const canCreate = leadTeams.global || leadTeams.teams.length > 0;
   const picked = leadTeams.teams.filter((team) =>
     (projects ?? []).some((p) => p.teamId === team.id && scopeIds?.includes(p.id)),
@@ -62,32 +66,32 @@ export default function InitiativesHomePage({ view }: { view: InitiativesView })
     router.push(`${homeInitiativesViewPath(ws, next)}${search ? `?${search}` : ''}`);
   };
 
+  const header = {
+    title: t('title'),
+    description: t('workspaceSubtitle', { workspace: workspace?.name ?? '' }),
+  };
+  const create = canCreate ? () => setCreating(true) : undefined;
+
   return (
-    <SectionPageView
-      title={t('title')}
-      description={t('workspaceSubtitle', { workspace: workspace?.name ?? '' })}
-      actions={
-        canCreate && (
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
-            <Plus className="size-3.5" />
-            {t('newInitiative')}
-          </Button>
-        )
-      }
-      wide
-      fill
-    >
-      <InitiativesList
-        scope={scope}
-        workspaceId={workspaceId}
-        home
-        place={place}
-        view={view}
-        onView={changeView}
-        tools={<HomeScopeFilter state={homeScope} />}
-        canCreate={canCreate}
-        onCreate={() => setCreating(true)}
-      />
+    <>
+      {empty ? (
+        <SectionPageView {...header} wide fill>
+          <InitiativesEmpty onCreate={create} />
+        </SectionPageView>
+      ) : (
+        <InitiativesList
+          {...header}
+          scope={scope}
+          workspaceId={workspaceId}
+          home
+          place={place}
+          view={view}
+          onView={changeView}
+          tools={<HomeScopeFilter state={homeScope} />}
+          toolbarHidden={isPending}
+          onCreate={create}
+        />
+      )}
 
       {creating && canCreate && (
         <InitiativeDialog
@@ -96,6 +100,6 @@ export default function InitiativesHomePage({ view }: { view: InitiativesView })
           onClose={() => setCreating(false)}
         />
       )}
-    </SectionPageView>
+    </>
   );
 }

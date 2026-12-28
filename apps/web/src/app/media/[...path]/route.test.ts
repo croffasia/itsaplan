@@ -41,6 +41,15 @@ describe('public media proxy', () => {
     assert.equal(called, false);
   });
 
+  it('sends a chat file link to the route that needs a session', async () => {
+    const response = await get(['chat-attachments', PUBLIC_ID, 'raw']);
+    assert.equal(response.status, 308);
+    assert.equal(
+      response.headers.get('location'),
+      `/protected-media/chat-attachments/${PUBLIC_ID}/raw`,
+    );
+  });
+
   it('serves an asset of a shared document through its token', async () => {
     process.env.SERVICE_URL_API = 'http://api:3000';
     let target = '';

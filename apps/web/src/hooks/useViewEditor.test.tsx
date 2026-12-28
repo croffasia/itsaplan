@@ -182,6 +182,15 @@ describe('useViewEditor filters', () => {
     assert.deepEqual(editor.filters, { conditions: [mine] });
   });
 
+  it('edits the conditions the screen reads, not the ones the tab passes', () => {
+    const asStored = { ...view, filters: { conditions: [{ ...bugs, values: [99] }] } };
+
+    render({ projectKey: 'P', activeViewId: 7 });
+    act(() => editor.beginEditView(asStored));
+
+    assert.deepEqual(editor.filters.conditions.map(strip), [strip(bugs)]);
+  });
+
   it('moves the stored set into the view on Save', async () => {
     const patches: unknown[] = [];
     globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {

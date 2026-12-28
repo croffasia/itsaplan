@@ -17,3 +17,11 @@ export const idList = (value: string | undefined): number[] | undefined => {
   if (value === undefined) return undefined;
   return value ? value.split(',').map(Number) : [];
 };
+
+// A query list of values matching the `item` pattern, comma-separated, read with valueList, which
+// drops repeats. Unlike idListQuery, an empty list is a 400.
+export const valueListQuery = (item: string, description: string) =>
+  t.Optional(t.String({ pattern: `^${item}(,${item})*$`, maxLength: 5000, description }));
+
+export const valueList = (value: string | undefined) =>
+  value ? [...new Set(value.split(','))] : undefined;

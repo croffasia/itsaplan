@@ -6,9 +6,11 @@ import { type ProFeature, proUrl } from '@/utils/app';
 
 export default function UpgradeToProButton({
   feature,
+  label,
   className,
 }: {
   feature: ProFeature;
+  label?: string;
   className?: string;
 }) {
   const t = useTranslations('common');
@@ -21,7 +23,7 @@ export default function UpgradeToProButton({
     >
       <a href={proUrl(feature)} target="_blank" rel="noreferrer">
         <Sparkles />
-        {t('upgradeToPro')}
+        {label ?? t('upgradeToPro')}
         <ArrowUpRight className="size-3.5 opacity-70" />
       </a>
     </Button>

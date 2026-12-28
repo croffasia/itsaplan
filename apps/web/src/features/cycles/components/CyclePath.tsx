@@ -12,7 +12,7 @@ export default function CyclePath({ parts, children }: { parts: string[]; childr
             {part}
           </span>
           <ChevronRight
-            className="size-3.5 shrink-0 text-muted-foreground/60 rtl:rotate-180"
+            className="size-3.5 shrink-0 text-subtle-foreground rtl:rotate-180"
             aria-hidden
           />
         </span>

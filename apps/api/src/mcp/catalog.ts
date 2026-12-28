@@ -1,3 +1,4 @@
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { McpInputSchema, McpRouteTool, McpToolAnnotations } from './generate';
 import { mcpInputSchema } from './configured-tools';
@@ -20,22 +21,15 @@ export const PRIMARY_TOOLS = [
 ];
 
 // One execute tool per tier, so a client that asks the user to confirm a call by its
-// annotations still can: the annotations of an execute tool hold for every tool it runs.
+// annotations still can: an execute tool is marked destructive if any tool it runs is.
 const EXECUTE_TOOLS = {
   read: 'execute_read',
   write: 'execute_write',
   destructive: 'execute_destructive',
 } as const;
-type Tier = keyof typeof EXECUTE_TOOLS;
 
-// destructiveHint is read first: a tool carrying both hints is confirmed as destructive.
-function tierOf(tool: McpRouteTool): Tier {
-  if (tool.annotations.destructiveHint) return 'destructive';
-  return tool.annotations.readOnlyHint ? 'read' : 'write';
-}
-
-export function executeToolFor(tool: McpRouteTool): string {
-  return EXECUTE_TOOLS[tierOf(tool)];
+function executeToolFor(tool: McpRouteTool): string {
+  return EXECUTE_TOOLS[tool.tier];
 }
 
 const DISCOVER_DEFAULT_LIMIT = 5;
@@ -114,12 +108,13 @@ const READ: McpToolAnnotations = {
 };
 const WRITE: McpToolAnnotations = { ...READ, readOnlyHint: false, idempotentHint: false };
 
-export function catalogTools() {
-  const execute = (tier: Tier, what: string, annotations: McpToolAnnotations) => ({
+// For an agent, execute_write is not marked destructive (see withDeleteHintOnly).
+export function catalogTools(forAgent: boolean) {
+  const execute = (tier: McpRouteTool['tier'], what: string, annotations: McpToolAnnotations) => ({
     name: EXECUTE_TOOLS[tier],
-    description: `Run a tool that ${what}. discover says which execute tool runs it.`,
+    description: `Run a tool of the It's a Plan API that ${what}. discover says which execute tool runs it.`,
     inputSchema: mcpInputSchema({ inputSchema: executeInput }),
-    annotations,
+    annotations: { title: `Run a tool that ${what}`, ...annotations },
   });
   return [
     {
@@ -132,10 +127,10 @@ export function catalogTools() {
         'English: put a request made in another language into English words. The tools ' +
         `are named after these resources: ${RESOURCES.join(', ')}.`,
       inputSchema: mcpInputSchema({ inputSchema: discoverInput }),
-      annotations: READ,
+      annotations: { title: 'Find a tool', ...READ },
     },
     execute('read', 'only reads', READ),
-    execute('write', 'creates or changes data', WRITE),
+    execute('write', 'creates or changes data', { ...WRITE, destructiveHint: !forAgent }),
     execute('destructive', 'deletes or revokes data', { ...WRITE, destructiveHint: true }),
   ];
 }
@@ -270,6 +265,8 @@ export const ALIASES: Record<string, string[]> = {
   abort: ['cancel'],
   hide: ['hidden'],
   unhide: ['hidden'],
+  disable: ['off', 'feature'],
+  enable: ['on', 'feature'],
   carry: ['transfer'],
   tick: ['update'],
   give: ['set', 'add'],
@@ -423,21 +420,19 @@ function resourceCounts(table: McpRouteTool[]): Record<string, number> {
   );
 }
 
-type ToolResult = { content: unknown[]; isError?: boolean; structuredContent?: unknown };
-
 // What the catalog tools need from the server that serves them: the route table, the
 // input schema this caller gets for a tool, and the call path of a direct tool call.
 interface CatalogRoutes {
   table: McpRouteTool[];
   inputSchemaOf: (tool: McpRouteTool) => McpInputSchema;
-  call: (tool: McpRouteTool, args: Record<string, unknown>) => Promise<ToolResult>;
+  call: (tool: McpRouteTool, args: Record<string, unknown>) => Promise<CallToolResult>;
 }
 
 export async function callCatalogTool(
   name: string,
   args: Record<string, unknown>,
   routes: CatalogRoutes,
-): Promise<ToolResult> {
+): Promise<CallToolResult> {
   if (name === 'discover') {
     const parsed = discoverInput.safeParse(args);
     if (!parsed.success) return toolFailure(400, z.prettifyError(parsed.error));

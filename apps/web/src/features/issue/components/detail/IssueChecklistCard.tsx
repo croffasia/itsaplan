@@ -119,7 +119,7 @@ export default function IssueChecklistCard({
           ) : (
             <button
               type="button"
-              className="flex min-h-8 w-full items-center gap-2.5 rounded-md px-2 text-start text-[13px] text-muted-foreground/70 hover:bg-accent/50 hover:text-foreground"
+              className="flex min-h-8 w-full items-center gap-2.5 rounded-md px-2 text-start text-[13px] text-subtle-foreground hover:bg-accent/50 hover:text-foreground"
               onClick={() => setAdding(true)}
             >
               <Plus className="size-4" />

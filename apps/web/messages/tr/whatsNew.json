@@ -2,6 +2,7 @@
   "eyebrow": "Güncellendi",
   "title": "{version} sürümündeki yenilikler",
   "done": "Anladım",
+  "hide": "Bir daha gösterme",
   "backup": {
     "title": "Güncellemeden önce yedek alındı",
     "body": "Bu sürümün veritabanı geçişleri çalıştırılmadan önce veritabanı dökümü alındı: {size}, {expires} tarihine kadar saklanır, ardından otomatik olarak silinir. Önceki sürüme dönmeniz gerekirse bu yedeği geri yükleyebilirsiniz.",

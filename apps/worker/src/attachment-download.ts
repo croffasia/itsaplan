@@ -1,4 +1,5 @@
 import { pinnedFetch, ResponseTooLargeError } from '@repo/net';
+import { safeAttachmentFilename } from '@repo/storage';
 import { SourceRateLimitedError, type AttachmentDownload } from './reader';
 
 // An attachment that cannot be stored: over this instance's size, type or quota
@@ -119,7 +120,8 @@ export function contentTypeForFilename(filename: string): string {
 // three screenshots named "image.png" would otherwise become one.
 export function uniqueFilenames(names: string[]): string[] {
   const seen = new Map<string, number>();
-  return names.map((name) => {
+  return names.map((raw) => {
+    const name = safeAttachmentFilename(raw);
     const key = name.toLowerCase();
     const count = (seen.get(key) ?? 0) + 1;
     seen.set(key, count);
@@ -128,8 +130,10 @@ export function uniqueFilenames(names: string[]): string[] {
     let n = count;
     let candidate = '';
     do {
-      candidate = dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
-      n++;
+      const suffix = ` (${n++})`;
+      // The store keeps the last 255 characters. The number must survive even a long extension.
+      const at = dot > 0 && name.length - dot + suffix.length < 255 ? dot : name.length;
+      candidate = safeAttachmentFilename(name.slice(0, at) + suffix + name.slice(at));
     } while (seen.has(candidate.toLowerCase()));
     seen.set(candidate.toLowerCase(), 1);
     return candidate;

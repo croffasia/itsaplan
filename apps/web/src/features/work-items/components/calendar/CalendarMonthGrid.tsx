@@ -29,7 +29,7 @@ export function CalendarMonthGrid({
   const monthStart = startOfCalendarMonth(cursor).getTime();
   return (
     <>
-      <div className="grid grid-cols-7 border-b py-1.5 text-xs font-medium text-muted-foreground">
+      <div className="grid grid-cols-7 border-b border-divider py-1.5 text-xs font-medium text-subtle-foreground">
         {days.slice(0, 7).map((day) => (
           <div key={day.getDay()} className="truncate px-0.5 text-center sm:px-2 sm:text-start">
             {weekdayNames[day.getDay()]}

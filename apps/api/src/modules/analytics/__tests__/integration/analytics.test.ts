@@ -867,6 +867,20 @@ describe('analytics', () => {
       expect(res.data).toEqual([]);
     });
 
+    it('gives no number for an issue moved to another project', async () => {
+      const { asOwner, col } = await setupProject();
+      const ops = (await createProject(asOwner, { key: 'OPS', name: 'Operations' })).data!;
+      await makeAgent(asOwner, 'helperbot', 'internal');
+      const issue = await createIssue(asOwner, col.unstarted);
+      await asOwner.issues({ issueId: issue.id }).comments.post({ body: '@helperbot check this' });
+      const feed = () => asOwner.projects({ projectKey: 'MKT' })['analytics']['agent-runs'].get();
+      expect((await feed()).data).toMatchObject([{ issueSequence: issue.sequenceNumber }]);
+
+      await asOwner.issues({ issueId: issue.id }).move.post({ projectId: ops.id });
+
+      expect((await feed()).data).toMatchObject([{ issueId: issue.id, issueSequence: null }]);
+    });
+
     it('rejects an unknown status', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner

@@ -3,32 +3,28 @@ import {
   project,
   pushSubscription,
   teamInvite,
-  emailSource,
+  deliveryEmailConfig,
   getDeliveryConfig,
-  getInstanceBotConfig,
   getInstanceEmailConfig,
-  getProjectEmailConfig,
   getWebPushConfig,
-  isInstanceBotUsable,
   slackAppForProject,
   discordAppForProject,
+  telegramSender,
+  type DeliveryConfig,
   type DeliveryPayload,
-  type NotificationConfig,
 } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
-import { sendEmail, emailBody, type EmailConfig, type SendResult } from '@repo/mailer';
+import { sendEmail, emailBody, type SendResult } from '@repo/mailer';
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { encryptPushPayload, vapidAuthorization } from './web-push';
 
 // Sends one claimed notification_delivery row over its channel. Email transport lives
 // in @repo/mailer (shared with the authentication mail sent from @repo/auth); Telegram,
 // Slack, Discord and Web Push are only used here, so they stay in this file, with the push
-// encryption in web-push.ts. A team that set no bot token of its own sends through the
-// instance bot, the same one members link their Telegram accounts through. Each channel
-// is a branch here and a compose function in the api's outbound.ts. The result tells the
-// caller whether a failure is worth retrying (transient: network error, timeout, rate
-// limit, server error) or permanent (bad credentials, rejected recipient,
-// misconfiguration).
+// encryption in web-push.ts. Each channel is a branch here and a compose function in the
+// api's messages.ts. The result tells the caller whether a failure is worth retrying
+// (transient: network error, timeout, rate limit, server error) or permanent (bad
+// credentials, rejected recipient, misconfiguration).
 
 export type { SendResult };
 
@@ -37,23 +33,15 @@ export interface SendInput {
   channel: string;
   recipient: string | null;
   payload: DeliveryPayload;
-  config: NotificationConfig;
+  config: DeliveryConfig;
 }
 
 async function sendNotificationEmail(input: SendInput): Promise<SendResult> {
   if (!input.recipient) return { ok: false, retryable: false, error: 'no recipient' };
-  // The team's own provider when it configured one, otherwise the instance
-  // provider (which carries its own From address). A team set to the instance
-  // provider stops sending when the administrator withdraws it.
-  const source = emailSource(input.config);
-  const config: EmailConfig | null =
+  const config =
     input.payload.emailSource === 'instance'
       ? await getInstanceEmailConfig()
-      : source === 'system'
-        ? await getProjectEmailConfig()
-        : source === 'none'
-          ? null
-          : { smtp: input.config.smtp, resend: input.config.resend, from: input.config.from };
+      : await deliveryEmailConfig(input.config);
   if (!config) return { ok: false, retryable: false, error: 'email not configured' };
   const { text, html } = input.payload.html
     ? { text: input.payload.text, html: input.payload.html }
@@ -68,39 +56,41 @@ async function sendNotificationEmail(input: SendInput): Promise<SendResult> {
 }
 
 async function sendTelegram(input: SendInput): Promise<SendResult> {
-  const { telegram } = input.config;
-  if (!telegram.enabled) {
-    return { ok: false, retryable: false, error: 'telegram not configured' };
-  }
-  // The team's own bot when it set one, otherwise the instance bot the members
-  // linked their accounts through.
-  const instance = telegram.botToken ? null : await getInstanceBotConfig();
-  const botToken =
-    telegram.botToken || (instance && isInstanceBotUsable(instance) ? instance.botToken : '');
-  if (!botToken) return { ok: false, retryable: false, error: 'telegram not configured' };
+  const sender = await telegramSender(input.config);
+  if (!sender) return { ok: false, retryable: false, error: 'telegram not configured' };
   if (!input.recipient) return { ok: false, retryable: false, error: 'no chat id' };
   const chatId = input.recipient;
   // Prefer the HTML body (clickable issue link, formatting); fall back to plain text
   // with the link appended on its own blank line when a row carries no HTML. The
   // payload text never contains the URL itself, so it is added exactly once here.
-  const useHtml = Boolean(input.payload.html);
-  const text = useHtml
-    ? input.payload.html!
-    : input.payload.url
-      ? `${input.payload.text}\n\n${input.payload.url}`
-      : input.payload.text;
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+  const { text, html, url, button } = input.payload;
+  const whole = html
+    ? { text: html, parse_mode: 'HTML' }
+    : { text: url ? `${text}\n\n${url}` : text };
+  const post = (message: Record<string, unknown>) =>
+    fetch(`https://api.telegram.org/bot${sender.botToken}/sendMessage`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({
         chat_id: chatId,
-        text,
-        ...(useHtml ? { parse_mode: 'HTML' } : {}),
+        ...message,
         link_preview_options: { is_disabled: true },
       }),
     });
+  try {
+    let res: Response | undefined;
+    if (button && url) {
+      res = await post({
+        text: button.text,
+        parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: [[{ text: button.label, url }]] },
+      });
+    }
+    // Telegram refuses a button to an address it does not take for a public one, such as localhost.
+    if (!res || res.status === 400) {
+      res = await post(whole);
+    }
     if (res.ok) return { ok: true };
     const body = await res.text().catch(() => '');
     // A 429 or 5xx is transient; other 4xx (bad token, chat not found) is permanent.
@@ -227,6 +217,11 @@ function discordFailure(step: string, res: Response, answer: DiscordAnswer): Sen
   };
 }
 
+// A row with one button that opens an address.
+function linkButton(label: string, url: string) {
+  return [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
+}
+
 // A member is reached by direct message at the Discord account they connected: the bot
 // opens its conversation with that user id, then writes to it. Discord lets a bot do that
 // only while the person shares a server with it. Mentions in the text notify nobody.
@@ -242,11 +237,18 @@ async function sendDiscord(input: SendInput): Promise<SendResult> {
       recipient_id: input.recipient,
     });
     if (!dm.res.ok || !dm.answer.id) return discordFailure('direct message', dm.res, dm.answer);
-    const sent = await discordPost(app.botToken, `/channels/${dm.answer.id}/messages`, {
-      content,
-      flags: SUPPRESS_EMBEDS,
-      allowed_mentions: { parse: [] },
-    });
+    const post = (message: Record<string, unknown>) =>
+      discordPost(app.botToken, `/channels/${dm.answer.id}/messages`, {
+        ...message,
+        flags: SUPPRESS_EMBEDS,
+        allowed_mentions: { parse: [] },
+      });
+    const { button, url } = input.payload;
+    let sent: Awaited<ReturnType<typeof post>> | undefined;
+    if (button && url)
+      sent = await post({ content: button.text, components: linkButton(button.label, url) });
+    // Discord refuses a button with a long address, or with one it does not take for a web address.
+    if (!sent || sent.res.status === 400) sent = await post({ content });
     return sent.res.ok ? { ok: true } : discordFailure('message', sent.res, sent.answer);
   } catch (err) {
     const error = err instanceof Error ? err.message : 'discord request failed';
@@ -373,7 +375,8 @@ async function isInvitePending(projectId: number, inviteId: number): Promise<boo
   return rows.length > 0;
 }
 
-// The credentials belong to the team that owns the project the row came from.
+// The credentials are those of the team that owns the project the row came from, or of its
+// workspace.
 async function teamOf(projectId: number): Promise<number | null> {
   const rows = await db
     .select({ teamId: project.teamId })

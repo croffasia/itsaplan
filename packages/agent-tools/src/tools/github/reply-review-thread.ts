@@ -4,6 +4,7 @@ import { githubGraphql } from './client';
 
 export const githubReplyReviewThread: CustomToolEntry = {
   key: 'github_reply_review_thread',
+  effect: 'send',
   group: 'Pull requests',
   label: 'GitHub Reply Review Thread',
   description:

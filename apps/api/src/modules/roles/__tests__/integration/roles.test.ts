@@ -4,7 +4,12 @@ import { eq } from 'drizzle-orm';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { PERMISSION_RESOURCES, PERMISSION_ACTIONS, resourceActions } from '#shared/permissions';
+import {
+  PERMISSION_RESOURCES,
+  PERMISSION_ACTIONS,
+  needsWorkItems,
+  resourceActions,
+} from '#shared/permissions';
 import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
 
 // Integration coverage for the roles feature: the static permission catalog, the
@@ -67,7 +72,11 @@ describe('roles', () => {
 
       expect(res.status).toBe(200);
       expect(res.data?.resources).toEqual(
-        PERMISSION_RESOURCES.map((key) => ({ key, actions: [...resourceActions(key)] })),
+        PERMISSION_RESOURCES.map((key) => ({
+          key,
+          actions: [...resourceActions(key)],
+          needsWorkItems: needsWorkItems(key),
+        })),
       );
       expect(res.data?.actions).toEqual([...PERMISSION_ACTIONS]);
     });
@@ -226,7 +235,7 @@ describe('roles', () => {
         permissions: {
           work_items: { read: true, edit: true },
           labels: { create: true },
-          cycles: { read: true },
+          documents: { read: true },
         },
       });
       expect(gap.status).toBe(400);
@@ -237,11 +246,36 @@ describe('roles', () => {
         name: 'Narrow',
         permissions: {
           members_invite: { read: true, create: true, delete: true },
+          work_items: { read: true },
           workflow_config: { read: true, edit: true },
           repositories: { edit: true },
         },
       });
       expect(narrow.status).toBe(201);
+    });
+
+    it('refuses what needs work items without reading them', async () => {
+      const owner = await setupOwner();
+      const roles = owner.api.teams({ teamId: owner.teamId }).roles;
+      const read = { read: true };
+      const sections = {
+        cycles: read,
+        team_cycles: { create: true },
+        dashboards: read,
+        views: { read: true, create: true, edit: true },
+        labels: read,
+        states: read,
+        webhooks: read,
+      };
+
+      const alone = await roles.post({ name: 'Planner', permissions: sections });
+      expect(alone.status).toBe(400);
+      expect((alone.error!.value as { error: string }).error).toEndWith(
+        'Fix: cycles, team_cycles, dashboards, views, states, webhooks',
+      );
+
+      const permissions = { work_items: read, ...sections };
+      expect((await roles.post({ name: 'Planner', permissions })).status).toBe(201);
     });
 
     it('returns 409 for a duplicate role name in the same team', async () => {

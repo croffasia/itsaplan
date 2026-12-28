@@ -8,6 +8,11 @@
 // a letter and carries no dot, so the first dot splits the two.
 import type { StartPage } from '@/lib/api/endpoints/userPreferences';
 
+// True on the page at href and on every page below it.
+export function isPathWithin(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function splitProjectRef(ref: string): { teamRef: string; key: string } {
   const dot = ref.indexOf('.');
   return { teamRef: ref.slice(0, dot), key: ref.slice(dot + 1) };
@@ -166,10 +171,18 @@ export const homePath = (ws: string) => workspaceRootPath(ws) || '/';
 export const homeSectionPath = (ws: string, section: string) =>
   `${workspaceRootPath(ws)}/-/${section}`;
 
+// A request of an agent for approval, opened in the workspace's requests.
+export const approvalPath = (ws: string, id: number) =>
+  `${homeSectionPath(ws, 'requests')}?approval=${id}`;
+
 // The API reference is instance-wide, so it sits under the home page.
 export const apiDocsPath = (ws: string) => homeSectionPath(ws, 'api');
 // The inbox of the workspace's projects.
 export const homeInboxPath = (ws: string) => homeSectionPath(ws, 'inbox');
+export const homeDiscussionsPath = (ws: string) => homeSectionPath(ws, 'discussions');
+// One discussion open in Discussions, named as its `open` search parameter reads it.
+export const homeDiscussionPath = (ws: string, ref: { kind: string; id: number }) =>
+  `${homeDiscussionsPath(ws)}?open=${ref.kind}-${ref.id}`;
 
 // Where the app root sends the user who picked a section as their start page. The section
 // opens in the project they were last in (see app/page.tsx).
@@ -177,17 +190,23 @@ export const startPagePath = (ws: string, ref: string, startPage: Exclude<StartP
   switch (startPage) {
     case 'inbox':
       return inboxPath(ws, ref);
-    case 'dashboard':
-      return dashboardsPath(ws, ref);
+    case 'cycles':
+      return cyclesPath(ws, ref);
     case 'initiatives':
       return initiativesPath(ws, ref);
+    case 'documents':
+      return documentsPath(ws, ref);
+    case 'notes':
+      return notesPath(ws, ref);
+    case 'dashboard':
+      return dashboardsPath(ws, ref);
     default:
       return projectPath(ws, ref);
   }
 };
 
-// The standalone Manage teams page, reached from the project switcher. With no team
-// in the URL it opens the first team's settings.
+// The standalone Manage workspace page, reached from the workspace menu. With no team in
+// the URL it opens the first team's settings.
 export const manageTeamsPath = () => '/account/teams';
 
 // Every section of a team is a route of its own, so each loads only what it shows.
@@ -204,6 +223,7 @@ export type TeamSection =
   | 'queue'
   | 'agent-skills'
   | 'agent-tools'
+  | 'approvals'
   | 'analytics'
   | 'notifications';
 
@@ -231,11 +251,17 @@ export const godPath = (section: string) => `/god/${section}`;
 export const boardsPath = (ws: string) => homeSectionPath(ws, 'boards');
 export const boardPath = (ws: string, boardId: number) => `${boardsPath(ws)}/${boardId}`;
 
-// The Docs of every project of the workspace, under its Home, those of one team, and a page
-// of one of them there.
+// The dashboards under Home, each of them counting several projects of the workspace.
+export const homeDashboardsPath = (ws: string) => homeSectionPath(ws, 'dashboards');
+export const homeDashboardPath = (ws: string, dashboardId: number) =>
+  `${homeDashboardsPath(ws)}/${dashboardId}`;
+
+// The Docs of every project of the workspace, under its Home, the workspace's own, those of one
+// team, and a page of one of them there.
 export const homeDocumentsPath = (ws: string) => homeSectionPath(ws, 'docs');
 export const homeDocumentsPlacePath = (ws: string, slug: string) =>
   `${homeDocumentsPath(ws)}/-/${encodeURIComponent(slug)}`;
+export const homeWorkspaceDocumentsPath = (ws: string) => `${homeDocumentsPath(ws)}/workspace`;
 export const homeTeamDocumentsPath = (ws: string, teamRef: string) =>
   `${homeDocumentsPath(ws)}/team/${encodeURIComponent(teamRef)}`;
 export const homeProjectDocumentsPath = (ws: string, ref: string) =>
@@ -247,7 +273,7 @@ export const homeDocumentPath = (ws: string, ref: string, documentId: number) =>
 export const homeTeamDocumentPath = (ws: string, teamRef: string, documentId: number) =>
   `${homeTeamDocumentsPath(ws, teamRef)}/${documentId}`;
 export const homeWorkspaceDocumentPath = (ws: string, documentId: number) =>
-  `${homeDocumentsPath(ws)}/workspace/${documentId}`;
+  `${homeWorkspaceDocumentsPath(ws)}/${documentId}`;
 
 // The cycles of the workspace under Home, on one of the list's tabs, and one cycle there,
 // with its tabs as routes.

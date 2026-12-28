@@ -6,14 +6,21 @@ import {
   appSecret,
   db,
   defaultInstanceEmailConfig,
+  defaultNotificationConfig,
   SLACK_APP_SECRET_KEY,
   DISCORD_APP_SECRET_KEY,
   project,
+  setPublicSmtpOnly,
   team,
   teamInvite,
+  teamNotificationSetting,
+  TELEGRAM_BOT_SECRET_KEY,
   workspace,
+  workspaceNotificationSetting,
   workspaceSlackSetting,
   writeSecret,
+  type DeliveryPayload,
+  type NotificationConfig,
 } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { deliverNotification } from '../../notification-send';
@@ -23,6 +30,14 @@ import { deliverNotification } from '../../notification-send';
 // rather than sent, and a team with no provider configured fails permanently instead
 // of being retried forever. The rows the api writes in production are inserted
 // directly — there is no api to call.
+
+async function workspaceOf(teamId: number): Promise<number> {
+  const [row] = await db
+    .select({ workspaceId: team.workspaceId })
+    .from(team)
+    .where(eq(team.id, teamId));
+  return row!.workspaceId;
+}
 
 async function makeProject(): Promise<{ teamId: number; projectId: number }> {
   const [ws] = await db
@@ -118,14 +133,6 @@ describe('deliverNotification', () => {
       slackTeamId: 'T1',
       slackTeamName: 'Acme',
     };
-
-    async function workspaceOf(teamId: number): Promise<number> {
-      const [row] = await db
-        .select({ workspaceId: team.workspaceId })
-        .from(team)
-        .where(eq(team.id, teamId));
-      return row!.workspaceId;
-    }
 
     async function setWorkspaceSlack(teamId: number, config: Record<string, unknown>) {
       await db.insert(workspaceSlackSetting).values({
@@ -236,6 +243,10 @@ describe('deliverNotification', () => {
     async function send(
       projectId: number,
       answer: () => Response = () => Response.json({ id: '9' }),
+      payload: DeliveryPayload = {
+        text: 'plain',
+        markdown: '[**MKT-1**](https://plan.test/a) Title',
+      },
     ) {
       const realFetch = globalThis.fetch;
       const calls: { url: string; init?: RequestInit }[] = [];
@@ -249,7 +260,7 @@ describe('deliverNotification', () => {
         projectId,
         channel: 'discord',
         recipient: '42',
-        payload: { text: 'plain', markdown: '[**MKT-1**](https://plan.test/a) Title' },
+        payload,
       }).finally(() => {
         globalThis.fetch = realFetch;
       });
@@ -274,6 +285,33 @@ describe('deliverNotification', () => {
         flags: 4,
         allowed_mentions: { parse: [] },
       });
+    });
+
+    it('puts the action in a button, or in the text when Discord refuses the button', async () => {
+      const { projectId } = await makeProject();
+      await writeSecret(DISCORD_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      const url = 'https://plan.test/a';
+      const payload = {
+        text: 'plain',
+        markdown: `Title\n\n[Reply →](${url})`,
+        url,
+        button: { label: 'Reply', text: 'Title' },
+      };
+      const bodies = ({ calls }: Awaited<ReturnType<typeof send>>) =>
+        calls.slice(1).map((call) => JSON.parse(String(call.init?.body)));
+
+      const taken = await send(projectId, undefined, payload);
+      const answers = [Response.json({ code: 50035 }, { status: 400 }), Response.json({ id: '9' })];
+      const refused = await send(projectId, () => answers.shift()!, payload);
+
+      const withButton = {
+        content: 'Title',
+        components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Reply', url }] }],
+      };
+      expect(bodies(taken)).toMatchObject([withButton]);
+      expect(refused.result).toEqual({ ok: true });
+      expect(bodies(refused)).toMatchObject([withButton, { content: payload.markdown }]);
+      expect(bodies(refused)[1].components).toBeUndefined();
     });
 
     it('fails permanently while Discord is off, or for a member the bot cannot reach', async () => {
@@ -311,6 +349,130 @@ describe('deliverNotification', () => {
       );
 
       expect(limited.result).toMatchObject({ ok: false, retryable: true });
+    });
+  });
+
+  it('puts the action of a Telegram message in a button, or in the text when it is refused', async () => {
+    const { projectId } = await makeProject();
+    await writeSecret(TELEGRAM_BOT_SECRET_KEY, { enabled: true, botToken: '1:instance' }, {});
+    const url = 'https://plan.test/a';
+    const html = `Title\n\n<b><a href="${url}">Reply →</a></b>`;
+    const send = async (...statuses: number[]) => {
+      const realFetch = globalThis.fetch;
+      const bodies: Record<string, unknown>[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        if (!String(input).startsWith('https://api.telegram.org/')) return realFetch(input, init);
+        bodies.push(JSON.parse(String(init?.body)));
+        return new Response('', { status: statuses.shift() });
+      }) as typeof fetch;
+      const result = await deliverNotification({
+        projectId,
+        channel: 'telegram',
+        recipient: '42',
+        payload: { text: 'plain', html, url, button: { label: 'Reply', text: '<b>Title</b>' } },
+      }).finally(() => {
+        globalThis.fetch = realFetch;
+      });
+      return { result, bodies };
+    };
+    const withButton = {
+      text: '<b>Title</b>',
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: 'Reply', url }]] },
+    };
+
+    expect((await send(200)).bodies).toMatchObject([withButton]);
+
+    const refused = await send(400, 200);
+    expect(refused.result).toEqual({ ok: true });
+    expect(refused.bodies).toMatchObject([withButton, { text: html, parse_mode: 'HTML' }]);
+    expect(refused.bodies[1]!.reply_markup).toBeUndefined();
+
+    // Sent once: the next attempt has the button again.
+    const limited = await send(429);
+    expect(limited.result).toMatchObject({ ok: false, retryable: true });
+    expect(limited.bodies).toHaveLength(1);
+  });
+
+  describe('notification settings', () => {
+    const encrypted = (config: Partial<NotificationConfig>) =>
+      encryptSecret(JSON.stringify({ ...defaultNotificationConfig(), ...config }));
+    const ownBot = (botToken: string) => ({
+      telegram: { enabled: true, own: true, botToken, botUsername: 'own_bot' },
+    });
+
+    async function setWorkspace(teamId: number, config: Partial<NotificationConfig>) {
+      await db
+        .insert(workspaceNotificationSetting)
+        .values({ workspaceId: await workspaceOf(teamId), ...encrypted(config) });
+    }
+
+    // The tokens of the bots a Telegram message went out through.
+    async function telegramBots(projectId: number): Promise<string[]> {
+      const realFetch = globalThis.fetch;
+      const tokens: string[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const token = /^https:\/\/api\.telegram\.org\/bot(.+)\/sendMessage$/.exec(
+          String(input),
+        )?.[1];
+        if (!token) return realFetch(input, init);
+        tokens.push(token);
+        return Response.json({ ok: true });
+      }) as typeof fetch;
+      await deliverNotification({
+        projectId,
+        channel: 'telegram',
+        recipient: '42',
+        payload: { text: 'Assigned to you' },
+      }).finally(() => {
+        globalThis.fetch = realFetch;
+      });
+      return tokens;
+    }
+
+    it('take the bot of the team, then of the workspace, then of the instance', async () => {
+      const { teamId, projectId } = await makeProject();
+      expect(await telegramBots(projectId)).toEqual([]);
+
+      await writeSecret(TELEGRAM_BOT_SECRET_KEY, { enabled: true, botToken: '1:instance' }, {});
+      expect(await telegramBots(projectId)).toEqual(['1:instance']);
+
+      await setWorkspace(teamId, ownBot('2:workspace'));
+      expect(await telegramBots(projectId)).toEqual(['2:workspace']);
+
+      await db.insert(teamNotificationSetting).values({ teamId, ...encrypted(ownBot('3:team')) });
+      expect(await telegramBots(projectId)).toEqual(['3:team']);
+    });
+
+    it('send nothing over Telegram once the workspace turned it off', async () => {
+      const { teamId, projectId } = await makeProject();
+      await writeSecret(TELEGRAM_BOT_SECRET_KEY, { enabled: true, botToken: '1:instance' }, {});
+      await setWorkspace(teamId, {
+        telegram: { enabled: false, own: false, botToken: '', botUsername: '' },
+      });
+
+      expect(await telegramBots(projectId)).toEqual([]);
+    });
+
+    it('do not reach an SMTP server on the internal network where a build asks for it', async () => {
+      const { teamId, projectId } = await makeProject();
+      const config = defaultNotificationConfig();
+      await setWorkspace(teamId, {
+        smtp: { ...config.smtp, enabled: true, host: '127.0.0.1', port: 1 },
+        from: 'noreply@example.test',
+      });
+      const send = () =>
+        deliverNotification({
+          projectId,
+          channel: 'email',
+          recipient: 'member@example.com',
+          payload: { text: 'Assigned to you' },
+        });
+
+      expect(await send()).toMatchObject({ ok: false, retryable: true });
+      setPublicSmtpOnly(true);
+      const refused = await send().finally(() => setPublicSmtpOnly(false));
+      expect(refused).toMatchObject({ ok: false, retryable: false });
     });
   });
 

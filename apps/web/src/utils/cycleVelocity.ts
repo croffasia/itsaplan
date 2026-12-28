@@ -3,7 +3,7 @@ import type { CycleCount, CycleVelocity } from '@/lib/api/endpoints/cycles';
 export type VelocityCycle = CycleVelocity['cycles'][number];
 
 // How many of the latest finished cycles the velocity figures average over.
-const AVERAGE_OVER = 3;
+export const AVERAGE_OVER = 3;
 
 // The velocity figures, in issues or story points: per-cycle averages over the latest
 // finished cycles, and how much of what they planned got done (null when they planned

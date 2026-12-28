@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useIconHover } from '@animateicons/react';
 import { EllipsisIcon } from '@animateicons/react/lucide/ellipsis-icon';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import {
@@ -12,6 +12,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
+import { projectPlace } from '@/utils/dialogPlace';
+import { emphasis } from '@/utils/emphasis';
 import type { ListedNoteBoard } from '../../hooks/useNotesList';
 import { useDeleteNoteBoard, useRenameNoteBoard } from '../../services/noteBoards.service';
 import NoteBoardNameDialog from '../NoteBoardNameDialog';
@@ -27,7 +30,7 @@ export default function NotesListRowMenu({ row }: { row: ListedNoteBoard }) {
   const { board } = row;
 
   return (
-    <>
+    <DialogPlaceProvider value={projectPlace(row.project)}>
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={t('boardOptions')}
@@ -44,7 +47,7 @@ export default function NotesListRowMenu({ row }: { row: ListedNoteBoard }) {
           )}
           {board.canDelete && (
             <DropdownMenuItem variant="destructive" onClick={() => setDialog('delete')}>
-              <Trash2 className="size-4" /> {tCommon('delete')}
+              <Trash className="size-4" /> {tCommon('delete')}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -63,7 +66,7 @@ export default function NotesListRowMenu({ row }: { row: ListedNoteBoard }) {
       )}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title={t('deleteBoardTitle', { name: board.name })}
+          title={t('deleteBoard')}
           confirmLabel={t('deleteBoard')}
           onClose={() => setDialog(null)}
           onConfirm={async () => {
@@ -71,9 +74,11 @@ export default function NotesListRowMenu({ row }: { row: ListedNoteBoard }) {
             setDialog(null);
           }}
         >
-          <p className="text-sm text-muted-foreground">{t('deleteBoardDescription')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t.rich('deleteBoardDescription', { name: board.name, ...emphasis })}
+          </p>
         </ConfirmDialog>
       )}
-    </>
+    </DialogPlaceProvider>
   );
 }

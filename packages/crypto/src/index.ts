@@ -63,3 +63,8 @@ export function signPayload(secret: string, timestampSeconds: number, body: stri
   const digest = createHmac('sha256', secret).update(`${timestampSeconds}.${body}`).digest('hex');
   return `t=${timestampSeconds},v1=${digest}`;
 }
+
+export function hmacWithAppKey(purpose: string, data: string): Buffer {
+  const subkey = createHmac('sha256', getKey()).update(purpose, 'utf8').digest();
+  return createHmac('sha256', subkey).update(data, 'utf8').digest();
+}

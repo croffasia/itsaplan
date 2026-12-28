@@ -1,5 +1,9 @@
 import type { SharedViewBundle } from '@/lib/api/endpoints/share';
-import { normalizeSavedDisplay, withoutHiddenSections } from '@/utils/viewSettings';
+import {
+  normalizeSavedDisplay,
+  withoutHiddenSections,
+  withoutSourceGrouping,
+} from '@/utils/viewSettings';
 import { projectFeatures } from '@/utils/projectFeatures';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { type WorkItemsViewProps } from '@/utils/project';
@@ -22,7 +26,9 @@ export default function ReadOnlyBoard({
 }) {
   const project = toPublicProjectDetail(bundle.project, bundle.issues);
   const { layout, ...display } = normalizeSavedDisplay(bundle.view.display);
-  const settings = withoutHiddenSections(display, projectFeatures(project.project));
+  const settings = withoutSourceGrouping(
+    withoutHiddenSections(display, projectFeatures(project.project)),
+  );
 
   const viewProps: WorkItemsViewProps = {
     project,

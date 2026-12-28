@@ -25,6 +25,7 @@
     "statusType": "Tipe status",
     "assignee": "Penerima tugas",
     "delegate": "Delegasi",
+    "source": "Sumber",
     "priority": "Prioritas",
     "type": "Tipe",
     "initiative": "Inisiatif",
@@ -93,6 +94,7 @@
     "descending": "Menurun",
     "emptyColumns": "Kolom kosong",
     "emptyGroups": "Grup kosong",
+    "separateGroups": "Grup terpisah",
     "links": "Tautan",
     "separateCards": "Sebagai kartu terpisah",
     "separateRows": "Sebagai baris terpisah",
@@ -121,6 +123,5 @@
     "columns": "Kolom",
     "dates": "Tanggal",
     "properties": "Properti"
-  },
-  "layoutCommand": "Tata letak {layout}"
+  }
 }

@@ -601,6 +601,7 @@ function pullRequestEvent(
         : pullRequest.state === 'closed'
           ? 'closed'
           : 'opened',
+    state: pullRequest.state,
     number: pullRequest.number,
     title: pullRequest.title,
     body: text(provider === 'gitlab' ? row.description : row.body) ?? '',

@@ -15,6 +15,7 @@ import {
   it,
   es,
   ko,
+  de,
   tr,
   type Locale as DateFnsLocale,
 } from 'date-fns/locale';
@@ -36,6 +37,7 @@ const LOCALES: Record<string, DateFnsLocale> = {
   it,
   'es-ES': es,
   ko,
+  de,
   tr,
 };
 

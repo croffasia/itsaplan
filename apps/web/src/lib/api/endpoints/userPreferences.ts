@@ -18,7 +18,8 @@ export type TimeFormat = 'system' | '12h' | '24h';
 
 export type IssueOpenMode = 'panel' | 'page';
 
-export type StartPage = 'home' | 'inbox' | 'dashboard' | 'work-items' | 'initiatives';
+export type StartPage =
+  'home' | 'inbox' | 'work-items' | 'cycles' | 'initiatives' | 'documents' | 'notes' | 'dashboard';
 
 export type AgentRunsView = 'full' | 'compact';
 
@@ -53,6 +54,9 @@ export interface AccountPreferences {
   // The order of the threads in the comments panel of every page: where their text is in
   // the page, or when they were started, oldest first.
   documentCommentsSort: DocumentCommentsSort;
+  // Whether the object pinned above a discussion shows its text. Folding or unfolding it in
+  // any discussion sets it for all of them.
+  discussionPreviewOpen: boolean;
   // Whether the user is subscribed to the issues they create, are assigned, comment
   // on or are mentioned in. Off means they only ever subscribe by hand.
   autoWatch: boolean;
@@ -63,6 +67,8 @@ export interface AccountPreferences {
   // Whether the user turned off the notice that a comment on a synced issue stays here
   // until they connect their account on the repository host.
   unsentCommentNoticeHidden: boolean;
+  // Whether the user turned off the "what's new" screen shown once after each upgrade.
+  whatsNewHidden: boolean;
   lastProjectId: number | null;
   // The workspace the user was in last; the pages whose path names no workspace open it.
   lastWorkspaceId: number | null;

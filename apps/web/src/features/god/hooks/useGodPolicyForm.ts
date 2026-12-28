@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { InstanceAuthSettings, RegistrationMode } from '@/lib/api/endpoints/god';
+import type { AutoJoin, InstanceAuthSettings, RegistrationMode } from '@/lib/api/endpoints/god';
 import { emailDomainsValid, parseEmailDomains } from '@/utils/emailDomains';
 import { useUpdateInstanceAuthSettings } from '../services/god.service';
 import { wholeNumberIn } from '../utils/numbers';
@@ -19,6 +19,8 @@ const isLimitValid = (value: string) => wholeNumberIn(value, 1, MAX_AUTH_RATE_LI
 export interface GodPolicyForm {
   registration: RegistrationMode;
   setRegistration: (v: RegistrationMode) => void;
+  autoJoin: AutoJoin | null;
+  setAutoJoin: (v: AutoJoin | null) => void;
   requireEmailVerification: boolean;
   setRequireEmailVerification: (v: boolean) => void;
   magicLink: boolean;
@@ -50,6 +52,7 @@ export function useGodPolicyForm(settings: InstanceAuthSettings): GodPolicyForm 
   const update = useUpdateInstanceAuthSettings();
 
   const [registration, setRegistration] = useState<RegistrationMode>(settings.registration);
+  const [autoJoin, setAutoJoin] = useState(settings.autoJoin);
   const [requireEmailVerification, setRequireEmailVerification] = useState(
     settings.requireEmailVerification,
   );
@@ -72,8 +75,10 @@ export function useGodPolicyForm(settings: InstanceAuthSettings): GodPolicyForm 
   );
   const limitsValid = SIGN_IN_LIMITS.every((limit) => isLimitValid(limits[limit]));
 
+  const autoJoinChanged = JSON.stringify(autoJoin) !== JSON.stringify(settings.autoJoin);
   const dirty =
     registration !== settings.registration ||
+    autoJoinChanged ||
     requireEmailVerification !== settings.requireEmailVerification ||
     magicLink !== settings.magicLink ||
     emailPassword !== settings.emailPassword ||
@@ -87,6 +92,9 @@ export function useGodPolicyForm(settings: InstanceAuthSettings): GodPolicyForm 
     if (!inviteTtlDaysValid || !allowedEmailDomainsValid || !limitsValid) return;
     await update.mutateAsync({
       registration,
+      // The api checks a target it is sent, and a stored one whose team is gone since would
+      // refuse every other change.
+      ...(autoJoinChanged ? { autoJoin } : {}),
       requireEmailVerification,
       magicLink,
       emailPassword,
@@ -102,6 +110,8 @@ export function useGodPolicyForm(settings: InstanceAuthSettings): GodPolicyForm 
   return {
     registration,
     setRegistration,
+    autoJoin,
+    setAutoJoin,
     requireEmailVerification,
     setRequireEmailVerification,
     magicLink,

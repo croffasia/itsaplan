@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
-import Shell from '@/components/layout/Shell';
+import WorkspaceShell from '../../WorkspaceShell';
 
 // The project layout owns the planner Shell (sidebar, header, overlays, project
 // data) and renders the active child route inside it. The sidebar open/collapsed
@@ -9,5 +9,5 @@ import Shell from '@/components/layout/Shell';
 export default async function ProjectLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const defaultSidebarOpen = cookieStore.get('sidebar_state')?.value !== 'false';
-  return <Shell defaultSidebarOpen={defaultSidebarOpen}>{children}</Shell>;
+  return <WorkspaceShell defaultSidebarOpen={defaultSidebarOpen}>{children}</WorkspaceShell>;
 }

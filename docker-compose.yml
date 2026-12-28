@@ -202,9 +202,9 @@ services:
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
 
-  # Telegram bot: long polling for the instance bot, completing the account links
-  # users start from their profile. The bot token is stored in the database and
-  # edited in god mode, so it is not an environment variable here.
+  # Telegram bot: long polling for the instance bot and the own bots of workspaces,
+  # completing the account links users start from their profile. The tokens are stored
+  # in the database and edited in the interface, so they are not environment variables here.
   #
   # Must stay at one replica: Telegram hands each getUpdates call to a single
   # caller, so a second instance would take updates away from the first.

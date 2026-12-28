@@ -1,23 +1,23 @@
-import { useState } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
-import { useAiAgentsQuery, useDeleteAiAgent } from '@/services/aiAgents.service';
+import { useAiAgentsQuery } from '@/services/aiAgents.service';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
-import { EmptyState } from '@/components/common/page/EmptyState';
+import FilterChips from '@/components/common/filters/FilterChips';
+import FilterMenu from '@/components/common/filters/FilterMenu';
+import LoadFailed from '@/components/common/page/LoadFailed';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
+import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
 import { integrationOf } from '@/utils/integrationLabels';
-import {
-  useTeam,
-  useTeamProjectDefaultsQuery,
-  useUpdateTeamProjectDefaults,
-} from '@/services/teams.service';
-import { useAgentSection } from '../../context/agentSection';
+import { useAgentCan, useAgentSection } from '../../context/agentSection';
 import { useAgentFilters } from '../../hooks/useAgentFilters';
-import TeamListToolbar from '../TeamListToolbar';
+import { useAgentNewProjects } from '../../hooks/useAgentNewProjects';
+import TeamAgentsEmpty from './TeamAgentsEmpty';
+import { TeamAiAgentDeleteDialog } from './TeamAiAgentDeleteDialog';
 import { TeamAiAgentRow } from './TeamAiAgentRow';
 import { TeamAiAgentSheet } from './TeamAiAgentSheet';
 import { TeamAiAgentRunsSheet } from './TeamAiAgentRunsSheet';
@@ -29,23 +29,23 @@ import { TeamAiAgentTable } from './TeamAiAgentTable';
 // Creating and editing happen in the same full-width sheet, which also owns an
 // external agent's API key: the sheet reveals it once on create and is where it is
 // regenerated.
-export default function TeamAiAgents() {
+export default function TeamAiAgents({
+  header,
+}: {
+  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'wide'>;
+}) {
   const t = useTranslations('teams.agents');
   const { teamId } = useAgentSection();
+  const can = useAgentCan();
   const agentsQuery = useAiAgentsQuery(teamId);
   const agents = agentsQuery.data ?? [];
-  const team = useTeam(teamId);
-  const { data: defaults } = useTeamProjectDefaultsQuery(teamId);
-  const updateDefaults = useUpdateTeamProjectDefaults(teamId);
-  const defaultIds = defaults?.defaultAgentIds ?? [];
-  const canEditDefaults = team != null && team.role !== 'member';
-  const deleteAgent = useDeleteAiAgent(teamId);
+  const newProjects = useAgentNewProjects(teamId);
   const catalog = useIntegrationCatalogQuery(teamId).data ?? [];
   const providerLabel = (key: string) => integrationOf(catalog, key).label;
-  const filters = useAgentFilters(agents, providerLabel, defaultIds);
+  const filters = useAgentFilters(agents, providerLabel, newProjects.ids);
 
-  // The agent the sheet edits, by id; null means the sheet is closed. Creating one is
-  // the section's own sheet, above this list.
+  const [creating, setCreating] = useState(false);
+  // The agent the sheet edits, by id; null means the sheet is closed.
   const [editingId, setEditingId] = useState<number | null>(null);
   // The agent whose run history sidebar is open.
   const [runsAgent, setRunsAgent] = useState<AiAgent | null>(null);
@@ -73,56 +73,62 @@ export default function TeamAiAgents() {
       agent={a}
       providerLabel={providerLabel}
       highlightProjects={filters.projectIds}
-      onChat={() => setEditingId(a.id)}
+      onTestChat={() => setEditingId(a.id)}
       onRuns={() => setRunsAgent(a)}
       onEdit={() => setEditingId(a.id)}
       onDelete={() => setDeleting(a)}
-      joinsNewProjects={defaultIds.includes(a.id)}
-      joinsNewProjectsPending={updateDefaults.isPending}
-      onJoinsNewProjectsChange={
-        canEditDefaults && defaults
-          ? (on) =>
-              updateDefaults.mutate(
-                on ? [...defaultIds, a.id] : defaultIds.filter((id) => id !== a.id),
-                {
-                  onSuccess: () =>
-                    toast.success(
-                      t(on ? 'joinsNewProjectsSaved' : 'skipsNewProjectsSaved', { agent: a.name }),
-                    ),
-                },
-              )
-          : undefined
-      }
+      joinsNewProjects={newProjects.ids.includes(a.id)}
+      joinsNewProjectsPending={newProjects.pending}
+      onJoinsNewProjectsChange={newProjects.switchOf(a)}
     />
   );
 
+  let content: ReactNode;
+  if (agentsQuery.isPending) {
+    content = <ListSkeleton rows={3} rowClassName="h-12" />;
+  } else if (agentsQuery.isLoadingError) {
+    content = <LoadFailed onRetry={() => void agentsQuery.refetch()} />;
+  } else if (agents.length === 0) {
+    content = <TeamAgentsEmpty canCreate={can('create')} onCreate={() => setCreating(true)} />;
+  } else {
+    content = (
+      <div className="space-y-6">
+        <FilterChips sections={filters.sections} onChange={onFilterChange} />
+        {filters.filtered.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('noMatches')}</p>
+        ) : (
+          <>
+            <TeamAiAgentTable canEditDefaults={newProjects.canEdit}>
+              {shown.map(row)}
+            </TeamAiAgentTable>
+            <ListPager paging={paging} total={filters.filtered.length} />
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <>
-      {agentsQuery.isPending ? (
-        <ListSkeleton rows={3} rowClassName="h-12" />
-      ) : agents.length === 0 ? (
-        <EmptyState title={t('empty')} description={t('emptyHint')} />
-      ) : (
-        <div className="space-y-6">
-          <TeamListToolbar
-            search={filters.search}
-            onSearchChange={onSearchChange}
-            placeholder={t('search')}
-            sections={filters.sections}
-            onFilterChange={onFilterChange}
-          />
-          {filters.filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('noMatches')}</p>
-          ) : (
-            <>
-              <TeamAiAgentTable canEditDefaults={canEditDefaults}>
-                {shown.map(row)}
-              </TeamAiAgentTable>
-              <ListPager paging={paging} total={filters.filtered.length} />
-            </>
-          )}
-        </div>
-      )}
+    <SectionPageView
+      {...header}
+      toolbar={
+        agents.length > 0 && (
+          <PageToolbar
+            search={{ value: filters.search, onChange: onSearchChange, placeholder: t('search') }}
+            create={
+              can('create') && (
+                <PageCreateButton label={t('newAgent')} onClick={() => setCreating(true)} />
+              )
+            }
+          >
+            <FilterMenu sections={filters.sections} onChange={onFilterChange} />
+          </PageToolbar>
+        )
+      }
+    >
+      {content}
+
+      <TeamAiAgentSheet open={creating} agent={null} onClose={() => setCreating(false)} />
 
       <TeamAiAgentSheet
         open={editingId != null}
@@ -132,24 +138,7 @@ export default function TeamAiAgents() {
 
       <TeamAiAgentRunsSheet agent={runsAgent} onClose={() => setRunsAgent(null)} />
 
-      {deleting && (
-        <ConfirmDialog
-          title={t('deleteTitle')}
-          confirmLabel={t('delete')}
-          onClose={() => setDeleting(null)}
-          onConfirm={async () => {
-            await deleteAgent.mutateAsync(deleting.id);
-            setDeleting(null);
-          }}
-        >
-          <p className="text-sm text-muted-foreground">
-            {t.rich('deleteMessage', {
-              name: deleting.name,
-              v: (chunks) => <span className="font-medium">{chunks}</span>,
-            })}
-          </p>
-        </ConfirmDialog>
-      )}
-    </>
+      {deleting && <TeamAiAgentDeleteDialog agent={deleting} onClose={() => setDeleting(null)} />}
+    </SectionPageView>
   );
 }

@@ -7,6 +7,7 @@ import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { accessErrors, errors } from '#shared/responses';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
+import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
 import { WorkspaceSlackSettingsBody, WorkspaceSlackSettingsResponse } from '#modules/slack/model';
 import { getWorkspaceSlackSettings, setWorkspaceSlackSettings } from '#modules/slack/service';
 import {
@@ -42,21 +43,23 @@ import {
 } from './model';
 import {
   addAdmin,
+  clearWorkspaceAvatar,
   deleteWorkspace,
   getWorkspace,
   listManagerCandidates,
   listManagers,
   listWorkspaces,
   removeAdmin,
+  replaceWorkspaceAvatar,
   updateWorkspace,
 } from './service';
 
 // A workspace owns teams. Only its owner and admins manage it; everyone else sees it
 // through the teams they are in. No route creates one: sign-up and sign-in make each
-// person's own (@repo/auth), and an edition that lets a person own more mounts its route
-// on createOwnWorkspace. SCIM of its own is there only where a build sets SCIM up per
-// workspace (setWorkspaceScim in @repo/auth): its owner sets it up, and the identity
-// provider decides who has access to the workspace. The instance's is set up in god mode.
+// person's own (@repo/auth), and an edition that lets a person own more mounts a route of its
+// own. SCIM of its own is there only where a build sets SCIM up per workspace
+// (setWorkspaceScim in @repo/auth): its owner sets it up, and the identity provider decides
+// who has access to the workspace. The instance's is set up in god mode.
 export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: ['Workspaces'] } })
   .use(authContext)
   .use(guards)
@@ -95,9 +98,42 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
         summary: 'Update a workspace',
         description:
           'Rename or recolour a workspace you manage, or turn sharing on or off. Its slug, who ' +
-          'creates teams in it, how many of its agents run at once and which teams may share ' +
-          'are set by its owner only.',
+          'creates teams in it, who answers its requests to join, how many of its agents run at ' +
+          'once and which teams may share are set by its owner only.',
       },
+    },
+  )
+
+  .post(
+    '/workspaces/:workspaceId/avatar',
+    async ({ standing, body }) => ({
+      image: await replaceWorkspaceAvatar(standing.workspaceId, body.file),
+    }),
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      body: uploadAvatarBody,
+      response: { 200: AvatarResponse, ...errors(400, 401, 403, 404, 413, 502) },
+      detail: {
+        summary: "Upload a workspace's avatar",
+        description:
+          'Set the image a workspace you manage shows in place of its initial: a PNG, JPEG, ' +
+          'GIF, WebP or AVIF file.',
+      },
+    },
+  )
+
+  .delete(
+    '/workspaces/:workspaceId/avatar',
+    async ({ standing }) => {
+      await clearWorkspaceAvatar(standing.workspaceId);
+      return noContent();
+    },
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      response: { 204: t.Void(), ...accessErrors },
+      detail: { summary: "Remove a workspace's avatar" },
     },
   )
 

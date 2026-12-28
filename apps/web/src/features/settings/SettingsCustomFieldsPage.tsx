@@ -20,7 +20,7 @@ export default function SettingsCustomFieldsPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
-      actions={
+      toolbar={
         <CustomFieldsToolbar
           projectKey={project.project.ref}
           resource={section.resource}

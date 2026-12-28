@@ -47,9 +47,16 @@ export interface GraphApiResponse {
   [key: string]: unknown;
 }
 
+// What a tool changes: the team's data in the service, something people outside the team see,
+// or data it removes.
+export type ToolEffect = 'write' | 'send' | 'delete';
+
 export interface CustomToolEntry {
   key: string;
   label: string;
+  // Left out only for a tool that reads. A team decides by it which calls wait for a person's
+  // approval, so a tool that changes anything has to name it.
+  effect?: ToolEffect;
   // Shown in the catalog and given to the model as the tool description.
   description: string;
   // The OAuth scopes/permissions the credential's access token must carry for this

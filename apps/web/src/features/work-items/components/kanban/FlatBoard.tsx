@@ -5,8 +5,6 @@ import { ChevronDownIcon } from '@animateicons/react/lucide/chevron-down-icon';
 import { EyeIcon } from '@animateicons/react/lucide/eye-icon';
 import { useTranslations } from 'next-intl';
 import {
-  buildGroups,
-  buildMaps,
   groupDefaults,
   groupIssues,
   sortIssues,
@@ -16,13 +14,15 @@ import {
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { isActiveFilterSet } from '@/utils/filters';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
+import { useMaps } from '../../hooks/useMaps';
 import { useMoveIssues } from '../../hooks/useMoveIssues';
 import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { usePermissions } from '@/hooks/usePermissions';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { useSelection } from '../../context/useSelection';
-import { boardCollision } from '../../utils/kanban';
+import { boardCollision, buildColumnGroups } from '../../utils/kanban';
 import { GroupDot } from '../shared/GroupDot';
 import { HeaderIconButton } from '../shared/HeaderIconButton';
 import { CardOverlay } from './CardOverlay';
@@ -88,7 +88,7 @@ export default function FlatBoard({
   // The board's data is memoized on its inputs, so a render of the page that changes
   // none of them hands the memoized columns and cards the same objects.
   const groups = useMemo(
-    () => buildGroups(project, settings.group, groupLabels, filters),
+    () => buildColumnGroups(project, settings.group, groupLabels, filters),
     [project, settings.group, groupLabels, filters],
   );
   const sorted = useMemo(
@@ -99,7 +99,7 @@ export default function FlatBoard({
     () => groupIssues(groups, sorted, settings.group),
     [groups, sorted, settings.group],
   );
-  const maps = useMemo(() => buildMaps(project), [project]);
+  const maps = useMaps(project);
   const wipByGroup = useMemo(
     () => new Map(groups.map((g) => [g.key, wipStateFor(g.assign, project.columns, columnCounts)])),
     [groups, project.columns, columnCounts],
@@ -119,6 +119,11 @@ export default function FlatBoard({
   const orderedGroups = pinnedGroup
     ? [pinnedGroup, ...visibleGroups.filter((g) => g !== pinnedGroup)]
     : visibleGroups;
+  usePublishIssueOrder(
+    orderedGroups
+      .filter((g) => !collapsedSet.has(g.key))
+      .flatMap((g) => (issuesByGroup.get(g.key) ?? []).map((i) => i.id)),
+  );
 
   // A drop between two cards only holds when the view is ordered manually; with any
   // other sort the column alone takes the drop (useMoveIssues).
@@ -146,10 +151,7 @@ export default function FlatBoard({
       onDragStart={dnd.onDragStart}
       onDragEnd={dnd.onDragEnd}
     >
-      <div
-        className="flex h-full gap-3 overflow-x-auto p-4"
-        onClick={() => selection.isSelecting && selection.clear()}
-      >
+      <div className="flex h-full gap-3 overflow-x-auto p-4" onClick={selection.clear}>
         {orderedGroups.map((group) =>
           collapsedSet.has(group.key) ? (
             <CollapsedColumn

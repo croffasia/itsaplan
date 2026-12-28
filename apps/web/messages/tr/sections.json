@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Talepler",
-      "description": "Ekip dışındaki kişilerin projeye nasıl talep gönderdiği."
+      "description": "Ekip dışındaki kişilerin ve yapay zekâ ajanlarının talepleri için kanallar."
     },
     "git": {
       "label": "Kod Depoları",
@@ -150,9 +150,13 @@
     }
   },
   "previews": {
-    "available": "It's a Plan Pro'da mevcuttur.",
+    "availableOn": {
+      "team": "Team, Pro ve Cloud'da mevcuttur.",
+      "pro": "Pro ve Cloud Business'ta mevcuttur."
+    },
+    "seePlans": "Planları gör",
     "dashboard": {
-      "title": "Pano",
+      "title": "Gösterge paneli",
       "description": "Bu çalışma alanının takımları ve projeleri genelindeki etkinlikler.",
       "summary": {
         "teams": "Takımlar",
@@ -219,14 +223,18 @@
       }
     },
     "forms": {
-      "channels": "Kanallar",
       "channelsHint": "Bir bağlantıda veya sitenizde bir form ya da API.",
+      "publicLocked": "Bağlantı, widget ve portal Pro ile gelir",
       "queueHint": "Talepleri yanıtlayıp işe dönüştürmek için bir proje sayfası.",
-      "queueTabs": {
-        "queued": "Bekleyen",
-        "snoozed": "Ertelenen",
-        "decided": "Karara bağlanan"
-      },
+      "title": "Destekle iletişime geç",
+      "name": "Adınız",
+      "email": "E-posta",
+      "subject": "Konu",
+      "subjectValue": "Fatura boş açılıyor",
+      "details": "Ayrıntılar",
+      "detailsValue": "PDF'yi indiriyorum ama bütün sayfalar beyaz.",
+      "send": "Gönder",
+      "waiting": "Bekliyor",
       "dock": {
         "reply": "Yanıtla",
         "accept": "Kabul et",
@@ -234,8 +242,15 @@
         "decline": "Reddet",
         "snooze": "Ertele"
       },
-      "name": "Adınız",
-      "email": "E-posta"
+      "replyTo": "{name} kişisine yanıt yazın…",
+      "agents": {
+        "nameValue": "Ödemeler",
+        "descriptionValue": "İadeler, faturalar ve para harcayan her şey",
+        "actionValues": {
+          "refund": "Ödemeyi iade et",
+          "payInvoice": "Faturayı öde"
+        }
+      }
     },
     "workflows": {
       "steps": "Adımlar",
@@ -245,7 +260,7 @@
       "history": "Geçmiş",
       "costSoFar": "Şu ana kadar maliyet",
       "tokensSoFar": "Şu ana kadar token",
-      "agentRuns": "Ajan çalıştırmaları",
+      "agentRuns": "Ajan oturumları",
       "tokens": "Token",
       "cost": "Maliyet",
       "took": "Süre",
@@ -275,10 +290,12 @@
     },
     "documentTemplates": {
       "title": "Şablonlar",
-      "description": "Çalışma alanındaki her projenin başlangıç olarak kullanabileceği sayfa şablonları ve bloklar. Bu sayfayı yalnızca çalışma alanının sahibi ve yöneticileri görür.",
+      "description": "Belgeleriniz için hazır sayfalar ve bloklar",
       "pages": "Sayfa şablonları",
+      "pagesText": "Şablonlar, başlangıç için hazır sayfalardır: toplantı notları, proje özeti.",
       "pagesPlans": "It's a Plan Pro'da Team ve Pro planlarında, It's a Plan Cloud'da her planda.",
       "blocks": "Bloklar",
+      "blocksText": "Bloklar, kontrol listesi gibi hazır sayfa parçalarıdır. \"/\" ile istediğiniz sayfaya ekleyin.",
       "blocksPlans": "It's a Plan Pro'da Pro planında, It's a Plan Cloud'da Business planında.",
       "columns": {
         "name": "Ad",
@@ -294,6 +311,45 @@
         "risks": "Riskler ve önlemler",
         "checklist": "Sürüm kontrol listesi"
       }
+    }
+  },
+  "channels": {
+    "new": "Yeni kanal",
+    "types": {
+      "form": "Form",
+      "agents": "Ajanlar"
+    },
+    "typeHints": {
+      "form": "Ekip dışındaki kişiler doldurur ya da API üzerinden gelir.",
+      "agents": "Ajanların buraya gönderdiği eylemleri bir kişi onaylar."
+    },
+    "columns": {
+      "channel": "Kanal",
+      "type": "Tür",
+      "details": "Ayrıntılar",
+      "enabled": "Talep alıyor"
+    },
+    "agentsHint": "Yapay zekâ ajanlarının tüm talepleri buraya gelir.",
+    "always": "Her zaman",
+    "decides": "Karar veren: {name}",
+    "rules": {
+      "initiator": "Ajanın adına çalıştığı kişi",
+      "owner": "Proje sahibi"
+    },
+    "fields": {
+      "name": "Ad",
+      "description": "Açıklama",
+      "descriptionHint": "Ajanlar kanalı buna göre seçer.",
+      "incoming": "Buraya gelenler",
+      "actions": "Her zaman bu eylemler",
+      "actionsHint": "Ajan kanal seçmez.",
+      "conditions": "Yalnızca bu işler",
+      "conditionsHint": "Hepsini almak için boş bırakın.",
+      "decider": "Kim karar verir",
+      "person": "Kişi",
+      "deadline": "Şu süre içinde karar verilmezse",
+      "deadlinePlans": "Pro ve Cloud Business",
+      "passTo": "şuna aktar"
     }
   }
 }

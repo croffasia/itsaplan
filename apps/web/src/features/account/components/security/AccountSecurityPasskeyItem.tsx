@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { KeyRound, Trash2 } from 'lucide-react';
+import { KeyRound, Trash } from 'lucide-react';
 import { formatDate } from '@/utils/dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,7 +53,7 @@ export default function AccountSecurityPasskeyItem({
           title={t('removePasskey')}
           onClick={onDelete}
         >
-          <Trash2 className="size-4" />
+          <Trash className="size-4" />
         </Button>
       </ItemActions>
     </Item>

@@ -1,45 +1,96 @@
-import {
-  BookOpenText,
-  Clock3,
-  Inbox,
-  RefreshCw,
-  SquareKanban,
-  StickyNote,
-  Target,
-} from 'lucide-react';
+import { FileIcon } from '@animateicons/react/lucide/file-icon';
+import { BotIcon } from '@animateicons/react/lucide/bot-icon';
+import { ClockIcon } from '@animateicons/react/lucide/clock-icon';
+import { BoxIcon } from '@animateicons/react/lucide/box-icon';
+import { HouseIcon } from '@animateicons/react/lucide/house-icon';
+import { InboxIcon } from '@animateicons/react/lucide/inbox-icon';
+import { LayersIcon } from '@animateicons/react/lucide/layers-icon';
+import { LayoutDashboardIcon } from '@animateicons/react/lucide/layout-dashboard-icon';
+import { MessagesSquareIcon } from '@animateicons/react/lucide/messages-square-icon';
+import { ClipboardListIcon } from '@animateicons/react/lucide/clipboard-list-icon';
+import { CirclePlayIcon } from '@animateicons/react/lucide/circle-play-icon';
+import { StickyNoteIcon } from '@animateicons/react/lucide/sticky-note-icon';
+import { Navigation2Icon } from '@animateicons/react/lucide/navigation-2-icon';
 import { useTranslations } from 'next-intl';
 import { useHomeSections } from '@/cloud';
-import { HOME_FAVORITES, type HomeSections } from '@/utils/homeSections';
+import { AI_TEAM_SPACE, HOME_SPACE, PROJECTS_SPACE, type HomeSections } from '@/utils/homeSections';
+import { homePath } from '@/utils/paths';
+import { useRunningRunsQuery } from '@/services/runnerQueue.service';
+import { useApprovalCountsQuery } from '@/services/agentApprovals.service';
+import SidebarAgentList from '@/components/layout/SidebarAgentList';
+import SidebarProjectTree from '@/components/layout/SidebarProjectTree';
+import SidebarAgentRuns from '@/components/layout/SidebarAgentRuns';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
+import { useDiscussionsUnread } from './useDiscussionsUnread';
+import { useHomeReadsWorkItems } from './useHomeReadsWorkItems';
 import { useInboxUnread } from './useInboxUnread';
+import { useWorkspaceSlug } from './useWorkspaceSlug';
 
-// The menu under the workspace's Home: its inbox with the unread count at the top, the favorites,
-// then the boards, the initiatives, the cycles, the Docs and the notes over several of its
-// projects in a Projects group, the agent schedules in an AI Team group, and what an edition adds.
+// The workspace's menu: the spaces on the rail, the groups of their panels and the places in
+// them. The edition adds its own through useHomeSections in `@/cloud`.
 export function useHomeNavSections(): HomeSections {
   const t = useTranslations('nav');
   const tSections = useTranslations('sections.settings');
-  const workspaceId = useCurrentWorkspace()?.id;
+  const ws = useWorkspaceSlug();
+  const workspace = useCurrentWorkspace();
+  const workspaceId = workspace?.id;
   const { data: unread } = useInboxUnread(workspaceId ? { workspaceId } : null);
+  const { data: unreadDiscussions } = useDiscussionsUnread(workspaceId ?? null);
+  const requests = useApprovalCountsQuery(workspaceId ? { workspaceId } : null).data?.mine;
+  const running = useRunningRunsQuery(null, true).data ?? 0;
+  const readsWorkItems = useHomeReadsWorkItems();
   return useHomeSections({
-    sections: [
-      { slug: 'inbox', label: t('allInbox'), icon: Inbox, badge: unread },
-      { slug: 'boards', label: t('boards'), icon: SquareKanban, group: 'projects' },
-      { slug: 'initiatives', label: t('initiatives'), icon: Target, group: 'projects' },
-      { slug: 'cycles', label: t('cycles'), icon: RefreshCw, group: 'projects' },
-      { slug: 'docs', label: t('documents'), icon: BookOpenText, group: 'projects' },
-      { slug: 'notes', label: t('notes'), icon: StickyNote, group: 'projects' },
+    spaces: [
       {
-        slug: 'schedules',
-        label: tSections('schedules.label'),
-        icon: Clock3,
-        group: 'ai-team',
+        key: HOME_SPACE,
+        label: t('home'),
+        title: workspace?.name ?? '',
+        subtitle: t('acrossProjects'),
+        icon: HouseIcon,
+        href: homePath(ws),
       },
+      { key: PROJECTS_SPACE, label: t('projects'), icon: BoxIcon },
+      { key: AI_TEAM_SPACE, label: t('aiTeam'), icon: BotIcon, live: running > 0 },
     ],
     groups: [
-      { key: HOME_FAVORITES, label: t('favorites.title') },
-      { key: 'projects', label: t('projects') },
-      { key: 'ai-team', label: t('aiTeam') },
+      { key: 'work', space: HOME_SPACE, label: t('work') },
+      { key: 'knowledge', space: HOME_SPACE, label: t('knowledge') },
+      { key: 'insights', space: HOME_SPACE, label: t('insights') },
+      { key: 'project-tree', space: PROJECTS_SPACE, Component: SidebarProjectTree },
+      { key: 'ai-team', space: AI_TEAM_SPACE },
+      { key: 'agent-runs', space: AI_TEAM_SPACE, Component: SidebarAgentRuns },
+      { key: 'chat-agents', space: AI_TEAM_SPACE, Component: SidebarAgentList },
+    ],
+    sections: [
+      { slug: 'inbox', label: t('allInbox'), icon: InboxIcon, badge: unread },
+      { slug: 'requests', label: t('allRequests'), icon: ClipboardListIcon, badge: requests },
+      {
+        slug: 'discussions',
+        label: t('discussions'),
+        icon: MessagesSquareIcon,
+        badge: unreadDiscussions,
+      },
+      ...(readsWorkItems
+        ? [
+            { slug: 'boards', label: t('boards'), icon: LayersIcon, group: 'work' },
+            { slug: 'cycles', label: t('cycles'), icon: CirclePlayIcon, group: 'work' },
+          ]
+        : []),
+      { slug: 'initiatives', label: t('initiatives'), icon: Navigation2Icon, group: 'work' },
+      { slug: 'docs', label: t('documents'), icon: FileIcon, group: 'knowledge' },
+      { slug: 'notes', label: t('notes'), icon: StickyNoteIcon, group: 'knowledge' },
+      ...(readsWorkItems
+        ? [
+            {
+              slug: 'dashboards',
+              label: t('dashboards'),
+              icon: LayoutDashboardIcon,
+              group: 'insights',
+            },
+          ]
+        : []),
+      { slug: 'agents', label: tSections('ai-agents.label'), icon: BotIcon, group: 'ai-team' },
+      { slug: 'schedules', label: tSections('schedules.label'), icon: ClockIcon, group: 'ai-team' },
     ],
   });
 }

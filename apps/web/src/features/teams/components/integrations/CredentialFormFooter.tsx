@@ -15,7 +15,7 @@ export function CredentialFormFooter({
   const t = useTranslations('teams.integrations');
   const tCommon = useTranslations('common');
   return (
-    <div className="flex justify-end gap-2">
+    <>
       <Button variant="ghost" onClick={onCancel} disabled={form.busy}>
         {tCommon('cancel')}
       </Button>
@@ -29,6 +29,6 @@ export function CredentialFormFooter({
           {form.isEdit ? tCommon('save') : t('add')}
         </Button>
       )}
-    </div>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, initiative, issueStatus } from '@repo/db';
+import { db, initiative, issue, issueStatus } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -167,13 +167,15 @@ describe('initiative report', () => {
   it('sums minutes past the int range', async () => {
     const { owner, asOwner, col } = await setup();
     const launch = await createInitiative(asOwner);
-    const big = {
+    const estimated = {
       initiativeId: launch.id,
       assigneeUserId: owner.userId,
-      estimateMinutes: 2_000_000_000,
+      estimateMinutes: 1,
     };
-    await createIssue(asOwner, col.started, big);
-    await createIssue(asOwner, col.started, big);
+    await createIssue(asOwner, col.started, estimated);
+    await createIssue(asOwner, col.started, estimated);
+    // An import can bring estimates larger than the routes take.
+    await db.update(issue).set({ estimateMinutes: 2_000_000_000 });
     const res = await asOwner.initiatives({ initiativeId: launch.id }).report.get();
     expect(res.status).toBe(200);
     expect(res.data!.logged.total.estimateMinutes).toBe(4_000_000_000);
@@ -231,5 +233,48 @@ describe('initiative report', () => {
     const { asOwner } = await setup();
     const res = await asOwner.initiatives({ initiativeId: 'abc' }).report.get();
     expect(res.status).toBe(400);
+  });
+});
+
+// A dashboard reads an initiative with its report's summary and burnup in one request.
+describe('initiative progress', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it("gives the initiative with its report's summary and burnup", async () => {
+    const { asOwner, col } = await setup();
+    const launch = await createInitiative(asOwner, { startDate: day(-10), targetDate: day(30) });
+    const base = { initiativeId: launch.id };
+    await createIssue(asOwner, col.unstarted, { ...base, estimatePoints: 3 });
+    await createIssue(asOwner, col.completed, { ...base, estimatePoints: 5 });
+
+    const res = await asOwner.initiatives({ initiativeId: launch.id }).progress.get();
+    expect(res.status).toBe(200);
+    const full = await report(asOwner, launch.id);
+    expect(res.data!.summary).toEqual(full.summary);
+    expect(res.data!.burnup).toEqual(full.burnup);
+    expect(res.data!.initiative).toMatchObject({
+      id: launch.id,
+      title: 'Card payments',
+      progress: { total: 2, completed: 1 },
+      health: expect.any(String),
+    });
+  });
+
+  it('needs work item read as well as initiative read', async () => {
+    const { asOwner } = await setup();
+    const launch = await createInitiative(asOwner);
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Initiatives only',
+      permissions: { initiatives: { read: true } },
+    });
+    const asMember = await addProjectMember(asOwner, 'MKT', role.data!.id);
+    const progress = (api: Api) => api.initiatives({ initiativeId: launch.id }).progress.get();
+    expect((await progress(asMember)).status).toBe(403);
+
+    const outsider = authedApi((await signUpTestUser()).cookie);
+    expect((await progress(outsider)).status).toBe(404);
+    expect((await asOwner.initiatives({ initiativeId: 999999 }).progress.get()).status).toBe(404);
   });
 });

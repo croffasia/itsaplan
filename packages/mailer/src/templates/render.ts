@@ -1,7 +1,7 @@
-import juice from 'juice';
+import { inline } from '@css-inline/css-inline';
 import { Marked, type Token, type Tokens } from 'marked';
 import { localeDirection, type Locale } from '../locale';
-import { emailLinkHint } from './catalog';
+import { emailLinkHint, emailTemplate, emailWords } from './catalog';
 import { LAYOUT_PLACEHOLDERS, type EmailLayout } from './layout';
 import type { EmailText } from './types';
 
@@ -149,6 +149,51 @@ function fill(text: string, value: (name: string) => string | undefined): string
   return text.replace(VARIABLE, (match, name: string) => value(name) ?? match);
 }
 
+// A phrase with places for values, such as "Due {date}".
+export function emailPhrase(
+  word: 'due' | 'more',
+  locale: Locale,
+  vars: Record<string, string>,
+): string {
+  return fill(emailWords(locale)[word], (name) => vars[name]);
+}
+
+// A part the notification does not have is an empty string.
+export interface NoticeMessage {
+  emoji: string;
+  head: string;
+  object: string;
+  project: string;
+  detail: string;
+  quote: string;
+  // What the button says.
+  action: string;
+  note: string;
+}
+
+// What a notification says in the messengers and in a push, from the variables of its email. What
+// god wrote for the email stays in the email.
+export function noticeMessage(
+  key: string,
+  locale: Locale,
+  vars: Record<string, string>,
+): NoticeMessage {
+  const notice = emailTemplate(key)?.notice;
+  if (!notice) throw new Error(`Email template "${key}" is not of a notification.`);
+  const text = notice.texts[locale] ?? notice.texts.en;
+  const filled = (written = '') => fill(written, (name) => vars[name]);
+  return {
+    emoji: notice.emoji ?? '',
+    head: filled(text.head),
+    object: filled(notice.object),
+    project: vars.project ?? '',
+    detail: filled(text.detail),
+    quote: notice.quote ? (vars[notice.quote] ?? '') : '',
+    action: text.button,
+    note: filled(text.note),
+  };
+}
+
 function unknownNames(written: string, names: string[]): string[] {
   const used = [...written.matchAll(VARIABLE)].map((match) => match[1]);
   return [...new Set(used)].filter((name) => !names.includes(name));
@@ -217,11 +262,15 @@ export function renderEmail(input: {
     return raw === undefined ? undefined : escapeHtml(raw).replace(/\n/g, '<br>');
   };
 
+  // A line that is one variable, quoted or not, is left out while that variable is empty.
+  const body = text.body.replace(/(^|\n)(?:> )?\{(\w+)\}(?=\n|$)/g, (line, _, name: string) =>
+    value(name) === '' ? '' : line,
+  );
   const subject = fill(text.subject, (name) => value(name)?.replace(/[\r\n]+/g, ' '));
   const parseOptions = { async: false, walkTokens: fillAddresses(value) } as const;
-  const plain = fill(plainMarkdown.parse(text.body, parseOptions).trim(), value);
+  const plain = fill(plainMarkdown.parse(body, parseOptions).trim(), value);
   const parts: Record<string, string> = {
-    content: fill(htmlMarkdown.parse(text.body, parseOptions), htmlValue),
+    content: fill(htmlMarkdown.parse(body, parseOptions), htmlValue),
     button: url ? actionHtml(fill(text.button, value), url, locale) : '',
     subject: escapeHtml(subject),
     lang: locale,
@@ -235,9 +284,12 @@ export function renderEmail(input: {
   return {
     subject,
     text: url ? `${plain}\n\n${url}` : plain,
-    html: juice(withStyles(filled, layout.css), {
-      preserveImportant: true,
-      applyWidthAttributes: false,
+    html: inline(withStyles(filled, layout.css), {
+      // Inlining a link would make the server fetch whatever address the layout names.
+      linkTags: 'keep',
+      keepUninlinedCss: 'used',
+      cssToAttributes: true,
+      resolveCssVariables: true,
     }),
   };
 }

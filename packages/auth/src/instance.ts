@@ -15,6 +15,8 @@ import {
 import { and, eq, gte, like, lt, sql } from 'drizzle-orm';
 import {
   hasEmailProvider,
+  sameSmtpAccount,
+  sameSmtpServer,
   type EmailLayout,
   type EmailText,
   type Locale,
@@ -52,8 +54,20 @@ const scimSecretKey = (workspaceId: number | null) =>
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 
+// Where a new account that holds no invitation joins on its own: the team on teamRole, and
+// projectId on roleId when it names a project (null roleId: the default role).
+export interface AutoJoin {
+  teamId: number;
+  teamRole: 'member' | 'manager';
+  projectId: number | null;
+  roleId: number | null;
+}
+
 export interface AuthSettings {
   registration: RegistrationMode;
+  // Puts a new account with no invitation into a team once its address may be used: at sign-up,
+  // or once confirmed where confirmation is required. Null: it asks to join workspaces instead.
+  autoJoin: AutoJoin | null;
   // Require a confirmed email address before the account gets a session. Needs a
   // mail provider: the api rejects turning it on while none is configured, and
   // setEmailSettings clears it when the provider is removed.
@@ -95,6 +109,7 @@ export interface AuthSettings {
 function defaultAuthSettings(): AuthSettings {
   return {
     registration: 'open',
+    autoJoin: null,
     requireEmailVerification: false,
     magicLink: false,
     emailPassword: true,
@@ -224,7 +239,8 @@ export interface InstanceEmailDto {
 
 // A partial write. Each section, when present, replaces that section's non-secret
 // fields; a secret keeps its stored value when omitted or sent empty (a masked
-// field the user did not edit).
+// field the user did not edit), an SMTP one only for the same server, and the password only
+// for the same username.
 export interface InstanceEmailPatch {
   smtp?: {
     enabled: boolean;
@@ -274,23 +290,25 @@ function resolveSmtp(
   patch: NonNullable<InstanceEmailPatch['smtp']>,
 ): SmtpConfig {
   const { oauth, ...rest } = patch;
+  const storedPassword = sameSmtpAccount(current, patch) ? current.password : '';
+  const storedOauth = sameSmtpServer(current, patch) ? current.oauth : undefined;
   return {
     ...rest,
-    password: mergeSecret(current.password, patch.password),
+    password: mergeSecret(storedPassword, patch.password),
     auth: patch.auth ?? current.auth ?? 'password',
     oauth: oauth
       ? {
           tenantId: oauth.tenantId,
           clientId: oauth.clientId,
-          clientSecret: mergeSecret(current.oauth?.clientSecret ?? '', oauth.clientSecret),
+          clientSecret: mergeSecret(storedOauth?.clientSecret ?? '', oauth.clientSecret),
         }
-      : current.oauth,
+      : storedOauth,
   };
 }
 
 // Resolve a prospective configuration without persisting it. The email test route uses
 // this so an owner can validate edited values first, while omitted secrets still reuse
-// the encrypted value already on the instance.
+// the encrypted value already on the instance for the same server.
 export async function resolveEmailConfig(
   patch: InstanceEmailPatch = {},
 ): Promise<InstanceEmailConfig> {
@@ -449,7 +467,8 @@ export interface InstanceOidcDto {
 }
 
 // A partial write. The secret keeps its stored value when omitted or sent empty (a
-// masked field the user did not edit).
+// masked field the user did not edit) and the discovery URL is the same: the secret is sent
+// to the token endpoint that URL names.
 export interface InstanceOidcPatch {
   enabled?: boolean;
   label?: string;
@@ -518,12 +537,14 @@ export async function getOidcLabel(): Promise<string> {
 
 export async function setOidcSettings(patch: InstanceOidcPatch): Promise<InstanceOidcDto> {
   const current = await getOidcConfig();
+  const discoveryUrl = patch.discoveryUrl ?? current.discoveryUrl;
+  const storedSecret = discoveryUrl === current.discoveryUrl ? current.clientSecret : '';
   const next: InstanceOidcConfig = {
     enabled: patch.enabled ?? current.enabled,
     label: patch.label ?? current.label,
-    discoveryUrl: patch.discoveryUrl ?? current.discoveryUrl,
+    discoveryUrl,
     clientId: patch.clientId ?? current.clientId,
-    clientSecret: mergeSecret(current.clientSecret, patch.clientSecret),
+    clientSecret: mergeSecret(storedSecret, patch.clientSecret),
     scopes: patch.scopes ?? current.scopes,
     pkce: patch.pkce ?? current.pkce,
   };

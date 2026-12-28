@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   'Відкрийте запрошення, щоб увійти або створити обліковий запис. Якщо ви не чекали цього запрошення, просто проігноруйте лист.';
 
+const DONE = 'Вирішувати вам більше не потрібно.';
+
 export const uk: EmailLocaleTexts = {
   linkHint: 'Або відкрийте посилання:',
   words: {
@@ -11,6 +13,84 @@ export const uk: EmailLocaleTexts = {
     owner: 'власник',
     manager: 'менеджер',
     member: 'учасник',
+    due: 'Дедлайн: {date}',
+    more: '{names} і ще {count}',
+  },
+  notices: {
+    assigned: {
+      head: '{actor} призначив(ла) вам задачу',
+      subject: 'Призначено вам: {ref} {title}',
+      button: 'Відкрити задачу',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: '{actor} згадав(ла) вас у задачі',
+      subject: 'Вас згадали: {ref} {title}',
+      button: 'Відкрити задачу',
+    },
+    commentMentioned: {
+      head: '{actor} згадав(ла) вас у коментарі',
+      subject: 'Вас згадали: {ref} {title}',
+      button: 'Відповісти',
+    },
+    commented: {
+      head: '{actor} залишив(ла) коментар до задачі, за якою ви стежите',
+      subject: 'Новий коментар: {ref} {title}',
+      button: 'Відкрити коментар',
+    },
+    stateChanged: {
+      head: '{actor} змінив(ла) статус задачі з «{from}» на «{to}»',
+      subject: 'Новий статус «{to}»: {ref} {title}',
+      button: 'Відкрити задачу',
+    },
+    reacted: {
+      head: '{emoji} {actor} відреагував(ла) на ваш коментар',
+      subject: 'Реакція на ваш коментар: {ref} {title}',
+      button: 'Відкрити коментар',
+    },
+    documentMentioned: {
+      head: '{actor} згадав(ла) вас на сторінці',
+      subject: 'Вас згадали: {document}',
+      button: 'Відкрити сторінку',
+    },
+    documentCommentMentioned: {
+      head: '{actor} згадав(ла) вас у коментарі до сторінки',
+      subject: 'Вас згадали: {document}',
+      button: 'Відповісти',
+    },
+    approvalReceived: {
+      head: '{agent} чекає на ваше підтвердження',
+      subject: 'Потрібне ваше підтвердження: {title}',
+      button: 'Підтвердити або відхилити',
+    },
+    approvalAssigned: {
+      head: '{actor} передав(ла) вам заявку від {agent}',
+      subject: 'Потрібне ваше підтвердження: {title}',
+      button: 'Підтвердити або відхилити',
+    },
+    approvalApproved: {
+      head: '{actor} підтвердив(ла) заявку від {agent}',
+      subject: 'Підтверджено: {title}',
+      button: 'Відкрити заявку',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: '{actor} відхилив(ла) заявку від {agent}',
+      subject: 'Відхилено: {title}',
+      button: 'Відкрити заявку',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: '{agent} більше не чекає на ваше підтвердження',
+      subject: 'Підтвердження більше не потрібне: {title}',
+      button: 'Відкрити заявку',
+    },
+    approvalPassedOn: {
+      head: '{person} тепер приймає рішення щодо заявки від {agent}',
+      subject: 'Передано, вирішує {person}: {title}',
+      button: 'Відкрити заявки',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -38,40 +118,15 @@ export const uk: EmailLocaleTexts = {
       body: `{inviter} запрошує вас до команди {team} з роллю {role}.\n\n${INVITE_NEXT}`,
       button: 'Відкрити запрошення',
     },
-    assigned: {
-      subject: '{ref}: призначено вам',
-      body: '{actor}: вас призначено виконавцем цієї задачі.\n\n{ref}: {title}',
-      button: 'Відкрити задачу',
+    joinRequested: {
+      subject: '{requester} просить додати до {workspace}',
+      body: '{requester} просить додати до воркспейсу {workspace} в {site_name}.\n\nДодайте людину до проєкту або відхиліть запит у вхідних.',
+      button: 'Відкрити запит',
     },
-    mentioned: {
-      subject: '{ref}: вас згадали',
-      body: '{actor}: вас згадали в цій задачі.\n\n{ref}: {title}',
-      button: 'Відкрити задачу',
-    },
-    commented: {
-      subject: '{ref}: новий коментар',
-      body: '{actor}: новий коментар до цієї задачі.\n\n{ref}: {title}',
-      button: 'Відкрити коментар',
-    },
-    stateChanged: {
-      subject: '{ref}: статус змінено на «{to}»',
-      body: '{actor}: статус задачі змінено з «{from}» на «{to}».\n\n{ref}: {title}',
-      button: 'Відкрити задачу',
-    },
-    reacted: {
-      subject: '{ref}: {actor} — реакція на ваш коментар',
-      body: '{actor}: реакція {emoji} на ваш коментар.\n\n{ref}: {title}',
-      button: 'Відкрити коментар',
-    },
-    documentMentioned: {
-      subject: '{document}: вас згадали',
-      body: '{actor}: вас згадали в цьому документі.\n\n{document}',
-      button: 'Відкрити документ',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: вас згадали',
-      body: '{actor}: вас згадали в коментарі до цього документа.\n\n{document}',
-      button: 'Відкрити документ',
+    joinAccepted: {
+      subject: 'Вас додали до {workspace}',
+      body: '{actor}: ваш запит на вступ до воркспейсу {workspace} прийнято. Вас додали до проєкту {project} з роллю {role}.',
+      button: 'Відкрити проєкт',
     },
     test: {
       subject: 'Перевірка пошти {site_name}',

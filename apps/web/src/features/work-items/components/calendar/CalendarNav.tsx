@@ -47,7 +47,7 @@ export function CalendarNav({
     ? format.dateTime(cursor, { month: 'long', year: 'numeric', calendar: calendarSystem() })
     : dayRange(days[0], days[days.length - 1], { year: true });
   return (
-    <div className="flex items-center gap-2 border-b px-3 py-1.5">
+    <div className="flex items-center gap-2 border-b border-divider px-3 py-1.5">
       <h2 className="text-sm font-medium text-foreground tabular-nums">{title}</h2>
       {mode === 'byDay' && fullWeek && (
         <span className="text-sm text-muted-foreground">
@@ -76,7 +76,12 @@ export function CalendarNav({
           <TooltipContent>{next}</TooltipContent>
         </Tooltip>
       </div>
-      <Button variant="ghost" size="sm" onClick={() => onCursorChange(new Date())}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground"
+        onClick={() => onCursorChange(new Date())}
+      >
         {t('today')}
       </Button>
     </div>

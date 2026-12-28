@@ -12,6 +12,7 @@ interface Category {
 // first; a repository has at most 25 categories, all read at once.
 export const githubCreateDiscussion: CustomToolEntry = {
   key: 'github_create_discussion',
+  effect: 'send',
   group: 'Discussions',
   label: 'GitHub Create Discussion',
   description:

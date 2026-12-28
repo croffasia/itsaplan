@@ -126,6 +126,8 @@ describe('normalizeToolKeys', () => {
     const management = [
       'get_ai_agent',
       'list_ai_agents',
+      'list_workspace_ai_agents',
+      'list_workspace_ai_agent_providers',
       'list_ai_agent_tools',
       'create_ai_agent',
       'update_ai_agent',

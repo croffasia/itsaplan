@@ -29,6 +29,9 @@ export function CalendarDayChip({
     id: issue.id,
     disabled: useIsPhone() || !can('work_items', 'edit') || !canOnIssue(project, issue, 'edit'),
   });
+  const done = project.columns.some(
+    (column) => column.id === issue.columnId && column.stateType === 'completed',
+  );
   return (
     <Tooltip>
       <IssueContextMenu project={project} issue={issue}>
@@ -52,7 +55,10 @@ export function CalendarDayChip({
               className="inline-block size-1.5 shrink-0 rounded-full"
               style={{ backgroundColor: color }}
             />
-            <span dir="auto" className="truncate text-foreground">
+            <span
+              dir="auto"
+              className={cn('truncate', done ? 'text-muted-foreground' : 'text-foreground')}
+            >
               {issue.title}
             </span>
           </div>

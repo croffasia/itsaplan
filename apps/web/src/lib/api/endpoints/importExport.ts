@@ -34,6 +34,8 @@ export interface ImportJob {
   phase: ImportJobPhase;
   status: ImportJobStatus;
   counts: Record<ImportEntityType, ImportEntityCount>;
+  // How many lines of each level the job's log holds.
+  log: { lines: number; warnings: number; errors: number };
   lastError: string | null;
   nextAttemptAt: string;
   createdAt: string;
@@ -111,7 +113,7 @@ export interface LinearImportJobFields extends LinearConnectionInput {
   source: 'linear';
   teamId: string;
   teamKey: string;
-  projectFilter: 'project' | 'none';
+  projectFilter: 'all' | 'project' | 'none';
   projectId?: string;
 }
 
@@ -180,6 +182,19 @@ export const createImportJob = (projectKey: string, input: CreateImportJobInput)
 export const listImportJobs = (projectKey: string) =>
   request<ImportJob[]>(`/projects/${projectKey}/import-jobs`);
 
+// A line of the job's log; `count` is how many times it was written.
+export interface ImportJobLogLine {
+  id: number;
+  level: 'info' | 'warn' | 'error';
+  message: string;
+  count: number;
+  createdAt: string;
+  lastAt: string;
+}
+
+export const getImportJobLog = (id: number) =>
+  request<{ lines: ImportJobLogLine[] }>(`/import-jobs/${id}/log`);
+
 export const pauseImportJob = (id: number) =>
   request<ImportJob>(`/import-jobs/${id}/pause`, { method: 'POST' });
 
@@ -195,6 +210,15 @@ export interface ExportedComment {
   body: string;
   createdAt: string;
   replyToIndex: number | null;
+}
+
+export interface ExportedWorklog {
+  authorName: string;
+  authorEmail: string;
+  minutes: number;
+  spentOn: string;
+  note: string | null;
+  createdAt: string;
 }
 
 export interface ExportedRelation {
@@ -214,13 +238,13 @@ export interface ExportedIssue {
   dueDate: string | null;
   parentIdentifier: string | null;
   assigneeEmail: string | null;
+  loggedMinutes: number;
+  worklogs: ExportedWorklog[];
   comments: ExportedComment[];
   relations: ExportedRelation[];
 }
 
-// A self-contained snapshot of a project's data - states, labels, cycles, and issues
-// (with their comments and relations) - as portable JSON. Not a live sync to any
-// target, a download; mirrors apps/api's ProjectExportResponse.
+// Mirrors the API's ProjectExportResponse.
 export interface ProjectExport {
   exportedAt: string;
   project: { key: string; name: string; description: string };

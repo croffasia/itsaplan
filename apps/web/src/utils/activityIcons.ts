@@ -13,14 +13,18 @@ import {
   ListTree,
   MessageSquare,
   Pencil,
-  RefreshCw,
+  CirclePlay,
+  EyeOff,
+  Lock,
+  LockOpen,
   Shapes,
   SignalHigh,
-  Target,
+  Navigation2,
   Bot,
   Tag,
   Timer,
   UserRound,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { ActivityAction } from '@/lib/api/endpoints/activity';
@@ -38,8 +42,8 @@ export const ACTION_ICON: Record<ActivityAction, LucideIcon> = {
   priority: SignalHigh,
   estimate: Gauge,
   type: Shapes,
-  cycle: RefreshCw,
-  initiative: Target,
+  cycle: CirclePlay,
+  initiative: Navigation2,
   start_date: Calendar,
   due_date: Calendar,
   label_add: Tag,
@@ -66,4 +70,29 @@ export const ACTION_ICON: Record<ActivityAction, LucideIcon> = {
   agent_finished: Bot,
   comment_edited: MessageSquare,
   comment_deleted: MessageSquare,
+};
+
+// The icon of each change of an initiative itself.
+export const INITIATIVE_ACTION_ICON: Record<string, LucideIcon> = {
+  created: CirclePlus,
+  title: Pencil,
+  description: FileText,
+  status: CircleDot,
+  priority: SignalHigh,
+  owner: UserRound,
+  start_date: Calendar,
+  target_date: Calendar,
+  team: Users,
+};
+
+// The icon of each change of a Docs page a discussion shows.
+export const PAGE_ACTION_ICON: Record<string, LucideIcon> = {
+  edited: Pencil,
+  locked: Lock,
+  unlocked: LockOpen,
+  archived: Archive,
+  restored: ArchiveRestore,
+  private: EyeOff,
+  shared: Users,
+  owner: UserRound,
 };

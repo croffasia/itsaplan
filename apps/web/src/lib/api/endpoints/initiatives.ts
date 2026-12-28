@@ -28,6 +28,7 @@ export interface InitiativeTeam {
   id: number;
   name: string;
   ref: string;
+  image: string | null;
 }
 
 export interface InitiativeOwner {
@@ -104,7 +105,7 @@ export const INITIATIVE_SORTS = [
 
 export type InitiativeSort = (typeof INITIATIVE_SORTS)[number];
 
-// What a list of initiatives is narrowed by. 'none' in owners, priorities and healths
+// What a list of initiatives is narrowed by. 'none' in owners, priorities, healths and labels
 // matches an initiative without one. `teams` holds the ids of the lead teams, where 'none'
 // is a global initiative.
 export interface InitiativeFilter {
@@ -121,8 +122,8 @@ export interface InitiativeFilter {
 
 export type InitiativeListParams = InitiativeFilter & PageParams;
 
-// Where a list reads its initiatives: one project, those its team leads and those holding its
-// issues, or the Home of a workspace, narrowed to some of its projects when `projectIds` is set.
+// Where a list reads its initiatives: one project, or the Home of a workspace, narrowed to some
+// of its projects when `projectIds` is set.
 export type InitiativeScope =
   | { kind: 'project'; projectKey: string }
   | { kind: 'workspace'; workspaceId: number; projectIds: number[] | null };
@@ -150,13 +151,21 @@ const filterQuery = (scope: InitiativeScope, filter: InitiativeFilter) => ({
   ids: scope.kind === 'workspace' ? scope.projectIds?.join(',') : undefined,
 });
 
-export const INITIATIVE_GROUPINGS = ['status', 'priority', 'owner', 'team', 'none'] as const;
+export const INITIATIVE_GROUPINGS = [
+  'status',
+  'priority',
+  'owner',
+  'team',
+  'label',
+  'none',
+] as const;
 
 export type InitiativeGrouping = (typeof INITIATIVE_GROUPINGS)[number];
 
 // One group of a list, with its first page and its total. `key` is the status, priority,
-// owner user id or team id it holds, 'none' for an initiative without one (a global one by
-// team), and 'all' for a list without groups.
+// health, owner user id or team id it holds, or the comma-separated ids of its labels, which
+// share one name; 'none' for an initiative without one (a global one by team), and 'all' for a
+// list without groups. An initiative with several labels is in the group of each.
 export interface InitiativeGroup {
   key: string;
   items: Initiative[];
@@ -235,7 +244,7 @@ export const listInitiatives = (scope: InitiativeScope, params: InitiativeListPa
 
 export const listInitiativeGroups = (
   scope: InitiativeScope,
-  grouping: InitiativeGrouping,
+  grouping: InitiativeGrouping | 'health',
   filter: InitiativeFilter,
   pageSize: number,
 ) => {
@@ -259,11 +268,11 @@ export const listInitiativeOwnerOptions = (workspaceId: number) =>
 
 export const listInitiativeOptions = (
   projectKey: string,
-  params: { search?: string; include?: number },
+  params: { search?: string; include?: number[] },
 ) => {
   const q = new URLSearchParams();
   if (params.search) q.set('search', params.search);
-  if (params.include) q.set('include', String(params.include));
+  if (params.include?.length) q.set('include', params.include.join(','));
   const qs = q.toString();
   return request<InitiativeOption[]>(
     `/projects/${projectKey}/initiatives/options${qs ? `?${qs}` : ''}`,
@@ -300,9 +309,6 @@ export const listInitiativeLabelOptions = (
   );
 };
 
-export const listFavoriteInitiatives = (projectKey: string) =>
-  request<InitiativeOption[]>(`/projects/${encodeURIComponent(projectKey)}/initiatives/favorites`);
-
 // Title search over the initiatives the user sees, or over those of projectId only.
 export const searchInitiatives = (params: { q: string; projectId?: number }) => {
   const q = new URLSearchParams({ q: params.q });
@@ -321,6 +327,16 @@ export interface InitiativeReport extends ScopeReport {
 
 export const getInitiativeReport = (id: number) =>
   request<InitiativeReport>(`/initiatives/${id}/report`);
+
+// An initiative with its report's summary and burnup, as a dashboard shows it.
+export interface InitiativeProgressReport {
+  initiative: Initiative;
+  summary: ScopeReport['summary'];
+  burnup: Burnup;
+}
+
+export const getInitiativeProgress = (id: number) =>
+  request<InitiativeProgressReport>(`/initiatives/${id}/progress`);
 
 export const setInitiativeFavorite = (id: number, favorite: boolean) =>
   request<void>(`/initiatives/${id}/favorite`, { method: favorite ? 'PUT' : 'DELETE' });
@@ -345,11 +361,40 @@ export const deleteInitiative = (id: number) =>
 
 export const listInitiativeFeed = (
   id: number,
-  params: { cursor?: FeedCursor | null; limit?: number } = {},
+  params: { cursor?: FeedCursor | null; limit?: number; changes?: boolean } = {},
 ) => {
   const q = new URLSearchParams();
   if (params.limit) q.set('limit', String(params.limit));
+  if (params.changes) q.set('changes', 'true');
   if (params.cursor) q.set('cursor', JSON.stringify(params.cursor));
   const qs = q.toString();
   return request<InitiativeFeedPage>(`/initiatives/${id}/feed${qs ? `?${qs}` : ''}`);
 };
+
+// A comment of the initiative itself. Its own @-mentions reach the people and agents of the
+// initiative's projects.
+export const addInitiativeComment = (id: number, input: { body: string; replyToId?: number }) =>
+  request<{ id: number }>(`/initiatives/${id}/comments`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+
+export const updateInitiativeComment = (commentId: number, body: string) =>
+  request<{ id: number }>(`/initiative-comments/${commentId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ body }),
+  });
+
+export const deleteInitiativeComment = (commentId: number) =>
+  request<void>(`/initiative-comments/${commentId}`, { method: 'DELETE' });
+
+export const addInitiativeCommentReaction = (commentId: number, emoji: string) =>
+  request<void>(`/initiative-comments/${commentId}/reactions`, {
+    method: 'POST',
+    body: JSON.stringify({ emoji }),
+  });
+
+export const removeInitiativeCommentReaction = (commentId: number, emoji: string) =>
+  request<void>(`/initiative-comments/${commentId}/reactions/${encodeURIComponent(emoji)}`, {
+    method: 'DELETE',
+  });

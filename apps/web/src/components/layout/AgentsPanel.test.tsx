@@ -5,7 +5,8 @@ import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import { SyncProvider } from '@/context/syncContext';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import type { SidePanelState, SidePanelTab } from '@/hooks/useSidePanel';
@@ -43,7 +44,7 @@ const replacedGlobals = [
   'IS_REACT_ACT_ENVIRONMENT',
 ] as const;
 
-const page = { items: [], total: 0, page: 1, pageSize: 15, queued: 0, running: 2, failed: 0 };
+const page = { items: [], total: 2, page: 1, pageSize: 15, queued: 0, running: 2, failed: 0 };
 
 const project = {
   project: { id: 3, ref: 'eng.RUN', teamId: 5 },
@@ -80,7 +81,7 @@ async function renderPanel({ open = true, tab }: { open?: boolean; tab: SidePane
             messages={{ aiChat, common, issue, nav }}
           >
             <RelativeTimeProvider>
-              <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
+              <ShellProvider value={{ project } as unknown as ShellContext}>
                 <AgentsPanel
                   project={project}
                   projectKey="eng.RUN"
@@ -91,7 +92,7 @@ async function renderPanel({ open = true, tab }: { open?: boolean; tab: SidePane
                   runId={null}
                   onOpenRun={() => {}}
                 />
-              </ShellCtx.Provider>
+              </ShellProvider>
             </RelativeTimeProvider>
           </NextIntlClientProvider>
         </SyncProvider>
@@ -181,7 +182,7 @@ describe('AgentsPanel', () => {
     const [first, second] = tabs().map((tab) => tab.textContent);
     assert.equal(first, aiChat.chatPanel);
     assert.ok(second!.startsWith(issue.agentRuns.queueTitle));
-    assert.ok(second!.includes('2 runs working'));
+    assert.ok(second!.includes('2 sessions working'));
   });
 
   it('keeps the chat as it is behind the runs', async () => {

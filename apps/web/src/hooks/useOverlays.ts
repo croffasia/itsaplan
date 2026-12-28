@@ -1,7 +1,17 @@
-import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { useCallback, useState, type SetStateAction } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { NewIssueDefaults } from '@/utils/project';
+
+// The side panel's issue is in the address (?issue=<id>, as on a shared document), so a
+// reload keeps it open, a link shares it and the browser's back steps through it. Leaving
+// the page drops it with the rest of the address.
+const ISSUE_PARAM = 'issue';
+
+function issueIdOf(value: string | null): number | null {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
 
 // The project-level overlays, grouped here so the Shell tracks one object instead of
 // a flag each, and so the keyboard shortcut layer can ask whether any of them is open
@@ -17,14 +27,20 @@ export function useOverlays() {
     onCreated?: (created: Issue) => void;
   } | null>(null);
   // Which issue the detail panel shows (null = the panel is closed).
-  const [openIssueId, setOpenIssueId] = useState<number | null>(null);
-
-  // The panel is not addressed by the URL, so a link inside it navigates the page
-  // behind it and leaves the panel standing over the new page.
-  const pathname = usePathname();
-  useEffect(() => {
-    setOpenIssueId(null);
-  }, [pathname]);
+  const openIssueId = issueIdOf(useSearchParams().get(ISSUE_PARAM));
+  // Each change is a history entry; `replace` swaps the current one, for an address that
+  // names an issue the panel does not show here. It reads the address it changes, so it
+  // stays one function for the views that memoize on it.
+  const setOpenIssueId = useCallback((next: SetStateAction<number | null>, replace = false) => {
+    const url = new URL(window.location.href);
+    const current = issueIdOf(url.searchParams.get(ISSUE_PARAM));
+    const id = typeof next === 'function' ? next(current) : next;
+    if (id === current) return;
+    if (id == null) url.searchParams.delete(ISSUE_PARAM);
+    else url.searchParams.set(ISSUE_PARAM, String(id));
+    if (replace) window.history.replaceState(null, '', url);
+    else window.history.pushState(null, '', url);
+  }, []);
 
   const anyOpen =
     showNewProject || showNewInitiative || showCommand || newIssue != null || openIssueId != null;

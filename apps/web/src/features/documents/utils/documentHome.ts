@@ -4,15 +4,6 @@ import { documentChildren } from './documentTree';
 
 const HOME_RECENT_LIMIT = 8;
 
-// The common pages an empty Docs home offers to start from, as keys of `home.starters`.
-export const DOCUMENT_STARTERS = [
-  'handbook',
-  'specs',
-  'meetings',
-  'decisions',
-  'onboarding',
-] as const;
-
 export interface DocumentHomeCard {
   page: ProjectDocumentSummary;
   children: ProjectDocumentSummary[];

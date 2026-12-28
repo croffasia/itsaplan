@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { AiChatThread } from '@/lib/api/endpoints/agentChat';
 import { useDeleteChatThread } from '@/services/aiAgents.service';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import { emphasis } from '@/utils/emphasis';
 
 // Asks before a conversation is deleted.
 export function ChatPanelDelete({
@@ -33,7 +34,7 @@ export function ChatPanelDelete({
       onClose={onClose}
     >
       <div className="text-sm text-muted-foreground">
-        {t('deleteThreadConfirm', { title: thread.title ?? t('untitledThread') })}
+        {t.rich('deleteThreadConfirm', { title: thread.title ?? t('untitledThread'), ...emphasis })}
       </div>
     </ConfirmDialog>
   );

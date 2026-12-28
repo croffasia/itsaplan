@@ -143,11 +143,11 @@ export const canOnIssue = (
 
 type Named = { id: number; name: string };
 
-const nameKey = (item: { name: string }) => item.name.replace(/\s+/g, '').toLowerCase();
+export const nameKey = (item: { name: string }) => item.name.replace(/\s+/g, '').toLowerCase();
 
 // A column stands for the columns of its name and state type, as on Linear: a "Ready"
 // that is unstarted stays apart from a "Ready" that is completed.
-const columnKey = (column: Column) => `${column.stateType}:${nameKey(column)}`;
+export const columnKey = (column: Column) => `${column.stateType}:${nameKey(column)}`;
 
 // For each column, type and label of a board, the first one of the same name (case and
 // spaces ignored, so "To Do" is "Todo"; a column also of the same state type), which

@@ -10,12 +10,15 @@
   "showDescription": "Show description",
   "noDescription": "No description.",
   "noOwner": "No owner",
+  "noLabels": "No labels",
   "startDate": "Start date",
   "targetDate": "Target date",
   "activity": "Activity",
   "noActivity": "No activity yet.",
   "emptyTitle": "No initiatives yet",
-  "emptyDescription": "An initiative groups related issues under one goal.",
+  "emptyDescription": "An initiative is a larger goal that takes several months, like a mobile app launch. Add issues to it and follow its progress.",
+  "emptyOpenTitle": "No open initiatives",
+  "emptyOpenDescription": "To see completed or canceled ones, pick their status in the filter.",
   "emptyFilteredTitle": "No initiatives match",
   "emptyFilteredDescription": "Change the filters or clear them to see more.",
   "showMore": "Show more",
@@ -43,6 +46,12 @@
     "overview": "Overview",
     "progress": "Progress",
     "issues": "Issues"
+  },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Watchers"
   },
   "issuesEmpty": {
     "title": "No issues yet",
@@ -151,7 +160,7 @@
     "downloadFile": "Download {name}",
     "deleteFile": "Delete {name}",
     "deleteTitle": "Delete attachment",
-    "deleteConfirmation": "Delete {name}? It is also removed from the description wherever it is embedded. This cannot be undone."
+    "deleteConfirmation": "Delete <b>{name}</b>? It is also removed from the description wherever it is embedded. This cannot be undone."
   },
   "documents": {
     "title": "Docs",

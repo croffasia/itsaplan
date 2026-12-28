@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import type { ChatRequest } from '@/context/shellContext';
+import { useChatKey } from '@/hooks/useChatKey';
 import { useProjectAgents } from '@/hooks/useProjectAgents';
 import { useSession } from '@/lib/auth-client';
 import { useHomeChatAgentsQuery } from '@/services/aiAgents.service';
@@ -21,8 +22,8 @@ import { useChatSessions } from '../../hooks/useChatSessions';
 // The chat of the side panel: the row that says which conversation is open, and that
 // conversation. In full screen the conversations stand in a column beside it. Memoised
 // because resizing the panel re-renders it on every pointer move, and a render here
-// reaches every transcript. Without a project (the home page) it chats with the agents of
-// every project the user may chat in.
+// reaches every transcript. Without a project (the home page) it chats with the agents of the
+// workspace.
 export const ChatPanelBody = memo(function ChatPanelBody({
   projectKey,
   wide,
@@ -44,7 +45,7 @@ export const ChatPanelBody = memo(function ChatPanelBody({
   // keeps its transcript.
   const chatAgents = agents.filter((agent) => offersChat(agent, userId));
   const chats = useChatSessions(
-    projectKey,
+    useChatKey(projectKey),
     chatAgents.map((agent) => agent.id),
   );
   const { sessions, active, newChat } = chats;

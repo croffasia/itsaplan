@@ -32,13 +32,8 @@ import { runsTeam } from '#modules/teams/service';
 import { projectRefSql } from '#modules/teams/ref';
 import { HttpError, iso, likePattern } from '#shared/lib';
 import { getLimits, getRunLimit } from '#shared/limits';
-import {
-  executionState,
-  contextTokensOf,
-  countRunsInFlight,
-  holdsSlot,
-  runDocumentVisibleTo,
-} from '../core/run-queue';
+import { executionState, contextTokensOf, countRunsInFlight, holdsSlot } from '../core/run-queue';
+import { runVisibleTo } from '../core/run-visibility';
 import { emitRunsCanceled } from '../core/run-finished';
 
 // An agent with an invocation URL is sent its work and only calls back while it has
@@ -108,6 +103,7 @@ function runMatches(term: string) {
 const runStates = {
   failed: sql`${executionState} = 'failed'`,
   active: sql`${executionState} IN ('queued', 'running')`,
+  finished: sql`${executionState} IN ('success', 'failed', 'canceled')`,
 };
 
 // Whether the user manages every run in the project, reads the steps of each, what its agent
@@ -169,7 +165,7 @@ interface RunListScope {
 }
 
 // The projects of the list and the runs of them it shows: not a run of an issue that moved
-// to another project, nor one from a document private from the caller.
+// to another project, nor one about something hidden from the caller.
 async function runListScope(
   userId: string,
   { mcpOnly = false, projectIds, granted = false }: RunListScope,
@@ -180,7 +176,7 @@ async function runListScope(
   const visible = and(
     inArray(agentRun.projectId, ids),
     or(isNull(agentRun.issueId), eq(issue.projectId, agentRun.projectId)),
-    runDocumentVisibleTo(userId),
+    await runVisibleTo(userId),
   );
   return { ids, visible };
 }
@@ -227,6 +223,19 @@ export async function listRunProjects(userId: string, scope: RunListScope) {
     .orderBy(project.name, project.id);
 }
 
+// The issues of a list an agent works on now, each with that agent's user. A run that waits
+// for its turn or a retry is not listed.
+export async function listWorkingRuns(userId: string, scope: RunListScope) {
+  const { ids, visible } = await runListScope(userId, scope);
+  if (!ids.length) return [];
+  return db
+    .selectDistinct({ issueId: issue.id, agentUserId: aiAgent.userId })
+    .from(agentRun)
+    .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
+    .innerJoin(issue, eq(issue.id, agentRun.issueId))
+    .where(and(visible, sql`${executionState} = 'running'`));
+}
+
 // `state`, `q`, `initiatorIds` and `onlyProjectIds` narrow the list; the counts of waiting,
 // running and failed runs follow all but `state`, so each state can show how many runs it
 // holds.
@@ -267,6 +276,8 @@ export async function listRunnerQueue(
         projectId: agentRun.projectId,
         agentId: agentRun.agentId,
         username: aiAgent.username,
+        agentName: user.name,
+        agentImage: user.image,
         kind: aiAgent.kind,
         status: agentRun.status,
         executionState,
@@ -291,6 +302,9 @@ export async function listRunnerQueue(
         document: sql<{ id: number; title: string } | null>`(
           SELECT json_build_object('id', d.id, 'title', d.title) FROM project_document d
           WHERE d.id = ${agentRun.documentId})`,
+        initiative: sql<{ id: number; title: string } | null>`(
+          SELECT json_build_object('id', n.id, 'title', n.title) FROM initiative n
+          WHERE n.id = ${agentRun.initiativeId})`,
         ...runOriginColumns,
         canceledBy: actorOf(agentRun.canceledByUserId),
         projectKey: project.key,
@@ -298,6 +312,7 @@ export async function listRunnerQueue(
       })
       .from(agentRun)
       .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
+      .innerJoin(user, eq(user.id, aiAgent.userId))
       .innerJoin(project, eq(project.id, agentRun.projectId))
       .innerJoin(team, eq(team.id, project.teamId))
       .leftJoin(issue, eq(issue.id, agentRun.issueId))

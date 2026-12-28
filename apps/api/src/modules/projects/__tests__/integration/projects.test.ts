@@ -474,6 +474,7 @@ describe('projects', () => {
         points: true,
         time: true,
         logging: true,
+        dailyLimitMinutes: 480,
       });
 
       await api.projects({ projectKey: 'SRC' }).copy.post({ key: 'DST', name: 'Destination' });
@@ -483,6 +484,7 @@ describe('projects', () => {
         pointsEstimateEnabled: true,
         timeEstimateEnabled: true,
         timeLoggingEnabled: true,
+        dailyLogLimitMinutes: 480,
       });
     });
 
@@ -530,7 +532,9 @@ describe('projects', () => {
       expect(source.data!.isActive).toBe(true);
       const copied = (await api.projects({ projectKey: 'DST' }).webhooks.get()).data![0];
       expect(copied.url).toBe('https://example.com/hook');
-      expect(copied.secret).not.toBe(source.data!.secret);
+      const copiedSecret = await api.webhooks({ webhookId: copied.id }).secret.get();
+      expect(copiedSecret.data?.secret).toMatch(/^whsec_/);
+      expect(copiedSecret.data?.secret).not.toBe(source.data!.secret);
       expect(copied.isActive).toBe(false);
     });
 
@@ -789,13 +793,10 @@ describe('projects', () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'MKT', name: 'Marketing' });
 
-      // The field is gone from the body schema, so an old client sending it changes
-      // nothing rather than reopening the project from outside the team's settings.
       const res = await api.projects({ projectKey: 'MKT' }).settings.patch({
         mcpEnabled: false,
       } as never);
-      expect(res.status).toBe(200);
-      expect(res.data).toMatchObject({ mcpEnabled: true });
+      expect(res.status).toBe(400);
       expect((await viewOf(api, 'MKT')).data?.project.mcpEnabled).toBe(true);
     });
 
@@ -915,6 +916,22 @@ describe('projects', () => {
         .settings.patch({ features: { initiatives: true } });
       expect(on.data?.features).toMatchObject({ initiatives: true });
       expect((await viewOf(api, 'MKT')).data?.project.initiativesEnabled).toBe(true);
+    });
+
+    it('refuses a change that names no section', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+
+      for (const body of [
+        {},
+        { cycles: false },
+        { features: {} },
+        { features: { cycle: false } },
+      ]) {
+        const res = await api.projects({ projectKey: 'MKT' }).settings.patch(body as never);
+        expect(res.status).toBe(400);
+      }
+      expect((await viewOf(api, 'MKT')).data?.project.cyclesEnabled).toBe(true);
     });
 
     it('lets an owner turn off the sections of an issue', async () => {
@@ -1122,7 +1139,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Reader',
-        permissions: { workflow_config: { read: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 
@@ -1137,7 +1154,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Archivist',
-        permissions: { workflow_config: { read: true, edit: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true, edit: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 
@@ -1177,6 +1194,39 @@ describe('projects', () => {
       });
     });
 
+    it('sets, keeps and clears the daily limit of logged time', async () => {
+      const { api } = await signUpClient();
+      const created = await createProject(api, { key: 'MKT', name: 'Marketing' });
+      expect(created.data).toMatchObject({ dailyLogLimitMinutes: null });
+      const kinds = { points: false, time: false, logging: true };
+
+      const set = await estimates(api).patch({ ...kinds, dailyLimitMinutes: 450 });
+      expect(set.data).toMatchObject({ dailyLimitMinutes: 450 });
+      expect((await estimates(api).patch(kinds)).data).toMatchObject({ dailyLimitMinutes: 450 });
+      expect((await viewOf(api, 'MKT')).data?.project).toMatchObject({ dailyLogLimitMinutes: 450 });
+
+      const cleared = await estimates(api).patch({ ...kinds, dailyLimitMinutes: null });
+      expect(cleared.data).toMatchObject({ dailyLimitMinutes: null });
+    });
+
+    it('takes a daily limit in half hours up to 24 hours', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const save = async (dailyLimitMinutes: number) =>
+        (
+          await estimates(api).patch({
+            points: false,
+            time: false,
+            logging: true,
+            dailyLimitMinutes,
+          })
+        ).status;
+
+      expect(await save(30)).toBe(200);
+      expect(await save(24 * 60)).toBe(200);
+      for (const refused of [0, 45, 24 * 60 + 30]) expect(await save(refused)).toBe(400);
+    });
+
     it('keeps the estimates on the issues when a kind is turned off', async () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'MKT', name: 'Marketing' });
@@ -1207,7 +1257,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Planner',
-        permissions: { workflow_config: { read: true, edit: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true, edit: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 
@@ -1259,7 +1309,7 @@ describe('projects', () => {
       await createProject(owner.api, { key: 'MKT', name: 'Marketing' });
       const role = await createRole(owner.api, 'MKT', {
         name: 'Reader',
-        permissions: { workflow_config: { read: true } },
+        permissions: { work_items: { read: true }, workflow_config: { read: true } },
       });
       const member = await addProjectMember(owner.api, 'MKT', role.data!.id);
 

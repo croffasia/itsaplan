@@ -6,9 +6,9 @@ import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { velocityAverages } from '@/utils/cycleVelocity';
 import { cyclePath, homeCyclePath } from '@/utils/paths';
 import { useCycleVelocityQuery, useTeamCycleVelocityQuery } from '@/services/cycles.service';
-import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import CycleVelocityChart from '@/components/common/cycle-report/CycleVelocityChart';
+import CycleVelocityEmpty from '../CycleVelocityEmpty';
 import CycleVelocityStats from './CycleVelocityStats';
 import CycleVelocityTable from './CycleVelocityTable';
 
@@ -35,11 +35,7 @@ export default function CyclesVelocity({ source }: { source: VelocitySource }) {
     );
   }
   const { cycles } = query.data;
-  if (cycles.length === 0) {
-    return (
-      <EmptyState title={t('velocity.emptyTitle')} description={t('velocity.emptyDescription')} />
-    );
-  }
+  if (cycles.length === 0) return <CycleVelocityEmpty />;
   const averages = velocityAverages(cycles, 'issues');
   const withPoints =
     (!inProject || pointsEstimate) &&

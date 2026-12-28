@@ -40,7 +40,7 @@
     "customFields": "Özel alanlar",
     "issueTemplates": "İş şablonları",
     "views": "Görünümler",
-    "dashboards": "Panolar",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "actions": "Eylemler",
     "configuration": "Yapılandırma",
@@ -49,7 +49,6 @@
     "schedules": "Zamanlamalar"
   },
   "title": "Yeni proje",
-  "copyTitle": "\"{name}\" projesini kopyala",
   "create": "Proje oluştur",
   "copyAction": "Projeyi kopyala",
   "defaultAgents": "Bu projeye katılacak ajanlar: {names}",

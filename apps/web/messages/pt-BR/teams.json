@@ -64,21 +64,20 @@
       "description": "Quanto os agentes da equipe gastaram com modelos, por agente, projeto e dia."
     },
     "queue": {
-      "title": "Execuções de agentes"
+      "title": "Sessões de agentes"
     }
   },
   "info": {
-    "team": "Time",
-    "teamHint": "O nome sob o qual os projetos do time são agrupados.",
     "slug": "URL",
-    "slugHint": "Obrigatória para salvar as alterações. Letras minúsculas, números e hifens.",
+    "slugHint": "Os links do time começam com ele. Letras minúsculas, números e hífens.",
     "slugInvalid": "Use de 2 a 40 letras minúsculas, números ou hifens, começando com uma letra.",
+    "slugRedirects": "Outro time ou workspace usava esta URL. Os links antigos dele vão parar de funcionar.",
     "role": "Sua função",
     "created": "Criado",
     "leads": "Donos e gerentes",
     "leadsHint": "Pessoas que podem gerenciar este time e seus projetos.",
     "saved": "Equipe salva",
-    "leaveHint": "Você mantém os projetos de que é membro. Para entrar de novo, um dono precisa readicioná-lo.",
+    "leaveHint": "Você também sai de todos os projetos do time. Para voltar, um dono precisa convidá-lo.",
     "delete": {
       "action": "Excluir equipe",
       "hint": "O time é excluído com suas configurações. Os membros mantêm suas contas e seus outros times.",
@@ -86,10 +85,15 @@
       "blockedPages": "Mova ou exclua primeiro as páginas de Documentos da equipe, ou peça ao proprietário do workspace.",
       "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
       "pagesPrivate": "Privadas, que só os autores veem: {count}.",
-      "title": "Excluir {name}?",
       "description": "<strong>{name}</strong> é excluído com suas configurações. Os membros mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Equipe excluída"
     }
+  },
+  "slugChange": {
+    "redirect": "Links com <code>{from}</code> vão abrir <code>{to}</code>.",
+    "lost": "Links com <code>{previous}</code> vão parar de funcionar.",
+    "once": "Só a última URL antiga é mantida. Depois da próxima alteração, links com <code>{from}</code> vão parar de funcionar.",
+    "confirm": "Alterar URL"
   },
   "columns": {
     "project": "Projeto",
@@ -99,8 +103,7 @@
     "created": "Criado",
     "account": "Nome",
     "role": "Função",
-    "joined": "Entrou",
-    "permissions": "Permissões"
+    "joined": "Entrou"
   },
   "invite": {
     "action": "Convidar para o time",
@@ -125,16 +128,15 @@
     "resendEmail": "Enviar e-mail",
     "resendingEmail": "Enviando…",
     "revokeAction": "Revogar convite",
-    "revokeTitle": "Revogar convite de {email}?",
     "revokeConfirm": "Revogar convite",
-    "revokeDescription": "O link deixa de funcionar. Você pode convidá-lo de novo depois.",
+    "revokeDescription": "O link de <b>{email}</b> deixa de funcionar. Você pode convidá-lo de novo depois.",
     "pending": "Convidado",
     "expiredAt": "expirou em {date}",
     "renew": "Renovar",
     "renewing": "Renovando…"
   },
   "manage": {
-    "label": "Gerenciar times",
+    "label": "Gerenciar workspace",
     "teams": "Times",
     "yourTeams": "Seus times",
     "otherTeams": "Outros times",
@@ -156,11 +158,9 @@
     "noMatches": "Nenhuma função corresponde a “{query}”.",
     "default": "Padrão",
     "system": "Do sistema",
-    "editAction": "Editar função",
     "deleteAction": "Excluir função",
-    "deleteTitle": "Excluir função \"{name}\"",
-    "deleteDescription": "Nada está nesta função. Isso não pode ser desfeito.",
-    "deleteInUse": "Esta função ainda está em uso. Escolha a função para a qual tudo nela será movido.",
+    "deleteDescription": "Nada está na função <b>{name}</b>. Isso não pode ser desfeito.",
+    "deleteInUse": "A função <b>{name}</b> ainda está em uso. Escolha a função para a qual tudo nela será movido.",
     "usageLoading": "Verificando o que está nesta função…",
     "usageMembers": "Membros",
     "usageAgents": "Agentes",
@@ -188,7 +188,7 @@
         "create": "Nova",
         "update": "Sobrescrever",
         "skip": "Ignorar (função do sistema)",
-        "invalid": "Ignorar (permissões fora de ordem)"
+        "invalid": "Ignorar (as permissões precisam de correção)"
       }
     },
     "transferErrors": {
@@ -275,7 +275,7 @@
   "panel": {
     "created": "Criado em {date}",
     "newProject": "Novo projeto",
-    "noProjects": "Este time ainda não tem projetos.",
+    "noProjects": "Nenhum projeto ainda",
     "searchProjects": "Buscar projetos",
     "noProjectsMatch": "Nenhum projeto corresponde a “{query}”.",
     "projectMembers": "Membros do projeto",
@@ -297,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Sair de {name}?",
     "confirm": "Sair do time",
     "description": "Você sai de <strong>{name}</strong> e de todos os seus projetos. Os projetos ficam com o time. Para voltar, peça a um dono para convidá-lo."
   },
@@ -306,9 +305,9 @@
     "email": "E-mail",
     "telegram": "Telegram",
     "emailProvider": "Provedor de e-mail",
-    "emailProviderHint": "Envie pelo provedor do sistema ou por um do próprio time. As credenciais são armazenadas criptografadas.",
+    "emailProviderHint": "Envie pelo provedor do sistema ou por um próprio. As credenciais são armazenadas criptografadas.",
     "systemAvailable": "As notificações são enviadas pelo provedor configurado para esta instância. Nenhuma credencial necessária aqui.",
-    "systemUnavailable": "O provedor da instância não está disponível. Peça ao administrador para configurá-lo e compartilhá-lo com os times, ou configure um provedor para este time.",
+    "systemUnavailable": "O provedor da instância não está disponível. Peça ao administrador para configurá-lo e compartilhá-lo com os workspaces, ou use um provedor próprio.",
     "host": "Host",
     "port": "Porta",
     "encryption": "Criptografia",
@@ -329,7 +328,15 @@
     "telegramBotHint": "O bot que entrega notificações para todos os projetos do time. Membros escolhem seu próprio chat em suas configurações de notificação. O token é armazenado criptografado.",
     "botToken": "Token da API do bot (opcional)",
     "emailSaved": "Provedor de e-mail salvo",
-    "telegramSaved": "Provedor do Telegram salvo"
+    "telegramSaved": "Provedor do Telegram salvo",
+    "followsWorkspace": "Este time usa as configurações de e-mail e Telegram do workspace.",
+    "leaving": {
+      "title": "Esta seção será removida",
+      "description": "E-mail e Telegram agora são configurados no workspace. Estas configurações do time funcionam até uma versão futura.",
+      "switch": "Usar as configurações do workspace",
+      "switchWarning": "O provedor de e-mail e o bot do Telegram do time são excluídos. As notificações passam a seguir as configurações do workspace.",
+      "switched": "O time agora usa as configurações do workspace"
+    }
   },
   "integrations": {
     "noAccess": "Você não tem acesso às integrações deste time.",
@@ -338,7 +345,6 @@
     "editLabel": "Editar credencial de {integration}",
     "delete": "Excluir credencial",
     "deleteLabel": "Excluir credencial de {integration}",
-    "deleteTitle": "Excluir a credencial de {integration}?",
     "label": "Rótulo (opcional)",
     "labelPlaceholder": "ex. Conta do time",
     "labelHint": "Diferencia esta credencial de outras da mesma integração. Os segredos são armazenados criptografados.",
@@ -363,8 +369,9 @@
     "checkRejected": "{integration} recusou a credencial. Confira e tente de novo.",
     "checkUnavailable": "{integration} não respondeu à verificação. Tente mais tarde.",
     "checkUnknown": "Esta credencial não pode ser verificada automaticamente. Você ainda pode salvá-la.",
-    "empty": "Nenhuma credencial ainda",
-    "emptyHint": "Adicione uma credencial para que os agentes possam usar um provedor de IA ou uma ferramenta.",
+    "empty": "Nenhuma integração ainda",
+    "emptyHint": "Uma integração dá aos agentes acesso a um serviço externo: o modelo de um provedor de IA ou uma ferramenta. A chave fica criptografada e vale para todos os projetos da equipe.",
+    "emptyAsk": "Peça ao proprietário ou a um gerente da equipe para adicionar uma integração.",
     "deleteMessage": "{kind, select, llm {Os agentes que rodam com ela vão parar de funcionar até você escolher outra credencial para eles.} tool {As ferramentas que a usam serão excluídas, e os agentes não poderão mais chamá-las.} service {As ferramentas que a usam serão excluídas, e os agentes não poderão mais chamá-las.} other {}} Esta ação não pode ser desfeita.",
     "groups": {
       "llm": {
@@ -389,12 +396,11 @@
     "newSkill": "Nova habilidade",
     "create": "Criar habilidade",
     "delete": "Excluir habilidade",
-    "deleteTitle": "Excluir a habilidade?",
     "deleteLabel": "Excluir {name}",
-    "deleteMessage": "“{name}” será excluída e retirada de todos os agentes que a usam. Isso não pode ser desfeito.",
+    "deleteMessage": "<b>{name}</b> será excluída e retirada de todos os agentes que a usam. Isso não pode ser desfeito.",
     "editLabel": "Editar {name}",
     "empty": "Nenhuma habilidade ainda",
-    "emptyHint": "Crie uma habilidade e ative-a nos agentes que precisam dela.",
+    "emptyHint": "Uma habilidade é uma instrução que um agente interno abre quando precisa. Por exemplo, como revisar código ou escrever um relatório. Escreva aqui, envie um arquivo ou traga do GitHub.",
     "name": "Nome (opcional)",
     "namePlaceholder": "Deixe vazio para usar o nome do markdown",
     "descriptionPlaceholder": "O que ela faz e quando usá-la",
@@ -439,13 +445,12 @@
     "add": "Adicionar ferramenta",
     "delete": "Excluir ferramenta",
     "deleteLabel": "Excluir {tool}",
-    "deleteTitle": "Excluir {tool}?",
     "tool": "Ferramenta",
     "scopes": "Permissões do token",
     "dateAdded": "Adicionada",
     "noScopes": "Nenhuma",
     "empty": "Nenhuma ferramenta ainda",
-    "emptyHint": "Adicione uma ferramenta e ative-a nos agentes que precisam dela.",
+    "emptyHint": "Uma ferramenta permite que um agente trabalhe com um serviço externo: por exemplo, enviar um e-mail ou preencher uma tabela. Adicione à equipe e ative nos agentes que precisam dela.",
     "search": "Buscar ferramentas",
     "noMatches": "Nenhuma ferramenta corresponde a “{query}”.",
     "nothingFound": "Nada encontrado",
@@ -457,7 +462,7 @@
     "noCredential": "Nenhuma credencial de {integration} ainda",
     "noCredentialHint": "Adicione uma para selecionar estas ferramentas.",
     "noCredentialAsk": "Peça a quem gerencia as integrações do time para adicionar uma.",
-    "deleteMessage": "Os agentes que a usam não poderão mais chamá-la.",
+    "deleteMessage": "Os agentes que usam a ferramenta <b>{name}</b> não poderão mais chamá-la.",
     "selectGroup": "Selecionar tudo",
     "clearGroup": "Limpar",
     "selectedCount": "{count, plural, one {# ferramenta selecionada} other {# ferramentas selecionadas}}",
@@ -508,12 +513,11 @@
     "create": "Criar agente de IA",
     "save": "Salvar agente de IA",
     "delete": "Excluir agente de IA",
-    "deleteTitle": "Excluir o agente de IA?",
     "edit": "Editar agente de IA",
     "empty": "Nenhum agente de IA ainda",
-    "emptyHint": "Crie um agente e depois adicione-o aos projetos em que ele trabalha.",
+    "emptyHint": "Um agente é um membro de IA da equipe. Passe trabalho a ele na hora ou com agendamento, monte fluxos com ele e converse nos comentários ou no chat.",
+    "emptyAsk": "Peça ao proprietário ou a um gerente da equipe para adicionar um agente.",
     "agent": "Agente de IA",
-    "sheetSubtitle": "Um usuário bot para quem você pode delegar issues",
     "kind": "Tipo",
     "kindLabel": {
       "external": "Externo",
@@ -575,7 +579,6 @@
     "invocationSecretHint": "Use-o para conferir o cabeçalho X-Itsaplan-Signature.",
     "invocationSecretRotated": "Segredo de assinatura regenerado",
     "invocationRotate": "Regenerar segredo",
-    "invocationRotateTitle": "Regenerar o segredo de assinatura?",
     "invocationRotateMessage": "As requisições para <v>{name}</v> passam a usar o novo segredo na hora. Atualize seu endpoint, ou ele vai recusar as próximas tarefas.",
     "invocationTest": "Requisição de teste",
     "invocationTestHint": "Envia um ping assinado para a URL salva.",
@@ -717,18 +720,18 @@
     "hideKey": "Ocultar chave",
     "copyKey": "Copiar chave",
     "dismiss": "Dispensar",
-    "regenerateTitle": "Regenerar a chave de API?",
     "regenerateConfirm": "Regenerar chave",
     "apiKey": "Chave de API",
     "apiKeyValue": "Chave de API {start}…",
-    "runHistory": "Histórico de execuções",
-    "noRuns": "Nenhuma execução ainda. Execuções de gatilhos, agendamentos e tarefas manuais aparecem aqui.",
+    "runHistory": "Histórico de sessões",
+    "noRuns": "Nenhuma sessão ainda. Sessões de gatilhos, agendamentos e tarefas manuais aparecem aqui.",
     "loadMore": "Carregar mais 25",
-    "endOfHistory": "Não há execuções mais antigas",
+    "endOfHistory": "Não há sessões mais antigas",
     "manualTask": "Tarefa manual",
     "apiTask": "Tarefa via API",
     "scheduledTask": "Tarefa agendada",
     "documentTask": "Comentário em um documento",
+    "initiativeTask": "Comentário na iniciativa",
     "failed": "Com falha",
     "task": "Tarefa",
     "error": "Erro",
@@ -767,7 +770,7 @@
     "noProjectsShort": "Nenhum projeto",
     "chatNeedsAgent": "Crie o agente de IA para testá-lo aqui.",
     "chatNeedsProject": "Adicione o agente de IA a um projeto para testá-lo aqui.",
-    "triggerFieldsTitle": "Campos personalizados que iniciam uma execução",
+    "triggerFieldsTitle": "Campos personalizados que iniciam uma sessão",
     "search": "Buscar agentes",
     "noMatches": "Nenhum agente corresponde à busca ou aos filtros.",
     "provider": "Provedor do modelo",
@@ -777,15 +780,36 @@
     "triggerFieldCount": "{count, plural, one {# campo} other {# campos}}",
     "projectsCount": "Trabalha em {count, plural, one {# projeto} other {# projetos}}",
     "showAllProjects": "Ver todos os {count} projetos",
-    "changeProjects": "Alterar projetos"
+    "changeProjects": "Alterar projetos",
+    "home": {
+      "subtitle": "Agentes de IA disponíveis para você em {workspace}.",
+      "team": "Equipe",
+      "loadFailed": "Não foi possível carregar os agentes",
+      "loadFailedHint": "Verifique sua conexão e tente novamente.",
+      "noMatch": "Nenhum agente encontrado",
+      "noMatchHint": "Tente outra busca ou altere os filtros."
+    }
   },
   "members": {
     "roleSaved": "{name} agora é {role}",
     "removeAction": "Remover do time",
-    "removeTitle": "Remover {name} do time?",
     "removeConfirm": "Remover do time",
-    "removeDescription": "Eles saem do time e de todos os seus projetos. Suas issues continuam atribuídas a eles. Você pode convidá-los de novo depois.",
+    "removeDescription": "<b>{name}</b> sai do time e de todos os seus projetos. Suas issues continuam atribuídas a essa pessoa. Você pode convidá-la de novo depois.",
     "removed": "{name} removido do time"
+  },
+  "memberProjects": {
+    "title": "Acesso a projetos",
+    "add": "Adicionar a projetos",
+    "role": "Função",
+    "submit": "{count, plural, =0 {Adicionar} one {Adicionar a # projeto} other {Adicionar a # projetos}}",
+    "added": "{count, plural, one {Acesso adicionado em # projeto} other {Acesso adicionado em # projetos}}",
+    "remove": "Remover do projeto",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> faz parte dos donos do time e mantém acesso total a todos os projetos.} manager {<b>{name}</b> faz parte dos gerentes do time e ainda pode ver todos os projetos.} other {<b>{name}</b> perderá acesso a este projeto. Você pode adicionar essa pessoa de novo depois.}}",
+    "emptyTitle": "Nenhum projeto ainda",
+    "rank": {
+      "owner": "Donos do time têm acesso total a todos os projetos.",
+      "manager": "Gerentes do time podem ver todos os projetos."
+    }
   },
   "mcp": {
     "title": "MCP",
@@ -809,16 +833,14 @@
     "general": "Geral",
     "roles": {
       "owner": "Proprietário",
-      "admin": "Administrador"
+      "admin": "Gestor"
     },
     "titles": {
       "owner": "Proprietário do workspace",
-      "admin": "Administrador do workspace"
+      "admin": "Gestor do workspace"
     },
     "info": {
       "description": "O workspace ao qual suas equipes pertencem.",
-      "workspace": "Workspace",
-      "workspaceHint": "O nome que todos veem.",
       "slugHint": "Os links do workspace começam com ele. Letras minúsculas, números e hífens.",
       "slugOwnerOnly": "Só o proprietário muda a URL.",
       "role": "Sua função",
@@ -831,14 +853,26 @@
       "description": "Quem cria um time é o dono dele.",
       "ownerOnly": "Só o dono decide quem cria times.",
       "owner": "Só o dono",
-      "managers": "O dono e os admins",
+      "managers": "O proprietário e os gestores",
       "members": "Todos dos times dele"
     },
+    "joinRequests": {
+      "title": "Pedidos de entrada",
+      "description": "Pessoas de fora do workspace pedem para entrar pela tela inicial.",
+      "who": "Quem responde",
+      "whoHint": "Recebem cada pedido na caixa de entrada e podem adicionar a pessoa a qualquer projeto.",
+      "ownerOnly": "Só o proprietário escolhe quem responde aos pedidos.",
+      "owner": "Só o proprietário",
+      "managers": "O proprietário e os gestores",
+      "chosen": "Gestores escolhidos",
+      "noneChosen": "Ninguém foi escolhido, então o proprietário responde.",
+      "saved": "Configurações de pedidos salvas"
+    },
     "runLimit": {
-      "title": "Execuções de agentes simultâneas",
-      "description": "Quantas execuções dos seus agentes rodam ao mesmo tempo. As demais esperam na fila. 0 significa sem limite próprio.",
-      "descriptionCapped": "Quantas execuções dos seus agentes rodam ao mesmo tempo, até {max}. As demais esperam na fila. Com 0, o limite é {max}.",
-      "ownerOnly": "Só o proprietário muda quantas execuções de agentes rodam ao mesmo tempo.",
+      "title": "Sessões de agentes simultâneas",
+      "description": "Quantas sessões dos seus agentes rodam ao mesmo tempo. As demais esperam na fila. 0 significa sem limite próprio.",
+      "descriptionCapped": "Quantas sessões dos seus agentes rodam ao mesmo tempo, até {max}. As demais esperam na fila. Com 0, o limite é {max}.",
+      "ownerOnly": "Só o proprietário muda quantas sessões de agentes rodam ao mesmo tempo.",
       "none": "Sem limite"
     },
     "sharing": {
@@ -856,20 +890,20 @@
     },
     "managers": {
       "title": "Gestores",
-      "description": "O proprietário e os administradores gerenciam o workspace.",
-      "ownerOnly": "O proprietário e os administradores gerenciam o workspace. Só o proprietário adiciona ou remove administradores.",
+      "description": "O proprietário e os gestores gerenciam o workspace.",
+      "ownerOnly": "O proprietário e os gestores gerenciam o workspace. Só o proprietário adiciona ou remove gestores.",
       "person": "Pessoa",
       "role": "Função",
-      "addAction": "Adicionar administrador",
-      "addTitle": "Adicionar administrador",
+      "addAction": "Adicionar gestor",
+      "addTitle": "Adicionar gestor",
       "addDescription": "Escolha alguém das equipes do workspace.",
       "search": "Buscar por nome ou e-mail",
       "noCandidates": "Ninguém para adicionar",
-      "added": "{name} agora é administrador",
-      "removeAction": "Remover administrador",
-      "removeTitle": "Remover {name} como administrador?",
+      "added": "{name} agora é gestor",
+      "removeAction": "Remover gestor",
+      "removeTitle": "Remover {name} como gestor?",
       "removeDescription": "A pessoa continua nas equipes, mas não pode gerenciar o workspace.",
-      "removed": "{name} não é mais administrador"
+      "removed": "{name} não é mais gestor"
     },
     "scim": {
       "title": "SCIM",
@@ -980,6 +1014,25 @@
       "removePrice": "Remover preço",
       "save": "Salvar preço"
     },
+    "email": {
+      "title": "E-mail",
+      "description": "Como os projetos deste workspace enviam notificações por e-mail."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "O bot do Telegram pelo qual os projetos deste workspace enviam notificações.",
+      "saved": "Configurações do Telegram salvas",
+      "notifications": "Notificações do Telegram",
+      "notificationsHint": "Quando ativado, os membros que conectarem a conta do Telegram recebem mensagens sobre os eventos que escolherem.",
+      "bot": "Bot do Telegram",
+      "instanceBot": "Bot da instância",
+      "ownBot": "Bot próprio",
+      "instanceBotHint": "Configurado pelo administrador da instância. As mensagens chegam de {bot}.",
+      "instanceMissing": "O administrador da instância não configurou um bot do Telegram. Escolha \"Bot próprio\" para configurar um aqui.",
+      "botToken": "Token do bot",
+      "botTokenHint": "Crie um bot no @BotFather e cole o token. Nenhum outro app pode ler as mensagens deste bot.",
+      "ownBotHint": "As mensagens chegam de {bot}. Os membros se conectam a ele nas configurações da conta."
+    },
     "slack": {
       "title": "Slack",
       "description": "O app do Slack pelo qual os projetos deste workspace enviam notificações.",
@@ -1005,13 +1058,22 @@
       "instanceMissing": "O administrador da instância não configurou um aplicativo do Discord. Escolha \"Aplicativo próprio\" para configurar um aqui."
     },
     "queue": {
-      "title": "Execuções de agentes"
+      "title": "Sessões de agentes"
     },
     "locked": {
       "title": "Este espaço de trabalho está bloqueado",
       "description": "O proprietário tem mais workspaces do que esta instância permite. Nada é excluído, e ele abre de novo com o It's a Plan Pro.",
       "badge": "Bloqueado",
       "named": "{name} (bloqueado)"
+    },
+    "ownSettings": {
+      "title": "Times com configurações próprias",
+      "hint": "Estes times não usam as configurações acima. As configurações de time serão removidas em uma versão futura.",
+      "hintUnsaved": "Estes times não usam as configurações acima. As configurações de time serão removidas em uma versão futura: use aqui as de um time ou defina-as acima.",
+      "move": "Usar no workspace",
+      "moveTitle": "Usar as configurações de {team} no workspace?",
+      "moveWarning": "O provedor de e-mail e o bot do Telegram deste time passam a ser os do workspace. Todos os times sem configurações próprias enviam por eles.",
+      "moved": "Configurações do workspace salvas"
     }
   },
   "cycles": {
@@ -1020,7 +1082,7 @@
     "teamCycles": "Ciclos do time",
     "teamCyclesOn": "Todos os projetos do time planejam nos mesmos ciclos, criados em Início › Ciclos.",
     "teamCyclesOff": "Cada projeto tem seus próprios ciclos.",
-    "managerOnly": "Donos e gerentes do time e administradores do workspace alteram isso.",
+    "managerOnly": "Donos e gerentes do time e gestores do workspace alteram isso.",
     "on": "Ativado",
     "off": "Desativado",
     "pastKept": "Ciclos concluídos continuam como estão.",

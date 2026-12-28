@@ -27,11 +27,18 @@ export const ProjectSharesResponse = t.Object({
       sequence: t.Number(),
       title: t.String(),
       extended: t.Boolean(),
+      token: t.String(),
       expiresAt: shareExpiry,
     }),
   ),
   views: t.Array(
-    t.Object({ id: t.Number(), name: t.String(), extended: t.Boolean(), expiresAt: shareExpiry }),
+    t.Object({
+      id: t.Number(),
+      name: t.String(),
+      extended: t.Boolean(),
+      token: t.String(),
+      expiresAt: shareExpiry,
+    }),
   ),
   documents: t.Array(
     t.Object({
@@ -39,6 +46,7 @@ export const ProjectSharesResponse = t.Object({
       title: t.String(),
       includeChildren: t.Boolean(),
       includeIssues: t.Boolean(),
+      token: t.String(),
       expiresAt: shareExpiry,
     }),
   ),

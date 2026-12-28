@@ -35,6 +35,8 @@ export function documentExtensions(parts: DocumentEditorParts = {}): AnyExtensio
       paragraph: false,
       heading: false,
       link: false,
+      // Inline code is not prose, so the browser's spellcheck skips it.
+      code: { HTMLAttributes: { spellcheck: 'false' } },
       // Its paragraph is added before collab starts, so the server copy never gets it.
       trailingNode: false,
     }),

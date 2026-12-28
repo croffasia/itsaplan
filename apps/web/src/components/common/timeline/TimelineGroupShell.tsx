@@ -23,10 +23,14 @@ export function TimelineGroupShell({
   labelClassName?: string;
 }) {
   return (
-    <div ref={rowRef} className={cn('flex border-b bg-muted/40', className)} style={{ height }}>
+    <div
+      ref={rowRef}
+      className={cn('flex border-b border-divider bg-group-row', className)}
+      style={{ height }}
+    >
       <div
         className={cn(
-          'sticky start-0 z-15 flex shrink-0 items-center overflow-hidden border-e bg-muted',
+          'sticky start-0 z-15 flex shrink-0 items-center overflow-hidden border-e border-divider bg-group-row',
           labelClassName,
         )}
         style={{ width: track.labelW }}

@@ -21,10 +21,24 @@ export const PALETTES = [
   'one',
   'tomorrow',
   'nightfox',
+  'dracula',
+  'tokyo-night',
+  'gruvbox',
+  'rose-pine',
+  'everforest',
   'custom',
 ] as const;
 export const ISSUE_OPEN_MODES = ['panel', 'page'] as const;
-export const START_PAGES = ['home', 'inbox', 'dashboard', 'work-items', 'initiatives'] as const;
+export const START_PAGES = [
+  'home',
+  'inbox',
+  'work-items',
+  'cycles',
+  'initiatives',
+  'documents',
+  'notes',
+  'dashboard',
+] as const;
 export const AGENT_RUNS_VIEWS = ['full', 'compact'] as const;
 export const ISSUE_STATS_VIEWS = ['compact', 'timeline'] as const;
 export const ISSUE_ACTIVITY_VIEWS = ['flat', 'grouped'] as const;
@@ -73,6 +87,9 @@ export interface UserPreferenceDto {
   // The order of the threads in the comments panel of every page: where their text is in
   // the page, or when they were started, oldest first.
   documentCommentsSort: DocumentCommentsSort;
+  // Whether the object pinned above a discussion shows its text. Folding or unfolding it in
+  // any discussion sets it for all of them.
+  discussionPreviewOpen: boolean;
   // Whether the user is subscribed to the issues they create, are assigned, comment
   // on or are mentioned in. Off means they only ever subscribe by hand.
   autoWatch: boolean;
@@ -83,6 +100,8 @@ export interface UserPreferenceDto {
   // Whether the user turned off the notice that a comment on a synced issue stays here
   // until they connect their account on the repository host.
   unsentCommentNoticeHidden: boolean;
+  // Whether the user turned off the "what's new" screen shown once after each upgrade.
+  whatsNewHidden: boolean;
   // The project the user was in last, or null before they opened one. The app root
   // reopens it; a deleted project clears it through the FK.
   lastProjectId: number | null;
@@ -113,10 +132,12 @@ export function defaults(locale: Locale = DEFAULT_LOCALE): UserPreferenceDto {
     issueStatsView: 'compact',
     issueActivityView: 'flat',
     documentCommentsSort: 'position',
+    discussionPreviewOpen: true,
     autoWatch: true,
     onboardingSeen: false,
     showcaseSeen: false,
     unsentCommentNoticeHidden: false,
+    whatsNewHidden: false,
     lastProjectId: null,
     lastWorkspaceId: null,
     hotkeys: {},
@@ -149,10 +170,12 @@ function toDto(row: {
   issueStatsView: string;
   issueActivityView: string;
   documentCommentsSort: string;
+  discussionPreviewOpen: boolean;
   autoWatch: boolean;
   onboardingSeen: boolean;
   showcaseSeen: boolean;
   unsentCommentNoticeHidden: boolean;
+  whatsNewHidden: boolean;
   lastProjectId: number | null;
   lastWorkspaceId: number | null;
   hotkeys: Record<string, string> | null;
@@ -172,10 +195,12 @@ function toDto(row: {
     issueStatsView: row.issueStatsView as IssueStatsView,
     issueActivityView: row.issueActivityView as IssueActivityView,
     documentCommentsSort: row.documentCommentsSort as DocumentCommentsSort,
+    discussionPreviewOpen: row.discussionPreviewOpen,
     autoWatch: row.autoWatch,
     onboardingSeen: row.onboardingSeen,
     showcaseSeen: row.showcaseSeen,
     unsentCommentNoticeHidden: row.unsentCommentNoticeHidden,
+    whatsNewHidden: row.whatsNewHidden,
     lastProjectId: row.lastProjectId,
     lastWorkspaceId: row.lastWorkspaceId,
     hotkeys: row.hotkeys ?? {},
@@ -203,10 +228,12 @@ export async function getPreferences(
       issueStatsView: userPreference.issueStatsView,
       issueActivityView: userPreference.issueActivityView,
       documentCommentsSort: userPreference.documentCommentsSort,
+      discussionPreviewOpen: userPreference.discussionPreviewOpen,
       autoWatch: userPreference.autoWatch,
       onboardingSeen: userPreference.onboardingSeen,
       showcaseSeen: userPreference.showcaseSeen,
       unsentCommentNoticeHidden: userPreference.unsentCommentNoticeHidden,
+      whatsNewHidden: userPreference.whatsNewHidden,
       lastProjectId: userPreference.lastProjectId,
       lastWorkspaceId: userPreference.lastWorkspaceId,
       hotkeys: userPreference.hotkeys,

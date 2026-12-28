@@ -51,13 +51,11 @@ export default function HomePage() {
     // without changing the window.
     <div className="@container min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-10 px-4 pt-4 pb-20 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 dir="auto" className="text-3xl font-semibold tracking-tight">
-              {t(`greeting.${dayPart(hour)}`, { name })}
-            </h1>
-            <p className="text-sm text-muted-foreground">{formatLongDate(now)}</p>
-          </div>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 @min-[40rem]:grid @min-[40rem]:grid-cols-[minmax(0,1fr)_auto]">
+          <h1 dir="auto" className="w-full text-3xl font-semibold tracking-tight">
+            {t(`greeting.${dayPart(hour)}`, { name })}
+          </h1>
+          <p className="text-sm text-muted-foreground">{formatLongDate(now)}</p>
           <HomeClock />
         </div>
         <div className="grid items-start gap-10 @min-[75rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[90rem]:grid-cols-[minmax(0,1fr)_28rem] @min-[90rem]:gap-12">

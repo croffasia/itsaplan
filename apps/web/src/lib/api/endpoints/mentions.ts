@@ -5,6 +5,7 @@ export interface MentionCandidate {
   userId: string;
   name: string;
   username: string;
+  image: string | null;
   kind: 'member' | 'agent';
 }
 
@@ -14,9 +15,12 @@ export type MentionPlace = 'comment' | 'text';
 // (DocumentSpaceKey), so its candidates sit under the page in the cache.
 export type MentionSource =
   | { projectKey: string; on: 'issue'; place: MentionPlace }
-  | { spaceKey: string; on: 'document'; documentId: number; place: MentionPlace };
+  | { spaceKey: string; on: 'document'; documentId: number; place: MentionPlace }
+  | { on: 'initiative'; initiativeId: number };
 
 export function listMentionCandidates(source: MentionSource): Promise<MentionCandidate[]> {
+  if (source.on === 'initiative')
+    return request<MentionCandidate[]>(`/initiatives/${source.initiativeId}/mention-candidates`);
   const base =
     source.on === 'document'
       ? `/documents/${source.documentId}`

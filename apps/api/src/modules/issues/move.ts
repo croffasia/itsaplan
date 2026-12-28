@@ -15,6 +15,8 @@ import {
   issueWatcher,
   initiative,
   label,
+  notification,
+  lockIssueTree,
   project as projectTable,
   projectColumn,
   projectDocumentIssue,
@@ -32,6 +34,7 @@ import { recordStatusChange } from './status-history';
 import { recordCycleChange } from './cycle-history';
 import { emitIssueEvent } from './webhook-payload';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
+import { cancelMovedApprovals } from '#modules/agents/approvals/decide';
 import { emitRunsCanceled } from '#modules/agents/core/run-finished';
 import { reachableFromProject } from '#modules/initiatives/access';
 
@@ -173,6 +176,7 @@ export async function moveIssue(
   const canceledRuns = await db.transaction(async (tx) => {
     // Everything above was read without a lock. A concurrent move of the same issue, or
     // a subtask added since, would otherwise write over that state.
+    await lockIssueTree(tx, root.projectId);
     const [locked] = await tx
       .select({ projectId: issue.projectId })
       .from(issue)
@@ -265,6 +269,11 @@ export async function moveIssue(
       .where(
         and(inArray(issueWatcher.issueId, movedIds), notInArray(issueWatcher.userId, [...members])),
       );
+    // The inbox reads the project from the notification and the number from the issue.
+    await tx
+      .update(notification)
+      .set({ projectId: target.id })
+      .where(inArray(notification.issueId, movedIds));
     return tx
       .update(agentRun)
       .set({ status: 'canceled', executionStartedAt: null, finishedAt: sql`now()` })
@@ -275,6 +284,7 @@ export async function moveIssue(
     canceledRuns.map((run) => run.id),
     actorUserId,
   );
+  await cancelMovedApprovals({ issueIds: movedIds }, actorUserId);
 
   for (const p of plans) {
     await recordStatusChange([p.id], p.newColumnId);

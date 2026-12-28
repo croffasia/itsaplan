@@ -1,17 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { createWorkspace, db } from '@repo/db';
 import { runRefusal } from '#modules/agents/core/run-refusal';
 import { setOwnedWorkspaceLimit } from '#shared/limits';
-import { setWorkspaceLocks, WORKSPACE_LOCKED } from '#shared/workspace-locks';
+import { forgetWorkspaceLocks, setWorkspaceLocks, WORKSPACE_LOCKED } from '#shared/workspace-locks';
 import { createAgent } from '#tests/helpers/agents';
 import { api, apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser, verifyTestEmail, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { createOwnWorkspace, transferWorkspace } from '../../service';
 
 // A workspace `person` makes while the limit is lifted, with a team and a project in it.
-async function extraWorkspace(person: TestUser, role: 'god' | 'user', key: string) {
+async function extraWorkspace(person: TestUser, key: string) {
   setOwnedWorkspaceLimit(0);
-  const workspaceId = await createOwnWorkspace({ id: person.userId, role }, `Extra ${key}`);
+  const workspaceId = await createWorkspace(
+    db,
+    `Extra ${key}`,
+    person.userId,
+    `extra-${key.toLowerCase()}`,
+  );
+  forgetWorkspaceLocks();
   const api = authedApi(person.cookie);
   const team = await api.teams.post({ name: key, slug: key.toLowerCase(), workspaceId });
   const teamId = team.data!.id;
@@ -36,7 +42,7 @@ describe('workspace locks', () => {
     const person = await signUpTestUser();
     const api = authedApi(person.cookie);
     await createProject(api, { name: 'Own', key: 'OWN' });
-    const extra = await extraWorkspace(person, 'user', 'EXT');
+    const extra = await extraWorkspace(person, 'EXT');
 
     const list = (await api.workspaces.get()).data!;
     expect(list.find((w) => w.id === person.workspaceId)).toMatchObject({ locked: false });
@@ -71,7 +77,7 @@ describe('workspace locks', () => {
     await signUpTestUser({ name: 'Root' });
     const person = await signUpTestUser();
     const personApi = authedApi(person.cookie);
-    const extra = await extraWorkspace(person, 'user', 'EXT');
+    const extra = await extraWorkspace(person, 'EXT');
     setOwnedWorkspaceLimit(0);
     const initiativeId = (
       await personApi.workspaces({ workspaceId: extra.workspaceId }).initiatives.post({
@@ -106,7 +112,7 @@ describe('workspace locks', () => {
     const member = await signUpTestUser();
     const memberApi = authedApi(member.cookie);
     const latecomer = await signUpTestUser();
-    await extraWorkspace(person, 'user', 'EXT');
+    await extraWorkspace(person, 'EXT');
     setOwnedWorkspaceLimit(0);
     const project = personApi.projects({ projectKey: 'EXT' });
     const invite = async (email: string) =>
@@ -158,34 +164,13 @@ describe('workspace locks', () => {
     const person = await signUpTestUser();
     await createProject(authedApi(person.cookie), { name: 'Left', key: 'LEFT' });
     await ownerApi.god.users({ userId: person.userId }).delete();
-    const extra = await extraWorkspace(owner, 'god', 'MADE');
+    const extra = await extraWorkspace(owner, 'MADE');
 
     const list = (await ownerApi.workspaces.get()).data!;
     expect(list.find((w) => w.id === person.workspaceId)).toMatchObject({ locked: false });
     expect(list.find((w) => w.id === extra.workspaceId)).toMatchObject({ locked: true });
     expect((await ownerApi.projects({ projectKey: 'LEFT' }).get()).status).toBe(200);
     expect((await ownerApi.projects({ projectKey: 'MADE' }).get()).status).toBe(403);
-  });
-
-  it('counts a workspace handed over against its new owner', async () => {
-    const owner = await signUpTestUser({ name: 'Root' });
-    const ownerApi = authedApi(owner.cookie);
-    const admin = await signUpTestUser();
-    const extra = await extraWorkspace(owner, 'god', 'GIFT');
-    setOwnedWorkspaceLimit(0);
-    const invite = await ownerApi
-      .teams({ teamId: extra.teamId })
-      .invites.post({ email: admin.email, role: 'member' });
-    await authedApi(admin.cookie).invites({ token: invite.data!.token }).accept.post();
-    await ownerApi.workspaces({ workspaceId: extra.workspaceId }).managers.post({
-      userId: admin.userId,
-    });
-    await transferWorkspace(extra.workspaceId, owner.userId, admin.userId);
-    setOwnedWorkspaceLimit(1);
-
-    const list = (await authedApi(admin.cookie).workspaces.get()).data!;
-    expect(list.find((w) => w.id === extra.workspaceId)).toMatchObject({ locked: true });
-    expect(list.find((w) => w.id === admin.workspaceId)).toMatchObject({ locked: false });
   });
 
   it('locks the workspaces the build names, with its reason', async () => {

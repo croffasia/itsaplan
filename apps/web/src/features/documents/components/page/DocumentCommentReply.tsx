@@ -35,7 +35,7 @@ export default function DocumentCommentReply({
       className={className}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!value.trim()) return;
+        if (busy || !value.trim()) return;
         void onReply(value)
           .then(() => onValueChange(''))
           .catch(() => undefined);

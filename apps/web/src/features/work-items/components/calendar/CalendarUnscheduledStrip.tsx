@@ -21,7 +21,7 @@ export function CalendarUnscheduledStrip({
   return (
     <CalendarDropZone
       id={UNSCHEDULED_ID}
-      className="flex shrink-0 items-center gap-2 border-t p-3 sm:w-10 sm:flex-col sm:border-e sm:border-t-0 sm:px-0"
+      className="flex shrink-0 items-center gap-2 border-t border-divider p-3 sm:w-10 sm:flex-col sm:border-e sm:border-t-0 sm:px-0"
     >
       <Tooltip>
         <TooltipTrigger asChild>

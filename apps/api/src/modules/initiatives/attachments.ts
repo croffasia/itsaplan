@@ -33,6 +33,7 @@ function mapRow(row: typeof initiativeAttachment.$inferSelect): InitiativeAttach
 }
 
 export async function createInitiativeAttachment(input: {
+  publicId?: string;
   workspaceId: number;
   initiativeId: number;
   s3Key: string;
@@ -45,6 +46,7 @@ export async function createInitiativeAttachment(input: {
     const [row] = await tx
       .insert(initiativeAttachment)
       .values({
+        ...(input.publicId ? { publicId: input.publicId } : {}),
         initiativeId: input.initiativeId,
         s3Key: input.s3Key,
         filename: input.filename,

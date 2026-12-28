@@ -64,21 +64,20 @@
       "description": "Ce que les agents de l'équipe ont dépensé en modèles, par agent, projet et jour."
     },
     "queue": {
-      "title": "Exécutions d'agents"
+      "title": "Sessions d'agents"
     }
   },
   "info": {
-    "team": "Équipe",
-    "teamHint": "Le nom sous lequel les projets de l'équipe sont regroupés.",
     "slug": "URL",
-    "slugHint": "Obligatoire pour enregistrer les modifications. Lettres minuscules, chiffres et tirets.",
+    "slugHint": "Les liens vers l’équipe commencent par lui. Lettres minuscules, chiffres et tirets.",
     "slugInvalid": "Utilisez 2 à 40 lettres minuscules, chiffres ou tirets, en commençant par une lettre.",
+    "slugRedirects": "Une autre équipe ou un autre espace de travail avait cette URL. Ses anciens liens ne fonctionneront plus.",
     "role": "Votre rôle",
     "created": "Créé le",
     "leads": "Propriétaires et responsables",
     "leadsHint": "Les personnes qui peuvent gérer cette équipe et ses projets.",
     "saved": "Équipe enregistrée",
-    "leaveHint": "Vous conservez les projets dont vous êtes membre. Pour revenir, un propriétaire doit vous ajouter à nouveau.",
+    "leaveHint": "Vous quittez aussi tous les projets de l'équipe. Pour revenir, un propriétaire doit vous inviter.",
     "delete": {
       "action": "Supprimer l'équipe",
       "hint": "L'équipe est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes.",
@@ -86,10 +85,15 @@
       "blockedPages": "Déplacez ou supprimez d'abord les pages Documents de l'équipe, ou demandez au propriétaire de l'espace.",
       "pagesDeleted": "Ses pages Documents sont aussi supprimées : {count}.",
       "pagesPrivate": "Privées, visibles seulement par leurs auteurs : {count}.",
-      "title": "Supprimer {name} ?",
       "description": "<strong>{name}</strong> est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes. Cette action est irréversible.",
       "deleted": "Équipe supprimée"
     }
+  },
+  "slugChange": {
+    "redirect": "Les liens avec <code>{from}</code> ouvriront <code>{to}</code>.",
+    "lost": "Les liens avec <code>{previous}</code> ne fonctionneront plus.",
+    "once": "Seule la dernière ancienne URL est conservée. Après le prochain changement, les liens avec <code>{from}</code> ne fonctionneront plus.",
+    "confirm": "Changer l'URL"
   },
   "columns": {
     "project": "Projet",
@@ -99,8 +103,7 @@
     "created": "Créé le",
     "account": "Nom",
     "role": "Rôle",
-    "joined": "Arrivée",
-    "permissions": "Permissions"
+    "joined": "Arrivée"
   },
   "invite": {
     "action": "Inviter dans l'équipe",
@@ -125,16 +128,15 @@
     "resendEmail": "Envoyer l'e-mail",
     "resendingEmail": "Envoi…",
     "revokeAction": "Révoquer l'invitation",
-    "revokeTitle": "Révoquer l'invitation de {email} ?",
     "revokeConfirm": "Révoquer l'invitation",
-    "revokeDescription": "Le lien cesse de fonctionner. Vous pourrez réinviter cette personne plus tard.",
+    "revokeDescription": "Le lien de <b>{email}</b> cesse de fonctionner. Vous pourrez réinviter cette personne plus tard.",
     "pending": "Invité",
     "expiredAt": "expirée le {date}",
     "renew": "Renouveler",
     "renewing": "Renouvellement…"
   },
   "manage": {
-    "label": "Gérer les équipes",
+    "label": "Gérer l'espace de travail",
     "teams": "Équipes",
     "yourTeams": "Vos équipes",
     "otherTeams": "Autres équipes",
@@ -156,11 +158,9 @@
     "noMatches": "Aucun rôle ne correspond à « {query} ».",
     "default": "Par défaut",
     "system": "Système",
-    "editAction": "Modifier le rôle",
     "deleteAction": "Supprimer le rôle",
-    "deleteTitle": "Supprimer le rôle « {name} »",
-    "deleteDescription": "Rien n'est rattaché à ce rôle. Cette action est irréversible.",
-    "deleteInUse": "Ce rôle est encore utilisé. Choisissez le rôle vers lequel tout est déplacé.",
+    "deleteDescription": "Rien n'est rattaché au rôle <b>{name}</b>. Cette action est irréversible.",
+    "deleteInUse": "Le rôle <b>{name}</b> est encore utilisé. Choisissez le rôle vers lequel tout est déplacé.",
     "usageLoading": "Vérification de ce qui est rattaché à ce rôle…",
     "usageMembers": "Membres",
     "usageAgents": "Agents",
@@ -188,7 +188,7 @@
         "create": "Nouveau",
         "update": "Écraser",
         "skip": "Ignorer (rôle système)",
-        "invalid": "Ignorer (permissions dans le désordre)"
+        "invalid": "Ignorer (permissions à corriger)"
       }
     },
     "transferErrors": {
@@ -275,7 +275,7 @@
   "panel": {
     "created": "Créé {date}",
     "newProject": "Nouveau projet",
-    "noProjects": "Cette équipe n'a encore aucun projet.",
+    "noProjects": "Pas encore de projets",
     "searchProjects": "Rechercher des projets",
     "noProjectsMatch": "Aucun projet ne correspond à « {query} ».",
     "projectMembers": "Membres du projet",
@@ -297,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Quitter {name} ?",
     "confirm": "Quitter l'équipe",
     "description": "Vous quittez <strong>{name}</strong> et tous ses projets. Les projets restent à l'équipe. Pour revenir, demandez à un propriétaire de vous inviter."
   },
@@ -306,9 +305,9 @@
     "email": "E-mail",
     "telegram": "Telegram",
     "emailProvider": "Fournisseur d'e-mail",
-    "emailProviderHint": "Envoyer via le fournisseur du système ou via un fournisseur propre à l'équipe. Les identifiants sont stockés chiffrés.",
+    "emailProviderHint": "Envoyer via le fournisseur du système ou le vôtre. Les identifiants sont stockés chiffrés.",
     "systemAvailable": "Les notifications sont envoyées via le fournisseur configuré pour cette instance. Aucun identifiant n'est nécessaire ici.",
-    "systemUnavailable": "Le fournisseur de l'instance n'est pas disponible. Demandez à l'administrateur de le configurer et de le partager avec les équipes, ou configurez un fournisseur pour cette équipe.",
+    "systemUnavailable": "Le fournisseur de l'instance n'est pas disponible. Demandez à l'administrateur de le configurer et de le partager avec les espaces de travail, ou utilisez votre propre fournisseur.",
     "host": "Hôte",
     "port": "Port",
     "encryption": "Chiffrement",
@@ -329,7 +328,15 @@
     "telegramBotHint": "Le bot qui envoie les notifications pour chaque projet de l'équipe. Les membres choisissent leur propre discussion dans leurs paramètres de notification. Le jeton est stocké chiffré.",
     "botToken": "Token d'API du bot (facultatif)",
     "emailSaved": "Fournisseur d'e-mail enregistré",
-    "telegramSaved": "Fournisseur Telegram enregistré"
+    "telegramSaved": "Fournisseur Telegram enregistré",
+    "followsWorkspace": "Cette équipe utilise les paramètres e-mail et Telegram de son espace de travail.",
+    "leaving": {
+      "title": "Cette section sera supprimée",
+      "description": "L'e-mail et Telegram se configurent désormais dans l'espace de travail. Ces paramètres d'équipe fonctionnent jusqu'à une prochaine version.",
+      "switch": "Utiliser les paramètres de l'espace de travail",
+      "switchWarning": "Le fournisseur d'e-mail et le bot Telegram de l'équipe sont supprimés. Ses notifications partent selon les paramètres de l'espace de travail.",
+      "switched": "L'équipe utilise les paramètres de l'espace de travail"
+    }
   },
   "integrations": {
     "noAccess": "Vous n'avez pas accès aux intégrations de cette équipe.",
@@ -338,7 +345,6 @@
     "editLabel": "Modifier les identifiants {integration}",
     "delete": "Supprimer les identifiants",
     "deleteLabel": "Supprimer les identifiants {integration}",
-    "deleteTitle": "Supprimer les identifiants {integration} ?",
     "label": "Libellé (facultatif)",
     "labelPlaceholder": "ex. Compte de l'équipe",
     "labelHint": "Distingue ces identifiants des autres pour la même intégration. Les secrets sont stockés chiffrés.",
@@ -363,8 +369,9 @@
     "checkRejected": "{integration} a refusé les identifiants. Vérifiez-les et réessayez.",
     "checkUnavailable": "{integration} n'a pas répondu à la vérification. Réessayez plus tard.",
     "checkUnknown": "Ces identifiants ne peuvent pas être vérifiés automatiquement. Vous pouvez quand même les enregistrer.",
-    "empty": "Aucun identifiant pour l'instant",
-    "emptyHint": "Ajoutez des identifiants pour que les agents puissent utiliser un fournisseur d'IA ou un outil.",
+    "empty": "Pas encore d'intégrations",
+    "emptyHint": "Une intégration donne aux agents l'accès à un service externe : le modèle d'un fournisseur d'IA ou un outil. La clé est stockée chiffrée et sert à tous les projets de l'équipe.",
+    "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe d'ajouter une intégration.",
     "deleteMessage": "{kind, select, llm {Les agents qui les utilisent cesseront de fonctionner jusqu'à ce que vous leur choisissiez d'autres identifiants.} tool {Les outils qui utilisent ces identifiants seront supprimés, et les agents ne pourront plus les appeler.} service {Les outils qui utilisent ces identifiants seront supprimés, et les agents ne pourront plus les appeler.} other {}} Cette action est irréversible.",
     "groups": {
       "llm": {
@@ -389,12 +396,11 @@
     "newSkill": "Nouvelle compétence",
     "create": "Créer la compétence",
     "delete": "Supprimer la compétence",
-    "deleteTitle": "Supprimer la compétence ?",
     "deleteLabel": "Supprimer {name}",
-    "deleteMessage": "« {name} » sera supprimée et retirée de tous les agents qui l'utilisent. Cette action est irréversible.",
+    "deleteMessage": "<b>{name}</b> sera supprimée et retirée de tous les agents qui l'utilisent. Cette action est irréversible.",
     "editLabel": "Modifier {name}",
     "empty": "Aucune compétence pour l'instant",
-    "emptyHint": "Créez une compétence, puis activez-la pour les agents qui en ont besoin.",
+    "emptyHint": "Une compétence est une instruction qu'un agent interne ouvre quand il en a besoin. Par exemple, comment relire du code ou rédiger un rapport. Écrivez-la ici, importez un fichier ou récupérez-la sur GitHub.",
     "name": "Nom (facultatif)",
     "namePlaceholder": "Laissez vide pour reprendre le nom du markdown",
     "descriptionPlaceholder": "Ce qu'elle fait et quand l'utiliser",
@@ -439,13 +445,12 @@
     "add": "Ajouter un outil",
     "delete": "Supprimer l'outil",
     "deleteLabel": "Supprimer {tool}",
-    "deleteTitle": "Supprimer {tool} ?",
     "tool": "Outil",
     "scopes": "Permissions du token",
     "dateAdded": "Ajouté",
     "noScopes": "Aucune",
     "empty": "Aucun outil pour l'instant",
-    "emptyHint": "Ajoutez un outil, puis activez-le pour les agents qui en ont besoin.",
+    "emptyHint": "Un outil permet à un agent de travailler avec un service externe : envoyer un e-mail ou remplir un tableau, par exemple. Ajoutez-le à l'équipe, puis activez-le pour les agents concernés.",
     "search": "Rechercher un outil",
     "noMatches": "Aucun outil ne correspond à « {query} ».",
     "nothingFound": "Aucun résultat",
@@ -457,7 +462,7 @@
     "noCredential": "Aucun identifiant {integration} pour l'instant",
     "noCredentialHint": "Ajoutez-en pour sélectionner ces outils.",
     "noCredentialAsk": "Demandez à la personne qui gère les intégrations de l'équipe d'en ajouter.",
-    "deleteMessage": "Les agents qui l'utilisent ne pourront plus l'appeler.",
+    "deleteMessage": "Les agents qui utilisent l'outil <b>{name}</b> ne pourront plus l'appeler.",
     "selectGroup": "Tout sélectionner",
     "clearGroup": "Effacer",
     "selectedCount": "{count, plural, one {# outil sélectionné} other {# outils sélectionnés}}",
@@ -508,12 +513,11 @@
     "create": "Créer l'agent IA",
     "save": "Enregistrer l'agent IA",
     "delete": "Supprimer l'agent IA",
-    "deleteTitle": "Supprimer l'agent IA ?",
     "edit": "Modifier l'agent IA",
     "empty": "Aucun agent IA pour l'instant",
-    "emptyHint": "Créez un agent, puis ajoutez-le aux projets dans lesquels il travaille.",
+    "emptyHint": "Un agent est un membre IA de l'équipe. Confiez-lui du travail tout de suite ou selon une planification, créez des flux avec lui et échangez dans les commentaires ou le chat.",
+    "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe d'ajouter un agent.",
     "agent": "Agent IA",
-    "sheetSubtitle": "Un compte bot auquel vous pouvez déléguer des tickets",
     "kind": "Type",
     "kindLabel": {
       "external": "Externe",
@@ -575,7 +579,6 @@
     "invocationSecretHint": "Utilisez-le pour vérifier l'en-tête X-Itsaplan-Signature.",
     "invocationSecretRotated": "Secret de signature régénéré",
     "invocationRotate": "Régénérer le secret",
-    "invocationRotateTitle": "Régénérer le secret de signature ?",
     "invocationRotateMessage": "Les requêtes pour <v>{name}</v> passent tout de suite au nouveau secret. Mettez à jour votre endpoint, sinon il refusera les prochaines tâches.",
     "invocationTest": "Requête de test",
     "invocationTestHint": "Envoie un ping signé à l'URL enregistrée.",
@@ -717,18 +720,18 @@
     "hideKey": "Masquer la clé",
     "copyKey": "Copier la clé",
     "dismiss": "Fermer",
-    "regenerateTitle": "Régénérer la clé d'API ?",
     "regenerateConfirm": "Régénérer la clé",
     "apiKey": "Clé d'API",
     "apiKeyValue": "Clé d'API {start}…",
-    "runHistory": "Historique des exécutions",
-    "noRuns": "Aucune exécution pour l'instant. Les exécutions des déclencheurs, des planifications et des tâches manuelles apparaissent ici.",
+    "runHistory": "Historique des sessions",
+    "noRuns": "Aucune session pour l'instant. Les sessions des déclencheurs, des planifications et des tâches manuelles apparaissent ici.",
     "loadMore": "Charger 25 de plus",
-    "endOfHistory": "Aucune exécution plus ancienne",
+    "endOfHistory": "Aucune session plus ancienne",
     "manualTask": "Tâche manuelle",
     "apiTask": "Tâche via l'API",
     "scheduledTask": "Tâche planifiée",
     "documentTask": "Commentaire dans un document",
+    "initiativeTask": "Commentaire sur l'initiative",
     "failed": "En échec",
     "task": "Tâche",
     "error": "Erreur",
@@ -767,7 +770,7 @@
     "noProjectsShort": "Aucun projet",
     "chatNeedsAgent": "Créez l'agent IA pour le tester ici.",
     "chatNeedsProject": "Ajoutez l'agent IA à un projet pour le tester ici.",
-    "triggerFieldsTitle": "Champs personnalisés qui démarrent une exécution",
+    "triggerFieldsTitle": "Champs personnalisés qui démarrent une session",
     "search": "Rechercher des agents",
     "noMatches": "Aucun agent ne correspond à la recherche ou aux filtres.",
     "provider": "Fournisseur du modèle",
@@ -777,15 +780,36 @@
     "triggerFieldCount": "{count, plural, one {# champ} other {# champs}}",
     "projectsCount": "Travaille dans {count, plural, one {# projet} other {# projets}}",
     "showAllProjects": "Afficher les {count} projets",
-    "changeProjects": "Modifier les projets"
+    "changeProjects": "Modifier les projets",
+    "home": {
+      "subtitle": "Agents IA auxquels vous avez accès dans {workspace}.",
+      "team": "Équipe",
+      "loadFailed": "Impossible de charger les agents",
+      "loadFailedHint": "Vérifiez votre connexion et réessayez.",
+      "noMatch": "Aucun agent trouvé",
+      "noMatchHint": "Essayez une autre recherche ou modifiez les filtres."
+    }
   },
   "members": {
     "roleSaved": "{name} est maintenant {role}",
     "removeAction": "Retirer de l'équipe",
-    "removeTitle": "Retirer {name} de l'équipe ?",
     "removeConfirm": "Retirer de l'équipe",
-    "removeDescription": "Cette personne quitte l'équipe et tous ses projets. Ses tickets lui restent assignés. Vous pourrez la réinviter plus tard.",
+    "removeDescription": "<b>{name}</b> quitte l'équipe et tous ses projets. Ses tickets lui restent assignés. Vous pourrez la réinviter plus tard.",
     "removed": "{name} retiré de l'équipe"
+  },
+  "memberProjects": {
+    "title": "Accès aux projets",
+    "add": "Ajouter à des projets",
+    "role": "Rôle",
+    "submit": "{count, plural, =0 {Ajouter} one {Ajouter à # projet} other {Ajouter à # projets}}",
+    "added": "{count, plural, one {Ajout à # projet effectué} other {Ajout à # projets effectué}}",
+    "remove": "Retirer du projet",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> fait partie des propriétaires de l'équipe et garde un accès complet à tous les projets.} manager {<b>{name}</b> fait partie des responsables de l'équipe et peut toujours consulter tous les projets.} other {<b>{name}</b> perdra l'accès à ce projet. Vous pourrez ajouter cette personne de nouveau plus tard.}}",
+    "emptyTitle": "Pas encore de projets",
+    "rank": {
+      "owner": "Les propriétaires de l'équipe ont un accès complet à tous les projets.",
+      "manager": "Les responsables de l'équipe peuvent consulter tous les projets."
+    }
   },
   "mcp": {
     "title": "MCP",
@@ -809,16 +833,14 @@
     "general": "Général",
     "roles": {
       "owner": "Propriétaire",
-      "admin": "Administrateur"
+      "admin": "Responsable"
     },
     "titles": {
       "owner": "Propriétaire de l'espace",
-      "admin": "Administrateur de l'espace"
+      "admin": "Responsable de l'espace"
     },
     "info": {
       "description": "L'espace de travail auquel appartiennent vos équipes.",
-      "workspace": "Espace de travail",
-      "workspaceHint": "Le nom que tout le monde voit.",
       "slugHint": "Les liens vers l’espace de travail commencent par lui. Lettres minuscules, chiffres et tirets.",
       "slugOwnerOnly": "Seul le propriétaire modifie l'URL.",
       "role": "Votre rôle",
@@ -831,14 +853,26 @@
       "description": "Qui crée une équipe en est le propriétaire.",
       "ownerOnly": "Seul le propriétaire décide qui crée des équipes.",
       "owner": "Seulement le propriétaire",
-      "managers": "Le propriétaire et les administrateurs",
+      "managers": "Le propriétaire et les responsables",
       "members": "Tous les membres de ses équipes"
     },
+    "joinRequests": {
+      "title": "Demandes d’accès",
+      "description": "Les personnes extérieures à l’espace de travail demandent à le rejoindre depuis leur écran d’accueil.",
+      "who": "Qui répond",
+      "whoHint": "Reçoivent chaque demande dans la boîte de réception et peuvent ajouter la personne à n’importe quel projet.",
+      "ownerOnly": "Seul le propriétaire choisit qui répond aux demandes.",
+      "owner": "Seul le propriétaire",
+      "managers": "Le propriétaire et les responsables",
+      "chosen": "Responsables choisis",
+      "noneChosen": "Personne n’est choisi, c’est donc le propriétaire qui répond.",
+      "saved": "Réglages des demandes enregistrés"
+    },
     "runLimit": {
-      "title": "Exécutions d'agents simultanées",
-      "description": "Nombre d'exécutions de ses agents en même temps. Les autres attendent en file d'attente. 0 signifie aucune limite propre.",
-      "descriptionCapped": "Nombre d'exécutions de ses agents en même temps, jusqu'à {max}. Les autres attendent en file d'attente. Avec 0, la limite est de {max}.",
-      "ownerOnly": "Seul le propriétaire modifie le nombre d'exécutions d'agents simultanées.",
+      "title": "Sessions d'agents simultanées",
+      "description": "Nombre de sessions de ses agents en même temps. Les autres attendent en file d'attente. 0 signifie aucune limite propre.",
+      "descriptionCapped": "Nombre de sessions de ses agents en même temps, jusqu'à {max}. Les autres attendent en file d'attente. Avec 0, la limite est de {max}.",
+      "ownerOnly": "Seul le propriétaire modifie le nombre de sessions d'agents simultanées.",
       "none": "Aucune limite"
     },
     "sharing": {
@@ -856,20 +890,20 @@
     },
     "managers": {
       "title": "Responsables",
-      "description": "Le propriétaire et les administrateurs gèrent l'espace de travail.",
-      "ownerOnly": "Le propriétaire et les administrateurs gèrent l'espace de travail. Seul le propriétaire ajoute ou retire des administrateurs.",
+      "description": "Le propriétaire et les responsables gèrent l'espace de travail.",
+      "ownerOnly": "Le propriétaire et les responsables gèrent l'espace de travail. Seul le propriétaire ajoute ou retire des responsables.",
       "person": "Personne",
       "role": "Rôle",
-      "addAction": "Ajouter un administrateur",
-      "addTitle": "Ajouter un administrateur",
+      "addAction": "Ajouter un responsable",
+      "addTitle": "Ajouter un responsable",
       "addDescription": "Choisissez quelqu'un dans les équipes de l'espace de travail.",
       "search": "Rechercher par nom ou e-mail",
       "noCandidates": "Personne à ajouter",
-      "added": "{name} est maintenant administrateur",
-      "removeAction": "Retirer l'administrateur",
-      "removeTitle": "Retirer {name} des administrateurs ?",
+      "added": "{name} est maintenant responsable",
+      "removeAction": "Retirer le responsable",
+      "removeTitle": "Retirer {name} des responsables ?",
       "removeDescription": "Cette personne reste dans ses équipes, mais ne peut plus gérer l'espace de travail.",
-      "removed": "{name} n'est plus administrateur"
+      "removed": "{name} n'est plus responsable"
     },
     "scim": {
       "title": "SCIM",
@@ -980,6 +1014,25 @@
       "removePrice": "Supprimer le prix",
       "save": "Enregistrer le prix"
     },
+    "email": {
+      "title": "E-mail",
+      "description": "Comment les projets de cet espace de travail envoient les notifications par e-mail."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Le bot Telegram par lequel les projets de cet espace de travail envoient leurs notifications.",
+      "saved": "Paramètres Telegram enregistrés",
+      "notifications": "Notifications Telegram",
+      "notificationsHint": "Activé, les membres qui connectent leur compte Telegram reçoivent des messages pour les événements choisis.",
+      "bot": "Bot Telegram",
+      "instanceBot": "Bot de l'instance",
+      "ownBot": "Bot propre",
+      "instanceBotHint": "Configuré par l'administrateur de l'instance. Les messages viennent de {bot}.",
+      "instanceMissing": "L'administrateur de l'instance n'a pas configuré de bot Telegram. Choisissez « Bot propre » pour en configurer un ici.",
+      "botToken": "Token du bot",
+      "botTokenHint": "Créez un bot dans @BotFather et collez son token. Aucune autre app ne doit lire les messages de ce bot.",
+      "ownBotHint": "Les messages viennent de {bot}. Les membres s'y connectent dans les paramètres de leur compte."
+    },
     "slack": {
       "title": "Slack",
       "description": "L'app Slack par laquelle les projets de cet espace de travail envoient leurs notifications.",
@@ -1005,13 +1058,22 @@
       "instanceMissing": "L'administrateur de l'instance n'a pas configuré d'application Discord. Choisissez « Application propre » pour en configurer une ici."
     },
     "queue": {
-      "title": "Exécutions d'agents"
+      "title": "Sessions d'agents"
     },
     "locked": {
       "title": "Cet espace de travail est verrouillé",
       "description": "Son propriétaire a plus d'espaces de travail que cette instance ne le permet. Rien n'est supprimé, et il rouvre avec It's a Plan Pro.",
       "badge": "Verrouillé",
       "named": "{name} (verrouillé)"
+    },
+    "ownSettings": {
+      "title": "Équipes avec leurs propres paramètres",
+      "hint": "Ces équipes n'utilisent pas les paramètres ci-dessus. Les paramètres d'équipe seront supprimés dans une prochaine version.",
+      "hintUnsaved": "Ces équipes n'utilisent pas les paramètres ci-dessus. Les paramètres d'équipe seront supprimés dans une prochaine version : reprenez ici ceux d'une équipe ou définissez-les ci-dessus.",
+      "move": "Utiliser pour l'espace de travail",
+      "moveTitle": "Utiliser les paramètres de {team} pour l'espace de travail ?",
+      "moveWarning": "Le fournisseur d'e-mail et le bot Telegram de cette équipe deviennent ceux de l'espace de travail. Toutes les équipes sans paramètres propres les utilisent.",
+      "moved": "Paramètres de l'espace de travail enregistrés"
     }
   },
   "cycles": {
@@ -1020,7 +1082,7 @@
     "teamCycles": "Cycles d'équipe",
     "teamCyclesOn": "Tous les projets de l'équipe planifient dans les mêmes cycles, créés dans Accueil › Cycles.",
     "teamCyclesOff": "Chaque projet gère ses propres cycles.",
-    "managerOnly": "Les propriétaires et les managers de l'équipe et les administrateurs de l'espace le modifient.",
+    "managerOnly": "Les propriétaires et les managers de l'équipe et les responsables de l'espace le modifient.",
     "on": "Activé",
     "off": "Désactivé",
     "pastKept": "Les cycles terminés restent tels quels.",

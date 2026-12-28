@@ -1,4 +1,4 @@
-import { Pencil, Star, Trash2 } from 'lucide-react';
+import { Pencil, Star, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ export function ChatPanelListActions({
       run: onToggleFavorite,
       className: favorite && 'fill-current text-amber-500',
     },
-    { label: t('deleteThread'), icon: Trash2, run: onDelete },
+    { label: t('deleteThread'), icon: Trash, run: onDelete },
   ];
 
   return actions.map(({ label, icon: Icon, run, className }) => (

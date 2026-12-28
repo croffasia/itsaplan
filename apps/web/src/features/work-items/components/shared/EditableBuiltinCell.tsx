@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 import type { Issue, IssuePatch } from '@/lib/api/endpoints/issues';
 import { parseDate } from '@/utils/dates';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
@@ -8,9 +8,9 @@ import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
-import CycleSelect from '@/features/issue/components/fields/CycleSelect';
-import DelegateSelect from '@/features/issue/components/fields/DelegateSelect';
-import InitiativeSelect from '@/features/issue/components/fields/InitiativeSelect';
+import CycleSelect from '@/components/common/fields/CycleSelect';
+import DelegateSelect from '@/components/common/fields/DelegateSelect';
+import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
 import { type TableColumn } from '../../utils/table';
 import { CellButton } from './CellButton';
 import { CellEditor } from './CellEditor';
@@ -28,7 +28,7 @@ export function EditableBuiltinCell({
 }: {
   column: TableColumn;
   issue: Issue;
-  project: ProjectDetail;
+  project: ProjectScaffold;
   readOnly: boolean;
   onPatch: (patch: IssuePatch) => void;
   children: ReactNode;
@@ -42,7 +42,7 @@ export function EditableBuiltinCell({
 function builtinEditor(
   column: TableColumn,
   issue: Issue,
-  project: ProjectDetail,
+  project: ProjectScaffold,
   onPatch: (patch: IssuePatch) => void,
   trigger: ReactNode,
 ): ReactNode {

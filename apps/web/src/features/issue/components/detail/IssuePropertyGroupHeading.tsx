@@ -16,9 +16,7 @@ export default function IssuePropertyGroupHeading({
 }) {
   if (!onToggle) {
     return (
-      <div
-        className={cn('col-span-2 flex items-center gap-1.5 text-muted-foreground/70', className)}
-      >
+      <div className={cn('col-span-2 flex items-center gap-1.5 text-subtle-foreground', className)}>
         <span className="h-px flex-1 bg-border/60" />
         <span className="text-[10px] font-semibold tracking-wide uppercase">{label}</span>
       </div>
@@ -31,7 +29,7 @@ export default function IssuePropertyGroupHeading({
     <button
       type="button"
       className={cn(
-        'col-span-2 flex items-center gap-1.5 text-muted-foreground/70 hover:text-foreground',
+        'col-span-2 flex items-center gap-1.5 text-subtle-foreground hover:text-foreground',
         className,
       )}
       onClick={onToggle}

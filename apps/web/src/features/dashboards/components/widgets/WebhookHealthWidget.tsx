@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWebhookStatsQuery } from '../../services/analytics.service';
@@ -9,15 +10,15 @@ import { useWebhookStatsQuery } from '../../services/analytics.service';
 // auto-disabled by the worker (a dead endpoint). The window is configured from the
 // header popover.
 export default function WebhookHealthWidget({
-  projectKey,
+  source,
   config,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards');
   const days = config.days ?? 30;
-  const { data, isLoading } = useWebhookStatsQuery(projectKey, days);
+  const { data, isLoading } = useWebhookStatsQuery(source, days);
 
   if (isLoading || !data) return <Skeleton className="h-10 w-20" />;
 

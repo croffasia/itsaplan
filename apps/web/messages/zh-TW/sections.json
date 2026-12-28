@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "請求",
-      "description": "團隊外的人如何向專案提交請求。"
+      "description": "接收團隊外人員與 AI 代理請求的管道。"
     },
     "git": {
       "label": "存放庫",
@@ -150,7 +150,11 @@
     }
   },
   "previews": {
-    "available": "可在 It's a Plan Pro 中使用。",
+    "availableOn": {
+      "team": "可在 Team、Pro 和 Cloud 中使用。",
+      "pro": "可在 Pro 和 Cloud Business 中使用。"
+    },
+    "seePlans": "查看方案",
     "dashboard": {
       "title": "儀表板",
       "description": "此工作區中各團隊和專案的動態。",
@@ -219,14 +223,18 @@
       }
     },
     "forms": {
-      "channels": "管道",
       "channelsHint": "連結或你網站上的表單，或 API。",
+      "publicLocked": "連結、小工具和入口網站包含在 Pro 中",
       "queueHint": "專案頁面，用於回覆請求並將其轉為工作項目。",
-      "queueTabs": {
-        "queued": "待處理",
-        "snoozed": "已延後",
-        "decided": "已處理"
-      },
+      "title": "聯絡支援",
+      "name": "你的姓名",
+      "email": "電子郵件",
+      "subject": "主旨",
+      "subjectValue": "發票打開是空白的",
+      "details": "詳細資訊",
+      "detailsValue": "我下載了 PDF，但每一頁都是白的。",
+      "send": "送出",
+      "waiting": "待處理",
       "dock": {
         "reply": "回覆",
         "accept": "接受",
@@ -234,8 +242,15 @@
         "decline": "拒絕",
         "snooze": "稍後提醒"
       },
-      "name": "你的姓名",
-      "email": "電子郵件"
+      "replyTo": "回覆 {name}…",
+      "agents": {
+        "nameValue": "付款",
+        "descriptionValue": "退款、發票以及任何花錢的操作",
+        "actionValues": {
+          "refund": "退還付款",
+          "payInvoice": "支付發票"
+        }
+      }
     },
     "workflows": {
       "steps": "步驟",
@@ -245,7 +260,7 @@
       "history": "歷史",
       "costSoFar": "目前費用",
       "tokensSoFar": "目前 Token",
-      "agentRuns": "代理執行",
+      "agentRuns": "代理工作階段",
       "tokens": "Token",
       "cost": "費用",
       "took": "用時",
@@ -275,10 +290,12 @@
     },
     "documentTemplates": {
       "title": "範本",
-      "description": "工作區中每個專案都能使用的頁面範本和區塊。只有工作區的所有者和管理員能看到此頁面。",
+      "description": "可直接用於文件的現成頁面和區塊",
       "pages": "頁面範本",
+      "pagesText": "範本是現成的起始頁面，例如會議紀錄或專案簡介。",
       "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",
       "blocks": "區塊",
+      "blocksText": "區塊是現成的頁面片段，例如檢查清單。在任何頁面中用 \"/\" 插入。",
       "blocksPlans": "It's a Plan Pro 的 Pro 方案，以及 It's a Plan Cloud 的 Business 方案中可用。",
       "columns": {
         "name": "名稱",
@@ -294,6 +311,45 @@
         "risks": "風險與因應措施",
         "checklist": "發布檢查清單"
       }
+    }
+  },
+  "channels": {
+    "new": "新增管道",
+    "types": {
+      "form": "表單",
+      "agents": "代理"
+    },
+    "typeHints": {
+      "form": "由團隊外的人填寫，或透過 API 提交。",
+      "agents": "由人工核准代理傳送到此處的操作。"
+    },
+    "columns": {
+      "channel": "管道",
+      "type": "類型",
+      "details": "詳細資料",
+      "enabled": "接收請求"
+    },
+    "agentsHint": "AI 代理的所有請求都會到這裡。",
+    "always": "一律",
+    "decides": "決定人：{name}",
+    "rules": {
+      "initiator": "代理為其工作的人",
+      "owner": "專案擁有者"
+    },
+    "fields": {
+      "name": "名稱",
+      "description": "說明",
+      "descriptionHint": "代理依說明選擇管道。",
+      "incoming": "哪些請求會到這裡",
+      "actions": "一律接收這些操作",
+      "actionsHint": "代理不做選擇。",
+      "conditions": "僅限這些工作項目",
+      "conditionsHint": "留空則全部接收。",
+      "decider": "由誰決定",
+      "person": "人員",
+      "deadline": "若在此時間內無人決定",
+      "deadlinePlans": "Pro 和 Cloud Business",
+      "passTo": "轉交給"
     }
   }
 }

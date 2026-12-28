@@ -12,6 +12,9 @@ import {
   useRunAgentSchedule,
   useUpdateAgentSchedule,
 } from '@/services/agentSchedules.service';
+import { DialogPlaceProvider, useDialogPlace } from '@/context/dialogPlace';
+import { emphasis } from '@/utils/emphasis';
+import { projectPlace } from '@/utils/dialogPlace';
 import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsSchedulesTable } from './SettingsSchedulesTable';
 
@@ -45,6 +48,8 @@ export function SettingsScheduleRows({
   const cancelPending = useCancelAgentScheduleRuns();
   const remove = useDeleteAgentSchedule();
   const [deleting, setDeleting] = useState<AgentSchedule | null>(null);
+  const pagePlace = useDialogPlace();
+  const deletingFrom = deleting && projectOf?.(deleting);
 
   const act = (schedule: AgentSchedule, action: (projectKey: string) => void) => {
     const projectKey = projectKeyOf(schedule);
@@ -82,20 +87,22 @@ export function SettingsScheduleRows({
       />
       <ListPager paging={paging} total={page.total} />
       {deleting && (
-        <SettingsConfirmDeleteDialog
-          title={t('delete')}
-          confirmLabel={t('delete')}
-          message={t.rich('deleteMessage', {
-            name: deleting.name,
-            v: (chunks) => <span className="font-medium">{chunks}</span>,
-          })}
-          onClose={() => setDeleting(null)}
-          onConfirm={async () => {
-            const projectKey = projectKeyOf(deleting);
-            if (projectKey) await remove.mutateAsync({ projectKey, id: deleting.id });
-            setDeleting(null);
-          }}
-        />
+        <DialogPlaceProvider value={deletingFrom ? projectPlace(deletingFrom) : pagePlace}>
+          <SettingsConfirmDeleteDialog
+            title={t('delete')}
+            confirmLabel={t('delete')}
+            message={t.rich('deleteMessage', {
+              name: deleting.name,
+              v: emphasis.b,
+            })}
+            onClose={() => setDeleting(null)}
+            onConfirm={async () => {
+              const projectKey = projectKeyOf(deleting);
+              if (projectKey) await remove.mutateAsync({ projectKey, id: deleting.id });
+              setDeleting(null);
+            }}
+          />
+        </DialogPlaceProvider>
       )}
     </>
   );

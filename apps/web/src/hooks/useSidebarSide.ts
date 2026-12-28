@@ -9,3 +9,8 @@ import { Direction } from 'radix-ui';
 export function useSidebarSide(): 'left' | 'right' {
   return Direction.useDirection() === 'rtl' ? 'right' : 'left';
 }
+
+// The side a tooltip or a menu of the sidebar opens to: away from the edge it sits on.
+export function useSidebarFlyoutSide(): 'left' | 'right' {
+  return useSidebarSide() === 'left' ? 'right' : 'left';
+}

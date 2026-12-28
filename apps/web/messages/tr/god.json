@@ -104,7 +104,7 @@
       "archivedIssues": "Arşivlenen işler",
       "initiatives": "Girişimler",
       "members": "Üyeler",
-      "dashboards": "Panolar",
+      "dashboards": "Gösterge panelleri",
       "views": "Görünümler",
       "agents": "Yapay zekâ ajanları",
       "skills": "Yetenekler",
@@ -169,10 +169,8 @@
     "default": "Varsayılan",
     "defaultUndeletable": "Varsayılan rol silinemez",
     "columns": {
-      "role": "Rol",
-      "permissions": "İzinler"
+      "role": "Rol"
     },
-    "edit": "Rolü düzenle",
     "delete": "Rolü sil",
     "deleteTitle": "\"{name}\" rolünü sil",
     "deleteDescription": "Bu işlem geri alınamaz."
@@ -211,27 +209,29 @@
     "keyRequestsPerMinuteHintCapped": "Bir anahtarın dakikada kaç istek gönderebileceği, MCP araç çağrıları dahil, en fazla {max}. Her API kopyası ayrı sayar. 0 olursa sınır {max} olur.",
     "keyRequestsPerMinuteInvalid": "0 ile {max} arasında bir tam sayı girin.",
     "agents": "Ajanlar",
+    "countExternalAgents": "Harici ajanların maliyetini izle",
+    "countExternalAgentsHint": "Harici ajanların bildirdiği model çağrılarını yapay zekâ kullanımına ve yapay zekâ bütçelerine ekler.",
     "agentsSaved": "Ajan ayarları kaydedildi",
     "embedding": "Yerleştirme",
     "embedSites": "Güvenilir siteler",
     "embedSitesHint": "Herkese açık bağlantıyla paylaşılan belgeleri, işleri ve görünümleri yalnızca bu siteler yerleştirebilir. Liste boşsa hiçbir site yerleştiremez. Her siteyi https://example.com biçiminde, virgülle ayırarak girin.",
     "embedSitesInvalid": "Her siteyi yol olmadan https://example.com biçiminde girin.",
     "embedSaved": "Güvenilir siteler kaydedildi. Bir dakika içinde geçerli olur.",
-    "traceRetention": "Çalıştırma izlerini saklama süresi",
-    "traceRetentionHint": "Çalıştırma izi, bir ajan çalıştırmasının model ve araç çağrılarını tutar. Bu süreden sonra silinir ve kullanım panoları o çalıştırmayı artık saymaz.",
+    "traceRetention": "Oturum izlerini saklama süresi",
+    "traceRetentionHint": "Oturum izi, bir ajan oturumunun model ve araç çağrılarını tutar. Bu süreden sonra silinir ve kullanım gösterge panelleri o oturumu artık saymaz.",
     "traceDays": "{days, plural, one {# gün} other {# gün}}",
     "traceForever": "Süresiz",
     "maxRunTime": "Çalışma süresi sınırı",
-    "maxRunTimeHint": "Daha uzun süren bir çalıştırma durdurulur ve başarısız olarak kaydedilir. Bir ajanın kendi sınırı yalnızca daha kısa olabilir. Sohbetlerde sınır yoktur.",
+    "maxRunTimeHint": "Daha uzun süren bir oturum durdurulur ve başarısız olarak kaydedilir. Bir ajanın kendi sınırı yalnızca daha kısa olabilir. Sohbetlerde sınır yoktur.",
     "runMinutes": "{minutes, plural, one {# dakika} other {# dakika}}",
     "runSeconds": "{seconds} sn",
-    "concurrentRuns": "Aynı anda çalıştırma",
-    "concurrentRunsHint": "Bu örneklemde aynı anda kaç ajan çalıştırmasının yürüyeceği. Diğerleri sırada bekler. Sohbetler ve harici ajanlar sayılmaz. 0 sınırsız demektir.",
+    "concurrentRuns": "Aynı anda çalışan oturumlar",
+    "concurrentRunsHint": "Bu örneklemde aynı anda kaç ajan oturumunun yürüyeceği. Diğerleri sırada bekler. Sohbetler ve harici ajanlar sayılmaz. 0 sınırsız demektir.",
     "concurrentRunsInvalid": "0 ile {max} arasında bir tam sayı girin.",
     "answerLimit": "Yanıt uzunluğu sınırı",
     "answerLimitHint": "Bir ajanın yanıtından kaç karakterin kaydedileceği. Gerisi kesilir. Sohbetler yanıtın tamamını gösterir, ancak harici ajanlar geçmiş olarak yalnızca kaydedilen kısmı alır. 0 sınırsız demektir.",
     "answerLimitInvalid": "0 ile {max, number} arasında bir tam sayı girin.",
-    "answerLimitNone": "Sınır yok. Uzun yanıtlar tamamen kaydedilir ve çalıştırma listelerinin yüklenmesini yavaşlatabilir."
+    "answerLimitNone": "Sınır yok. Uzun yanıtlar tamamen kaydedilir ve oturum listelerinin yüklenmesini yavaşlatabilir."
   },
   "authentication": {
     "saved": "Kimlik doğrulama ayarları kaydedildi",
@@ -280,7 +280,28 @@
     "emailRateLimitHint": "Dakikada, şifre sıfırlama ve e-posta doğrulama iletileri için.",
     "magicLinkRateLimit": "Giriş bağlantısı istekleri",
     "magicLinkRateLimitHint": "Dakikada, giriş bağlantısı isteme ve açma için.",
-    "signInLimitInvalid": "1 ile {max} arasında bir tam sayı girin."
+    "signInLimitInvalid": "1 ile {max} arasında bir tam sayı girin.",
+    "autoJoin": {
+      "title": "Yeni hesaplar",
+      "hint": "Davetsiz oluşturulan hesap. Kayıtta ya da onay zorunluysa e-postası onaylanınca katılır.",
+      "mode": "Davet olmadan",
+      "modeHint": "Hesap bir çalışma alanı sahibinden kendisini eklemesini ister ya da kendiliğinden bir takıma katılır.",
+      "request": "Katılma isteği gönderir",
+      "auto": "Takıma katılır",
+      "noTeams": "Önce bir takım oluşturun.",
+      "team": "Takım",
+      "teamHint": "Hesabın katıldığı takım.",
+      "rank": "Takımdaki rütbe",
+      "rankHint": "Yönetici takımda proje oluşturur.",
+      "member": "Üye",
+      "manager": "Yönetici",
+      "project": "Proje",
+      "projectHint": "Hesabın da katıldığı takım projesi.",
+      "noProject": "Proje yok",
+      "role": "Projedeki rol",
+      "roleHint": "Hesabın projede yapabilecekleri.",
+      "defaultRole": "Varsayılan rol"
+    }
   },
   "hotkeys": {
     "saved": "Klavye kısayolları kaydedildi"
@@ -308,7 +329,7 @@
     "webhookLeaseNote": "Lease süresini zaman aşımından uzun ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
     "webhookTimeoutNote": "Zaman aşımını lease süresinden kısa ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
     "agentLeaseNote": "Lease süresini Endpoint URL'si olan ajanlar bölümündeki zaman aşımından uzun ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
-    "invocationTimeoutNote": "Zaman aşımını Ajan çalıştırmaları ve Ajan sohbeti bölümlerindeki lease sürelerinden kısa ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
+    "invocationTimeoutNote": "Zaman aşımını Ajan oturumları ve Ajan sohbeti bölümlerindeki lease sürelerinden kısa ayarlayın. Lease süreleri saniye, zaman aşımları milisaniye cinsindendir.",
     "webhooks": {
       "title": "Webhook'lar",
       "description": "Teslimlerin nasıl gönderilip yeniden denendiği, sürekli başarısız olan bir webhook'un ne zaman kapatıldığı ve günlüğün ne kadar saklandığı.",
@@ -346,14 +367,14 @@
       "pollIntervalMsHint": "Kuyruktaki içe aktarmaların ne sıklıkla başlatıldığı."
     },
     "agentRuns": {
-      "title": "Ajan çalıştırmaları",
-      "description": "Kuyruktaki ve zamanlanmış ajan çalıştırmalarının nasıl başladığı ve yeniden denendiği.",
+      "title": "Ajan oturumları",
+      "description": "Kuyruktaki ve zamanlanmış ajan oturumlarının nasıl başladığı ve yeniden denendiği.",
       "pollIntervalMs": "Kontrol aralığı (ms)",
-      "pollIntervalMsHint": "Çalıştırmaların kuyruktan ne sıklıkla alındığı ve zamanı gelen zamanlamaların kuyruğa eklendiği.",
+      "pollIntervalMsHint": "Oturumların kuyruktan ne sıklıkla alındığı ve zamanı gelen zamanlamaların kuyruğa eklendiği.",
       "maxAttempts": "En fazla deneme",
-      "maxAttemptsHint": "Bir çalıştırmanın başarısız olarak kaydedilmeden önce kaç kez başlatıldığı.",
+      "maxAttemptsHint": "Bir oturumun başarısız olarak kaydedilmeden önce kaç kez başlatıldığı.",
       "leaseSeconds": "Lease süresi (sn)",
-      "leaseSecondsHint": "Yarıda kalan bir çalıştırma bu sürenin ardından yeniden başlar. Dahili ajanlar için bu süre hiçbir zaman Genel bölümündeki Çalışma süresi sınırından kısa olmaz."
+      "leaseSecondsHint": "Yarıda kalan bir oturum bu sürenin ardından yeniden başlar. Dahili ajanlar için bu süre hiçbir zaman Genel bölümündeki Çalışma süresi sınırından kısa olmaz."
     },
     "agentChat": {
       "title": "Ajan sohbeti",
@@ -381,11 +402,11 @@
     },
     "sweeps": {
       "title": "Arşivleme ve temizlik",
-      "description": "Uzun süre işlem görmeyen kapalı işlerin ne sıklıkla arşivlendiği, eski çalıştırma izlerinin ve süresi dolan herkese açık bağlantıların ne sıklıkla silindiği.",
+      "description": "Uzun süre işlem görmeyen kapalı işlerin ne sıklıkla arşivlendiği, eski oturum izlerinin ve süresi dolan herkese açık bağlantıların ne sıklıkla silindiği.",
       "autoArchiveMinutes": "Arşivleme aralığı (dk)",
       "autoArchiveMinutesHint": "Arşivleme açık olan projelerde uzun süre işlem görmeyen kapalı işlerin ne sıklıkla arşivlendiği.",
       "tracePruneMinutes": "İz temizleme aralığı (dk)",
-      "tracePruneMinutesHint": "Genel bölümündeki Çalıştırma izlerini saklama süresinden eski çalıştırma izlerinin ne sıklıkla silindiği.",
+      "tracePruneMinutesHint": "Genel bölümündeki Oturum izlerini saklama süresinden eski oturum izlerinin ne sıklıkla silindiği.",
       "shareExpiryMinutes": "Bağlantı temizleme aralığı (dk)",
       "shareExpiryMinutesHint": "Süresi dolan herkese açık bağlantıların ne sıklıkla silindiği. Bir bağlantı, bu değer ne olursa olsun süresi dolduğunda açılmaz."
     },
@@ -437,8 +458,8 @@
     "timeout": "Zaman aşımı (sn)",
     "optional": "İsteğe bağlı",
     "apiKey": "API anahtarı",
-    "teamNotifications": "Takım bildirimleri",
-    "teamNotificationsHint": "Takımların kendilerine ait bir sağlayıcı yapılandırmak yerine bu sağlayıcı üzerinden bildirim göndermesine izin verin. Her takım bunu kullanıp kullanmamayı seçebilir.",
+    "workspaceNotifications": "Çalışma alanı bildirimleri",
+    "workspaceNotificationsHint": "Çalışma alanlarının bildirimlerini bu sağlayıcı üzerinden göndermesine izin verin. Her çalışma alanı yine de kendi sağlayıcısını kullanabilir.",
     "test": "Test e-postası gönder",
     "testing": "Gönderiliyor…",
     "testHint": "Mevcut ayarları kaydetmeden gerçek bir test e-postası gönderin.",
@@ -521,11 +542,20 @@
       "inviteTeam": {
         "name": "Ekip daveti"
       },
+      "joinRequested": {
+        "name": "Katılma isteği"
+      },
+      "joinAccepted": {
+        "name": "Katılma isteği kabul edildi"
+      },
       "assigned": {
         "name": "İş atandı"
       },
       "mentioned": {
         "name": "İşte bahsedildi"
+      },
+      "commentMentioned": {
+        "name": "Yorumda bahsedildi"
       },
       "commented": {
         "name": "Yeni yorum"
@@ -537,10 +567,28 @@
         "name": "Yoruma tepki"
       },
       "documentMentioned": {
-        "name": "Belgede bahsedildi"
+        "name": "Sayfada bahsedildi"
       },
       "documentCommentMentioned": {
-        "name": "Belge yorumunda bahsedildi"
+        "name": "Sayfa yorumunda bahsedildi"
+      },
+      "approvalReceived": {
+        "name": "Ajan onay bekliyor"
+      },
+      "approvalAssigned": {
+        "name": "Ajan talebi size devredildi"
+      },
+      "approvalApproved": {
+        "name": "Ajan talebi onaylandı"
+      },
+      "approvalRejected": {
+        "name": "Ajan talebi reddedildi"
+      },
+      "approvalCanceled": {
+        "name": "Ajan talebi artık gerekmiyor"
+      },
+      "approvalPassedOn": {
+        "name": "Ajan talebi başkasına devredildi"
       },
       "test": {
         "name": "Test e-postası",
@@ -559,14 +607,20 @@
     },
     "variableText": {
       "actor": "İşlemi yapan",
+      "agent": "Ajanın adı",
+      "person": "Şimdi karar veren kişi",
       "ref": "İş numarası",
-      "title": "İş başlığı",
+      "title": "İşin veya talebin başlığı",
       "from": "Önceki durum",
       "to": "Yeni durum",
+      "comment": "Yorum metni",
+      "due": "Bitiş tarihi, örneğin \"Bitiş tarihi: 30 Ara\"",
       "document": "Belge başlığı",
       "inviter": "Daveti gönderen",
       "project": "Proje adı",
       "team": "Ekip adı",
+      "requester": "Katılmak isteyenin e-postası",
+      "workspace": "Çalışma alanı adı",
       "role": "Katılım sonrası rol",
       "site_name": "Örneklem adı"
     }

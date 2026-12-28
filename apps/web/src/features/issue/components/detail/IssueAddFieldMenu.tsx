@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { IssuePropertyRowSpec } from '../../hooks/useIssuePropertyRows';
+import type { IssuePropertyRowSpec } from '@/hooks/useIssuePropertyRows';
 import {
   Command,
   CommandEmpty,

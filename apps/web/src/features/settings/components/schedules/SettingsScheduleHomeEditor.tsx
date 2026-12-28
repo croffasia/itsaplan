@@ -1,46 +1,44 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { AgentSchedule, AgentScheduleInput } from '@/lib/api/endpoints/agentSchedules';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { ScheduleDialog } from '@/cloud';
 import { useShell } from '@/context/shellContext';
+import { useAgentCreateTeams } from '@/hooks/useAgentCreateTeams';
 import { useAgentDirectory } from '@/hooks/useProjectAgents';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { aiAgentsPath } from '@/utils/paths';
+import AgentCreateButton from '@/components/common/agent-chat/AgentCreateButton';
+import ProjectTitlePick from '@/components/common/fields/ProjectTitlePick';
 import { Button } from '@/components/ui/button';
 import { useCreateAgentSchedule, useUpdateAgentSchedule } from '@/services/agentSchedules.service';
 import { SettingsScheduleProjectNotice } from './SettingsScheduleProjectNotice';
-import { SettingsProjectPick } from '../SettingsProjectPick';
 
 // A schedule created or changed under Home, in its own project. A new one is created in one of
 // `projects`, those of the scope where the person may create schedules, picked in the dialog's
-// title as a cycle's place is, starting at `initialProject`; an edited one stays in its project.
+// header as a cycle's place is, starting at `initialProject`; an edited one stays in its project,
+// the only one of `projects`.
 // The project is loaded as the Shell's while the dialog is open, so the dialog reads its agents,
 // columns and labels and the person's rights there as on its own page.
 export default function SettingsScheduleHomeEditor({
   projects,
   initialProject,
   schedule,
-  canEdit,
   onClose,
 }: {
   projects: Project[];
   initialProject: Project;
   schedule?: AgentSchedule;
-  // Whether the person edits the schedules of a project, which offers to add an agent to one
-  // that has none.
-  canEdit: (project: Project) => boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('settings.schedules');
-  const ws = useWorkspaceSlug();
+  const tAgents = useTranslations('teams.agents');
   const [project, setProject] = useState(initialProject);
   const shell = useShell();
   const { focusProject } = shell;
   const focused = shell.project?.project.ref === project.ref ? shell.project : null;
   const agentsQuery = useAgentDirectory();
   const agents = focused ? agentsQuery.data : undefined;
+  const createTeams = useAgentCreateTeams().filter((team) => team.id === project.teamId);
+  const onCreate = createTeams.length > 0 ? shell.onCreateAgent : null;
   const create = useCreateAgentSchedule();
   const update = useUpdateAgentSchedule();
 
@@ -80,14 +78,8 @@ export default function SettingsScheduleHomeEditor({
     return (
       <SettingsScheduleProjectNotice
         title={t('noAgents')}
-        hint={t('noAgentsHint')}
-        action={
-          canEdit(project) && (
-            <Button size="sm" asChild>
-              <Link href={aiAgentsPath(ws, project.ref)}>{t('createAgent')}</Link>
-            </Button>
-          )
-        }
+        hint={onCreate ? t('noAgentsHint') : tAgents('emptyAsk')}
+        action={onCreate && <AgentCreateButton teams={createTeams} onCreate={onCreate} />}
       />
     );
   }
@@ -105,14 +97,12 @@ export default function SettingsScheduleHomeEditor({
     <ScheduleDialog
       projectKey={project.ref}
       scope={
-        schedule ? undefined : (
-          <SettingsProjectPick
-            value={project}
-            projects={projects}
-            label={t('home.project')}
-            onChange={setProject}
-          />
-        )
+        <ProjectTitlePick
+          value={project}
+          projects={projects}
+          label={t('home.project')}
+          onChange={setProject}
+        />
       }
       notice={notice()}
       agents={agents ?? []}

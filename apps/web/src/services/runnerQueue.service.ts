@@ -1,4 +1,3 @@
-import { getExternalRunTrace } from '@/lib/api/endpoints/agents';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -9,12 +8,14 @@ import {
 import { nextPageParam } from '@/lib/api/core/paging';
 import {
   cancelAgentRun,
-  getInternalRunTrace,
+  getRunTrace,
   getRunInitiatorOptions,
   getRunnerQueue,
   getRunProjectOptions,
   getRunsInFlight,
+  getWorkingRuns,
   type RunnerQueueFilter,
+  type RunnerQueueState,
 } from '@/lib/api/endpoints/runnerQueue';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useWorkspaceProjectIds } from '@/hooks/useWorkspaceProjectIds';
@@ -49,6 +50,34 @@ export function useRunningRunsQuery(projectRef: string | null, enabled: boolean)
     select: (page) => page.running,
     enabled: enabled && (projectRef !== null || (projectIds?.length ?? 0) > 0),
   });
+}
+
+// The first runs of a state, in the project or with no project across the current workspace's
+// projects, under the running count's key, so the count's live refresh reloads them with it.
+export function useRunListQuery(
+  projectRef: string | null,
+  state: RunnerQueueState,
+  pageSize: number,
+) {
+  const workspaceIds = useWorkspaceProjectIds(useCurrentWorkspace()?.slug ?? '');
+  const projectIds = projectRef ? undefined : workspaceIds;
+  return useQuery({
+    queryKey: [...qk.runningRuns(projectRef), 'list', state, pageSize, projectIds ?? null],
+    queryFn: () =>
+      getRunnerQueue(projectRef ? `/projects/${projectRef}` : '', {
+        page: 1,
+        pageSize,
+        state,
+        projectIds,
+      }),
+    select: (page) => page.items,
+    enabled: projectRef !== null || (projectIds?.length ?? 0) > 0,
+  });
+}
+
+// The issues agents work on now, across the caller's projects where they may read agents.
+export function useWorkingRunsQuery(enabled: boolean) {
+  return useQuery({ queryKey: qk.workingRuns, queryFn: getWorkingRuns, enabled });
 }
 
 // Under the runner queue key too, so a new initiator shows with the run that brings them.
@@ -90,19 +119,10 @@ export function useRunnerQueueRunQuery(api: string, runId: number) {
 
 // The latest attempt without `attempt`. The previous attempt's steps stay on screen while
 // the picked one loads.
-export function useExternalRunTraceQuery(runId: number, attempt?: number, enabled = true) {
+export function useRunTraceQuery(runId: number, attempt?: number, enabled = true) {
   return useQuery({
-    queryKey: [...qk.externalRunTrace(runId), attempt ?? null],
-    queryFn: () => getExternalRunTrace(runId, attempt),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-}
-
-export function useInternalRunTraceQuery(runId: number, attempt?: number, enabled = true) {
-  return useQuery({
-    queryKey: [...qk.internalRunTrace(runId), attempt ?? null],
-    queryFn: () => getInternalRunTrace(runId, attempt),
+    queryKey: [...qk.runTrace(runId), attempt ?? null],
+    queryFn: () => getRunTrace(runId, attempt),
     placeholderData: keepPreviousData,
     enabled,
   });

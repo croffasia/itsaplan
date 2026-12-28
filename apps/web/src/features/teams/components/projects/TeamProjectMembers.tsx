@@ -28,7 +28,6 @@ export default function TeamProjectMembers({
   teamId,
   projectId,
   projectKey,
-  projectName,
   teamName,
   ownerCount,
   viewerId,
@@ -42,7 +41,6 @@ export default function TeamProjectMembers({
   teamId: number;
   projectId: number;
   projectKey: string;
-  projectName: string;
   teamName: string;
   ownerCount: number;
   viewerId: string | undefined;
@@ -141,7 +139,6 @@ export default function TeamProjectMembers({
       {adding && (
         <MemberAddDialog
           projectKey={projectKey}
-          projectName={projectName}
           teamId={teamId}
           teamName={teamName}
           canAdd={canAdd}

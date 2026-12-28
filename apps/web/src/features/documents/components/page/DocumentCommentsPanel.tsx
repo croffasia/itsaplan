@@ -50,7 +50,7 @@ export default function DocumentCommentsPanel({
   onDraftClose: () => void;
 }) {
   const t = useTranslations('documents.comments');
-  const { query, start, commentOnPage, reply, update } = useDocumentComments(
+  const { query, start, commentOnPage, reply, update, remove, react } = useDocumentComments(
     spaceKey,
     documentId,
     version,
@@ -140,6 +140,8 @@ export default function DocumentCommentsPanel({
               canComment={canComment}
               reply={reply}
               update={update}
+              remove={remove}
+              react={react}
               onActiveChange={onActiveChange}
               onReopen={reopen}
             />

@@ -5,6 +5,7 @@ import { useRegenerateAiAgentKey } from '@/services/aiAgents.service';
 import { Button } from '@/components/ui/button';
 import { useAgentCan, useAgentSection } from '../../context/agentSection';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import { emphasis } from '@/utils/emphasis';
 import { TeamFormSection } from '../TeamFormSection';
 import AgentKeyValue from './AgentKeyValue';
 import { useTranslations } from 'next-intl';
@@ -97,7 +98,7 @@ export default function AgentTokenSection({
 
       {confirming && agent && (
         <ConfirmDialog
-          title={t('regenerateTitle')}
+          title={t('regenerateConfirm')}
           confirmLabel={t('regenerateConfirm')}
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
@@ -109,7 +110,7 @@ export default function AgentTokenSection({
           <p className="text-sm text-muted-foreground">
             {t.rich('regenerateMessage', {
               name: agent.name,
-              v: (chunks) => <span className="font-medium">{chunks}</span>,
+              v: emphasis.b,
             })}
           </p>
         </ConfirmDialog>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MoreHorizontal, Pencil, Settings2, Star, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, Settings2, Star, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { Board } from '@/lib/api/endpoints/boards';
@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ViewTabChrome from '@/components/layout/ViewTabChrome';
 import ViewTabLabel from '@/components/layout/ViewTabLabel';
+import { emphasis } from '@/utils/emphasis';
 import BoardDialog from './BoardDialog';
 
 const ITEM = 'flex w-full items-center gap-2 rounded px-2 py-1 text-start text-sm hover:bg-accent';
@@ -71,7 +72,7 @@ export default function BoardTab({
               <Star
                 className={cn('size-3.5 shrink-0', board.favorite && 'fill-current text-amber-500')}
               />
-              {board.favorite ? t('unpin') : t('pin')}
+              {board.favorite ? t('removeFavorite') : t('addFavorite')}
             </button>
             {canManage && (
               <>
@@ -90,7 +91,7 @@ export default function BoardTab({
                   className={ITEM}
                   onClick={closeMenuThen(() => setDialog('delete'))}
                 >
-                  <Trash2 className="size-3.5 shrink-0" /> {t('delete')}
+                  <Trash className="size-3.5 shrink-0" /> {t('delete')}
                 </button>
               </>
             )}
@@ -100,7 +101,7 @@ export default function BoardTab({
       {dialog === 'settings' && <BoardDialog board={board} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title={t('deleteTitle')}
+          title={t('delete')}
           confirmLabel={t('delete')}
           onConfirm={async () => {
             await deleteBoard.mutateAsync(board.id);
@@ -109,7 +110,9 @@ export default function BoardTab({
           }}
           onClose={() => setDialog(null)}
         >
-          {t('deleteText', { name: board.name })}
+          <p className="text-sm text-muted-foreground">
+            {t.rich('deleteText', { name: board.name, ...emphasis })}
+          </p>
         </ConfirmDialog>
       )}
     </ViewTabChrome>

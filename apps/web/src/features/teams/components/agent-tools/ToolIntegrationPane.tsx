@@ -52,7 +52,7 @@ export function ToolIntegrationPane({
           {integration.description && (
             <p className="text-xs text-muted-foreground">{integration.description}</p>
           )}
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-subtle-foreground">
             {tools.length < total
               ? t('matchCount', { shown: tools.length, total })
               : t('toolCount', { count: total })}

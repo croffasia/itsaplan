@@ -2,7 +2,7 @@ import { ListChecksIcon } from '@animateicons/react/lucide/list-checks-icon';
 import { ListXIcon } from '@animateicons/react/lucide/list-x-icon';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import { useSelection } from '../../context/useSelection';
+import { useSelected, useSelection } from '../../context/useSelection';
 import { SHOW_ON_COLUMN_HOVER } from '../../utils/kanban';
 import { HeaderIconButton } from './HeaderIconButton';
 
@@ -13,8 +13,9 @@ import { HeaderIconButton } from './HeaderIconButton';
 export function SelectAllToggle({ ids, className }: { ids: number[]; className?: string }) {
   const t = useTranslations('workItems');
   const selection = useSelection();
+  const allSelected = useSelected((selected) => ids.every((id) => selected.has(id)));
+  const selecting = useSelected((selected) => selected.size > 0);
   if (ids.length === 0) return null;
-  const allSelected = ids.every((id) => selection.isSelected(id));
   return (
     <HeaderIconButton
       icon={allSelected ? ListXIcon : ListChecksIcon}
@@ -22,7 +23,7 @@ export function SelectAllToggle({ ids, className }: { ids: number[]; className?:
       onClick={() => (allSelected ? selection.remove(ids) : selection.add(ids))}
       className={cn(
         allSelected && 'text-primary',
-        !selection.isSelecting && !allSelected && SHOW_ON_COLUMN_HOVER,
+        !selecting && !allSelected && SHOW_ON_COLUMN_HOVER,
         className,
       )}
     />

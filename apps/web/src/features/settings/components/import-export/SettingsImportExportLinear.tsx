@@ -6,7 +6,9 @@ import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import { useImportSteps } from '../../hooks/useImportSteps';
 import SettingsImportExportLinearConnectForm from './SettingsImportExportLinearConnectForm';
+import type { LinearImportScope } from '../../utils/importJobFields';
 import SettingsImportExportLinearScopePicker, {
+  ENTIRE_TEAM,
   NO_PROJECT,
 } from './SettingsImportExportLinearScopePicker';
 import SettingsImportExportMappingReview from './SettingsImportExportMappingReview';
@@ -19,9 +21,15 @@ export interface LinearConnection {
 
 const STEPS = ['connect', 'scope', 'review'] as const;
 
+function importScope(projectChoice: string): LinearImportScope {
+  if (projectChoice === ENTIRE_TEAM) return { projectFilter: 'all' };
+  if (projectChoice === NO_PROJECT) return { projectFilter: 'none' };
+  return { projectFilter: 'project', projectId: projectChoice };
+}
+
 // The Linear source on the Import tab, one step at a time: check an API key, pick a team
-// and one of its projects (or its issues with no project), review the state mapping and
-// start the job.
+// and what of it to import (the entire team, one of its projects, or its issues with no
+// project), review the state mapping and start the job.
 export default function SettingsImportExportLinear({ project }: { project: ProjectDetail }) {
   const t = useTranslations('settings.importExport');
   const projectKey = project.project.ref;
@@ -48,10 +56,12 @@ export default function SettingsImportExportLinear({ project }: { project: Proje
     open('scope');
   }
 
-  const projectName =
-    projectChoice === NO_PROJECT
-      ? t('linear.noProject')
-      : team?.projects.find((p) => p.id === projectChoice)?.name;
+  function choiceName(): string | undefined {
+    if (projectChoice === ENTIRE_TEAM) return t('linear.entireTeam');
+    if (projectChoice === NO_PROJECT) return t('linear.noProject');
+    return team?.projects.find((p) => p.id === projectChoice)?.name;
+  }
+  const projectName = choiceName();
 
   return (
     <SettingsSection title={t('title', { source: 'Linear' })} description={t('linear.connectHint')}>
@@ -97,7 +107,7 @@ export default function SettingsImportExportLinear({ project }: { project: Proje
                   source: 'linear',
                   apiToken: connection.apiToken,
                   team,
-                  projectId: projectChoice === NO_PROJECT ? null : projectChoice,
+                  scope: importScope(projectChoice),
                 }}
                 onImported={pickAgain}
               />

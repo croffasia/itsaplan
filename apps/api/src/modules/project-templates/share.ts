@@ -216,6 +216,7 @@ function importedSnapshot(template: SharedProjectTemplate): ProjectSnapshot {
   });
   const flags = {
     ...relinked.flags,
+    dailyLogLimitMinutes: relinked.flags.dailyLogLimitMinutes ?? null,
     requireClosedChecklists: relinked.flags.requireClosedChecklists ?? false,
   };
   return { ...relinked, flags, sections: {} };

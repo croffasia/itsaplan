@@ -6,10 +6,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import WidgetSettingsField from './WidgetSettingsField';
 
-const LIMIT_OPTIONS = [10, 20, 50];
+export const LIMIT_OPTIONS = [5, 10, 20, 50];
 
-// Row-count picker shared by the list widgets' settings popovers.
+// Row-count picker shared by the settings of the list widgets and the breakdown.
 export default function LimitSelect({
   value,
   onChange,
@@ -19,17 +20,19 @@ export default function LimitSelect({
 }) {
   const t = useTranslations('dashboards');
   return (
-    <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <SelectTrigger size="sm" className="w-[110px]">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {LIMIT_OPTIONS.map((n) => (
-          <SelectItem key={n} value={String(n)}>
-            {t('showRows', { count: n })}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <WidgetSettingsField label={t('rows')}>
+      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+        <SelectTrigger size="sm" className="w-[110px]" aria-label={t('rows')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {LIMIT_OPTIONS.map((n) => (
+            <SelectItem key={n} value={String(n)}>
+              {t('showRows', { count: n })}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </WidgetSettingsField>
   );
 }

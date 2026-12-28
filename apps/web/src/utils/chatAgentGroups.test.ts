@@ -9,15 +9,15 @@ const agent = (id: number, teamId: number, over: Partial<ChatAgent> = {}) =>
 describe('chatAgentGroups', () => {
   it('keeps the agents of a project in one group with no name', () => {
     assert.deepEqual(chatAgentGroups([agent(1, 7), agent(2, 7)]), [
-      { teamId: 7, team: null, workspace: null, agents: [agent(1, 7), agent(2, 7)] },
+      { teamId: 7, team: null, agents: [agent(1, 7), agent(2, 7)] },
     ]);
   });
 
-  it('groups agents by team, ordered by workspace and then team', () => {
-    const a = agent(1, 1, { teamName: 'Sales', workspaceName: 'Beta' });
-    const b = agent(2, 2, { teamName: 'Ops', workspaceName: 'Acme' });
-    const c = agent(3, 3, { teamName: 'Design', workspaceName: 'Acme' });
-    const d = agent(4, 2, { teamName: 'Ops', workspaceName: 'Acme' });
+  it('groups agents by team, ordered by its name', () => {
+    const a = agent(1, 1, { teamName: 'Sales' });
+    const b = agent(2, 2, { teamName: 'Ops' });
+    const c = agent(3, 3, { teamName: 'Design' });
+    const d = agent(4, 2, { teamName: 'Ops' });
     assert.deepEqual(
       chatAgentGroups([a, b, c, d]).map((group) => [group.team, group.agents.map((x) => x.id)]),
       [

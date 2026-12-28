@@ -9,6 +9,11 @@ const ATTACHMENT_PATH = '/(?:initiative-)?attachments/[0-9a-f-]{36}/raw';
 // `\n` is a newline escaped inside a JSON string. Anything else before the slash is
 // the host or path of an absolute url.
 const RELATIVE = new RegExp(`(?<=^|[\\s"'(=]|\\\\[nrt])(?:/media)?(${ATTACHMENT_PATH})`, 'gi');
+const BARE_RELATIVE = new RegExp(`(?<=^|[\\s"'(=])(${ATTACHMENT_PATH})`, 'gi');
+const ONLY_URL_OR_PATH = new RegExp(
+  `^(?:https?://\\S+|(?:/media)?${ATTACHMENT_PATH}(?:\\?\\S+)?)$`,
+  'i',
+);
 
 function apiOrigin(): string {
   return (process.env.API_URL ?? '').replace(/\/+$/, '');
@@ -22,10 +27,11 @@ export function withPublicAttachmentUrls(text: string): string {
 export function withStoredAttachmentUrls(args: Record<string, unknown>): Record<string, unknown> {
   const origin = apiOrigin().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const absolute = new RegExp(`${origin}(${ATTACHMENT_PATH})`, 'gi');
-  // A value that is only a url is an address the route fetches, not text it stores.
+  // A value that is only a url or attachment path is an address the route reads, not text it stores.
   const restore = (value: unknown): unknown => {
     if (typeof value === 'string') {
-      return /^https?:\/\/\S+$/.test(value) ? value : value.replace(absolute, '/media$1');
+      if (ONLY_URL_OR_PATH.test(value)) return value;
+      return value.replace(absolute, '/media$1').replace(BARE_RELATIVE, '/media$1');
     }
     if (Array.isArray(value)) return value.map(restore);
     if (value !== null && typeof value === 'object') {

@@ -27,7 +27,7 @@ export default function CustomFieldMeta({ field }: { field: CustomField }) {
       {holds != null && (
         <span className="hidden items-center gap-2 sm:flex">
           <ChevronRight className="size-3.5 shrink-0 rtl:rotate-180" />
-          <span className="max-w-56 truncate text-muted-foreground/80">{holds}</span>
+          <span className="max-w-56 truncate text-subtle-foreground">{holds}</span>
         </span>
       )}
       {field.showInBody && (

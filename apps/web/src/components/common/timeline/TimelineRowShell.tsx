@@ -28,10 +28,14 @@ export function TimelineRowShell({
   onTrackPointerDown?: (e: React.PointerEvent) => void;
 }) {
   return (
-    <div ref={rowRef} className={cn('flex border-b', className)} style={{ height, ...style }}>
+    <div
+      ref={rowRef}
+      className={cn('flex border-b border-divider', className)}
+      style={{ height, ...style }}
+    >
       <div
         className={cn(
-          'sticky start-0 z-15 flex shrink-0 overflow-hidden border-e bg-background',
+          'sticky start-0 z-15 flex shrink-0 overflow-hidden border-e border-divider bg-background',
           labelClassName,
         )}
         style={{ width: track.labelW }}

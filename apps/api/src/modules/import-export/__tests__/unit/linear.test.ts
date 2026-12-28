@@ -241,6 +241,12 @@ describe('linearJobFields', () => {
       projectFilter: 'none',
       projectId: null,
     });
+    expect(linearJobFields({ ...base, projectFilter: 'all' }).config).toEqual({
+      teamId: 'team-1',
+      teamKey: 'ATO',
+      projectFilter: 'all',
+      projectId: null,
+    });
   });
 
   it('refuses a scope that does not match its filter', () => {
@@ -249,6 +255,9 @@ describe('linearJobFields', () => {
     );
     expect(() => linearJobFields({ ...base, projectFilter: 'none', projectId: 'p-1' })).toThrow(
       'projectId must be empty to import issues with no project',
+    );
+    expect(() => linearJobFields({ ...base, projectFilter: 'all', projectId: 'p-1' })).toThrow(
+      'projectId must be empty to import the entire team',
     );
     expect(() => linearJobFields({ ...base, teamKey: ' ', projectFilter: 'none' })).toThrow(
       'teamKey is required',

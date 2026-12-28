@@ -5,6 +5,7 @@ import { useInitiativeLeadTeams, type LeadTeam } from '@/hooks/useInitiativeLead
 import { Pill } from '@/components/common/fields/Pill';
 import { PillNameContext } from '@/context/pillName';
 import InitiativeTeamPick from '@/components/common/fields/InitiativeTeamPick';
+import TeamMark from '@/components/common/TeamMark';
 
 // The lead team of an initiative as a pill, changed in place by whoever may create
 // initiatives for the new team.
@@ -31,7 +32,16 @@ export default function InitiativeTeamPill({
         }}
         trigger={
           <Pill active aria-label={t('team.label')}>
-            {value ? <Users /> : <Globe className="text-sky-600 dark:text-sky-300" />}
+            {value ? (
+              <TeamMark
+                name={value.name}
+                image={value.image}
+                icon={<Users />}
+                className="size-3.5"
+              />
+            ) : (
+              <Globe className="text-sky-600 dark:text-sky-300" />
+            )}
             <span className="truncate" dir="auto">
               {value?.name ?? t('global.chip')}
             </span>

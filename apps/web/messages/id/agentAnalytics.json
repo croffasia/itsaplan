@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {24 jam terakhir} other {# hari terakhir}}",
   "period": "Periode",
-  "retentionNote": "Hanya agen internal. Eksekusi yang lebih lama dari masa simpan trace instance tidak dihitung.",
+  "retentionNote": "Hanya agen internal. Sesi yang lebih lama dari masa simpan trace instance tidak dihitung.",
   "noComparison": "Tidak ada pembanding",
   "vsPrevious": "sebelumnya {value}",
   "deletedAgent": "Agen dihapus",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "Biaya model",
     "tokens": "Token",
-    "runs": "Eksekusi",
-    "errors": "Eksekusi gagal"
+    "runs": "Sesi",
+    "errors": "Sesi gagal"
   },
   "unpriced": "{count, plural, other {# model tanpa harga}}",
   "setPrices": "Tetapkan harga",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "Per agen",
     "description": "Yang dipakai tiap agen.",
-    "empty": "Tidak ada eksekusi agen pada periode ini"
+    "empty": "Tidak ada sesi agen pada periode ini"
   },
   "byProject": {
     "title": "Per proyek",
     "description": "Yang dipakai agen di tiap proyek.",
-    "empty": "Tidak ada eksekusi agen pada periode ini"
+    "empty": "Tidak ada sesi agen pada periode ini"
   },
   "byTeam": {
     "title": "Per tim",
     "description": "Yang dipakai agen tiap tim.",
-    "empty": "Tidak ada eksekusi agen pada periode ini"
+    "empty": "Tidak ada sesi agen pada periode ini"
   },
   "overTime": {
     "title": "Dari waktu ke waktu",
@@ -56,16 +56,16 @@
   },
   "preview": {
     "title": "Lebih banyak di It's a Plan Pro",
-    "description": "Biaya per orang, pemicu, jadwal, dan alur, durasi eksekusi, dan panggilan alat. Tersedia di It's a Plan Pro.",
+    "description": "Biaya per orang, pemicu, jadwal, dan alur, durasi sesi, dan panggilan alat. Tersedia di It's a Plan Pro.",
     "hide": "Sembunyikan",
     "show": "Tampilkan",
     "byPerson": {
       "title": "Per orang",
-      "description": "Siapa yang menjalankan agen lewat chat atau mention."
+      "description": "Siapa yang memulai sesi lewat chat atau mention."
     },
     "byTrigger": {
       "title": "Per pemicu",
-      "description": "Yang memulai eksekusi."
+      "description": "Yang memulai sesi."
     },
     "bySchedule": {
       "title": "Per jadwal",
@@ -80,7 +80,7 @@
       "description": "Panggilan alat dan berapa yang gagal."
     },
     "latency": {
-      "title": "Durasi eksekusi",
+      "title": "Durasi sesi",
       "description": "Median dan persentil ke-95 per hari."
     }
   }

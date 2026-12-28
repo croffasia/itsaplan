@@ -31,13 +31,11 @@
   "archived": "{name} arquivado",
   "restored": "{name} restaurado",
   "deleteDialog": {
-    "title": "Excluir {name}?",
     "confirm": "Excluir permanentemente",
     "description": "<strong>{name}</strong> é excluído com todo o seu conteúdo. Isso não pode ser desfeito.",
     "typeToConfirm": "Digite <code>{key}</code> para confirmar."
   },
   "leaveDialog": {
-    "title": "Sair de {name}?",
     "confirm": "Sair do projeto",
     "description": "Você perderá acesso a <strong>{name}</strong> e seus itens de trabalho. Para entrar novamente, precisa de um novo convite de um dono."
   },

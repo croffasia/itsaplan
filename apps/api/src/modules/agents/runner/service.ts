@@ -1,5 +1,14 @@
-import { db, aiAgent, agentRun, getJobSettings, project, projectMember } from '@repo/db';
-import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  db,
+  aiAgent,
+  agentRun,
+  agentRunTrace,
+  getJobSettings,
+  project,
+  projectMember,
+  type DbExecutor,
+} from '@repo/db';
+import { and, eq, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { teamLockReason } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
@@ -8,6 +17,7 @@ import {
   runTurn,
   loadRunThread,
   markRunExecuting,
+  markRunFailed,
   requesterColumns,
   runRetryDelayMs,
   scheduleRunRetry,
@@ -16,6 +26,8 @@ import { limitAnswer, limitError } from '../core/answer-limit';
 import { agentRunStarted, recordAgentRunFinished } from '../core/run-activity';
 import { emitRunsFinished } from '../core/run-finished';
 import { runAdmissionDelay } from '../core/run-admission';
+import { runRefusal } from '../core/run-refusal';
+import { closeAttempts, countsExternalWork } from './external-trace';
 import type { AgentKind } from '../core/service';
 import type { AgentRunTrigger } from '../model';
 import {
@@ -89,6 +101,7 @@ export async function getRunnerAgent(userId: string): Promise<RunnerAgent | null
 export interface RunnerRun {
   traceEvents: boolean;
   thinkingEvents: boolean;
+  usageEvents: boolean;
   id: number;
   trigger: AgentRunTrigger;
   // The task as the agent should read it: the trigger text framed with what started
@@ -102,6 +115,9 @@ export interface RunnerRun {
   // The issue's human-readable key ("MKT-42"), so the runner can name the work in its
   // log. Null for a run with no issue, or a deleted one.
   issueIdentifier: string | null;
+  // The person the work is for: who asked for the run, or who started the chain of runs it
+  // belongs to. Null when nobody did, as in a scheduled run.
+  requester: { userId: string } | null;
   // The session to resume: the one the runner reported for an earlier run of the thread,
   // for a run that continues its thread. Null starts a new session.
   sessionId: string | null;
@@ -109,7 +125,10 @@ export interface RunnerRun {
 
 // The claim's raw row, before framing. The extra people columns exist only to build
 // the prompts and are not handed to the runner.
-type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents' | 'thinkingEvents'> & {
+type ClaimedRow = Omit<
+  RunnerRun,
+  'systemPrompt' | 'traceEvents' | 'thinkingEvents' | 'usageEvents' | 'requester'
+> & {
   // The project the run works in, which is what its system prompt names.
   projectId: number;
   projectKey: string;
@@ -120,9 +139,12 @@ type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents' | 'thinkingEven
   assigneeUsername: string | null;
   requesterName: string | null;
   requesterUsername: string | null;
+  requesterUserId: string | null;
   sourceActivityId: number | null;
   documentId: number | null;
   sourceDocumentCommentId: string | null;
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   scheduleId: number | null;
 };
 
@@ -263,6 +285,8 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
       r.source_activity_id AS "sourceActivityId",
       r.document_id AS "documentId",
       r.source_document_comment_id AS "sourceDocumentCommentId",
+      r.initiative_id AS "initiativeId",
+      (SELECT title FROM initiative n WHERE n.id = r.initiative_id) AS "initiativeTitle",
       ${requesterColumns}
   `);
   const row = (rows as unknown as ClaimedRow[])[0];
@@ -272,6 +296,26 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     await deferRun(row.id, wait);
     return null;
   }
+  // While external work is counted, a spent budget refuses it as it refuses an internal
+  // agent's: before anything is recorded, and not retried. The run after it is handed out
+  // in its place, so a refused run does not hold up the others.
+  if (await countsExternalWork()) {
+    const refused = await runRefusal({
+      agentId,
+      teamId: agent.teamId,
+      projectId: row.projectId,
+      userId: row.requesterUserId,
+    });
+    if (refused) {
+      await markRunFailed(row.id, refused);
+      return takeNextRun(agent);
+    }
+  }
+  // The attempt before this one ran out of its lease without a result. It is closed once the
+  // claim stands: a deferred claim gives the attempt back to the runner that holds it.
+  await closeAttempts(
+    and(eq(agentRunTrace.runId, row.id), lt(agentRunTrace.attempt, row.attempts)),
+  );
   const forPrompt = {
     ...row,
     agentUserId: agent.userId,
@@ -281,6 +325,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
   const result = {
     traceEvents: true,
     thinkingEvents: true,
+    usageEvents: true,
     id: row.id,
     trigger: row.trigger,
     prompt: framePrompt(forPrompt),
@@ -292,6 +337,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     attempts: row.attempts,
     issueId: row.issueId,
     issueIdentifier: row.issueIdentifier,
+    requester: row.requesterUserId ? { userId: row.requesterUserId } : null,
     sessionId: row.sessionId,
   };
   if (!(await markRunExecuting(row.id, row.attempts))) return null;
@@ -350,8 +396,9 @@ export async function runCanceled(
   agentId: number,
   runId: number,
   attempt?: number,
+  executor: DbExecutor = db,
 ): Promise<boolean> {
-  const [row] = await db
+  const [row] = await executor
     .select({ id: agentRun.id })
     .from(agentRun)
     .where(

@@ -8,7 +8,7 @@ import { colorDot } from '@/components/common/fields/colorDot';
 import { PersonValue } from '../shared/PersonValue';
 import { MarkdownCell } from './MarkdownCell';
 
-const DASH = <span className="text-muted-foreground/40">—</span>;
+const DASH = <span className="text-faint-foreground">—</span>;
 
 // Compact plain-text preview of a long text/markdown value: newlines collapsed,
 // clipped so a whole post (with embedded media) never lands in the cell.

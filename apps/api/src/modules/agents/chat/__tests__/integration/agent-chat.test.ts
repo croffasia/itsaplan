@@ -1,10 +1,13 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
 import { app, apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createAgent, teamOf } from '#tests/helpers/agents';
 import { setTestJobSettings } from '#tests/helpers/jobs';
+import { setRunRefusal } from '../../../core/run-refusal';
+import { db, agentTrace, agentTraceSpan } from '@repo/db';
+import { eq } from 'drizzle-orm';
 
 // Chatting with an external agent: a member sends a message, the agent's runner claims
 // it, reports what its command produces as AG-UI events, and closes it.
@@ -68,6 +71,7 @@ describe('external agent chat', () => {
     // every empty-feed assertion would sit out the full production wait.
     await setTestJobSettings({ agentChat: { claimWaitMs: 50, claimPollMs: 10 } });
   });
+  afterEach(() => setRunRefusal());
 
   it('queues an answer the runner claims with the message framed as its task', async () => {
     const { asOwner, asRunner, agent } = await setup();
@@ -700,6 +704,226 @@ describe('external agent chat', () => {
     const stream = await readStream(owner.cookie, agent.id, answer.id);
     expect(stream.frames[0]).toContain('Po');
     expect(stream.frames.at(-1)).toContain('RUN_FINISHED');
+  });
+
+  it('keeps the steps of an answer as a trace only its asker reads', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await send(asOwner, agent.id, 'Summarise the sprint');
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(claimed.usageEvents).toBe(true);
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 40 },
+        },
+        { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Two ' },
+        { type: 'TOOL_CALL_START', toolCallId: 't1', toolCallName: 'list_issues' },
+        { type: 'TOOL_CALL_RESULT', messageId: 'm1', toolCallId: 't1', content: '2 issues' },
+        { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'are left.' },
+      ],
+    });
+    await asRunner['agent-chats']({ messageId: claimed.id }).result.post({ status: 'success' });
+
+    const agents = asOwner.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    const list = (await agents.traces.get({ query: {} })).data!;
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0]).toMatchObject({ status: 'success', runId: null, projectId: null });
+    const { spans } = (await agents.traces({ traceId: list.items[0]!.traceId }).get()).data!;
+    expect(spans.map(({ type, output }) => ({ type, output }))).toEqual([
+      { type: 'agent_run', output: null },
+      { type: 'model_inference', output: null },
+      { type: 'model_chunk', output: { text: 'Two ' } },
+      { type: 'tool_call', output: '2 issues' },
+      { type: 'model_chunk', output: { text: 'are left.' } },
+    ]);
+    expect(spans[1]!.attributes).toMatchObject({ model: 'gpt-5' });
+
+    const asMember = await addProjectMember(asOwner, 'MKT');
+    const theirs = asMember.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    expect((await theirs.traces({ traceId: list.items[0]!.traceId }).get()).status).toBe(404);
+  });
+
+  it('stores a batch sent again with its offset once', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    const sent = (await send(asOwner, agent.id, 'Hello')).data!;
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    const route = asRunner['agent-chats']({ messageId: claimed.id }).events;
+    const hi = { type: 'TEXT_MESSAGE_CONTENT' as const, messageId: 'm1', delta: 'Hi ' };
+    const there = { type: 'TEXT_MESSAGE_CONTENT' as const, messageId: 'm1', delta: 'there' };
+
+    expect((await route.post({ offset: 0, events: [hi] })).status).toBe(200);
+    expect((await route.post({ offset: 0, events: [hi, there] })).status).toBe(200);
+    expect((await route.post({ offset: 3, events: [hi] })).status).toBe(409);
+
+    const events = await chatOf(asOwner, agent.id).chat({ messageId: claimed.id }).events.get();
+    expect(events.data!.items.map((item) => item.event)).toEqual([hi, there]);
+    await asRunner['agent-chats']({ messageId: claimed.id }).result.post({ status: 'success' });
+    const transcript = await chatOf(asOwner, agent.id)
+      .threads({ threadId: sent.threadId })
+      .messages.get();
+    expect(transcript.data!.items[1]).toMatchObject({
+      parts: [{ type: 'text', text: 'Hi there' }],
+    });
+  });
+
+  it('keeps the model calls of an answer whose thread is deleted while it is written', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await asOwner.god['agent-settings'].put({ countExternalAgents: true });
+    const sent = (await send(asOwner, agent.id, 'Hello')).data!;
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 40 },
+        },
+      ],
+    });
+
+    const thread = chatOf(asOwner, agent.id).threads({ threadId: sent.threadId });
+    expect((await thread.delete()).status).toBe(204);
+
+    const traces = await db.select().from(agentTrace);
+    expect(traces).toMatchObject([{ counted: true }]);
+    const calls = await db
+      .select()
+      .from(agentTraceSpan)
+      .where(eq(agentTraceSpan.type, 'model_inference'));
+    expect(calls).toMatchObject([{ inputTokens: 300, outputTokens: 40 }]);
+    expect(
+      (await asRunner['agent-chats']({ messageId: claimed.id }).result.post({ status: 'success' }))
+        .status,
+    ).toBe(404);
+  });
+
+  it('keeps the model calls of an answer whose agent is deleted while it is written', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await asOwner.god['agent-settings'].put({ countExternalAgents: true });
+    await send(asOwner, agent.id, 'Hello');
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 0 },
+        },
+      ],
+    });
+
+    const teamId = await teamOf(asOwner, 'MKT');
+    const agents = asOwner.teams({ teamId })['ai-agents'];
+    expect((await agents({ agentId: agent.id }).delete()).status).toBe(204);
+
+    const calls = await db
+      .select()
+      .from(agentTraceSpan)
+      .where(eq(agentTraceSpan.type, 'model_inference'));
+    expect(calls).toMatchObject([{ inputTokens: 300 }]);
+  });
+
+  it('refuses the reports of an attempt claimed again', async () => {
+    await setTestJobSettings({ agentChat: { leaseSeconds: 1, maxAttempts: 2 } });
+    const { asOwner, asRunner, agent } = await setup();
+    const sent = (await send(asOwner, agent.id, 'Hello')).data!;
+    const first = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(first.attempts).toBe(1);
+    await Bun.sleep(1100);
+    expect((await asRunner['agent-chats'].claim.post()).data!.message!.attempts).toBe(2);
+    const answer = asRunner['agent-chats']({ messageId: first.id });
+    const hi = [{ type: 'TEXT_MESSAGE_CONTENT' as const, messageId: 'm1', delta: 'Hi' }];
+
+    expect((await answer.events.post({ attempt: 1, offset: 0, events: hi })).status).toBe(404);
+    expect((await answer.heartbeat.post({ attempt: 1 })).status).toBe(404);
+    expect((await answer.result.post({ attempt: 1, status: 'success' })).status).toBe(404);
+    expect((await answer.events.post({ attempt: 2, offset: 0, events: hi })).status).toBe(200);
+    expect((await answer.heartbeat.post({ attempt: 2 })).status).toBe(200);
+    expect((await answer.result.post({ attempt: 2, status: 'success' })).status).toBe(204);
+    const transcript = await chatOf(asOwner, agent.id)
+      .threads({ threadId: sent.threadId })
+      .messages.get();
+    expect(transcript.data!.items[1]).toMatchObject({ parts: [{ type: 'text', text: 'Hi' }] });
+  });
+
+  it('keeps the steps of an abandoned attempt as a trace of their own', async () => {
+    await setTestJobSettings({ agentChat: { leaseSeconds: 1, maxAttempts: 2 } });
+    const { asOwner, asRunner, agent } = await setup();
+    await send(asOwner, agent.id, 'Hello');
+    const first = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: first.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 40 },
+        },
+      ],
+    });
+    await Bun.sleep(1100);
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
+      id: first.id,
+      attempts: 2,
+    });
+    await asRunner['agent-chats']({ messageId: first.id }).events.post({
+      events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Hi' }],
+    });
+    await asRunner['agent-chats']({ messageId: first.id }).result.post({ status: 'success' });
+
+    const agents = asOwner.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    const list = (await agents.traces.get({ query: {} })).data!;
+    expect(list.items.map((item) => item.status).sort()).toEqual(['error', 'success']);
+    const abandoned = list.items.find((item) => item.status === 'error')!;
+    const { spans } = (await agents.traces({ traceId: abandoned.traceId }).get()).data!;
+    expect(spans[0]!.error).toEqual({ message: 'Runner did not report a result' });
+    expect(spans.filter((span) => span.type === 'model_inference')).toHaveLength(1);
+  });
+
+  it('ends the trace of a stopped answer without an error', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await send(asOwner, agent.id, 'Ping');
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Po' }],
+    });
+    await chatOf(asOwner, agent.id).chat({ messageId: claimed.id }).cancel.post();
+
+    const agents = asOwner.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    const [trace] = (await agents.traces.get({ query: {} })).data!.items;
+    expect(trace).toMatchObject({ status: 'success' });
+    const { spans } = (await agents.traces({ traceId: trace!.traceId }).get()).data!;
+    expect(spans[0]!.error).toBeNull();
+  });
+
+  it('refuses an answer its budget does not cover, only while external work counts', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    setRunRefusal(async () => 'The agent budget is spent');
+    await send(asOwner, agent.id, 'First');
+    const allowed = (await asRunner['agent-chats'].claim.post()).data!.message;
+    expect(allowed).not.toBeNull();
+    await asRunner['agent-chats']({ messageId: allowed!.id }).result.post({ status: 'success' });
+
+    await asOwner.god['agent-settings'].put({ countExternalAgents: true });
+    const sent = await send(asOwner, agent.id, 'Second', allowed!.threadId);
+    const other = await send(asOwner, agent.id, 'In another thread');
+    // One claim refuses every answer the budget does not cover, not one per call.
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toBeNull();
+    for (const refused of [sent, other]) {
+      const events = await chatOf(asOwner, agent.id)
+        .chat({ messageId: refused.data!.messageId })
+        .events.get();
+      expect(events.data).toMatchObject({ status: 'failed', error: 'The agent budget is spent' });
+    }
   });
 
   it("refuses to stop another member's answer", async () => {

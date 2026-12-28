@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
   useSubtaskAutomationQuery,
   useUpdateSubtaskAutomation,
 } from '../services/settings.service';
 
-// The subtask automation form state, saved by the Configuration page header
-// together with the auto-archive thresholds. Seeds from the stored settings and
-// reseeds whenever they change (e.g. after a save).
+// The subtask automations of the Configuration page. Each switch saves on change; a failed
+// save puts the stored value back. The switches wait for the stored settings, so a save
+// never sends a default over a value not read yet.
 export interface SubtaskAutomationForm {
   editable: boolean;
-  loaded: boolean;
-  saving: boolean;
-  save: () => Promise<void>;
   completeParent: boolean;
   setCompleteParent: (v: boolean) => void;
   closeSubtasks: boolean;
@@ -20,6 +19,7 @@ export interface SubtaskAutomationForm {
 }
 
 export function useSubtaskAutomationForm(projectKey: string): SubtaskAutomationForm {
+  const t = useTranslations('settings.configuration');
   const { can } = usePermissions();
   const settingsQuery = useSubtaskAutomationQuery(projectKey);
   const updateSettings = useUpdateSubtaskAutomation(projectKey);
@@ -33,18 +33,23 @@ export function useSubtaskAutomationForm(projectKey: string): SubtaskAutomationF
     setCloseSubtasks(data?.closeSubtasks ?? false);
   }, [data]);
 
-  async function save() {
-    await updateSettings.mutateAsync({ completeParent, closeSubtasks });
+  async function change(next: { completeParent: boolean; closeSubtasks: boolean }) {
+    setCompleteParent(next.completeParent);
+    setCloseSubtasks(next.closeSubtasks);
+    try {
+      await updateSettings.mutateAsync(next);
+      toast.success(t('saved'));
+    } catch {
+      setCompleteParent(data?.completeParent ?? false);
+      setCloseSubtasks(data?.closeSubtasks ?? false);
+    }
   }
 
   return {
-    editable: can('workflow_config', 'edit'),
-    loaded: settingsQuery.isSuccess,
-    saving: updateSettings.isPending,
-    save,
+    editable: can('workflow_config', 'edit') && settingsQuery.isSuccess,
     completeParent,
-    setCompleteParent,
+    setCompleteParent: (v) => void change({ completeParent: v, closeSubtasks }),
     closeSubtasks,
-    setCloseSubtasks,
+    setCloseSubtasks: (v) => void change({ completeParent, closeSubtasks: v }),
   };
 }

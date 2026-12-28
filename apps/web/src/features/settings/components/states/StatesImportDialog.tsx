@@ -60,39 +60,41 @@ export default function StatesImportDialog({
   }
 
   return (
-    <Modal title={t('importTitle')} onClose={onClose} wide>
-      <div className="space-y-4">
-        <p className="text-xs text-muted-foreground">
-          {t('importSummary', { count: applicable.length })}
-        </p>
-        <div className="max-h-[50vh] divide-y divide-border/60 overflow-y-auto rounded-md border border-border/60">
-          {planned.map((state) => (
-            <div
-              key={`${state.stateType}:${state.name}`}
-              className="flex items-center gap-3 px-3 py-2.5"
-            >
-              {colorDot(state.color)}
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{state.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {tStateType(state.stateType)}
-              </span>
-              <Badge
-                variant={state.action === 'unchanged' ? 'outline' : 'secondary'}
-                className="shrink-0 px-1.5 py-0 text-[10px] font-normal"
-              >
-                {actionLabel(state.action)}
-              </Badge>
-            </div>
-          ))}
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={busy}>
+    <Modal
+      title={t('importTitle')}
+      description={t('importSummary', { count: applicable.length })}
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
             {tCommon('cancel')}
           </Button>
           <Button onClick={apply} disabled={busy || applicable.length === 0}>
             {t('importApply', { count: applicable.length })}
           </Button>
-        </div>
+        </>
+      }
+    >
+      <div className="max-h-[50vh] divide-y divide-border/60 overflow-y-auto rounded-md border border-border/60">
+        {planned.map((state) => (
+          <div
+            key={`${state.stateType}:${state.name}`}
+            className="flex items-center gap-3 px-3 py-2.5"
+          >
+            {colorDot(state.color)}
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{state.name}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {tStateType(state.stateType)}
+            </span>
+            <Badge
+              variant={state.action === 'unchanged' ? 'outline' : 'secondary'}
+              className="shrink-0 px-1.5 py-0 text-[10px] font-normal"
+            >
+              {actionLabel(state.action)}
+            </Badge>
+          </div>
+        ))}
       </div>
     </Modal>
   );

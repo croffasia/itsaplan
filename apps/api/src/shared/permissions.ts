@@ -10,6 +10,8 @@ export {
   defaultMemberPermissions,
   normalizePermissions,
   permissionGaps,
+  needsWorkItems,
+  effectivePermissions,
   hasPermission,
   resourceActions,
   permissionExtension,

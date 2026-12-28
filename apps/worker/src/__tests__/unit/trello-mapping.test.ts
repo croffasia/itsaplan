@@ -366,12 +366,14 @@ describe('trelloUploads', () => {
             upload('a1', 'image.png', 'image/png'),
             upload('a2', 'image.png', ''),
             { ...upload('a3', 'link', null), isUpload: false },
+            upload('a4', 'folder/image.png', null),
           ],
         }),
       ),
     ).toEqual([
       { sourceId: 'a1', filename: 'image.png', contentType: 'image/png', sizeBytes: 2048 },
       { sourceId: 'a2', filename: 'image (2).png', contentType: 'image/png', sizeBytes: 2048 },
+      { sourceId: 'a4', filename: 'image (3).png', contentType: 'image/png', sizeBytes: 2048 },
     ]);
   });
 });

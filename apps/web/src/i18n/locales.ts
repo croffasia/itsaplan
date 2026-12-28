@@ -4,6 +4,7 @@
 // Latin script comes first, then Cyrillic, Arabic, Chinese and Korean.
 export const LOCALES = [
   'id',
+  'de',
   'en',
   'es-ES',
   'fr',
@@ -31,6 +32,7 @@ export const LOCALE_COOKIE = 'NEXT_LOCALE';
 // Each language named in itself, which is what a person scanning the list looks for.
 export const LOCALE_LABELS: Record<Locale, string> = {
   id: 'Bahasa Indonesia',
+  de: 'Deutsch',
   en: 'English',
   'es-ES': 'Español (España)',
   fr: 'Français',

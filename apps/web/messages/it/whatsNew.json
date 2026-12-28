@@ -2,6 +2,7 @@
   "eyebrow": "Aggiornato",
   "title": "Novità in {version}",
   "done": "Ho capito",
+  "hide": "Non mostrare più",
   "backup": {
     "title": "Un backup è stato preso prima dell'aggiornamento",
     "body": "Il database è stato dumpato prima che le migrazioni di questa versione venissero eseguite: {size}, conservato fino al {expires}, poi eliminato automaticamente. Ripristinalo se torni alla versione precedente.",

@@ -8,7 +8,7 @@ import {
   useRunInitiatorOptionsQuery,
   useRunProjectOptionsQuery,
 } from '@/services/runnerQueue.service';
-import { coversProjects, homeScopeKey } from '@/utils/homeScope';
+import { coversProjects, homeScopeKey, isHomeScopeEmpty } from '@/utils/homeScope';
 import { pickedHomeScopeOptions } from '@/utils/homeScopeOptions';
 import HomeScopeMenu from '@/components/common/home-scope/HomeScopeMenu';
 
@@ -84,6 +84,8 @@ export function useRunnerQueueFilters(scope: RunnerQueueScope) {
     setState,
     initiatorIds,
     projectIds: spaceIds ?? picked,
+    // Whether teams or projects are picked, rather than all of them.
+    narrowed: home ? !isHomeScopeEmpty(space.scope) : picked.length > 0,
     // Whether the list may load, and whether the scope it is narrowed to has no project.
     ready,
     covers,

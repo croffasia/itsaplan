@@ -28,6 +28,10 @@ export interface InitiativesDisplay {
   grouping: InitiativeGrouping;
   sort: { field: InitiativeSort; dir: 'asc' | 'desc' };
   emptyGroups: boolean;
+  // Each group is a block of its own, apart from the others.
+  separate: boolean;
+  // The groups folded to their header, each with the grouping it belongs to.
+  collapsed: string[];
   columns: InitiativeColumn[];
   timelineFields: InitiativeTimelineField[];
   scale: TimelineScale;
@@ -37,10 +41,27 @@ export const DEFAULT_INITIATIVES_DISPLAY: InitiativesDisplay = {
   grouping: 'status',
   sort: { field: 'createdAt', dir: 'asc' },
   emptyGroups: false,
+  separate: false,
+  collapsed: [],
   columns: ['team', 'priority', 'owner', 'dates', 'progress', 'health'],
   timelineFields: ['team', 'health'],
   scale: 'month',
 };
+
+// A label group's key lists the ids of every label with its name, and changes as initiatives
+// gain or lose one of them, so a group is remembered by each id apart.
+const groupMarks = (grouping: InitiativeGrouping, key: string) =>
+  key.split(',').map((id) => `${grouping}:${id}`);
+
+export const isGroupCollapsed = ({ grouping, collapsed }: InitiativesDisplay, key: string) =>
+  groupMarks(grouping, key).some((mark) => collapsed.includes(mark));
+
+export function toggleGroup(display: InitiativesDisplay, key: string): string[] {
+  const marks = groupMarks(display.grouping, key);
+  return isGroupCollapsed(display, key)
+    ? display.collapsed.filter((mark) => !marks.includes(mark))
+    : [...display.collapsed, ...marks];
+}
 
 // The last display the user chose is remembered per project, or per workspace under Home,
 // in this browser.
@@ -77,6 +98,10 @@ export function readInitiativesDisplay(place: string): InitiativesDisplay {
     },
     emptyGroups:
       typeof stored.emptyGroups === 'boolean' ? stored.emptyGroups : fallback.emptyGroups,
+    separate: typeof stored.separate === 'boolean' ? stored.separate : fallback.separate,
+    collapsed: Array.isArray(stored.collapsed)
+      ? stored.collapsed.filter((mark) => typeof mark === 'string')
+      : fallback.collapsed,
     columns: someOf(INITIATIVE_COLUMNS, led(stored.columns), fallback.columns),
     timelineFields: someOf(
       INITIATIVE_TIMELINE_FIELDS,

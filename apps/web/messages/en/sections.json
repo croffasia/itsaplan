@@ -130,7 +130,7 @@
     },
     "forms": {
       "label": "Requests",
-      "description": "How people outside the team send the project requests."
+      "description": "Channels for requests from people outside the team and from AI agents."
     },
     "git": {
       "label": "Repositories",
@@ -150,7 +150,11 @@
     }
   },
   "previews": {
-    "available": "Available in It's a Plan Pro.",
+    "availableOn": {
+      "team": "Available on Team, Pro and Cloud.",
+      "pro": "Available on Pro and Cloud Business."
+    },
+    "seePlans": "See plans",
     "dashboard": {
       "title": "Dashboard",
       "description": "Activity across the teams and projects of this workspace.",
@@ -219,14 +223,18 @@
       }
     },
     "forms": {
-      "channels": "Channels",
       "channelsHint": "A form on a link or your site, or the API.",
+      "publicLocked": "A link, the widget and the portal come with Pro",
       "queueHint": "A project page to reply to requests and turn them into issues.",
-      "queueTabs": {
-        "queued": "Waiting",
-        "snoozed": "Snoozed",
-        "decided": "Decided"
-      },
+      "title": "Contact support",
+      "name": "Your name",
+      "email": "Email",
+      "subject": "Subject",
+      "subjectValue": "The invoice opens blank",
+      "details": "Details",
+      "detailsValue": "I download the PDF, but every page is white.",
+      "send": "Send",
+      "waiting": "Waiting",
       "dock": {
         "reply": "Reply",
         "accept": "Accept",
@@ -234,8 +242,15 @@
         "decline": "Decline",
         "snooze": "Snooze"
       },
-      "name": "Your name",
-      "email": "Email"
+      "replyTo": "Reply to {name}…",
+      "agents": {
+        "nameValue": "Payments",
+        "descriptionValue": "Refunds, invoices and anything that spends money",
+        "actionValues": {
+          "refund": "Refund a payment",
+          "payInvoice": "Pay an invoice"
+        }
+      }
     },
     "workflows": {
       "steps": "Steps",
@@ -245,7 +260,7 @@
       "history": "History",
       "costSoFar": "Cost so far",
       "tokensSoFar": "Tokens so far",
-      "agentRuns": "Agent runs",
+      "agentRuns": "Agent sessions",
       "tokens": "Tokens",
       "cost": "Cost",
       "took": "Took",
@@ -275,10 +290,12 @@
     },
     "documentTemplates": {
       "title": "Templates",
-      "description": "Page templates and blocks every project of the workspace can start from. Only the workspace's owner and admins see this page.",
+      "description": "Ready-made pages and blocks for your docs",
       "pages": "Page templates",
+      "pagesText": "Templates are ready-made pages to start from, like meeting notes or a project brief.",
       "pagesPlans": "In It's a Plan Pro on the Team and Pro plans, and on every plan of It's a Plan Cloud.",
       "blocks": "Blocks",
+      "blocksText": "Blocks are ready-made pieces of a page, like a checklist. Put them into any page with \"/\".",
       "blocksPlans": "In It's a Plan Pro on the Pro plan, and on the Business plan of It's a Plan Cloud.",
       "columns": {
         "name": "Name",
@@ -294,6 +311,45 @@
         "risks": "Risks and mitigations",
         "checklist": "Release checklist"
       }
+    }
+  },
+  "channels": {
+    "new": "New channel",
+    "types": {
+      "form": "Form",
+      "agents": "Agents"
+    },
+    "typeHints": {
+      "form": "People outside the team fill it in, or send it through the API.",
+      "agents": "A person approves the actions that agents send here."
+    },
+    "columns": {
+      "channel": "Channel",
+      "type": "Type",
+      "details": "Details",
+      "enabled": "Takes requests"
+    },
+    "agentsHint": "Every request from AI agents comes here.",
+    "always": "Always",
+    "decides": "Decides: {name}",
+    "rules": {
+      "initiator": "Person the agent works for",
+      "owner": "Project owner"
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "descriptionHint": "Agents pick the channel by it.",
+      "incoming": "What comes here",
+      "actions": "These actions, always",
+      "actionsHint": "The agent does not choose.",
+      "conditions": "Only these work items",
+      "conditionsHint": "Leave empty to take any.",
+      "decider": "Who decides",
+      "person": "Person",
+      "deadline": "If no one decides within",
+      "deadlinePlans": "Pro and Cloud Business",
+      "passTo": "pass to"
     }
   }
 }

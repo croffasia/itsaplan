@@ -7,6 +7,8 @@ import {
   insertOwnedTeam,
   lockWorkspaceStorage,
   isReservedSlug,
+  previousSlugAfter,
+  releaseSlug,
   slugTaken,
   teamWorkspaceId,
   integrationCredential,
@@ -20,12 +22,14 @@ import {
   team,
   teamInvite,
   teamMember,
+  teamNotificationSetting,
   teamRole,
   user,
   workspace,
   workspaceManager,
 } from '@repo/db';
-import { and, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
@@ -51,6 +55,11 @@ import {
 } from '#modules/members/service';
 import { getStats, type StatsDto } from '#modules/analytics/service';
 import { teamSkillObjectKeys } from '#modules/agents/skills/service';
+import {
+  deleteUnusedAvatars,
+  removeAvatarImage,
+  uploadAvatarImage,
+} from '#modules/avatars/service';
 import { deleteObjects } from '@repo/storage';
 import {
   assertMayCreateTeam,
@@ -58,6 +67,7 @@ import {
   workspaceGrant,
   workspaceGrants,
   getWorkspaceRole,
+  workspaceAvatars,
   workspaceHoldsWork,
   withSlugConflict,
 } from '#modules/workspaces/service';
@@ -89,6 +99,9 @@ export interface TeamRow {
   workspaceSlug: string;
   name: string;
   slug: string | null;
+  // The slug before the last change. Web paths with it lead to the current one.
+  previousSlug: string | null;
+  image: string | null;
   // How web URLs name the team: the slug, or the id while it has none.
   ref: string;
   // Whether the team is reachable over MCP at all. Off closes its own resources and
@@ -96,6 +109,9 @@ export interface TeamRow {
   mcpEnabled: boolean;
   // Whether the team plans in team cycles instead of cycles of each project.
   teamCycles: boolean;
+  // Whether the team still sends notifications through settings of its own instead of its
+  // workspace's.
+  ownNotificationSettings: boolean;
   // The caller's standing in the team, not a property of the team itself. An agent
   // reading its own team is 'agent', which runs nothing.
   role: TeamStanding;
@@ -174,6 +190,21 @@ export interface TeamProjectOption {
   mcpEnabled: boolean;
 }
 
+export interface TeamMemberProject {
+  id: number;
+  key: string;
+  ref: string;
+  name: string;
+  archivedAt: string | null;
+  membership: {
+    role: MemberRole;
+    roleId: number | null;
+    roleName: string | null;
+    source: MemberSource;
+    isLastOwner: boolean;
+  } | null;
+}
+
 // One member of a project the team owns. The access their membership resolves to is
 // not carried here: it is the matrix of the role they hold, which the reader already
 // has from the team's roles.
@@ -202,9 +233,9 @@ export interface TeamProjectMemberRow {
 // loaded whole.
 export interface TeamProjectDetail {
   // The most recent entry in the project's issue feed, or null when nothing has
-  // happened in it yet.
+  // happened in it yet. Both are null for a reader without work items.
   lastActivityAt: string | null;
-  stats: StatsDto;
+  stats: StatsDto | null;
   // The reader's access to this project, which decides what they may do with its members.
   viewer: {
     role: MemberRole;
@@ -256,8 +287,11 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       workspaceSlug: workspace.slug,
       name: team.name,
       slug: team.slug,
+      previousSlug: team.previousSlug,
+      image: team.image,
       mcpEnabled: team.mcpEnabled,
       teamCycles: team.teamCycles,
+      ownNotificationSettings: isNotNull(teamNotificationSetting.teamId).mapWith(Boolean),
       role: teamMember.role,
       source: teamMember.source,
       joinedAt: teamMember.createdAt,
@@ -266,6 +300,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     .from(team)
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
+    .leftJoin(teamNotificationSetting, eq(teamNotificationSetting.teamId, team.id))
     .where(
       and(
         or(
@@ -366,9 +401,12 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       workspaceSlug: row.workspaceSlug,
       name: row.name,
       slug: row.slug,
+      previousSlug: row.previousSlug,
+      image: row.image,
       ref: teamRef(row),
       mcpEnabled: row.mcpEnabled,
       teamCycles: row.teamCycles,
+      ownNotificationSettings: row.ownNotificationSettings,
       role: standing,
       via: access.via,
       source: (row.source as MemberSource | null) ?? 'invite',
@@ -527,9 +565,14 @@ export async function teamIdsWithPermission(
   userId: string,
   resource: PermissionResource,
   action: PermissionAction,
+  workspaceId?: number,
 ): Promise<number[]> {
   const [rows, locked] = await Promise.all([loadTeamRows(userId), lockedWorkspaceIds()]);
-  const open = rows.filter((row) => !locked.has(row.workspaceId));
+  const open = rows.filter(
+    (row) =>
+      !locked.has(row.workspaceId) &&
+      (workspaceId === undefined || row.workspaceId === workspaceId),
+  );
   const allowed = await Promise.all(
     open.map(async (row) =>
       hasPermission(await callerTeamPermissions(row, userId), resource, action),
@@ -741,6 +784,67 @@ export async function listTeamProjectOptions(
     .orderBy(project.key);
 }
 
+// Every project of the team with the member's place in it. The whole list, since the ones
+// they are not in are what they can be added to.
+export async function listTeamMemberProjects(
+  teamId: number,
+  userId: string,
+): Promise<TeamMemberProject[]> {
+  if (!(await getTeamMembership(teamId, userId))) throw new HttpError(404, 'Member not found');
+  const otherOwner = alias(projectMember, 'other_owner');
+  const rows = await db
+    .select({
+      id: project.id,
+      key: project.key,
+      ref: projectRefSql,
+      name: project.name,
+      archivedAt: project.archivedAt,
+      role: projectMember.role,
+      roleId: projectMember.roleId,
+      roleName: teamRole.name,
+      source: projectMember.source,
+      hasOtherOwner: exists(
+        db
+          .select({ one: sql`1` })
+          .from(otherOwner)
+          .where(
+            and(
+              eq(otherOwner.projectId, project.id),
+              eq(otherOwner.role, 'owner'),
+              ne(otherOwner.userId, userId),
+            ),
+          ),
+      ).mapWith(Boolean),
+    })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .leftJoin(
+      projectMember,
+      and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
+    )
+    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
+    .where(eq(project.teamId, teamId))
+    .orderBy(project.name, project.id);
+
+  return rows.map((row) => ({
+    id: row.id,
+    key: row.key,
+    ref: row.ref,
+    name: row.name,
+    archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
+    membership:
+      row.role === null
+        ? null
+        : {
+            role: row.role as MemberRole,
+            roleId: row.roleId,
+            roleName: row.roleName,
+            source: row.source as MemberSource,
+            isLastOwner: row.role === 'owner' && !row.hasOtherOwner,
+          },
+  }));
+}
+
 // When the project's issue feed last moved. Read as the newest row rather than a
 // max(), which the driver returns as a formatted string instead of a Date.
 async function lastActivityAt(projectId: number): Promise<string | null> {
@@ -780,9 +884,10 @@ export async function getTeamProject(
   );
   if (!viewer) return null;
 
+  const readsWorkItems = hasPermission(viewer.permissions, 'work_items', 'read');
   const [activity, stats, source] = await Promise.all([
-    lastActivityAt(projectId),
-    getStats(projectId),
+    readsWorkItems ? lastActivityAt(projectId) : null,
+    readsWorkItems ? getStats([projectId]) : null,
     getMembershipSource(projectId, userId),
   ]);
 
@@ -868,6 +973,7 @@ export async function createTeam(
   await assertSlugFree(slug);
   return withSlugConflict(() =>
     db.transaction(async (tx) => {
+      await releaseSlug(tx, slug);
       const { team: row, membership } = await insertOwnedTeam(tx, workspaceId, name, ownerId, slug);
       const [space] = await tx
         .select({ slug: workspace.slug })
@@ -879,9 +985,12 @@ export async function createTeam(
         workspaceSlug: space.slug,
         name: row.name,
         slug: row.slug,
+        previousSlug: row.previousSlug,
+        image: row.image,
         ref: teamRef(row),
         mcpEnabled: row.mcpEnabled,
         teamCycles: row.teamCycles,
+        ownNotificationSettings: false,
         role: 'owner',
         via: 'member',
         source: 'invite',
@@ -926,7 +1035,20 @@ export async function updateTeam(
   }
   // Drizzle skips undefined values, and throws when none are left to set.
   if (changes.name !== undefined || changes.slug !== undefined) {
-    await withSlugConflict(() => db.update(team).set(changes).where(eq(team.id, teamId)));
+    await withSlugConflict(() =>
+      db.transaction(async (tx) => {
+        if (changes.slug !== undefined) await releaseSlug(tx, changes.slug);
+        await tx
+          .update(team)
+          .set({
+            ...changes,
+            ...(changes.slug !== undefined && {
+              previousSlug: previousSlugAfter(team, changes.slug),
+            }),
+          })
+          .where(eq(team.id, teamId));
+      }),
+    );
   }
   const [row] = await loadTeamRows(userId, teamId);
   return row;
@@ -943,7 +1065,7 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
   if (!owner) return;
   const takesPages = (await getWorkspaceRole(owner.workspaceId, userId)) === 'owner';
   const skillKeys = await teamSkillObjectKeys(teamId);
-  const pageKeys = await db.transaction(async (tx) => {
+  const deleted = await db.transaction(async (tx) => {
     // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
     await lockWorkspaceStorage(tx, owner.workspaceId);
     const assets = await tx
@@ -951,7 +1073,7 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
       .from(documentAsset)
       .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
       .where(eq(projectDocument.teamId, teamId));
-    const deleted = await tx
+    const [row] = await tx
       .delete(team)
       .where(
         and(
@@ -963,10 +1085,10 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
             : sql`not exists (select 1 from ${projectDocument} where ${projectDocument.teamId} = ${team.id})`,
         ),
       )
-      .returning({ id: team.id });
-    return deleted.length > 0 ? assets.map((asset) => asset.s3Key) : null;
+      .returning({ image: team.image });
+    return row ? { pageKeys: assets.map((asset) => asset.s3Key), image: row.image } : null;
   });
-  if (pageKeys === null) {
+  if (deleted === null) {
     const holdsWork =
       (await db.$count(project, eq(project.teamId, teamId))) > 0 ||
       (await db.$count(aiAgent, eq(aiAgent.teamId, teamId))) > 0;
@@ -977,7 +1099,25 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
         : 'Move or delete the Docs pages of the team first, or ask the owner of its workspace',
     );
   }
-  await deleteObjects([...skillKeys, ...pageKeys]);
+  await deleteObjects([...skillKeys, ...deleted.pageKeys]);
+  await deleteUnusedAvatars([deleted.image]);
+}
+
+async function teamImage(teamId: number): Promise<string | null> {
+  const [row] = await db.select({ image: team.image }).from(team).where(eq(team.id, teamId));
+  return row?.image ?? null;
+}
+
+async function setTeamImage(teamId: number, image: string | null): Promise<void> {
+  await db.update(team).set({ image }).where(eq(team.id, teamId));
+}
+
+export async function replaceTeamAvatar(teamId: number, file: unknown): Promise<string> {
+  return uploadAvatarImage(await teamImage(teamId), file, (image) => setTeamImage(teamId, image));
+}
+
+export async function clearTeamAvatar(teamId: number): Promise<void> {
+  await removeAvatarImage(await teamImage(teamId), (image) => setTeamImage(teamId, image));
 }
 
 async function membershipInTransaction(
@@ -1000,7 +1140,7 @@ async function actorStandingInTransaction(
   userId: string,
 ): Promise<TeamStanding | null> {
   const standing = await membershipInTransaction(tx, teamId, userId);
-  return teamAccess(standing, await workspaceGrant(teamId, userId))?.role ?? null;
+  return teamAccess(standing, await workspaceGrant(teamId, userId, tx))?.role ?? null;
 }
 
 // The last owner row is kept even against the workspace owner, who acts as an owner
@@ -1244,7 +1384,9 @@ export async function releaseWorkspaces(userId: string): Promise<void> {
   const successor = instanceOwner?.id;
   for (const { workspaceId } of owned) {
     if (!(await workspaceHoldsWork(workspaceId))) {
+      const avatars = await workspaceAvatars(workspaceId);
       await db.delete(workspace).where(eq(workspace.id, workspaceId));
+      await deleteUnusedAvatars(avatars);
       continue;
     }
     if (!successor || successor === userId) continue;

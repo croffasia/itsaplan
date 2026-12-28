@@ -49,7 +49,9 @@ export function TableRowLinks({
                 onOpenIssue(link.issue.id);
               }}
             >
-              <span className="w-24 shrink-0">{named && relationLabel(link.relation)}</span>
+              <span className="w-24 shrink-0 text-subtle-foreground">
+                {named && relationLabel(link.relation)}
+              </span>
               {column && (
                 <StateIcon
                   stateType={column.stateType}
@@ -58,7 +60,9 @@ export function TableRowLinks({
                 />
               )}
               {showSource && link.issue.source && <ActorSourceIcon source={link.issue.source} />}
-              <span className="shrink-0 tabular-nums">{link.issue.identifier}</span>
+              <span className="shrink-0 text-subtle-foreground tabular-nums">
+                {link.issue.identifier}
+              </span>
               <span dir="auto" className="truncate">
                 {link.issue.title}
               </span>

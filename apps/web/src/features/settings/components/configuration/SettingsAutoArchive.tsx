@@ -19,7 +19,7 @@ export default function SettingsAutoArchive({ form }: { form: AutoArchiveForm })
           days={form.completedDays}
           editable={form.editable}
           onToggle={form.setCompletedOn}
-          onDays={form.setCompletedDays}
+          onDays={form.saveCompletedDays}
         />
         <SettingsAutoArchiveRow
           title={t('canceledIssues')}
@@ -28,7 +28,7 @@ export default function SettingsAutoArchive({ form }: { form: AutoArchiveForm })
           days={form.canceledDays}
           editable={form.editable}
           onToggle={form.setCanceledOn}
-          onDays={form.setCanceledDays}
+          onDays={form.saveCanceledDays}
         />
       </SettingsCard>
     </SettingsSection>

@@ -56,6 +56,7 @@ export const instagramMediaChildren: CustomToolEntry = {
 // Toggles comments on one of the account's own media.
 export const instagramUpdateMedia: CustomToolEntry = {
   key: 'instagram_update_media',
+  effect: 'write',
   group: 'Media',
   scopes: ['instagram_basic', 'instagram_manage_comments'],
   label: 'Instagram Update Media',
@@ -75,6 +76,7 @@ export const instagramUpdateMedia: CustomToolEntry = {
 // Deletes one of the account's own media.
 export const instagramDeleteMedia: CustomToolEntry = {
   key: 'instagram_delete_media',
+  effect: 'delete',
   group: 'Media',
   scopes: ['instagram_basic', 'instagram_content_publish'],
   label: 'Instagram Delete Media',

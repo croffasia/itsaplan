@@ -98,9 +98,8 @@ export default function IssueLinksPanel({
             delegateUserId: null,
             priority: issue.priority,
           }}
-          // The crumb names the relation from the new issue's end, the way the
-          // subtask one does; the menu picked it from this issue's end.
-          crumb={`${relationLabel(inverseRelation(adding.relation))} ${issue.identifier}`}
+          // Named from the new issue's end; the menu picked it from this issue's end.
+          relation={`${relationLabel(inverseRelation(adding.relation))} ${issue.identifier}`}
           onClose={close}
           onCreated={(created) => {
             linkIssues.mutate({
@@ -141,7 +140,7 @@ export default function IssueLinksPanel({
         <IssueRefList className="gap-y-3">
           {groups.map((group) => (
             <div key={group.relation} className="col-span-full grid grid-cols-subgrid">
-              <h4 className="col-span-full mb-1 px-2 text-xs font-medium text-muted-foreground/70">
+              <h4 className="col-span-full mb-1 px-2 text-xs font-medium text-subtle-foreground">
                 {relationLabel(group.relation)}
               </h4>
               {group.links.map((link) => (

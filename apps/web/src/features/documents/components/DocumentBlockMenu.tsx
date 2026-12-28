@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
-import { ArrowDown, ArrowUp, Copy, GripVertical, Link2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, GripVertical, Link2, Trash } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -120,7 +120,7 @@ export default function DocumentBlockMenu({ editor }: { editor: Editor }) {
             variant="destructive"
             onSelect={() => changeDocumentBlock(editor, position, 'delete')}
           >
-            <Trash2 />
+            <Trash />
             {t('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>

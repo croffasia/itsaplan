@@ -25,6 +25,7 @@
     "statusType": "Durum türü",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
+    "source": "Kaynak",
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
@@ -93,6 +94,7 @@
     "descending": "Azalan",
     "emptyColumns": "Boş sütunlar",
     "emptyGroups": "Boş gruplar",
+    "separateGroups": "Ayrı gruplar",
     "links": "Bağlantılar",
     "separateCards": "Ayrı kartlar olarak",
     "separateRows": "Ayrı satırlar olarak",
@@ -121,6 +123,5 @@
     "columns": "Sütunlar",
     "dates": "Tarihler",
     "properties": "Özellikler"
-  },
-  "layoutCommand": "{layout} düzeni"
+  }
 }

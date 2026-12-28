@@ -4,6 +4,7 @@ import { baserowRequest, idRef, rowValues, tableInput, type BaserowRow } from '.
 
 export const baserowCreateRows: CustomToolEntry = {
   key: 'baserow_create_rows',
+  effect: 'write',
   group: 'Rows',
   label: 'Baserow Create Rows',
   scopes: ['Create'],

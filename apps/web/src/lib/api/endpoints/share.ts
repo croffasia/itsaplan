@@ -146,14 +146,22 @@ export interface ProjectShares {
     sequence: number;
     title: string;
     extended: boolean;
+    token: string;
     expiresAt: string | null;
   }[];
-  views: { id: number; name: string; extended: boolean; expiresAt: string | null }[];
+  views: {
+    id: number;
+    name: string;
+    extended: boolean;
+    token: string;
+    expiresAt: string | null;
+  }[];
   documents: {
     id: number;
     title: string;
     includeChildren: boolean;
     includeIssues: boolean;
+    token: string;
     expiresAt: string | null;
   }[];
   canRevoke: { issues: boolean; views: boolean; documents: boolean };

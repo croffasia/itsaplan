@@ -5,7 +5,9 @@ import {
   Hash,
   Info,
   LayoutTemplate,
+  Mail,
   MessagesSquare,
+  Send,
   ShieldCheck,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -32,10 +34,17 @@ export function useWorkspaceSettingsSections(workspace: WorkspaceSummary): Works
     { id: 'info', label: t('general'), icon: Info, group: 'workspace' },
     { id: 'managers', label: t('managers.title'), icon: ShieldCheck, group: 'workspace' },
     { id: 'model-prices', label: t('modelPrices.title'), icon: BadgeDollarSign, group: 'ai' },
-    // They carry the secrets of a Slack app and a Discord application, so only the owner
-    // opens them.
+    // They carry the secrets of the services notifications go through, so only the owner opens
+    // them.
     ...(workspace.role === 'owner'
       ? [
+          { id: 'email', label: t('email.title'), icon: Mail, group: 'integrations' as const },
+          {
+            id: 'telegram',
+            label: t('telegram.title'),
+            icon: Send,
+            group: 'integrations' as const,
+          },
           { id: 'slack', label: t('slack.title'), icon: Hash, group: 'integrations' as const },
           {
             id: 'discord',

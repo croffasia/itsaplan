@@ -25,8 +25,8 @@ export default function StickerToolbarButton({
         onClick={onClick}
         {...triggerProps}
         className={cn(
-          'nodrag flex size-7 cursor-pointer items-center justify-center rounded text-black/50 hover:bg-black/10 hover:text-black/80',
-          active && 'bg-black/15 text-black',
+          'nodrag flex size-7 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground',
+          active && 'bg-foreground/15 text-foreground',
         )}
       >
         <Icon ref={ref} size={14} />

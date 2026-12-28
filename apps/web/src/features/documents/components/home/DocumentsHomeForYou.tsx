@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import Avatar from '@/components/common/Avatar';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import type { DocumentSpace, DocumentThreadForYou } from '@/lib/api/endpoints/documents';
 import { commentPreview } from '@/utils/commentPreview';
 import { useDocumentLinks } from '../../context/documentLinks';
@@ -22,7 +22,6 @@ export default function DocumentsHomeForYou({
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
-  const relativeTime = useRelativeTime();
   if (threads.length === 0) return null;
 
   return (
@@ -60,12 +59,10 @@ export default function DocumentsHomeForYou({
                   </span>
                 </span>
                 {links.inHome && <DocumentsSpaceLabel spaceKey={spaceKey} className="pt-0.5" />}
-                <time
-                  dateTime={thread.createdAt}
+                <RelativeTime
+                  value={thread.createdAt}
                   className="w-22 shrink-0 text-end text-[13px] text-muted-foreground tabular-nums"
-                >
-                  {relativeTime(thread.createdAt)}
-                </time>
+                />
               </Link>
             </li>
           );

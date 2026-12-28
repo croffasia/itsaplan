@@ -6,11 +6,14 @@
   "member": "Membro",
   "owner": "Proprietario",
   "delete": "Elimina",
+  "open": "Apri",
   "more": "Altro",
   "back": "Indietro",
   "save": "Salva",
   "saving": "Salvataggio…",
   "close": "Chiudi",
+  "previous": "Precedente",
+  "next": "Successivo",
   "name": "Nome",
   "edit": "Modifica",
   "language": "Lingua",
@@ -26,15 +29,22 @@
     "medium": "Media",
     "low": "Bassa"
   },
+  "delegate": {
+    "tooltip": "Delegato a {name}",
+    "working": "{name} ci sta lavorando"
+  },
   "add": "Aggiungi",
   "showMore": "Mostra altro",
   "archived": "Archiviato",
   "clear": "Pulisci",
+  "clearAll": "Azzera tutto",
   "noLabels": "Nessuna etichetta.",
   "enabled": "Attivo",
   "fullscreen": "Schermo intero",
   "exitFullscreen": "Esci dal schermo intero",
   "resizePropertiesPanel": "Ridimensiona il pannello delle proprietà",
+  "resizeSidePanel": "Ridimensiona il pannello laterale",
+  "resizeIssuePanel": "Ridimensiona il pannello dell’issue",
   "resizeTitleColumn": "Ridimensiona la colonna del titolo",
   "today": "Oggi",
   "openGeneralSettings": "Apri impostazioni Generali",
@@ -65,16 +75,18 @@
         "stop": "Ferma la risposta dell'agente"
       },
       "runs": {
-        "toggle": "Mostra o nasconde le esecuzioni degli agenti"
+        "toggle": "Mostra o nasconde le sessioni degli agenti"
       },
       "issue": {
-        "new": "Nuova issue"
+        "new": "Nuova issue",
+        "next": "Apri l’issue successiva nel pannello laterale",
+        "prev": "Apri l’issue precedente nel pannello laterale"
       },
       "initiative": {
         "new": "Nuova iniziativa"
       },
       "view": {
-        "kanban": "Layout board",
+        "kanban": "Layout kanban",
         "table": "Layout tabella",
         "timeline": "Layout timeline",
         "calendar": "Layout calendario"
@@ -132,6 +144,11 @@
     "importFailed": "L'importazione non è riuscita.",
     "importConfirmed": "{count, plural, one {Creata # issue} other {Create # issue}}",
     "importSkippedRow": "Riga {row} saltata: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Il titolo è vuoto",
+      "duplicateTitle": "Esiste già un'issue con questo titolo",
+      "invalidDate": "“{value}” non è una data valida"
+    },
     "contextSize": "Contesto della conversazione: {count, plural, one {# token} other {# token}}",
     "contextUnavailable": "La dimensione del contesto non è disponibile per questo agente"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "Dettaglio completo dell'issue",
     "fullDetailsHint": "Assegnatari, etichette, campi personalizzati e attività.",
     "includeSubpages": "Includi sottopagine",
-    "includeIssues": "Mostra issue collegate",
     "throughDocuments": "Pubblico tramite documenti condivisi",
     "throughDocumentsHint": "Queste pagine condivise nominano questa issue e mostrano issue collegate, quindi può essere letta tramite i loro link.",
-    "overviewTitle": "Pubblico",
-    "overviewDescription": "Tutto ciò che in questo progetto chiunque abbia il link può leggere, e quando ogni link smette di funzionare.",
-    "overviewEmpty": "Niente in questo progetto è condiviso pubblicamente.",
+    "overviewDescription": "Cosa può leggere in questo progetto chiunque abbia un link.",
+    "overviewEmptyTitle": "Nessun link pubblico ancora",
+    "overviewEmptyDescription": "Mostra una issue, un documento o una vista a chi non ha un account, come un cliente. Il link si crea nella issue, nel documento o nella vista.",
+    "overviewOffTitle": "I link pubblici sono disattivati",
+    "overviewOffDescription": "Il proprietario può attivarli nelle impostazioni del workspace.",
     "overviewClosed": "I link pubblici sono disattivati per questo progetto. Questi link non si aprono finché non vengono riattivati. Puoi comunque revocarli.",
-    "overviewDocuments": "Documenti",
-    "overviewIssues": "Issue",
-    "overviewViews": "Viste",
+    "overviewType": "Tipo",
+    "overviewDocument": "Documento",
+    "overviewIssue": "Issue",
+    "overviewView": "Vista",
+    "overviewAlsoShows": "Mostra anche",
+    "overviewSubpages": "Sottopagine",
+    "overviewLinkedIssues": "Issue collegate",
     "revokeAll": "Revoca tutti i link",
     "revokeAllTitle": "Revocare tutti i link pubblici?",
     "revokeAllHint": "Ogni link pubblico di questo progetto che puoi modificare smette di funzionare subito. Condividere di nuovo crea link nuovi.",
@@ -376,5 +398,28 @@
     "application": "Applicazione Discord",
     "applicationHint": "L'applicazione a cui appartiene il bot token. I membri ne vedono il nome quando si connettono."
   },
-  "fromHost": "Da {host}"
+  "fromHost": "Da {host}",
+  "findTeam": "Trova un team",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Carica",
+    "change": "Cambia",
+    "uploading": "Caricamento…",
+    "updated": "Avatar aggiornato",
+    "removed": "Avatar rimosso",
+    "tooLarge": "L'immagine supera il limite di {mb} MB",
+    "formats": "PNG, JPEG, GIF, WebP o AVIF.",
+    "maxSize": "Fino a {mb} MB."
+  },
+  "projectSources": {
+    "title": "Team e progetti",
+    "wholeTeam": "tutti i progetti, anche quelli nuovi",
+    "onlyMe": "Solo io",
+    "workspace": "Workspace"
+  },
+  "loadFailed": {
+    "title": "Impossibile caricare i dati",
+    "hint": "Controlla la tua connessione e riprova.",
+    "retry": "Riprova"
+  }
 }

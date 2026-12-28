@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { auth } from '@repo/auth';
 import { app, api, authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -466,9 +464,10 @@ describe('links of a team page to work items and initiatives', () => {
       .mcp.patch({ projects: [{ projectId: ops.id, enabled: false }] });
 
     const client = await mcpClient(owner.userId);
-    const result = CallToolResultSchema.parse(
-      await client.callTool({ name: 'list_document_issues', arguments: { documentId: page.id } }),
-    );
+    const result = await client.callTool({
+      name: 'list_document_issues',
+      arguments: { documentId: page.id },
+    });
     const first = result.content[0];
     const listed = first?.type === 'text' ? JSON.parse(first.text) : null;
 

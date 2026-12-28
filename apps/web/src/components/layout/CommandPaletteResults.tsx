@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -13,7 +14,7 @@ import CommandPaletteOtherIssues from './CommandPaletteOtherIssues';
 
 // The server results for what the user types: the open project's issues, the Docs
 // pages (of the open project, or of the whole workspace with `allProjects`), the
-// initiatives, then the issues of every other project. The palette
+// initiatives, then the issues of every other project. `children` go last. The palette
 // mounts it afresh when the input goes from empty to text, so a search never shows
 // the hits of the one before. While the user types on, each group keeps its hits
 // until the next ones arrive, and until the first issues arrive one row says the
@@ -26,6 +27,7 @@ export default function CommandPaletteResults({
   allProjects,
   onOpenIssue,
   onClose,
+  children,
 }: {
   query: string;
   projectKey: string | null;
@@ -34,6 +36,7 @@ export default function CommandPaletteResults({
   // Closes the palette, as onClose does, and opens the open project's issue.
   onOpenIssue: (sequenceNumber: number) => void;
   onClose: () => void;
+  children?: ReactNode;
 }) {
   const t = useTranslations('palette');
   const router = useRouter();
@@ -96,6 +99,7 @@ export default function CommandPaletteResults({
           }}
         />
       )}
+      {issuesAnswered && children}
     </>
   );
 }

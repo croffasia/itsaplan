@@ -16,7 +16,7 @@
   "noHistory": "L'agente non conserva cronologia. Questa chat viene persa al ricaricamento.",
   "untitledThread": "Nuova conversazione",
   "deleteThread": "Elimina conversazione",
-  "deleteThreadConfirm": "“{title}” e i suoi messaggi vengono eliminati definitivamente.",
+  "deleteThreadConfirm": "<b>{title}</b> e i suoi messaggi vengono eliminati definitivamente.",
   "noThreads": "Nessuna conversazione ancora. Invia un messaggio per iniziare.",
   "searchThreads": "Cerca conversazioni",
   "noMatches": "Nessun risultato.",
@@ -30,7 +30,6 @@
   "sessionLabel": "Id sessione locale",
   "sessionHint": "La sessione che il runner dell'agente conserva sulla sua macchina. Riprendila lì per leggere la trascrizione completa con le sue chiamate agli strumenti.",
   "createIn": "Crea l’agente nel team",
-  "findTeam": "Trova un team",
   "emptyDescriptionHome": "Chatta con un agente di uno dei tuoi progetti: uno interno, o uno esterno tramite il suo runner.",
   "emptyDescriptionHomeMember": "Chatta con un agente di uno dei tuoi progetti. Lì non ce n’è ancora nessuno: chiedi al proprietario o a un manager del tuo team di aggiungerne uno."
 }

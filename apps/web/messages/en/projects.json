@@ -31,13 +31,11 @@
   "archived": "{name} archived",
   "restored": "{name} restored",
   "deleteDialog": {
-    "title": "Delete {name}?",
     "confirm": "Delete permanently",
     "description": "<strong>{name}</strong> is deleted with everything in it. This cannot be undone.",
     "typeToConfirm": "Type <code>{key}</code> to confirm."
   },
   "leaveDialog": {
-    "title": "Leave {name}?",
     "confirm": "Leave project",
     "description": "You will lose access to <strong>{name}</strong> and its work items. To join again you need a new invite from an owner."
   },

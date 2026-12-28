@@ -116,7 +116,7 @@ describe('team and workspace run queues', () => {
     expect(project.status).toBe(200);
     expect(titles(project.data!)).toEqual(['first']);
     const runId = team.items[0]!.id;
-    expect((await asManager['agent-runs']({ runId })['internal-trace'].get()).status).toBe(200);
+    expect((await asManager['agent-runs']({ runId }).trace.get()).status).toBe(200);
 
     const marker = async () =>
       (await asManager.sync.rev.get({ query: { scopes: 'runnerQueue:1' } })).data!.revs[

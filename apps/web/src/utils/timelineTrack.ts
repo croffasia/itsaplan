@@ -19,9 +19,11 @@ export const SCALE_DAY_W: Record<TimelineScale, number> = { week: 32, month: 12,
 
 export const TIMELINE_ROW_H = 40;
 export const TIMELINE_GROUP_H = 32;
+// The months and the days with the border under them.
+export const TIMELINE_HEADER_H = 73;
 
 // Faint, so the bars and the today line stand out from the day grid.
-const GRID_COLOR = 'color-mix(in oklab, var(--border) 40%, transparent)';
+const GRID_COLOR = 'color-mix(in oklab, var(--border) 30%, transparent)';
 
 // A consecutive same-month run, for the month labels above the day numbers.
 export interface MonthLabel {

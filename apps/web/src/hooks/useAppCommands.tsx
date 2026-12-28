@@ -1,24 +1,24 @@
 import { useRouter } from 'next/navigation';
 import {
+  Bot,
   Building2,
   CirclePlay,
   LayoutGrid,
   ListChecks,
-  MessagesSquare,
   Plus,
   SquarePlus,
-  Target,
+  Navigation2,
 } from 'lucide-react';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useTranslations } from 'next-intl';
 import { VIEWS, type WorkItemsView } from '@/utils/viewTypes';
-import { byKey } from '@/utils/messageKey';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { homePath } from '@/utils/paths';
 import { useHotkeyFormatter } from '@/context/useHotkeys';
 import type { Command, CommandSection } from '@/utils/commands';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 
 // The commands that are not tied to one issue: the work items board controls
 // (shown only while the board is open), the general project commands, the projects of
@@ -65,9 +65,8 @@ export function useAppCommands({
   const router = useRouter();
   const workspace = useCurrentWorkspace();
   const workspaces = useWorkspacesQuery().data ?? [];
-  const t = useTranslations('display');
+  const tHotkeys = useTranslations('common.hotkeys');
   const tPalette = useTranslations('palette');
-  const layout = byKey(useTranslations('display.layouts'));
   const { can } = usePermissions();
   const hotkey = useHotkeyFormatter();
 
@@ -76,7 +75,7 @@ export function useAppCommands({
     for (const { value, icon: Icon, hotkey: id } of VIEWS) {
       boardItems.push({
         id: `board.view.${value}`,
-        label: t('layoutCommand', { layout: layout(value) }),
+        label: tHotkeys(`commands.${id}`),
         icon: <Icon />,
         keywords: 'view layout switch',
         shortcut: hotkey(id) ?? undefined,
@@ -113,7 +112,7 @@ export function useAppCommands({
     generalItems.push({
       id: 'general.new-initiative',
       label: tPalette('newInitiative'),
-      icon: <Target />,
+      icon: <Navigation2 />,
       keywords: 'create add goal',
       shortcut: hotkey('initiative.new') ?? undefined,
       run: onNewInitiative,
@@ -123,7 +122,7 @@ export function useAppCommands({
     generalItems.push({
       id: 'general.ai-chat',
       label: tPalette('toggleChat'),
-      icon: <MessagesSquare />,
+      icon: <Bot />,
       keywords: 'ai agents chat panel',
       shortcut: hotkey('chat.toggle') ?? undefined,
       run: onToggleChat,
@@ -167,7 +166,15 @@ export function useAppCommands({
           .map((w) => ({
             id: `workspace.switch.${w.id}`,
             label: w.name,
-            icon: <Building2 />,
+            icon: (
+              <WorkspaceMark
+                name={w.name}
+                color={w.color}
+                image={w.image}
+                icon={<Building2 />}
+                className="size-4 rounded-[4px] text-[9px]"
+              />
+            ),
             keywords: 'switch workspace home',
             checked: w.id === workspace?.id,
             run: () => router.push(homePath(w.slug)),

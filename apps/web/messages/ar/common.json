@@ -6,11 +6,14 @@
   "member": "عضو",
   "owner": "مالك",
   "delete": "حذف",
+  "open": "فتح",
   "more": "المزيد",
   "back": "رجوع",
   "save": "حفظ",
   "saving": "جارٍ الحفظ…",
   "close": "إغلاق",
+  "previous": "السابق",
+  "next": "التالي",
   "name": "الاسم",
   "edit": "تعديل",
   "language": "اللغة",
@@ -26,15 +29,22 @@
     "medium": "متوسطة",
     "low": "منخفضة"
   },
+  "delegate": {
+    "tooltip": "المفوَّض: {name}",
+    "working": "{name} يعمل عليها الآن"
+  },
   "add": "إضافة",
   "showMore": "عرض المزيد",
   "archived": "مؤرشف",
   "clear": "مسح",
+  "clearAll": "مسح الكل",
   "noLabels": "لا توجد وسوم.",
   "enabled": "مُفعّل",
   "fullscreen": "ملء الشاشة",
   "exitFullscreen": "إنهاء ملء الشاشة",
   "resizePropertiesPanel": "تغيير عرض لوحة الخصائص",
+  "resizeSidePanel": "تغيير عرض اللوحة الجانبية",
+  "resizeIssuePanel": "تغيير عرض لوحة المهمة",
   "resizeTitleColumn": "تغيير عرض عمود العنوان",
   "today": "اليوم",
   "openGeneralSettings": "فتح الإعدادات العامة",
@@ -65,18 +75,20 @@
         "stop": "إيقاف رد الوكيل"
       },
       "runs": {
-        "toggle": "إظهار تشغيلات الوكلاء أو إخفاؤها"
+        "toggle": "إظهار جلسات الوكلاء أو إخفاؤها"
       },
       "issue": {
-        "new": "مهمة جديدة"
+        "new": "مهمة جديدة",
+        "next": "فتح المهمة التالية في اللوحة الجانبية",
+        "prev": "فتح المهمة السابقة في اللوحة الجانبية"
       },
       "initiative": {
         "new": "مبادرة جديدة"
       },
       "view": {
-        "kanban": "تخطيط اللوحة",
+        "kanban": "تخطيط كانبان",
         "table": "تخطيط الجدول",
-        "timeline": "تخطيط الجدول الزمني",
+        "timeline": "تخطيط الخط الزمني",
         "calendar": "تخطيط التقويم"
       },
       "board": {
@@ -132,6 +144,11 @@
     "importFailed": "فشل الاستيراد.",
     "importConfirmed": "{count, plural, one {تم إنشاء مهمة واحدة} other {تم إنشاء # مهام}}",
     "importSkippedRow": "تم تخطي الصف {row}: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "العنوان فارغ",
+      "duplicateTitle": "توجد مهمة بهذا العنوان بالفعل",
+      "invalidDate": "«{value}» ليس تاريخًا صالحًا"
+    },
     "contextSize": "سياق المحادثة: {count, plural, zero {# رمز} one {رمز واحد} two {رمزان} few {# رموز} many {# رمزًا} other {# رمز}}",
     "contextUnavailable": "حجم السياق غير متاح لهذا الوكيل"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "تفاصيل المهمة كاملة",
     "fullDetailsHint": "المسؤولين والوسوم والحقول المخصصة والنشاط.",
     "includeSubpages": "تضمين الصفحات الفرعية",
-    "includeIssues": "إظهار المهام المرتبطة",
     "throughDocuments": "عامة عن طريق مستندات مشتركة",
     "throughDocumentsHint": "الصفحات المشتركة دي بتذكر المهمة دي وبتعرض المهام المرتبطة، فممكن تتقري من روابطها.",
-    "overviewTitle": "عام",
-    "overviewDescription": "كل حاجة في المشروع ده أي حد معاه الرابط يقدر يقراها، وإمتى كل رابط بيبطل.",
-    "overviewEmpty": "مفيش حاجة في المشروع ده متشاركة للعامة.",
+    "overviewDescription": "ما يمكن لأي شخص لديه رابط قراءته في هذا المشروع.",
+    "overviewEmptyTitle": "لا توجد روابط عامة بعد",
+    "overviewEmptyDescription": "اعرض مهمة أو مستندًا أو عرضًا على شخص ليس لديه حساب، مثل عميل. يُنشأ الرابط من داخل المهمة أو المستند أو العرض نفسه.",
+    "overviewOffTitle": "الروابط العامة متوقفة",
+    "overviewOffDescription": "يمكن لمالك مساحة العمل تشغيلها من إعدادات مساحة العمل.",
     "overviewClosed": "الروابط العامة مقفولة للمشروع ده. الروابط دي مش هتفتح لحد ما تتفتح تاني. لسه تقدر تلغيها.",
-    "overviewDocuments": "المستندات",
-    "overviewIssues": "المهام",
-    "overviewViews": "العروض",
+    "overviewType": "النوع",
+    "overviewDocument": "المستند",
+    "overviewIssue": "المهمة",
+    "overviewView": "العرض",
+    "overviewAlsoShows": "يعرض أيضًا",
+    "overviewSubpages": "الصفحات الفرعية",
+    "overviewLinkedIssues": "المهام المرتبطة",
     "revokeAll": "إلغاء كل الروابط",
     "revokeAllTitle": "إلغاء كل الروابط العامة؟",
     "revokeAllHint": "كل رابط عام في المشروع ده تقدر تغيّره هيبطل فورًا. المشاركة تاني بتعمل روابط جديدة.",
@@ -238,18 +260,18 @@
     "insertNamed": "إدراج {name}",
     "noImages": "مفيش صور مرفقة لسه. ارفع صورة من لوحة المرفقات، أو ارميها على المحرر على طول.",
     "image": "صورة",
-    "linkPreview": "Link preview",
+    "linkPreview": "معاينة الرابط",
     "personCard": "بطاقة الشخص",
     "openIssues": "{count, plural, zero {لا توجد مهام مفتوحة} one {مهمة مفتوحة واحدة} two {مهمتان مفتوحتان} few {# مهام مفتوحة} many {# مهمة مفتوحة} other {# مهمة مفتوحة}}",
-    "loadingPreview": "Loading preview…",
-    "previewUnavailable": "A preview is not available. Open the link to view this page.",
-    "internalPage": "ItsAPlan page",
-    "internalPreviewUnavailable": "This page is unavailable or you do not have access.",
-    "previewNoteCount": "{count, plural, one {# note} other {# notes}}",
-    "previewCustomField": "Custom field",
-    "previewAllWorkItems": "All work items",
-    "previewUpdated": "Updated {date}",
-    "previewOtherValues": "({count} more)",
+    "loadingPreview": "جارٍ تحميل المعاينة…",
+    "previewUnavailable": "المعاينة غير متاحة. افتح الرابط لعرض هذه الصفحة.",
+    "internalPage": "صفحة ItsAPlan",
+    "internalPreviewUnavailable": "هذه الصفحة غير متاحة أو ليس لديك إذن بالوصول إليها.",
+    "previewNoteCount": "{count, plural, zero {لا ملاحظات} one {ملاحظة واحدة} two {ملاحظتان} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}}",
+    "previewCustomField": "حقل مخصص",
+    "previewAllWorkItems": "كل عناصر العمل",
+    "previewUpdated": "آخر تحديث {date}",
+    "previewOtherValues": "(+{count})",
     "previewLink": "معاينة الرابط",
     "previewLinks": "معاينة الروابط ({count})",
     "previewNamedLink": "معاينة {name}",
@@ -376,5 +398,28 @@
     "application": "تطبيق Discord",
     "applicationHint": "التطبيق الذي يتبع له رمز الروبوت. يرى الأعضاء اسمه عند الربط."
   },
-  "fromHost": "من {host}"
+  "fromHost": "من {host}",
+  "findTeam": "ابحث عن فريق",
+  "avatar": {
+    "title": "الصورة الرمزية",
+    "upload": "رفع",
+    "change": "تغيير",
+    "uploading": "جارٍ الرفع…",
+    "updated": "تم تحديث الصورة الرمزية",
+    "removed": "تمت إزالة الصورة الرمزية",
+    "tooLarge": "تتجاوز الصورة الحد الأقصى {mb} م.ب",
+    "formats": "PNG أو JPEG أو GIF أو WebP أو AVIF.",
+    "maxSize": "حتى {mb} م.ب."
+  },
+  "projectSources": {
+    "title": "الفرق والمشاريع",
+    "wholeTeam": "كل المشاريع، والجديدة أيضًا",
+    "onlyMe": "أنا فقط",
+    "workspace": "مساحة العمل"
+  },
+  "loadFailed": {
+    "title": "تعذّر تحميل البيانات",
+    "hint": "تحقّق من اتصالك ثم حاول مرة أخرى.",
+    "retry": "إعادة المحاولة"
+  }
 }

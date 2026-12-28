@@ -42,7 +42,7 @@ export function TableRowSubtasks({
           >
             {/* Marks the row as nested under the issue row above: it is otherwise
                 only indented, which reads as a link row. */}
-            <CornerDownRight className="size-3 shrink-0 text-muted-foreground/60" />
+            <CornerDownRight className="size-3 shrink-0 text-subtle-foreground" />
             {column && (
               <StateIcon
                 stateType={column.stateType}
@@ -51,11 +51,10 @@ export function TableRowSubtasks({
               />
             )}
             {showSource && subtask.source && <ActorSourceIcon source={subtask.source} />}
-            <span className="shrink-0 tabular-nums">{subtask.identifier}</span>
-            <span
-              dir="auto"
-              className={cn('truncate', done && 'text-muted-foreground/60 line-through')}
-            >
+            <span className="shrink-0 text-subtle-foreground tabular-nums">
+              {subtask.identifier}
+            </span>
+            <span dir="auto" className={cn('truncate', done && 'line-through')}>
               {subtask.title}
             </span>
             <SubtaskProgress issueId={subtask.id} maps={maps} />

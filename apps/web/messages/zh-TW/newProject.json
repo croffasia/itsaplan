@@ -49,7 +49,6 @@
     "schedules": "排程"
   },
   "title": "新建專案",
-  "copyTitle": "複製專案「{name}」",
   "create": "新建專案",
   "copyAction": "複製專案",
   "defaultAgents": "將加入此專案的代理：{names}",

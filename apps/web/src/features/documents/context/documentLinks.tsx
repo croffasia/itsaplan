@@ -13,6 +13,7 @@ import {
   homeTeamDocumentPath,
   homeTeamDocumentsPath,
   homeWorkspaceDocumentPath,
+  homeWorkspaceDocumentsPath,
 } from '@/utils/paths';
 import type { WorkspaceDocumentsSpace } from '../hooks/useDocumentsOfWorkspace';
 
@@ -54,7 +55,8 @@ export function useDocumentLinks() {
   const home = (spaceKey: DocumentSpaceKey) => {
     const space = parseSpaceKey(spaceKey);
     if (space.kind === 'team') return homeTeamDocumentsPath(ws, teamRef(space.teamId));
-    if (space.kind === 'workspace' || inHome) return homeDocumentsPath(ws);
+    if (space.kind === 'workspace') return homeWorkspaceDocumentsPath(ws);
+    if (inHome) return homeDocumentsPath(ws);
     return documentsPath(ws, space.ref);
   };
   return {

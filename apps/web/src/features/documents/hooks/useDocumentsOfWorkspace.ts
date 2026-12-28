@@ -30,10 +30,13 @@ export interface WorkspaceDocumentsSpace {
   key: DocumentSpaceKey;
   kind: 'workspace' | 'team' | 'project';
   name: string;
+  // The avatar of the workspace or the team whose own pages these are.
+  image: string | null;
   workspaceId: number;
   teamId: number | null;
   teamRef: string | null;
   teamName: string | null;
+  teamImage: string | null;
   project: Project | null;
   access: DocumentsAccess;
   // It holds a page the user sees, as the workspace's request found.
@@ -42,12 +45,15 @@ export interface WorkspaceDocumentsSpace {
 
 const NO_VISITS: DocumentVisit[] = [];
 
-// The Docs of the current workspace, or of one of its teams, that the user reads: the workspace's
-// own, then each team's own followed by its projects', by name. One request loads what Docs home
-// and the rail show until a tree is opened, and fills each space's own query keys with it, so a
-// write or a live refresh refetches only that space. A team's page reads the same request as the
-// rail.
-export function useDocumentsOfWorkspace(teamRef?: string) {
+// The Docs of the current workspace that the user reads: the workspace's own, then each team's own
+// followed by its projects', by name. `teamRef` leaves one team's, `ownOnly` the workspace's own.
+// One request loads what Docs home and the rail show until a tree is opened, and fills each space's
+// own query keys with it, so a write or a live refresh refetches only that space. Every Docs home
+// reads the same request as the rail.
+export function useDocumentsOfWorkspace({
+  teamRef,
+  ownOnly = false,
+}: { teamRef?: string; ownOnly?: boolean } = {}) {
   const ws = useWorkspaceSlug();
   const workspace = useCurrentWorkspace();
   const projectsQuery = useProjectsQuery();
@@ -95,15 +101,18 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
         key: own.key,
         kind: 'workspace',
         name: workspace.name,
+        image: workspace.image,
         workspaceId: workspace.id,
         teamId: null,
         teamRef: null,
         teamName: null,
+        teamImage: null,
         project: null,
         access: spaceAccessOf(own.rights, own.manage),
         hasPages: own.hasPages,
       });
     }
+    if (ownOnly) return all;
     const teamIds = [
       ...new Set([...teams.map((team) => team.id), ...candidates.map((p) => p.teamId)]),
     ];
@@ -115,19 +124,23 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
         ),
       );
     for (const { id, team } of ordered) {
-      const ref = team?.ref ?? candidates.find((p) => p.teamId === id)?.teamRef ?? '';
+      const inTeam = candidates.find((p) => p.teamId === id);
+      const ref = team?.ref ?? inTeam?.teamRef ?? '';
       if (teamRef !== undefined && ref !== teamRef && String(id) !== teamRef) continue;
       const name = team?.name ?? teamNameOf(candidates, id);
+      const teamImage = team?.image ?? inTeam?.teamImage ?? null;
       const teamOwn = loaded.get(teamSpaceKey(id));
       if (teamOwn) {
         all.push({
           key: teamOwn.key,
           kind: 'team',
           name,
+          image: teamImage,
           workspaceId: teamOwn.workspaceId,
           teamId: id,
           teamRef: ref,
           teamName: name,
+          teamImage,
           project: null,
           access: spaceAccessOf(teamOwn.rights, teamOwn.manage),
           hasPages: teamOwn.hasPages,
@@ -140,10 +153,12 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
           key: project.ref,
           kind: 'project',
           name: project.name,
+          image: null,
           workspaceId: access.workspaceId,
           teamId: id,
           teamRef: ref,
           teamName: name,
+          teamImage,
           project,
           access: { viewer: access.viewer, permissions: access.permissions },
           hasPages: access.hasPages,
@@ -151,7 +166,7 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
       }
     }
     return all;
-  }, [loadAll.data, teams, candidates, workspace, teamRef]);
+  }, [loadAll.data, teams, candidates, workspace, teamRef, ownOnly]);
 
   // The keys the call above filled. They read the cache it left and refetch only when a live
   // refresh or a write invalidates them, or the user opened another page there.

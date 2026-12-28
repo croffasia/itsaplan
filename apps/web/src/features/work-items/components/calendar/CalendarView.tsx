@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { DndContext, DragOverlay, pointerWithin } from '@dnd-kit/core';
+import { DndContext, pointerWithin } from '@dnd-kit/core';
 import { useTranslations } from 'next-intl';
 import type { Issue } from '@/lib/api/endpoints/issues';
-import { buildMaps, issueColor, type WorkItemsViewProps } from '@/utils/project';
+import { issueColor, type WorkItemsViewProps } from '@/utils/project';
 import { useDndSensors } from '@/lib/dnd';
 import { usePermissions } from '@/hooks/usePermissions';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
+import { toDateStr } from '@/utils/dates';
 import { bucketByDay, isFullWeek, visibleDays } from '../../utils/calendar';
 import { useCalendarDrop } from '../../hooks/useCalendarDrop';
 import { useCalendarSchedule } from '../../hooks/useCalendarSchedule';
+import { useMaps } from '../../hooks/useMaps';
 import { BulkSelection } from '../shared/BulkSelection';
-import { DragCountBadge } from '../shared/DragCountBadge';
+import { CalendarDragOverlay } from './CalendarDragOverlay';
 import { CalendarNav } from './CalendarNav';
 import { CalendarMonthGrid } from './CalendarMonthGrid';
 import { CalendarDayGrid } from './CalendarDayGrid';
@@ -25,6 +28,7 @@ export default function CalendarView({
   settings,
   onSettingsChange,
   onOpenIssue,
+  onAddIssue,
   newIssueDefaults,
   readOnly,
 }: WorkItemsViewProps) {
@@ -38,16 +42,13 @@ export default function CalendarView({
     project,
     dateField: settings.calendarDateField,
     newIssueDefaults,
+    onAddIssue,
   });
-  const { activeIssue, activeCount, ...dragHandlers } = useCalendarDrop({
-    project,
-    schedule,
-    weekStart: settings.weekStart,
-  });
+  const dragHandlers = useCalendarDrop({ project, schedule, weekStart: settings.weekStart });
 
   const today = new Date();
   const mode = settings.calendarMode;
-  const maps = buildMaps(project);
+  const maps = useMaps(project);
   const dot = (issue: Issue) => issueColor(issue, maps);
   const weekdayNames = WEEKDAY_KEYS.map((key) => t(`weekdays.${key}`));
   const { byDay, unscheduled } = bucketByDay(project.issues, schedule.dayOf);
@@ -68,6 +69,14 @@ export default function CalendarView({
   // Only the cards of the open unscheduled panel are selectable: the selection is
   // for placing them on the calendar together.
   const selectableIssues = settings.calendarUnscheduledCollapsed ? [] : unscheduled;
+  // The open unscheduled panel comes first, as on a wide screen, then the days in order.
+  const unscheduledShown = readOnly || !settings.calendarUnscheduledCollapsed;
+  usePublishIssueOrder(
+    [
+      ...(unscheduledShown ? unscheduled : []),
+      ...days.flatMap((day) => byDay.get(toDateStr(day)) ?? []),
+    ].map((i) => i.id),
+  );
 
   return (
     <BulkSelection project={project} issues={selectableIssues} readOnly={readOnly}>
@@ -75,7 +84,7 @@ export default function CalendarView({
         {/* The unscheduled panel comes first: at the start on a wide screen, under
           the calendar on a phone. */}
         <div className="flex h-full flex-col-reverse sm:flex-row">
-          {!readOnly && settings.calendarUnscheduledCollapsed ? (
+          {!unscheduledShown ? (
             <CalendarUnscheduledStrip
               dateField={settings.calendarDateField}
               count={unscheduled.length}
@@ -116,21 +125,7 @@ export default function CalendarView({
           </div>
         </div>
 
-        {/* dropAnimation disabled: the move is applied optimistically, so animating
-          the overlay back to its source cell first makes it look like it snaps
-          back before reappearing on the new day. */}
-        <DragOverlay dropAnimation={null}>
-          {activeIssue ? (
-            <div className="relative flex items-center gap-1 rounded bg-background px-1.5 py-0.5 text-xs shadow-md">
-              <span
-                className="inline-block size-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: dot(activeIssue) }}
-              />
-              <span className="truncate text-foreground">{activeIssue.title}</span>
-              <DragCountBadge count={activeCount} />
-            </div>
-          ) : null}
-        </DragOverlay>
+        <CalendarDragOverlay issues={project.issues} dot={dot} />
       </DndContext>
     </BulkSelection>
   );

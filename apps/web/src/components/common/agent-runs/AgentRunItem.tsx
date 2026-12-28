@@ -2,25 +2,21 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { IssueAgentRun } from '@/lib/api/endpoints/issues';
-import { useRelativeTime } from '@/context/relativeTimeContext';
+import RelativeTime from '@/components/common/RelativeTime';
 import { formatDateTime } from '@/utils/dates';
 import { Badge } from '@/components/ui/badge';
 import { AgentContextSize } from '@/components/common/agent-chat/AgentContextSize';
 import AgentRunBlock from './AgentRunBlock';
-import AgentRunTrace from './AgentRunTrace';
-import AgentRunExternalTrace from './AgentRunExternalTrace';
+import AgentRunTraceSteps from './AgentRunTraceSteps';
 
 export default function AgentRunItem({
-  issueId,
   run,
   defaultOpen = false,
 }: {
-  issueId: number | null;
   run: IssueAgentRun;
   defaultOpen?: boolean;
 }) {
   const t = useTranslations('issue.agentRuns');
-  const relativeTime = useRelativeTime();
   const [open, setOpen] = useState(defaultOpen);
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
@@ -40,13 +36,7 @@ export default function AgentRunItem({
           #{run.id} · {t(`triggers.${run.trigger}`)}
         </span>
         {run.contextTokens != null && <AgentContextSize tokens={run.contextTokens} />}
-        <time
-          className="ms-auto text-muted-foreground"
-          dateTime={run.createdAt}
-          title={formatDateTime(run.createdAt)}
-        >
-          {relativeTime(run.createdAt)}
-        </time>
+        <RelativeTime value={run.createdAt} className="ms-auto text-muted-foreground" />
       </button>
       {open && (
         <div className="space-y-3 pb-4">
@@ -67,13 +57,7 @@ export default function AgentRunItem({
           <AgentRunBlock label={t('task')} value={run.prompt} />
           <AgentRunBlock label={t('error')} value={run.lastError} />
           <AgentRunBlock label={t('result')} value={run.output} />
-          {run.kind === 'internal' && issueId != null ? (
-            <AgentRunTrace issueId={issueId} runId={run.id} />
-          ) : null}
-          {run.kind === 'external' && <AgentRunExternalTrace run={run} />}
-          {issueId == null && run.kind !== 'external' && (
-            <p className="text-xs text-muted-foreground">{t('externalHint')}</p>
-          )}
+          <AgentRunTraceSteps run={run} />
         </div>
       )}
     </div>

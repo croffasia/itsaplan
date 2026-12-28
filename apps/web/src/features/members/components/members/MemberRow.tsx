@@ -2,6 +2,7 @@
 
 import { LogOut, UserMinus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { MemberRoleControl } from '@/cloud';
 import type { MemberRow as Member } from '@/lib/api/endpoints/members';
 import type { Role } from '@/lib/api/endpoints/roles';
 import { formatDateTime } from '@/utils/dates';
@@ -13,7 +14,6 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useSession } from '@/lib/auth-client';
 import MemberAgentBadge from './MemberAgentBadge';
 import MemberProvisionedBadge from '@/components/common/MemberProvisionedBadge';
-import MemberRoleControl from './MemberRoleControl';
 import MemberDescription from './MemberDescription';
 import MemberDescriptionDialog from './MemberDescriptionDialog';
 

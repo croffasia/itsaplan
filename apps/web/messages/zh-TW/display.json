@@ -25,6 +25,7 @@
     "statusType": "狀態類型",
     "assignee": "負責人",
     "delegate": "執行代理",
+    "source": "來源",
     "priority": "優先順序",
     "type": "類型",
     "initiative": "計畫",
@@ -93,6 +94,7 @@
     "descending": "降序",
     "emptyColumns": "空的狀態欄",
     "emptyGroups": "空分組",
+    "separateGroups": "分開顯示分組",
     "links": "關聯",
     "separateCards": "作為單獨卡片",
     "separateRows": "作為單獨的列",
@@ -121,6 +123,5 @@
     "columns": "欄",
     "dates": "日期",
     "properties": "屬性"
-  },
-  "layoutCommand": "{layout}版面"
+  }
 }

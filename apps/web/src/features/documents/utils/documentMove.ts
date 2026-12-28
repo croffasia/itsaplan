@@ -87,6 +87,10 @@ export function projectedDocumentMove({
     const sourceIndex = ordered.findIndex((document) => document.id === source.id);
     const targetIndex = ordered.findIndex((document) => document.id === target.id);
     if (targetIndex < 0) return null;
+    // Pinned pages lead their siblings in pin order: a place beside one, or a pinned page's own
+    // place among its siblings, would not show in the list.
+    const stays = sourceIndex >= 0 && listedParentId(source, byId) === parentId;
+    if (target.isPinned || (source.isPinned && stays)) return null;
     placeAfterAnchor = sourceIndex < 0 ? after : sourceIndex < targetIndex;
   }
 
@@ -110,14 +114,17 @@ export function projectedDocumentMove({
   };
 }
 
-// The sibling a step up or down passes, from siblings in list order.
+// The sibling a step up or down passes, from siblings in list order. Pinned pages keep their pin
+// order, so they neither step nor are passed.
 export function documentStepTarget(
   source: ProjectDocumentSummary,
   direction: -1 | 1,
   siblings: ProjectDocumentSummary[],
 ): ProjectDocumentSummary | null {
-  const index = siblings.findIndex((document) => document.id === source.id);
-  const target = index < 0 ? undefined : siblings[index + direction];
+  if (source.isPinned) return null;
+  const unpinned = siblings.filter((document) => !document.isPinned);
+  const index = unpinned.findIndex((document) => document.id === source.id);
+  const target = index < 0 ? undefined : unpinned[index + direction];
   return target ?? null;
 }
 

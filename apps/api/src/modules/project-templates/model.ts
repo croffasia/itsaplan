@@ -3,6 +3,7 @@ import { stateType } from '#modules/columns/model';
 import { fieldType, memberScope } from '#modules/custom-fields/model';
 import {
   copyInclude,
+  dailyLogLimit,
   EstimatesResponse,
   FeaturesResponse,
   PROJECT_DESCRIPTION_LIMIT,
@@ -211,7 +212,8 @@ const sharedSnapshot = strict({
     pointsEstimateEnabled: t.Boolean(),
     timeEstimateEnabled: t.Boolean(),
     timeLoggingEnabled: t.Boolean(),
-    // Optional: templates exported before the setting existed do not carry it.
+    // Optional: templates exported before these settings existed do not carry them.
+    dailyLogLimitMinutes: t.Optional(dailyLogLimit),
     requireClosedChecklists: t.Optional(t.Boolean()),
   }),
   columns: t.Array(

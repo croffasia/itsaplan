@@ -6,8 +6,8 @@ import type { Board } from '@/lib/api/endpoints/boards';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { boardPath } from '@/utils/paths';
+import { canManageSources } from '@/utils/projectSources';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
-import { canManageBoard } from '../../utils/boards';
 import BoardDialog from './BoardDialog';
 import BoardTab from './BoardTab';
 
@@ -31,14 +31,14 @@ export default function BoardTabs({
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="flex items-center gap-1 border-b px-2 py-1.5 sm:px-3">
+    <div className="flex items-center gap-1 border-b border-divider px-2 py-1.5 sm:px-3">
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {boards.map((board) => (
           <BoardTab
             key={board.id}
             board={board}
             active={board.id === activeBoardId}
-            canManage={canManageBoard(board, workspaces)}
+            canManage={canManageSources(board, workspaces)}
             onSelect={() => workspace && router.push(boardPath(workspace.slug, board.id))}
             onEdit={() => onEdit(board)}
           />

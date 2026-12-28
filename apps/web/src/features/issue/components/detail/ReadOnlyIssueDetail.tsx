@@ -1,10 +1,10 @@
 import type { SharedIssueBundle } from '@/lib/api/endpoints/share';
 import { toPublicProjectDetail } from '@/utils/publicProject';
 import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOpen';
-import { fieldDefsForType } from '../../utils/fieldDefs';
+import { fieldDefsForType } from '@/utils/fieldDefs';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import { IssueRefsProvider } from '@/context/issueRefs';
-import IssueCustomFieldBody from '../fields/IssueCustomFieldBody';
+import IssueCustomFieldBody from '@/components/common/fields/IssueCustomFieldBody';
 import IssueProperties from './IssueProperties';
 import IssueSubtasksPanel from './IssueSubtasksPanel';
 import IssueLinksPanel from './IssueLinksPanel';

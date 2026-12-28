@@ -6,6 +6,7 @@ import type { AgentSettings } from '@/lib/api/endpoints/god';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsRow from '@/components/common/page/SettingsRow';
 import SettingsSection from '@/components/common/page/SettingsSection';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -113,6 +114,17 @@ export default function GodAgentsSection({ agents }: { agents: AgentSettings }) 
           disabled={update.isPending}
           inputClassName="w-32"
           onSave={(value) => setAgentSettings({ maxAnswerChars: value })}
+        />
+        <SettingsRow
+          title={t('countExternalAgents')}
+          description={t('countExternalAgentsHint')}
+          control={
+            <Switch
+              checked={agents.countExternalAgents}
+              disabled={update.isPending}
+              onCheckedChange={(checked) => void setAgentSettings({ countExternalAgents: checked })}
+            />
+          }
         />
       </SettingsCard>
     </SettingsSection>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useRefusalMessage } from '@/hooks/useRefusalMessage';
 
 // Runs an auth action while tracking pending + error, and redirects into the
-// planner on success. `setError` is exposed so a form can report client-side
+// planner on success, to `landing`. `setError` is exposed so a form can report client-side
 // validation before calling `run`.
 //
 // Actions that only send an email (reset link, sign-in link, confirmation) end on
@@ -14,7 +14,7 @@ import { useRefusalMessage } from '@/hooks/useRefusalMessage';
 //
 // A failure is worded by useRefusalMessage; `fallback` is the text for a refusal it
 // cannot name, shown instead of the server's English message.
-export function useAuthAction() {
+export function useAuthAction(landing = '/') {
   const router = useRouter();
   const refusalMessage = useRefusalMessage();
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function useAuthAction() {
         setPending(false);
         return;
       }
-      router.push('/');
+      router.push(landing);
       router.refresh();
     } catch (err) {
       setError(refusalMessage(err, options?.fallback));

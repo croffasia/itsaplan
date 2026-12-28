@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
+import { ShellCtx } from '@/context/shellContext';
 import {
   useCreateAiAgent,
   useUpdateAiAgent,
@@ -29,6 +30,7 @@ import {
 } from '@/services/customTools.service';
 import { Button } from '@/components/ui/button';
 import { useAgentCan, useAgentSection } from '../../context/agentSection';
+import AgentAvatarField from './AgentAvatarField';
 import { AgentSkillsPanel } from './AgentSkillsPanel';
 import { AgentToolsPanel } from './AgentToolsPanel';
 import TeamAiAgentFields, { AGENT_EXPANDED_WIDTH } from './TeamAiAgentFields';
@@ -81,7 +83,9 @@ export function AgentSheetForm({
   const canManageSkills = team?.permissions.agent_skills.edit ?? false;
   const canManageTools = team?.permissions.agent_tools.edit ?? false;
 
-  const projects = useTeamProjectOptionsQuery(teamId).data ?? [];
+  const projectOptions = useTeamProjectOptionsQuery(teamId).data;
+  const projects = projectOptions ?? [];
+  const openProjectId = useContext(ShellCtx)?.project?.project.id;
   const teamRole = useTeam(teamId)?.role;
   const canEditDefaults = teamRole != null && teamRole !== 'member';
   const defaultIds = useTeamProjectDefaultsQuery(canEditDefaults ? teamId : null).data
@@ -128,6 +132,16 @@ export function AgentSheetForm({
       setValue((v) => ({ ...v, tools: actions.map((t) => t.key) }));
     }
   }, [isCreate, toolsQuery.data]);
+
+  // It also starts in the project open behind the sheet, or in the only one of the team.
+  const projectSeeded = useRef(false);
+  useEffect(() => {
+    if (!isCreate || projectSeeded.current || !projectOptions) return;
+    projectSeeded.current = true;
+    const only = projectOptions.length === 1 ? projectOptions[0] : undefined;
+    const start = projectOptions.find((project) => project.id === openProjectId) ?? only;
+    if (start) setValue((v) => ({ ...v, projectIds: [start.id] }));
+  }, [isCreate, projectOptions, openProjectId]);
 
   // The agent's enabled skills, seeded from the server once loaded (edit mode only).
   const [skillIds, setSkillIds] = useState<number[] | null>(null);
@@ -255,6 +269,7 @@ export function AgentSheetForm({
       models={providerModelsQuery.data ?? []}
       modelsLoading={providerModelsQuery.isLoading}
       agent={agent}
+      avatar={agent && canSave ? <AgentAvatarField agent={agent} /> : null}
       skillsContent={skillsContent}
       skillsBadge={countBadge(selectedSkills.length, skillsLibrary.length)}
       toolsContent={toolsContent}

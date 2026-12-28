@@ -1,16 +1,10 @@
-import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useLiveRefresh } from '@/hooks/useLiveRefresh';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useRunnerQueueQuery } from '@/services/runnerQueue.service';
 import type { RunnerQueueRun, RunnerQueueScope } from '@/lib/api/endpoints/runnerQueue';
-import { qk } from '@/services/queryKeys';
-import { revScope } from '@/utils/revScopes';
 import { Button } from '@/components/ui/button';
 import FilterChips from '@/components/common/filters/FilterChips';
 import FilterMenu from '@/components/common/filters/FilterMenu';
-import { useRunnerQueueFilters } from '../hooks/useRunnerQueueFilters';
+import type { RunnerQueueListState } from '../hooks/useRunnerQueueList';
 import RunnerQueueActive from './RunnerQueueActive';
 import RunnerQueueHistory from './RunnerQueueHistory';
 import RunnerQueueSearch from './RunnerQueueSearch';
@@ -22,30 +16,20 @@ const isActive = (run: RunnerQueueRun) =>
 // The runs of a scope, the active ones first, under their search and filters.
 export default function RunnerQueueList({
   scope,
+  list,
   selectedId,
 }: {
   scope: RunnerQueueScope;
+  list: RunnerQueueListState;
   selectedId: number | null;
 }) {
   const t = useTranslations('issue.agentRuns');
-  const [search, setSearch] = useState('');
-  const filters = useRunnerQueueFilters(scope);
-  const { state, initiatorIds, projectIds } = filters;
-  const q = useDebouncedValue(search.trim(), 300);
-  const query = useRunnerQueueQuery(
-    scope.api,
-    { state, q: q || undefined, initiatorIds, projectIds },
-    filters.ready && filters.covers,
-  );
-  useLiveRefresh({ scope: revScope.runnerQueue, targets: [qk.runnerQueue] });
-  // A scope with no project shows nothing, not the runs kept from the scope before it.
+  const { search, setSearch, filters, query, filtered } = list;
+  const { state } = filters;
   const pages = query.isError || !filters.covers ? undefined : query.data?.pages;
   const data = pages?.[0];
   const runs = pages?.flatMap((page) => page.items) ?? [];
   const acrossProjects = scope.acrossProjects ?? false;
-  const filtered = Boolean(
-    state || q || initiatorIds.length || projectIds.length || !filters.covers,
-  );
 
   return (
     <>

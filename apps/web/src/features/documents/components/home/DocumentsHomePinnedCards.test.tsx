@@ -5,7 +5,8 @@ import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { qk } from '@/services/queryKeys';
@@ -94,11 +95,11 @@ async function render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ documents }}>
           <RelativeTimeProvider>
-            <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
+            <ShellProvider value={{ project } as unknown as ShellContext}>
               <div onPointerDown={press} onMouseDown={press} onTouchStart={press}>
                 <Home />
               </div>
-            </ShellCtx.Provider>
+            </ShellProvider>
           </RelativeTimeProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>,

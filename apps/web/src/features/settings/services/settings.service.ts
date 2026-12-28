@@ -59,6 +59,7 @@ import {
   testPlaneStatesPreview,
   createImportJob,
   listImportJobs,
+  getImportJobLog,
   pauseImportJob,
   resumeImportJob,
   cancelImportJob,
@@ -386,6 +387,19 @@ export function useImportJobsQuery(projectKey: string) {
       query.state.data?.some((job) => job.status === 'running' || job.status === 'pending')
         ? 2000
         : false,
+  });
+}
+
+// Read while the log is open. A job at work adds lines and counts on every tick; a new
+// line, or a new status, reads it again at once.
+export function useImportJobLogQuery(job: ImportJob, enabled: boolean) {
+  const working = job.status === 'pending' || job.status === 'running';
+  return useQuery({
+    queryKey: [...qk.importJobLog(job.id), job.status, job.log.lines],
+    queryFn: () => getImportJobLog(job.id),
+    enabled,
+    placeholderData: (previous) => previous,
+    refetchInterval: working ? 2000 : false,
   });
 }
 

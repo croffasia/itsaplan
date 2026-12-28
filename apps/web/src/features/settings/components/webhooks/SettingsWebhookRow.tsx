@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { History, MoreHorizontal, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { History, MoreHorizontal, Pencil, RefreshCw, Trash } from 'lucide-react';
 import type { Webhook } from '@/lib/api/endpoints/webhooks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,6 @@ export function SettingsWebhookRow({
   onRotateSecret: () => void;
   onDelete: () => void;
 }) {
-  const secret = webhook.secret;
   const t = useTranslations('settings.webhooks');
   const can = useSettingsCan();
 
@@ -49,7 +48,9 @@ export function SettingsWebhookRow({
             <span className="block truncate text-sm font-medium" title={webhook.url}>
               {webhook.url}
             </span>
-            {secret != null && <SettingsWebhookSecret secret={secret} className="text-xs" />}
+            {(can('edit') || can('create')) && (
+              <SettingsWebhookSecret webhookId={webhook.id} className="text-xs" />
+            )}
           </div>
         </div>
       </TableCell>
@@ -103,7 +104,7 @@ export function SettingsWebhookRow({
                     variant="destructive"
                     onSelect={onDelete}
                   >
-                    <Trash2 />
+                    <Trash />
                     {t('delete')}
                   </DropdownMenuItem>
                 )}

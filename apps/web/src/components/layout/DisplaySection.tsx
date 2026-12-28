@@ -20,7 +20,7 @@ export default function DisplaySection({
       {title && (
         <div className="flex items-baseline justify-between gap-2 px-2 pb-1">
           <h3 className="text-xs leading-4 font-medium text-muted-foreground">{title}</h3>
-          {hint && <span className="text-xs leading-4 text-muted-foreground/60">{hint}</span>}
+          {hint && <span className="text-xs leading-4 text-subtle-foreground">{hint}</span>}
         </div>
       )}
       {children}

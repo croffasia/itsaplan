@@ -61,6 +61,21 @@ describe('buildTableItems', () => {
     assert.deepEqual(add?.assign?.patch, { columnId: 1 });
   });
 
+  it('starts an empty sub-group folded, and gives it an add row once opened', () => {
+    const items = (collapsed: Set<string>) =>
+      buildTableItems({
+        groups: [column(1)],
+        subGroups: [column(1), column(2)],
+        sorted: [issue(1, 1)],
+        settings: { ...settings('status'), subgroup: 'status' },
+        collapsed,
+        canAddTo: () => true,
+      }).map(describeItem);
+    const filled = ['header:c1', 'sub:c1::c1', 'row:1', 'add:c1::c1', 'sub:c1::c2'];
+    assert.deepEqual(items(new Set()), filled);
+    assert.deepEqual(items(new Set(['open:c1::c2'])), [...filled, 'add:c1::c2']);
+  });
+
   it('adds one row to an ungrouped table when issues may be created', () => {
     const base = { groups: [], subGroups: [], sorted: [], collapsed: new Set<string>() };
     const items = (canAdd: boolean) =>

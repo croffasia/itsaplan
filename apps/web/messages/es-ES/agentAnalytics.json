@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Últimas 24 horas} other {Últimos # días}}",
   "period": "Periodo",
-  "retentionNote": "Solo agentes internos. No se cuentan las ejecuciones más antiguas que la retención de trazas de la instancia.",
+  "retentionNote": "Solo agentes internos. No se cuentan las sesiones más antiguas que la retención de trazas de la instancia.",
   "noComparison": "Nada con lo que comparar",
   "vsPrevious": "frente a {value} antes",
   "deletedAgent": "Agente eliminado",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "Coste de modelos",
     "tokens": "Tokens",
-    "runs": "Ejecuciones",
-    "errors": "Ejecuciones fallidas"
+    "runs": "Sesiones",
+    "errors": "Sesiones fallidas"
   },
   "unpriced": "{count, plural, one {# modelo sin precio} other {# modelos sin precio}}",
   "setPrices": "Poner precios",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "Por agente",
     "description": "Lo que ha usado cada agente.",
-    "empty": "No hubo ejecuciones de agentes en este periodo"
+    "empty": "No hubo sesiones de agentes en este periodo"
   },
   "byProject": {
     "title": "Por proyecto",
     "description": "Lo que han usado los agentes en cada proyecto.",
-    "empty": "No hubo ejecuciones de agentes en este periodo"
+    "empty": "No hubo sesiones de agentes en este periodo"
   },
   "byTeam": {
     "title": "Por equipo",
     "description": "Lo que han usado los agentes de cada equipo.",
-    "empty": "No hubo ejecuciones de agentes en este periodo"
+    "empty": "No hubo sesiones de agentes en este periodo"
   },
   "overTime": {
     "title": "En el tiempo",
@@ -56,16 +56,16 @@
   },
   "preview": {
     "title": "Más en It's a Plan Pro",
-    "description": "Gasto por persona, disparador, programación y flujo, duración de ejecuciones y llamadas a herramientas. Disponible en It's a Plan Pro.",
+    "description": "Gasto por persona, disparador, programación y flujo, duración de sesiones y llamadas a herramientas. Disponible en It's a Plan Pro.",
     "hide": "Ocultar",
     "show": "Mostrar",
     "byPerson": {
       "title": "Por persona",
-      "description": "Quién inició ejecuciones en un chat o con una mención."
+      "description": "Quién empezó sesiones en un chat o con una mención."
     },
     "byTrigger": {
       "title": "Por disparador",
-      "description": "Qué inició las ejecuciones."
+      "description": "Qué originó las sesiones."
     },
     "bySchedule": {
       "title": "Por programación",

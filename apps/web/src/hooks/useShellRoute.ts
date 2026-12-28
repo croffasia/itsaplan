@@ -20,6 +20,8 @@ export type ShellRoute = {
   routeCycleId: number | null;
   // The board a /<ws>/-/boards/:boardId page shows.
   boardId: number | null;
+  // The dashboard a /<ws>/-/dashboards/:dashboardId page shows.
+  homeDashboardId: number | null;
   // The note board a Notes page shows, under Home (/<ws>/-/notes/:projectRef/:boardId) or in its
   // project (…/notes/:boardId), with its project's ref.
   noteBoard: { projectRef: string; boardId: number } | null;
@@ -72,6 +74,7 @@ export function useShellRoute(): ShellRoute {
     routeInitiativeId,
     routeCycleId: sub === 'cycles' ? numericSegment(segs[home ? 2 : 3]) : null,
     boardId,
+    homeDashboardId: home && sub === 'dashboards' ? numericSegment(segs[2]) : null,
     noteBoard:
       noteBoardId != null
         ? {

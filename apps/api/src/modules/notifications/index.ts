@@ -33,7 +33,8 @@ import {
   type DeleteScope,
 } from './service';
 
-// The query pattern admits only a list of positive ids.
+const isNotificationType = (value: string): value is NotificationType =>
+  (NOTIFICATION_TYPES as readonly string[]).includes(value);
 
 // Inbox: the session user's own notifications across every project they are a
 // member of. Every route is scoped to that user (no project permission needed to
@@ -60,11 +61,7 @@ export const notificationRoutes = new Elysia({
       }
       const filters: NotificationFilters = {};
       if (query.types) {
-        const types = query.types
-          .split(',')
-          .filter((x): x is NotificationType =>
-            (NOTIFICATION_TYPES as readonly string[]).includes(x),
-          );
+        const types = query.types.split(',').filter(isNotificationType);
         if (types.length) filters.types = types;
       }
       if (query.from) filters.fromUserId = query.from;
@@ -137,7 +134,7 @@ export const notificationRoutes = new Elysia({
         description:
           'Mark your unread inbox notifications as read, in ' +
           'all projects or one. Returns the number changed.',
-        ...mcpTool('mark_all_notifications_read'),
+        ...mcpTool('mark_all_notifications_read', { additive: false }),
       },
     },
   )
@@ -151,9 +148,10 @@ export const notificationRoutes = new Elysia({
       let types: NotificationType[] | undefined;
       if (query.types != null) {
         const supplied = query.types.split(',');
-        if (supplied.some((value) => !(NOTIFICATION_TYPES as readonly string[]).includes(value)))
+        if (!supplied.every(isNotificationType)) {
           throw new HttpError(400, 'Invalid notification type');
-        types = supplied as NotificationType[];
+        }
+        types = supplied;
       }
       const count = await deleteNotifications(userId, scope, projectId, {
         projectIds: idList(query.projectIds),
@@ -195,7 +193,7 @@ export const notificationRoutes = new Elysia({
       detail: {
         summary: 'Mark a notification read or unread',
         description: 'Mark one of your inbox notifications as read, or as unread with read false.',
-        ...mcpTool('mark_notification_read'),
+        ...mcpTool('mark_notification_read', { additive: false }),
       },
     },
   )

@@ -6,6 +6,7 @@ import { AgentAnalyticsExtras } from '@/cloud';
 import { useWorkspaceAgentAnalyticsQuery } from '@/services/agentAnalytics.service';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { workspacePath } from '@/utils/paths';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import FilterChips from '@/components/common/filters/FilterChips';
 import FilterMenu from '@/components/common/filters/FilterMenu';
@@ -33,7 +34,11 @@ export default function WorkspaceAgentAnalyticsSection({ workspaceId }: { worksp
         </>
       }
       wide
-      actions={<FilterMenu sections={filters} onChange={onFilterChange} />}
+      toolbar={
+        <PageToolbar>
+          <FilterMenu sections={filters} onChange={onFilterChange} />
+        </PageToolbar>
+      }
     >
       {data ? (
         <div className="space-y-6">

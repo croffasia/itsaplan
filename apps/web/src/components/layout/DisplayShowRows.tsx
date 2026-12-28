@@ -23,6 +23,13 @@ export default function DisplayShowRows({
           onCheckedChange={(showEmptyGroups) => onChange({ showEmptyGroups })}
         />
       )}
+      {settings.group !== 'none' && settings.subgroup !== 'none' && (
+        <DisplayToggleRow
+          label={t('rows.separateGroups')}
+          checked={settings.separateGroups}
+          onCheckedChange={(separateGroups) => onChange({ separateGroups })}
+        />
+      )}
       <DisplayToggleRow
         label={t('rows.links')}
         checked={settings.showLinks}

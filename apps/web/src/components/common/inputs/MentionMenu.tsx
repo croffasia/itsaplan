@@ -96,7 +96,7 @@ export default function MentionMenu({
                   index === activeIndex && 'bg-accent text-accent-foreground',
                 )}
               >
-                <Avatar name={item.name} className="size-4 text-[7px]" />
+                <Avatar name={item.name} image={item.image} className="size-4 text-[7px]" />
                 <span className="min-w-0 truncate" dir="auto">
                   {item.name}
                 </span>

@@ -99,11 +99,11 @@ function JsonNode({
         </span>
         <span className="break-all">
           {keyEl}
-          <span className="text-muted-foreground/70">{openBr}</span>
+          <span className="text-subtle-foreground">{openBr}</span>
           {!open && (
-            <span className="text-muted-foreground/50">
+            <span className="text-subtle-foreground">
               {entries.length > 0 ? ` ${entries.length} ` : ''}
-              <span className="text-muted-foreground/70">{closeBr}</span>
+              <span className="text-subtle-foreground">{closeBr}</span>
               {comma}
             </span>
           )}
@@ -122,7 +122,7 @@ function JsonNode({
           ))}
           <div className="flex" style={indent}>
             <span className="w-3.5 shrink-0" aria-hidden />
-            <span className="text-muted-foreground/70">
+            <span className="text-subtle-foreground">
               {closeBr}
               {comma}
             </span>
@@ -136,7 +136,7 @@ function JsonNode({
 function Leaf({ value }: { value: unknown }) {
   if (typeof value === 'string')
     return <span className="text-muted-foreground">&quot;{value}&quot;</span>;
-  if (value === null) return <span className="text-muted-foreground/50">null</span>;
+  if (value === null) return <span className="text-subtle-foreground">null</span>;
   return <span className="text-foreground/80">{String(value)}</span>;
 }
 

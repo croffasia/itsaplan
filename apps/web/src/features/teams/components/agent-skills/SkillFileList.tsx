@@ -1,4 +1,4 @@
-import { FileText, Trash2, Upload } from 'lucide-react';
+import { FileText, Trash, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
@@ -76,7 +76,7 @@ export function SkillFileList({
                   onClick={() => onDelete(f.path)}
                   aria-label={t('deleteFile', { file: f.label })}
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash className="size-3.5" />
                 </button>
               )}
             </div>

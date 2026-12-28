@@ -25,7 +25,7 @@
     "selectColumn": "Selecionar um estado",
     "delay": "Esperar antes de começar",
     "minutes": "min",
-    "statusHint": "Inicia em cada issue movida para este estado ou criada nele. Se a issue sair do estado durante a espera, a execução é cancelada.",
+    "statusHint": "Inicia em cada issue movida para este estado ou criada nele. Se a issue sair do estado durante a espera, a sessão é cancelada.",
     "entersColumn": "Issue entra em {column}",
     "startsAfter": "Começa após {minutes} min",
     "startsAtOnce": "Começa na hora",
@@ -56,11 +56,11 @@
     "noRunsShort": "Nenhuma execução ainda",
     "pause": "Pausar agendamento",
     "resume": "Retomar agendamento",
-    "runHistory": "Histórico de execuções",
+    "runHistory": "Histórico de sessões",
     "moreActions": "Mais ações",
     "runNow": "Executar agora",
-    "cancelPending": "Encerrar execuções pendentes ({count})",
-    "cancelRun": "Encerrar esta execução",
+    "cancelPending": "Encerrar sessões pendentes ({count})",
+    "cancelRun": "Encerrar esta sessão",
     "stopAllPending": "Parar todas as pendentes",
     "edit": "Editar agendamento",
     "delete": "Excluir agendamento",
@@ -71,7 +71,7 @@
       "canceled": "Cancelada",
       "running": "Em execução"
     },
-    "noRuns": "Nenhuma execução ainda.",
+    "noRuns": "Nenhuma sessão ainda.",
     "pendingGroup": "Pendentes",
     "runningGroup": "Em execução",
     "completedGroup": "Concluídas",
@@ -83,10 +83,11 @@
     "tryAgain": "Tentar novamente",
     "noAgents": "Nenhum agente para agendar",
     "noAgentsHint": "Um agendamento executa uma tarefa para um dos seus agentes.",
-    "createAgent": "Criar um agente",
     "empty": "Nenhum agendamento ainda",
-    "emptyHint": "Escolha um agente, uma tarefa e com que frequência ela roda.",
-    "deleteMessage": "O agendamento <v>{name}</v> e seu histórico de execuções serão removidos. Isso não pode ser desfeito.",
+    "emptyHint": "Um agendamento inicia um agente sozinho: em um horário definido ou quando uma issue entra em um estado específico. Por exemplo, toda manhã um agente resume o projeto.",
+    "emptyAsk": "Peça ao proprietário ou a um gerente da equipe para criar um agendamento.",
+    "needsAgent": "Primeiro, crie um agente para o agendamento.",
+    "deleteMessage": "O agendamento <v>{name}</v> e seu histórico de sessões serão removidos. Isso não pode ser desfeito.",
     "search": "Buscar por nome ou tarefa",
     "noMatch": "Nenhum agendamento encontrado",
     "noMatchHint": "Tente outra busca ou altere os filtros.",
@@ -94,7 +95,6 @@
     "filterStatus": "Status",
     "home": {
       "subtitle": "Agendamentos de agentes de todos os projetos que você pode abrir em {workspace}.",
-      "emptyHint": "Um agendamento executa uma tarefa para um agente de um dos seus projetos.",
       "team": "Equipe",
       "project": "Projeto"
     },
@@ -107,6 +107,9 @@
       "comment": {
         "created": "Um comentário é adicionado"
       },
+      "document_comment": {
+        "created": "Um comentário é adicionado a uma página"
+      },
       "request": {
         "received": "Chega uma solicitação",
         "accepted": "Uma solicitação é aceita",
@@ -116,12 +119,12 @@
     },
     "groups": {
       "issue": "Issue",
+      "document": "Documentos",
       "request": "Solicitação"
     }
   },
   "agents": {
-    "empty": "Nenhum agente ainda",
-    "emptyHint": "O time os anexa a um projeto em suas configurações."
+    "emptyHint": "Se a equipe já tem um agente, adicione-o ao projeto nas configurações da equipe."
   },
   "transfer": {
     "actions": {
@@ -142,6 +145,7 @@
     "project": "Projeto",
     "projectHint": "A chave prefixa cada issue e não pode mudar.",
     "key": "Chave",
+    "ownerOnly": "Só um proprietário do projeto altera o nome e a descrição.",
     "features": "Recursos",
     "featuresHint": "Seções que este projeto mostra. Desativar uma a oculta e mantém seu conteúdo.",
     "featureHints": {
@@ -170,9 +174,12 @@
     "pointsEstimate": "Pontos de história",
     "pointsEstimateHint": "Um número simples em cada issue.",
     "timeEstimate": "Tempo",
-    "timeEstimateHint": "Inserido em horas e minutos, por exemplo 1h 30m.",
+    "timeEstimateHint": "Inserido em dias, horas e minutos, por exemplo 2d 4h. Um dia equivale a 8 horas.",
     "timeLogging": "Registro de tempo",
     "timeLoggingHint": "Membros registram o tempo que gastam em uma issue.",
+    "dailyLimit": "Limite diário",
+    "dailyLimitHint": "O máximo de horas que um membro pode registrar em uma issue por dia. Deixe vazio para não ter limite.",
+    "hours": "horas",
     "checklists": "Checklists",
     "checklistsHint": "Quando uma issue pode ser concluída.",
     "requireClosedChecklists": "Concluir uma issue só quando seus checklists estiverem feitos",
@@ -195,13 +202,12 @@
     "dragToReorder": "Arraste para reordenar",
     "edit": "Editar estado",
     "delete": "Excluir estado",
-    "deleteTitle": "Excluir estado \"{name}\"",
     "deleteConfirm": "Excluir estado",
     "moveAndDelete": "Mover e excluir estado",
     "deleteWithIssues": "{count, plural, one {Excluir estado e # issue} other {Excluir estado e # issues}}",
-    "deleteNoIssues": "Este estado não tem issues. Ele será removido.",
-    "deleteHasIssues": "Este estado tem {count, plural, one {# issue} other {# issues}}. Escolha o que acontece com elas.",
-    "deleteHasArchived": "{count, plural, =1 {Este estado tem 1 issue arquivada. Escolha o que acontece com ela.} other {Este estado tem # issues, {archived} delas arquivadas. Escolha o que acontece com elas.}}",
+    "deleteNoIssues": "O estado <b>{name}</b> não tem issues. Ele será removido.",
+    "deleteHasIssues": "O estado <b>{name}</b> tem {count, plural, one {# issue} other {# issues}}. Escolha o que acontece com elas.",
+    "deleteHasArchived": "{count, plural, =1 {O estado <b>{name}</b> tem 1 issue arquivada. Escolha o que acontece com ela.} other {O estado <b>{name}</b> tem # issues, {archived} delas arquivadas. Escolha o que acontece com elas.}}",
     "moveIssues": "Mover issues para outro estado",
     "selectState": "Selecionar um estado",
     "deleteIssues": "Excluir issues permanentemente",
@@ -247,9 +253,8 @@
     "issueCount": "{count, plural, =0 {Nenhuma issue} one {# issue} other {# issues}}",
     "edit": "Editar tipo de issue",
     "delete": "Excluir tipo de issue",
-    "deleteTitle": "Excluir tipo \"{name}\"",
     "deleteConfirm": "Excluir tipo",
-    "deleteMessage": "{count, plural, =0 {Nenhuma issue usa este tipo.} one {# issue usa este tipo e não terá mais um tipo.} other {# issues usam este tipo e não terão mais um tipo.}} Campos personalizados específicos deste tipo também são removidos. Isso não pode ser desfeito.",
+    "deleteMessage": "{count, plural, =0 {Nenhuma issue usa o tipo <b>{name}</b>.} one {# issue usa o tipo <b>{name}</b> e não terá mais um tipo.} other {# issues usam o tipo <b>{name}</b> e não terão mais um tipo.}} Campos personalizados específicos deste tipo também são removidos. Isso não pode ser desfeito.",
     "menu": "Importar e exportar tipos de issue",
     "copy": "Copiar tipos de issue",
     "paste": "Colar tipos de issue",
@@ -281,10 +286,8 @@
     "dragToGroup": "Arraste para um grupo",
     "dragLabel": "Arrastar etiqueta",
     "issueCount": "{count, plural, one {# issue} other {# issues}}",
-    "deleteLabelTitle": "Excluir etiqueta \"{name}\"",
-    "deleteLabelMessage": "{count, plural, =0 {Nenhuma issue usa esta etiqueta.} one {Esta etiqueta está em # issue e será removida dela.} other {Esta etiqueta está em # issues e será removida delas.}} Isso não pode ser desfeito.",
-    "deleteGroupTitle": "Excluir grupo \"{name}\"",
-    "deleteGroupMessage": "{count, plural, =0 {Este grupo não tem etiquetas.} one {# etiqueta ficará sem grupo, mas será mantida.} other {# etiquetas ficarão sem grupo, mas serão mantidas.}} Isso não pode ser desfeito.",
+    "deleteLabelMessage": "{count, plural, =0 {Nenhuma issue usa a etiqueta <b>{name}</b>.} one {A etiqueta <b>{name}</b> está em # issue e será removida dela.} other {A etiqueta <b>{name}</b> está em # issues e será removida delas.}} Isso não pode ser desfeito.",
+    "deleteGroupMessage": "{count, plural, =0 {O grupo <b>{name}</b> não tem etiquetas.} one {# etiqueta do grupo <b>{name}</b> ficará sem grupo, mas será mantida.} other {# etiquetas do grupo <b>{name}</b> ficarão sem grupo, mas serão mantidas.}} Isso não pode ser desfeito.",
     "menu": "Importar e exportar etiquetas",
     "copy": "Copiar etiquetas",
     "paste": "Colar etiquetas",
@@ -319,9 +322,9 @@
     "addFieldTo": "Adicionar campo a {group}",
     "noFields": "Nenhum campo ainda.",
     "editField": "Editar campo",
+    "editFieldIn": "Editar campo de {group}",
     "deleteField": "Excluir campo",
-    "deleteTitle": "Excluir campo \"{name}\"",
-    "deleteMessage": "Este campo e quaisquer valores definidos para ele nas issues serão removidos. Isso não pode ser desfeito.",
+    "deleteMessage": "O campo <b>{name}</b> e quaisquer valores definidos para ele nas issues serão removidos. Isso não pode ser desfeito.",
     "namePlaceholder": "Nome do campo",
     "optionsPlaceholder": "Baixa, Média, Alta",
     "options": "Opções",
@@ -375,8 +378,7 @@
     "duplicate": "Duplicar ação",
     "delete": "Excluir ação",
     "copySuffix": "{name} cópia",
-    "deleteTitle": "Excluir ação \"{name}\"",
-    "deleteMessage": "Esta ação será removida de todas as issues. Isso não pode ser desfeito.",
+    "deleteMessage": "A ação <b>{name}</b> será removida de todas as issues. Isso não pode ser desfeito.",
     "dialogNew": "Nova ação",
     "dialogEdit": "Editar ação",
     "namePlaceholder": "Nome da ação (ex. Aprovar)",
@@ -407,7 +409,6 @@
     "revealSecret": "Mostrar segredo",
     "copySecret": "Copiar segredo",
     "rotateSecret": "Regenerar segredo",
-    "rotateSecretTitle": "Regenerar o segredo de assinatura?",
     "rotateSecretMessage": "As entregas para <v>{url}</v> passam a ser assinadas com o novo segredo na hora. Atualize-o no receptor, ou ele vai recusar as próximas entregas.",
     "secretRotated": "Segredo de assinatura regenerado",
     "deliveryHistory": "Histórico de entregas",
@@ -444,7 +445,8 @@
     "eventGroups": {
       "issue": "Itens de trabalho",
       "comment": "Comentários",
-      "agent_run": "Execuções de agentes"
+      "document_comment": "Comentários de páginas",
+      "agent_run": "Sessões de agentes"
     },
     "eventTypes": {
       "issue": {
@@ -491,10 +493,24 @@
           "hint": "Um comentário é excluído."
         }
       },
+      "document_comment": {
+        "created": {
+          "label": "Criado",
+          "hint": "Um comentário é publicado em uma página. Páginas privadas não enviam nenhum."
+        },
+        "updated": {
+          "label": "Atualizado",
+          "hint": "Um comentário de página é editado, ou a conversa dele é resolvida ou reaberta."
+        },
+        "deleted": {
+          "label": "Excluído",
+          "hint": "Um comentário de página é excluído, com as respostas."
+        }
+      },
       "agent_run": {
         "finished": {
           "label": "Concluída",
-          "hint": "Uma execução de agente termina: success, failed ou canceled. O que o agente retornou não vem junto."
+          "hint": "Uma sessão de agente termina: success, failed ou canceled. O que o agente retornou não vem junto."
         }
       }
     }
@@ -519,7 +535,8 @@
     "commandCopied": "Comando copiado. Substitua owner/repo, depois execute-o.",
     "nativeConnections": "Conexões de provedor",
     "nativeDescription": "Contas em serviços de repositórios. Os projetos escolhem seus repositórios a partir delas.",
-    "nativeEmpty": "Nenhum serviço conectado ainda. Os projetos sincronizam com repositórios pelas contas conectadas aqui.",
+    "nativeEmptyTitle": "O Git ainda não está conectado",
+    "nativeEmpty": "Conecte uma conta de um serviço de repositórios. Os projetos da equipe escolhem os repositórios dela e sincronizam itens de trabalho e pull requests.",
     "nativeConnectionsHint": "Autorize um provedor Git, escolha repositórios e deixe o Plan configurar seus webhooks.",
     "nativeAskTeamManager": "Peça a um proprietário ou gerente da equipe para conectar uma conta de provedor.",
     "nativeConnectHostTitle": "Conectar um serviço de repositórios",
@@ -556,7 +573,7 @@
     "nativeWebhookError": "Precisa de atenção",
     "nativeDisconnectProvider": "Desconectar {provider}",
     "nativeDisconnect": "Desconectar",
-    "nativeDisconnectTitle": "Desconectar {provider}?",
+    "nativeDisconnectTitle": "Desconectar {provider}",
     "nativeDisconnectWarning": "Os projetos deixam de sincronizar issues e pull requests com os repositórios dele. O Plan remove os webhooks que criou lá.",
     "nativeDisconnectRepository": "Desconectar repositório",
     "nativeDisconnected": "{provider} desconectado",
@@ -719,11 +736,12 @@
       "apiKey": "Chave de API",
       "apiKeyHint": "Crie uma no Linear em Settings → Security & access → Personal API keys. Acesso somente leitura é suficiente.",
       "stepScope": "Escolha um time e um projeto",
-      "scopeHint": "Escolha um time e depois um dos projetos dele ou as issues do time sem projeto. Issues arquivadas também são importadas.",
+      "scopeHint": "Escolha um time e depois o time inteiro, um dos projetos dele ou as issues do time sem projeto. Issues arquivadas também são importadas. Importar o time inteiro para um projeto sem issues mantém os números do Linear.",
       "team": "Time",
       "teamPlaceholder": "Selecione um time",
       "project": "Projeto",
       "projectPlaceholder": "Selecione um projeto",
+      "entireTeam": "Time inteiro",
       "noProject": "Issues sem projeto",
       "noTeams": "Esta chave de API não vê nenhum time."
     },
@@ -776,14 +794,21 @@
       "issue_type": "Tipos de issue",
       "initiative": "Iniciativas",
       "worklog": "Registro de tempo"
+    },
+    "log": {
+      "title": "Registro",
+      "lines": "{count, plural, one {# linha} other {# linhas}}",
+      "warnings": "{count, plural, one {# aviso} other {# avisos}}",
+      "errors": "{count, plural, one {# erro} other {# erros}}",
+      "showEarlier": "{count, plural, one {Mostrar # linha anterior} other {Mostrar # linhas anteriores}}",
+      "repeated": "Registrada {count} vezes, a última em {time}"
     }
   },
   "issueTemplates": {
     "addTemplate": "Novo modelo",
     "editTemplate": "Editar modelo",
     "deleteTemplate": "Excluir modelo",
-    "deleteTitle": "Excluir modelo \"{name}\"",
-    "deleteMessage": "O modelo é removido. As issues criadas a partir dele não são tocadas. Isso não pode ser desfeito.",
+    "deleteMessage": "O modelo <b>{name}</b> é removido. As issues criadas a partir dele não são tocadas. Isso não pode ser desfeito.",
     "namePlaceholder": "Nome do modelo",
     "descriptionPlaceholder": "Para que serve este modelo",
     "issueTitle": "Título da issue",

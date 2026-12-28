@@ -7,6 +7,7 @@ import { useTeam, useTeamQuery } from '@/services/teams.service';
 import { useTeamAgentAnalyticsQuery } from '@/services/agentAnalytics.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { workspacePath } from '@/utils/paths';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import FilterChips from '@/components/common/filters/FilterChips';
 import FilterMenu, { type FilterSection } from '@/components/common/filters/FilterMenu';
@@ -87,7 +88,13 @@ export default function TeamAgentAnalyticsSection({ teamId }: { teamId: number }
         </>
       }
       wide
-      actions={canRead ? <FilterMenu sections={filters} onChange={onFilterChange} /> : undefined}
+      toolbar={
+        canRead && (
+          <PageToolbar>
+            <FilterMenu sections={filters} onChange={onFilterChange} />
+          </PageToolbar>
+        )
+      }
     >
       {content}
     </SectionPageView>

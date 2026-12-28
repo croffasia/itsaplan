@@ -15,14 +15,14 @@ let chats: ChatSessions;
 
 let rendered: (string | null | undefined)[];
 
-function Probe({ projectKey, agentIds }: { projectKey: string | null; agentIds: number[] }) {
-  chats = useChatSessions(projectKey, agentIds);
+function Probe({ chatKey, agentIds }: { chatKey: string; agentIds: number[] }) {
+  chats = useChatSessions(chatKey, agentIds);
   rendered.push(chats.active?.threadId);
   return null;
 }
 
-const render = (agentIds = [1, 2], projectKey: string | null = 'eng.RUN') =>
-  act(async () => root.render(<Probe projectKey={projectKey} agentIds={agentIds} />));
+const render = (agentIds = [1, 2], chatKey = 'eng.RUN') =>
+  act(async () => root.render(<Probe chatKey={chatKey} agentIds={agentIds} />));
 
 async function reload() {
   await act(async () => root.render(null));
@@ -156,15 +156,14 @@ describe('useChatSessions', () => {
     assert.deepEqual(rendered, [undefined, 'a']);
   });
 
-  it('keeps the home page chat apart from the chats of projects', async () => {
-    await render([1, 2], null);
+  it('keeps the chats of Home apart by workspace', async () => {
+    await render([1, 2], 'home:1');
     await run(() => chats.openThread(thread('h', 2)));
-    await render();
-    assert.deepEqual(shown(), [1, null]);
-    await run(() => chats.openThread(thread('a')));
-    await render([1, 2], null);
+    await render([3], 'home:2');
+    assert.deepEqual(shown(), [3, null]);
+    assert.equal(chats.sessions.length, 1);
+    await render([1, 2], 'home:1');
     assert.deepEqual(shown(), [2, 'h']);
-    assert.equal(JSON.parse(localStorage.getItem('aiChat:panel:chat:home')!).threadId, 'h');
   });
 
   it('opens a new chat with the question to send, until it is sent', async () => {

@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Son 24 saat} other {Son # gün}}",
   "period": "Dönem",
-  "retentionNote": "Yalnızca dahili ajanlar. Örneklemin iz saklama süresinden eski çalıştırmalar dahil edilmez.",
+  "retentionNote": "Yalnızca dahili ajanlar. Örneklemin iz saklama süresinden eski oturumlar dahil edilmez.",
   "noComparison": "Karşılaştırılacak veri yok",
   "vsPrevious": "önceki {value} döneme göre",
   "deletedAgent": "Silinmiş ajan",
@@ -12,8 +12,8 @@
   "stats": {
     "cost": "Model maliyeti",
     "tokens": "Token",
-    "runs": "Çalıştırmalar",
-    "errors": "Başarısız çalıştırmalar"
+    "runs": "Oturumlar",
+    "errors": "Başarısız oturumlar"
   },
   "unpriced": "{count, plural, one {# modelin fiyatı tanımlanmamış} other {# modelin fiyatı tanımlanmamış}}",
   "setPrices": "Fiyatları belirle",
@@ -37,17 +37,17 @@
   "byAgent": {
     "title": "Ajana göre",
     "description": "Her ajanın kullandığı kaynaklar.",
-    "empty": "Bu dönemde ajan çalıştırması bulunmuyor"
+    "empty": "Bu dönemde ajan oturumu bulunmuyor"
   },
   "byProject": {
     "title": "Projeye göre",
     "description": "Ajanların her projede kullandığı kaynaklar.",
-    "empty": "Bu dönemde ajan çalıştırması bulunmuyor"
+    "empty": "Bu dönemde ajan oturumu bulunmuyor"
   },
   "byTeam": {
     "title": "Takıma göre",
     "description": "Her takımın ajanlarının kullandığı kaynaklar.",
-    "empty": "Bu dönemde ajan çalıştırması bulunmuyor"
+    "empty": "Bu dönemde ajan oturumu bulunmuyor"
   },
   "overTime": {
     "title": "Zaman içindeki değişim",
@@ -61,11 +61,11 @@
     "show": "Göster",
     "byPerson": {
       "title": "Kişiye göre",
-      "description": "Sohbet veya bahsetme ile çalıştırmaları başlatan kişiler."
+      "description": "Sohbet veya bahsetme ile oturumları başlatan kişiler."
     },
     "byTrigger": {
       "title": "Tetikleyiciye göre",
-      "description": "Çalıştırmaları neyin başlattığı."
+      "description": "Oturumları neyin başlattığı."
     },
     "bySchedule": {
       "title": "Zamanlamaya göre",

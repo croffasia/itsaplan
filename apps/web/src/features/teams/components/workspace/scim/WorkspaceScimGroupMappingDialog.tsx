@@ -82,7 +82,7 @@ export default function WorkspaceScimGroupMappingDialog({
         </Select>
 
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={form.saving}>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={form.saving}>
             {tCommon('cancel')}
           </Button>
           <Button type="button" onClick={() => void save()} disabled={!form.dirty || form.saving}>

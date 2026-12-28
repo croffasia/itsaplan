@@ -1,4 +1,4 @@
-import { MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react';
+import { MoreHorizontal, RotateCcw, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,7 +46,7 @@ export default function DocumentsArchiveRowMenu({
             aria-label={t('deletePermanentlyTitle', { title })}
             onSelect={onDelete}
           >
-            <Trash2 />
+            <Trash />
             {t('deletePermanently')}
           </DropdownMenuItem>
         </DropdownMenuContent>

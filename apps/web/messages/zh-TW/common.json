@@ -6,11 +6,14 @@
   "member": "成員",
   "owner": "所有者",
   "delete": "刪除",
+  "open": "開啟",
   "more": "更多",
   "back": "返回",
   "save": "儲存",
   "saving": "正在儲存…",
   "close": "關閉",
+  "previous": "上一個",
+  "next": "下一個",
   "name": "名稱",
   "edit": "編輯",
   "language": "語言",
@@ -26,15 +29,22 @@
     "medium": "中",
     "low": "低"
   },
+  "delegate": {
+    "tooltip": "執行代理：{name}",
+    "working": "{name} 正在處理"
+  },
   "add": "新增",
   "showMore": "顯示更多",
   "archived": "已封存",
   "clear": "清除",
+  "clearAll": "全部清除",
   "noLabels": "暫無標籤。",
   "enabled": "已啟用",
   "fullscreen": "全螢幕",
   "exitFullscreen": "結束全螢幕",
   "resizePropertiesPanel": "調整屬性面板寬度",
+  "resizeSidePanel": "調整側邊欄寬度",
+  "resizeIssuePanel": "調整工作項目面板大小",
   "resizeTitleColumn": "調整標題欄寬",
   "today": "今天",
   "openGeneralSettings": "開啟一般設定",
@@ -65,10 +75,12 @@
         "stop": "停止代理的回覆"
       },
       "runs": {
-        "toggle": "顯示或隱藏代理執行"
+        "toggle": "顯示或隱藏代理工作階段"
       },
       "issue": {
-        "new": "新建工作項目"
+        "new": "新建工作項目",
+        "next": "在側邊面板中開啟下一個工作項目",
+        "prev": "在側邊面板中開啟上一個工作項目"
       },
       "initiative": {
         "new": "新建計畫"
@@ -132,6 +144,11 @@
     "importFailed": "匯入失敗。",
     "importConfirmed": "已建立 {count} 個工作項目",
     "importSkippedRow": "已跳過第 {row} 列：{reason}",
+    "importSkipReasons": {
+      "emptyTitle": "標題為空",
+      "duplicateTitle": "已有相同標題的工作項目",
+      "invalidDate": "「{value}」不是有效日期"
+    },
     "contextSize": "對話上下文：{count, plural, other {# 個 token}}",
     "contextUnavailable": "該代理不提供上下文大小"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "完整工作項目詳情",
     "fullDetailsHint": "負責人、標籤、自訂欄位和活動記錄。",
     "includeSubpages": "包含子頁面",
-    "includeIssues": "顯示關聯的項目",
     "throughDocuments": "透過共享文件公開",
     "throughDocumentsHint": "這些共享頁面提到此項目並顯示關聯項目，因此可透過它們的連結閱讀。",
-    "overviewTitle": "公開",
-    "overviewDescription": "本專案中任何持有連結的人都能閱讀的內容，以及每個連結何時失效。",
-    "overviewEmpty": "本專案中沒有公開分享的內容。",
+    "overviewDescription": "本專案中任何持有連結的人都能閱讀的內容。",
+    "overviewEmptyTitle": "暫無公開連結",
+    "overviewEmptyDescription": "向沒有帳號的人（例如客戶）展示工作項目、文件或檢視。連結在該工作項目、文件或檢視中建立。",
+    "overviewOffTitle": "公開連結已關閉",
+    "overviewOffDescription": "工作區所有者可以在工作區設定中開啟。",
     "overviewClosed": "此專案已關閉公開連結。這些連結在重新開啟前無法開啟。你仍可以撤銷它們。",
-    "overviewDocuments": "文件",
-    "overviewIssues": "項目",
-    "overviewViews": "檢視",
+    "overviewType": "類型",
+    "overviewDocument": "文件",
+    "overviewIssue": "工作項目",
+    "overviewView": "檢視",
+    "overviewAlsoShows": "同時顯示",
+    "overviewSubpages": "子頁面",
+    "overviewLinkedIssues": "已連結的工作項目",
     "revokeAll": "撤銷所有連結",
     "revokeAllTitle": "撤銷所有公開連結？",
     "revokeAllHint": "本專案中你有權變更的所有公開連結會立即失效。再次分享會產生新連結。",
@@ -376,5 +398,28 @@
     "application": "Discord 應用程式",
     "applicationHint": "機器人權杖所屬的應用程式。成員連結時會看到它的名稱。"
   },
-  "fromHost": "來自 {host}"
+  "fromHost": "來自 {host}",
+  "findTeam": "尋找團隊",
+  "avatar": {
+    "title": "頭像",
+    "upload": "上傳",
+    "change": "更換",
+    "uploading": "正在上傳…",
+    "updated": "大頭貼已更新",
+    "removed": "大頭貼已移除",
+    "tooLarge": "圖片超過 {mb} MB 限制",
+    "formats": "支援 PNG、JPEG、GIF、WebP 或 AVIF。",
+    "maxSize": "最大 {mb} MB。"
+  },
+  "projectSources": {
+    "title": "團隊與專案",
+    "wholeTeam": "所有專案，包含新專案",
+    "onlyMe": "僅自己",
+    "workspace": "工作區"
+  },
+  "loadFailed": {
+    "title": "無法載入資料",
+    "hint": "請檢查連線後重試。",
+    "retry": "再試一次"
+  }
 }

@@ -14,5 +14,6 @@ export const MentionCandidateResponse = t.Object({
   userId: t.String(),
   name: t.String(),
   username: t.String(),
+  image: t.Nullable(t.String()),
   kind: t.Union([t.Literal('member'), t.Literal('agent')]),
 });

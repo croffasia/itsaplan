@@ -31,13 +31,11 @@
   "archived": "{name} archiviato",
   "restored": "{name} ripristinato",
   "deleteDialog": {
-    "title": "Eliminare {name}?",
     "confirm": "Elimina definitivamente",
     "description": "<strong>{name}</strong> viene eliminato con tutto il suo contenuto. L'operazione non può essere annullata.",
     "typeToConfirm": "Digita <code>{key}</code> per confermare."
   },
   "leaveDialog": {
-    "title": "Abbandonare {name}?",
     "confirm": "Abbandona progetto",
     "description": "Perderai l'accesso a <strong>{name}</strong> e ai suoi elementi di lavoro. Per rientrare serve un nuovo invito da un proprietario."
   },

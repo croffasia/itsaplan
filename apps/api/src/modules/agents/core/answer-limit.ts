@@ -5,8 +5,14 @@ import { ERROR_LIMIT } from '../model';
 // The start of an agent's answer, up to the instance's answer limit, as the value to store.
 // Postgres left() counts characters, so the cut never splits an emoji in two.
 export async function limitAnswer(text: SQL | string): Promise<SQL> {
+  return (await answerLimiter())(text);
+}
+
+// limitAnswer with the limit read up front, for use inside a transaction: a read there takes
+// a second connection of the pool, which can wait on the ones other transactions hold.
+export async function answerLimiter(): Promise<(text: SQL | string) => SQL> {
   const { maxAnswerChars } = await getAgentSettings();
-  return maxAnswerChars > 0 ? sql`left(${text}, ${maxAnswerChars})` : sql`${text}`;
+  return (text) => (maxAnswerChars > 0 ? sql`left(${text}, ${maxAnswerChars})` : sql`${text}`);
 }
 
 // The end of why a run or an answer failed, marked as cut, as the value to store. The end

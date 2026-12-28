@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia';
 import { mcpTool } from '#mcp/generate';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
-import { requireBrowserSession, requireUser } from '#shared/access';
+import { assertPermission, requireBrowserSession, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { noContent } from '#shared/http';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -131,8 +131,12 @@ export const gitSettingsRoutes = new Elysia({
     {
       teamManager: true,
       params: teamGitProviderConnectionParams,
-      response: { 204: t.Void(), ...commonErrors, ...errors(502) },
-      detail: { summary: 'Disconnect a team Git provider account and its managed webhooks' },
+      response: { 204: t.Void(), ...commonErrors },
+      detail: {
+        summary: 'Disconnect a team Git provider account and its managed webhooks',
+        description:
+          'Delete the connection and remove its webhooks at the provider. A webhook the provider does not remove stays there.',
+      },
     },
   )
   // Read on the same right as issues, whose development links already name these
@@ -251,11 +255,11 @@ export const gitSettingsRoutes = new Elysia({
     {
       permission: ['repositories', 'edit'],
       params: gitManagedRepositoryParams,
-      response: { 204: t.Void(), ...commonErrors, ...errors(502) },
+      response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Disconnect a repository and remove its managed webhook',
         description:
-          'Delete the repository connection and remove the webhook that Plan installed at the provider.',
+          'Delete the repository connection and remove the webhook that Plan installed at the provider. A webhook the provider does not remove stays there.',
       },
     },
   )
@@ -290,8 +294,10 @@ export const gitSettingsRoutes = new Elysia({
   )
   .post(
     '/projects/:projectKey/settings/git/repositories/:repositoryId/issues/import',
-    ({ project, params, body }) =>
-      importRepositoryIssues(project.id, params.repositoryId, body.page ?? 1),
+    async ({ project, params, body, user }) => {
+      await assertPermission(project.id, user, 'work_items', 'create');
+      return importRepositoryIssues(project.id, params.repositoryId, body.page ?? 1);
+    },
     {
       permission: ['repositories', 'edit'],
       params: managedRepositoryParams,
@@ -301,7 +307,7 @@ export const gitSettingsRoutes = new Elysia({
         summary: "Import one page of a connected repository's open issues",
         description:
           'Create an issue for each open repository issue on the page that has none yet. ' +
-          'Call again with nextPage until it is null.',
+          'Call again with nextPage until it is null. Also needs work_items create.',
       },
     },
   );

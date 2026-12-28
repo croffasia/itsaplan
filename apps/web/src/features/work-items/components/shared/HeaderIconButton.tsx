@@ -24,7 +24,7 @@ export function HeaderIconButton({
         <Button
           variant="ghost"
           size="icon"
-          className={cn('size-6 text-muted-foreground', className)}
+          className={cn('size-6 text-subtle-foreground', className)}
           {...triggerProps}
           onClick={onClick}
           aria-label={label}

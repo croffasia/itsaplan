@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { X } from 'lucide-react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueRef } from '@/lib/api/endpoints/issues';
@@ -6,6 +5,7 @@ import { issuePath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import PopoverPick from '@/components/common/fields/PopoverPick';
 import ArchivedBadge from '@/components/common/ArchivedBadge';
+import IssueLink from '@/components/common/IssueLink';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import {
   historyScrollRestorationAnchorProps,
@@ -16,15 +16,14 @@ import { AssigneeAvatar } from '@/components/common/IssueBadges';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
-// One other issue in the Links or Subtasks panel — the far end of a relation, a
-// subtask, or the parent an issue hangs under — with its status icon and its
-// assignee's avatar, opening its page on click. The icon changes the status, the way the board's does. A done or
-// canceled issue reads muted. onRemove and onChangeState are absent when the member
-// cannot edit; removeLabel names what
-// removing it does, for the screen reader. A public share has no issue pages to
-// link to, so it passes onOpen and the row opens the issue where it stands; a
-// share that cannot open it at all (a single shared issue) passes neither and the
-// row only names it.
+// One other issue in the Links or Subtasks panel — the far end of a relation, a subtask, or
+// the parent an issue hangs under — with its status icon and its assignee's avatar, opening
+// its page on click, or in the side panel when the row is in it. The icon changes the status,
+// the way the board's does. A done or canceled issue reads muted. onRemove and onChangeState
+// are absent when the member cannot edit; removeLabel names what removing it does, for the
+// screen reader. A public share has no issue pages to link to, so it passes onOpen and the
+// row opens the issue where it stands; a share that cannot open it at all (a single shared
+// issue) passes neither and the row only names it.
 export default function IssueRefRow({
   project,
   issue,
@@ -52,12 +51,12 @@ export default function IssueRefRow({
   const assignee = project.assignees.find((a) => a.userId === issue.assigneeUserId);
   const label = (
     <>
-      <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground/70 tabular-nums">
+      <span className="flex items-center gap-1.5 text-[13px] text-subtle-foreground tabular-nums">
         {issue.source && <ActorSourceIcon source={issue.source} />}
         {issue.identifier}
       </span>
       <span className="flex min-w-0 items-center gap-2">
-        <span className={cn('truncate text-sm', closed && 'text-muted-foreground/70')}>
+        <span className={cn('truncate text-sm', closed && 'text-subtle-foreground')}>
           {issue.title}
         </span>
         {issue.archived && <ArchivedBadge />}
@@ -78,14 +77,15 @@ export default function IssueRefRow({
       );
     if (readOnly) return <div className={labelClass}>{label}</div>;
     return (
-      <Link
+      <IssueLink
         {...historyScrollRestorationLinkProps}
         {...historyScrollRestorationAnchorProps(scrollAnchorKey)}
+        issueId={issue.id}
         href={issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}
         className={labelClass}
       >
         {label}
-      </Link>
+      </IssueLink>
     );
   }
 
@@ -128,7 +128,7 @@ export default function IssueRefRow({
         <Button
           variant="ghost"
           size="icon"
-          className="col-start-4 size-6 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
+          className="col-start-4 size-6 text-subtle-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
           aria-label={removeLabel}
           onClick={onRemove}
         >

@@ -29,7 +29,7 @@ export default function IssueChecklistGrip({
       type="button"
       {...attributes}
       {...listeners}
-      className={`absolute top-1/2 -translate-y-1/2 cursor-grab touch-none text-muted-foreground/50 opacity-0 focus-visible:opacity-100 max-sm:static max-sm:translate-y-0 max-sm:opacity-100 ${className}`}
+      className={`absolute top-1/2 -translate-y-1/2 cursor-grab touch-none text-subtle-foreground opacity-0 focus-visible:opacity-100 max-sm:static max-sm:translate-y-0 max-sm:opacity-100 ${className}`}
       title={t('dragToReorder')}
     >
       <GripVertical className="size-4" />

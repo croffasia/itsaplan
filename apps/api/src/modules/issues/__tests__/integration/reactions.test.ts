@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import { auth } from '@repo/auth';
 import { db, notification, notificationDelivery } from '@repo/db';
 import { eq } from 'drizzle-orm';
-import { api, authedApi, type Api, createProject } from '#tests/helpers/app';
+import { api, authedApi, type Api, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { mcpRpc } from '#tests/helpers/mcp';
@@ -362,23 +362,24 @@ describe('comment reactions', () => {
     it('queues the email only for an author who turned the event on', async () => {
       const { asOwner, issueId, commentId } = await setup();
       const asMember = await addProjectMember(asOwner, 'MKT');
-      const project = (await asOwner.projects.get()).data!.find((p) => p.key === 'MKT')!;
-      await asOwner.teams({ teamId: project.teamId })['notification-settings'].put({
-        smtp: {
-          enabled: true,
-          host: 'smtp.example.com',
-          port: 587,
-          encryption: 'none',
-          username: 'mailer@example.com',
-          password: 'secret',
-          timeout: null,
-        },
-      });
+      await asOwner
+        .workspaces({ workspaceId: await ownWorkspaceId(asOwner) })
+        ['notification-settings'].put({
+          smtp: {
+            enabled: true,
+            host: 'smtp.example.com',
+            port: 587,
+            encryption: 'none',
+            username: 'mailer@example.com',
+            password: 'secret',
+            timeout: null,
+          },
+        });
       const others = { assigned: true, mentioned: true, commented: true, state_changed: true };
       const prefs = asOwner.projects({ projectKey: 'MKT' })['notification-preferences'];
       expect(
         (await prefs.put({ emailEvents: others, telegramEvents: others })).data!.emailEvents,
-      ).toEqual({ ...others, reacted: false });
+      ).toMatchObject({ ...others, reacted: false });
 
       await react(asMember, commentId, '👍');
       // No route reads the outbox, and its rows are what the worker sends.
@@ -390,8 +391,9 @@ describe('comment reactions', () => {
       const queued = await db.select().from(notificationDelivery);
       expect(queued).toHaveLength(1);
       expect(queued[0]).toMatchObject({ channel: 'email' });
-      expect(queued[0].payload.subject).toContain('reacted to your comment');
-      expect(queued[0].payload.text).toContain('with 🚀');
+      expect(queued[0].payload.subject).toBe('Reaction to your comment: MKT-1 Task');
+      expect(queued[0].payload.text).toMatch(/^🚀 .+ reacted to your comment\n/);
+      expect(queued[0].payload.text).toContain('\n\nmore\n\n');
       expect(queued[0].payload.url).toEndWith(`/issue/MKT-1#comment-${second.id}`);
     });
   });

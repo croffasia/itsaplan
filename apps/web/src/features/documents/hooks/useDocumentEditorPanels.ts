@@ -44,7 +44,8 @@ export function useDocumentEditorPanels(commentId: string | null) {
       setCommentSelection(selection);
       showComments();
     },
-    clearSelection: () => setCommentSelection(null),
+    clearSelection: () =>
+      setCommentSelection((current) => (current === commentSelection ? null : current)),
     toggleComments: () => {
       setCommentsOpen((value) => !value);
       setInspectorOpen(false);

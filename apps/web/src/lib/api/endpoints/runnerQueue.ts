@@ -10,6 +10,8 @@ export interface RunnerQueuePerson {
 export type RunnerQueueActor = RunnerQueuePerson & { agentUsername: string | null };
 
 export interface RunnerQueueRun extends IssueAgentRun {
+  agentName: string;
+  agentImage: string | null;
   issueId: number | null;
   sequenceNumber: number | null;
   issueTitle: string | null;
@@ -17,6 +19,7 @@ export interface RunnerQueueRun extends IssueAgentRun {
   scheduleName: string | null;
   projectRef: string;
   document: { id: number; title: string } | null;
+  initiative: { id: number; title: string } | null;
   // Where the run comes from: the person it works for, null for the project's own work; who
   // queued it or made the change that started it, null for a timed schedule; the run an agent
   // did that in, and the first run of that chain.
@@ -52,8 +55,8 @@ export interface RunProjectOption {
   name: string;
   ref: string;
 }
-// 'active' is the waiting and running runs.
-export type RunnerQueueState = 'failed' | 'active';
+// 'active' is the waiting and running runs, 'finished' the ones that ended.
+export type RunnerQueueState = 'failed' | 'active' | 'finished';
 export interface RunnerQueueFilter {
   state?: RunnerQueueState;
   q?: string;
@@ -102,12 +105,19 @@ export interface RunsInFlight {
 export const getRunsInFlight = (api: string) =>
   request<RunsInFlight>(`${api}/agent-runs/in-flight`);
 
-// An internal run's trace, read by the run alone: it opens a run on no issue, and lets
-// whoever runs the team read one without a role in the project. `attempt` picks a recorded
-// attempt, oldest 1; the latest without it.
-export const getInternalRunTrace = (runId: number, attempt?: number) =>
+export interface WorkingRun {
+  issueId: number;
+  agentUserId: string;
+}
+
+export const getWorkingRuns = () => request<WorkingRun[]>('/agent-runs/working');
+
+// A run's trace, of an internal or an external agent, read by the run alone: it opens a run
+// on no issue, and lets whoever runs the team read one without a role in the project.
+// `attempt` picks a recorded attempt, oldest 1; the latest without it.
+export const getRunTrace = (runId: number, attempt?: number) =>
   request<IssueAgentRunTrace | null>(
-    `/agent-runs/${runId}/internal-trace${attempt == null ? '' : `?attempt=${attempt}`}`,
+    `/agent-runs/${runId}/trace${attempt == null ? '' : `?attempt=${attempt}`}`,
   );
 
 // Stops a run that waits or works; 409 once it ended.

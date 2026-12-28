@@ -7,13 +7,9 @@ import { useWebhookDeliveries } from '@/services/webhooks.service';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+import SheetBar, { SHEET_CLASS } from '@/components/common/overlay/SheetBar';
+import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetDescription } from '@/components/ui/sheet';
 import { JsonViewer } from './JsonViewer';
 
 // Delivery history for a webhook, in a right-side sidebar. Paged through
@@ -30,11 +26,11 @@ export function SettingsWebhookDeliveriesSheet({
 
   return (
     <Sheet open={webhook != null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-xl">
-        <SheetHeader className="border-b">
-          <SheetTitle>{t('deliveryHistory')}</SheetTitle>
-          <SheetDescription className="truncate font-mono text-xs">{webhook?.url}</SheetDescription>
-        </SheetHeader>
+      <SheetContent side="right" className={cn(SHEET_CLASS, 'w-full sm:max-w-xl')}>
+        <SheetBar title={t('deliveryHistory')} />
+        <SheetDescription className="truncate border-b px-6 py-3 font-mono text-xs" dir="ltr">
+          {webhook?.url}
+        </SheetDescription>
         {webhook && <DeliveriesList webhookId={webhook.id} />}
       </SheetContent>
     </Sheet>
@@ -48,10 +44,10 @@ function DeliveriesList({ webhookId }: { webhookId: number }) {
   const deliveries = query.data?.pages.flatMap((p) => p.items) ?? [];
 
   if (query.isLoading) {
-    return <ListSkeleton rows={4} className="p-4" rowClassName="h-12" />;
+    return <ListSkeleton rows={4} className="px-6 py-4" rowClassName="h-12" />;
   }
   if (deliveries.length === 0) {
-    return <p className="p-4 text-sm text-muted-foreground">{t('noDeliveries')}</p>;
+    return <p className="px-6 py-4 text-sm text-muted-foreground">{t('noDeliveries')}</p>;
   }
 
   return (
@@ -61,7 +57,7 @@ function DeliveriesList({ webhookId }: { webhookId: number }) {
           <DeliveryItem key={d.id} delivery={d} />
         ))}
       </div>
-      <div className="p-4">
+      <div className="px-6 py-4">
         {query.hasNextPage ? (
           <Button
             variant="outline"
@@ -92,7 +88,7 @@ function DeliveryItem({ delivery: d }: { delivery: WebhookDelivery }) {
     <div>
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs hover:bg-accent/50"
+        className="flex w-full items-center gap-2 px-6 py-2.5 text-start text-xs hover:bg-accent/50"
         onClick={() => setOpen((v) => !v)}
       >
         {open ? (
@@ -111,7 +107,7 @@ function DeliveryItem({ delivery: d }: { delivery: WebhookDelivery }) {
         </span>
       </button>
       {open && (
-        <div className="space-y-3 px-4 pb-3">
+        <div className="space-y-3 px-6 pb-3">
           <DetailBlock label={t('sent')} value={d.payload} />
           <DetailBlock
             label={

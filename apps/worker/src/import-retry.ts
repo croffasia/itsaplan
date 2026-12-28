@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm';
 import { equalJitterBackoffMs } from './backoff';
 import { SourceRateLimitedError } from './reader';
 
@@ -7,6 +8,10 @@ export const MAX_ATTEMPTS = 10;
 
 // SettingsImportExportJobRetryBanner.tsx (apps/web) matches this exact last_error.
 const RATE_LIMITED = 'rate limited';
+
+// A job that keeps the source's numbers found one already taken in its project. A retry
+// cannot free it, and a fresh number in its place would break the kept sequence.
+export class SourceNumberTakenError extends Error {}
 
 export type TickErrorOutcome =
   | { action: 'retry'; delayMs: number; lastError: string; countsAsAttempt: boolean }
@@ -21,12 +26,23 @@ export function tickErrorOutcome(error: unknown, attempts: number): TickErrorOut
       countsAsAttempt: false,
     };
   }
-  const message = error instanceof Error ? error.message : String(error);
-  if (attempts >= MAX_ATTEMPTS) return { action: 'fail', lastError: message };
+  const message = errorText(error);
+  if (attempts >= MAX_ATTEMPTS || error instanceof SourceNumberTakenError)
+    return { action: 'fail', lastError: message };
   return {
     action: 'retry',
     delayMs: equalJitterBackoffMs(attempts),
     lastError: message,
     countsAsAttempt: true,
   };
+}
+
+// A failed query's text holds its SQL and parameters, which may carry the source's data
+// (an email) into last_error and the job's log: Postgres's own message says enough.
+function errorText(error: unknown): string {
+  if (error instanceof DrizzleQueryError) {
+    const cause = error.cause instanceof Error ? error.cause.message : 'unknown error';
+    return `A database query failed: ${cause}`;
+  }
+  return error instanceof Error ? error.message : String(error);
 }

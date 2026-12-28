@@ -9,6 +9,9 @@ import * as navigation from 'next/navigation';
 import * as auth from '@/lib/auth-client';
 import type { SharedDocumentIssue } from '@/lib/api/endpoints/share';
 import { IssueRefsProvider } from '@/context/issueRefs';
+import { IssuePanelOpenerCtx } from '@/context/issuePanelContext';
+import type { ShellContext } from '@/context/shellContext';
+import ShellProvider from '@/context/ShellProvider';
 
 const spyOn = createRequire(import.meta.url)('bun:test').spyOn as (
   target: object,
@@ -54,14 +57,18 @@ beforeEach(async () => {
     error: null,
   } as ReturnType<typeof auth.useSession>);
   restoreSession = () => session.mockRestore();
-  // Rendered outside the app router, which supplies the route's params.
+  // Rendered outside the app router, which supplies the route's params and the router.
   const params = spyOn(navigation, 'useParams').mockReturnValue({});
-  restoreParams = () => params.mockRestore();
+  const router = spyOn(navigation, 'useRouter').mockReturnValue({} as never);
+  restoreParams = () => {
+    params.mockRestore();
+    router.mockRestore();
+  };
   originalFetch = globalThis.fetch;
   requests = [];
   globalThis.fetch = (async (input) => {
     requests.push(String(input));
-    return Response.json({});
+    return Response.json(String(input).includes('/issues/') ? { id: 42 } : {});
   }) as typeof fetch;
   root = createRoot(document.getElementById('root')!);
 });
@@ -111,5 +118,35 @@ describe('IssueRefChip on a share page', () => {
       { tag: 'SPAN', href: null, text: 'MKT-3' },
     ]);
     assert.deepEqual(requests, []);
+  });
+});
+
+describe('IssueRefChip in the issue side panel', () => {
+  it("opens an issue of the panel's project in the panel", async () => {
+    const opened: number[] = [];
+    const shell = { project: { project: { ref: 'eng.ENG' } } } as unknown as ShellContext;
+    await act(() =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ShellProvider value={shell}>
+            <IssuePanelOpenerCtx.Provider value={(id) => opened.push(id)}>
+              <IssueRefsProvider refs={['eng.ENG']}>
+                <IssueRefChip projectRef="eng.ENG" sequence={7} />
+              </IssueRefsProvider>
+            </IssuePanelOpenerCtx.Provider>
+          </ShellProvider>
+        </QueryClientProvider>,
+      ),
+    );
+
+    const chip = document.querySelector('a.issue-ref')!;
+    const click = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    await act(async () => {
+      chip.dispatchEvent(click);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    assert.equal(click.defaultPrevented, true);
+    assert.deepEqual(opened, [42]);
   });
 });

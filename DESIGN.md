@@ -20,19 +20,28 @@ The default palette is OKLCH grayscale ramps with no brand hue; no surface sits 
 pure black. Light and dark are both first-class (`.dark` class toggles; the app ships a theme
 switch).
 
-Six more palettes (GitHub, Nord, Catppuccin, One, Tomorrow, Nightfox) override the color tokens
-under `:root[data-palette="<id>"]` and `:root[data-palette="<id>"].dark`; a custom palette is
-built at runtime from an accent, a background and a contrast in `apps/web/src/utils/customTheme.ts`.
+Eleven more palettes (GitHub, Nord, Catppuccin, One, Tomorrow, Nightfox, Dracula, Tokyo Night,
+Gruvbox, Rosé Pine, Everforest) override the color tokens under `:root[data-palette="<id>"]` and
+`:root[data-palette="<id>"].dark`; a custom palette is built at runtime from an accent, a background
+and a contrast in `apps/web/src/utils/customTheme.ts`.
 Every palette meets the APCA targets under Principles: an official color that misses one moves in
-OKLCH lightness only, hue kept. Text also stays Lc 10 above `muted-foreground` on the page, and a
-hairline (`border`, `input`) sits at least 0.05 OKLCH lightness past the page, card and popover, so
-a divider shows on every surface.
+OKLCH lightness only, hue kept. The exception is the dark red of Dracula, Tokyo Night, Gruvbox,
+Rosé Pine and Everforest: it stays close to the official one, at Lc 37 in Dracula and 44–52 in the
+others. A hairline (`border`, `input`) sits at least 0.05 OKLCH lightness past the page, card and
+popover, so a divider shows on every surface.
 
 - `background` / `foreground` — page base and primary text.
 - `card` / `card-foreground` — a raised surface (modals, popovers, kanban detail).
   Only a few percent off `background` and never equal to it; use a background shift, not a
   border, to raise. In light the card is the lighter one, so a white page is toned down.
-- `muted` / `muted-foreground` — quiet fills and secondary text.
+- `muted` / `muted-foreground` — quiet fills and the second text level, a fact: a priority, a
+  status, a label, a date, the title of a finished issue, an inactive menu item or tab.
+- `subtle-foreground` — the third text level, service text: an issue id, a column head, a count,
+  a chevron, the icon of a fact or of a menu item, a created date.
+- `faint-foreground` — the dash of an empty value and a day outside the month. Derived.
+- `divider` — the line between rows and between the bars of the app frame, half as strong as
+  `border`. Derived.
+- `group-row` — the fill of a group header in a table or a timeline. Derived.
 - `secondary` — the active/selected chip fill (tabs, toggles).
 - `accent` / `accent-foreground` — hover fill for interactive rows/buttons.
 - `border` — hairline, never flat gray; in the default dark it is `white / 10%`.
@@ -42,8 +51,7 @@ a divider shows on every surface.
   on the page, and a fill under the white label of a destructive button or badge.
 - `destructive-text` — the board's small red text: a full hard-limit count and an overdue
   date. Equal to `destructive` in light; in dark a lighter red, Lc 62–65 where `destructive`
-  gives 53. It reads at Lc 60 on the page, the card, the full-column tint and the overdue pill.
-- `overdue` — the fill of an overdue date pill: `destructive` mixed into the card.
+  gives 53. It reads at Lc 60 on the page, the card and the full-column tint.
 - `warning` — a state that needs attention but has refused nothing, where `destructive` would
   overstate it: a soft WIP limit is at its maximum while a hard one has blocked the move. Text
   and low-opacity tint only; there is no warning button, so it is tuned for the page and board
@@ -55,11 +63,15 @@ a divider shows on every surface.
   lightness of the surface it replaces and changes only hue and chroma, so cards keep their
   contrast against a full column. Blocked is rose (10–15°), not the 25° red of `destructive`,
   which turns brown on dark surfaces.
+- `.sticker-tint` — a note on a canvas. The note stores a hex, and the class mixes it into `card`,
+  so the note keeps its hue and takes the theme's surface and text. On dark it mixes in a stronger
+  shade of the same color, because a pastel turns grey there.
 - `ring` — focus ring (keyboard a11y).
 - `chart-1…5` — a neutral grayscale ramp for charts. For categorical series that need
   to be told apart (priority, assignee), widgets use their own small hue palette; for
   entity series (status, type) the entity's own color is used.
-- `priority-low|medium|high|urgent` — fixed hues for the priority field.
+- `priority-high|urgent` — fixed hues for the priority field. `priority-low|medium` are
+  `subtle-foreground`, so color marks only the priorities that need attention.
 - `sidebar-*` — the app sidebar surface (slightly off the page background).
 - `rail` — a secondary column beside the page: the Docs page tree and the page side panel.
   Mixed from `background` and `sidebar`, so the app sidebar, the rail and the page step in
@@ -94,8 +106,14 @@ a divider shows on every surface.
   main action; secondary actions are ghost/outline.
 - **Depth over lines.** Raise a surface with a 3–5% background shift and a soft shadow,
   not a 1px border.
-- **Contrast is measured, not eyeballed** — APCA: body `Lc ≥ 75` (including
-  `muted-foreground` on every surface and the label on `primary`), small state text
+- **Three text levels, one solid color each.** `foreground` for the title, `muted-foreground`
+  for a fact, `subtle-foreground` for service text. Do not dim text with an opacity: it reads
+  differently on every surface and palette.
+- **A fact is text, not a pill.** A label, a date or an estimate on a card has no border and no
+  fill; an overdue date is red text.
+- **Contrast is measured, not eyeballed** — APCA: body and the label on `primary` `Lc ≥ 75`,
+  `muted-foreground` `≥ 65` on light and `≥ 55` on dark, `subtle-foreground` `≥ 60` on light and
+  `≥ 42` on dark, both on the page, the card, the board column and the sidebar. Small state text
   (`destructive-text`, `warning`) `≥ 60`, large/bold `≥ 45`, non-text UI `≥ 30`.
   `destructive` in dark reaches only ~53 in each of its two roles: as it lightens it reads
   better as text on the near-black page and worse under the white label of a destructive

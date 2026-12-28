@@ -31,7 +31,7 @@ export default function IssueSectionHeading({
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
-          className="flex items-center gap-1 text-xs font-medium tracking-wide text-muted-foreground/70 uppercase hover:text-foreground"
+          className="flex items-center gap-1 text-xs font-medium tracking-wide text-subtle-foreground uppercase hover:text-foreground"
           onClick={onToggle}
         >
           <Chevron className="size-3.5" />

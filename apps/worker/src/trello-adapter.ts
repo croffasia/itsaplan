@@ -1,8 +1,10 @@
 import { pinnedFetch } from '@repo/net';
 import { AttachmentRejectedError, resolveDownloadRedirects } from './attachment-download';
 import {
+  MAX_SOURCE_RESPONSE_BYTES,
   SourceRateLimitedError,
   type AttachmentDownload,
+  type ImportLog,
   type Page,
   type SourceProject,
   type SourceReader,
@@ -95,6 +97,7 @@ export class TrelloReader implements SourceReader {
     private readonly credential: TrelloCredential,
     private readonly scope: TrelloScope,
     private readonly fetch: typeof pinnedFetch = pinnedFetch,
+    private readonly log?: ImportLog,
   ) {}
 
   async describeSource(): Promise<SourceProject> {
@@ -257,7 +260,8 @@ export class TrelloReader implements SourceReader {
   }
 
   // The id of a linked card when it is on this board. A card that was deleted, that
-  // the token cannot see, or whose short link is malformed (400) is not linked.
+  // the token cannot see, or whose short link is malformed (400) is not linked; the
+  // log says when the token could not see it.
   private cardIdOnBoard(shortLink: string): Promise<string | null> {
     let id = this.linkedCards.get(shortLink);
     if (!id) {
@@ -265,28 +269,40 @@ export class TrelloReader implements SourceReader {
         `/cards/${encodeURIComponent(shortLink)}`,
         { fields: 'idBoard' },
         [400, 401, 403, 404],
+        (status) => {
+          if (status !== 401 && status !== 403) return;
+          this.log?.warn(
+            `Trello answered HTTP ${status} when asked for a card a link points to (the token has no access to it). The link stays a link, not a relation.`,
+          );
+        },
       ).then((card) => (card?.idBoard === this.scope.boardId ? card.id : null));
       this.linkedCards.set(shortLink, id);
     }
     return id;
   }
 
-  // A status in `missing` answers null instead of failing the request.
+  // A status in `missing` answers null instead of failing the request, after `refused`
+  // is told it.
   private async get<T>(
     path: string,
     params: Record<string, string> = {},
     missing: number[] = [],
+    refused?: (status: number) => void,
   ): Promise<T> {
     const query = new URLSearchParams(params).toString();
     const res = await this.fetch(`${TRELLO_API_URL}${path}${query ? `?${query}` : ''}`, {
       headers: { Authorization: trelloAuthorization(this.credential) },
       timeoutMs: REQUEST_TIMEOUT_MS,
+      maxBytes: MAX_SOURCE_RESPONSE_BYTES,
     });
     if (res.status === 429) {
       throw new SourceRateLimitedError(RATE_LIMIT_WAIT_MS, 'Trello rate limit reached');
     }
-    if (missing.includes(res.status)) return null as T;
-    if (!res.ok) throw new Error(`Trello request failed: HTTP ${res.status}`);
+    if (missing.includes(res.status)) {
+      refused?.(res.status);
+      return null as T;
+    }
+    if (!res.ok) throw new Error(`Trello request failed: GET ${path} -> HTTP ${res.status}`);
     return (await res.json()) as T;
   }
 }

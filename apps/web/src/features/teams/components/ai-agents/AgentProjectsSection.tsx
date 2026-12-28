@@ -1,4 +1,4 @@
-import { FolderKanban } from 'lucide-react';
+import { Box } from 'lucide-react';
 import type { TeamProjectOption } from '@/lib/api/endpoints/teams';
 import type { AgentFormValue } from '../../utils/agentForm';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -42,7 +42,7 @@ export default function AgentProjectsSection({
     <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
-      icon={FolderKanban}
+      icon={Box}
       title={t('projects')}
       hint={t('projectsHint')}
       headerRight={
@@ -62,7 +62,7 @@ export default function AgentProjectsSection({
         </label>
       )}
       {projects.length === 0 ? (
-        <AgentEmptyNotice icon={FolderKanban} title={t('noProjects')} hint={t('noProjectsHint')} />
+        <AgentEmptyNotice icon={Box} title={t('noProjects')} hint={t('noProjectsHint')} />
       ) : (
         <AgentPickList
           items={projects.map((project) => ({

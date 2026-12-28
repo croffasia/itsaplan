@@ -3,6 +3,8 @@ import type { EmailLocaleTexts } from '../types';
 const INVITE_NEXT =
   'افتح الدعوة علشان تسجّل الدخول أو تعمل حساب. لو ماكنتش مستني الدعوة دي، تجاهل الرسالة.';
 
+const DONE = 'لم يعد عليك اتخاذ قرار.';
+
 export const ar: EmailLocaleTexts = {
   linkHint: 'أو افتح الرابط ده:',
   words: {
@@ -11,6 +13,84 @@ export const ar: EmailLocaleTexts = {
     owner: 'مالك',
     manager: 'مدير',
     member: 'عضو',
+    due: 'تاريخ الاستحقاق: {date}',
+    more: '{names} و{count} غيرها',
+  },
+  notices: {
+    assigned: {
+      head: 'أسنَد {actor} مهمة إليك',
+      subject: 'أُسندت إليك: {ref} {title}',
+      button: 'افتح المهمة',
+      detail: '{due}',
+    },
+    mentioned: {
+      head: 'أشار إليك {actor} في مهمة',
+      subject: 'تمت الإشارة إليك: {ref} {title}',
+      button: 'افتح المهمة',
+    },
+    commentMentioned: {
+      head: 'أشار إليك {actor} في تعليق',
+      subject: 'تمت الإشارة إليك: {ref} {title}',
+      button: 'رد',
+    },
+    commented: {
+      head: 'علّق {actor} على مهمة تتابعها',
+      subject: 'تعليق جديد: {ref} {title}',
+      button: 'افتح التعليق',
+    },
+    stateChanged: {
+      head: 'نقل {actor} مهمة من {from} إلى {to}',
+      subject: 'نُقلت إلى {to}: {ref} {title}',
+      button: 'افتح المهمة',
+    },
+    reacted: {
+      head: '{emoji} تفاعل {actor} مع تعليقك',
+      subject: 'تفاعل مع تعليقك: {ref} {title}',
+      button: 'افتح التعليق',
+    },
+    documentMentioned: {
+      head: 'أشار إليك {actor} في صفحة',
+      subject: 'تمت الإشارة إليك: {document}',
+      button: 'افتح الصفحة',
+    },
+    documentCommentMentioned: {
+      head: 'أشار إليك {actor} في تعليق على صفحة',
+      subject: 'تمت الإشارة إليك: {document}',
+      button: 'رد',
+    },
+    approvalReceived: {
+      head: 'يحتاج {agent} إلى موافقتك',
+      subject: 'مطلوب موافقتك: {title}',
+      button: 'موافقة أو رفض',
+    },
+    approvalAssigned: {
+      head: 'حوّل {actor} إليك طلبًا من {agent}',
+      subject: 'مطلوب موافقتك: {title}',
+      button: 'موافقة أو رفض',
+    },
+    approvalApproved: {
+      head: 'وافق {actor} على طلب من {agent}',
+      subject: 'تمت الموافقة: {title}',
+      button: 'افتح الطلب',
+      note: DONE,
+    },
+    approvalRejected: {
+      head: 'رفض {actor} طلبًا من {agent}',
+      subject: 'تم الرفض: {title}',
+      button: 'افتح الطلب',
+      note: DONE,
+    },
+    approvalCanceled: {
+      head: 'لم يعد {agent} بحاجة إلى موافقتك',
+      subject: 'لم تعد الموافقة مطلوبة: {title}',
+      button: 'افتح الطلب',
+    },
+    approvalPassedOn: {
+      head: 'القرار بشأن طلب من {agent} أصبح لدى {person}',
+      subject: 'حُوّل إلى {person}: {title}',
+      button: 'افتح الطلبات',
+      note: DONE,
+    },
   },
   templates: {
     reset: {
@@ -38,40 +118,15 @@ export const ar: EmailLocaleTexts = {
       body: `{inviter} دعاك تنضم للفريق {team} بدور {role}.\n\n${INVITE_NEXT}`,
       button: 'افتح الدعوة',
     },
-    assigned: {
-      subject: '{ref}: اتعيّنت لك',
-      body: '{actor} عيّن لك المهمة دي.\n\n{ref}: {title}',
-      button: 'افتح المهمة',
+    joinRequested: {
+      subject: '{requester} يطلب الانضمام إلى {workspace}',
+      body: '{requester} يطلب الانضمام إلى مساحة العمل {workspace} على {site_name}.\n\nأضِف الشخص إلى مشروع أو ارفض الطلب من البريد الوارد.',
+      button: 'افتح الطلب',
     },
-    mentioned: {
-      subject: '{ref}: حد أشار إليك',
-      body: '{actor} أشار إليك في المهمة دي.\n\n{ref}: {title}',
-      button: 'افتح المهمة',
-    },
-    commented: {
-      subject: '{ref}: تعليق جديد',
-      body: '{actor} علّق على المهمة دي.\n\n{ref}: {title}',
-      button: 'افتح التعليق',
-    },
-    stateChanged: {
-      subject: '{ref}: الحالة بقت {to}',
-      body: '{actor} غيّر حالة المهمة دي من {from} لـ {to}.\n\n{ref}: {title}',
-      button: 'افتح المهمة',
-    },
-    reacted: {
-      subject: '{ref}: {actor} تفاعل مع تعليقك',
-      body: '{actor} تفاعل مع تعليقك بـ {emoji}.\n\n{ref}: {title}',
-      button: 'افتح التعليق',
-    },
-    documentMentioned: {
-      subject: '{document}: حد أشار إليك',
-      body: '{actor} أشار إليك في المستند ده.\n\n{document}',
-      button: 'افتح المستند',
-    },
-    documentCommentMentioned: {
-      subject: '{document}: حد أشار إليك',
-      body: '{actor} أشار إليك في تعليق على المستند ده.\n\n{document}',
-      button: 'افتح المستند',
+    joinAccepted: {
+      subject: 'تمت إضافتك إلى {workspace}',
+      body: '{actor} قبل طلبك للانضمام إلى مساحة العمل {workspace} وأضافك إلى المشروع {project} بدور {role}.',
+      button: 'افتح المشروع',
     },
     test: {
       subject: 'اختبار بريد {site_name}',

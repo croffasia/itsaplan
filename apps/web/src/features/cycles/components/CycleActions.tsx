@@ -8,10 +8,11 @@ import {
   MoreHorizontal,
   Pencil,
   SkipForward,
-  Trash2,
+  Trash,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
+import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { usePermissions } from '@/hooks/usePermissions';
 import { unfinishedCount } from '@/utils/progress';
@@ -23,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { usePlannedCyclesQuery, type CyclesSource } from '@/services/cycles.service';
+import { useCyclePlace } from '../hooks/useCyclePlace';
 import { useCycleRights } from '../hooks/useCycleRights';
 import { cycleHref, cyclesHref } from '../utils/cycleHref';
 import { sameOwner } from '../utils/cycleOwner';
@@ -54,6 +56,7 @@ export default function CycleActions({
   const tCommon = useTranslations('common');
   const { can } = usePermissions();
   const router = useRouter();
+  const place = useCyclePlace(cycle);
   const ws = useWorkspaceSlug();
   const [editing, setEditing] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -77,7 +80,7 @@ export default function CycleActions({
           <button
             type="button"
             aria-label={t('options')}
-            className="flex items-center rounded p-0.5 text-muted-foreground/60 hover:text-foreground"
+            className="flex items-center rounded p-0.5 text-subtle-foreground hover:text-foreground"
           >
             <MoreHorizontal className="size-4" />
           </button>
@@ -117,7 +120,7 @@ export default function CycleActions({
             <>
               {canEdit && <DropdownMenuSeparator />}
               <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-                <Trash2 className="size-4" />
+                <Trash className="size-4" />
                 {tCommon('delete')}
               </DropdownMenuItem>
             </>
@@ -125,30 +128,32 @@ export default function CycleActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {editing && (
-        <CycleFormDialog cycle={cycle} source={source} onClose={() => setEditing(false)} />
-      )}
-      {finishing && (
-        <FinishCycleDialog
-          cycle={cycle}
-          onClose={() => setFinishing(false)}
-          onFinished={() => {
-            const landOnProgress = can('work_items', 'read');
-            if (unfinished > 0) onTransfer(cycle, landOnProgress);
-            else if (landOnProgress) router.push(cycleHref(ws, source, cycle, 'progress'));
-          }}
-        />
-      )}
-      {startingNext && next && (
-        <StartNextCycleDialog cycle={cycle} next={next} onClose={() => setStartingNext(false)} />
-      )}
-      {deleting && (
-        <DeleteCycleDialog
-          cycle={cycle}
-          onClose={() => setDeleting(false)}
-          onDeleted={() => router.push(cyclesHref(ws, source))}
-        />
-      )}
+      <DialogPlaceProvider value={place}>
+        {editing && (
+          <CycleFormDialog cycle={cycle} source={source} onClose={() => setEditing(false)} />
+        )}
+        {finishing && (
+          <FinishCycleDialog
+            cycle={cycle}
+            onClose={() => setFinishing(false)}
+            onFinished={() => {
+              const landOnProgress = can('work_items', 'read');
+              if (unfinished > 0) onTransfer(cycle, landOnProgress);
+              else if (landOnProgress) router.push(cycleHref(ws, source, cycle, 'progress'));
+            }}
+          />
+        )}
+        {startingNext && next && (
+          <StartNextCycleDialog cycle={cycle} next={next} onClose={() => setStartingNext(false)} />
+        )}
+        {deleting && (
+          <DeleteCycleDialog
+            cycle={cycle}
+            onClose={() => setDeleting(false)}
+            onDeleted={() => router.push(cyclesHref(ws, source))}
+          />
+        )}
+      </DialogPlaceProvider>
     </>
   );
 }

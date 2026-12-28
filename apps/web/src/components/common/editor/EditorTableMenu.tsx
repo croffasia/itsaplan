@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { type Editor, useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Minus, Plus, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +28,7 @@ const ITEMS = [
   },
   {
     label: 'tableDelete',
-    icon: Trash2,
+    icon: Trash,
     run: (editor: Editor) => editor.chain().focus().deleteTable().run(),
   },
 ] as const;

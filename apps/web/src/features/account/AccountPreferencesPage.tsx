@@ -1,6 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
+import { useSession } from '@/lib/auth-client';
 import { useTranslations } from 'next-intl';
 import type {
   AccountPreferencesPatch,
@@ -34,7 +35,17 @@ const ISSUE_OPEN_MODES: IssueOpenMode[] = ['panel', 'page'];
 const AGENT_RUNS_VIEWS: AgentRunsView[] = ['full', 'compact'];
 const ISSUE_STATS_VIEWS: IssueStatsView[] = ['compact', 'timeline'];
 const ISSUE_ACTIVITY_VIEWS: IssueActivityView[] = ['flat', 'grouped'];
-const START_PAGES: StartPage[] = ['home', 'work-items', 'inbox', 'dashboard', 'initiatives'];
+// In the order of a project's panel, after Home.
+const START_PAGES: StartPage[] = [
+  'home',
+  'inbox',
+  'work-items',
+  'cycles',
+  'initiatives',
+  'documents',
+  'notes',
+  'dashboard',
+];
 
 // Personal interface preferences (/account/preferences). Each choice saves as soon
 // as it is made and applies on every device the user signs in from.
@@ -42,6 +53,7 @@ export default function AccountPreferencesPage() {
   const t = useTranslations('account.preferences');
   const { data, isPending } = useAccountPreferencesQuery();
   const update = useUpdateAccountPreferences();
+  const { data: session } = useSession();
   const prefs = data ?? PREFERENCE_DEFAULTS;
   // Only the first load blocks the controls. A save in flight is reported in the
   // header instead of freezing the page, so two changes in a row are possible.
@@ -76,6 +88,17 @@ export default function AccountPreferencesPage() {
             disabled={disabled}
           />
         </AccountPreferenceRow>
+        {/* The instance owner can't turn the screen off: it carries the backup notice. */}
+        {session?.user.role !== 'god' && (
+          <AccountPreferenceRow label={t('whatsNew')} description={t('whatsNewDescription')}>
+            <Switch
+              checked={!prefs.whatsNewHidden}
+              onCheckedChange={(show) => save({ whatsNewHidden: !show })}
+              disabled={disabled}
+              aria-label={t('whatsNew')}
+            />
+          </AccountPreferenceRow>
+        )}
       </AccountPreferencesSection>
 
       <AccountPreferencesSection id="date-and-time" title={t('sections.dateAndTime')}>
@@ -117,6 +140,9 @@ export default function AccountPreferencesPage() {
             options={START_PAGES.map((value) => ({
               value,
               label: t(`startPageOptions.${value}`),
+              group: t(
+                value === 'home' ? 'startPageGroups.workspace' : 'startPageGroups.lastProject',
+              ),
             }))}
             onChange={(startPage) => save({ startPage })}
             disabled={disabled}

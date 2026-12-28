@@ -23,6 +23,7 @@ export default function SectionPageView({
   title,
   description,
   actions,
+  toolbar,
   wide = false,
   fill = false,
   bleed = false,
@@ -32,6 +33,7 @@ export default function SectionPageView({
   title: string;
   description: ReactNode;
   actions?: ReactNode;
+  toolbar?: ReactNode;
   wide?: boolean;
   fill?: boolean;
   bleed?: boolean;
@@ -41,7 +43,9 @@ export default function SectionPageView({
   const width = widthClassName ?? (wide ? 'mx-auto max-w-[1600px]' : SECTION_COLUMN_CLASS);
   const column =
     'flex w-full flex-col px-(--page-x) pt-4 [--page-x:--spacing(4)] sm:pt-6 sm:[--page-x:--spacing(6)] lg:pt-7 lg:[--page-x:--spacing(7)]';
-  const header = <PageHeader title={title} description={description} actions={actions} />;
+  const header = (
+    <PageHeader title={title} description={description} actions={actions} toolbar={toolbar} />
+  );
   if (bleed) {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

@@ -9,7 +9,9 @@ import {
   hasConfiguredGoogle,
   hasConfiguredOidc,
   getOidcLabel,
+  httpsRequired,
   isAccountDeactivated,
+  setAccountReadyHandler,
 } from '@repo/auth';
 import { db, hasConfiguredEmailProvider, user } from '@repo/db';
 import { cors } from '@elysiajs/cors';
@@ -19,11 +21,14 @@ import { planner } from './planner';
 import { mountMcp } from './mcp/mount';
 import { setMcpApp } from './mcp/app-ref';
 import { gitWebhookRoutes } from './modules/git/webhook';
+import { attachmentUploadReceiverRoutes } from './modules/attachments/upload-receiver';
 import { scimRoutes } from './modules/scim';
 import { currentUserRoutes } from './modules/current-user';
 import { EmbedSitesSchema } from './modules/settings/model';
 import { apiDocsVisible, getEmbedSites } from './modules/settings/service';
 import { syncOidcGroupsAfterCallback } from './modules/scim/oidc-sync';
+import { createGettingStarted } from './modules/getting-started/service';
+import { joinNewAccount } from './modules/join-requests/auto-join';
 import { normalizeOpenApiResponse } from './openapi';
 import { requestTracking } from './shared/request-tracker';
 import { requestUser } from './shared/auth-context';
@@ -157,9 +162,14 @@ export const app = new Elysia()
                 name: 'Workspaces',
                 description: 'Workspaces that own teams, and who manages them',
               },
+              { name: 'Slugs', description: 'Team and workspace slugs in web paths' },
               { name: 'Members', description: 'Project membership and roles' },
               { name: 'Roles', description: 'Project roles and their permissions' },
               { name: 'Invites', description: 'Project invites (create, accept, reject)' },
+              {
+                name: 'Join requests',
+                description: 'Requests to join a workspace, and answering them',
+              },
               { name: 'Columns', description: 'Work items columns and their order' },
               { name: 'Issue Types', description: 'Per-project issue types' },
               { name: 'Labels', description: 'Labels and label groups' },
@@ -181,6 +191,10 @@ export const app = new Elysia()
               {
                 name: 'Agent Tools',
                 description: 'Tools configured on a credential and given to agents',
+              },
+              {
+                name: 'Agent Approvals',
+                description: 'Actions of agents that wait for a person, and which actions do',
               },
               { name: 'Custom Fields', description: 'Global and type-scoped custom fields' },
               { name: 'Issue Templates', description: 'Presets a new issue can be created from' },
@@ -214,6 +228,7 @@ export const app = new Elysia()
               },
               { name: 'Views', description: 'Saved work items views' },
               { name: 'Boards', description: 'Work items of several projects on one board' },
+              { name: 'Favorites', description: 'Your own shortcuts, ordered and in folders' },
               { name: 'Share', description: 'Public read-only sharing of issues and views' },
               { name: 'Actions', description: 'Project automation actions' },
               { name: 'Webhooks', description: 'Outgoing webhook subscriptions' },
@@ -225,15 +240,20 @@ export const app = new Elysia()
               { name: 'Agent Schedules', description: 'Recurring tasks for internal agents' },
               { name: 'Model Prices', description: 'The prices a workspace costs model calls at' },
               { name: 'Dashboards', description: 'Saved analytics dashboards' },
+              { name: 'Home dashboards', description: 'Dashboards over several projects' },
               { name: 'Documents', description: 'Shared project Docs pages' },
               { name: 'Link previews', description: 'Public web link metadata' },
               { name: 'Mentions', description: 'Who an @username reaches where it is written' },
               { name: 'Note boards', description: 'Freeform canvases of sticky notes' },
               { name: 'Notifications', description: "The session user's inbox notifications" },
+              {
+                name: 'Discussions',
+                description: 'The comments of followed issues, Docs pages and initiatives as chats',
+              },
               { name: 'Sync', description: 'Change markers a client polls for live refresh' },
               {
                 name: 'Telegram',
-                description: "The session user's linked Telegram account",
+                description: "The session user's linked Telegram accounts",
               },
               { name: 'Slack', description: "The session user's connected Slack accounts" },
               { name: 'Discord', description: "The session user's connected Discord account" },
@@ -378,6 +398,8 @@ export const app = new Elysia()
         // given. Empty falls back to a translated default.
         oidcLabel: await getOidcLabel(),
         hasUsers: (await db.$count(user)) > 0,
+        // Whether a browser keeps the session only over HTTPS (or on localhost).
+        httpsRequired,
       };
     },
     {
@@ -413,6 +435,8 @@ export const app = new Elysia()
   })
   // Inbound repository webhook receiver (authenticated by its per-project secret).
   .use(gitWebhookRoutes)
+  // Short-lived, single-use signed attachment upload receiver (no session needed).
+  .use(attachmentUploadReceiverRoutes)
   // SCIM 2.0 provisioning (authenticated by the instance SCIM bearer token). Mounted
   // here rather than under the planner: the planner's session guard would answer 401
   // before the bearer check runs, and its error handler emits a body SCIM does not
@@ -430,6 +454,13 @@ mountMcp(app);
 // tools from the same mcpTool() routes and dispatches them in process. It cannot
 // import this module without a cycle, so the reference is passed here.
 setMcpApp(app);
+
+// A new account joins the team the auth settings name, through the api's seat and lock checks.
+// The first one of the instance gets the guide project.
+setAccountReadyHandler(async (account) => {
+  await joinNewAccount(account);
+  await createGettingStarted(account);
+});
 
 // App type — useful for Eden Treaty (type-safe client) on the frontend and in tests.
 export type App = typeof app;

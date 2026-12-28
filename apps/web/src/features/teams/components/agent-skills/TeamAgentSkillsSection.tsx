@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useTeamQuery } from '@/services/teams.service';
+import { useTeam, useTeamQuery } from '@/services/teams.service';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import { Button } from '@/components/ui/button';
 import { SkillCreateDialog } from './SkillCreateDialog';
 import TeamAgentSkills from './TeamAgentSkills';
 
@@ -16,37 +16,45 @@ export default function TeamAgentSkillsSection({ teamId }: { teamId: number }) {
   const t = useTranslations('teams');
   const { data: team } = useTeamQuery(teamId);
   const permissions = team?.permissions.agent_skills;
+  const hasSkills = !!useTeam(teamId)?.skillCount;
   const [creating, setCreating] = useState(false);
+  const onCreate = permissions?.create ? () => setCreating(true) : undefined;
+  const header = {
+    title: t('sections.agentSkills.title'),
+    description: t('sections.agentSkills.description'),
+    wide: true,
+  };
 
   return (
-    <SectionPageView
-      title={t('sections.agentSkills.title')}
-      description={t('sections.agentSkills.description')}
-      wide
-      actions={
-        permissions?.create ? (
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
-            <Plus className="size-3.5" />
-            {t('skills.newSkill')}
-          </Button>
-        ) : undefined
-      }
-    >
-      {!permissions || !team ? (
-        <ListSkeleton rows={3} rowClassName="h-12" />
-      ) : !permissions.read ? (
-        <p className="text-sm text-muted-foreground">{t('skills.noAccess')}</p>
+    <>
+      {permissions?.read ? (
+        <TeamAgentSkills
+          header={header}
+          teamId={teamId}
+          permissions={permissions}
+          hasSkills={hasSkills}
+          onCreate={onCreate}
+        />
       ) : (
-        <TeamAgentSkills teamId={teamId} teamName={team.name} permissions={permissions} />
+        <SectionPageView
+          {...header}
+          toolbar={
+            onCreate && (
+              <PageToolbar
+                create={<PageCreateButton label={t('skills.newSkill')} onClick={onCreate} />}
+              />
+            )
+          }
+        >
+          {permissions ? (
+            <p className="text-sm text-muted-foreground">{t('skills.noAccess')}</p>
+          ) : (
+            <ListSkeleton rows={3} rowClassName="h-12" />
+          )}
+        </SectionPageView>
       )}
 
-      {creating && team && (
-        <SkillCreateDialog
-          teamId={teamId}
-          teamName={team.name}
-          onClose={() => setCreating(false)}
-        />
-      )}
-    </SectionPageView>
+      {creating && <SkillCreateDialog teamId={teamId} onClose={() => setCreating(false)} />}
+    </>
   );
 }

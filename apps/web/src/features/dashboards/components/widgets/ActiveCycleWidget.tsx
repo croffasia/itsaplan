@@ -11,17 +11,17 @@ import WidgetEmpty from './WidgetEmpty';
 // that cycle. A saved widget stays on a project whose cycles were turned off, so it
 // says that instead.
 export default function ActiveCycleWidget({
-  projectKey,
   project,
   children,
 }: {
-  projectKey: string;
   project: ProjectDetail;
   children: (cycle: Cycle) => ReactNode;
 }) {
   const t = useTranslations('dashboards');
   const cyclesOn = projectFeatures(project.project).cycles;
-  const { data, isLoading } = usePlannedCyclesQuery(cyclesOn && projectKey ? { projectKey } : null);
+  const { data, isLoading } = usePlannedCyclesQuery(
+    cyclesOn ? { projectKey: project.project.ref } : null,
+  );
   if (isLoading) return <Skeleton className="h-[180px] w-full" />;
   const cycle = cyclesOn ? data?.find((c) => c.status === 'active') : undefined;
   if (!cycle) {

@@ -77,6 +77,7 @@
       "custom": "모든 이슈에 날짜가 있습니다."
     }
   },
+  "noAccess": "작업에 접근할 수 없습니다.",
   "empty": {
     "title": "이슈가 없습니다",
     "description": "이슈가 여기에 표시됩니다.",
@@ -107,12 +108,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {이슈 #개를 보관하시겠습니까?}}",
       "confirm": "{count, plural, one {이슈 #개 보관} other {이슈 #개 보관}}",
       "description": "보드에서 사라지지만 나중에 복원할 수 있습니다."
     },
     "delete": {
-      "title": "{count, plural, other {이슈 #개를 삭제하시겠습니까?}}",
       "confirm": "{count, plural, one {이슈 #개 삭제} other {이슈 #개 삭제}}",
       "description": "댓글, 활동 기록 및 첨부 파일도 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
     }
@@ -129,6 +128,7 @@
     "noType": "유형 없음",
     "noInitiative": "이니셔티브 없음",
     "noCycle": "사이클 없음",
+    "noSource": "출처 없음",
     "noMember": "값 없음"
   },
   "boardDrop": {
@@ -145,22 +145,16 @@
     "emptyTitle": "아직 보드가 없습니다",
     "emptyDescription": "보드는 여러 팀과 프로젝트의 작업을 한곳에 보여 줍니다.",
     "options": "보드 옵션",
-    "pin": "사이드바에 고정",
-    "unpin": "사이드바에서 고정 해제",
+    "addFavorite": "즐겨찾기에 추가",
+    "removeFavorite": "즐겨찾기에서 제거",
     "edit": "필터와 표시 편집",
     "settings": "보드 설정",
     "delete": "보드 삭제",
-    "deleteTitle": "보드를 삭제할까요?",
-    "deleteText": "“{name}” 보드가 이를 보는 모든 사람에게서 삭제됩니다. 작업은 각 프로젝트에 남습니다.",
+    "deleteText": "<b>{name}</b> 보드가 이를 보는 모든 사람에게서 삭제됩니다. 작업은 각 프로젝트에 남습니다.",
     "deleted": "보드를 삭제했습니다",
     "saved": "보드를 저장했습니다",
     "created": "보드를 만들었습니다",
-    "name": "이름",
     "namePlaceholder": "모바일 릴리스",
-    "workspace": "워크스페이스",
-    "onlyMe": "나만",
-    "sources": "팀과 프로젝트",
-    "wholeTeam": "모든 프로젝트, 새 프로젝트 포함",
     "create": "보드 만들기"
   }
 }

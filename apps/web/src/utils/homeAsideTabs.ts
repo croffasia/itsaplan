@@ -9,8 +9,8 @@ export interface HomeAsideTabProps {
 
 // One tab of the column beside the home page's lists, each showing a short list of its own:
 // `link` opens the whole of it, `badge` counts what waits in the home page's projects and is
-// hidden at 0. With one tab the column shows its title in place of tabs. The hosted build adds
-// its own through useHomeAsideTabs in `@/cloud`, given the same projects.
+// hidden at 0. The hosted build adds its own through useHomeAsideTabs in `@/cloud`, given the same
+// projects.
 export interface HomeAsideTab {
   id: string;
   label: string;

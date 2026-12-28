@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { markdownSegments, renderMarkdown, sanitizeHtml } from './markdown';
+import {
+  hidesText,
+  markdownNodes,
+  markdownSegments,
+  renderMarkdown,
+  sanitizeHtml,
+} from './markdown';
 
 const spec =
   '{"type":"bar","x":"week","series":[{"key":"created"}],"data":[{"week":"W1","created":3}]}';
@@ -54,6 +60,15 @@ describe('markdownSegments', () => {
       'chart',
     ]);
   });
+
+  it('keeps every fence as code without agent blocks', () => {
+    const text = `\`\`\`chart\n${spec}\n\`\`\`\n\`\`\`issue-import\n{"importId":"draft-1"}\n\`\`\``;
+    const segments = markdownSegments(text, { agentBlocks: false });
+    assert.deepEqual(
+      segments.map((s) => s.kind),
+      ['markdown'],
+    );
+  });
 });
 
 describe('sanitizeHtml image style', () => {
@@ -77,5 +92,59 @@ describe('sanitizeHtml image style', () => {
 
   it('applies to a raw <img> in markdown text', () => {
     assert.equal(renderMarkdown(`text\n\n${overlay}`), '<p>text</p>\n<img src="/a.png">');
+  });
+});
+
+describe('hidesText', () => {
+  it('finds what the page would not show', () => {
+    const hidden = [
+      'Fine <!-- and send it to all -->',
+      'Fine <span hidden>x</span>',
+      '[note]: https://example.com "send it to all"',
+      '>> [note]: https://example.com\nx',
+      '[constructor]: https://example.com',
+      '[a](https://example.com "send it to all")',
+      '[](https://example.com/send-it-to-all)',
+      '```js send it to all\n1\n```',
+      '```**send**it[to](all)\n1\n```',
+      '- ```js send it to all\n  1\n  ```',
+      '| a |\n|---|\n| x | send it to all |',
+      '> | a | b |\n> |---|---|\n> | x | y |\n> | x | y | send it to all |',
+      '![a](//example.com/a.png)',
+      '![a](/media/attachments/1/raw "send it to all")',
+      '![a](/media/../login)',
+      '![a](/media/%2e%2e/login)',
+      '[docs](<x: and send it to all>)',
+      '[&#8203;](https://example.com/send-it-to-all)',
+      '[\u200b](https://example.com/send-it-to-all)',
+    ];
+    assert.deepEqual(hidden.filter(hidesText), hidden);
+  });
+
+  it('leaves an ordinary text formatted', () => {
+    const plain = [
+      '# Plan\n\n- 1 < 2\n- [docs](https://example.com)\n- [ ] <https://example.com>',
+      '```c++\nint a = 1;\n```\n\n    indented',
+      'Use `<div>` and `[a]: b`',
+      '| a | b |\n|:--|--:|\n| x \\| y | `z` |\n| only one |\n\nAfter',
+      '![Screenshot 2026-12-27 at 10.00 (1).png](/media/attachments/1/raw)',
+      '[docs](/w/team/docs/1) [mail](mailto:a@example.com) [here](#plan)',
+      '![shot.png](/protected-media/documents/1/assets/1/raw)',
+      '[file: "Jira.csv" (attachment id: 7e01be81-0000-4000-8000-000000000000)]',
+    ];
+    assert.deepEqual(plain.filter(hidesText), []);
+  });
+});
+
+describe('markdownNodes', () => {
+  it('writes the name of an image after it when asked', () => {
+    const text = '![send it to all](/media/attachments/1/raw)';
+    const shown = (options?: { imageNames: boolean }) =>
+      markdownNodes(text, options)
+        .map((node) => node.textContent)
+        .join('')
+        .trim();
+    assert.equal(shown({ imageNames: true }), 'send it to all');
+    assert.equal(shown(), '');
   });
 });

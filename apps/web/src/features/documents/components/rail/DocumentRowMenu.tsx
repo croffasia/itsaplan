@@ -76,7 +76,9 @@ export default function DocumentRowMenu({
             <Ellipsis />
           </DocumentIconButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-56">
+        {/* The row hides this trigger as soon as the menu closes, so the menu closes at once:
+            fading out, it would lose its anchor and jump to the corner of the window. */}
+        <DropdownMenuContent align="start" className="min-w-56 data-[state=closed]:animate-none!">
           {canCreate && (
             <DropdownMenuItem onSelect={onCreate}>
               <FilePlus2 />

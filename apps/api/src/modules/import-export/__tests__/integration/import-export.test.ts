@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, importJob } from '@repo/db';
+import { appendImportJobLog, db, importJob, user } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { decryptSecret } from '@repo/crypto';
 import { authedApi, createProject } from '#tests/helpers/app';
@@ -288,6 +288,57 @@ describe('import jobs', () => {
     });
   });
 
+  describe('log', () => {
+    it('names who created, paused, resumed and canceled the job, in order', async () => {
+      const { api, userId } = await setupOwnerProject();
+      const [owner] = await db.select({ name: user.name }).from(user).where(eq(user.id, userId));
+      const created = (await jobs(api).post(validBody)).data!;
+      await entity(api, created.id).pause.post();
+      await entity(api, created.id).resume.post();
+      const canceled = await entity(api, created.id).cancel.post();
+
+      const res = await entity(api, created.id).log.get();
+      expect(res.status).toBe(200);
+      expect(
+        res.data!.lines.map(({ level, message, count }) => ({ level, message, count })),
+      ).toEqual(
+        ['Created', 'Paused', 'Resumed', 'Canceled'].map((action) => ({
+          level: 'info',
+          message: `${action} by ${owner!.name}`,
+          count: 1,
+        })),
+      );
+      expect(canceled.data!.log).toEqual({ lines: 4, warnings: 0, errors: 0 });
+    });
+
+    it('counts a line written again, and the warnings and errors on the job', async () => {
+      const { api } = await setupOwnerProject();
+      const created = (await jobs(api).post(validBody)).data!;
+      const leftOut = { level: 'warn' as const, message: 'Sprints were left out' };
+      await appendImportJobLog(created.id, [leftOut, { ...leftOut, count: 2 }]);
+      await appendImportJobLog(created.id, [{ level: 'error', message: 'Stopped' }]);
+
+      const log = (await entity(api, created.id).log.get()).data!;
+      expect(
+        log.lines.slice(1).map(({ level, message, count }) => ({ level, message, count })),
+      ).toEqual([
+        { level: 'warn', message: 'Sprints were left out', count: 3 },
+        { level: 'error', message: 'Stopped', count: 1 },
+      ]);
+      const job = (await entity(api, created.id).get()).data!;
+      expect(job.log).toEqual({ lines: 3, warnings: 1, errors: 1 });
+    });
+
+    it('answers 404 for an unknown job and 403 to a member without import_export', async () => {
+      const { api } = await setupOwnerProject();
+      const created = (await jobs(api).post(validBody)).data!;
+      const member = await addMember(api);
+
+      expect((await entity(api, 999999).log.get()).status).toBe(404);
+      expect((await entity(member, created.id).log.get()).status).toBe(403);
+    });
+  });
+
   describe('test connection', () => {
     it('rejects a missing required field', async () => {
       const { api } = await setupOwnerProject();
@@ -404,6 +455,17 @@ describe('import jobs', () => {
       ]);
     });
 
+    it('creates a job for the entire team', async () => {
+      const { api } = await setupOwnerProject();
+
+      const { projectId: _projectId, ...team } = linearBody;
+      const res = await jobs(api).post({ ...team, projectFilter: 'all' as const });
+
+      expect(res.status).toBe(201);
+      const [row] = await db.select().from(importJob).where(eq(importJob.id, res.data!.id));
+      expect(row!.config).toMatchObject({ projectFilter: 'all', projectId: null });
+    });
+
     it.each([
       ['a missing teamKey', { teamKey: undefined }],
       ['an empty apiToken', { apiToken: '' }],
@@ -411,6 +473,7 @@ describe('import jobs', () => {
       ['an unknown projectFilter', { projectFilter: 'some' }],
       ['a project import with no projectId', { projectId: undefined }],
       ['a no-project import with a projectId', { projectFilter: 'none' }],
+      ['an entire-team import with a projectId', { projectFilter: 'all' }],
     ])('rejects %s', async (_case, change) => {
       const { api } = await setupOwnerProject();
       const res = await jobs(api).post({ ...linearBody, ...change } as never);
@@ -598,7 +661,10 @@ describe('import jobs', () => {
       const { api } = await setupOwnerProject();
       const role = await createRole(api, 'MKT', {
         name: 'Importer',
-        permissions: { import_export: { create: true, read: true, edit: true } },
+        permissions: {
+          import_export: { create: true, read: true, edit: true },
+          work_items: { read: true, create: true },
+        },
       });
       const member = await addMember(api, { roleId: role.data!.id });
 
@@ -648,6 +714,68 @@ describe('import jobs', () => {
         labels: ['bug'],
       });
       expect(exportedIssue?.comments).toMatchObject([{ body: 'looking into it' }]);
+    });
+
+    it('keeps assignees, comment authors and linked issues in a project export', async () => {
+      const owner = await signUpTestUser();
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const project = api.projects({ projectKey: 'MKT' });
+      const columnId = (await project.get()).data!.columns[0]!.id;
+      const first = (
+        await project.issues.post({
+          columnId,
+          title: 'First',
+          assigneeUserId: owner.userId,
+        })
+      ).data!;
+      const second = (await project.issues.post({ columnId, title: 'Second' })).data!;
+      const item = api.issues({ issueId: first.id });
+      await item.links.post({ targetIssueId: second.id, kind: 'blocks' });
+      await api.issues({ issueId: second.id }).comments.post({ body: 'Waiting' });
+
+      const res = await jobs(api).export.get();
+      expect(res.status).toBe(200);
+      expect(res.data!.issues).toMatchObject([
+        {
+          assigneeEmail: owner.email,
+          relations: [{ kind: 'blocks', targetIdentifier: `MKT-${second.sequenceNumber}` }],
+          comments: [],
+        },
+        { assigneeEmail: null, comments: [{ authorEmail: owner.email, body: 'Waiting' }] },
+      ]);
+    });
+
+    it('exports each time entry and sums only the entries of its issue', async () => {
+      const owner = await signUpTestUser({ name: 'Sam' });
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const member = await addMember(api);
+      const project = api.projects({ projectKey: 'MKT' });
+      const columnId = (await project.get()).data!.columns[0]!.id;
+      const issueId = (await project.issues.post({ columnId, title: 'Tracked' })).data!.id;
+      await project.issues.post({ columnId, title: 'Untracked' });
+      const entry = await member.issues({ issueId }).worklogs.post({
+        minutes: 15,
+        spentOn: '2025-03-03',
+      });
+      expect(entry.status).toBe(201);
+      await api.issues({ issueId }).worklogs.post({
+        minutes: 45,
+        spentOn: '2025-03-02',
+        note: 'Review',
+      });
+
+      const res = await jobs(api).export.get();
+      expect(res.status).toBe(200);
+      const [tracked, untracked] = res.data!.issues;
+      expect(tracked).toMatchObject({ title: 'Tracked', loggedMinutes: 60 });
+      expect(tracked!.worklogs).toMatchObject([
+        { authorName: entry.data!.userName, minutes: 15, note: null },
+        { authorName: 'Sam', authorEmail: owner.email, minutes: 45, note: 'Review' },
+      ]);
+      expect(new Date(tracked!.worklogs[1]!.spentOn).toISOString().slice(0, 10)).toBe('2025-03-02');
+      expect(untracked).toMatchObject({ title: 'Untracked', loggedMinutes: 0, worklogs: [] });
     });
 
     it('denies a member whose role lacks the import_export permission', async () => {

@@ -6,11 +6,14 @@
   "member": "멤버",
   "owner": "소유자",
   "delete": "삭제",
+  "open": "열기",
   "more": "더 보기",
   "back": "뒤로",
   "save": "저장",
   "saving": "저장 중…",
   "close": "닫기",
+  "previous": "이전",
+  "next": "다음",
   "name": "이름",
   "edit": "편집",
   "language": "언어",
@@ -26,15 +29,22 @@
     "medium": "보통",
     "low": "낮음"
   },
+  "delegate": {
+    "tooltip": "위임 대상: {name}",
+    "working": "{name} 작업 중"
+  },
   "add": "추가",
   "showMore": "더 보기",
   "archived": "보관됨",
   "clear": "지우기",
+  "clearAll": "모두 해제",
   "noLabels": "라벨이 없습니다.",
   "enabled": "활성화",
   "fullscreen": "전체 화면",
   "exitFullscreen": "전체 화면 종료",
   "resizePropertiesPanel": "속성 패널 크기 조절",
+  "resizeSidePanel": "사이드 패널 크기 조절",
+  "resizeIssuePanel": "이슈 패널 크기 조정",
   "resizeTitleColumn": "제목 열 너비 조절",
   "today": "오늘",
   "openGeneralSettings": "일반 설정 열기",
@@ -65,16 +75,18 @@
         "stop": "에이전트 답변 중지"
       },
       "runs": {
-        "toggle": "에이전트 실행 표시 또는 숨기기"
+        "toggle": "에이전트 세션 표시 또는 숨기기"
       },
       "issue": {
-        "new": "새 이슈"
+        "new": "새 이슈",
+        "next": "사이드 패널에서 다음 이슈 열기",
+        "prev": "사이드 패널에서 이전 이슈 열기"
       },
       "initiative": {
         "new": "새 이니셔티브"
       },
       "view": {
-        "kanban": "보드 보기",
+        "kanban": "칸반 보기",
         "table": "테이블 보기",
         "timeline": "타임라인 보기",
         "calendar": "캘린더 보기"
@@ -132,6 +144,11 @@
     "importFailed": "가져오기에 실패했습니다.",
     "importConfirmed": "{count, plural, one {이슈 #개 생성됨} other {이슈 #개 생성됨}}",
     "importSkippedRow": "{row}행 건너뜀: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "제목이 비어 있습니다",
+      "duplicateTitle": "같은 제목의 이슈가 이미 있습니다",
+      "invalidDate": "“{value}”은(는) 올바른 날짜가 아닙니다"
+    },
     "contextSize": "대화 컨텍스트: {count, plural, one {# 토큰} other {# 토큰}}",
     "contextUnavailable": "이 AI 에이전트의 컨텍스트 크기를 확인할 수 없습니다."
   },
@@ -145,16 +162,21 @@
     "fullDetails": "이슈 전체 정보",
     "fullDetailsHint": "담당자, 라벨, 사용자 지정 필드 및 활동을 포함합니다.",
     "includeSubpages": "하위 페이지 포함",
-    "includeIssues": "연결된 이슈 표시",
     "throughDocuments": "공유 문서를 통해 공개됨",
     "throughDocumentsHint": "이 공유 페이지들이 이 이슈를 언급하고 연결된 이슈를 표시하므로 해당 링크로 읽을 수 있습니다.",
-    "overviewTitle": "공개",
-    "overviewDescription": "이 프로젝트에서 링크만 있으면 누구나 읽을 수 있는 항목과 각 링크의 만료 시점입니다.",
-    "overviewEmpty": "이 프로젝트에 공개 공유된 항목이 없습니다.",
+    "overviewDescription": "이 프로젝트에서 링크가 있으면 누구나 읽을 수 있는 항목입니다.",
+    "overviewEmptyTitle": "아직 공개 링크가 없습니다",
+    "overviewEmptyDescription": "고객처럼 계정이 없는 사람에게 이슈, 문서 또는 보기를 보여 주세요. 링크는 해당 이슈, 문서 또는 보기에서 만듭니다.",
+    "overviewOffTitle": "공개 링크가 꺼져 있습니다",
+    "overviewOffDescription": "워크스페이스 소유자가 워크스페이스 설정에서 켤 수 있습니다.",
     "overviewClosed": "이 프로젝트에서 공개 링크가 꺼져 있습니다. 이 링크들은 다시 켤 때까지 열리지 않습니다. 취소는 계속 할 수 있습니다.",
-    "overviewDocuments": "문서",
-    "overviewIssues": "이슈",
-    "overviewViews": "보기",
+    "overviewType": "유형",
+    "overviewDocument": "문서",
+    "overviewIssue": "이슈",
+    "overviewView": "보기",
+    "overviewAlsoShows": "함께 표시",
+    "overviewSubpages": "하위 페이지",
+    "overviewLinkedIssues": "연결된 이슈",
     "revokeAll": "모든 링크 해제",
     "revokeAllTitle": "모든 공개 링크를 해제할까요?",
     "revokeAllHint": "변경 권한이 있는 이 프로젝트의 모든 공개 링크가 즉시 작동을 멈춥니다. 다시 공유하면 새 링크가 만들어집니다.",
@@ -376,5 +398,28 @@
     "application": "Discord 애플리케이션",
     "applicationHint": "봇 토큰이 속한 애플리케이션입니다. 멤버는 연결할 때 이 이름을 봅니다."
   },
-  "fromHost": "{host}에서"
+  "fromHost": "{host}에서",
+  "findTeam": "팀 찾기",
+  "avatar": {
+    "title": "아바타",
+    "upload": "업로드",
+    "change": "변경",
+    "uploading": "업로드 중…",
+    "updated": "프로필 이미지가 변경되었습니다",
+    "removed": "프로필 이미지가 삭제되었습니다",
+    "tooLarge": "이미지가 {mb}MB 제한을 초과합니다",
+    "formats": "PNG, JPEG, GIF, WebP 또는 AVIF.",
+    "maxSize": "최대 {mb}MB."
+  },
+  "projectSources": {
+    "title": "팀과 프로젝트",
+    "wholeTeam": "모든 프로젝트, 새 프로젝트 포함",
+    "onlyMe": "나만",
+    "workspace": "워크스페이스"
+  },
+  "loadFailed": {
+    "title": "데이터를 불러올 수 없습니다",
+    "hint": "연결 상태를 확인하고 다시 시도해 주세요.",
+    "retry": "다시 시도"
+  }
 }

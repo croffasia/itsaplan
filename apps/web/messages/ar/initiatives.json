@@ -10,12 +10,15 @@
   "showDescription": "إظهار الوصف",
   "noDescription": "لا يوجد وصف.",
   "noOwner": "لا يوجد مالك",
+  "noLabels": "لا توجد تصنيفات",
   "startDate": "تاريخ البدء",
   "targetDate": "التاريخ المستهدف",
   "activity": "النشاط",
   "noActivity": "لا يوجد نشاط بعد.",
   "emptyTitle": "لا توجد مبادرات بعد",
-  "emptyDescription": "المبادرة بتجمّع المهام المرتبطة ببعضها تحت هدف واحد.",
+  "emptyDescription": "المبادرة هدف أكبر يمتد لعدة أشهر، مثل إطلاق تطبيق للجوال. أضف إليها المهام وتابع تقدّمها.",
+  "emptyOpenTitle": "لا توجد مبادرات مفتوحة",
+  "emptyOpenDescription": "عشان تشوف المنتهية أو الملغية، اختار حالتها من التصفية.",
   "emptyFilteredTitle": "لا توجد مبادرات مطابقة",
   "emptyFilteredDescription": "غيّر عوامل التصفية أو امسحها لعرض المزيد.",
   "showMore": "عرض المزيد",
@@ -43,6 +46,12 @@
     "overview": "نظرة عامة",
     "progress": "التقدم",
     "issues": "المهام"
+  },
+  "side": {
+    "info": "معلومات"
+  },
+  "watchers": {
+    "title": "المتابعون"
   },
   "issuesEmpty": {
     "title": "لا توجد مهام بعد",
@@ -151,7 +160,7 @@
     "downloadFile": "تنزيل {name}",
     "deleteFile": "حذف {name}",
     "deleteTitle": "حذف المرفق",
-    "deleteConfirmation": "حذف {name}؟ سيُزال أيضًا من الوصف في كل موضع مضمَّن فيه. لا يمكن التراجع عن ذلك."
+    "deleteConfirmation": "حذف <b>{name}</b>؟ سيُزال أيضًا من الوصف في كل موضع مضمَّن فيه. لا يمكن التراجع عن ذلك."
   },
   "documents": {
     "title": "المستندات",

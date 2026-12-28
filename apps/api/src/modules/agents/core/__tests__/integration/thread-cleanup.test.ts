@@ -52,7 +52,7 @@ async function seedChatThread(
 }
 
 async function seedIssueThread(agent: { id: number; projects: { id: number }[] }, issueId: number) {
-  const threadId = `issue:${issueId}:${agent.id}`;
+  const threadId = `issue:${issueId}:${agent.projects[0].id}:${agent.id}`;
   await ensureThread(
     threadId,
     'agent-bot',
@@ -66,7 +66,7 @@ async function seedScheduleThread(
   agent: { id: number; projects: { id: number }[] },
   scheduleId: number,
 ) {
-  const threadId = `schedule:${scheduleId}`;
+  const threadId = `schedule:${scheduleId}:${agent.id}`;
   await ensureThread(
     threadId,
     'agent-bot',

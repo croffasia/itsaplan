@@ -1,9 +1,13 @@
 import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
+import { agentRun, db } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
+import { addProjectMember } from '#tests/helpers/members';
+import { createRole } from '#tests/helpers/roles';
 import { setScheduleIssueFilter, setScheduleOptionsCheck, setScheduleTypes } from '../../extension';
 import { queueScheduleRuns, queueScheduleRunsOnNone } from '../../issue-runs';
 
@@ -205,6 +209,54 @@ describe('agent schedule extension', () => {
 
     await queueScheduleRunsOnNone([event.id], agent.userId, 'Again.');
     expect(await runsOf(asOwner, event.id)).toHaveLength(1);
+  });
+
+  it('names the page of a run on no issue, and hides the run with the page', async () => {
+    const { owner, asOwner, agent } = await setup();
+    setScheduleTypes(['event']);
+    const event = (
+      await schedules(asOwner).post({
+        agentId: agent.id,
+        name: 'Page comments',
+        type: 'event',
+        prompt: 'Answer it.',
+      })
+    ).data!;
+    const page = (await asOwner.projects({ projectKey: 'MKT' }).documents.post({ title: 'Plan' }))
+      .data!;
+    const member = await addProjectMember(asOwner, 'MKT');
+
+    await queueScheduleRunsOnNone([event.id], owner.userId, 'A comment came in.', page.id);
+    const [run] = await db
+      .select({ documentId: agentRun.documentId })
+      .from(agentRun)
+      .where(eq(agentRun.scheduleId, event.id));
+    expect(run).toEqual({ documentId: page.id });
+    expect(await runsOf(member, event.id)).toHaveLength(1);
+
+    const doc = asOwner.documents({ documentId: page.id });
+    const current = (await doc.get()).data!;
+    await doc.access.post({ version: current.version, isPrivate: true });
+    expect(await runsOf(member, event.id)).toEqual([]);
+    const [hidden] = await runsOf(asOwner, event.id);
+    expect(hidden).toBeDefined();
+
+    // A member who edits schedules cannot end a run they cannot see.
+    const role = (
+      await createRole(asOwner, 'MKT', {
+        name: 'Schedules',
+        permissions: {
+          work_items: { read: true },
+          ai_agents: { read: true },
+          agent_schedules: { read: true, create: true, edit: true },
+        },
+      })
+    ).data!;
+    const editor = await addProjectMember(asOwner, 'MKT', role.id);
+    const cancel = (api: Api) =>
+      schedules(api)({ scheduleId: event.id }).runs({ runId: hidden.id }).cancel.post();
+    expect((await cancel(editor)).status).toBe(404);
+    expect((await cancel(asOwner)).status).toBe(200);
   });
 
   it('starts a status run only on the issues the filter lets through', async () => {

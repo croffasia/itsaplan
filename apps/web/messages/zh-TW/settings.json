@@ -25,7 +25,7 @@
     "selectColumn": "選擇狀態",
     "delay": "啟動前等待",
     "minutes": "分鐘",
-    "statusHint": "每個移入該狀態或在其中建立的工作項目都會啟動一次執行。若工作項目在等待期間離開該狀態，執行將被取消。",
+    "statusHint": "每個移入該狀態或在其中建立的工作項目都會啟動一個工作階段。若工作項目在等待期間離開該狀態，工作階段將被取消。",
     "entersColumn": "工作項目進入 {column}",
     "startsAfter": "{minutes} 分鐘後啟動",
     "startsAtOnce": "立即啟動",
@@ -56,11 +56,11 @@
     "noRunsShort": "暫無執行記錄",
     "pause": "暫停排程",
     "resume": "恢復排程",
-    "runHistory": "執行記錄",
+    "runHistory": "工作階段記錄",
     "moreActions": "更多操作",
     "runNow": "立即執行",
-    "cancelPending": "結束待處理的執行（{count}）",
-    "cancelRun": "結束此次執行",
+    "cancelPending": "結束待處理的工作階段（{count}）",
+    "cancelRun": "結束此工作階段",
     "stopAllPending": "停止全部待處理",
     "edit": "編輯排程",
     "delete": "刪除排程",
@@ -71,7 +71,7 @@
       "canceled": "已取消",
       "running": "執行中"
     },
-    "noRuns": "暫無執行記錄。",
+    "noRuns": "暫無工作階段記錄。",
     "pendingGroup": "待處理",
     "runningGroup": "執行中",
     "completedGroup": "已完成",
@@ -83,10 +83,11 @@
     "tryAgain": "重試",
     "noAgents": "沒有可用於排程的代理",
     "noAgentsHint": "排程會為你的某個代理執行一個任務。",
-    "createAgent": "新建代理",
     "empty": "暫無排程",
-    "emptyHint": "選擇代理、任務和執行頻率。",
-    "deleteMessage": "排程 <v>{name}</v> 及其執行記錄將被刪除。此操作無法復原。",
+    "emptyHint": "排程會自動啟動代理：在設定的時間，或當工作項目進入某個狀態時。例如，代理每天早上彙整專案情況。",
+    "emptyAsk": "請團隊所有者或管理者建立一個排程。",
+    "needsAgent": "請先為排程建立一個代理。",
+    "deleteMessage": "排程 <v>{name}</v> 及其工作階段記錄將被刪除。此操作無法復原。",
     "search": "依名稱或任務尋找",
     "noMatch": "找不到排程",
     "noMatchHint": "請嘗試其他搜尋或變更篩選條件。",
@@ -94,7 +95,6 @@
     "filterStatus": "狀態",
     "home": {
       "subtitle": "{workspace} 中你可開啟的所有專案的代理排程。",
-      "emptyHint": "排程會為你某個專案中的代理執行任務。",
       "team": "團隊",
       "project": "專案"
     },
@@ -107,6 +107,9 @@
       "comment": {
         "created": "新增留言"
       },
+      "document_comment": {
+        "created": "頁面新增了留言"
+      },
       "request": {
         "received": "收到請求",
         "accepted": "請求被接受",
@@ -116,12 +119,12 @@
     },
     "groups": {
       "issue": "工作項目",
+      "document": "文件",
       "request": "請求"
     }
   },
   "agents": {
-    "empty": "還沒有代理",
-    "emptyHint": "團隊在其設定中把代理接入專案。"
+    "emptyHint": "如果團隊已有代理，請在團隊設定中將其加入專案。"
   },
   "transfer": {
     "actions": {
@@ -142,6 +145,7 @@
     "project": "專案",
     "projectHint": "專案代碼是工作項目編號的字首，建立後無法更改。",
     "key": "專案代碼",
+    "ownerOnly": "只有專案所有者可以變更名稱和描述。",
     "features": "功能",
     "featuresHint": "選擇此專案顯示的功能區。關閉功能只會隱藏入口，不會刪除內容。",
     "featureHints": {
@@ -170,9 +174,12 @@
     "pointsEstimate": "故事點",
     "pointsEstimateHint": "每個工作項目上的一個數字。",
     "timeEstimate": "工時",
-    "timeEstimateHint": "按小時和分鐘填寫，例如 1h 30m。",
+    "timeEstimateHint": "按天、小時和分鐘填寫，例如 2d 4h。1 天以 8 小時計算。",
     "timeLogging": "工時記錄",
     "timeLoggingHint": "成員記錄他們在工作項目上花費的時間。",
+    "dailyLimit": "每日上限",
+    "dailyLimitHint": "一名成員每天在一個工作項目上最多可記錄的小時數。留空表示不限制。",
+    "hours": "小時",
     "checklists": "檢查清單",
     "checklistsHint": "工作項目何時可以完成。",
     "requireClosedChecklists": "檢查清單全部完成後才能完成工作項目",
@@ -195,13 +202,12 @@
     "dragToReorder": "拖曳以重新排序",
     "edit": "編輯狀態",
     "delete": "刪除狀態",
-    "deleteTitle": "刪除狀態「{name}」",
     "deleteConfirm": "刪除狀態",
     "moveAndDelete": "移動工作項目並刪除狀態",
     "deleteWithIssues": "{count, plural, other {刪除狀態和 # 個工作項目}}",
-    "deleteNoIssues": "此狀態下沒有工作項目，將刪除該狀態。",
-    "deleteHasIssues": "此狀態下有 {count, plural, other {# 個工作項目}}。請選擇如何處理。",
-    "deleteHasArchived": "{count, plural, =1 {此狀態下有 1 個已封存的工作項目。請選擇如何處理。} other {此狀態下有 # 個工作項目，其中 {archived} 個已封存。請選擇如何處理。}}",
+    "deleteNoIssues": "狀態 <b>{name}</b> 下沒有工作項目，將刪除該狀態。",
+    "deleteHasIssues": "狀態 <b>{name}</b> 下有 {count, plural, other {# 個工作項目}}。請選擇如何處理。",
+    "deleteHasArchived": "{count, plural, =1 {狀態 <b>{name}</b> 下有 1 個已封存的工作項目。請選擇如何處理。} other {狀態 <b>{name}</b> 下有 # 個工作項目，其中 {archived} 個已封存。請選擇如何處理。}}",
     "moveIssues": "將工作項目移至另一個狀態",
     "selectState": "選擇狀態",
     "deleteIssues": "永久刪除工作項目",
@@ -247,9 +253,8 @@
     "issueCount": "{count, plural, =0 {沒有工作項目} other {# 個工作項目}}",
     "edit": "編輯工作項目類型",
     "delete": "刪除工作項目類型",
-    "deleteTitle": "刪除類型「{name}」",
     "deleteConfirm": "刪除類型",
-    "deleteMessage": "{count, plural, =0 {沒有工作項目使用此類型。} other {# 個工作項目將不再具有類型。}}此類型專用的自訂欄位也會刪除。此操作無法復原。",
+    "deleteMessage": "{count, plural, =0 {沒有工作項目使用類型 <b>{name}</b>。} other {# 個工作項目使用類型 <b>{name}</b>，將不再具有類型。}}此類型專用的自訂欄位也會刪除。此操作無法復原。",
     "menu": "工作項目類型匯入和匯出",
     "copy": "複製工作項目類型",
     "paste": "貼上工作項目類型",
@@ -281,10 +286,8 @@
     "dragToGroup": "拖曳到組",
     "dragLabel": "拖曳標籤",
     "issueCount": "{count, plural, other {# 個工作項目}}",
-    "deleteLabelTitle": "刪除標籤「{name}」",
-    "deleteLabelMessage": "{count, plural, =0 {沒有工作項目使用此標籤。} other {將從 # 個工作項目中移除此標籤。}}此操作無法復原。",
-    "deleteGroupTitle": "刪除分組「{name}」",
-    "deleteGroupMessage": "{count, plural, =0 {此分組沒有標籤。} other {# 個標籤將取消分組但繼續保留。}}此操作無法復原。",
+    "deleteLabelMessage": "{count, plural, =0 {沒有工作項目使用標籤 <b>{name}</b>。} other {將從 # 個工作項目中移除標籤 <b>{name}</b>。}}此操作無法復原。",
+    "deleteGroupMessage": "{count, plural, =0 {分組 <b>{name}</b> 沒有標籤。} other {分組 <b>{name}</b> 的 # 個標籤將取消分組但繼續保留。}}此操作無法復原。",
     "menu": "標籤匯入和匯出",
     "copy": "複製標籤",
     "paste": "貼上標籤",
@@ -319,9 +322,9 @@
     "addFieldTo": "向 {group} 新增欄位",
     "noFields": "暫無欄位。",
     "editField": "編輯欄位",
+    "editFieldIn": "編輯 {group} 的欄位",
     "deleteField": "刪除欄位",
-    "deleteTitle": "刪除欄位「{name}」",
-    "deleteMessage": "此欄位及工作項目中為它設定的所有值都會刪除。此操作無法復原。",
+    "deleteMessage": "欄位 <b>{name}</b> 及工作項目中為它設定的所有值都會刪除。此操作無法復原。",
     "namePlaceholder": "欄位名稱",
     "optionsPlaceholder": "低、中、高",
     "options": "選項",
@@ -375,8 +378,7 @@
     "duplicate": "複製操作",
     "delete": "刪除操作",
     "copySuffix": "{name} 副本",
-    "deleteTitle": "刪除操作「{name}」",
-    "deleteMessage": "此操作將從所有工作項目中刪除。此操作無法復原。",
+    "deleteMessage": "操作 <b>{name}</b> 將從所有工作項目中刪除。此操作無法復原。",
     "dialogNew": "新建操作",
     "dialogEdit": "編輯操作",
     "namePlaceholder": "操作名稱（例如：批准）",
@@ -407,7 +409,6 @@
     "revealSecret": "顯示金鑰",
     "copySecret": "複製金鑰",
     "rotateSecret": "重新生成金鑰",
-    "rotateSecretTitle": "重新生成簽章金鑰？",
     "rotateSecretMessage": "向 <v>{url}</v> 的投遞將立即使用新金鑰簽章。請在接收端更新，否則它會拒絕後續投遞。",
     "secretRotated": "簽章金鑰已重新生成",
     "deliveryHistory": "投遞記錄",
@@ -444,7 +445,8 @@
     "eventGroups": {
       "issue": "工作項目",
       "comment": "留言",
-      "agent_run": "代理執行"
+      "document_comment": "頁面留言",
+      "agent_run": "代理工作階段"
     },
     "eventTypes": {
       "issue": {
@@ -491,10 +493,24 @@
           "hint": "刪除了留言。"
         }
       },
+      "document_comment": {
+        "created": {
+          "label": "已建立",
+          "hint": "頁面上發布了留言。私人頁面不會傳送。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "頁面留言被編輯，或其討論串被解決或重新開啟。"
+        },
+        "deleted": {
+          "label": "已刪除",
+          "hint": "頁面留言連同回覆被刪除。"
+        }
+      },
       "agent_run": {
         "finished": {
           "label": "已結束",
-          "hint": "代理執行結束：success、failed 或 canceled。不包含代理傳回的內容。"
+          "hint": "代理工作階段結束：success、failed 或 canceled。不包含代理傳回的內容。"
         }
       }
     }
@@ -519,7 +535,8 @@
     "commandCopied": "命令已複製。替換 owner/repo 後執行。",
     "nativeConnections": "程式碼託管平臺連線",
     "nativeDescription": "存放庫服務上的帳號。專案從這裡選擇自己的存放庫。",
-    "nativeEmpty": "尚未連線任何服務。專案透過這裡連線的帳號與存放庫同步。",
+    "nativeEmptyTitle": "尚未連線 Git",
+    "nativeEmpty": "連線一個存放庫服務的帳號。團隊的專案從中選擇存放庫，並與其同步工作項目和 pull request。",
     "nativeConnectionsHint": "授權 Git 程式碼託管平臺，選擇存放庫，然後由 Plan 自動設定 webhook。",
     "nativeAskTeamManager": "請聯絡團隊所有者或管理者連線程式碼託管平臺帳號。",
     "nativeConnectHostTitle": "連線存放庫服務",
@@ -556,7 +573,7 @@
     "nativeWebhookError": "需要處理",
     "nativeDisconnectProvider": "斷開 {provider}",
     "nativeDisconnect": "斷開連線",
-    "nativeDisconnectTitle": "要斷開 {provider} 嗎？",
+    "nativeDisconnectTitle": "斷開 {provider}",
     "nativeDisconnectWarning": "專案將停止與其存放庫同步工作項目和拉取請求。Plan 會刪除它在那裡建立的 webhook。",
     "nativeDisconnectRepository": "斷開存放庫連線",
     "nativeDisconnected": "已斷開 {provider}",
@@ -719,11 +736,12 @@
       "apiKey": "API 金鑰",
       "apiKeyHint": "在 Linear 的 Settings → Security & access → Personal API keys 中建立。唯讀權限即可。",
       "stepScope": "選擇團隊和專案",
-      "scopeHint": "選擇一個團隊，然後選擇它的一個專案，或該團隊中沒有專案的工作項目。已封存的工作項目也會匯入。",
+      "scopeHint": "選擇一個團隊，然後選擇整個團隊、它的一個專案，或該團隊中沒有專案的工作項目。已封存的工作項目也會匯入。將整個團隊匯入沒有工作項目的專案時，會保留 Linear 的工作項目編號。",
       "team": "團隊",
       "teamPlaceholder": "選擇一個團隊",
       "project": "專案",
       "projectPlaceholder": "選擇一個專案",
+      "entireTeam": "整個團隊",
       "noProject": "無專案的工作項目",
       "noTeams": "此 API 金鑰看不到任何團隊。"
     },
@@ -776,14 +794,21 @@
       "issue_type": "工作項目類型",
       "initiative": "計畫",
       "worklog": "工時記錄"
+    },
+    "log": {
+      "title": "紀錄",
+      "lines": "{count, plural, other {# 行}}",
+      "warnings": "{count, plural, other {# 則警告}}",
+      "errors": "{count, plural, other {# 個錯誤}}",
+      "showEarlier": "{count, plural, other {顯示前面 # 行}}",
+      "repeated": "寫入 {count} 次，最後一次 {time}"
     }
   },
   "issueTemplates": {
     "addTemplate": "新建範本",
     "editTemplate": "編輯範本",
     "deleteTemplate": "刪除範本",
-    "deleteTitle": "刪除範本「{name}」",
-    "deleteMessage": "範本將被刪除，由它建立的工作項目不受影響。此操作無法復原。",
+    "deleteMessage": "範本 <b>{name}</b> 將被刪除，由它建立的工作項目不受影響。此操作無法復原。",
     "namePlaceholder": "範本名稱",
     "descriptionPlaceholder": "該範本的用途",
     "issueTitle": "工作項目標題",

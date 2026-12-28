@@ -23,31 +23,45 @@ The instance can also send the tasks to an endpoint that you run. See
 
 Enable MCP for the project first, in Settings, MCP Server. It is off by default.
 
-## A shorter tool list
+## Tool list
 
-`/mcp` lists every tool, more than 200 of them, and that stays the default for existing
-clients. A client that loads all tool definitions at the start of a session spends about
-150,000 tokens on that list. Add `?tools=catalog` to the url to list 13 tools in about
-4,000 tokens:
+`/mcp` lists 13 tools in about 4,000 tokens:
 
-```json
-"url": "http://localhost:3000/mcp?tools=catalog"
-```
-
-- The most used tools are listed as before and are called directly: `get_current_user`,
-  `list_projects`, `get_project`, `get_issue_by_number`, `search_issues`, `list_issues`,
-  `create_issue`, `update_issue` and `add_comment`.
+- The most used tools are called directly: `get_current_user`, `list_projects`,
+  `get_project`, `get_issue_by_number`, `search_issues`, `list_issues`, `create_issue`,
+  `update_issue` and `add_comment`.
 - `discover` finds every other tool by the words of its name and description, best match
   first, or by its exact name. It returns the tool's description, its input schema and the
   execute tool that runs it. Everyday words are understood, such as "ticket" for an issue,
   "wiki" for a document or "sprint" for a cycle. The query is in English, as the tools are.
 - `execute_read`, `execute_write` and `execute_destructive` run a discovered tool:
-  `{ "name": "delete_label", "arguments": { ... } }`. Each one accepts only the tools its
-  annotations are true for, so a client that asks before a destructive call still asks.
-  Permissions, validation and rate limits are those of a direct call.
+  `{ "name": "delete_label", "arguments": { ... } }`. `execute_read` accepts the tools that
+  only read, `execute_write` those that create or change data, and `execute_destructive`
+  those that delete or revoke data.
 
-Use the default with a client that loads tool definitions on demand. Any other value of
-`tools` is refused with HTTP 400.
+A direct call of a tool that is not listed also works. Permissions, validation and rate
+limits are the same for each way to call a tool.
+
+Add `?tools=all` to the url to list every tool, more than 200 of them. A client that loads
+all tool definitions at the start of a session spends about 150,000 tokens on that list. Use
+it with a client that loads the definitions on demand:
+
+```json
+"url": "http://localhost:3000/mcp?tools=all"
+```
+
+`?tools=catalog` selects the default list. Any other value of `tools` is refused with
+HTTP 400.
+
+### Tools a client confirms
+
+A client can ask a person before it calls a tool with `destructiveHint: true`. The hint
+depends on the key:
+
+- For a person, each tool that changes or deletes existing data has it, and so does
+  `execute_write`.
+- For an agent, only the tools that delete or revoke data have it. Nobody is there to approve
+  the calls of an unattended run.
 
 ## Claude Code
 

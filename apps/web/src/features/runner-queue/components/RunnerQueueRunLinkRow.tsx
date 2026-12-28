@@ -2,7 +2,7 @@ import {
   ArrowUpRight,
   CircleDot,
   FileText,
-  FolderKanban,
+  Box,
   LayoutList,
   Link2,
   StickyNote,
@@ -13,7 +13,7 @@ import { useLinkPreviewQuery } from '@/components/common/editor/useLinkPreviewQu
 import { Skeleton } from '@/components/ui/skeleton';
 
 const ICONS = {
-  project: FolderKanban,
+  project: Box,
   issue: CircleDot,
   document: FileText,
   notes: StickyNote,

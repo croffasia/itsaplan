@@ -20,8 +20,7 @@ export interface FeatureTogglesForm {
 }
 
 // The optional sections of the project, read from the project payload the Shell
-// already loaded. Each switch saves on its own — there is nothing to draft, so the
-// General page's Save button does not cover it.
+// already loaded. Each switch saves on its own.
 export function useFeatureToggles(project: ProjectDetail): FeatureTogglesForm {
   const t = useTranslations('settings.general');
   const featureLabel = useFeatureLabel();

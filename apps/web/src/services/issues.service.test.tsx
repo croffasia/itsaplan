@@ -4,7 +4,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
-import { useOtherProjectIssueSearch, useUpdateIssue } from './issues.service';
+import { useMoveIssue, useOtherProjectIssueSearch, useUpdateIssue } from './issues.service';
 import { qk } from './queryKeys';
 import type { CrossProjectIssueHit } from '@/lib/api/endpoints/issues';
 
@@ -111,6 +111,33 @@ afterEach(async () => {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
     else Reflect.deleteProperty(globalThis, name);
   }
+});
+
+it('refreshes inbox lists and counts after moving an issue', async () => {
+  let move!: ReturnType<typeof useMoveIssue>['mutateAsync'];
+  function MoveHarness() {
+    move = useMoveIssue('eng.MKT').mutateAsync;
+    return null;
+  }
+  const keys = [
+    qk.notifications({ projectIds: [1] }),
+    qk.notifications({ projectIds: [2] }),
+    qk.notificationsUnread({ workspaceId: 1 }),
+    qk.notificationsUnreadTotal,
+  ];
+  for (const key of keys) client.setQueryData(key, 1);
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <MoveHarness />
+      </QueryClientProvider>,
+    );
+  });
+  await act(async () => {
+    await move({ id: 3, target: { id: 2, ref: 'eng.OPS' } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  for (const key of keys) assert.equal(client.getQueryState(key)?.isInvalidated, true);
 });
 
 it('sends the confirmed effect when applying a saved issue action', async () => {

@@ -23,6 +23,12 @@ export function documentMatchesFilters(
   return age >= 0 && age <= RANGE_DAYS[range] * DAY_MS;
 }
 
+// Pinned pages lead their siblings, in the order they hold on Docs home.
+export function comparePinnedFirst(a: ProjectDocumentSummary, b: ProjectDocumentSummary) {
+  if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+  return a.isPinned ? (a.pinPosition ?? 0) - (b.pinPosition ?? 0) : 0;
+}
+
 export function compareDocuments(
   a: ProjectDocumentSummary,
   b: ProjectDocumentSummary,

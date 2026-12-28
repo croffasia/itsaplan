@@ -61,6 +61,8 @@ export function groupFilter(
       return { ...listed, owners: [key] };
     case 'team':
       return { ...listed, teams: [key] };
+    case 'label':
+      return { ...listed, labels: key.split(',') };
     case 'none':
       return listed;
   }

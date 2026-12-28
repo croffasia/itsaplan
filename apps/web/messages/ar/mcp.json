@@ -1,13 +1,13 @@
 {
   "title": "خادم MCP",
-  "description": "اربط وكلاء الذكاء الاصطناعي بالمشروع ده عبر Model Context Protocol. الوكيل بيشوف اللي مفتاح الـ API بتاعه بيسمح بيه.",
+  "description": "اربط {app} بتطبيق الذكاء الاصطناعي لديك وأدِر عملك من المحادثة التي تستخدمها كل يوم.",
   "disabled": "مُعطَّل",
   "offForTeam": "MCP مقفول لفريق {team}.",
   "offForProject": "فريق {team} مفعّل عنده MCP، بس المشروع ده مقفول.",
   "openTeamSettings": "افتح إعدادات MCP بتاعة الفريق",
   "askManager": "اطلب من مالك الفريق أو مديره إنه يفعّله:",
   "keyHint": "أنشئ مفتاحًا من صفحة <link>مفاتيح API</link>، ثم بدّل <code>{apiKey}</code> في المقتطف.",
-  "endpoint": "نقطة نهاية MCP",
+  "endpoint": "عنوان URL للخادم",
   "clientTabsAria": "العميل",
   "addToFile": "أضِف إلى <code>{file}</code>",
   "notes": {
@@ -24,15 +24,30 @@
     "methodTabsAria": "طريقة الاتصال",
     "method": "OAuth",
     "personalKey": "مفتاح API",
-    "description": "استخدم هذا مع أي عميل MCP يدعم OAuth، مثل ChatGPT أو Claude. تسجّل الدخول بحساب {app}. لا يستلم العميل أي مفتاح API.",
-    "discovery": "اكتشاف OAuth",
+    "description": "لـ Claude وChatGPT والتطبيقات الأخرى التي تدعم تسجيل الدخول عبر OAuth.",
     "steps": {
-      "add": "أضف تطبيق MCP في عميلك.",
-      "paste": "الصق نقطة نهاية MCP.",
-      "choose": "اختر OAuth عندما يسأل العميل عن طريقة تسجيل الدخول.",
-      "signIn": "سجّل الدخول إلى {app} ووافق على الوصول."
+      "claudeOpen": "افتح Customize › Connectors واختر Add custom connector.",
+      "pasteUrl": "الصق عنوان URL للخادم.",
+      "claudeOAuth": "اختر OAuth كطريقة لتسجيل الدخول وانقر Add.",
+      "claudeConnect": "انقر Connect وسجّل الدخول إلى {app}.",
+      "chatgptOpen": "افتح Plugins، واضغط + واختر Add custom MCP server.",
+      "chatgptOAuth": "الصق عنوان URL للخادم واختر OAuth.",
+      "chatgptInstall": "أنشئ الإضافة وثبّتها.",
+      "chatgptSignIn": "استخدمها في محادثة وسجّل الدخول إلى {app} في المرة الأولى.",
+      "terminalAdd": "أضف الخادم في الطرفية:",
+      "terminalSignIn": "سجّل الدخول إلى {app}. يفتح هذا الأمر المتصفح:",
+      "addToFile": "أضف إلى <code>{file}</code>:",
+      "signInWhenAsked": "سجّل الدخول إلى {app} عندما يطلب التطبيق ذلك.",
+      "vscodeSignIn": "سجّل الدخول إلى {app} في المتصفح الذي يُفتح عند أول اتصال.",
+      "otherAdd": "في تطبيقك، أضف موصّلًا مخصّصًا أو خادم MCP.",
+      "otherOAuth": "إذا سألك التطبيق عن طريقة تسجيل الدخول، فاختر OAuth.",
+      "otherSignIn": "سجّل الدخول إلى {app} ووافق على الوصول."
     },
-    "security": "يستخدم OAuth آلية PKCE (S256) وتسجيل العملاء الديناميكي ورموز وصول مقيّدة بحساب {app}.",
+    "notes": {
+      "claude": "في خطط Team وEnterprise يضيف المالك الموصّل في Organization settings.",
+      "chatgpt": "متاح فقط في خطط Business وEnterprise وEdu على الويب.",
+      "vscode": "يتطلب GitHub Copilot."
+    },
     "consent": {
       "title": "هل تسمح لـ {client} بالوصول إلى حسابك؟",
       "titleUnnamed": "هل تسمح لتطبيق بلا اسم بالوصول إلى حسابك؟",

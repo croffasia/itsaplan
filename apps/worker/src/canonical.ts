@@ -122,6 +122,14 @@ export interface CanonicalComment {
   replyToSourceId: string | null;
 }
 
+// A stretch an issue spent in one state, as the source recorded it. A list of them is
+// oldest first, starts with the state the issue was created in, and ends with the state
+// it is in now. enteredAt is when the issue moved into the state.
+export interface CanonicalStatusStretch {
+  stateSourceId: string;
+  enteredAt: string;
+}
+
 export interface CanonicalRelation {
   kind: 'blocks' | 'relates' | 'duplicates';
   sourceIssueSourceId: string;

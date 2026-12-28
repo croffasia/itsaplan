@@ -42,6 +42,9 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
     disabled: useIsPhone() || !can('work_items', 'edit') || !canOnIssue(project, issue, 'edit'),
   });
   const isDragging = draggedIds(active).includes(issue.id);
+  const done = project.columns.some(
+    (column) => column.id === issue.columnId && column.stateType === 'completed',
+  );
   return (
     <IssueContextMenu project={project} issue={issue}>
       <div
@@ -63,17 +66,17 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
           style={{ backgroundColor: color }}
         />
         {issue.source && <ActorSourceIcon source={issue.source} />}
-        <span className="shrink-0 text-muted-foreground tabular-nums">{issue.identifier}</span>
+        <span className="shrink-0 text-subtle-foreground tabular-nums">{issue.identifier}</span>
         <span
           dir="auto"
           className={cn(
-            'text-foreground',
+            done ? 'text-muted-foreground' : 'text-foreground',
             multiline ? 'line-clamp-3 basis-full break-words' : 'truncate',
           )}
         >
           {issue.title}
         </span>
-        {dayLabel && <span className="ms-auto shrink-0 text-muted-foreground">{dayLabel}</span>}
+        {dayLabel && <span className="ms-auto shrink-0 text-subtle-foreground">{dayLabel}</span>}
       </div>
     </IssueContextMenu>
   );

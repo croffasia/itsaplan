@@ -7,14 +7,12 @@ import { CredentialFormDialog } from './CredentialFormDialog';
 // form alone.
 export function CredentialDialog({
   teamId,
-  teamName,
   catalog,
   existing,
   integration,
   onClose,
 }: {
   teamId: number;
-  teamName: string;
   catalog: IntegrationMeta[];
   existing: IntegrationCredential | null;
   // The key of the integration a new credential is for.
@@ -24,27 +22,12 @@ export function CredentialDialog({
 }) {
   const key = existing?.integrationKey ?? integration;
   if (key == null) {
-    return (
-      <CredentialCatalogDialog
-        teamId={teamId}
-        teamName={teamName}
-        catalog={catalog}
-        onClose={onClose}
-      />
-    );
+    return <CredentialCatalogDialog teamId={teamId} catalog={catalog} onClose={onClose} />;
   }
 
   const meta = catalog.find((c) => c.key === key);
   // A credential of an integration the catalog no longer carries has no form.
   if (!meta) return null;
 
-  return (
-    <CredentialFormDialog
-      teamId={teamId}
-      teamName={teamName}
-      meta={meta}
-      existing={existing}
-      onClose={onClose}
-    />
-  );
+  return <CredentialFormDialog teamId={teamId} meta={meta} existing={existing} onClose={onClose} />;
 }

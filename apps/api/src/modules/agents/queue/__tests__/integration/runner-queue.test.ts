@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { db, agentRun } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -10,6 +10,7 @@ import { addProjectMember } from '#tests/helpers/members';
 import { onProjectEvent } from '#modules/webhooks/emit';
 import { setRunAdmission } from '../../../core/run-admission';
 import { scheduleRunRetry } from '../../../core/run-queue';
+import { setRunVisibility } from '../../../core/run-visibility';
 
 async function setup() {
   const owner = await signUpTestUser();
@@ -43,7 +44,10 @@ const scopes = { query: { scopes: 'runnerQueue:1' } };
 
 describe('runner queue', () => {
   beforeEach(resetDb);
-  afterEach(() => setRunAdmission());
+  afterEach(() => {
+    setRunAdmission();
+    setRunVisibility();
+  });
 
   it('separates waiting, executing and finished runs without changing pending status', async () => {
     const { api, runner, issue } = await setup();
@@ -51,6 +55,8 @@ describe('runner queue', () => {
     expect(queued.status).toBe(200);
     expect(queued.data).toMatchObject({ total: 1, queued: 1, running: 0 });
     expect(queued.data!.items[0]).toMatchObject({
+      username: 'runner',
+      agentName: 'Runner',
       status: 'pending',
       executionState: 'queued',
       runnerState: 'never',
@@ -114,6 +120,9 @@ describe('runner queue', () => {
     expect(failed.items.map((run) => run.id)).toEqual([first.id]);
     const active = (await api['agent-runs'].queue.get({ query: { state: 'active' } })).data!;
     expect(active.items.map((run) => run.executionState)).toEqual(['queued']);
+    const finished = (await api['agent-runs'].queue.get({ query: { state: 'finished' } })).data!;
+    expect(finished).toMatchObject({ total: 1, queued: 1, failed: 1 });
+    expect(finished.items.map((run) => run.id)).toEqual([first.id]);
 
     for (const q of ['RUN-1', 'run this', '@runner']) {
       expect((await api['agent-runs'].queue.get({ query: { q } })).data!.total).toBe(2);
@@ -280,9 +289,6 @@ describe('runner queue', () => {
     expect((await member['agent-runs']({ runId: mine.id }).trace.get()).status).not.toBe(403);
     expect((await member['agent-runs']({ runId: theirs.id }).trace.get()).status).toBe(403);
     expect((await member['agent-runs']({ runId: theirs.id }).get()).status).toBe(200);
-    const issueRuns = member.issues({ issueId: issue.id })['agent-runs'];
-    expect((await issueRuns({ runId: mine.id }).trace.get()).status).toBe(200);
-    expect((await issueRuns({ runId: theirs.id }).trace.get()).status).toBe(403);
 
     await api.projects({ projectKey: 'RUN' }).members({ userId: memberId }).delete();
     const afterLeaving = (await teamRuns.initiators.options.get()).data!;
@@ -516,5 +522,29 @@ describe('runner queue', () => {
     expect((await reader['agent-runs']({ runId: run.id }).trace.get()).status).toBe(404);
     expect(await documentRuns(api)).toHaveLength(1);
     expect(await inHistory(api)).toBe(true);
+  });
+
+  it('hides the runs an extension hides from the viewer', async () => {
+    const { api, ownerId, project, agent } = await setup();
+    const role = await createRole(api, 'RUN', {
+      name: 'Agent editor',
+      permissions: { ai_agents: { read: true, create: true, edit: true } },
+    });
+    const reader = await addProjectMember(api, 'RUN', role.data!.id);
+    const [run] = (await api['agent-runs'].queue.get()).data!.items;
+    const seenBy = async (viewer: typeof api) => {
+      const history = viewer.teams({ teamId: project.teamId })['ai-agents']({ agentId: agent.id });
+      return {
+        listed: (await viewer['agent-runs'].queue.get()).data!.total,
+        inHistory: (await history.runs.get()).data!.items.length,
+        trace: (await viewer['agent-runs']({ runId: run!.id }).trace.get()).status,
+        stopped: (await viewer['agent-runs']({ runId: run!.id }).cancel.post()).status,
+      };
+    };
+    setRunVisibility(async (viewerId) =>
+      viewerId === ownerId ? eq(agentRun.id, run!.id) : ne(agentRun.id, run!.id),
+    );
+    expect(await seenBy(reader)).toEqual({ listed: 0, inHistory: 0, trace: 404, stopped: 404 });
+    expect(await seenBy(api)).toMatchObject({ listed: 1, inHistory: 1, trace: 200 });
   });
 });

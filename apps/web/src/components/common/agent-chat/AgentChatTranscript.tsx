@@ -20,20 +20,24 @@ const loadThreshold = 48;
 
 export function AgentChatTranscript({
   agentName,
+  agentImage,
   messages,
   status,
   activeTool,
   pending,
+  onSend,
   onRemovePending,
   hasEarlierMessages = false,
   isLoadingEarlier = false,
   onLoadEarlier,
 }: {
   agentName: string;
+  agentImage: string | null;
   messages: ChatMessage[];
   status: ChatStatus;
   activeTool: string | null;
   pending: PendingMessage[];
+  onSend?: (text: string) => void;
   onRemovePending: (id: string) => void;
   hasEarlierMessages?: boolean;
   isLoadingEarlier?: boolean;
@@ -100,7 +104,10 @@ export function AgentChatTranscript({
                 key={message.id}
                 message={message}
                 agentName={agentName}
+                agentImage={agentImage}
                 statusLabel={index === messages.length - 1 ? statusLabel : null}
+                isLast={index === messages.length - 1 && pending.length === 0}
+                onSend={onSend}
                 showDate={!previous || dayKey(previous.createdAt) !== dayKey(message.createdAt)}
               />
             );

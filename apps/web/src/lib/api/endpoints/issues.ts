@@ -65,7 +65,6 @@ export interface Issue {
   title: string;
   description: string;
   priority: string | null;
-  // Time is in minutes; the UI enters and shows it as hours and minutes.
   estimatePoints: number | null;
   estimateMinutes: number | null;
   // The sum of the issue's logged time entries, 0 when nothing was logged. The
@@ -196,6 +195,7 @@ export interface BoardIssue extends Issue {
 }
 
 export interface BoardIssues {
+  boardRev?: string;
   issues: BoardIssue[];
 }
 
@@ -375,8 +375,11 @@ export const applyIssueAction = (id: number, actionId: number, applied: AppliedA
     body: JSON.stringify(applied),
   });
 
-export const updateIssue = (id: number, patch: IssuePatch) =>
-  request<Issue>(`/issues/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+export const updateIssue = (id: number, patch: IssuePatch, onlyIfDescription?: string) =>
+  request<Issue>(`/issues/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ ...patch, onlyIfDescription }),
+  });
 
 // Moves the issue, with its subtasks, to another project of the same team. Left
 // without a column, the server picks the one of the same name or state type.
@@ -546,30 +549,8 @@ export const linkIssues = (issueId: number, targetIssueId: number, kind: IssueLi
 export const unlinkIssues = (issueId: number, linkId: number) =>
   request<void>(`/issues/${issueId}/links/${linkId}`, { method: 'DELETE' });
 
-// An issue in the signed-in user's Favorites, the sidebar group across projects.
-export interface FavoriteIssue {
-  id: number;
-  sequenceNumber: number;
-  identifier: string;
-  title: string;
-  archived: boolean;
-  column: { stateType: StateType; color: string };
-  projectId: number;
-  projectRef: string;
-}
-
-// The signed-in user's favorite issues across projects, in their own order.
-export const listFavoriteIssues = () => request<FavoriteIssue[]>('/issues/favorites');
-
 export const setIssueFavorite = (issueId: number, favorite: boolean) =>
   request<void>(`/issues/${issueId}/favorite`, { method: favorite ? 'PUT' : 'DELETE' });
-
-// Puts the favorites in this order, from the top, and returns the list.
-export const reorderFavoriteIssues = (orderedIds: number[]) =>
-  request<FavoriteIssue[]>('/issues/favorites/reorder', {
-    method: 'PUT',
-    body: JSON.stringify({ orderedIds }),
-  });
 
 // Following an issue. The singular routes act on the signed-in user; the
 // watcher routes let an editor curate other project members. Every route
@@ -633,16 +614,20 @@ export interface IssueAgentRunTrace {
   // This attempt's place among the recorded ones (oldest 1), and how many there are.
   attempt: number;
   attempts: number;
-  trace: { traceId: string; status: string; startedAt: string; endedAt: string | null };
+  trace: {
+    traceId: string;
+    status: string;
+    startedAt: string;
+    endedAt: string | null;
+    // A codex:// link to the session an external agent's attempt worked in.
+    sessionUrl: string | null;
+    // Whether an external agent's runner reported more than the trace keeps.
+    truncated: boolean;
+  };
   spans: IssueAgentTraceSpan[];
 }
 
 export const listIssueAgentRuns = (issueId: number, before?: number) =>
   request<{ items: IssueAgentRun[]; nextCursor: number | null }>(
     `/issues/${issueId}/agent-runs${before == null ? '' : `?before=${before}`}`,
-  );
-
-export const getIssueAgentRunTrace = (issueId: number, runId: number, traceId?: string) =>
-  request<IssueAgentRunTrace | null>(
-    `/issues/${issueId}/agent-runs/${runId}/trace${traceId == null ? '' : `?traceId=${encodeURIComponent(traceId)}`}`,
   );

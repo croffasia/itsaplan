@@ -48,11 +48,11 @@ describe('withStoredAttachmentUrls', () => {
   it('writes the web path back into text', () => {
     expect(
       withStoredAttachmentUrls({
-        description: `![a](${API}/attachments/${ID}/raw)`,
+        description: `![a](${API}/attachments/${ID}/raw)\n![c](/attachments/${ID}/raw)`,
         fields: [{ value: `[b](${API}/initiative-attachments/${ID}/raw)` }],
       }),
     ).toEqual({
-      description: `![a](/media/attachments/${ID}/raw)`,
+      description: `![a](/media/attachments/${ID}/raw)\n![c](/media/attachments/${ID}/raw)`,
       fields: [{ value: `[b](/media/initiative-attachments/${ID}/raw)` }],
     });
   });
@@ -63,8 +63,14 @@ describe('withStoredAttachmentUrls', () => {
     ).toEqual({ description: `Steps:\n![a](/media/attachments/${ID}/raw)` });
   });
 
-  it('keeps a value that is only a url, and non-string values', () => {
-    const args = { url: `${API}/attachments/${ID}/raw`, issueId: 7, done: false, note: null };
+  it('keeps a value that is only a url or path, and non-string values', () => {
+    const args = {
+      url: `${API}/attachments/${ID}/raw`,
+      attachment: `/attachments/${ID}/raw`,
+      issueId: 7,
+      done: false,
+      note: null,
+    };
     expect(withStoredAttachmentUrls(args)).toEqual(args);
   });
 });

@@ -5,6 +5,7 @@ import { assertPermission, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import {
+  ImportJobLogResponse,
   ImportJobResponse,
   TestConnectionResponse,
   PlanePreviewResponse,
@@ -26,6 +27,7 @@ import {
   cancelImportJob,
   createImportJob,
   getImportJobDto,
+  getImportJobLog,
   getImportJobProjectId,
   listImportJobs,
   pauseImportJob,
@@ -158,15 +160,15 @@ export const importExportRoutes = new Elysia({
     detail: {
       summary: "Export a project's data",
       description:
-        "A self-contained snapshot of the project's states, labels, cycles, and issues " +
-        '(with their comments and relations), as portable JSON. Not a live sync to any ' +
-        'target — a download.',
+        "Download the project's states, labels, cycles and issues as JSON. " +
+        'Each issue includes comments, relations, time entries and total minutes logged.',
     },
   })
 
   .post(
     '/projects/:projectKey/import-jobs',
-    ({ project, body, user, set }) => {
+    async ({ project, body, user, set }) => {
+      await assertPermission(project.id, user, 'work_items', 'create');
       set.status = 201;
       return createImportJob(project.id, requireUser(user).id, body);
     },
@@ -179,7 +181,7 @@ export const importExportRoutes = new Elysia({
         description:
           "Create a Plane job, a Linear one with source 'linear', or a Trello one with source " +
           "'trello'. Encrypt and store the submitted credential and leave the job 'pending' " +
-          'for the worker.',
+          'for the worker. Also needs work_items create.',
       },
     },
   )
@@ -212,23 +214,48 @@ export const importExportRoutes = new Elysia({
     },
   )
 
-  .post('/import-jobs/:id/pause', ({ params }) => pauseImportJob(params.id), {
+  .get('/import-jobs/:id/log', ({ params }) => getImportJobLog(params.id), {
     params: importJobParams,
-    importJobEntity: 'edit',
-    response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
-    detail: { summary: 'Pause an import job' },
+    importJobEntity: 'read',
+    response: { 200: ImportJobLogResponse, ...commonErrors },
+    detail: {
+      summary: "Read an import job's log",
+      description:
+        'What the job did and what it left out, oldest first: who created, paused, resumed or ' +
+        'canceled it, each phase, what it found and created, and each warning and error. A ' +
+        'line written again is counted (`count`). A job keeps at most 1,000 lines.',
+    },
   })
 
-  .post('/import-jobs/:id/resume', ({ params }) => resumeImportJob(params.id), {
-    params: importJobParams,
-    importJobEntity: 'edit',
-    response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
-    detail: { summary: 'Resume a paused import job' },
-  })
+  .post(
+    '/import-jobs/:id/pause',
+    ({ params, user }) => pauseImportJob(params.id, requireUser(user).id),
+    {
+      params: importJobParams,
+      importJobEntity: 'edit',
+      response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
+      detail: { summary: 'Pause an import job' },
+    },
+  )
 
-  .post('/import-jobs/:id/cancel', ({ params }) => cancelImportJob(params.id), {
-    params: importJobParams,
-    importJobEntity: 'edit',
-    response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
-    detail: { summary: 'Cancel an import job' },
-  });
+  .post(
+    '/import-jobs/:id/resume',
+    ({ params, user }) => resumeImportJob(params.id, requireUser(user).id),
+    {
+      params: importJobParams,
+      importJobEntity: 'edit',
+      response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
+      detail: { summary: 'Resume a paused import job' },
+    },
+  )
+
+  .post(
+    '/import-jobs/:id/cancel',
+    ({ params, user }) => cancelImportJob(params.id, requireUser(user).id),
+    {
+      params: importJobParams,
+      importJobEntity: 'edit',
+      response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
+      detail: { summary: 'Cancel an import job' },
+    },
+  );

@@ -28,6 +28,7 @@ export interface ScopeWatcher {
   scope: string;
   targets: QueryKey[];
   background?: boolean;
+  baseline?: string;
 }
 
 const SyncCtx = createContext<((watcher: ScopeWatcher) => () => void) | null>(null);
@@ -46,6 +47,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       setScopes([...new Set(all.map((w) => w.scope))].sort());
       setBackgroundScopes([...new Set(all.filter((w) => w.background).map((w) => w.scope))].sort());
     };
+    // A related query, such as cycle progress, shares the board's first counter.
+    if (watcher.baseline !== undefined && !seen.current.has(watcher.scope)) {
+      seen.current.set(watcher.scope, watcher.baseline);
+    }
     watchers.current.add(watcher);
     sync();
     return () => {
@@ -55,7 +60,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const polled = focused ? scopes : backgroundScopes;
-  const { data } = useQuery({
+  const { data, dataUpdatedAt, isFetchedAfterMount, isSuccess } = useQuery({
     // The scope list is part of the key: a screen that mounts starts its own read
     // right away instead of waiting for the next tick.
     queryKey: ['sync', 'rev', polled],
@@ -71,20 +76,21 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (!data) return;
+    if (!isSuccess || !isFetchedAfterMount) return;
     for (const [scope, rev] of Object.entries(data.revs)) {
       const previous = seen.current.get(scope);
       seen.current.set(scope, rev);
-      // The first value of a scope is the baseline: whatever the screen just
-      // fetched matches it. Markers stay remembered after a screen unmounts, so
-      // returning to it with a stale cache refetches on the first tick.
-      if (previous === undefined || previous === rev) continue;
       for (const watcher of watchers.current) {
         if (watcher.scope !== scope) continue;
-        for (const key of watcher.targets) void qc.invalidateQueries({ queryKey: key });
+        // A late board response can be older than two identical polls.
+        const before = watcher.baseline ?? previous;
+        if (before === undefined || before === rev) continue;
+        for (const key of watcher.targets) {
+          void qc.invalidateQueries({ queryKey: key }, { cancelRefetch: previous !== rev });
+        }
       }
     }
-  }, [data, qc]);
+  }, [data, dataUpdatedAt, isFetchedAfterMount, isSuccess, qc]);
 
   return <SyncCtx.Provider value={subscribe}>{children}</SyncCtx.Provider>;
 }

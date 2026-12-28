@@ -5,9 +5,11 @@ import { useShell } from '@/context/shellContext';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
 import { integrationOf } from '@/utils/integrationLabels';
 import { AgentRunnerStatus } from '@/components/common/agent-chat/AgentRunnerStatus';
+import AgentTile from '@/components/common/agent-chat/AgentTile';
+import ProjectAgentsEmpty from '@/components/common/agent-chat/ProjectAgentsEmpty';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
-import { EmptyState } from '@/components/common/page/EmptyState';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,10 +28,10 @@ import { AgentMetaRow } from './AgentMetaRow';
 import { AgentTriggers } from './AgentTriggers';
 
 // The agents working in this project, read-only: an agent belongs to the team, so it
-// is created, attached and edited in the team section. Here a project member sees what
-// each agent reacts to and what it is configured with, and starts a chat with one.
+// is attached and edited in the team section. Here a project member sees what each agent
+// reacts to and what it is configured with, and starts a chat with one. A project with
+// none also offers to create the first, or says who adds one.
 export default function ProjectAiAgents() {
-  const t = useTranslations('settings.agents');
   const tTeam = useTranslations('teams.agents');
   const tChat = useTranslations('aiChat');
   const tCommon = useTranslations('common');
@@ -45,7 +47,8 @@ export default function ProjectAiAgents() {
   const catalog = useIntegrationCatalogQuery(teamId).data ?? [];
 
   if (query.isPending) return <ListSkeleton rows={3} rowClassName="h-12" />;
-  if (agents.length === 0) return <EmptyState title={t('empty')} description={t('emptyHint')} />;
+  if (query.isLoadingError) return <LoadFailed onRetry={() => void query.refetch()} />;
+  if (agents.length === 0) return <ProjectAgentsEmpty teamId={teamId} />;
 
   return (
     <div className="space-y-4">
@@ -79,9 +82,12 @@ export default function ProjectAiAgents() {
               <TableRow key={agent.id} className="group/item">
                 <TableCell className="px-3 py-3 align-middle whitespace-normal">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
-                      <KindIcon className="size-4" />
-                    </div>
+                    <AgentTile
+                      size="lg"
+                      icon={KindIcon}
+                      image={agent.image}
+                      className="rounded-md border bg-background text-muted-foreground"
+                    />
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate text-sm font-medium">{agent.name}</span>
                       <span className="truncate text-xs text-muted-foreground">

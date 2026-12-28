@@ -1,31 +1,42 @@
 import type { ReactNode } from 'react';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { InitiativeScope, InitiativeSort } from '@/lib/api/endpoints/initiatives';
 import type { Label } from '@/lib/api/endpoints/labels';
 import type { InitiativesView } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
-import SearchInput from '@/components/common/SearchInput';
 import FilterChips from '@/components/common/filters/FilterChips';
 import FilterMenu from '@/components/common/filters/FilterMenu';
 import { EmptyState } from '@/components/common/page/EmptyState';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
+import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
 import { useInitiativeGroupsQuery } from '@/services/initiatives.service';
 import { useInitiativeFilter } from '../../hooks/useInitiativeFilter';
 import { useInitiativesDisplay } from '../../hooks/useInitiativesDisplay';
 import { filtersInUse, GROUP_PAGE_SIZE } from '../../utils/initiativeFilter';
-import { INITIATIVE_COLUMNS, INITIATIVE_TIMELINE_FIELDS } from '../../utils/initiativesDisplay';
+import {
+  INITIATIVE_COLUMNS,
+  INITIATIVE_TIMELINE_FIELDS,
+  isGroupCollapsed,
+  toggleGroup,
+} from '../../utils/initiativesDisplay';
 import InitiativesTimeline from '../timeline/InitiativesTimeline';
 import InitiativesDisplayMenu from './InitiativesDisplayMenu';
 import InitiativesTable from './InitiativesTable';
 
-// The initiatives of a project or of a workspace's Home, as a table or on a timeline, with the
-// title search, the Filter menu, the chips of the filters in force and the Display menu. The
-// server applies the search and the filter, and answers every group in one read. `scope` is
-// null until the page knows what to list. `tools` holds a control of the page's own: the teams
-// and projects a list under Home shows. `labels`, a project's, feed its Filter menu.
+// The page of the initiatives of a project or of a workspace's Home, as a table or on a timeline.
+// Its header holds the title search, the Filter and Display menus and the plus that creates an
+// initiative; the chips of the filters in force are under it. The server applies the search and
+// the filter, and answers every group in one read. `scope` is null until the page knows what to
+// list. `tools` holds a control of the page's own: the teams and projects a list under Home
+// shows. `labels`, a project's, feed its Filter menu. `toolbarHidden` keeps the toolbar's place
+// while it is unknown whether there is anything to list. `onCreate` is absent for a person who
+// may not create initiatives.
 export default function InitiativesList({
+  title,
+  description,
   scope,
   workspaceId,
   home,
@@ -34,9 +45,11 @@ export default function InitiativesList({
   onView,
   labels,
   tools,
-  canCreate,
+  toolbarHidden,
   onCreate,
 }: {
+  title: string;
+  description: string;
   scope: InitiativeScope | null;
   workspaceId: number | null;
   home: boolean;
@@ -45,8 +58,8 @@ export default function InitiativesList({
   onView: (view: InitiativesView) => void;
   labels?: Label[];
   tools?: ReactNode;
-  canCreate: boolean;
-  onCreate: () => void;
+  toolbarHidden: boolean;
+  onCreate?: () => void;
 }) {
   const t = useTranslations('initiatives');
   const tCommon = useTranslations('common');
@@ -66,6 +79,12 @@ export default function InitiativesList({
         dir: display.sort.field === field && display.sort.dir === 'asc' ? 'desc' : 'asc',
       },
     });
+
+  const grouped = {
+    separate: display.separate && grouping !== 'none',
+    isCollapsed: (key: string) => isGroupCollapsed(display, key),
+    onToggleGroup: (key: string) => change({ collapsed: toggleGroup(display, key) }),
+  };
 
   let content: ReactNode;
   // The table and the timeline run to the page's edges.
@@ -88,16 +107,7 @@ export default function InitiativesList({
       </EmptyState>
     );
   } else if (empty) {
-    content = (
-      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
-        {canCreate && (
-          <Button size="sm" onClick={onCreate}>
-            <Plus className="size-3.5" />
-            {t('newInitiative')}
-          </Button>
-        )}
-      </EmptyState>
-    );
+    content = <EmptyState title={t('emptyOpenTitle')} description={t('emptyOpenDescription')} />;
   } else if (view === 'table') {
     bleed = true;
     content = (
@@ -108,6 +118,7 @@ export default function InitiativesList({
         filter={listed}
         columns={INITIATIVE_COLUMNS.filter((column) => display.columns.includes(column))}
         sort={display.sort}
+        {...grouped}
         home={home}
         onSort={sortBy}
       />
@@ -120,6 +131,7 @@ export default function InitiativesList({
         grouping={grouping}
         groups={groups}
         filter={listed}
+        {...grouped}
         home={home}
         fields={INITIATIVE_TIMELINE_FIELDS.filter((field) =>
           display.timelineFields.includes(field),
@@ -130,27 +142,28 @@ export default function InitiativesList({
     );
   }
 
+  const toolbar = (
+    <PageToolbar
+      search={{ value: search, onChange: setSearch, placeholder: t('searchPlaceholder') }}
+      create={onCreate && <PageCreateButton label={t('newInitiative')} onClick={onCreate} />}
+      hidden={toolbarHidden}
+    >
+      {tools}
+      <FilterMenu sections={sections} onChange={setFilter} />
+      <InitiativesDisplayMenu view={view} onView={onView} display={display} onChange={change} />
+    </PageToolbar>
+  );
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={t('searchPlaceholder')}
-          className="w-60 min-w-0"
-        />
-        <div className="flex shrink-0 items-center gap-1">
-          {tools}
-          <FilterMenu sections={sections} onChange={setFilter} />
-          <InitiativesDisplayMenu view={view} onView={onView} display={display} onChange={change} />
-        </div>
+    <SectionPageView title={title} description={description} toolbar={toolbar} wide fill>
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <FilterChips sections={sections} onChange={setFilter} />
+        {bleed ? (
+          <div className="-mx-(--page-x) flex min-h-0 flex-1 flex-col">{content}</div>
+        ) : (
+          content
+        )}
       </div>
-      <FilterChips sections={sections} onChange={setFilter} />
-      {bleed ? (
-        <div className="-mx-(--page-x) flex min-h-0 flex-1 flex-col">{content}</div>
-      ) : (
-        content
-      )}
-    </div>
+    </SectionPageView>
   );
 }

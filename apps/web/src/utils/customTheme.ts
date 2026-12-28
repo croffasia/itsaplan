@@ -1,7 +1,8 @@
 // Builds every color token of the app from the three values of a custom theme. Text
 // and the colors that carry meaning are moved in OKLCH lightness only, hue kept, until
-// they meet the APCA targets of DESIGN.md: Lc 75 for text, 60 for small state text, 45
-// for the red that is both text and a button fill, 30 for the focus ring and icons.
+// they meet the APCA targets of DESIGN.md: Lc 75 for text, 70 and 64 for the two quieter
+// text levels on light, 60 and 46 on dark, 60 for small state text, 45 for the red that is
+// both text and a button fill, 30 for the focus ring and icons.
 
 export interface CustomTheme {
   accent: string;
@@ -24,7 +25,6 @@ const STATUS = {
     blue: '#0969da',
     magenta: '#8250df',
     pink: '#bf3989',
-    gray: '#818b98',
   },
   dark: {
     red: '#f85149',
@@ -34,7 +34,6 @@ const STATUS = {
     blue: '#4493f8',
     magenta: '#ab7df8',
     pink: '#db61a2',
-    gray: '#6e7681',
   },
 };
 
@@ -89,7 +88,7 @@ function toOklch(hex: string): [number, number, number] {
 }
 
 // Out of the sRGB gamut, chroma drops until the color fits.
-function fromOklch(L: number, C: number, H: number): string {
+export function fromOklch(L: number, C: number, H: number): string {
   for (let chroma = C; ; chroma *= 0.95) {
     const A = chroma * Math.cos(H);
     const B = chroma * Math.sin(H);
@@ -156,8 +155,12 @@ export function customThemeVars({ accent, background, contrast }: CustomTheme) {
   const ink = (t: number) => mix(bg, dark ? WHITE : BLACK, t);
 
   const sidebar = mix(bg, BLACK, dark ? 0.3 : 0.025);
-  const column = mix(bg, BLACK, dark ? 0.2 : 0.045);
   const card = dark ? mix(bg, WHITE, 0.04) : mix(bg, WHITE, 0.6);
+  const column = shift(
+    mix(bg, BLACK, dark ? 0.2 : 0.045),
+    (x) => lightnessOf(card) - lightnessOf(x) >= (dark ? 0.07 : 0.05),
+    -1,
+  );
   const secondary = ink(dark ? 0.08 : 0.04);
   const hover = ink(dark ? 0.12 : 0.055);
   const surfaces = [bg, card, sidebar, column, secondary, hover];
@@ -170,7 +173,8 @@ export function customThemeVars({ accent, background, contrast }: CustomTheme) {
   const [primaryFg, primary] =
     moved(fillUnderWhite) <= moved(fillUnderInk) ? [WHITE, fillUnderWhite] : [INK, fillUnderInk];
 
-  const muted = shift(ink(0.5 + 0.25 * c), readsOn(75, surfaces), dir);
+  const muted = shift(ink(0.5 + 0.25 * c), readsOn(dark ? 60 : 70, surfaces), dir);
+  const subtle = shift(ink(0.4 + 0.2 * c), readsOn(dark ? 46 : 64, surfaces), dir);
   const selected = mix(card, primary, dark ? 0.24 : 0.16);
   const blocked = mix(card, status.red, dark ? 0.1 : 0.06);
   const rowBlocked = mix(bg, status.red, 0.05);
@@ -197,8 +201,6 @@ export function customThemeVars({ accent, background, contrast }: CustomTheme) {
 
   const ring = shift(primary, readsOn(30, [bg]), dir);
   const destructive = destructiveFor(status.red, [bg, card]);
-  // The overdue badge, which globals.css mixes from the red and the card.
-  const overdue = mix(card, destructive, dark ? 0.12 : 0.09);
   const priority = (color: string) => shift(color, readsOn(30, [card]), dir);
   // A hairline has no APCA floor; it sits at least this far past each surface it
   // crosses, toward the text, so it still shows on a card.
@@ -223,10 +225,11 @@ export function customThemeVars({ accent, background, contrast }: CustomTheme) {
     'secondary-foreground': fg,
     muted: secondary,
     'muted-foreground': muted,
+    'subtle-foreground': subtle,
     accent: hover,
     'accent-foreground': fg,
     destructive,
-    'destructive-text': shift(destructive, readsOn(60, [bg, card, wipDestructive, overdue]), dir),
+    'destructive-text': shift(destructive, readsOn(60, [bg, card, wipDestructive]), dir),
     warning: shift(status.yellow, readsOn(60, [bg, card, column, wipWarning]), dir),
     border,
     input: hairline((dark ? 0.18 : 0.14) + 0.12 * c, 0.08),
@@ -237,15 +240,12 @@ export function customThemeVars({ accent, background, contrast }: CustomTheme) {
     'chart-4': status.magenta,
     'chart-5': status.pink,
     sidebar,
-    'sidebar-foreground': fg,
+    'sidebar-foreground': muted,
     'sidebar-primary': primary,
     'sidebar-primary-foreground': primaryFg,
     'sidebar-accent': sidebarAccent,
     'sidebar-accent-foreground': fg,
-    'sidebar-border': border,
     'sidebar-ring': ring,
-    'priority-low': priority(status.gray),
-    'priority-medium': priority(status.yellow),
     'priority-high': priority(status.orange),
     'priority-urgent': priority(status.red),
     'kanban-column': column,

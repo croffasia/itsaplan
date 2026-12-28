@@ -5,7 +5,7 @@ import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { requireUser } from '#shared/access';
 import { noContent, sseFrame, sseResponse } from '#shared/http';
-import { HttpError, withoutNul } from '#shared/lib';
+import { HttpError, storable } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
 import {
   assertChatEnabled,
@@ -23,6 +23,7 @@ import {
   projectAgentParams,
   chatEventsBody,
   chatEventsQuery,
+  chatHeartbeatBody,
   chatMessageParams,
   chatResultBody,
   homeAgentParams,
@@ -266,8 +267,8 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
   .post(
     '/agent-chats/:messageId/events',
     async ({ agent, params, body: raw }) => {
-      const body = withoutNul(raw);
-      const ack = await appendEvents(agent.id, params.messageId, body.events);
+      const body = storable(raw);
+      const ack = await appendEvents(agent.id, params.messageId, body);
       if (!ack) throw new HttpError(404, 'Message not found');
       if (body.sessionId) await setThreadSession(agent.id, params.messageId, body.sessionId);
       return ack;
@@ -276,28 +277,30 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
       runnerAgent: true,
       params: runnerMessageParams,
       body: chatEventsBody,
-      response: { 200: ChatAckResponse, ...commonErrors },
+      response: { 200: ChatAckResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Report answer events',
         description:
           'Append AG-UI events to a claimed answer: text deltas, tool calls, run ' +
           'lifecycle. Reporting also extends the lease, and binds the thread to the ' +
           'session when `sessionId` is given. Answers `canceled` when the member stopped ' +
-          'the answer: kill the command and stop reporting.',
+          'the answer: kill the command and stop reporting. 409 for an offset past the ' +
+          'events stored.',
       },
     },
   )
 
   .post(
     '/agent-chats/:messageId/heartbeat',
-    async ({ agent, params }) => {
-      const ack = await heartbeatMessage(agent.id, params.messageId);
+    async ({ agent, params, body }) => {
+      const ack = await heartbeatMessage(agent.id, params.messageId, body?.attempt);
       if (!ack) throw new HttpError(404, 'Message not found');
       return ack;
     },
     {
       runnerAgent: true,
       params: runnerMessageParams,
+      body: chatHeartbeatBody,
       response: { 200: ChatAckResponse, ...commonErrors },
       detail: {
         summary: 'Extend an answer lease',
@@ -312,7 +315,7 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
   .post(
     '/agent-chats/:messageId/result',
     async ({ agent, params, body }) => {
-      const ok = await finishMessage(agent.id, params.messageId, withoutNul(body));
+      const ok = await finishMessage(agent.id, params.messageId, storable(body));
       if (!ok) throw new HttpError(404, 'Message not found');
       return noContent();
     },

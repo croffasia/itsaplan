@@ -6,15 +6,17 @@ import DocumentDetailsValue from './DocumentDetailsValue';
 // move the page.
 export default function DocumentDetailsTeam({
   name,
+  image,
   onMove,
 }: {
   name: string;
+  image: string | null;
   onMove?: () => void;
 }) {
   const t = useTranslations('documents');
   return (
     <DocumentDetailsValue interactive={Boolean(onMove)} title={t('moveTo')} onClick={onMove}>
-      <TeamMark name={name} small />
+      <TeamMark name={name} image={image} small />
       <span className="truncate" dir="auto">
         {name}
       </span>

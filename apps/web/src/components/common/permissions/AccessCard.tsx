@@ -5,12 +5,11 @@ import { useTranslations } from 'next-intl';
 import type { PermissionCatalog, Permissions } from '@/lib/api/endpoints/roles';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import DisclosureCard from '@/components/common/DisclosureCard';
-import PermissionMatrix from './PermissionMatrix';
+import AccessLevelList from './AccessLevelList';
 
 // One membership, from either side of it: a project the user can reach, or a member
 // of the project. `header` is what the row states about that side, `trailing` the
-// controls that act on it; the matrix behind the toggle spells the access out per
-// resource.
+// controls that act on it.
 export default function AccessCard({
   header,
   trailing,
@@ -20,7 +19,7 @@ export default function AccessCard({
 }: {
   header: ReactNode;
   trailing?: ReactNode;
-  // Shown above the matrix: a member's profile. A project row has none.
+  // Shown above the access: a member's profile. A project row has none.
   details?: ReactNode;
   permissions: Permissions | undefined;
   catalog: PermissionCatalog | undefined;
@@ -34,7 +33,7 @@ export default function AccessCard({
         <section>
           <h4 className="mb-2 text-sm font-medium">{t('accessHeading')}</h4>
           {catalog && permissions ? (
-            <PermissionMatrix catalog={catalog} permissions={permissions} />
+            <AccessLevelList catalog={catalog} permissions={permissions} />
           ) : (
             <ListSkeleton rows={3} rowClassName="h-6" />
           )}

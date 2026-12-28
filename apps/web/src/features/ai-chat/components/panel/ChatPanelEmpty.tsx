@@ -1,25 +1,19 @@
 'use client';
 
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useAgentCreateTeams } from '@/hooks/useAgentCreateTeams';
-import { usePermissions } from '@/hooks/usePermissions';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { aiAgentsPath } from '@/utils/paths';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import AgentCreateButton from '@/components/common/agent-chat/AgentCreateButton';
+import AgentCreateFirst from '@/components/common/agent-chat/AgentCreateFirst';
 
 // What the panel shows for a project with no agent, or a home page with none to chat with:
-// there is nobody to chat with, so there is no composer either. The home page creates one
-// in a team the user may create it in.
+// there is nobody to chat with, so there is no composer either. Whoever may creates one, in the
+// project's team or, on a home page, in a team they pick; anyone else is told who can.
 export function ChatPanelEmpty({ projectKey }: { projectKey: string | null }) {
   const t = useTranslations('aiChat');
-  const { can } = usePermissions();
-  const ws = useWorkspaceSlug();
-  const { onCreateAgent } = useShell();
-  const teams = useAgentCreateTeams(projectKey == null);
+  const { onCreateAgent, project } = useShell();
+  const teams = useAgentCreateTeams();
 
   if (projectKey == null) {
     const create = onCreateAgent && teams.length > 0 ? onCreateAgent : null;
@@ -37,11 +31,7 @@ export function ChatPanelEmpty({ projectKey }: { projectKey: string | null }) {
   return (
     <div className="flex h-full flex-col">
       <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
-        {can('ai_agents', 'edit') && (
-          <Button asChild size="sm">
-            <Link href={aiAgentsPath(ws, projectKey)}>{t('createAgent')}</Link>
-          </Button>
-        )}
+        {project && <AgentCreateFirst teamId={project.project.teamId} />}
       </EmptyState>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useRouter } from 'next/navigation';
-import { Globe, Target } from 'lucide-react';
+import { Globe, Navigation2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useInitiativeSearchQuery } from '@/services/initiatives.service';
 import { useProjectsQuery } from '@/services/projects.service';
@@ -55,7 +55,7 @@ export default function CommandPaletteInitiatives({
               router.push(initiativeLink(slug, hit.id, project?.ref ?? null));
             }}
           >
-            <Target />
+            <Navigation2 />
             <span className="flex-1 truncate" dir="auto">
               {hit.title}
             </span>

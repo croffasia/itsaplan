@@ -1,6 +1,7 @@
 import { t } from 'elysia';
 import type { TeamStanding } from '#modules/teams/service';
 import {
+  effectivePermissions,
   emptyPermissions,
   fullPermissions,
   PERMISSION_ACTIONS,
@@ -33,15 +34,18 @@ export function readOnlyPermissions(): Permissions {
   return matrix;
 }
 
-// The admin's matrix is built when it is read, so it holds the resources a build adds.
-const grants = new Map<string, WorkspaceGrant | (() => Permissions)>([
+// A function grant builds its matrix when it is read, so the matrix holds the resources a
+// build adds after startup.
+type RoleGrant = WorkspaceGrant | (() => Permissions);
+
+const grants = new Map<string, RoleGrant>([
   ['owner', 'owner'],
   ['admin', readOnlyPermissions],
 ]);
 
 // Sets what a workspace role grants, or with null that it grants nothing. A build that
 // adds roles of its own, or grants the core's differently, calls it at startup.
-export function setWorkspaceRoleGrant(role: string, grant: WorkspaceGrant | null): void {
+export function setWorkspaceRoleGrant(role: string, grant: RoleGrant | null): void {
   if (grant) grants.set(role, grant);
   else grants.delete(role);
 }
@@ -105,7 +109,8 @@ export function projectAccess(
   if (member?.role === 'owner' || grant === 'owner') {
     return { role: 'owner', permissions: fullPermissions(), via };
   }
-  return { role: 'member', permissions: mergePermissions(member?.permissions, grant), via };
+  const permissions = effectivePermissions(mergePermissions(member?.permissions, grant));
+  return { role: 'member', permissions, via };
 }
 
 // A team is reached by a membership, or only by a role in the workspace that holds it.

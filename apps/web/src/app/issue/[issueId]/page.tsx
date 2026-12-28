@@ -2,6 +2,8 @@
 
 import { useParams } from 'next/navigation';
 import LegacyRedirect from '@/components/common/LegacyRedirect';
+import WorkItemsNoAccess from '@/components/common/page/WorkItemsNoAccess';
+import { ApiError } from '@/lib/api/core/client';
 import { useIssueQuery } from '@/services/issues.service';
 import { issuePath } from '@/utils/paths';
 
@@ -10,9 +12,16 @@ import { issuePath } from '@/utils/paths';
 export default function IssueRedirect() {
   const { issueId } = useParams<{ issueId: string }>();
   const id = Number(issueId);
-  const { data, isLoading } = useIssueQuery(Number.isNaN(id) ? null : id);
+  const { data, error, isLoading } = useIssueQuery(Number.isNaN(id) ? null : id);
 
   if (isLoading) return null;
+  if (error instanceof ApiError && error.status === 403) {
+    return (
+      <div className="h-svh">
+        <WorkItemsNoAccess />
+      </div>
+    );
+  }
   return (
     <LegacyRedirect
       resolve={({ projects }) => {

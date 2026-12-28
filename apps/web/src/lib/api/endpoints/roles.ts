@@ -73,6 +73,8 @@ export interface RoleUsage {
 export interface PermissionCatalogResource {
   key: PermissionResource;
   actions: PermissionAction[];
+  // It is closed to a person who reads no work items.
+  needsWorkItems: boolean;
   // Set on a resource a build adds: where it is listed, and what a role that holds nothing of
   // it yet holds.
   after?: PermissionResource;

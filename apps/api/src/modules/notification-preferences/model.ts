@@ -7,10 +7,31 @@ const baseEventFields = {
   state_changed: t.Boolean(),
 };
 
-const EventToggles = t.Object({ ...baseEventFields, reacted: t.Boolean() });
+// The events an extension adds (`setRequestEvents`) come as further keys.
+const extraEvents = { additionalProperties: t.Boolean() };
 
-// `reacted` left out reads as off, so a client that predates it still saves.
-const EventTogglesBody = t.Object({ ...baseEventFields, reacted: t.Optional(t.Boolean()) });
+const EventToggles = t.Object(
+  {
+    ...baseEventFields,
+    reacted: t.Boolean(),
+    request_received: t.Boolean(),
+    request_assigned: t.Boolean(),
+    request_decided: t.Boolean(),
+  },
+  extraEvents,
+);
+
+// An event left out keeps its value, so a client that predates it still saves the others.
+const EventTogglesBody = t.Object(
+  {
+    ...baseEventFields,
+    reacted: t.Optional(t.Boolean()),
+    request_received: t.Optional(t.Boolean()),
+    request_assigned: t.Optional(t.Boolean()),
+    request_decided: t.Optional(t.Boolean()),
+  },
+  extraEvents,
+);
 
 export const NotificationPreferences = t.Object({
   emailEvents: EventToggles,
@@ -37,6 +58,12 @@ export const AccountNotificationPreferencesResponse = t.Object({
       id: t.Number(),
       name: t.String(),
       team: t.Object({ id: t.Number(), name: t.String() }),
+      telegramBot: t.Nullable(
+        t.String({
+          description:
+            'The bot of /telegram/accounts to link for its messages, null while Telegram is off.',
+        }),
+      ),
       slackTeamId: t.Nullable(
         t.String({
           description: 'The Slack workspace its messages go to, null while Slack is off.',
@@ -50,8 +77,16 @@ export const AccountNotificationPreferencesResponse = t.Object({
   ),
 });
 
+const NotificationPreferencesBody = t.Object({
+  emailEvents: EventTogglesBody,
+  telegramEvents: EventTogglesBody,
+  slackEvents: EventTogglesBody,
+  discordEvents: EventTogglesBody,
+  pushEvents: EventTogglesBody,
+});
+
 export const AccountNotificationPreferencesPatch = t.Object({
-  defaults: t.Optional(NotificationPreferences),
+  defaults: t.Optional(NotificationPreferencesBody),
   resetProjects: t.Optional(
     t.Boolean({
       description:
@@ -62,7 +97,7 @@ export const AccountNotificationPreferencesPatch = t.Object({
     t.Array(
       t.Object({
         projectId: t.Integer(),
-        preferences: t.Nullable(NotificationPreferences, {
+        preferences: t.Nullable(NotificationPreferencesBody, {
           description: 'Null returns the project to the defaults.',
         }),
       }),

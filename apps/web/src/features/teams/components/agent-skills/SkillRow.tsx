@@ -1,4 +1,4 @@
-import { BookText, Pencil, Trash2, Upload } from 'lucide-react';
+import { BookText, Pencil, Trash, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { AgentSkill } from '@/lib/api/endpoints/agentSkills';
 import GithubIcon from '@/components/common/GithubIcon';
@@ -79,7 +79,7 @@ export function SkillRow({
               onClick={onDelete}
               aria-label={t('deleteLabel', { name: skill.name })}
             >
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
             </Button>
           )}
         </div>

@@ -10,7 +10,7 @@ export function TimelineColumnHeader({ columns }: { columns: TimelineColumn[] })
   const columnLabel = useColumnLabel();
 
   return (
-    <div className="flex h-full items-end text-xs font-medium text-muted-foreground">
+    <div className="flex h-full items-end text-xs font-medium text-subtle-foreground">
       <div className="flex h-9 min-w-0 flex-1 items-center px-3">
         <span className="truncate">{t('columns.title')}</span>
       </div>

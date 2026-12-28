@@ -1,5 +1,5 @@
 import { type useSortable } from '@dnd-kit/sortable';
-import { Trash2 } from 'lucide-react';
+import { Trash } from 'lucide-react';
 import type { Checklist } from '@/lib/api/endpoints/checklists';
 import { Button } from '@/components/ui/button';
 import { CHECKLIST_TITLE_MAX } from '../../utils/checklists';
@@ -51,7 +51,7 @@ export default function IssueChecklistHeader({
       />
 
       {showCount && checklist.items.length > 0 && (
-        <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">
+        <span className="shrink-0 text-xs text-subtle-foreground tabular-nums">
           {done}/{checklist.items.length}
         </span>
       )}
@@ -60,11 +60,11 @@ export default function IssueChecklistHeader({
         <Button
           variant="ghost"
           size="icon"
-          className="size-6 shrink-0 text-muted-foreground/70 opacity-0 group-hover/list:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
+          className="size-6 shrink-0 text-subtle-foreground opacity-0 group-hover/list:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
           aria-label={t('deleteChecklist', { title: checklist.title })}
           onClick={onDelete}
         >
-          <Trash2 className="size-3.5" />
+          <Trash className="size-3.5" />
         </Button>
       )}
     </div>

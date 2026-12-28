@@ -25,7 +25,7 @@ export function CalendarDayOverflow({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="px-1.5 text-start text-[10px] text-muted-foreground hover:text-foreground"
+          className="px-1.5 text-start text-[10px] text-subtle-foreground hover:text-foreground"
         >
           {t('moreIssues', { count: hidden })}
         </button>
@@ -52,7 +52,7 @@ export function CalendarDayOverflow({
                     style={{ backgroundColor: dot(issue) }}
                   />
                   {issue.source && <SourceMark source={issue.source} />}
-                  <span className="shrink-0 text-muted-foreground tabular-nums">
+                  <span className="shrink-0 text-subtle-foreground tabular-nums">
                     {issue.identifier}
                   </span>
                   <span dir="auto" className="truncate text-foreground">

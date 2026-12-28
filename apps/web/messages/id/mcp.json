@@ -1,13 +1,13 @@
 {
   "title": "Server MCP",
-  "description": "Hubungkan agen AI ke proyek ini melalui Model Context Protocol. Agen memiliki izin sesuai kunci API yang digunakannya.",
+  "description": "Hubungkan {app} ke aplikasi AI Anda dan kelola pekerjaan langsung dari chat yang sudah Anda pakai.",
   "disabled": "Dinonaktifkan",
   "offForTeam": "MCP nonaktif untuk tim {team}.",
   "offForProject": "Tim {team} mengaktifkan MCP, tetapi proyek ini dinonaktifkan.",
   "openTeamSettings": "Buka pengaturan MCP tim",
   "askManager": "Minta pemilik atau manajer tim untuk mengaktifkannya:",
   "keyHint": "Buat kunci di halaman <link>Kunci API</link>, lalu ganti <code>{apiKey}</code> pada cuplikan kode.",
-  "endpoint": "Endpoint MCP",
+  "endpoint": "URL server",
   "clientTabsAria": "Klien",
   "addToFile": "Tambahkan ke <code>{file}</code>",
   "notes": {
@@ -24,15 +24,30 @@
     "methodTabsAria": "Metode koneksi",
     "method": "OAuth",
     "personalKey": "Kunci API",
-    "description": "Gunakan ini untuk klien MCP apa pun yang mendukung OAuth, seperti ChatGPT atau Claude. Anda masuk dengan akun {app} Anda. Klien tidak pernah menerima kunci API.",
-    "discovery": "Penemuan OAuth",
+    "description": "Untuk Claude, ChatGPT, dan aplikasi lain dengan login OAuth.",
     "steps": {
-      "add": "Tambahkan aplikasi MCP di klien Anda.",
-      "paste": "Tempel endpoint MCP.",
-      "choose": "Pilih OAuth saat klien menanyakan cara masuk.",
-      "signIn": "Masuk ke {app} dan setujui akses."
+      "claudeOpen": "Buka Customize › Connectors dan pilih Add custom connector.",
+      "pasteUrl": "Tempel URL server.",
+      "claudeOAuth": "Pilih OAuth sebagai metode masuk dan klik Add.",
+      "claudeConnect": "Klik Connect dan masuk ke {app}.",
+      "chatgptOpen": "Buka Plugins, tekan + dan pilih Add custom MCP server.",
+      "chatgptOAuth": "Tempel URL server dan pilih OAuth.",
+      "chatgptInstall": "Buat dan pasang plugin.",
+      "chatgptSignIn": "Gunakan di chat dan masuk ke {app} saat pertama kali.",
+      "terminalAdd": "Tambahkan server di terminal:",
+      "terminalSignIn": "Masuk ke {app}. Perintah ini membuka browser:",
+      "addToFile": "Tambahkan ke <code>{file}</code>:",
+      "signInWhenAsked": "Masuk ke {app} saat aplikasi memintanya.",
+      "vscodeSignIn": "Masuk ke {app} di browser yang terbuka saat koneksi pertama.",
+      "otherAdd": "Di aplikasi Anda, tambahkan konektor kustom atau server MCP.",
+      "otherOAuth": "Jika aplikasi menanyakan cara masuk, pilih OAuth.",
+      "otherSignIn": "Masuk ke {app} dan izinkan akses."
     },
-    "security": "OAuth menggunakan PKCE (S256), pendaftaran klien dinamis, dan token akses yang dicakupkan ke akun {app} Anda.",
+    "notes": {
+      "claude": "Pada paket Team dan Enterprise, pemilik menambahkan konektor di Organization settings.",
+      "chatgpt": "Hanya untuk paket Business, Enterprise, dan Edu, di web.",
+      "vscode": "Memerlukan GitHub Copilot."
+    },
     "consent": {
       "title": "Izinkan {client} mengakses akun Anda?",
       "titleUnnamed": "Izinkan aplikasi tanpa nama mengakses akun Anda?",

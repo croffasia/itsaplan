@@ -1,6 +1,11 @@
 {
   "title": "صندوق الوارد",
   "empty": "لا توجد إشعارات",
+  "blank": {
+    "title": "صندوق الوارد فارغ",
+    "text": "تظهر هنا الإسنادات والإشارات والتفاعلات وتغييرات الحالة. ويمكنك استلام أيٍّ منها خارج التطبيق أيضًا.",
+    "settings": "إعدادات الإشعارات"
+  },
   "selectNotification": "اختر إشعارًا",
   "backToList": "صندوق الوارد",
   "filter": "تصفية",
@@ -17,7 +22,8 @@
     "mentioned": "إشارة إليك",
     "commented": "تعليق",
     "state_changed": "تغيّرت الحالة",
-    "reacted": "تفاعل"
+    "reacted": "تفاعل",
+    "join_request": "طلبات الانضمام"
   },
   "actions": {
     "markRead": "تعليم كمقروء",
@@ -35,6 +41,25 @@
     "commented": "علّق {who}",
     "stateChanged": "{who} غيّر الحالة من {from} لـ {to}",
     "stateChangedPlain": "غيّر {who} الحالة",
-    "reacted": "تفاعل {who} مع تعليقك بـ {emoji}"
+    "reacted": "تفاعل {who} مع تعليقك بـ {emoji}",
+    "join_request": "يطلب الانضمام إلى مساحة العمل"
+  },
+  "joinRequest": {
+    "label": "طلب انضمام",
+    "title": "{name} يطلب الانضمام إلى {workspace}",
+    "confirmed": "البريد مؤكَّد",
+    "signedUp": "سجّل في {date}",
+    "project": "المشروع",
+    "role": "الدور",
+    "noProjects": "لا توجد مشاريع في مساحة العمل هذه بعد. أنشئ مشروعًا لإضافة {name} إليه.",
+    "add": "أضِف إلى المشروع",
+    "decline": "رفض",
+    "activity": "النشاط",
+    "asked": "طلب <b>{name}</b> الانضمام إلى {workspace}",
+    "added": "أضاف <b>{who}</b> {name} إلى {project} بدور {role}",
+    "declined": "رفض <b>{who}</b> الطلب",
+    "someone": "شخص ما",
+    "undo": "تراجع",
+    "loadFailed": "تعذّر تحميل الطلب."
   }
 }

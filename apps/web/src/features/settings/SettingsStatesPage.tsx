@@ -20,7 +20,7 @@ export default function SettingsStatesPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
-      actions={<StatesToolbar projectKey={project.project.ref} columns={project.columns} />}
+      toolbar={<StatesToolbar projectKey={project.project.ref} columns={project.columns} />}
     >
       <SettingsResourceProvider resource={section.resource}>
         <RequirePermission resource={section.resource} action="read">

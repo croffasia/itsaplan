@@ -4,23 +4,28 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CirclePlus, CircleX } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import type { ImportPreview } from '@/lib/api/endpoints/imports';
 import { cn } from '@/lib/utils';
 
 const COLLAPSED_ROWS = 5;
+
+const FIELD_NAMES = {
+  title: 'workItems.columns.title',
+  description: 'common.description',
+  priority: 'issue.fields.priority',
+  dueDate: 'issue.fields.dueDate',
+  labels: 'issue.fields.labels',
+  assignee: 'issue.fields.assignee',
+} as const;
 
 // The rows of the file with the field each column feeds, so the reviewer sees real
 // content before confirming. The server sends only the mapped columns — a file
 // exported from a tracker repeats a column per value it holds and runs into the
 // thousands — and every row, so the whole import can be checked here. A row the
 // confirm would pass over carries the reason it will report.
-export function AgentChatImportPreview({
-  columns,
-  rows,
-}: {
-  columns: { field: string; header: string }[];
-  rows: { cells: string[]; skip: string | null }[];
-}) {
+export function AgentChatImportPreview({ columns, rows }: Pick<ImportPreview, 'columns' | 'rows'>) {
   const t = useTranslations('common.agentChat');
+  const tField = useTranslations();
   const [expanded, setExpanded] = useState(false);
 
   if (columns.length === 0) return null;
@@ -45,7 +50,7 @@ export function AgentChatImportPreview({
                 >
                   {header}
                   <span className="ms-1 rounded bg-muted px-1 py-0.5 align-middle text-[10px] tracking-wide text-muted-foreground uppercase">
-                    {field}
+                    {tField(FIELD_NAMES[field])}
                   </span>
                 </th>
               ))}
@@ -53,7 +58,9 @@ export function AgentChatImportPreview({
           </thead>
           <tbody>
             {shown.map((row, rowIndex) => {
-              const state = row.skip ?? t('importRowNew');
+              const state = row.skip
+                ? t(`importSkipReasons.${row.skip.code}`, { value: row.skip.value })
+                : t('importRowNew');
               return (
                 <tr key={rowIndex} className={cn(row.skip && 'text-muted-foreground')}>
                   <td className="border-b px-2 py-1.5 align-top">

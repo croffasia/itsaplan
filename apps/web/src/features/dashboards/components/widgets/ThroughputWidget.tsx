@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { useTranslations } from 'next-intl';
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { formatShortDate } from '@/utils/dates';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,15 +22,15 @@ const SERIES_COLOR = { created: '#6366f1', closed: '#22c55e' };
 // configured setting (edited from the header settings popover, see
 // ThroughputWidgetSettings), not a live control.
 export default function ThroughputWidget({
-  projectKey,
+  source,
   config,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.throughput');
   const weeks = config.weeks ?? 12;
-  const { data, isLoading } = useThroughputQuery(projectKey, weeks);
+  const { data, isLoading } = useThroughputQuery(source, weeks);
 
   const chartConfig: ChartConfig = {
     created: { label: t('created'), color: SERIES_COLOR.created },

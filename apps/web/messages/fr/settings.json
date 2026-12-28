@@ -25,7 +25,7 @@
     "selectColumn": "Sélectionner un état",
     "delay": "Attendre avant de démarrer",
     "minutes": "min",
-    "statusHint": "Démarre pour chaque ticket déplacé dans cet état ou créé dans celui-ci. Si le ticket quitte l'état pendant l'attente, son exécution est annulée.",
+    "statusHint": "Démarre pour chaque ticket déplacé dans cet état ou créé dans celui-ci. Si le ticket quitte l'état pendant l'attente, sa session est annulée.",
     "entersColumn": "Le ticket entre dans {column}",
     "startsAfter": "Démarre après {minutes} min",
     "startsAtOnce": "Démarre tout de suite",
@@ -56,11 +56,11 @@
     "noRunsShort": "Aucune exécution",
     "pause": "Mettre la planification en pause",
     "resume": "Reprendre la planification",
-    "runHistory": "Historique des exécutions",
+    "runHistory": "Historique des sessions",
     "moreActions": "Plus d'actions",
     "runNow": "Exécuter maintenant",
-    "cancelPending": "Arrêter les exécutions en attente ({count})",
-    "cancelRun": "Arrêter cette exécution",
+    "cancelPending": "Arrêter les sessions en attente ({count})",
+    "cancelRun": "Arrêter cette session",
     "stopAllPending": "Tout arrêter",
     "edit": "Modifier la planification",
     "delete": "Supprimer la planification",
@@ -71,7 +71,7 @@
       "canceled": "Annulée",
       "running": "En cours"
     },
-    "noRuns": "Aucune exécution pour l'instant.",
+    "noRuns": "Aucune session pour l'instant.",
     "pendingGroup": "En attente",
     "runningGroup": "En cours",
     "completedGroup": "Terminées",
@@ -83,10 +83,11 @@
     "tryAgain": "Réessayer",
     "noAgents": "Aucun agent à planifier",
     "noAgentsHint": "Une planification exécute une tâche pour l'un de vos agents.",
-    "createAgent": "Créer un agent",
     "empty": "Aucune planification pour l'instant",
-    "emptyHint": "Choisissez un agent, une tâche et la fréquence d'exécution.",
-    "deleteMessage": "La planification <v>{name}</v> et son historique d'exécutions seront supprimés. Cette action est irréversible.",
+    "emptyHint": "Une planification lance un agent toute seule : à une heure fixe ou quand un ticket entre dans un état donné. Par exemple, chaque matin, un agent résume le projet.",
+    "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe de créer une planification.",
+    "needsAgent": "Créez d'abord un agent pour la planification.",
+    "deleteMessage": "La planification <v>{name}</v> et son historique de sessions seront supprimés. Cette action est irréversible.",
     "search": "Rechercher par nom ou tâche",
     "noMatch": "Aucune planification trouvée",
     "noMatchHint": "Essayez une autre recherche ou modifiez les filtres.",
@@ -94,7 +95,6 @@
     "filterStatus": "Statut",
     "home": {
       "subtitle": "Planifications d'agents de tous les projets que vous pouvez ouvrir dans {workspace}.",
-      "emptyHint": "Une planification lance une tâche pour un agent de l'un de vos projets.",
       "team": "Équipe",
       "project": "Projet"
     },
@@ -107,6 +107,9 @@
       "comment": {
         "created": "Un commentaire est ajouté"
       },
+      "document_comment": {
+        "created": "Un commentaire est ajouté à une page"
+      },
       "request": {
         "received": "Une demande arrive",
         "accepted": "Une demande est acceptée",
@@ -116,12 +119,12 @@
     },
     "groups": {
       "issue": "Ticket",
+      "document": "Documents",
       "request": "Demande"
     }
   },
   "agents": {
-    "empty": "Aucun agent pour l'instant",
-    "emptyHint": "Un agent s'exécute sur le runtime intégré ou via l'API."
+    "emptyHint": "Si l'équipe a déjà un agent, ajoutez-le au projet dans les paramètres de l'équipe."
   },
   "transfer": {
     "actions": {
@@ -142,6 +145,7 @@
     "project": "Projet",
     "projectHint": "La clé préfixe chaque ticket et ne peut pas être modifiée.",
     "key": "Clé",
+    "ownerOnly": "Seul un propriétaire du projet modifie le nom et la description.",
     "features": "Sections",
     "featuresHint": "Les sections que ce projet affiche. En désactiver une la masque et conserve son contenu.",
     "featureHints": {
@@ -170,9 +174,12 @@
     "pointsEstimate": "Story points",
     "pointsEstimateHint": "Un simple nombre sur chaque ticket.",
     "timeEstimate": "Temps",
-    "timeEstimateHint": "Saisi en heures et minutes, par exemple 1h 30m.",
+    "timeEstimateHint": "Saisi en jours, heures et minutes, par exemple 2d 4h. Un jour compte 8 heures.",
     "timeLogging": "Enregistrement du temps",
     "timeLoggingHint": "Les membres enregistrent le temps qu'ils passent sur un ticket.",
+    "dailyLimit": "Limite par jour",
+    "dailyLimitHint": "Nombre maximal d'heures qu'un membre peut enregistrer sur un ticket par jour. Laissez vide pour ne pas fixer de limite.",
+    "hours": "heures",
     "checklists": "Checklists",
     "checklistsHint": "Quand un ticket peut être terminé.",
     "requireClosedChecklists": "Terminer un ticket seulement quand ses checklists sont faites",
@@ -195,13 +202,12 @@
     "dragToReorder": "Faites glisser pour réordonner",
     "edit": "Modifier l'état",
     "delete": "Supprimer l'état",
-    "deleteTitle": "Supprimer l'état « {name} »",
     "deleteConfirm": "Supprimer l'état",
     "moveAndDelete": "Déplacer et supprimer l'état",
     "deleteWithIssues": "{count, plural, one {Supprimer l'état et # ticket} other {Supprimer l'état et # tickets}}",
-    "deleteNoIssues": "Cet état ne contient aucun ticket. Il sera supprimé.",
-    "deleteHasIssues": "Cet état contient {count, plural, one {# ticket} other {# tickets}}. Choisissez ce qu'il advient de ces tickets.",
-    "deleteHasArchived": "{count, plural, =1 {Cet état contient 1 ticket archivé. Choisissez ce qu'il advient de ce ticket.} other {Cet état contient # tickets, dont {archived} archivés. Choisissez ce qu'il advient de ces tickets.}}",
+    "deleteNoIssues": "L'état <b>{name}</b> ne contient aucun ticket. Il sera supprimé.",
+    "deleteHasIssues": "L'état <b>{name}</b> contient {count, plural, one {# ticket} other {# tickets}}. Choisissez ce qu'il advient de ces tickets.",
+    "deleteHasArchived": "{count, plural, =1 {L'état <b>{name}</b> contient 1 ticket archivé. Choisissez ce qu'il advient de ce ticket.} other {L'état <b>{name}</b> contient # tickets, dont {archived} archivés. Choisissez ce qu'il advient de ces tickets.}}",
     "moveIssues": "Déplacer les tickets vers un autre état",
     "selectState": "Sélectionner un état",
     "deleteIssues": "Supprimer définitivement les tickets",
@@ -247,9 +253,8 @@
     "issueCount": "{count, plural, =0 {Aucun ticket} one {# ticket} other {# tickets}}",
     "edit": "Modifier le type de ticket",
     "delete": "Supprimer le type de ticket",
-    "deleteTitle": "Supprimer le type « {name} »",
     "deleteConfirm": "Supprimer le type",
-    "deleteMessage": "{count, plural, =0 {Aucun ticket n'utilise ce type.} one {# ticket utilise ce type et n'aura plus de type.} other {# tickets utilisent ce type et n'auront plus de type.}} Les champs personnalisés propres à ce type sont également supprimés. Cette action est irréversible.",
+    "deleteMessage": "{count, plural, =0 {Aucun ticket n'utilise le type <b>{name}</b>.} one {# ticket utilise le type <b>{name}</b> et n'aura plus de type.} other {# tickets utilisent le type <b>{name}</b> et n'auront plus de type.}} Les champs personnalisés propres à ce type sont également supprimés. Cette action est irréversible.",
     "menu": "Import et export de types de tickets",
     "copy": "Copier les types de tickets",
     "paste": "Coller des types de tickets",
@@ -281,10 +286,8 @@
     "dragToGroup": "Faites glisser vers un groupe",
     "dragLabel": "Déplacer l'étiquette",
     "issueCount": "{count, plural, one {# ticket} other {# tickets}}",
-    "deleteLabelTitle": "Supprimer l'étiquette « {name} »",
-    "deleteLabelMessage": "{count, plural, =0 {Aucun ticket n'utilise cette étiquette.} one {Cette étiquette est sur # ticket et en sera retirée.} other {Cette étiquette est sur # tickets et en sera retirée.}} Cette action est irréversible.",
-    "deleteGroupTitle": "Supprimer le groupe « {name} »",
-    "deleteGroupMessage": "{count, plural, =0 {Ce groupe ne contient aucune étiquette.} one {# étiquette sera sortie du groupe mais conservée.} other {# étiquettes seront sorties du groupe mais conservées.}} Cette action est irréversible.",
+    "deleteLabelMessage": "{count, plural, =0 {Aucun ticket n'utilise l'étiquette <b>{name}</b>.} one {L'étiquette <b>{name}</b> est sur # ticket et en sera retirée.} other {L'étiquette <b>{name}</b> est sur # tickets et en sera retirée.}} Cette action est irréversible.",
+    "deleteGroupMessage": "{count, plural, =0 {Le groupe <b>{name}</b> ne contient aucune étiquette.} one {# étiquette sera sortie du groupe <b>{name}</b> mais conservée.} other {# étiquettes seront sorties du groupe <b>{name}</b> mais conservées.}} Cette action est irréversible.",
     "menu": "Import et export d'étiquettes",
     "copy": "Copier les étiquettes",
     "paste": "Coller des étiquettes",
@@ -319,9 +322,9 @@
     "addFieldTo": "Ajouter un champ à {group}",
     "noFields": "Aucun champ pour l'instant.",
     "editField": "Modifier le champ",
+    "editFieldIn": "Modifier un champ de {group}",
     "deleteField": "Supprimer le champ",
-    "deleteTitle": "Supprimer le champ « {name} »",
-    "deleteMessage": "Ce champ et toutes les valeurs qu'il porte sur les tickets seront supprimés. Cette action est irréversible.",
+    "deleteMessage": "Le champ <b>{name}</b> et toutes les valeurs qu'il porte sur les tickets seront supprimés. Cette action est irréversible.",
     "namePlaceholder": "Nom du champ",
     "optionsPlaceholder": "Basse, Moyenne, Haute",
     "options": "Options",
@@ -375,8 +378,7 @@
     "duplicate": "Dupliquer l'action",
     "delete": "Supprimer l'action",
     "copySuffix": "{name} (copie)",
-    "deleteTitle": "Supprimer l'action « {name} »",
-    "deleteMessage": "Cette action sera retirée de tous les tickets. Cette opération est irréversible.",
+    "deleteMessage": "L'action <b>{name}</b> sera retirée de tous les tickets. Cette opération est irréversible.",
     "dialogNew": "Nouvelle action",
     "dialogEdit": "Modifier l'action",
     "namePlaceholder": "Nom de l'action (ex. Approuver)",
@@ -407,7 +409,6 @@
     "revealSecret": "Afficher le secret",
     "copySecret": "Copier le secret",
     "rotateSecret": "Régénérer le secret",
-    "rotateSecretTitle": "Régénérer le secret de signature ?",
     "rotateSecretMessage": "Les livraisons vers <v>{url}</v> sont signées avec le nouveau secret dès maintenant. Mettez-le à jour sur le récepteur, sinon il refusera les prochaines livraisons.",
     "secretRotated": "Secret de signature régénéré",
     "deliveryHistory": "Historique des livraisons",
@@ -444,7 +445,8 @@
     "eventGroups": {
       "issue": "Tickets",
       "comment": "Commentaires",
-      "agent_run": "Exécutions d'agents"
+      "document_comment": "Commentaires de page",
+      "agent_run": "Sessions d'agents"
     },
     "eventTypes": {
       "issue": {
@@ -491,10 +493,24 @@
           "hint": "Un commentaire est supprimé."
         }
       },
+      "document_comment": {
+        "created": {
+          "label": "Créé",
+          "hint": "Un commentaire est publié sur une page. Les pages privées n’en envoient pas."
+        },
+        "updated": {
+          "label": "Modifié",
+          "hint": "Un commentaire de page est modifié, ou son fil est résolu ou rouvert."
+        },
+        "deleted": {
+          "label": "Supprimé",
+          "hint": "Un commentaire de page est supprimé, avec ses réponses."
+        }
+      },
       "agent_run": {
         "finished": {
           "label": "Terminée",
-          "hint": "Une exécution d'agent se termine : success, failed ou canceled. Ce que l'agent a renvoyé n'est pas inclus."
+          "hint": "Une session d'agent se termine : success, failed ou canceled. Ce que l'agent a renvoyé n'est pas inclus."
         }
       }
     }
@@ -519,7 +535,8 @@
     "commandCopied": "Commande copiée. Remplacez owner/repo, puis lancez-la.",
     "nativeConnections": "Connexions aux fournisseurs",
     "nativeDescription": "Comptes sur les services de dépôts. Les projets y choisissent leurs dépôts.",
-    "nativeEmpty": "Aucun service connecté pour l'instant. Les projets se synchronisent avec les dépôts via les comptes connectés ici.",
+    "nativeEmptyTitle": "Git n'est pas encore connecté",
+    "nativeEmpty": "Connectez un compte d'un service de dépôts. Les projets de l'équipe y choisissent leurs dépôts et synchronisent avec eux les tickets et les pull requests.",
     "nativeConnectionsHint": "Autorisez un fournisseur Git, choisissez des dépôts, et laissez Plan configurer leurs webhooks.",
     "nativeAskTeamManager": "Demandez à un propriétaire ou à un gestionnaire de l'équipe de connecter un compte de fournisseur.",
     "nativeConnectHostTitle": "Connecter un service de dépôts",
@@ -556,7 +573,7 @@
     "nativeWebhookError": "Nécessite votre attention",
     "nativeDisconnectProvider": "Déconnecter {provider}",
     "nativeDisconnect": "Déconnecter",
-    "nativeDisconnectTitle": "Déconnecter {provider} ?",
+    "nativeDisconnectTitle": "Déconnecter {provider}",
     "nativeDisconnectWarning": "Les projets cessent de synchroniser tickets et pull requests avec ses dépôts. Plan supprime les webhooks qu'il y a créés.",
     "nativeDisconnectRepository": "Déconnecter le dépôt",
     "nativeDisconnected": "{provider} déconnecté",
@@ -719,11 +736,12 @@
       "apiKey": "Clé API",
       "apiKeyHint": "Créez-la dans Linear, sous Settings → Security & access → Personal API keys. Un accès en lecture seule suffit.",
       "stepScope": "Choisissez une équipe et un projet",
-      "scopeHint": "Choisissez une équipe, puis l'un de ses projets ou ses tickets sans projet. Les tickets archivés sont aussi importés.",
+      "scopeHint": "Choisissez une équipe, puis l'équipe entière, l'un de ses projets ou ses tickets sans projet. Les tickets archivés sont aussi importés. L'import de l'équipe entière dans un projet sans tickets conserve les numéros de Linear.",
       "team": "Équipe",
       "teamPlaceholder": "Sélectionner une équipe",
       "project": "Projet",
       "projectPlaceholder": "Sélectionner un projet",
+      "entireTeam": "Équipe entière",
       "noProject": "Tickets sans projet",
       "noTeams": "Cette clé API ne voit aucune équipe."
     },
@@ -776,14 +794,21 @@
       "issue_type": "Types de tickets",
       "initiative": "Initiatives",
       "worklog": "Temps passé"
+    },
+    "log": {
+      "title": "Journal",
+      "lines": "{count, plural, one {# ligne} other {# lignes}}",
+      "warnings": "{count, plural, one {# avertissement} other {# avertissements}}",
+      "errors": "{count, plural, one {# erreur} other {# erreurs}}",
+      "showEarlier": "{count, plural, one {Afficher # ligne précédente} other {Afficher # lignes précédentes}}",
+      "repeated": "Écrite {count} fois, dernière fois le {time}"
     }
   },
   "issueTemplates": {
     "addTemplate": "Nouveau modèle",
     "editTemplate": "Modifier le modèle",
     "deleteTemplate": "Supprimer le modèle",
-    "deleteTitle": "Supprimer le modèle « {name} »",
-    "deleteMessage": "Le modèle est supprimé. Les tickets créés à partir de lui ne changent pas. Cette action est irréversible.",
+    "deleteMessage": "Le modèle <b>{name}</b> est supprimé. Les tickets créés à partir de lui ne changent pas. Cette action est irréversible.",
     "namePlaceholder": "Nom du modèle",
     "descriptionPlaceholder": "À quoi sert ce modèle",
     "issueTitle": "Titre du ticket",

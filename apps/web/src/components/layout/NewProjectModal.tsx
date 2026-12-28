@@ -1,16 +1,18 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { useCreateProject } from '@/services/projects.service';
 import { useTeamsQuery, useTeamProjectDefaultsQuery } from '@/services/teams.service';
 import { useAiAgentsQuery } from '@/services/aiAgents.service';
 import { useTeamProjectTemplatesQuery } from '@/services/projectTemplates.service';
 import { useCopyColumns } from '@/hooks/useCopyColumns';
 import { includeOf, type CopyInclude } from '@/utils/copyOptions';
+import { projectPath } from '@/utils/paths';
 import { normalizeKey, suggestKey } from '@/utils/projectKey';
 import type { PresetKey } from '@/utils/projectPresets';
 import Modal from '@/components/common/overlay/Modal';
+import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
 import CopyProjectForm from '@/components/layout/CopyProjectForm';
@@ -23,18 +25,18 @@ import NewProjectStart from '@/components/layout/NewProjectStart';
 // `copyFrom` is set — copies that project's structure (states, issue types, labels,
 // custom fields) into a new project without its issues. `teamId` is the team the project
 // belongs to; a copy is always made within the source project's team. While the team sees
-// templates, creating takes two steps: what the project starts from, then its fields.
+// templates, creating takes two steps: what the project starts from, then its fields. The new
+// project opens once it is created.
 export default function NewProjectModal({
   onClose,
-  onCreated,
   teamId,
   copyFrom,
 }: {
   onClose: () => void;
-  onCreated: (project: Project) => void;
   teamId: number;
   copyFrom?: { id: number; name: string; description: string };
 }) {
+  const router = useRouter();
   const t = useTranslations('newProject');
   const tCommon = useTranslations('common');
   const initialName = copyFrom ? t('copyName', { name: copyFrom.name }) : '';
@@ -95,7 +97,12 @@ export default function NewProjectModal({
     };
     createProject.mutate(
       { teamId, copyFromId: copyFrom?.id, input },
-      { onSuccess: (project) => onCreated(project) },
+      {
+        onSuccess: (project) => {
+          onClose();
+          router.push(projectPath(project.workspaceSlug, project.ref));
+        },
+      },
     );
   }
 
@@ -158,31 +165,12 @@ export default function NewProjectModal({
 
   return (
     <Modal
-      title={copyFrom ? t('copyTitle', { name: copyFrom.name }) : t('title')}
-      scope={
-        team && (
-          <>
-            <Users className="size-3.5" />
-            {team.name}
-          </>
-        )
-      }
+      title={t(copyFrom ? 'copyAction' : 'title')}
+      scope={team && <DialogPlaceName team={team} project={copyFrom?.name} />}
       onClose={onClose}
       wide="xl"
-      className="pb-3"
-    >
-      <div className="flex min-h-0 flex-col">
-        {/* On a short viewport the form scrolls on its own so the submit button
-            stays in place instead of sitting below the fold. */}
-        <div className="max-h-[55vh] overflow-y-auto pr-1">
-          {body}
-          {!copyFrom && !choosing && defaultAgentNames.length > 0 && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              {t('defaultAgents', { names: defaultAgentNames.join(', ') })}
-            </p>
-          )}
-        </div>
-        <div className="mt-4 flex items-center justify-end gap-2 border-t pt-3">
+      footer={
+        <>
           {twoSteps && !choosing && (
             <Button variant="ghost" className="me-auto" onClick={() => setStep('start')}>
               <ArrowLeft className="rtl:rotate-180" />
@@ -199,8 +187,15 @@ export default function NewProjectModal({
               {t(copyFrom ? 'copyAction' : 'create')}
             </Button>
           )}
-        </div>
-      </div>
+        </>
+      }
+    >
+      {body}
+      {!copyFrom && !choosing && defaultAgentNames.length > 0 && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          {t('defaultAgents', { names: defaultAgentNames.join(', ') })}
+        </p>
+      )}
     </Modal>
   );
 }

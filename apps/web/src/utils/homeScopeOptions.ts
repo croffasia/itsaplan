@@ -12,6 +12,8 @@ export interface HomeScopeOption {
   workspaceId: number | null;
   teamId: number | null;
   color: string | null;
+  // A workspace's or a team's avatar.
+  image: string | null;
   projectKey: string | null;
 }
 
@@ -28,6 +30,7 @@ const option = (kind: HomeScopeKind, id: number, label: string): HomeScopeOption
   workspaceId: null,
   teamId: null,
   color: null,
+  image: null,
   projectKey: null,
 });
 
@@ -45,12 +48,17 @@ export function homeScopeOptions(
   return {
     nested,
     workspaceIds: nested
-      ? workspaces.map((w) => ({ ...option('workspaceIds', w.id, w.name), color: w.color }))
+      ? workspaces.map((w) => ({
+          ...option('workspaceIds', w.id, w.name),
+          color: w.color,
+          image: w.image,
+        }))
       : [],
     teamIds: teams.map((team) => ({
       ...option('teamIds', team.id, team.name),
       path: inWorkspace(team.workspaceId),
       workspaceId: team.workspaceId,
+      image: team.image,
     })),
     projectIds: projects
       .filter((project) => !project.archivedAt)

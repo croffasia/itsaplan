@@ -14,6 +14,7 @@ const FIELDS = 'discussion { number closed url }';
 // call that does both sends two.
 export const githubUpdateDiscussion: CustomToolEntry = {
   key: 'github_update_discussion',
+  effect: 'write',
   group: 'Discussions',
   label: 'GitHub Update Discussion',
   description:

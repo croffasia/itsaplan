@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { WorkspaceSectionExtras } from '@/cloud';
@@ -12,9 +11,10 @@ import {
   useWorkspaceQuery,
 } from '@/services/workspaces.service';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import WorkspaceAdminAddDialog from './WorkspaceAdminAddDialog';
 import WorkspaceManagerRow from './WorkspaceManagerRow';
@@ -35,13 +35,14 @@ export default function WorkspaceManagersSection({ workspaceId }: { workspaceId:
       title={t('managers.title')}
       description={isOwner ? t('managers.description') : t('managers.ownerOnly')}
       wide
-      actions={
-        isOwner ? (
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setAdding(true)}>
-            <Plus className="size-3.5" />
-            {t('managers.addAction')}
-          </Button>
-        ) : undefined
+      toolbar={
+        <PageToolbar
+          create={
+            isOwner && (
+              <PageCreateButton label={t('managers.addAction')} onClick={() => setAdding(true)} />
+            )
+          }
+        />
       }
     >
       {managersQuery.isPending ? (

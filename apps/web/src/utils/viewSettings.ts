@@ -21,6 +21,7 @@ export type BuiltinGroupField =
   | 'statusType'
   | 'assignee'
   | 'delegate'
+  | 'source'
   | 'priority'
   | 'type'
   | 'initiative'
@@ -163,6 +164,8 @@ export interface ViewSettings {
   // it back to 'none' if it ever equals `group`.
   subgroup: GroupField;
   showEmptyGroups: boolean;
+  // Whether the sub-groups stand apart as blocks. It has no effect without a sub-group.
+  separateGroups: boolean;
   // The issues' relations: rows under a Kanban card, sub-rows under a Table or
   // Timeline row. Off by default — the relations are an extra load, and most
   // boards do not use them.
@@ -216,6 +219,7 @@ const DEFAULT_SORT: Sort = { field: 'manual', dir: 'asc' };
 // week start per language.
 const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 'weekStart'> = {
   showEmptyGroups: true,
+  separateGroups: false,
   showLinks: false,
   showSubtasks: true,
   separateSubtasks: false,
@@ -278,6 +282,7 @@ const GROUP_FIELDS: BuiltinGroupField[] = [
   'statusType',
   'assignee',
   'delegate',
+  'source',
   'priority',
   'type',
   'initiative',
@@ -352,6 +357,7 @@ export function normalizeViewSettings(
     group,
     subgroup: rawSubgroup !== 'none' && rawSubgroup !== group ? rawSubgroup : 'none',
     showEmptyGroups: typeof s.showEmptyGroups === 'boolean' ? s.showEmptyGroups : d.showEmptyGroups,
+    separateGroups: typeof s.separateGroups === 'boolean' ? s.separateGroups : d.separateGroups,
     showLinks: typeof s.showLinks === 'boolean' ? s.showLinks : d.showLinks,
     showSubtasks: typeof s.showSubtasks === 'boolean' ? s.showSubtasks : d.showSubtasks,
     separateSubtasks:
@@ -419,6 +425,15 @@ export function withoutHiddenSections(
     properties: settings.properties.filter((p) => isFieldEnabled(p, features)),
     showSubtasks: features.subtasks && settings.showSubtasks,
   };
+}
+
+// The same settings without a grouping by source, for a public link: it hides where the
+// issues came from, since a repository may be private.
+export function withoutSourceGrouping(settings: ViewSettings): ViewSettings {
+  const group = settings.group === 'source' ? 'status' : settings.group;
+  const subgroup =
+    settings.subgroup === 'source' || settings.subgroup === group ? 'none' : settings.subgroup;
+  return { ...settings, group, subgroup };
 }
 
 // The counterpart of withoutHiddenSections: puts the stored choices of a hidden

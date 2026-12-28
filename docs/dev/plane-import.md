@@ -27,16 +27,18 @@ returns.
   source: [trello-import.md](trello-import.md).
 - `apps/web/src/features/settings/components/import-export/` — the Settings page.
 
-## Export: a JSON snapshot, not a live sync
+## Project JSON export
 
-`apps/api/src/modules/import-export/export.ts` (`GET /projects/:projectKey/import-jobs/export`,
-gated the same as starting an import) reads a project's states, labels, cycles, and issues
-(with their comments and relations) directly via `@repo/db` and shapes them into a
-self-contained, human-readable JSON document — issues, parents, and relation targets are
-referenced by their own identifier (`"MKT-42"`), not a database id, so the file reads
-sensibly opened on its own. `SettingsImportExportDownloadButton.tsx` fetches it and saves it
-client-side with the same blob + `createObjectURL` pattern `DocumentExportDialog` already
-uses for documents.
+`GET /projects/:projectKey/import-jobs/export` requires the same permission as starting an import.
+`apps/api/src/modules/import-export/export.ts` reads the project's states, labels, cycles and
+issues. The file uses issue identifiers such as `MKT-42` for issues, parents and relation targets.
+Each issue includes its comments, relations and time entries.
+
+`worklogs` lists the entries by day worked (`spentOn`), newest first. Each entry includes the
+author's name and email, minutes, note and creation time. `loggedMinutes` sums the entries in
+the file. An issue without entries has `worklogs: []` and `loggedMinutes: 0`.
+
+`SettingsImportExportDownloadButton.tsx` saves the JSON file in the browser.
 
 This is deliberately a download, not a live write-back into Plane or anywhere else: there is
 no write-capable adapter, no export job phase, and no target-specific format. Building a
@@ -100,8 +102,8 @@ object store at all) and once more inside the same advisory lock
 two never both pass a check the project can only actually fit one of. A download that
 answers anything but 2xx is refused before its body is read (`downloadAttachment`,
 `attachment-download.ts`): `pinnedFetch` returns error statuses and redirects as-is, and
-their body is not the file. A rejected attachment (`AttachmentRejectedError`) is logged and
-skipped, not treated as a failed tick that retries. Re-running an import reuses an existing
+their body is not the file. A rejected attachment (`AttachmentRejectedError`) is skipped with a
+warning in the job's log, and the tick goes on. Re-running an import reuses an existing
 attachment by exact
 filename on the same issue, the same reuse-by-content-match philosophy every other entity
 here already has.
@@ -152,9 +154,9 @@ attachment) are a distinct path, not covered by this — see "Inline images" in
   user created by hand before importing, not only a previous import's output. An issue or
   comment the same job already mapped is excluded from the lookup (`notMappedByJob`): it
   belongs to another source record, so two source issues with one title, or two comments
-  with one body and timestamp, stay apart within a job. `issue_link`
-  needs no equivalent logic — its `(pair, kind)` unique index rejects the duplicate insert
-  outright, caught by `isUniqueViolation` in `createIssueLink`.
+  with one body and timestamp, stay apart within a job. Link skips duplicate
+  relations and requires both issues to remain in the import project. For a moved issue,
+  Rewrite uses the old number that still resolves in that project.
   State/cycle name matching is exact (case-sensitive); issue title matching is not. Nothing
   currently makes the two consistent — worth revisiting if a Plane workspace turns out to
   use different casing than itsaplan's own default column names.
@@ -177,7 +179,7 @@ and `handleTickError` (`import-worker.ts`) reschedules the job via `retryImportJ
 which gives back the claim's `attempts` bump, so a rate limit never counts toward
 `MAX_ATTEMPTS`. `import_job.last_error` is cleared the moment a claim starts a new attempt, as
 well as on success and on completion (`import-store.ts`'s
-`claimDueImportJobs`/`saveImportJobCursor`/`advanceImportJobPhase`/`completeImportJob`), so a
+`claimDueImportJobs`/`saveImportJobCursor`/`completeImportJob`), so a
 non-null `lastError` on a still-`pending` job reliably means "currently waiting out a retry,"
 never "an attempt is in flight" — which is what the Settings page's warning banner reads.
 Clearing it at claim time (not only on success) matters: without it, a poll landing while the

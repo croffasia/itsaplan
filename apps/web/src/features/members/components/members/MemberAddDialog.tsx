@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Mail, Users } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/core/client';
 import Modal from '@/components/common/overlay/Modal';
@@ -42,7 +42,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // role, so the dialog asks for who first and for the role second.
 export default function MemberAddDialog({
   projectKey,
-  projectName,
   teamId,
   teamName,
   canAdd,
@@ -52,7 +51,6 @@ export default function MemberAddDialog({
   onClose,
 }: {
   projectKey: string;
-  projectName: string;
   teamId: number;
   teamName: string;
   canAdd: boolean;
@@ -121,19 +119,8 @@ export default function MemberAddDialog({
   }
 
   return (
-    <Modal
-      title={t('title')}
-      crumb={projectName}
-      scope={
-        <>
-          <Users className="size-3.5" />
-          {teamName}
-        </>
-      }
-      onClose={onClose}
-      wide
-    >
-      <div className="space-y-6 py-1">
+    <Modal title={t('title')} onClose={onClose} wide>
+      <div className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">{t('personLabel')}</p>

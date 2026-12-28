@@ -46,7 +46,7 @@ export default function AttachmentTextPreview({
     );
   return (
     <div className={cn('md-content w-full overflow-auto', className)}>
-      <pre>
+      <pre className="min-h-full">
         <code dir="ltr" className="block text-start">
           {code ?? data}
         </code>

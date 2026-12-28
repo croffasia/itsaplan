@@ -1,10 +1,11 @@
-import { db, initiative, project, projectMember, teamRole, revision } from '@repo/db';
+import { db, initiative, project, projectMember, revision, teamMember } from '@repo/db';
 import { and, eq, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
 import { getSpaceAccess, teamSpaceOf, workspaceSpaceOf } from '#modules/documents/space';
 import { escapeLike } from '#shared/lib';
 import { seesInitiativeOf } from '#modules/initiatives/access';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { reachedProjectIds } from '#shared/access';
+import { memberPermissions } from '#shared/member-roles';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
 import { projectAccess, type ProjectGrant } from '#shared/workspace-roles';
 
@@ -92,7 +93,7 @@ export async function readRevs(
       rev: revision.rev,
       teamId: project.teamId,
       role: projectMember.role,
-      permissions: teamRole.permissions,
+      permissions: memberPermissions(),
     })
     .from(revision)
     .innerJoin(project, eq(project.id, revision.projectId))
@@ -100,7 +101,6 @@ export async function readRevs(
       projectMember,
       and(eq(projectMember.projectId, revision.projectId), eq(projectMember.userId, userId)),
     )
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(
       and(
         inArray(
@@ -170,6 +170,48 @@ async function initiativeRevs(
     if (await seesInitiativeOf(row, userId)) out[row.scope] = String(row.rev);
   }
   return out;
+}
+
+// The session user's requests to join workspaces: it moves when one is asked or answered.
+export async function joinRequestsRevision(userId: string): Promise<string> {
+  const [row] = await db
+    .select({ rev: revision.rev })
+    .from(revision)
+    .where(eq(revision.scope, `join-requests:${userId}`));
+  return row ? String(row.rev) : NO_REV;
+}
+
+// One marker for the approval requests of every team whose agents may ask the user: it moves with
+// any request there, the ones the user does not read included.
+export async function approvalsRevision(
+  userId: string,
+  grants: Map<number, ProjectGrant>,
+): Promise<string> {
+  const teams = await db
+    .select({ id: teamMember.teamId })
+    .from(teamMember)
+    .where(eq(teamMember.userId, userId))
+    .union(
+      db
+        .select({ id: project.teamId })
+        .from(projectMember)
+        .innerJoin(project, eq(project.id, projectMember.projectId))
+        .where(eq(projectMember.userId, userId)),
+    );
+  const ids = new Set([...teams.map((row) => row.id), ...grants.keys()]);
+  if (ids.size === 0) return NO_REV;
+  const rows = await db
+    .select({ scope: revision.scope, rev: revision.rev })
+    .from(revision)
+    .where(
+      inArray(
+        revision.scope,
+        [...ids].map((id) => `team-approvals:${id}`),
+      ),
+    )
+    .orderBy(revision.scope);
+  if (rows.length === 0) return NO_REV;
+  return rows.map((row) => `${row.scope.split(':')[1]}=${row.rev}`).join(',');
 }
 
 // One marker for the session user's inbox in every project they can read, and for the pages of

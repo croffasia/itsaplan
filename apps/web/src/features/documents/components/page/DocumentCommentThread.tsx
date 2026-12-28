@@ -1,8 +1,10 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import type { AgentApproval } from '@/lib/api/endpoints/agentApprovals';
 import type { DocumentComment } from '@/lib/api/endpoints/documents';
+import ApprovalCardList from '@/components/common/agent-approvals/ApprovalCardList';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import DocumentCommentMessage from './DocumentCommentMessage';
@@ -20,7 +22,9 @@ export default function DocumentCommentThread({
   comment,
   replies,
   images,
+  approvals,
   userId,
+  manages,
   active,
   canComment,
   busy,
@@ -30,12 +34,18 @@ export default function DocumentCommentThread({
   onReopen,
   onReply,
   onEdit,
+  onDelete,
+  onReact,
 }: {
   spaceKey: string;
   comment: DocumentComment;
   replies: DocumentComment[];
   images: Map<string, string | null>;
+  // The requests of agents by the comment that tells of them.
+  approvals: Map<string, AgentApproval[]>;
   userId: string | null;
+  // Runs the space's Docs, so deletes the comments of others.
+  manages: boolean;
   active: boolean;
   canComment: boolean;
   busy: boolean;
@@ -45,6 +55,8 @@ export default function DocumentCommentThread({
   onReopen: () => void;
   onReply: (body: string) => Promise<void>;
   onEdit: (id: string, body: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onReact: (id: string, emoji: string, add: boolean) => void;
 }) {
   const t = useTranslations('documents.comments');
   const [expanded, setExpanded] = useState(false);
@@ -54,17 +66,27 @@ export default function DocumentCommentThread({
   const resolved = comment.resolvedAt !== null;
   const messages = [comment, ...replies];
   const hidden = active || expanded || messages.length < 4 ? 0 : messages.length - 2;
-  const message = (item: DocumentComment) => (
-    <DocumentCommentMessage
-      key={item.id}
-      spaceKey={spaceKey}
-      comment={item}
-      image={item.authorId ? (images.get(item.authorId) ?? null) : null}
-      canEdit={canComment && item.authorId !== null && item.authorId === userId}
-      busy={busy}
-      onSave={(body) => onEdit(item.id, body)}
-    />
-  );
+  const message = (item: DocumentComment) => {
+    const own = item.authorId !== null && item.authorId === userId;
+    return (
+      <Fragment key={item.id}>
+        <DocumentCommentMessage
+          spaceKey={spaceKey}
+          comment={item}
+          image={item.authorId ? (images.get(item.authorId) ?? null) : null}
+          userId={userId}
+          canEdit={canComment && own}
+          canReact={canComment}
+          canDelete={canComment && (own || manages)}
+          busy={busy}
+          onSave={(body) => onEdit(item.id, body)}
+          onDelete={() => onDelete(item.id)}
+          onReact={(emoji, add) => onReact(item.id, emoji, add)}
+        />
+        <ApprovalCardList approvals={approvals.get(item.id)} />
+      </Fragment>
+    );
+  };
 
   let footer: ReactNode = null;
   if (resolved) {

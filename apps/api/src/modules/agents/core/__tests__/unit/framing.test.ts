@@ -60,7 +60,21 @@ const run: RunForPrompt = {
   documentTitle: null,
   documentQuote: null,
   threadRootId: null,
+  initiativeId: null,
+  initiativeTitle: null,
+  decisions: null,
 };
+
+describe('runModePreamble', () => {
+  it.each(['mention', 'delegation', 'schedule', 'api', 'approval'] as const)(
+    'has a run of %s tell of an action once it is made, and of a request as one',
+    (trigger) => {
+      const text = runModePreamble({ ...run, trigger });
+      expect(text).toContain('only after its tool has answered');
+      expect(text).toContain('you sent a request for approval, never that it is done');
+    },
+  );
+});
 
 describe('framePrompt', () => {
   it('frames a document mention as a reply in its thread, with the thread for context', () => {
@@ -118,11 +132,14 @@ describe('framePrompt', () => {
     expect(text).toContain('carry out the task above');
   });
 
-  it('frames an event run on no issue as a task, with nothing to comment on', () => {
-    const prompt = 'Request 4 came in.\n\nSort it.';
-    const onNone = { ...run, trigger: 'event' as const, prompt, issueId: null };
-    expect(framePrompt(onNone)).toBe(`Carry out the following task:\n\n${prompt}`);
-    expect(runModePreamble(onNone)).toContain('in response to activity on the project');
-    expect(runModePreamble({ ...onNone, issueId: 7 })).toContain('activity on an issue');
-  });
+  it.each(['event', 'delegation'] as const)(
+    'frames a run of %s on no issue as a task',
+    (trigger) => {
+      const prompt = 'Request 4 came in.\n\nSort it.';
+      const onNone = { ...run, trigger, prompt, issueId: null };
+      expect(framePrompt(onNone)).toBe(`Carry out the following task:\n\n${prompt}`);
+      expect(runModePreamble(onNone)).toContain('in response to activity on the project');
+      expect(runModePreamble({ ...onNone, issueId: 7 })).toContain('activity on an issue');
+    },
+  );
 });

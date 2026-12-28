@@ -1,12 +1,12 @@
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { cn } from '@/lib/utils';
 import { BARE_PILLS } from '@/utils/barePills';
-import type { IssuePropertyRowsInput } from '../../hooks/useIssuePropertyRows';
+import type { IssuePropertyRowsInput } from '@/hooks/useIssuePropertyRows';
 import { useIssueVisibleProperties } from '../../hooks/useIssueVisibleProperties';
-import { isSummaryRow } from '../../utils/propertySummary';
+import { isSummaryRow } from '@/utils/propertySummary';
 import IssueAddFieldMenu from './IssueAddFieldMenu';
 import IssueSectionAddButton from './IssueSectionAddButton';
-import IssuePropertyPill from './IssuePropertyPill';
+import IssuePropertyPill from '@/components/common/issue-properties/IssuePropertyPill';
 import IssuePropertyRow from './IssuePropertyRow';
 import IssueSection from './IssueSection';
 import IssueSectionHeading from './IssueSectionHeading';

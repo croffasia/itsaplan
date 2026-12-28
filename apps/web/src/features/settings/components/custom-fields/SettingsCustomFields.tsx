@@ -5,6 +5,7 @@ import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { emphasis } from '@/utils/emphasis';
 import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsRow } from '../crud/SettingsRow';
 import { useSettingsCan } from '../../context/settingsPermission';
@@ -178,9 +179,9 @@ export default function SettingsCustomFields({ project }: { project: ProjectDeta
 
       {deleting && (
         <SettingsConfirmDeleteDialog
-          title={t('deleteTitle', { name: deleting.name })}
+          title={t('deleteField')}
           confirmLabel={t('deleteField')}
-          message={t('deleteMessage')}
+          message={t.rich('deleteMessage', { name: deleting.name, ...emphasis })}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteCustomField.mutateAsync(deleting.id);

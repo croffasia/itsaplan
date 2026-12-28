@@ -64,21 +64,20 @@
       "description": "What the team's agents spent on models, by agent, project and day."
     },
     "queue": {
-      "title": "Agent runs"
+      "title": "Agent sessions"
     }
   },
   "info": {
-    "team": "Team",
-    "teamHint": "The name the team's projects are grouped under.",
     "slug": "URL",
-    "slugHint": "Required to save changes. Lowercase letters, numbers and hyphens.",
+    "slugHint": "Links to the team start with it. Lowercase letters, numbers and hyphens.",
     "slugInvalid": "Use 2–40 lowercase letters, numbers or hyphens, starting with a letter.",
+    "slugRedirects": "Another team or workspace had this URL. Its old links will stop working.",
     "role": "Your role",
     "created": "Created",
     "leads": "Owners and managers",
     "leadsHint": "People who can manage this team and its projects.",
     "saved": "Team saved",
-    "leaveHint": "You keep the projects you are a member of. To join again an owner has to add you back.",
+    "leaveHint": "You also leave all projects of the team. To come back, an owner has to invite you.",
     "delete": {
       "action": "Delete team",
       "hint": "The team and its settings are deleted. Members keep their accounts and other teams.",
@@ -86,10 +85,15 @@
       "blockedPages": "Move or delete the team's Docs pages first, or ask the workspace owner.",
       "pagesDeleted": "Its Docs pages are deleted too: {count}.",
       "pagesPrivate": "Private ones, seen only by their authors: {count}.",
-      "title": "Delete {name}?",
       "description": "<strong>{name}</strong> and its settings are deleted. Members keep their accounts and other teams. This cannot be undone.",
       "deleted": "Team deleted"
     }
+  },
+  "slugChange": {
+    "redirect": "Links with <code>{from}</code> will open <code>{to}</code>.",
+    "lost": "Links with <code>{previous}</code> will stop working.",
+    "once": "Only the last old URL is kept. After the next change, links with <code>{from}</code> stop working.",
+    "confirm": "Change URL"
   },
   "columns": {
     "project": "Project",
@@ -99,8 +103,7 @@
     "created": "Created",
     "account": "Name",
     "role": "Role",
-    "joined": "Joined",
-    "permissions": "Permissions"
+    "joined": "Joined"
   },
   "invite": {
     "action": "Invite to team",
@@ -125,16 +128,15 @@
     "resendEmail": "Send email",
     "resendingEmail": "Sending…",
     "revokeAction": "Revoke invite",
-    "revokeTitle": "Revoke invite for {email}?",
     "revokeConfirm": "Revoke invite",
-    "revokeDescription": "The link stops working. You can invite them again later.",
+    "revokeDescription": "The link for <b>{email}</b> stops working. You can invite them again later.",
     "pending": "Invited",
     "expiredAt": "expired {date}",
     "renew": "Renew",
     "renewing": "Renewing…"
   },
   "manage": {
-    "label": "Manage teams",
+    "label": "Manage workspace",
     "teams": "Teams",
     "yourTeams": "Your teams",
     "otherTeams": "Other teams",
@@ -156,11 +158,9 @@
     "noMatches": "No role matches “{query}”.",
     "default": "Default",
     "system": "System",
-    "editAction": "Edit role",
     "deleteAction": "Delete role",
-    "deleteTitle": "Delete role \"{name}\"",
-    "deleteDescription": "Nothing is on this role. This cannot be undone.",
-    "deleteInUse": "This role is still in use. Pick the role everything on it is moved to.",
+    "deleteDescription": "Nothing is on <b>{name}</b>. This cannot be undone.",
+    "deleteInUse": "<b>{name}</b> is still in use. Pick the role everything on it is moved to.",
     "usageLoading": "Checking what is on this role…",
     "usageMembers": "Members",
     "usageAgents": "Agents",
@@ -188,7 +188,7 @@
         "create": "New",
         "update": "Overwrite",
         "skip": "Skip (system role)",
-        "invalid": "Skip (permissions out of order)"
+        "invalid": "Skip (permissions need fixing)"
       }
     },
     "transferErrors": {
@@ -275,7 +275,7 @@
   "panel": {
     "created": "Created {date}",
     "newProject": "New project",
-    "noProjects": "This team has no projects yet.",
+    "noProjects": "No projects yet",
     "searchProjects": "Search projects",
     "noProjectsMatch": "No project matches “{query}”.",
     "projectMembers": "Project members",
@@ -297,7 +297,6 @@
     }
   },
   "leaveDialog": {
-    "title": "Leave {name}?",
     "confirm": "Leave team",
     "description": "You leave <strong>{name}</strong> and all its projects. The projects stay with the team. To come back, ask an owner to invite you."
   },
@@ -306,9 +305,9 @@
     "email": "Email",
     "telegram": "Telegram",
     "emailProvider": "Email provider",
-    "emailProviderHint": "Send through the system provider or one of the team's own. Credentials are stored encrypted.",
+    "emailProviderHint": "Send through the system provider or your own. Credentials are stored encrypted.",
     "systemAvailable": "Notifications are sent through the provider configured for this instance. No credentials needed here.",
-    "systemUnavailable": "The instance provider is not available. Ask the administrator to configure it and share it with teams, or set up a provider for this team.",
+    "systemUnavailable": "The instance provider is not available. Ask the administrator to set it up and share it with workspaces, or use your own provider.",
     "host": "Host",
     "port": "Port",
     "encryption": "Encryption",
@@ -329,7 +328,15 @@
     "telegramBotHint": "The bot that delivers notifications for every project of the team. Members choose their own chat in their notification settings. The token is stored encrypted.",
     "botToken": "Bot API token (optional)",
     "emailSaved": "Email provider saved",
-    "telegramSaved": "Telegram provider saved"
+    "telegramSaved": "Telegram provider saved",
+    "followsWorkspace": "This team uses the email and Telegram settings of its workspace.",
+    "leaving": {
+      "title": "This section will be removed",
+      "description": "Email and Telegram are now set up in the workspace settings. These team settings work until a future version.",
+      "switch": "Use workspace settings",
+      "switchWarning": "The team's email provider and Telegram bot are deleted. Its notifications are sent the way the workspace is set up.",
+      "switched": "The team now uses the workspace settings"
+    }
   },
   "integrations": {
     "noAccess": "You do not have access to the integrations of this team.",
@@ -338,7 +345,6 @@
     "editLabel": "Edit {integration} credential",
     "delete": "Delete credential",
     "deleteLabel": "Delete {integration} credential",
-    "deleteTitle": "Delete the {integration} credential?",
     "label": "Label (optional)",
     "labelPlaceholder": "e.g. Team account",
     "labelHint": "Tells this credential apart from others of the same integration. Secrets are stored encrypted.",
@@ -363,8 +369,9 @@
     "checkRejected": "{integration} rejected the credential. Check it and try again.",
     "checkUnavailable": "{integration} did not answer the check. Try again later.",
     "checkUnknown": "This credential can't be checked automatically. You can still save it.",
-    "empty": "No credentials yet",
-    "emptyHint": "Add a credential so agents can use an AI provider or a tool.",
+    "empty": "No integrations yet",
+    "emptyHint": "An integration gives agents access to an outside service: the model of an AI provider, or a tool. The key is stored encrypted and works for every project of the team.",
+    "emptyAsk": "Ask a team owner or manager to add an integration.",
     "deleteMessage": "{kind, select, llm {Agents that run on it will stop working until you choose another credential for them.} tool {The tools that use it will be deleted, and agents will no longer be able to call them.} service {The tools that use it will be deleted, and agents will no longer be able to call them.} other {}} This cannot be undone.",
     "groups": {
       "llm": {
@@ -389,12 +396,11 @@
     "newSkill": "New skill",
     "create": "Create skill",
     "delete": "Delete skill",
-    "deleteTitle": "Delete the skill?",
     "deleteLabel": "Delete {name}",
-    "deleteMessage": "“{name}” will be deleted and taken off every agent that uses it. This cannot be undone.",
+    "deleteMessage": "<b>{name}</b> will be deleted and taken off every agent that uses it. This cannot be undone.",
     "editLabel": "Edit {name}",
     "empty": "No skills yet",
-    "emptyHint": "Create a skill, then turn it on for the agents that need it.",
+    "emptyHint": "A skill is an instruction an internal agent opens when it needs it. For example, how to review code or write a report. Write it here, upload a file or take it from GitHub.",
     "name": "Name (optional)",
     "namePlaceholder": "Leave empty to use the name from the markdown",
     "descriptionPlaceholder": "What it does and when to use it",
@@ -439,13 +445,12 @@
     "add": "Add tool",
     "delete": "Delete tool",
     "deleteLabel": "Delete {tool}",
-    "deleteTitle": "Delete {tool}?",
     "tool": "Tool",
     "scopes": "Token permissions",
     "dateAdded": "Added",
     "noScopes": "None",
     "empty": "No tools yet",
-    "emptyHint": "Add a tool, then turn it on for the agents that need it.",
+    "emptyHint": "A tool lets an agent work with an outside service: send an email or fill in a table, for example. Add it to the team, then turn it on for the agents that need it.",
     "search": "Search tools",
     "noMatches": "No tool matches “{query}”.",
     "nothingFound": "Nothing found",
@@ -457,7 +462,7 @@
     "noCredential": "No {integration} credential yet",
     "noCredentialHint": "Add one to select these tools.",
     "noCredentialAsk": "Ask someone who manages the team's integrations to add one.",
-    "deleteMessage": "Agents that use it will no longer be able to call it.",
+    "deleteMessage": "Agents that use <b>{name}</b> will no longer be able to call it.",
     "selectGroup": "Select all",
     "clearGroup": "Clear",
     "selectedCount": "{count, plural, one {# tool selected} other {# tools selected}}",
@@ -508,12 +513,11 @@
     "create": "Create AI agent",
     "save": "Save AI agent",
     "delete": "Delete AI agent",
-    "deleteTitle": "Delete the AI agent?",
     "edit": "Edit AI agent",
     "empty": "No AI agents yet",
-    "emptyHint": "Create an agent, then add it to the projects it works in.",
+    "emptyHint": "An agent is an AI member of the team. Give it work now or on a schedule, build workflows with it, and talk to it in comments or chat.",
+    "emptyAsk": "Ask a team owner or manager to add an agent.",
     "agent": "AI agent",
-    "sheetSubtitle": "A bot user you can delegate issues to",
     "kind": "Kind",
     "kindLabel": {
       "external": "External",
@@ -575,7 +579,6 @@
     "invocationSecretHint": "Use it to check the X-Itsaplan-Signature header.",
     "invocationSecretRotated": "Signing secret regenerated",
     "invocationRotate": "Regenerate secret",
-    "invocationRotateTitle": "Regenerate the signing secret?",
     "invocationRotateMessage": "Requests for <v>{name}</v> switch to the new secret right away. Update your endpoint, or it will refuse the next tasks.",
     "invocationTest": "Test request",
     "invocationTestHint": "Sends a signed ping to the saved URL.",
@@ -702,7 +705,7 @@
     "reasoningEffortHigh": "High",
     "optional": "Optional",
     "maxSteps": "Max steps",
-    "runTimeout": "Run time limit (s)",
+    "runTimeout": "Session time limit (s)",
     "runTimeoutDefault": "Instance maximum",
     "memory": "Conversation memory",
     "memoryHint": "The agent sees earlier messages in the same thread.",
@@ -717,18 +720,18 @@
     "hideKey": "Hide key",
     "copyKey": "Copy key",
     "dismiss": "Dismiss",
-    "regenerateTitle": "Regenerate the API key?",
     "regenerateConfirm": "Regenerate key",
     "apiKey": "API key",
     "apiKeyValue": "API key {start}…",
-    "runHistory": "Run history",
-    "noRuns": "No runs yet. Runs from triggers, schedules and manual tasks appear here.",
+    "runHistory": "Session history",
+    "noRuns": "No sessions yet. Sessions from triggers, schedules and manual tasks appear here.",
     "loadMore": "Load 25 more",
-    "endOfHistory": "No older runs",
+    "endOfHistory": "No older sessions",
     "manualTask": "Manual task",
     "apiTask": "API task",
     "scheduledTask": "Scheduled task",
     "documentTask": "Document comment",
+    "initiativeTask": "Initiative comment",
     "failed": "Failed",
     "task": "Task",
     "error": "Error",
@@ -767,7 +770,7 @@
     "noProjectsShort": "No projects",
     "chatNeedsAgent": "Create the AI agent to test it here.",
     "chatNeedsProject": "Add the AI agent to a project to test it here.",
-    "triggerFieldsTitle": "Custom fields that start a run",
+    "triggerFieldsTitle": "Custom fields that start a session",
     "search": "Search agents",
     "noMatches": "No agent matches the search or filters.",
     "provider": "Model provider",
@@ -777,15 +780,36 @@
     "triggerFieldCount": "{count, plural, one {# field} other {# fields}}",
     "projectsCount": "Works in {count, plural, one {# project} other {# projects}}",
     "showAllProjects": "Show all {count} projects",
-    "changeProjects": "Change projects"
+    "changeProjects": "Change projects",
+    "home": {
+      "subtitle": "AI agents available to you in {workspace}.",
+      "team": "Team",
+      "loadFailed": "Could not load the agents",
+      "loadFailedHint": "Check your connection and try again.",
+      "noMatch": "No agents found",
+      "noMatchHint": "Try another search or change the filters."
+    }
   },
   "members": {
     "roleSaved": "{name} is now {role}",
     "removeAction": "Remove from team",
-    "removeTitle": "Remove {name} from the team?",
     "removeConfirm": "Remove from team",
-    "removeDescription": "They leave the team and all its projects. Their issues stay assigned to them. You can invite them again later.",
+    "removeDescription": "<b>{name}</b> leaves the team and all its projects. Their issues stay assigned to them. You can invite them again later.",
     "removed": "Removed {name} from the team"
+  },
+  "memberProjects": {
+    "title": "Project access",
+    "add": "Add to projects",
+    "role": "Role",
+    "submit": "{count, plural, =0 {Add} one {Add to # project} other {Add to # projects}}",
+    "added": "{count, plural, one {Added to # project} other {Added to # projects}}",
+    "remove": "Remove from project",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> is a team owner and keeps full access to every project.} manager {<b>{name}</b> is a team manager and can still view every project.} other {<b>{name}</b> loses access to this project. You can add them again later.}}",
+    "emptyTitle": "No projects yet",
+    "rank": {
+      "owner": "Team owners have full access to every project.",
+      "manager": "Team managers can view every project."
+    }
   },
   "mcp": {
     "title": "MCP",
@@ -809,16 +833,14 @@
     "general": "General",
     "roles": {
       "owner": "Owner",
-      "admin": "Admin"
+      "admin": "Manager"
     },
     "titles": {
       "owner": "Workspace owner",
-      "admin": "Workspace admin"
+      "admin": "Workspace manager"
     },
     "info": {
       "description": "The workspace that owns your teams.",
-      "workspace": "Workspace",
-      "workspaceHint": "The name everyone sees for this workspace.",
       "slugHint": "Links to the workspace start with it. Lowercase letters, numbers and hyphens.",
       "slugOwnerOnly": "Only the owner changes the URL.",
       "role": "Your role",
@@ -831,14 +853,26 @@
       "description": "Whoever creates a team owns it.",
       "ownerOnly": "Only the owner changes who creates teams.",
       "owner": "Only the owner",
-      "managers": "The owner and admins",
+      "managers": "The owner and managers",
       "members": "Everyone in its teams"
     },
+    "joinRequests": {
+      "title": "Requests to join",
+      "description": "People outside the workspace ask to join it from their start screen.",
+      "who": "Who answers",
+      "whoHint": "They get each request in the inbox and can add the person to any project.",
+      "ownerOnly": "Only the owner chooses who answers requests to join.",
+      "owner": "Only the owner",
+      "managers": "The owner and managers",
+      "chosen": "Chosen managers",
+      "noneChosen": "No one is chosen, so the owner answers.",
+      "saved": "Request settings saved"
+    },
     "runLimit": {
-      "title": "Agent runs at once",
-      "description": "How many runs of its agents work at once. The rest wait in the queue. 0 sets no limit of its own.",
-      "descriptionCapped": "How many runs of its agents work at once, up to {max}. The rest wait in the queue. 0 leaves the limit at {max}.",
-      "ownerOnly": "Only the owner changes how many agent runs work at once.",
+      "title": "Agent sessions at once",
+      "description": "How many sessions of its agents work at once. The rest wait in the queue. 0 sets no limit of its own.",
+      "descriptionCapped": "How many sessions of its agents work at once, up to {max}. The rest wait in the queue. 0 leaves the limit at {max}.",
+      "ownerOnly": "Only the owner changes how many agent sessions work at once.",
       "none": "No limit"
     },
     "sharing": {
@@ -856,20 +890,20 @@
     },
     "managers": {
       "title": "Managers",
-      "description": "The owner and admins manage the workspace.",
-      "ownerOnly": "The owner and admins manage the workspace. Only the owner adds or removes admins.",
+      "description": "The owner and managers run the workspace.",
+      "ownerOnly": "The owner and managers run the workspace. Only the owner adds or removes managers.",
       "person": "Person",
       "role": "Role",
-      "addAction": "Add admin",
-      "addTitle": "Add admin",
+      "addAction": "Add manager",
+      "addTitle": "Add manager",
       "addDescription": "Pick someone from the workspace's teams.",
       "search": "Search by name or email",
       "noCandidates": "No one to add",
-      "added": "{name} is now an admin",
-      "removeAction": "Remove admin",
-      "removeTitle": "Remove {name} as admin?",
+      "added": "{name} is now a manager",
+      "removeAction": "Remove manager",
+      "removeTitle": "Remove {name} as manager?",
       "removeDescription": "They stay in their teams but can't manage the workspace.",
-      "removed": "{name} is no longer an admin"
+      "removed": "{name} is no longer a manager"
     },
     "scim": {
       "title": "SCIM",
@@ -980,6 +1014,25 @@
       "removePrice": "Remove price",
       "save": "Save price"
     },
+    "email": {
+      "title": "Email",
+      "description": "How this workspace's projects send notification emails."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "The Telegram bot this workspace's projects send notifications through.",
+      "saved": "Telegram settings saved",
+      "notifications": "Telegram notifications",
+      "notificationsHint": "When on, members who connect their Telegram account get messages for the events they choose.",
+      "bot": "Telegram bot",
+      "instanceBot": "Instance bot",
+      "ownBot": "Own bot",
+      "instanceBotHint": "Set up by the instance administrator. Messages come from {bot}.",
+      "instanceMissing": "The instance administrator has not set up a Telegram bot. Choose Own bot to set one up here.",
+      "botToken": "Bot token",
+      "botTokenHint": "Create a bot in @BotFather and paste its token. No other app may read this bot's messages.",
+      "ownBotHint": "Messages come from {bot}. Members connect to it in their account settings."
+    },
     "slack": {
       "title": "Slack",
       "description": "The Slack app this workspace's projects send notifications through.",
@@ -1005,13 +1058,22 @@
       "instanceMissing": "The instance administrator has not set up a Discord application. Choose Own application to set one up here."
     },
     "queue": {
-      "title": "Agent runs"
+      "title": "Agent sessions"
     },
     "locked": {
       "title": "This workspace is locked",
       "description": "Its owner has more workspaces than this instance allows. Nothing is deleted, and it opens again with It's a Plan Pro.",
       "badge": "Locked",
       "named": "{name} (locked)"
+    },
+    "ownSettings": {
+      "title": "Teams with their own settings",
+      "hint": "These teams don't use the settings above. Team settings will be removed in a future version.",
+      "hintUnsaved": "These teams don't use the settings above. Team settings will be removed in a future version, so move one team's settings here or set them up above.",
+      "move": "Use for the workspace",
+      "moveTitle": "Use the settings of {team} for the workspace?",
+      "moveWarning": "This team's email provider and Telegram bot become the workspace's. Every team without its own settings sends through them.",
+      "moved": "Workspace settings saved"
     }
   },
   "cycles": {
@@ -1020,7 +1082,7 @@
     "teamCycles": "Team cycles",
     "teamCyclesOn": "Every project of the team plans in the same cycles, created in Home › Cycles.",
     "teamCyclesOff": "Each project runs its own cycles.",
-    "managerOnly": "Team owners, team managers and workspace admins change this.",
+    "managerOnly": "Team owners, team managers and workspace managers change this.",
     "on": "On",
     "off": "Off",
     "pastKept": "Finished cycles stay as they are.",

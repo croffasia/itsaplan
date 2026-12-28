@@ -13,10 +13,10 @@ import DocumentsRailFailed from '../rail/DocumentsRailFailed';
 import DocumentsRailLink from '../rail/DocumentsRailLink';
 import DocumentsRailLoading from '../rail/DocumentsRailLoading';
 import DocumentsRailResults from '../rail/DocumentsRailResults';
-import DocumentsWorkspaceFavorites from './DocumentsWorkspaceFavorites';
+import DocumentsWorkspaceRailPinned from './DocumentsWorkspaceRailPinned';
 import DocumentsWorkspaceSpaces from './DocumentsWorkspaceSpaces';
 
-// The search results, or Home, the favorites of every space, then the workspace's own pages and
+// The search results, or Home, the pinned pages of every space, then the workspace's own pages and
 // each team with its own pages and its projects.
 export default function DocumentsWorkspaceRailBody({
   workspace,
@@ -24,6 +24,7 @@ export default function DocumentsWorkspaceRailBody({
   results,
   activeKey,
   activeTeam,
+  ownActive,
   homeActive,
   places,
   activeId,
@@ -39,6 +40,7 @@ export default function DocumentsWorkspaceRailBody({
   results: ProjectDocumentSummary[] | undefined;
   activeKey: string | null;
   activeTeam: string | null;
+  ownActive: boolean;
   homeActive: boolean;
   places: ReactNode;
   activeId: number | null;
@@ -81,8 +83,8 @@ export default function DocumentsWorkspaceRailBody({
         title={t('homeView')}
       />
       {places}
-      <DocumentsWorkspaceFavorites
-        documents={workspace.documents}
+      <DocumentsWorkspaceRailPinned
+        pages={workspace.pinned.map((card) => card.page)}
         activeId={activeId}
         keyOf={workspace.keyOf}
       />
@@ -92,6 +94,7 @@ export default function DocumentsWorkspaceRailBody({
         folded={folded}
         activeKey={activeKey}
         activeTeam={activeTeam}
+        ownActive={ownActive}
         activeId={activeId}
         expanded={expanded}
         locating={locating}

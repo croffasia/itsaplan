@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { BrandMark, useBrand } from '@/cloud';
 import { useOnboardingTour } from '@/context/onboardingTour';
 import ReleaseHistory from '@/features/whats-new/components/ReleaseHistory';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { useSession } from '@/lib/auth-client';
 import { useAppVersionQuery, useUpdateStatusQuery } from '@/services/updates.service';
 
@@ -15,7 +16,8 @@ import { useAppVersionQuery, useUpdateStatusQuery } from '@/services/updates.ser
 // The instance owner also sees whether a newer release is published and opens the
 // release notes from the name and version — they are the one who upgrades the
 // instance, so the check is theirs alone (GET /god/updates). Everyone else sees the
-// version only.
+// version only, and so does the owner where the build updates the instance and turns
+// the check off ('updates').
 export default function SidebarBrandFooter() {
   const t = useTranslations('onboarding');
   const tour = useOnboardingTour();
@@ -27,9 +29,10 @@ export default function SidebarBrandFooter() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const isGod = mounted && session?.user.role === 'god';
+  const updatesOn = useGodSectionOn()?.('updates') === true;
 
   const { data: appVersion } = useAppVersionQuery();
-  const { data: status } = useUpdateStatusQuery(isGod);
+  const { data: status } = useUpdateStatusQuery(isGod && updatesOn);
   const [showUpdates, setShowUpdates] = useState(false);
 
   const version = appVersion?.version ?? status?.currentVersion;
@@ -47,15 +50,13 @@ export default function SidebarBrandFooter() {
       title={t('replay')}
       className="shrink-0 rounded-md transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-hidden"
     >
-      <BrandMark className="size-9 text-sidebar-foreground" />
+      <BrandMark className="size-9 text-foreground" />
     </button>
   );
 
   const content = (
     <div className="grid text-start leading-none group-data-[collapsible=icon]:hidden">
-      <span className="text-base font-semibold tracking-tight text-sidebar-foreground">
-        {brand.name}
-      </span>
+      <span className="text-base font-semibold tracking-tight text-foreground">{brand.name}</span>
       {newerVersion ? (
         <span className="mt-1 flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-primary uppercase">
           {/* A pulsing ring around the dot, so the update is noticed in a footer
@@ -67,7 +68,7 @@ export default function SidebarBrandFooter() {
           {`v${newerVersion} available`}
         </span>
       ) : (
-        <span className="mt-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+        <span className="mt-1 text-[10px] font-medium tracking-wider text-subtle-foreground uppercase">
           {version ? `v${version}` : 'Self-hosted'}
         </span>
       )}

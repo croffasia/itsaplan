@@ -18,7 +18,7 @@ const COLORS = {
   success: 'text-emerald-600 dark:text-emerald-400',
   failed: 'text-red-600 dark:text-red-400',
   canceled: 'text-red-600/80 dark:text-red-400/80',
-  skipped: 'text-muted-foreground/70',
+  skipped: 'text-subtle-foreground',
 } satisfies Record<PipelineStatus, string>;
 
 // A pipeline or check result as coloured text with its icon, linking to the run when

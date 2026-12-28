@@ -13,9 +13,11 @@ export default function InitiativeDates({
 }) {
   const t = useTranslations('initiatives');
   const { startDate, targetDate } = initiative;
-  if (!startDate && !targetDate) return <span className="text-muted-foreground">—</span>;
+  if (!startDate && !targetDate) return <span className="text-faint-foreground">—</span>;
   const target = targetDate && (
-    <span className={cn(late && 'text-destructive')}>{formatShortDate(targetDate)}</span>
+    <span className={cn(late && 'font-medium text-destructive-text')}>
+      {formatShortDate(targetDate)}
+    </span>
   );
   if (!startDate) return <span>{target}</span>;
   if (!targetDate) return <span>{t('dates.from', { date: formatShortDate(startDate) })}</span>;

@@ -5,6 +5,7 @@ Each team wrote its own line for this list. To add yours, send a request from
 
 | Team | In their words | Review by |
 | --- | --- | --- |
+| [NaaS Labs](https://www.naaslabs.com/) | "At NaaS Labs, we're building a multi-provider network federation platform for independent network operators, using an AI-native approach to software engineering. We're adopting It's a Plan to coordinate human and AI engineering workflows, manage product roadmaps, initiatives, milestones, and technical requirements, and maintain traceability from architectural decisions through implementation, testing, and validation." | Jon Toman, Founder |
 | [ORIGIN MEALS](https://originmeals.sa/) | "At ORIGIN MEALS, our teams and AI agents use It's a Plan to get work done faster. We manage tasks, documentation, and sprints in one shared workspace. It's helped us automate while keeping ownership and progress visible, and has become a core part of how we run our business." | [Khalid Aqeeli](https://www.linkedin.com/in/khalid-aqeeli/), Co-Founder |
 | [LOCOMOTIVE Agency](https://locomotive.agency/) | "We herd a herd of cat-agents and It's a Plan brings some sanity to our ADEs." | [Marty Martin](https://www.linkedin.com/in/martymartin/), Founder |
 | [Lawaken](https://www.lawaken.com/) | "We're piloting It's a Plan to track engineering tasks and plan releases. Next, we'll try assigning tasks to AI coding agents." | [Samuel](https://x.com/lushan1314), Head of Engineering |

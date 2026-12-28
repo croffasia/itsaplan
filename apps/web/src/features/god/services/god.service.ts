@@ -26,6 +26,7 @@ import {
   type ApiKeySettingsBody,
   type JobSettingsPatch,
   getInstanceAuthSettings,
+  listJoinTargets,
   updateInstanceAuthSettings,
   getInstanceEmailSettings,
   updateInstanceEmailSettings,
@@ -98,6 +99,10 @@ export function useInstanceAuthSettingsQuery(enabled = true) {
     queryFn: () => getInstanceAuthSettings(),
     enabled,
   });
+}
+
+export function useJoinTargetsQuery() {
+  return useQuery({ queryKey: qk.joinTargets, queryFn: listJoinTargets });
 }
 
 export function useUpdateInstanceAuthSettings() {

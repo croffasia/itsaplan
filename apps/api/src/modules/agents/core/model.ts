@@ -1,6 +1,7 @@
 import { t } from 'elysia';
 
 import { pageQueryFields, pageResponse } from '#shared/pagination';
+import { valueListQuery } from '#shared/schemas';
 import { agentRunTrigger, agentExecutionState, runContextTokens, runReceivedAt } from '../model';
 
 export { agentParams, homeAgentParams, projectAgentParams } from '../model';
@@ -148,12 +149,13 @@ export const AiAgentResponse = t.Object({
   projects: t.Array(
     t.Object({ id: t.Number(), key: t.String(), ref: t.String(), name: t.String() }),
     {
-      description: 'The projects of the team the agent works in.',
+      description: 'The projects of the team the agent works in, only those you reach.',
     },
   ),
   userId: t.String(),
   name: t.String(),
   username: t.String(),
+  image: t.Nullable(t.String()),
   kind: t.Union([t.Literal('external'), t.Literal('internal')]),
   modelCredentialId: t.Nullable(t.Number()),
   model: t.Nullable(t.String()),
@@ -221,6 +223,8 @@ export const AgentRunResponse = t.Object({
   issueTitle: t.Nullable(t.String()),
   documentId: t.Nullable(t.Number()),
   documentTitle: t.Nullable(t.String()),
+  initiativeId: t.Nullable(t.Number()),
+  initiativeTitle: t.Nullable(t.String()),
   prompt: t.String(),
   attempts: t.Number(),
   lastError: t.Nullable(t.String()),
@@ -318,6 +322,7 @@ export const HomeChatAgentListResponse = t.Array(
       'projects',
       'name',
       'username',
+      'image',
       'kind',
       'model',
       'modelProvider',
@@ -334,8 +339,11 @@ export const HomeChatAgentListResponse = t.Array(
 
 // What a screen needs to name an agent, for a member who may not read its configuration.
 export const ProjectAgentListResponse = t.Array(
-  t.Pick(AiAgentResponse, ['id', 'name', 'kind', 'model']),
+  t.Pick(AiAgentResponse, ['id', 'name', 'image', 'kind', 'model']),
 );
+
+// Agent ids in the order a new chat offers them.
+export const ChatAgentRankingResponse = t.Array(t.Number());
 
 // One page of a caller's chat threads (ChatThreadPage).
 export const ChatThreadListResponse = t.Object({
@@ -362,6 +370,48 @@ export const updateAgentBody = t.Object({
 export const agentListQuery = t.Object({
   projectId: t.Optional(t.Numeric({ description: 'Only the agents working in this project.' })),
 });
+
+// An agent is kept when its team is in `teamIds` or it works in a project of `projectIds`.
+const workspaceAgentScopeFields = {
+  teamIds: valueListQuery(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated team ids: the agents of these teams, as well as those of `projectIds`.',
+  ),
+  projectIds: valueListQuery(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated project ids: the agents working in one of them, as well as those of ' +
+      '`teamIds`. Every agent of the workspace you read when both are left out.',
+  ),
+};
+
+export const workspaceAgentOptionsQuery = t.Object(workspaceAgentScopeFields);
+
+export const workspaceAgentPageQuery = t.Object({
+  search: t.Optional(
+    t.String({ maxLength: 200, description: "Text to find in the agent's name, handle or model." }),
+  ),
+  kind: valueListQuery('(internal|external)', 'Comma-separated: internal, external.'),
+  trigger: valueListQuery(
+    '(mention|delegation|field)',
+    'Comma-separated: mention, delegation, field (being set into a member custom field).',
+  ),
+  provider: valueListQuery(
+    '[A-Za-z0-9_.:-]{1,60}',
+    'Comma-separated model providers, from list_workspace_ai_agent_providers.',
+  ),
+  newProjects: valueListQuery(
+    '(on|off)',
+    'Comma-separated: on, the agents their team adds to its new projects; off, the others.',
+  ),
+  ...workspaceAgentScopeFields,
+  ...pageQueryFields,
+});
+
+export const AiAgentPageResponse = pageResponse(AiAgentResponse);
+
+export const AgentProviderOptionsResponse = t.Array(
+  t.Object({ key: t.String(), label: t.String() }),
+);
 
 export const setAgentProjectsBody = t.Object({
   projectIds: t.Array(t.Integer(), {
@@ -399,6 +449,18 @@ export const threadListQuery = t.Object({
   ),
 });
 
+// The reads of the chat outside a project cover every workspace of the caller, or one.
+export const homeChatQuery = t.Object({
+  workspaceId: t.Optional(
+    t.Numeric({ minimum: 1, multipleOf: 1, description: 'Only the agents of this workspace.' }),
+  ),
+});
+
+export const homeThreadListQuery = t.Object({
+  ...threadListQuery.properties,
+  ...homeChatQuery.properties,
+});
+
 // The trace of one run of an internal agent (TraceSummary from runtime/traces).
 export const AgentTraceResponse = t.Object({
   traceId: t.String(),
@@ -417,6 +479,18 @@ export const AgentTraceResponse = t.Object({
   ),
   trigger: t.Nullable(agentRunTrigger),
   issueId: t.Nullable(t.Number()),
+  sessionUrl: t.Nullable(
+    t.String({
+      description:
+        "A codex:// link to the session an external agent's attempt worked in. Null when " +
+        'the attempt reported no session.',
+    }),
+  ),
+  truncated: t.Boolean({
+    description:
+      "Whether an external agent's runner reported more events than the trace keeps, so " +
+      'its last steps are missing.',
+  }),
 });
 
 export const AgentTracePageResponse = pageResponse(AgentTraceResponse);
@@ -429,7 +503,8 @@ export const AgentTraceSpanResponse = t.Object({
   type: t.String({
     description:
       "Mastra's span type: 'agent_run' for the run, 'model_generation' and its " +
-      "'model_step' and 'model_inference' spans for the model, 'tool_call' for a tool.",
+      "'model_step' and 'model_inference' spans for the model, 'model_chunk' for what the " +
+      "model wrote, 'tool_call' for a tool.",
   }),
   status: t.String(),
   startedAt: t.String(),

@@ -10,12 +10,15 @@
   "showDescription": "Mostrar descripción",
   "noDescription": "Sin descripción.",
   "noOwner": "Sin propietario",
+  "noLabels": "Sin etiquetas",
   "startDate": "Fecha de inicio",
   "targetDate": "Fecha objetivo",
   "activity": "Actividad",
   "noActivity": "Todavía no hay actividad.",
   "emptyTitle": "Todavía no hay iniciativas",
-  "emptyDescription": "Una iniciativa agrupa tickets relacionados bajo un solo objetivo.",
+  "emptyDescription": "Una iniciativa es un objetivo más grande, de varios meses, como lanzar una app móvil. Añade tickets y sigue su progreso.",
+  "emptyOpenTitle": "No hay iniciativas abiertas",
+  "emptyOpenDescription": "Para ver las completadas o canceladas, elige su estado en el filtro.",
   "emptyFilteredTitle": "Ninguna iniciativa coincide",
   "emptyFilteredDescription": "Cambia los filtros o quítalos para ver más.",
   "showMore": "Mostrar más",
@@ -43,6 +46,12 @@
     "overview": "Resumen",
     "progress": "Progreso",
     "issues": "Tickets"
+  },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Seguidores"
   },
   "issuesEmpty": {
     "title": "Todavía no hay tickets",
@@ -151,7 +160,7 @@
     "downloadFile": "Descargar {name}",
     "deleteFile": "Eliminar {name}",
     "deleteTitle": "Eliminar el archivo adjunto",
-    "deleteConfirmation": "¿Eliminar {name}? También se quitará de la descripción allí donde esté incrustado. No se puede deshacer."
+    "deleteConfirmation": "¿Eliminar <b>{name}</b>? También se quitará de la descripción allí donde esté incrustado. No se puede deshacer."
   },
   "documents": {
     "title": "Documentos",

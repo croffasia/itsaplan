@@ -13,6 +13,7 @@ type FilterField =
   | 'assignee'
   | 'delegate'
   | 'creator'
+  | 'source'
   | 'priority'
   | 'type'
   | 'initiative'
@@ -91,6 +92,8 @@ function builtinSetValues(
       return [issue.delegateUserId];
     case 'creator':
       return [issue.createdByUserId];
+    case 'source':
+      return [issue.source];
     case 'priority':
       return [issue.priority];
     case 'type':

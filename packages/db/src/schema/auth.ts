@@ -26,6 +26,7 @@ export const user = pgTable('user', {
   role: text('role').default('user'),
   active: boolean('active').default(true),
   lastSeenAt: timestamp('last_seen_at'),
+  readyAt: timestamp('ready_at'),
 });
 
 export const session = pgTable(

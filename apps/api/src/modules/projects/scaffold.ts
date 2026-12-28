@@ -1,5 +1,6 @@
 import { db, project } from '@repo/db';
 import { inArray } from 'drizzle-orm';
+import { memberPermissions } from '#shared/member-roles';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import type { ProjectAccess, TeamAccess } from '#shared/workspace-roles';
 import { mapColumn, stateTypeOrder } from '#modules/columns/service';
@@ -38,9 +39,9 @@ function loadSetups(projectIds: number[]) {
       },
       members: {
         columns: { userId: true, role: true, description: true },
+        extras: (member) => ({ permissions: memberPermissions(member).as('permissions') }),
         with: {
           user: { columns: { name: true, email: true, username: true, image: true, active: true } },
-          teamRole: { columns: { permissions: true } },
           agent: {
             columns: {
               username: true,
@@ -60,8 +61,8 @@ type Setup = Awaited<ReturnType<typeof loadSetups>>[number];
 
 // The project's people and agents: an agent's bot user is a member row with `agent` set.
 function assignees(members: Setup['members']) {
-  const people = members.flatMap(({ agent, user, teamRole, ...member }) =>
-    agent ? [] : [{ ...member, ...user, permissions: teamRole?.permissions ?? null }],
+  const people = members.flatMap(({ agent, user, ...member }) =>
+    agent ? [] : [{ ...member, ...user }],
   );
   const agents = members.flatMap(({ agent, user, userId }) =>
     agent

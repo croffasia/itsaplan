@@ -6,11 +6,14 @@
   "member": "成员",
   "owner": "所有者",
   "delete": "删除",
+  "open": "打开",
   "more": "更多",
   "back": "返回",
   "save": "保存",
   "saving": "正在保存…",
   "close": "关闭",
+  "previous": "上一个",
+  "next": "下一个",
   "name": "名称",
   "edit": "编辑",
   "language": "语言",
@@ -26,15 +29,22 @@
     "medium": "中",
     "low": "低"
   },
+  "delegate": {
+    "tooltip": "执行代理：{name}",
+    "working": "{name} 正在处理"
+  },
   "add": "添加",
   "showMore": "显示更多",
   "archived": "已归档",
   "clear": "清除",
+  "clearAll": "全部清除",
   "noLabels": "暂无标签。",
   "enabled": "已启用",
   "fullscreen": "全屏",
   "exitFullscreen": "退出全屏",
   "resizePropertiesPanel": "调整属性面板宽度",
+  "resizeSidePanel": "调整侧边栏宽度",
+  "resizeIssuePanel": "调整工作项面板大小",
   "resizeTitleColumn": "调整标题列宽",
   "today": "今天",
   "openGeneralSettings": "打开常规设置",
@@ -65,10 +75,12 @@
         "stop": "停止代理的回复"
       },
       "runs": {
-        "toggle": "显示或隐藏代理运行"
+        "toggle": "显示或隐藏代理会话"
       },
       "issue": {
-        "new": "新建工作项"
+        "new": "新建工作项",
+        "next": "在侧边栏中打开下一个工作项",
+        "prev": "在侧边栏中打开上一个工作项"
       },
       "initiative": {
         "new": "新建计划"
@@ -121,7 +133,7 @@
     "importRows": "{count} 行",
     "confirmImport": "确认导入",
     "cancelImport": "取消",
-    "importWorking": "正在创建任务…",
+    "importWorking": "正在创建工作项…",
     "importShowAllRows": "显示全部 {count} 行",
     "importShowFewerRows": "仅显示前 {count} 行",
     "importRowState": "导入",
@@ -130,8 +142,13 @@
     "importAdjustHint": "如有不妥，请让智能体调整映射。",
     "importCanceled": "该导入已取消，未创建任何内容。",
     "importFailed": "导入失败。",
-    "importConfirmed": "已创建 {count} 个任务",
+    "importConfirmed": "已创建 {count} 个工作项",
     "importSkippedRow": "已跳过第 {row} 行：{reason}",
+    "importSkipReasons": {
+      "emptyTitle": "标题为空",
+      "duplicateTitle": "已存在同名工作项",
+      "invalidDate": "“{value}”不是有效日期"
+    },
     "contextSize": "对话上下文：{count, plural, other {# 个 token}}",
     "contextUnavailable": "该智能体不提供上下文大小"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "完整工作项详情",
     "fullDetailsHint": "负责人、标签、自定义字段和活动记录。",
     "includeSubpages": "包含子页面",
-    "includeIssues": "显示关联的事项",
     "throughDocuments": "通过共享文档公开",
     "throughDocumentsHint": "这些共享页面提到了此事项并显示关联事项，因此可以通过它们的链接阅读。",
-    "overviewTitle": "公开",
-    "overviewDescription": "本项目中任何持有链接的人都能阅读的内容，以及每个链接何时失效。",
-    "overviewEmpty": "本项目中没有公开分享的内容。",
+    "overviewDescription": "本项目中任何持有链接的人都能阅读的内容。",
+    "overviewEmptyTitle": "暂无公开链接",
+    "overviewEmptyDescription": "向没有账号的人（例如客户）展示工作项、文档或视图。链接在该工作项、文档或视图中创建。",
+    "overviewOffTitle": "公开链接已关闭",
+    "overviewOffDescription": "工作区所有者可以在工作区设置中开启。",
     "overviewClosed": "此项目已关闭公开链接。这些链接在重新开启前无法打开。你仍可以撤销它们。",
-    "overviewDocuments": "文档",
-    "overviewIssues": "事项",
-    "overviewViews": "视图",
+    "overviewType": "类型",
+    "overviewDocument": "文档",
+    "overviewIssue": "工作项",
+    "overviewView": "视图",
+    "overviewAlsoShows": "同时显示",
+    "overviewSubpages": "子页面",
+    "overviewLinkedIssues": "关联的工作项",
     "revokeAll": "撤销所有链接",
     "revokeAllTitle": "撤销所有公开链接？",
     "revokeAllHint": "本项目中你有权更改的所有公开链接将立即失效。再次分享会生成新链接。",
@@ -238,18 +260,18 @@
     "insertNamed": "插入 {name}",
     "noImages": "暂无已附加图片。请从附件面板上传，或直接拖入编辑器。",
     "image": "图片",
-    "linkPreview": "Link preview",
+    "linkPreview": "链接预览",
     "personCard": "人员卡片",
     "openIssues": "{count, plural, other {# 个未完成的事项}}",
-    "loadingPreview": "Loading preview…",
-    "previewUnavailable": "A preview is not available. Open the link to view this page.",
-    "internalPage": "ItsAPlan page",
-    "internalPreviewUnavailable": "This page is unavailable or you do not have access.",
-    "previewNoteCount": "{count, plural, one {# note} other {# notes}}",
-    "previewCustomField": "Custom field",
-    "previewAllWorkItems": "All work items",
-    "previewUpdated": "Updated {date}",
-    "previewOtherValues": "({count} more)",
+    "loadingPreview": "正在加载预览…",
+    "previewUnavailable": "预览不可用。请打开链接查看此页面。",
+    "internalPage": "ItsAPlan 页面",
+    "internalPreviewUnavailable": "此页面不可用，或你没有访问权限。",
+    "previewNoteCount": "{count, plural, other {# 张便签}}",
+    "previewCustomField": "自定义字段",
+    "previewAllWorkItems": "所有工作项",
+    "previewUpdated": "更新于 {date}",
+    "previewOtherValues": "（另有 {count} 项）",
     "previewLink": "预览链接",
     "previewLinks": "预览链接（{count}）",
     "previewNamedLink": "预览 {name}",
@@ -376,5 +398,28 @@
     "application": "Discord 应用",
     "applicationHint": "机器人令牌所属的应用。成员连接时会看到它的名称。"
   },
-  "fromHost": "来自 {host}"
+  "fromHost": "来自 {host}",
+  "findTeam": "查找团队",
+  "avatar": {
+    "title": "头像",
+    "upload": "上传",
+    "change": "更换",
+    "uploading": "正在上传…",
+    "updated": "头像已更新",
+    "removed": "头像已移除",
+    "tooLarge": "图片超过 {mb} MB 限制",
+    "formats": "支持 PNG、JPEG、GIF、WebP 或 AVIF。",
+    "maxSize": "最大 {mb} MB。"
+  },
+  "projectSources": {
+    "title": "团队和项目",
+    "wholeTeam": "所有项目，包括新项目",
+    "onlyMe": "仅自己",
+    "workspace": "工作区"
+  },
+  "loadFailed": {
+    "title": "无法加载数据",
+    "hint": "请检查连接后重试。",
+    "retry": "重试"
+  }
 }

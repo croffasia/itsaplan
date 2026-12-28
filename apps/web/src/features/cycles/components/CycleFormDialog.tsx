@@ -1,13 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import Modal from '@/components/common/overlay/Modal';
 import { useCyclesQuery, type CycleTarget, type CyclesSource } from '@/services/cycles.service';
 import { cycleDefaults } from '@/utils/cycleDefaults';
 import CycleForm from '@/components/common/cycle-form/CycleForm';
-import { useCycleScope } from '../hooks/useCycleScope';
 import { sameOwner } from '../utils/cycleOwner';
 import type { CyclePlace } from '../utils/cyclePlaces';
 import CycleFormPlace from './home/CycleFormPlace';
@@ -16,7 +15,7 @@ import CycleFormPlace from './home/CycleFormPlace';
 // the team: a new one is filled in from the last of them, and neither may take dates
 // another one holds. The list is its own request — the cycles page loads the planned
 // ones and pages the rest — so the dialog opens on a placeholder and mounts the form
-// once it is in. Under Home a new cycle goes to one of `home.places`, picked in the title and
+// once it is in. Under Home a new cycle goes to one of `home.places`, picked in the header and
 // starting at `home.initial`.
 export default function CycleFormDialog({
   source,
@@ -35,13 +34,9 @@ export default function CycleFormDialog({
   const { data } = useCyclesQuery(
     'projectKey' in source ? source : { workspaceId: source.workspaceId, projectIds: null },
   );
-  const named = useCycleScope(source, cycle);
-  const scope: ReactNode =
-    home && place ? (
-      <CycleFormPlace value={place} places={home.places} onChange={setPlace} />
-    ) : (
-      named
-    );
+  const scope = home && place && (
+    <CycleFormPlace value={place} places={home.places} onChange={setPlace} />
+  );
 
   if (!data) {
     return (

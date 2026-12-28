@@ -1,5 +1,8 @@
+import { isValidElement } from 'react';
 import Link from 'next/link';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { useIconHover } from '@animateicons/react';
+import { ChevronRight } from 'lucide-react';
+import type { AnimatedIcon } from '@/lib/animatedIcon';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   SidebarMenuButton,
@@ -17,18 +20,19 @@ export default function SidebarNavSubmenuCollapsible({
   label,
   items,
 }: {
-  icon: LucideIcon;
+  icon: AnimatedIcon;
   label: string;
   items: SidebarNavSubmenuItem[];
 }) {
+  const { ref, triggerProps } = useIconHover();
   return (
     <Collapsible asChild defaultOpen={items.some((i) => i.active)} className="group/collapsible">
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton isActive={items.some((i) => i.active)}>
-            <Icon />
+          <SidebarMenuButton isActive={items.some((i) => i.active)} {...triggerProps}>
+            <Icon ref={ref} size={16} className="shrink-0" />
             <span>{label}</span>
-            <ChevronRight className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90" />
+            <ChevronRight className="ms-auto transition-transform group-data-[state=open]/collapsible:rotate-90" />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent>
@@ -37,7 +41,7 @@ export default function SidebarNavSubmenuCollapsible({
               <SidebarMenuSubItem key={item.key}>
                 <SidebarMenuSubButton asChild isActive={item.active}>
                   <Link href={item.href}>
-                    <item.icon />
+                    {isValidElement(item.icon) ? item.icon : <item.icon />}
                     <span>{item.label}</span>
                   </Link>
                 </SidebarMenuSubButton>

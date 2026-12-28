@@ -88,11 +88,10 @@ function button(label: string) {
   return result;
 }
 
+// The dialog reports its close from a timer set after the render, so the wait follows the render.
 async function click(element: HTMLElement) {
-  await act(async () => {
-    element.click();
-    await new Promise<void>((resolve) => setTimeout(resolve, 20));
-  });
+  await act(async () => element.click());
+  await wait();
 }
 
 beforeEach(async () => {

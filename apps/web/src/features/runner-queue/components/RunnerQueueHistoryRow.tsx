@@ -3,11 +3,11 @@ import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
 import { formatDateTime, formatTime } from '@/utils/dates';
 import { formatRunDuration } from '@/utils/formatRunDuration';
+import AgentRunStateIcon from '@/components/common/agent-runs/AgentRunStateIcon';
 import { runDuration } from '../utils/runDuration';
 import { runPlace } from '../utils/runIssueKey';
 import { runTitle } from '../utils/runTitle';
 import RunnerQueueLink from './RunnerQueueLink';
-import RunnerQueueStateIcon from './RunnerQueueStateIcon';
 
 // A finished run. Inside a group its issue or schedule is named above, so the row names
 // the agent instead.
@@ -55,7 +55,7 @@ export default function RunnerQueueHistoryRow({
       )}
     >
       <span className="flex h-5 items-center self-start">
-        <RunnerQueueStateIcon run={run} className="size-3.5" />
+        <AgentRunStateIcon run={run} className="size-3.5" />
       </span>
       <span className="truncate text-sm font-medium">
         <span className="sr-only">{t(run.executionState)} </span>

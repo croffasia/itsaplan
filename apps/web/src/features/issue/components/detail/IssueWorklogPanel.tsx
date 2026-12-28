@@ -81,30 +81,30 @@ export default function IssueWorklogPanel({
                 saving={createWorklog.isPending}
                 onCancel={() => onAddingChange(false)}
                 onSubmit={(input) => {
-                  createWorklog.mutate({ issueId: issue.id, projectKey, input });
-                  onAddingChange(false);
+                  // A refused entry stays in the form, so the note is not typed again.
+                  createWorklog.mutate(
+                    { issueId: issue.id, projectKey, input },
+                    { onSuccess: () => onAddingChange(false) },
+                  );
                 }}
               />
             </div>
           )}
 
           {entries.length > 0 && (
-            <div className="-mx-2 flex flex-col">
+            <div className="-mx-2 grid grid-cols-[repeat(3,auto)_minmax(0,1fr)_fit-content(8rem)_auto] gap-x-2.5">
               {entries.map((entry) =>
                 entry.id === editingId ? (
-                  <div key={entry.id} className="mx-2 my-1">
+                  <div key={entry.id} className="col-span-full mx-2 my-1">
                     <WorklogForm
                       entry={entry}
                       saving={updateWorklog.isPending}
                       onCancel={() => setEditingId(null)}
                       onSubmit={(patch) => {
-                        updateWorklog.mutate({
-                          issueId: issue.id,
-                          projectKey,
-                          worklogId: entry.id,
-                          patch,
-                        });
-                        setEditingId(null);
+                        updateWorklog.mutate(
+                          { issueId: issue.id, projectKey, worklogId: entry.id, patch },
+                          { onSuccess: () => setEditingId(null) },
+                        );
                       }}
                     />
                   </div>

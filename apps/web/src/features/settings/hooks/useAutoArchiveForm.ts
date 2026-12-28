@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import type { AutoArchiveSettings } from '@/lib/api/endpoints/settings';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useAutoArchiveQuery, useUpdateAutoArchive } from '../services/settings.service';
 
@@ -6,63 +9,69 @@ import { useAutoArchiveQuery, useUpdateAutoArchive } from '../services/settings.
 const DEFAULT_COMPLETED_DAYS = 28;
 const DEFAULT_CANCELED_DAYS = 7;
 
-// The auto-archive thresholds form state, shared between the page header (the Save
-// action) and the body (the threshold rows). Seeds from the stored settings and
-// reseeds whenever they change (e.g. after a save).
-export interface AutoArchiveForm {
-  editable: boolean;
-  loaded: boolean;
-  saving: boolean;
-  save: () => Promise<void>;
+interface Thresholds {
   completedOn: boolean;
-  setCompletedOn: (v: boolean) => void;
   completedDays: string;
-  setCompletedDays: (v: string) => void;
   canceledOn: boolean;
-  setCanceledOn: (v: boolean) => void;
   canceledDays: string;
-  setCanceledDays: (v: string) => void;
+}
+
+function thresholdsOf(data: AutoArchiveSettings | undefined): Thresholds {
+  return {
+    completedOn: data?.completedDays != null,
+    completedDays: String(data?.completedDays ?? DEFAULT_COMPLETED_DAYS),
+    canceledOn: data?.canceledDays != null,
+    canceledDays: String(data?.canceledDays ?? DEFAULT_CANCELED_DAYS),
+  };
+}
+
+// The auto-archive thresholds. A switch saves on change, a day count when its field loses
+// focus; a failed save puts the stored value back. The rows wait for the stored settings, so
+// a save never sends a default over a value not read yet.
+export interface AutoArchiveForm extends Thresholds {
+  editable: boolean;
+  setCompletedOn: (v: boolean) => void;
+  saveCompletedDays: (v: string) => Promise<void>;
+  setCanceledOn: (v: boolean) => void;
+  saveCanceledDays: (v: string) => Promise<void>;
 }
 
 export function useAutoArchiveForm(projectKey: string): AutoArchiveForm {
+  const t = useTranslations('settings.configuration');
   const { can } = usePermissions();
   const settingsQuery = useAutoArchiveQuery(projectKey);
   const updateSettings = useUpdateAutoArchive(projectKey);
 
-  const [completedOn, setCompletedOn] = useState(false);
-  const [completedDays, setCompletedDays] = useState(String(DEFAULT_COMPLETED_DAYS));
-  const [canceledOn, setCanceledOn] = useState(false);
-  const [canceledDays, setCanceledDays] = useState(String(DEFAULT_CANCELED_DAYS));
-
   const data = settingsQuery.data;
+  const stored = thresholdsOf(data);
+  const [shown, setShown] = useState(stored);
   useEffect(() => {
-    setCompletedOn(data?.completedDays != null);
-    setCompletedDays(String(data?.completedDays ?? DEFAULT_COMPLETED_DAYS));
-    setCanceledOn(data?.canceledDays != null);
-    setCanceledDays(String(data?.canceledDays ?? DEFAULT_CANCELED_DAYS));
+    setShown(thresholdsOf(data));
   }, [data]);
 
-  async function save() {
-    await updateSettings.mutateAsync({
-      completedDays: completedOn
-        ? Math.max(1, Number(completedDays) || DEFAULT_COMPLETED_DAYS)
-        : null,
-      canceledDays: canceledOn ? Math.max(1, Number(canceledDays) || DEFAULT_CANCELED_DAYS) : null,
-    });
+  // Throws when the save fails, so a day count stays in its field.
+  async function change(patch: Partial<Thresholds>) {
+    const next = { ...shown, ...patch };
+    setShown(next);
+    try {
+      await updateSettings.mutateAsync({
+        completedDays: next.completedOn ? Number(next.completedDays) : null,
+        canceledDays: next.canceledOn ? Number(next.canceledDays) : null,
+      });
+      toast.success(t('saved'));
+    } catch (err) {
+      setShown(stored);
+      throw err;
+    }
   }
 
+  const toggle = (patch: Partial<Thresholds>) => void change(patch).catch(() => undefined);
   return {
-    editable: can('workflow_config', 'edit'),
-    loaded: settingsQuery.isSuccess,
-    saving: updateSettings.isPending,
-    save,
-    completedOn,
-    setCompletedOn,
-    completedDays,
-    setCompletedDays,
-    canceledOn,
-    setCanceledOn,
-    canceledDays,
-    setCanceledDays,
+    ...shown,
+    editable: can('workflow_config', 'edit') && settingsQuery.isSuccess,
+    setCompletedOn: (v) => toggle({ completedOn: v }),
+    saveCompletedDays: (v) => change({ completedDays: v }),
+    setCanceledOn: (v) => toggle({ canceledOn: v }),
+    saveCanceledDays: (v) => change({ canceledDays: v }),
   };
 }

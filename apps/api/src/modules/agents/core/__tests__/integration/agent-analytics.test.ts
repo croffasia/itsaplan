@@ -6,7 +6,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent, projectIdOf, teamOf } from '#tests/helpers/agents';
 import { createRole } from '#tests/helpers/roles';
 import { addProjectMember } from '#tests/helpers/members';
-import { getStore } from '../../runtime/store';
+import { recordSpans } from '#tests/helpers/traces';
 
 // The agent dashboard, GET /teams/:teamId/agent-analytics and the same over a
 // workspace, GET /workspaces/:workspaceId/agent-analytics. It reads the traces the
@@ -50,46 +50,35 @@ async function seedRun(
   failed = false,
   call = { provider: 'openai', model: 'gpt-5-mini' },
 ): Promise<void> {
-  await getStore().init();
-  const store = (await getStore().getStore('observability'))!;
   const root = spanId();
-  await store.createSpan({
-    span: {
-      traceId,
-      spanId: root,
-      name: 'agent run',
-      spanType: SpanType.AGENT_RUN,
-      isEvent: false,
-      startedAt,
-      endedAt: new Date(startedAt.getTime() + 2000),
-      ...(failed ? { error: { message: 'boom' } } : {}),
-      metadata,
-    },
+  await recordSpans({
+    traceId,
+    spanId: root,
+    name: 'agent run',
+    spanType: SpanType.AGENT_RUN,
+    startedAt,
+    endedAt: new Date(startedAt.getTime() + 2000),
+    ...(failed ? { error: { message: 'boom' } } : {}),
+    metadata,
   });
-  await store.createSpan({
-    span: {
-      traceId,
-      spanId: spanId(),
-      parentSpanId: root,
-      name: 'inference: 0',
-      spanType: SpanType.MODEL_INFERENCE,
-      isEvent: false,
-      startedAt,
-      endedAt: new Date(startedAt.getTime() + 1500),
-      attributes: { ...call, usage },
-    },
+  await recordSpans({
+    traceId,
+    spanId: spanId(),
+    parentSpanId: root,
+    name: 'inference: 0',
+    spanType: SpanType.MODEL_INFERENCE,
+    startedAt,
+    endedAt: new Date(startedAt.getTime() + 1500),
+    attributes: { ...call, usage },
   });
-  await store.createSpan({
-    span: {
-      traceId,
-      spanId: spanId(),
-      parentSpanId: root,
-      name: 'create_issue',
-      spanType: SpanType.TOOL_CALL,
-      isEvent: false,
-      startedAt,
-      endedAt: new Date(startedAt.getTime() + 300),
-    },
+  await recordSpans({
+    traceId,
+    spanId: spanId(),
+    parentSpanId: root,
+    name: 'create_issue',
+    spanType: SpanType.TOOL_CALL,
+    startedAt,
+    endedAt: new Date(startedAt.getTime() + 300),
   });
 }
 

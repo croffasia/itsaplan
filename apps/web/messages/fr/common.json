@@ -6,11 +6,14 @@
   "member": "Membre",
   "owner": "Propriétaire",
   "delete": "Supprimer",
+  "open": "Ouvrir",
   "more": "Plus",
   "back": "Retour",
   "save": "Enregistrer",
   "saving": "Enregistrement…",
   "close": "Fermer",
+  "previous": "Précédent",
+  "next": "Suivant",
   "name": "Nom",
   "edit": "Modifier",
   "language": "Langue",
@@ -26,15 +29,22 @@
     "medium": "Moyenne",
     "low": "Basse"
   },
+  "delegate": {
+    "tooltip": "Délégué : {name}",
+    "working": "{name} y travaille"
+  },
   "add": "Ajouter",
   "showMore": "Afficher plus",
   "archived": "Archivé",
   "clear": "Effacer",
+  "clearAll": "Tout désélectionner",
   "noLabels": "Aucune étiquette.",
   "enabled": "Activé",
   "fullscreen": "Plein écran",
   "exitFullscreen": "Quitter le plein écran",
   "resizePropertiesPanel": "Redimensionner le panneau des propriétés",
+  "resizeSidePanel": "Redimensionner le panneau latéral",
+  "resizeIssuePanel": "Redimensionner le panneau du ticket",
   "resizeTitleColumn": "Redimensionner la colonne du titre",
   "today": "Aujourd’hui",
   "openGeneralSettings": "Ouvrir les paramètres généraux",
@@ -65,16 +75,18 @@
         "stop": "Arrêter la réponse de l'agent"
       },
       "runs": {
-        "toggle": "Afficher ou masquer les exécutions d'agents"
+        "toggle": "Afficher ou masquer les sessions d'agents"
       },
       "issue": {
-        "new": "Nouveau ticket"
+        "new": "Nouveau ticket",
+        "next": "Ouvrir le ticket suivant dans le panneau latéral",
+        "prev": "Ouvrir le ticket précédent dans le panneau latéral"
       },
       "initiative": {
         "new": "Nouvelle initiative"
       },
       "view": {
-        "kanban": "Affichage tableau",
+        "kanban": "Affichage kanban",
         "table": "Affichage liste",
         "timeline": "Affichage chronologique",
         "calendar": "Affichage calendrier"
@@ -132,6 +144,11 @@
     "importFailed": "L'import a échoué.",
     "importConfirmed": "{count, plural, one {# ticket créé} other {# tickets créés}}",
     "importSkippedRow": "Ligne {row} ignorée : {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Le titre est vide",
+      "duplicateTitle": "Un ticket avec ce titre existe déjà",
+      "invalidDate": "« {value} » n'est pas une date valide"
+    },
     "contextSize": "Contexte de la conversation : {count, plural, one {# token} other {# tokens}}",
     "contextUnavailable": "La taille du contexte n'est pas disponible pour cet agent"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "Détails complets du ticket",
     "fullDetailsHint": "Responsables, étiquettes, champs personnalisés et activité.",
     "includeSubpages": "Inclure les sous-pages",
-    "includeIssues": "Afficher les tickets liés",
     "throughDocuments": "Public via des documents partagés",
     "throughDocumentsHint": "Ces pages partagées citent ce ticket et affichent les tickets liés, il est donc lisible via leurs liens.",
-    "overviewTitle": "Public",
-    "overviewDescription": "Tout ce que ce projet permet de lire à quiconque a le lien, et quand chaque lien cesse de fonctionner.",
-    "overviewEmpty": "Rien dans ce projet n’est partagé publiquement.",
+    "overviewDescription": "Ce que toute personne qui a un lien peut lire dans ce projet.",
+    "overviewEmptyTitle": "Aucun lien public pour l'instant",
+    "overviewEmptyDescription": "Montrez un ticket, un document ou une vue à quelqu'un sans compte, comme un client. Le lien se crée dans le ticket, le document ou la vue.",
+    "overviewOffTitle": "Les liens publics sont désactivés",
+    "overviewOffDescription": "Le propriétaire peut les activer dans les paramètres de l'espace de travail.",
     "overviewClosed": "Les liens publics sont désactivés pour ce projet. Ces liens ne s'ouvrent plus tant qu'ils ne sont pas réactivés. Vous pouvez toujours les révoquer.",
-    "overviewDocuments": "Documents",
-    "overviewIssues": "Tickets",
-    "overviewViews": "Vues",
+    "overviewType": "Type",
+    "overviewDocument": "Document",
+    "overviewIssue": "Ticket",
+    "overviewView": "Vue",
+    "overviewAlsoShows": "Affiche aussi",
+    "overviewSubpages": "Sous-pages",
+    "overviewLinkedIssues": "Tickets liés",
     "revokeAll": "Révoquer tous les liens",
     "revokeAllTitle": "Révoquer tous les liens publics ?",
     "revokeAllHint": "Tous les liens publics de ce projet que vous pouvez modifier cessent de fonctionner immédiatement. Un nouveau partage crée de nouveaux liens.",
@@ -238,18 +260,18 @@
     "insertNamed": "Insérer {name}",
     "noImages": "Aucune image jointe pour l'instant. Envoyez-en une depuis le panneau Pièces jointes, ou déposez-la directement dans l'éditeur.",
     "image": "Image",
-    "linkPreview": "Link preview",
+    "linkPreview": "Aperçu du lien",
     "personCard": "Fiche de la personne",
     "openIssues": "{count, plural, one {# ticket ouvert} other {# tickets ouverts}}",
-    "loadingPreview": "Loading preview…",
-    "previewUnavailable": "A preview is not available. Open the link to view this page.",
-    "internalPage": "ItsAPlan page",
-    "internalPreviewUnavailable": "This page is unavailable or you do not have access.",
+    "loadingPreview": "Chargement de l'aperçu…",
+    "previewUnavailable": "Aucun aperçu disponible. Ouvrez le lien pour voir cette page.",
+    "internalPage": "Page ItsAPlan",
+    "internalPreviewUnavailable": "Cette page n'est pas disponible ou vous n'y avez pas accès.",
     "previewNoteCount": "{count, plural, one {# note} other {# notes}}",
-    "previewCustomField": "Custom field",
-    "previewAllWorkItems": "All work items",
-    "previewUpdated": "Updated {date}",
-    "previewOtherValues": "({count} more)",
+    "previewCustomField": "Champ personnalisé",
+    "previewAllWorkItems": "Tous les tickets",
+    "previewUpdated": "Mis à jour le {date}",
+    "previewOtherValues": "(+{count})",
     "previewLink": "Aperçu du lien",
     "previewLinks": "Aperçu des liens ({count})",
     "previewNamedLink": "Aperçu de {name}",
@@ -376,5 +398,28 @@
     "application": "Application Discord",
     "applicationHint": "L'application à laquelle appartient le token du bot. Les membres voient son nom lors de la connexion."
   },
-  "fromHost": "Depuis {host}"
+  "fromHost": "Depuis {host}",
+  "findTeam": "Trouver une équipe",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Envoyer",
+    "change": "Changer",
+    "uploading": "Envoi…",
+    "updated": "Avatar mis à jour",
+    "removed": "Avatar supprimé",
+    "tooLarge": "L'image dépasse la limite de {mb} Mo",
+    "formats": "PNG, JPEG, GIF, WebP ou AVIF.",
+    "maxSize": "Jusqu'à {mb} Mo."
+  },
+  "projectSources": {
+    "title": "Équipes et projets",
+    "wholeTeam": "tous les projets, y compris les nouveaux",
+    "onlyMe": "Moi uniquement",
+    "workspace": "Espace de travail"
+  },
+  "loadFailed": {
+    "title": "Impossible de charger les données",
+    "hint": "Vérifiez votre connexion et réessayez.",
+    "retry": "Réessayer"
+  }
 }

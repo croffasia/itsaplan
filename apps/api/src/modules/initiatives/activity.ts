@@ -1,5 +1,5 @@
 import { db, issue, issueActivity, project, team, type ActivityPayload } from '@repo/db';
-import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { iso } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
 import {
@@ -9,6 +9,7 @@ import {
   userSide,
   type ActivityInput,
 } from '#modules/issues/activity';
+import { listReactions, type CommentReactionRow } from '#modules/issues/reactions';
 
 // An initiative's activity feed merges two kinds of rows from issue_activity:
 // events of the initiative itself (initiative_id set) and the activity of the
@@ -34,6 +35,8 @@ export interface InitiativeFeedItemRow {
   issueId: number | null;
   issueIdentifier: string | null;
   projectRef: string | null;
+  // The emoji reactions of a comment; empty on a change-log entry.
+  reactions: CommentReactionRow[];
 }
 
 // Opaque page cursor: the (created_at, id) of the last returned item. id breaks
@@ -52,7 +55,12 @@ export interface FeedPage {
 // `projectIds` keeps the issues to the projects the reader sees.
 export async function listFeed(
   initiativeId: number,
-  opts: { before?: FeedCursor | null; limit?: number; projectIds?: number[] } = {},
+  opts: {
+    before?: FeedCursor | null;
+    limit?: number;
+    projectIds?: number[];
+    changesOnly?: boolean;
+  } = {},
 ): Promise<FeedPage> {
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
   const before = opts.before ?? null;
@@ -97,6 +105,7 @@ export async function listFeed(
         before
           ? sql`(${issueActivity.createdAt}, ${issueActivity.id}) < (${before.ts}::timestamptz, ${before.id}::integer)`
           : undefined,
+        opts.changesOnly ? ne(issueActivity.kind, 'comment') : undefined,
       ),
     )
     .orderBy(desc(issueActivity.createdAt), desc(issueActivity.id))
@@ -105,6 +114,9 @@ export async function listFeed(
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];
+  const reactions = await listReactions(
+    page.filter((row) => row.kind === 'comment').map((row) => row.id),
+  );
   return {
     items: page.map((row) => ({
       id: row.id,
@@ -119,6 +131,7 @@ export async function listFeed(
       issueId: row.issueId,
       issueIdentifier: row.seq != null && row.projectKey ? `${row.projectKey}-${row.seq}` : null,
       projectRef: row.projectRef,
+      reactions: reactions.get(row.id) ?? [],
     })),
     nextCursor: hasMore && last ? { ts: last.cursorTs, id: last.id } : null,
   };

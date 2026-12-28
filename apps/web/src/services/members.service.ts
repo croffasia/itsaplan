@@ -61,6 +61,34 @@ export function useAddMember(projectKey: string) {
   });
 }
 
+// A project that refuses the person does not undo the ones that took them.
+export function useAddToProjects() {
+  const t = useTranslations('teams.memberProjects');
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      projectKeys,
+      ...input
+    }: {
+      projectKeys: string[];
+      userId: string;
+      role: MemberRole;
+      roleId?: number | null;
+    }) => {
+      const results = await Promise.allSettled(projectKeys.map((key) => addMember(key, input)));
+      const refused = results.find((result) => result.status === 'rejected');
+      if (refused) throw refused.reason;
+    },
+    onSuccess: (_data, { projectKeys }) => {
+      toast.success(t('added', { count: projectKeys.length }));
+    },
+    onSettled: (_data, _error, { projectKeys }) => {
+      for (const key of projectKeys) void qc.invalidateQueries({ queryKey: qk.members(key) });
+      void qc.invalidateQueries({ queryKey: qk.anyTeam });
+    },
+  });
+}
+
 export function useRemoveMember(projectKey: string) {
   const qc = useQueryClient();
   return useMutation({

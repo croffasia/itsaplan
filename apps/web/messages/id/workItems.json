@@ -77,6 +77,7 @@
       "custom": "Semua memiliki tanggal."
     }
   },
+  "noAccess": "Anda tidak memiliki akses ke item pekerjaan.",
   "empty": {
     "title": "Tidak ada issue",
     "description": "Issue akan muncul di sini.",
@@ -107,12 +108,10 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {Arsipkan # issue?}}",
       "confirm": "{count, plural, one {Arsipkan # issue} other {Arsipkan # issue}}",
       "description": "{count, plural, one {Issue ini akan meninggalkan papan dan dapat dipulihkan nanti.} other {Semua issue ini akan meninggalkan papan dan dapat dipulihkan nanti.}}"
     },
     "delete": {
-      "title": "{count, plural, other {Hapus # issue?}}",
       "confirm": "{count, plural, one {Hapus # issue} other {Hapus # issue}}",
       "description": "Komentar, aktivitas, dan lampirannya juga akan dihapus. Tindakan ini tidak dapat dibatalkan."
     }
@@ -129,13 +128,14 @@
     "noType": "Tanpa tipe",
     "noInitiative": "Tanpa inisiatif",
     "noCycle": "Tanpa cycle",
+    "noSource": "Tanpa sumber",
     "noMember": "Tanpa nilai"
   },
   "boardDrop": {
     "otherProject": "Item ini ada di {project} dan tidak bisa dipindah ke {name}.",
     "noColumn": "{project} tidak punya kolom “{name}”.",
     "noType": "{project} tidak punya tipe “{name}”.",
-    "noCycle": "Siklus “{name}” tidak ada di {project}.",
+    "noCycle": "Cycle “{name}” tidak ada di {project}.",
     "noMember": "{name} bukan anggota {project}.",
     "moved": "Dipindahkan sebagai {identifier}"
   },
@@ -145,22 +145,16 @@
     "emptyTitle": "Belum ada papan",
     "emptyDescription": "Papan menampilkan item pekerjaan dari beberapa tim dan proyek di satu tempat.",
     "options": "Opsi papan",
-    "pin": "Sematkan di bilah samping",
-    "unpin": "Lepas dari bilah samping",
+    "addFavorite": "Tambah ke favorit",
+    "removeFavorite": "Hapus dari favorit",
     "edit": "Ubah filter dan tampilan",
     "settings": "Pengaturan papan",
     "delete": "Hapus papan",
-    "deleteTitle": "Hapus papan?",
-    "deleteText": "“{name}” dihapus untuk semua yang melihatnya. Item tetap ada di proyeknya.",
+    "deleteText": "<b>{name}</b> dihapus untuk semua yang melihatnya. Item tetap ada di proyeknya.",
     "deleted": "Papan dihapus",
     "saved": "Papan disimpan",
     "created": "Papan dibuat",
-    "name": "Nama",
     "namePlaceholder": "Rilis seluler",
-    "workspace": "Workspace",
-    "onlyMe": "Hanya saya",
-    "sources": "Tim dan proyek",
-    "wholeTeam": "semua proyek, termasuk yang baru",
     "create": "Buat papan"
   }
 }

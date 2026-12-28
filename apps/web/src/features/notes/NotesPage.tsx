@@ -31,7 +31,6 @@ export default function NotesPage() {
     <NotesList
       home={false}
       description={t('projectSubtitle', { project: name ?? '' })}
-      emptyDescription={t('emptyDescription')}
       list={list}
       creatable={creatable}
       initial={creatable[0]}

@@ -5,6 +5,7 @@ import { giteaRequest, repoInput, repoPath, type GiteaIssue } from './client';
 // Opens a new issue in a repository.
 export const giteaCreateIssue: CustomToolEntry = {
   key: 'gitea_create_issue',
+  effect: 'send',
   group: 'Issues',
   label: 'Gitea Create Issue',
   description:

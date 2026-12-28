@@ -186,6 +186,13 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     always: false,
   },
   {
+    key: 'add_initiative_comment',
+    group: 'initiatives',
+    label: 'Comment on initiatives',
+    description: 'Post comments on initiatives as this agent.',
+    always: false,
+  },
+  {
     key: 'create_cycle',
     group: 'cycles',
     label: 'Create cycles',
@@ -693,6 +700,13 @@ export function alwaysOnKeys(): string[] {
 
 export function toolMeta(key: string): ToolMeta | undefined {
   return allActions().find((t) => t.key === key);
+}
+
+// The actions an agent has: the always-on ones and those it was given, with what they need.
+export function grantedActions(enabledActions: unknown): Set<string> {
+  const given = normalizeToolKeys(enabledActions);
+  const needed = given.flatMap((key) => toolMeta(key)?.needs ?? []);
+  return new Set([...alwaysOnKeys(), ...given, ...needed]);
 }
 
 // Keeps only keys that are grantable actions, so an agent never stores an unknown

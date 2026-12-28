@@ -40,8 +40,16 @@ export function useUpdateDashboard(projectKey: string | null) {
   return useMutation({
     mutationFn: ({ id, input }: { id: number; input: Parameters<typeof updateDashboard>[1] }) =>
       updateDashboard(id, input),
-    onSuccess: () => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.dashboards(projectKey) });
+    onSuccess: (updated, { input }) => {
+      if (!projectKey) return;
+      const queryKey = qk.dashboards(projectKey);
+      // The next edit starts from this layout even while the list is still loading.
+      if (input.layout !== undefined) {
+        qc.setQueryData<Dashboard[]>(queryKey, (current) =>
+          current?.map((d) => (d.id === updated.id ? { ...d, layout: updated.layout } : d)),
+        );
+      }
+      void qc.invalidateQueries({ queryKey });
     },
   });
 }

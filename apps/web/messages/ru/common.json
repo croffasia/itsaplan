@@ -6,11 +6,14 @@
   "member": "Участник",
   "owner": "Владелец",
   "delete": "Удалить",
+  "open": "Открыть",
   "more": "Ещё",
   "back": "Назад",
   "save": "Сохранить",
   "saving": "Сохранение…",
   "close": "Закрыть",
+  "previous": "Предыдущий",
+  "next": "Следующий",
   "name": "Название",
   "edit": "Редактировать",
   "language": "Язык",
@@ -26,15 +29,22 @@
     "medium": "Средний",
     "low": "Низкий"
   },
+  "delegate": {
+    "tooltip": "Делегат: {name}",
+    "working": "{name} работает над задачей"
+  },
   "add": "Добавить",
   "showMore": "Показать ещё",
   "archived": "В архиве",
   "clear": "Очистить",
+  "clearAll": "Снять всё",
   "noLabels": "Меток нет.",
   "enabled": "Включено",
   "fullscreen": "На весь экран",
   "exitFullscreen": "Выйти из полноэкранного режима",
   "resizePropertiesPanel": "Изменить ширину блока свойств",
+  "resizeSidePanel": "Изменить ширину боковой панели",
+  "resizeIssuePanel": "Изменить ширину панели задачи",
   "resizeTitleColumn": "Изменить ширину колонки названий",
   "today": "Сегодня",
   "openGeneralSettings": "Открыть общие настройки",
@@ -65,16 +75,18 @@
         "stop": "Остановить ответ агента"
       },
       "runs": {
-        "toggle": "Показать или скрыть запуски агентов"
+        "toggle": "Показать или скрыть сессии агентов"
       },
       "issue": {
-        "new": "Новая задача"
+        "new": "Новая задача",
+        "next": "Открыть в панели следующую задачу",
+        "prev": "Открыть в панели предыдущую задачу"
       },
       "initiative": {
         "new": "Новая инициатива"
       },
       "view": {
-        "kanban": "Вид «Доска»",
+        "kanban": "Вид «Канбан»",
         "table": "Вид «Таблица»",
         "timeline": "Вид «Таймлайн»",
         "calendar": "Вид «Календарь»"
@@ -132,6 +144,11 @@
     "importFailed": "Не удалось выполнить импорт.",
     "importConfirmed": "{count, plural, one {Создана # задача} few {Создано # задачи} many {Создано # задач} other {Создано # задач}}",
     "importSkippedRow": "Строка {row} пропущена: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Название пустое",
+      "duplicateTitle": "Задача с таким названием уже есть",
+      "invalidDate": "«{value}» не похоже на дату"
+    },
     "contextSize": "Контекст диалога: {count, plural, one {# токен} few {# токена} many {# токенов} other {# токена}}",
     "contextUnavailable": "Размер контекста для этого агента недоступен"
   },
@@ -145,16 +162,21 @@
     "fullDetails": "Полные детали задачи",
     "fullDetailsHint": "Исполнители, метки, пользовательские поля и активность.",
     "includeSubpages": "Включить подстраницы",
-    "includeIssues": "Показывать связанные задачи",
     "throughDocuments": "Публична через общие документы",
     "throughDocumentsHint": "Эти общие страницы упоминают задачу и показывают связанные задачи, поэтому её можно прочитать по их ссылкам.",
-    "overviewTitle": "Публичное",
-    "overviewDescription": "Всё в этом проекте, что может прочитать любой по ссылке, и когда каждая ссылка перестаёт работать.",
-    "overviewEmpty": "В этом проекте ничего не опубликовано.",
+    "overviewDescription": "Что в этом проекте может прочитать любой, у кого есть ссылка.",
+    "overviewEmptyTitle": "Публичных ссылок пока нет",
+    "overviewEmptyDescription": "Покажите задачу, документ или представление тому, у кого нет аккаунта, например клиенту. Ссылка создаётся в самой задаче, документе или представлении.",
+    "overviewOffTitle": "Публичные ссылки выключены",
+    "overviewOffDescription": "Их может включить владелец в настройках воркспейса.",
     "overviewClosed": "Публичные ссылки выключены для этого проекта. Эти ссылки не открываются, пока их снова не включат. Отозвать их по-прежнему можно.",
-    "overviewDocuments": "Документы",
-    "overviewIssues": "Задачи",
-    "overviewViews": "Представления",
+    "overviewType": "Тип",
+    "overviewDocument": "Документ",
+    "overviewIssue": "Задача",
+    "overviewView": "Представление",
+    "overviewAlsoShows": "Также видно",
+    "overviewSubpages": "Подстраницы",
+    "overviewLinkedIssues": "Связанные задачи",
     "revokeAll": "Отозвать все ссылки",
     "revokeAllTitle": "Отозвать все публичные ссылки?",
     "revokeAllHint": "Все публичные ссылки этого проекта, которые вы можете менять, сразу перестанут работать. Повторная публикация создаёт новые ссылки.",
@@ -238,18 +260,18 @@
     "insertNamed": "Вставить {name}",
     "noImages": "Изображений пока нет. Загрузите из панели вложений или перетащите прямо в редактор.",
     "image": "Изображение",
-    "linkPreview": "Link preview",
+    "linkPreview": "Предпросмотр ссылки",
     "personCard": "Карточка участника",
     "openIssues": "{count, plural, one {# открытая задача} few {# открытые задачи} many {# открытых задач} other {# открытой задачи}}",
-    "loadingPreview": "Loading preview…",
-    "previewUnavailable": "A preview is not available. Open the link to view this page.",
-    "internalPage": "ItsAPlan page",
-    "internalPreviewUnavailable": "This page is unavailable or you do not have access.",
-    "previewNoteCount": "{count, plural, one {# note} other {# notes}}",
-    "previewCustomField": "Custom field",
-    "previewAllWorkItems": "All work items",
-    "previewUpdated": "Updated {date}",
-    "previewOtherValues": "({count} more)",
+    "loadingPreview": "Загрузка предпросмотра…",
+    "previewUnavailable": "Предпросмотр недоступен. Откройте ссылку, чтобы посмотреть страницу.",
+    "internalPage": "Страница ItsAPlan",
+    "internalPreviewUnavailable": "Страница недоступна, или у вас нет к ней доступа.",
+    "previewNoteCount": "{count, plural, one {# заметка} few {# заметки} many {# заметок} other {# заметки}}",
+    "previewCustomField": "Пользовательское поле",
+    "previewAllWorkItems": "Все задачи",
+    "previewUpdated": "Обновлено {date}",
+    "previewOtherValues": "(ещё {count})",
     "previewLink": "Предпросмотр ссылки",
     "previewLinks": "Предпросмотр ссылок ({count})",
     "previewNamedLink": "Предпросмотр: {name}",
@@ -376,5 +398,28 @@
     "application": "Приложение Discord",
     "applicationHint": "Приложение, которому принадлежит токен бота. Участники видят его название при подключении."
   },
-  "fromHost": "Из {host}"
+  "fromHost": "Из {host}",
+  "findTeam": "Найти команду",
+  "avatar": {
+    "title": "Аватар",
+    "upload": "Загрузить",
+    "change": "Изменить",
+    "uploading": "Загрузка…",
+    "updated": "Аватар обновлён",
+    "removed": "Аватар убран",
+    "tooLarge": "Изображение больше лимита в {mb} МБ",
+    "formats": "PNG, JPEG, GIF, WebP или AVIF.",
+    "maxSize": "До {mb} МБ."
+  },
+  "projectSources": {
+    "title": "Команды и проекты",
+    "wholeTeam": "все проекты, и новые тоже",
+    "onlyMe": "Только я",
+    "workspace": "Воркспейс"
+  },
+  "loadFailed": {
+    "title": "Не удалось загрузить данные",
+    "hint": "Проверьте соединение и попробуйте ещё раз.",
+    "retry": "Попробовать ещё раз"
+  }
 }

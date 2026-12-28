@@ -12,10 +12,9 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command';
-import HomeAgentMark from './HomeAgentMark';
+import AgentMark from '@/components/common/agent-chat/AgentMark';
 
-// The agents the user may chat with, under their team and workspace, with a search: names
-// repeat across teams.
+// The agents the user may chat with, under their team, with a search: names repeat across teams.
 export default function HomeAgentMenu({
   agents,
   selectedId,
@@ -40,16 +39,16 @@ export default function HomeAgentMenu({
         <div className="max-h-80 scroll-py-1 overflow-y-auto">
           <CommandEmpty>{tCommon('nothingFound')}</CommandEmpty>
           {chatAgentGroups(agents).map((group) => (
-            <CommandGroup key={group.teamId} heading={`${group.team} · ${group.workspace}`}>
+            <CommandGroup key={group.teamId} heading={group.team}>
               {group.agents.map((agent) => (
                 <CommandItem
                   key={agent.id}
                   value={`agent:${agent.id}`}
-                  keywords={[agent.name, agent.username, agent.teamName, agent.workspaceName]}
+                  keywords={[agent.name, agent.username, agent.teamName]}
                   onSelect={() => onSelect(agent.id)}
                   className="h-9"
                 >
-                  <HomeAgentMark name={agent.name} />
+                  <AgentMark name={agent.name} image={agent.image} />
                   <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
                     {agent.name}
                   </span>

@@ -1,0 +1,11 @@
+{
+  "title": "Zeiterfassung",
+  "denied": "Du hast keinen Zugriff auf Berichte.",
+  "timesheetTab": "Zeiterfassung",
+  "planner": {
+    "tab": "Planer",
+    "newTask": "Neue Aufgabe",
+    "editSchedule": "Zeitplan bearbeiten",
+    "pickProject": "Projekt auswählen"
+  }
+}

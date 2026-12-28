@@ -407,7 +407,13 @@ export async function setAgentSkills(
   agentId: number,
   teamId: number,
   skillIds: number[],
+  previousSkillIds?: number[],
 ): Promise<void> {
+  // A form can stay open across edits by others. Only change the links the editor toggled.
+  const previous = previousSkillIds && new Set(previousSkillIds);
+  const selected = new Set(skillIds);
+  const add = [...selected].filter((id) => !previous?.has(id));
+  const remove = previousSkillIds?.filter((id) => !selected.has(id));
   await db.transaction(async (tx) => {
     // Lock the agent even when it has no links, so two replacements cannot merge.
     const [agent] = await tx
@@ -418,16 +424,23 @@ export async function setAgentSkills(
     if (!agent) throw new HttpError(404, 'Agent not found');
     // Lock selected skills before their links, in the same order as a cascading delete.
     const valid =
-      skillIds.length === 0
+      add.length === 0
         ? []
         : await tx
             .select({ skillId: agentSkill.id })
             .from(agentSkill)
-            .where(and(availableSkill(teamId), inArray(agentSkill.id, [...new Set(skillIds)])))
+            .where(and(availableSkill(teamId), inArray(agentSkill.id, add)))
             .for('key share');
-    await tx.delete(agentSkillLink).where(eq(agentSkillLink.agentId, agentId));
+    await tx
+      .delete(agentSkillLink)
+      .where(
+        and(eq(agentSkillLink.agentId, agentId), remove && inArray(agentSkillLink.skillId, remove)),
+      );
     if (valid.length > 0) {
-      await tx.insert(agentSkillLink).values(valid.map(({ skillId }) => ({ agentId, skillId })));
+      await tx
+        .insert(agentSkillLink)
+        .values(valid.map(({ skillId }) => ({ agentId, skillId })))
+        .onConflictDoNothing();
     }
   });
 }

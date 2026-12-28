@@ -118,12 +118,7 @@ export function AgentSheetForm({
   const updateAgent = useUpdateAiAgent(teamId);
   const setAgentSkills = useSetAgentSkills(teamId);
   const setAgentTools = useSetAgentTools(teamId);
-  const saving =
-    createAgent.isPending ||
-    updateAgent.isPending ||
-    setAgentSkills.isPending ||
-    setAgentTools.isPending ||
-    updateDefaults.isPending;
+  const [saving, setSaving] = useState(false);
 
   // A new agent starts with every action granted. Seed the tool set once the action
   // catalog loads, only while creating and only if the user has not changed it yet.
@@ -146,8 +141,7 @@ export function AgentSheetForm({
     if (start) setValue((v) => ({ ...v, projectIds: [start.id] }));
   }, [isCreate, projectOptions, openProjectId]);
 
-  // The API replaces all links. Keep only explicit changes so a refetch still updates
-  // untouched links and saving an unrelated edit never writes a stale list.
+  // Track explicit changes so refetches can update untouched links.
   const [skillChanges, setSkillChanges] = useState(() => new Map<number, boolean>());
   const linkedSkills = new Set(agentSkillsQuery.data?.map((skill) => skill.id));
   const selected = new Set(linkedSkills);
@@ -201,7 +195,7 @@ export function AgentSheetForm({
     setSkillChanges((prev) => {
       const next = new Map(prev);
       for (const id of ids) {
-        if (linkedSkills.has(id) === on) next.delete(id);
+        if (!saving && linkedSkills.has(id) === on) next.delete(id);
         else next.set(id, on);
       }
       return next;
@@ -210,8 +204,15 @@ export function AgentSheetForm({
 
   async function saveSkills(agentId: number) {
     if (!canManageSkills || !skillsDirty) return;
-    await setAgentSkills.mutateAsync({ agentId, skillIds: selectedSkills });
-    setSkillChanges((current) => (current === skillChanges ? new Map() : current));
+    await setAgentSkills.mutateAsync({
+      agentId,
+      skillIds: selectedSkills,
+      previousSkillIds: [...linkedSkills],
+    });
+    // A later toggle can undo a change while its save is still in flight.
+    setSkillChanges(
+      (current) => new Map([...current].filter(([id, on]) => skillChanges.get(id) !== on)),
+    );
   }
 
   function toggleTool(ids: number[], on: boolean) {
@@ -223,6 +224,15 @@ export function AgentSheetForm({
 
   async function submit() {
     if (!isAgentFormValid(value) || saving || waitingForSkills) return;
+    setSaving(true);
+    try {
+      await saveAgent();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveAgent() {
     if (isCreate) {
       const res = await createAgent.mutateAsync(toCreateInput(value));
       // Link the picked skills/tools against the freshly created agent id (the join

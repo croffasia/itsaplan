@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  type AgentSkillSelection,
   type SkillLibrary,
   type NewSkillInput,
   type SkillListParams,
@@ -137,8 +138,8 @@ export function useAgentSkillsQuery(teamId: number | null, agentId: number | nul
 export function useSetAgentSkills(teamId: number | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ agentId, skillIds }: { agentId: number; skillIds: number[] }) =>
-      setAgentSkills(teamId!, agentId, skillIds),
+    mutationFn: ({ agentId, ...selection }: { agentId: number } & AgentSkillSelection) =>
+      setAgentSkills(teamId!, agentId, selection),
     onSuccess: async (skills, { agentId }) => {
       if (teamId == null) return;
       const queryKey = qk.agentSkillLinks(teamId, agentId);

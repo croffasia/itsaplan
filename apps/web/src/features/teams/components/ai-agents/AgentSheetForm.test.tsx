@@ -381,7 +381,51 @@ describe('AgentSheetForm', () => {
     await act(async () => saveButton()?.click());
     assert.deepEqual(
       writes.filter((write) => write.method === 'PUT').map((write) => write.body),
-      [{ skillIds: [9, 1] }],
+      [{ skillIds: [9, 1], previousSkillIds: [9] }],
+    );
+  });
+
+  it('keeps a later toggle and a new shared link across a slow save', async () => {
+    const local = skill(1, 'Release notes');
+    const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
+    const update = Promise.withResolvers<AiAgent>();
+    const routes = {
+      '/agent-skills/options': [local, shared],
+      '/4/skills': [local],
+      '/ai-agents/4': update.promise,
+    };
+    const writes = serve(routes);
+    await render(agent(true));
+    await openSection(teams.agents.skillsHint);
+    await openSection(teams.agents.chooseSkills);
+    await waitForText(teams.agents.selectAll);
+    const toggle = async () => {
+      const choice = [...document.querySelectorAll('label')].find(
+        (label) => label.textContent === local.name,
+      );
+      await act(async () => choice?.querySelector<HTMLButtonElement>('[role="checkbox"]')?.click());
+    };
+
+    await toggle();
+    assert.ok(!byLabel('Turn off Release notes'));
+    await act(async () => saveButton()?.click());
+    assert.equal(writes[0]?.method, 'PATCH');
+    await toggle();
+    assert.ok(byLabel('Turn off Release notes'));
+
+    // Another editor linked Triage while the first save was removing Release notes.
+    routes['/4/skills'] = [shared];
+    await act(async () => update.resolve(agent(true)));
+    await waitForText(teams.agents.save);
+    assert.ok(byLabel('Turn off Triage'));
+    assert.ok(byLabel('Turn off Release notes'));
+    await act(async () => saveButton()?.click());
+    assert.deepEqual(
+      writes.filter((write) => write.method === 'PUT').map((write) => write.body),
+      [
+        { skillIds: [], previousSkillIds: [1] },
+        { skillIds: [9, 1], previousSkillIds: [9] },
+      ],
     );
   });
 

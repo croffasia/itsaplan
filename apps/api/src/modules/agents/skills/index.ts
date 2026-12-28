@@ -315,7 +315,7 @@ export const agentSkillRoutes = new Elysia({
         throw new HttpError(404, 'Agent not found');
       }
       await assertFullAgentAccess(membership, params.agentId);
-      await setAgentSkills(params.agentId, membership.teamId, body.skillIds);
+      await setAgentSkills(params.agentId, membership.teamId, body.skillIds, body.previousSkillIds);
       return listAgentSkills(params.agentId);
     },
     {

@@ -116,6 +116,11 @@ export const updateReferenceBody = t.Object({
 
 export const setAgentSkillsBody = t.Object({
   skillIds: t.Array(t.Number(), {
-    description: 'Skill ids from list_agent_skill_options. Replaces the whole set.',
+    description: 'Skill ids from list_agent_skill_options. Replaces the whole set by default.',
   }),
+  previousSkillIds: t.Optional(
+    t.Array(t.Number(), {
+      description: 'When supplied, only add and remove ids that changed since this selection.',
+    }),
+  ),
 });

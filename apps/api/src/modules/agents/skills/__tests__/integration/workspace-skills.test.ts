@@ -105,6 +105,41 @@ describe('workspace agent skills', () => {
     expect((await local(api, teamId)({ skillId: privateId }).get()).status).toBe(200);
   });
 
+  it('keeps later additions and removals when saving an earlier selection twice', async () => {
+    const { api, teamId, workspaceId } = await setup();
+    const shared = (await library(api, workspaceId).post(triage)).data!.id;
+    const privateSkill = (await local(api, teamId).post(triage)).data!.id;
+    const agent = enabled(api, teamId, await bot(api, 'APP'));
+
+    const saveTwice = async (
+      previousSkillIds: number[],
+      skillIds: number[],
+      expected: number[],
+    ) => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const saved = await agent.put({ previousSkillIds, skillIds });
+        expect(saved.data?.map((skill) => skill.id)).toEqual(expected);
+      }
+    };
+    await agent.put({ skillIds: [privateSkill, shared] });
+    await saveTwice([privateSkill], [], [shared]);
+    await agent.put({ skillIds: [] });
+    await saveTwice([shared], [shared, privateSkill], [privateSkill]);
+  });
+
+  it('keeps both links when editors add different skills to the same selection', async () => {
+    const { api, teamId, workspaceId } = await setup();
+    const shared = (await library(api, workspaceId).post(triage)).data!.id;
+    const privateSkill = (await local(api, teamId).post(triage)).data!.id;
+    const agent = enabled(api, teamId, await bot(api, 'APP'));
+    const saves = await Promise.all([
+      agent.put({ previousSkillIds: [], skillIds: [shared] }),
+      agent.put({ previousSkillIds: [], skillIds: [privateSkill] }),
+    ]);
+    expect(saves.map((s) => s.status)).toEqual([200, 200]);
+    expect((await agent.get()).data?.map((s) => s.id)).toEqual([shared, privateSkill]);
+  });
+
   it('keeps a single selection when two editors replace an empty set concurrently', async () => {
     const { api, teamId, workspaceId } = await setup();
     const shared = (await library(api, workspaceId).post(triage)).data!;
@@ -213,5 +248,7 @@ describe('workspace agent skills', () => {
     const agent = enabled(api, teamId, await bot(api, 'APP'));
     const set = await agent.put({ skillIds: [mine.id, skillId] });
     expect(set.data?.map((s) => s.id)).toEqual([mine.id]);
+    const add = await agent.put({ previousSkillIds: [], skillIds: [skillId] });
+    expect(add.data?.map((s) => s.id)).toEqual([mine.id]);
   });
 });

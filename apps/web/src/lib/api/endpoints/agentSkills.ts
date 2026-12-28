@@ -123,8 +123,13 @@ export const deleteSkillReference = (library: SkillLibrary, skillId: number, pat
 export const listAgentSkills = (teamId: number, agentId: number) =>
   request<AgentSkill[]>(`/teams/${teamId}/ai-agents/${agentId}/skills`);
 
-export const setAgentSkills = (teamId: number, agentId: number, skillIds: number[]) =>
+export interface AgentSkillSelection {
+  skillIds: number[];
+  previousSkillIds: number[];
+}
+
+export const setAgentSkills = (teamId: number, agentId: number, selection: AgentSkillSelection) =>
   request<AgentSkill[]>(`/teams/${teamId}/ai-agents/${agentId}/skills`, {
     method: 'PUT',
-    body: JSON.stringify({ skillIds }),
+    body: JSON.stringify(selection),
   });

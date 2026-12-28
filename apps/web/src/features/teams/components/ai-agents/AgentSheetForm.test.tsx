@@ -204,6 +204,59 @@ describe('AgentSheetForm', () => {
     assert.ok(!text.includes('GitHub Create Issue'));
   });
 
+  it('waits for existing tool links before offering a replacement', async () => {
+    const issue = configuredTool(1, 'GitHub Comment Issue');
+    const routes: Record<string, unknown> = { '/agent-tools/options': [issue] };
+    serve(routes);
+    await render(agent(true));
+    await openSection(teams.agents.toolsHint);
+    await waitForText(teams.agents.toolsLoadFailed);
+    assert.ok(document.body.textContent?.includes(teams.agents.toolsLoadFailed));
+    assert.ok(!document.body.textContent?.includes(teams.agents.chooseTools));
+
+    routes['/tool-configs'] = [issue];
+    await openSection(teams.agents.tryAgain);
+    await waitForText('GitHub Comment Issue');
+    assert.ok(byLabel('Turn off GitHub Comment Issue'));
+  });
+
+  it('keeps a later tool toggle across a slow save and only sends each edit once', async () => {
+    const tools = [
+      configuredTool(1, 'GitHub Comment Issue'),
+      configuredTool(2, 'GitHub Create Issue'),
+    ];
+    const update = Promise.withResolvers<AiAgent>();
+    const routes = {
+      '/agent-tools/options': tools,
+      '/tool-configs': tools,
+      '/ai-agents/4': update.promise,
+    };
+    const writes = serve(routes);
+    await render(agent(true));
+    await openSection(teams.agents.toolsHint);
+    await openSection(teams.agents.chooseTools);
+    await waitForText(teams.agents.selectAll);
+
+    await act(async () => byLabel('Clear all in github · Itsaplan')?.click());
+    assert.ok(!byLabel('Turn off GitHub Comment Issue'));
+    await act(async () => saveButton()?.click());
+    await act(async () => byLabel('Select all in github · Itsaplan')?.click());
+    assert.ok(byLabel('Turn off GitHub Comment Issue'));
+    routes['/tool-configs'] = [];
+    await act(async () => update.resolve(agent(true)));
+    await waitForText(teams.agents.save);
+    assert.ok(byLabel('Turn off GitHub Comment Issue'));
+
+    routes['/tool-configs'] = tools;
+    await act(async () => saveButton()?.click());
+    await waitForText(teams.agents.save);
+    await act(async () => saveButton()?.click());
+    assert.deepEqual(
+      writes.filter((write) => write.method === 'PUT').map((write) => write.body),
+      [{ agentToolIds: [] }, { agentToolIds: [1, 2] }],
+    );
+  });
+
   it('turns off every tool of an account once it is confirmed', async () => {
     const tools = [
       configuredTool(1, 'GitHub Comment Issue'),
@@ -361,6 +414,7 @@ describe('AgentSheetForm', () => {
     const writes = serve({
       '/agent-skills/options': [local, shared],
       '/4/skills': links,
+      '/tool-configs': [configuredTool(7, 'GitHub Comment Issue')],
       '/ai-agents/4': agent(true),
     });
 

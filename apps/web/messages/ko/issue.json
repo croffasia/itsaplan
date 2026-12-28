@@ -60,6 +60,7 @@
     "copyId": "ID 복사",
     "copyShortLink": "짧은 링크 복사",
     "copyFullUrl": "전체 URL 복사",
+    "copyLinkWithTitle": "제목과 함께 링크 복사",
     "copyTitle": "제목 복사",
     "copyDescription": "설명 복사",
     "copyBranch": "브랜치 이름 복사",

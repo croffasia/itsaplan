@@ -17,7 +17,6 @@ import { useTeamsQuery } from '@/services/teams.service';
 import { useAgentAccessQuery } from '@/services/aiAgents.service';
 import { useAccountPreferences } from '@/services/preferences.service';
 import type { Issue } from '@/lib/api/endpoints/issues';
-import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useOverlays } from '@/hooks/useOverlays';
@@ -37,6 +36,7 @@ import { projectPath, issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
+import type { ViewIssueOpenMode } from '@/utils/viewSettings';
 import { ClosedWorkItemsCtx } from '@/context/closedWorkItems';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import { IssueOrderCtx } from '@/context/issueOrderContext';
@@ -128,7 +128,7 @@ export default function Shell({
     : routeProjectKey;
   const otherWorkspaceIssue = !!addressIssue && !!projectList && !addressProject;
   useEffect(() => {
-    if (otherWorkspaceIssue) setOpenIssueId(null, true);
+    if (otherWorkspaceIssue) setOpenIssueId(null, { replace: true });
   }, [otherWorkspaceIssue, setOpenIssueId]);
 
   const {
@@ -296,12 +296,13 @@ export default function Shell({
 
   // Every view opens an issue through this one callback, so the user's choice
   // between the side panel and a full page is applied here rather than at each call
-  // site. `mode` overrides that choice for a call site that means one of them (the
-  // context menu's Preview / Go to issue). The views pass the internal issue id
+  // site. `mode` overrides that choice: a view's own display setting, or a call site
+  // that means one of them (the context menu's Preview / Go to issue). The views pass the internal issue id
   // while the URL addresses an issue by its project-scoped number, so the page route
   // resolves the number first and falls back to the panel when the issue is not on
   // the loaded board.
-  const openIssue = useStableCallback((id: number, mode: IssueOpenMode = issueOpenMode) => {
+  const openIssue = useStableCallback((id: number, requested: ViewIssueOpenMode = 'account') => {
+    const mode = requested === 'account' ? issueOpenMode : requested;
     // On a board the page is the issue's own project's.
     const issue = project?.issues.find((i) => i.id === id);
     const ref =
@@ -312,7 +313,7 @@ export default function Shell({
     }
     // The issue the panel already shows closes it, so the card that opened the
     // panel is the one that puts it away.
-    setOpenIssueId((current) => (current === id ? null : id));
+    setOpenIssueId((current) => (current === id ? null : id), { dialog: mode === 'dialog' });
   });
 
   const context: ShellContext = {

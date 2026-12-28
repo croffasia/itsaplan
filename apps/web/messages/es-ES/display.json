@@ -75,6 +75,12 @@
     "open": "Solo abiertas",
     "parentStatus": "Mismo estado que el padre"
   },
+  "issueOpenModes": {
+    "account": "Preferencia de la cuenta",
+    "panel": "Panel lateral",
+    "dialog": "Cuadro de diálogo",
+    "page": "Página completa"
+  },
   "weekStart": {
     "6": "Sábado",
     "0": "Domingo",
@@ -100,6 +106,7 @@
     "emptyGroups": "Grupos vacíos",
     "separateGroups": "Grupos separados",
     "links": "Enlaces",
+    "issueOpenMode": "Abrir tickets en",
     "separateCards": "Como tarjetas separadas",
     "separateRows": "Como filas separadas",
     "nestedInCard": "Dentro de la tarjeta padre",

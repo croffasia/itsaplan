@@ -5,6 +5,7 @@ import type { WorkItemsView } from '@/utils/viewTypes';
 import type { ViewSettings } from '@/utils/viewSettings';
 import DisplayCalendarRows from '@/components/layout/DisplayCalendarRows';
 import DisplayGroupingRows from '@/components/layout/DisplayGroupingRows';
+import DisplayIssueOpenRow from '@/components/layout/DisplayIssueOpenRow';
 import DisplayLayoutTabs from '@/components/layout/DisplayLayoutTabs';
 import DisplayPropertiesSection from '@/components/layout/DisplayPropertiesSection';
 import DisplayShowRows from '@/components/layout/DisplayShowRows';
@@ -65,6 +66,7 @@ export default function DisplaySettingsBody({
             />
           </>
         )}
+        <DisplayIssueOpenRow mode={settings.issueOpenMode} onChange={set} />
       </div>
     </>
   );

@@ -75,6 +75,12 @@
     "open": "Hanya yang terbuka",
     "parentStatus": "Status sama dengan induk"
   },
+  "issueOpenModes": {
+    "account": "Default akun",
+    "panel": "Panel samping",
+    "dialog": "Dialog",
+    "page": "Halaman penuh"
+  },
   "weekStart": {
     "6": "Sabtu",
     "0": "Minggu",
@@ -100,6 +106,7 @@
     "emptyGroups": "Grup kosong",
     "separateGroups": "Grup terpisah",
     "links": "Tautan",
+    "issueOpenMode": "Buka issue di",
     "separateCards": "Sebagai kartu terpisah",
     "separateRows": "Sebagai baris terpisah",
     "nestedInCard": "Di dalam kartu induk",

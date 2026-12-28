@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { WorkItemsViewProps } from '@/utils/project';
+import type { ViewIssueOpenMode } from '@/utils/viewSettings';
 import type { WorkItemsView } from '@/utils/viewTypes';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { withoutShownSubtasks } from '@/utils/subtasks';
 import { IssueLinksProvider } from '../context/useIssueLinks';
 import { SubtasksProvider } from '../context/useSubtasks';
@@ -25,6 +27,7 @@ interface BoardLayoutProps extends WorkItemsViewProps {
   // `project`: the link and subtask rows read it so a card shows every link and
   // subtask it has, wherever the other end sits.
   allIssues: BoardIssue[];
+  onOpenIssue: (id: number, mode?: ViewIssueOpenMode) => void;
 }
 
 // The board in its selected layout, with what its cards and rows read: relations, subtasks and
@@ -36,6 +39,7 @@ export default function BoardLayout({
   widthScope,
   viewId = null,
   allIssues,
+  onOpenIssue,
   ...viewProps
 }: BoardLayoutProps) {
   const { project, filters, settings, readOnly } = viewProps;
@@ -52,7 +56,12 @@ export default function BoardLayout({
       hideSubtaskRows ? { ...project, issues: withoutShownSubtasks(project.issues) } : project,
     [project, hideSubtaskRows],
   );
-  const layoutProps: WorkItemsViewProps = { ...viewProps, project: layoutProject };
+  const openIssue = useStableCallback((id: number) => onOpenIssue(id, settings.issueOpenMode));
+  const layoutProps: WorkItemsViewProps = {
+    ...viewProps,
+    project: layoutProject,
+    onOpenIssue: openIssue,
+  };
   const timeline = useTimelineCollapse(layoutProject, filters, settings, viewId);
 
   function renderLayout() {

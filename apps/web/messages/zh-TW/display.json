@@ -75,6 +75,12 @@
     "open": "僅未完成",
     "parentStatus": "與父工作項目同狀態"
   },
+  "issueOpenModes": {
+    "account": "帳號預設",
+    "panel": "側邊面板",
+    "dialog": "對話方塊",
+    "page": "完整頁面"
+  },
   "weekStart": {
     "6": "週六",
     "0": "週日",
@@ -100,6 +106,7 @@
     "emptyGroups": "空分組",
     "separateGroups": "分開顯示分組",
     "links": "關聯",
+    "issueOpenMode": "工作項目開啟方式",
     "separateCards": "作為單獨卡片",
     "separateRows": "作為單獨的列",
     "nestedInCard": "在父卡片內",

@@ -75,6 +75,12 @@
     "open": "열린 항목만",
     "parentStatus": "상위 이슈와 같은 상태"
   },
+  "issueOpenModes": {
+    "account": "계정 기본값",
+    "panel": "사이드 패널",
+    "dialog": "대화 상자",
+    "page": "전체 페이지"
+  },
   "weekStart": {
     "6": "토요일",
     "0": "일요일",
@@ -100,6 +106,7 @@
     "emptyGroups": "빈 그룹",
     "separateGroups": "그룹 분리",
     "links": "링크",
+    "issueOpenMode": "이슈 열기 방식",
     "separateCards": "별도 카드로",
     "separateRows": "별도 행으로",
     "nestedInCard": "상위 카드 안에",

@@ -24,6 +24,9 @@ const NewProjectModal = dynamic(() => import('@/components/layout/NewProjectModa
 const InitiativeDialog = dynamic(() => import('@/components/common/overlay/InitiativeDialog'));
 const NewIssueModal = dynamic(() => import('@/features/issue/components/create/NewIssueModal'));
 const IssueDetail = dynamic(() => import('@/features/issue/components/detail/IssueDetail'));
+const IssueDetailDialog = dynamic(
+  () => import('@/features/issue/components/detail/IssueDetailDialog'),
+);
 
 // The issue side panel's width: one for every project, so a width the person picks holds
 // wherever they open an issue.
@@ -109,7 +112,7 @@ export default function ShellOverlays({
   // it (moved to another project), closes the panel and leaves no history entry to come back to.
   const dropped = lookup.isError || (!home && !!project && known && !issueProject);
   useEffect(() => {
-    if (dropped) setOpenIssueId(null, true);
+    if (dropped) setOpenIssueId(null, { replace: true });
   }, [dropped, setOpenIssueId]);
 
   const trail = useIssuePanelTrail(openIssueId);
@@ -120,6 +123,23 @@ export default function ShellOverlays({
     setOpenIssueId(issueId);
   };
   useIssuePanelSteps(issueOrder, issueProject ? openIssueId : null, setOpenIssueId);
+
+  const detailProps = issueProject &&
+    openIssueId != null && {
+      project: issueProject,
+      // A project's own pages need not name it; the home pages span projects, so the panel
+      // names the issue's.
+      showProject: home,
+      issueId: openIssueId,
+      onClose: () => setOpenIssueId(null),
+      onBack: trail.back,
+      onExpand: (seq: number | null) => {
+        // Prefer the number the panel loaded; fall back to the board issue. The page
+        // has no ?issue=, so the panel closes as it opens.
+        const n = seq ?? boardIssue?.sequenceNumber ?? null;
+        if (n != null) router.push(issuePath(ws, issueProject.project.ref, n));
+      },
+    };
 
   return (
     <>
@@ -163,29 +183,21 @@ export default function ShellOverlays({
         </IssueProjectProvider>
       )}
 
-      {issueProject && openIssueId != null && (
-        <IssueProjectProvider project={issueProject}>
+      {detailProps && (
+        <IssueProjectProvider project={detailProps.project}>
           <IssuePanelOpenerCtx.Provider value={openRelated}>
-            <IssueDetail
-              // One panel per issue, so another issue opens at the top with nothing of the last.
-              key={openIssueId}
-              project={issueProject}
-              // A project's own pages need not name it; the home pages span projects, so the panel
-              // names the issue's.
-              showProject={home}
-              issueId={openIssueId}
-              onClose={() => setOpenIssueId(null)}
-              onBack={trail.back}
-              onExpand={(seq) => {
-                // Prefer the number the panel loaded; fall back to the board issue. The page
-                // has no ?issue=, so the panel closes as it opens.
-                const n = seq ?? boardIssue?.sequenceNumber ?? null;
-                if (n != null) router.push(issuePath(ws, issueProject.project.ref, n));
-              }}
-              width={panelWidth.width}
-              onWidthChange={panelWidth.setWidth}
-              onWidthReset={() => panelWidth.setWidth(ISSUE_PANEL_W.initial)}
-            />
+            {overlays.issueInDialog ? (
+              <IssueDetailDialog {...detailProps} />
+            ) : (
+              <IssueDetail
+                // One panel per issue, so another issue opens at the top with nothing of the last.
+                key={openIssueId}
+                {...detailProps}
+                width={panelWidth.width}
+                onWidthChange={panelWidth.setWidth}
+                onWidthReset={() => panelWidth.setWidth(ISSUE_PANEL_W.initial)}
+              />
+            )}
           </IssuePanelOpenerCtx.Provider>
         </IssueProjectProvider>
       )}

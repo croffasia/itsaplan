@@ -75,6 +75,12 @@
     "open": "فقط باز",
     "parentStatus": "همان وضعیت والد"
   },
+  "issueOpenModes": {
+    "account": "پیش‌فرض حساب",
+    "panel": "پنل کناری",
+    "dialog": "پنجره گفتگو",
+    "page": "صفحه کامل"
+  },
   "weekStart": {
     "6": "شنبه",
     "0": "یکشنبه",
@@ -100,6 +106,7 @@
     "emptyGroups": "گروه‌های خالی",
     "separateGroups": "گروه‌های جداگانه",
     "links": "پیوندها",
+    "issueOpenMode": "باز کردن تسک‌ها در",
     "separateCards": "به‌صورت کارت‌های جداگانه",
     "separateRows": "به‌صورت ردیف‌های جداگانه",
     "nestedInCard": "داخل کارت والد",

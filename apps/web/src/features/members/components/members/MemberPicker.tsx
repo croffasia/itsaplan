@@ -71,7 +71,10 @@ export default function MemberPicker({
           <ChevronDown className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+      <PopoverContent
+        className="flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) flex-col p-0"
+        align="start"
+      >
         <Command>
           <CommandInput
             placeholder={canInvite ? t('searchPlaceholder') : t('searchTeamPlaceholder')}

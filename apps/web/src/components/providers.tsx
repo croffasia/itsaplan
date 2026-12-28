@@ -31,7 +31,7 @@ function errorMessage(error: unknown, fallback: string): string {
 export function Providers({ children }: { children: ReactNode }) {
   // Receiving a share uses the same worker as push, even without notification permission.
   useEffect(() => {
-    void navigator.serviceWorker?.register?.('/sw.js').catch(() => {});
+    void navigator.serviceWorker?.register('/sw.js').catch(() => {});
   }, []);
 
   const t = useTranslations('common');

@@ -16,6 +16,10 @@ export const isVideo = (a: Embeddable) =>
 // runs no script.
 export const isSvg = (a: Embeddable) => a.contentType.split(';')[0].trim() === 'image/svg+xml';
 
+// The editor refuses a link to a blob: URL and would show its tag as text, so a file that waits
+// for its issue is only listed among the attachments, unless it is an image or a video.
+export const canEmbed = (a: Embeddable) => isImage(a) || isVideo(a) || !a.url.startsWith('blob:');
+
 const escapeHtml = (value: string) =>
   value
     .replaceAll('&', '&amp;')
@@ -71,7 +75,7 @@ export async function insertUploads(
     for (const file of Array.from(files)) {
       if (editor.isDestroyed) break;
       const a = await upload(file).catch(() => null);
-      if (!a || editor.isDestroyed) continue;
+      if (!a || editor.isDestroyed || !canEmbed(a)) continue;
       pos = insertEmbed(editor, pos, a);
     }
   } finally {

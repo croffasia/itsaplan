@@ -3,7 +3,7 @@ import { type Editor } from '@tiptap/react';
 import { MoreHorizontal } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueTemplate } from '@/lib/api/endpoints/issueTemplates';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { Project, ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { CycleRef, Issue, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
 import { assignableMembers, newIssueInput, type NewIssueDefaults } from '@/utils/project';
 import { parseDate } from '@/utils/dates';
@@ -58,11 +58,20 @@ import ProjectTitlePick from '@/components/common/fields/ProjectTitlePick';
 import NewIssuePhoneBar from './NewIssuePhoneBar';
 import { useTranslations } from 'next-intl';
 
+// What the person has written so far, for the form of another project.
+export interface NewIssueDraft {
+  title: string;
+  description: string;
+  files: File[];
+}
+
 export default function NewIssueModal({
   project,
   defaults,
   initialFiles,
+  refusal,
   beforeCreate,
+  createOnEnter = true,
   heading,
   relation,
   projectChoices,
@@ -73,15 +82,19 @@ export default function NewIssueModal({
   project: ProjectDetail;
   defaults: NewIssueDefaults;
   initialFiles?: File[];
+  // Why this issue cannot be created in this project. Shown in the form and blocks it.
+  refusal?: (hasFiles: boolean) => string | null;
   beforeCreate?: () => Promise<void>;
+  // Off where the text can come from someone else: a held Enter would create the issue unread.
+  createOnEnter?: boolean;
   // The header's words for an issue created from another one ("New subtask of ISS-12").
   heading?: string;
   // How it relates to the issue it is created from ("Blocked by ISS-12").
   relation?: string;
-  // On a board: the projects the issue can be created in. Picking another one opens the
-  // dialog again for that project.
-  projectChoices?: ProjectDetail[];
-  onProjectChange?: (projectId: number) => void;
+  // The projects the issue can be created in, when it is not tied to one. Picking another one
+  // opens the dialog again for that project, once the returned promise is done.
+  projectChoices?: Project[];
+  onProjectChange?: (projectId: number, written: NewIssueDraft) => void | Promise<void>;
   onClose: () => void;
   onCreated: (created: Issue) => void;
 }) {
@@ -120,6 +133,8 @@ export default function NewIssueModal({
   const [error, setError] = useState<string | null>(null);
   const submitting = useRef(false);
   const [saving, setSaving] = useState(false);
+  const [movingTo, setMovingTo] = useState<Project | null>(null);
+  const busy = saving || movingTo !== null;
   const { fullscreen, onToggleFullscreen } = useModalFullscreen();
   const isMobile = useIsMobile();
 
@@ -193,7 +208,7 @@ export default function NewIssueModal({
   }
 
   function insertFilesIntoBody(files: FileList) {
-    if (submitting.current) return;
+    if (submitting.current || movingTo) return;
     const editor = activeBodyEditor();
     // No editor on screen: still attach the files, they can be inserted later.
     if (!editor) {
@@ -222,14 +237,16 @@ export default function NewIssueModal({
   const latestStart = parseDate(dueDate);
   const earliestDue = parseDate(startDate);
 
-  const errorMessage = error ?? attachments.error;
+  const refused = refusal?.(attachments.pending.length > 0) ?? null;
+  const errorMessage = refused ?? error ?? attachments.error;
   const bodyDefs = fieldDefs.filter((d) => d.showInBody);
   const propertyDefs = fieldDefs.filter((d) => !d.showInBody);
   const activeDefs = propertyDefs.filter((d) => activeFieldIds.includes(d.id));
   const availableDefs = propertyDefs.filter((d) => !activeFieldIds.includes(d.id));
   const isInvalid = (def: CustomField) => invalidFieldIds.includes(def.id);
   const canSubmit =
-    !saving &&
+    !busy &&
+    !refused &&
     !attachments.blocked &&
     title.trim() !== '' &&
     !pointsInvalid &&
@@ -257,7 +274,7 @@ export default function NewIssueModal({
     setTemplate(next);
     setApplyCount((n) => n + 1);
     if (next.titleTemplate) setTitle(next.titleTemplate);
-    setDescription(next.descriptionTemplate);
+    if (next.descriptionTemplate) setDescription(next.descriptionTemplate);
     if (next.columnId != null) setColumnId(next.columnId);
     if (next.typeId != null) setTypeId(next.typeId);
     if (next.priority != null) setPriority(next.priority);
@@ -270,8 +287,21 @@ export default function NewIssueModal({
     if (next.labelIds.length > 0) setLabelIds(next.labelIds);
   }
 
-  function close() {
-    if (!submitting.current) onClose();
+  async function changeProject(picked: Project) {
+    if (busy) return;
+    setMovingTo(picked);
+    setError(null);
+    try {
+      await onProjectChange?.(picked.id, {
+        title,
+        description: attachments.resolveEmbeds(description),
+        files: attachments.pending.map((item) => item.file),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMovingTo(null);
+    }
   }
 
   async function submit() {
@@ -355,6 +385,7 @@ export default function NewIssueModal({
   // No dependency array: the handler reads the state of the current render, so React
   // registers it again after every render.
   useEffect(() => {
+    if (!createOnEnter) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.isComposing)
         return;
@@ -375,10 +406,10 @@ export default function NewIssueModal({
 
   const place = (
     <ProjectTitlePick
-      value={project.project}
-      projects={(projectChoices ?? []).map((choice) => choice.project)}
+      value={movingTo ?? project.project}
+      projects={projectChoices ?? []}
       label={t('pickProject')}
-      onChange={(picked) => onProjectChange?.(picked.id)}
+      onChange={(picked) => void changeProject(picked)}
     />
   );
   const templatePill = project.issueTemplates.length > 0 && (
@@ -416,19 +447,19 @@ export default function NewIssueModal({
               place={place}
               canSubmit={canSubmit}
               onSubmit={() => void submit()}
-              onClose={close}
+              onClose={onClose}
             />
           ) : undefined
         }
         headerAction={
           templatePill && (
-            <div inert={saving} className="max-w-40 shrink-0">
+            <div inert={busy} className="max-w-40 shrink-0">
               {templatePill}
             </div>
           )
         }
         scope={place}
-        onClose={close}
+        onClose={onClose}
         // The controls of the header come before the title in the DOM, so the title has to
         // claim the focus itself.
         onOpenAutoFocus={(event) => {
@@ -441,7 +472,7 @@ export default function NewIssueModal({
         footer={
           !isMobile && (
             <>
-              <div className="contents" inert={saving}>
+              <div className="contents" inert={busy}>
                 {attachButton}
                 {attachmentStrip && (
                   <>
@@ -457,7 +488,7 @@ export default function NewIssueModal({
           )
         }
       >
-        <div inert={saving} className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
+        <div inert={busy} className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
           {draggedFiles !== null && <NewIssueDropOverlay count={draggedFiles} />}
           <input
             ref={titleRef}

@@ -1,3 +1,6 @@
+// The longest issue description the api accepts.
+export const DESCRIPTION_LIMIT = 50_000;
+
 const WEB_LINK = /^https?:\/\/[^\s<>"`]+$/i;
 
 function webLink(value: string) {
@@ -5,15 +8,20 @@ function webLink(value: string) {
 }
 
 // A share is plain text. The issue editor interprets HTML and Markdown, and a
-// mention in the description can notify someone when the issue is created.
+// mention in the description can notify someone when the issue is created. A link keeps its
+// characters except the brackets, which would let it hold an image or another link.
 function literalText(text: string) {
-  return text.replace(/https?:\/\/[^\s<>"`]+|(?<![\w@.-])@[\w.-]+|[\\`*_[\]~!#|&<>]/gi, (part) => {
-    if (part.length > 1) return part.startsWith('@') ? '`' + part + '`' : part;
-    if (part === '&') return '&amp;';
-    if (part === '<') return '&lt;';
-    if (part === '>') return '&gt;';
-    return '\\' + part;
-  });
+  return text.replace(
+    /\bhttps?:\/\/[^\s<>"`]+|(?<![\w@.-])@[\w.-]+|[\\`*_[\]~!#|&<>]/gi,
+    (part) => {
+      if (part.startsWith('@')) return '`' + part + '`';
+      if (part.length > 1) return part.replaceAll('[', '%5B').replaceAll(']', '%5D');
+      if (part === '&') return '&amp;';
+      if (part === '<') return '&lt;';
+      if (part === '>') return '&gt;';
+      return '\\' + part;
+    },
+  );
 }
 
 export function draftFromForm(form: FormData) {
@@ -54,10 +62,10 @@ export async function readSharedDraft(id: string, cache: Pick<Cache, 'match' | '
     return null;
   }
   const draft = draftFromForm(await response.formData());
-  if (!draft || draft.description.length > 50_000) await cache.delete(key);
+  if (!draft || draft.description.length > DESCRIPTION_LIMIT) await cache.delete(key);
   if (!draft) return null;
   // Rendering can run twice. Only consume the draft on submission or explicit discard.
-  return { ...draft, claim: async () => (await cache.delete(key)) && expiry > Date.now() };
+  return { ...draft, claim: () => cache.delete(key) };
 }
 
 export type SharedDraft = NonNullable<Awaited<ReturnType<typeof readSharedDraft>>>;

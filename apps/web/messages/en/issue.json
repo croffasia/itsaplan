@@ -145,9 +145,7 @@
     "tooLong": "The shared text is too long. Share a shorter selection.",
     "noProject": "No project is available for this share.",
     "denied": "Choose a project where you can create issues.",
-    "cannotAttach": "Choose a project where you can attach files.",
-    "review": "Review issue",
-    "discard": "Discard share"
+    "cannotAttach": "Choose a project where you can attach files."
   },
   "create": {
     "title": "New issue",

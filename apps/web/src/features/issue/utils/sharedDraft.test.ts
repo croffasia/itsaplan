@@ -63,11 +63,37 @@ it('keeps shared text literal in the Markdown editor and avoids pinging agents',
   assert.ok(!draft.description.includes('<img'));
   assert.ok(!draft.description.includes('!['));
   assert.ok(draft.description.includes('`@bot`'));
+  // The editor would show the image and the api would notify bob if these passed as links.
+  for (const crafted of ['https://a.test/)', 'xhttps://a.test/', '-https://a.test/']) {
+    const hidden = draftFromForm(fields({ text: crafted + '![x](https://evil.test/t.png)' }))!;
+    assert.ok(!/!\[|\]\(/.test(hidden.description.replace(/\\./g, '')), hidden.description);
+  }
+  assert.ok(draftFromForm(fields({ text: 'xhttps://(@bob' }))!.description.includes('`@bob`'));
   assert.equal(draftFromForm(fields({ text: '  ' })), null);
   assert.equal(
     draftFromForm(fields({ title: 'Title', url: 'javascript:alert(1)' }))?.description,
     '',
   );
+});
+
+it('can still be claimed when the form stayed open past the expiry', async (t) => {
+  const id = crypto.randomUUID();
+  const entry = new Response(fields({ text: 'Message' }), {
+    headers: { expires: new Date(Date.now() + 60_000).toUTCString() },
+  });
+  let stored = true;
+  const draft = await readSharedDraft(id, {
+    match: async () => entry,
+    delete: async () => {
+      const had = stored;
+      stored = false;
+      return had;
+    },
+  });
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now + 3_600_000);
+  assert.equal(await draft!.claim(), true);
+  assert.equal(await draft!.claim(), false);
 });
 
 it('keeps simultaneous shares separate and lets only one tab claim a draft', async () => {

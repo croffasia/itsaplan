@@ -52,19 +52,18 @@ self.addEventListener('notificationclick', (event) => {
 
 const SHARE_TARGET = '/issue/share-target';
 const MAX_SHARE_BYTES = 50 * 1024 * 1024;
+const MAX_DRAFTS = 3;
 
 function openDraft(id) {
   return Response.redirect(new URL(SHARE_TARGET + '?draft=' + id, self.location.origin), 303);
 }
 
-// The operating system can omit Origin or send a null origin. A form on another site
-// must not be able to fill the app's storage.
+// The operating system can omit Origin or send a null one, and so can a page on another site.
+// Such a page can open the form with its own text, so only a press of Create makes the issue.
 async function receiveShare(request) {
   const origin = request.headers.get('origin');
-  const site = request.headers.get('sec-fetch-site');
   if (
     (origin && origin !== 'null' && origin !== self.location.origin) ||
-    (site && site !== 'none' && site !== 'same-origin') ||
     !/^multipart\/form-data;/i.test(request.headers.get('content-type') ?? '')
   )
     return openDraft('error');
@@ -101,10 +100,13 @@ async function receiveShare(request) {
   // A share can open a new window before its page is listening. The page claims
   // this draft by id. Sweep any abandoned shares on the next one.
   const cache = await caches.open('itsaplan-share-target-v1');
+  const waiting = [];
   for (const key of await cache.keys()) {
     const draft = await cache.match(key);
-    if (draft && !(Date.parse(draft.headers.get('Expires')) > Date.now())) await cache.delete(key);
+    if (Date.parse(draft?.headers.get('Expires')) > Date.now()) waiting.push(key);
+    else await cache.delete(key);
   }
+  for (const key of waiting.slice(0, 1 - MAX_DRAFTS)) await cache.delete(key);
   const id = crypto.randomUUID();
   const expires = new Date(Date.now() + 15 * 60_000).toUTCString();
   const key = self.location.origin + SHARE_TARGET + '/' + id;

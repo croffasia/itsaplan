@@ -145,9 +145,7 @@
     "tooLong": "Il testo condiviso è troppo lungo. Condividi un estratto più breve.",
     "noProject": "Nessun progetto disponibile per questo contenuto.",
     "denied": "Scegli un progetto in cui puoi creare issue.",
-    "cannotAttach": "Scegli un progetto in cui puoi allegare file.",
-    "review": "Rivedi issue",
-    "discard": "Annulla condivisione"
+    "cannotAttach": "Scegli un progetto in cui puoi allegare file."
   },
   "create": {
     "title": "Nuova issue",

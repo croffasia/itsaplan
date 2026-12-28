@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { type PendingAttachment } from '../../hooks/useNewIssueAttachments';
-import { isImage, type Embeddable } from '@/components/common/editor/attachmentEmbed';
+import { canEmbed, isImage, type Embeddable } from '@/components/common/editor/attachmentEmbed';
 import { formatSize } from '@/utils/fileSize';
 import { baseName } from '../../utils/filename';
 import AttachmentThumb from '@/components/common/attachments/AttachmentThumb';
@@ -49,7 +49,7 @@ export default function NewIssueAttachmentChip({
             <p className="truncate text-sm font-medium">{item.filename}</p>
             <p className="text-xs text-muted-foreground">{formatSize(item.file.size)}</p>
           </div>
-          {onInsert && (
+          {onInsert && canEmbed(item) && (
             <Button
               size="sm"
               className="w-full"

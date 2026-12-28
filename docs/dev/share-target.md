@@ -8,12 +8,13 @@ installation may need a manifest update before the app appears in the share shee
 ## Check on a phone
 
 1. Sign in and open a project. Leave push notifications off.
-2. In the browser, share a link to the installed app. Check that the last project is selected.
-   Choose another project and review the issue. The description should contain the link once.
-3. Discard the share. Check that no issue was created.
-4. Share several photos from the gallery or a PDF from the file manager. Reload the project
-   picker. The original files should still be there. Remove a file in the issue form, edit the
-   title and create the issue. Check the selected project and the remaining attachments.
+2. In the browser, share a link to the installed app. The issue form opens with the last project
+   selected. The description should contain the link once.
+3. Close the form. Check that no issue was created.
+4. Share several photos from the gallery or a PDF from the file manager. Reload the page. The
+   original files should still be there. Remove a file, edit the title and choose another project
+   in the form's header. The title and the remaining files should stay. Create the issue and check
+   its project and attachments.
 5. Reopen the same draft URL. It should report that the share is unavailable.
 
 ## Delivery and storage
@@ -26,9 +27,13 @@ request, the proxy redirects to an error page without forwarding the form to sig
 
 A share can contain up to 10 files, 50 MiB in total and 50,000 characters of text. The instance's
 attachment limits also apply. The original share can be opened for 15 minutes in the same browser
-profile. An expired entry is deleted on access or on the next share. Discarding or submitting
-deletes the entry immediately. Only the tab that deletes it can submit. If issue creation fails,
+profile. An expired entry is deleted on access or on the next share, and only the three newest
+shares are kept. Closing the form or submitting it deletes the entry immediately, and signing out
+deletes all of them. Only the tab that deletes an entry can submit it. If issue creation fails,
 retry in the open form. Reloading loses edits and any share already submitted.
+
+A page on another site can send a form to this path without naming its origin, so the shared text
+is not trusted. The form never creates the issue on Enter, only on a press of **Create**.
 
 The normal issue form creates the issue first, then uploads the files. If an upload fails, the
 issue still exists. Open it to add the missing file.

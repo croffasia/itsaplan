@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, it } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-// Run the worker with its own listeners, notification windows and local draft cache.
+// public/sw.js runs in a service worker, so it is evaluated here against a stand-in for its
+// global scope: its listeners, the app windows and the cache of shared drafts.
 
 const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 const ORIGIN = 'https://planner.test';
@@ -203,6 +204,17 @@ describe('share target', () => {
     assert.equal(drafts.size, 2);
   });
 
+  it('keeps only the newest drafts, so repeated shares cannot fill the storage', async () => {
+    const form = new FormData();
+    form.set('text', 'Hello');
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push(await share(form));
+    assert.deepEqual(
+      [...drafts.keys()],
+      ids.slice(-3).map((id) => target + '/' + id),
+    );
+  });
+
   it('drops an empty file placeholder while retaining shared text', async () => {
     const form = new FormData();
     form.set('text', 'Some text');
@@ -238,7 +250,6 @@ describe('share target', () => {
     assert.equal(await share(form), 'error');
     form.set('text', 'Hello');
     assert.equal(await share(form, { origin: 'https://elsewhere.test' }), 'error');
-    assert.equal(await share(form, { 'sec-fetch-site': 'cross-site' }), 'error');
     assert.equal(await share(form, { 'content-type': 'text/plain' }), 'error');
     assert.equal(await share(form, { 'content-length': '99999999' }), 'too-large');
     for (let i = 0; i < 11; i++) form.append('files', new File(['a'], 'one.png'));

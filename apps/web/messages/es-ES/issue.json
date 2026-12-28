@@ -145,9 +145,7 @@
     "tooLong": "El texto compartido es demasiado largo. Comparte un fragmento más corto.",
     "noProject": "No hay ningún proyecto disponible para este contenido.",
     "denied": "Elige un proyecto en el que puedas crear tickets.",
-    "cannotAttach": "Elige un proyecto en el que puedas adjuntar archivos.",
-    "review": "Revisar ticket",
-    "discard": "Descartar contenido"
+    "cannotAttach": "Elige un proyecto en el que puedas adjuntar archivos."
   },
   "create": {
     "title": "Nuevo ticket",

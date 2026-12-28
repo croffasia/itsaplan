@@ -145,9 +145,7 @@
     "tooLong": "Paylaşılan metin çok uzun. Daha kısa bir bölüm seçip paylaşın.",
     "noProject": "Bu paylaşım için kullanılabilir proje yok.",
     "denied": "İş oluşturabileceğiniz bir proje seçin.",
-    "cannotAttach": "Dosya ekleyebileceğiniz bir proje seçin.",
-    "review": "İşi gözden geçir",
-    "discard": "Paylaşımı iptal et"
+    "cannotAttach": "Dosya ekleyebileceğiniz bir proje seçin."
   },
   "create": {
     "title": "Yeni iş",

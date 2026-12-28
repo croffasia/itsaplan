@@ -10,7 +10,23 @@ import { qk } from '@/services/queryKeys';
 import common from '../../../../../messages/en/common.json';
 import issue from '../../../../../messages/en/issue.json';
 
-it('keeps the reviewed project and retries a mobile share without duplicate uploads', async () => {
+type Share = {
+  created: string[];
+  writes: string[];
+  uploads: string[];
+  claims: () => number;
+  submit: () => HTMLButtonElement;
+  title: () => HTMLInputElement;
+  type: (value: string) => void;
+  removeButtons: () => number;
+  remove: (name: string) => void;
+  pick: (name: string) => Promise<void>;
+  refresh: (projects: unknown[]) => Promise<void>;
+  market: unknown;
+  operations: unknown;
+};
+
+async function withShare(failFirstClaim: boolean, run: (share: Share) => Promise<void>) {
   const dom = new JSDOM('<div id="root"></div>', {
     url: 'https://example.test/',
     pretendToBeVisual: true,
@@ -23,6 +39,7 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
     },
     __ITSAPLAN_ENV__: { value: { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' } },
   });
+  win.Element.prototype.scrollIntoView = () => {};
   win.Range.prototype.getClientRects = () => [] as never;
   win.Range.prototype.getBoundingClientRect = () => new win.DOMRect();
   let claims = 0;
@@ -33,9 +50,15 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
   const globals: Record<string, unknown> = {
     window: win,
     IS_REACT_ACT_ENVIRONMENT: true,
+    ResizeObserver: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method !== 'POST') return Response.json(null);
       const path = new URL(String(input)).pathname;
+      if (path.includes('lost.LST')) return Response.json({ error: 'Offline' }, { status: 503 });
+      if (init?.method !== 'POST') return Response.json(null);
       writes.push(path);
       if (init.body instanceof FormData) {
         uploads.push((init.body.get('file') as File).name);
@@ -87,7 +110,16 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
     labels: [],
   } as unknown as ProjectDetail;
   const other = { ...project.project, id: 2, ref: 'ops.OPS', name: 'Operations' };
-  client.setQueryData(qk.projects, [project.project, other]);
+  const readOnly = { ...project.project, id: 3, ref: 'docs.DOC', name: 'Handbook' };
+  const lost = { ...project.project, id: 4, ref: 'lost.LST', name: 'Unreachable' };
+  const all = [project.project, other, readOnly, lost];
+  client.setQueryData(qk.projects, all);
+  client.setQueryData(qk.project(readOnly.ref), {
+    ...project,
+    project: readOnly,
+    viewer: { role: 'member' },
+    permissions: {},
+  });
   client.setQueryData(qk.project(other.ref), { ...project, project: other });
   client.setQueryData(qk.project(project.project.ref), project);
   const files = [
@@ -106,7 +138,7 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
       headers: new Headers({ expires: new Date(Date.now() + 60_000).toUTCString() }),
     }),
     delete: async () => {
-      if (++claims === 1) throw new Error('Cache unavailable');
+      if (++claims === 1 && failFirstClaim) throw new Error('Cache unavailable');
       return true;
     },
   };
@@ -135,107 +167,53 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
         </StrictMode>,
       ),
     );
-    const review = [...document.querySelectorAll('button')].find(
-      (b) => b.textContent === issue.shareTarget.review,
-    )!;
-    assert.ok(review);
-    assert.equal(review.disabled, false);
-    const picker = document.querySelector('select')!;
-    function pick(ref: string) {
-      act(() => {
-        picker.value = ref;
-        picker.dispatchEvent(new win.Event('change', { bubbles: true }));
-      });
-    }
-    async function refresh(projects: ProjectDetail['project'][]) {
-      await act(async () => {
-        client.setQueryData(qk.projects, projects);
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-    }
-    pick(other.ref);
-    assert.equal(picker.value, other.ref);
-    await refresh([project.project, { ...other, isHidden: true }]);
-    assert.equal(picker.value, '');
-    assert.equal(review.disabled, true);
-    assert.equal(claims, 0);
-    // A different project may also reuse the old ref before its detail query updates.
-    await refresh([project.project, { ...other, id: 3 }]);
-    assert.equal(picker.value, '');
-    pick(other.ref);
-    assert.equal(review.disabled, true);
-    pick(project.project.ref);
-    assert.equal(review.disabled, false);
-    await act(async () => review.click());
-    const submit = document.querySelector<HTMLButtonElement>('header button:last-child')!;
-    assert.equal(submit.textContent, issue.create.submitShort);
-    assert.equal(submit.disabled, true);
-    assert.ok(document.body.textContent?.includes('notes.txt'));
-    assert.equal(document.querySelectorAll('[aria-label^="Remove "]').length, 4);
-    act(() =>
-      document.querySelector<HTMLButtonElement>('[aria-label="Remove notes.txt"]')!.click(),
-    );
-    assert.equal(submit.disabled, true);
-    assert.ok(document.body.textContent?.includes(common.attachmentPreview.empty));
-    act(() =>
-      document.querySelector<HTMLButtonElement>('[aria-label="Remove empty.jpg"]')!.click(),
-    );
-    assert.equal(submit.disabled, false);
-    const title = document.querySelector<HTMLInputElement>(
-      'input[placeholder="' + issue.create.titlePlaceholder + '"]',
-    )!;
-    const setTitle = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!;
-    act(() => {
-      setTitle.call(title, 'Shared page');
-      title.dispatchEvent(new win.Event('input', { bubbles: true }));
-    });
-    await refresh([other, { ...project.project, id: 3, isHidden: true }]);
-    await act(async () => submit.click());
-    assert.equal(claims, 0);
-    assert.deepEqual(writes, []);
-    await refresh([other]);
-    assert.equal(picker.value, project.project.ref);
-    await act(async () => submit.click());
-    assert.equal(claims, 0);
-    assert.deepEqual(writes, []);
-    await refresh([other, project.project]);
-    async function refreshDetail(id: number) {
-      await act(async () => {
-        client.setQueryData(qk.project(project.project.ref), {
-          ...project,
-          project: { ...project.project, id },
+    const setValue = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!;
+    const title = () =>
+      document.querySelector<HTMLInputElement>(
+        'input[placeholder="' + issue.create.titlePlaceholder + '"]',
+      )!;
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    await run({
+      created,
+      writes,
+      uploads,
+      claims: () => claims,
+      submit: () => document.querySelector<HTMLButtonElement>('header > button:last-child')!,
+      title,
+      type: (value) =>
+        act(() => {
+          setValue.call(title(), value);
+          title().dispatchEvent(new win.Event('input', { bubbles: true }));
+        }),
+      removeButtons: () => document.querySelectorAll('[aria-label^="Remove "]').length,
+      remove: (name) =>
+        act(() =>
+          document.querySelector<HTMLButtonElement>(`[aria-label="Remove ${name}"]`)!.click(),
+        ),
+      pick: async (name) => {
+        await act(async () =>
+          [...document.querySelectorAll('button')]
+            .find((button) => button.textContent?.startsWith(issue.create.pickProject))!
+            .click(),
+        );
+        const row = [...document.querySelectorAll<HTMLElement>('[cmdk-item]')].find(
+          (item) => item.textContent === name,
+        );
+        assert.ok(row, name);
+        await act(async () => {
+          row.click();
+          await settle();
         });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-    }
-    await refreshDetail(3);
-    assert.equal(submit.isConnected, true);
-    await act(async () => submit.click());
-    assert.equal(claims, 0);
-    assert.deepEqual(writes, []);
-    assert.equal(title.value, 'Shared page');
-    await refreshDetail(project.project.id);
-    await act(async () => submit.click());
-    assert.deepEqual(writes, []);
-    assert.equal(claims, 1);
-    assert.ok(document.body.textContent?.includes(issue.shareTarget.unavailable));
-    assert.equal(document.querySelectorAll('[aria-label^="Remove "]').length, 2);
-    assert.equal(submit.isConnected, true);
-    assert.equal(title.value, 'Shared page');
-    assert.equal(submit.disabled, false);
-    await act(async () => {
-      submit.click();
-      submit.click();
-      document.querySelector<HTMLButtonElement>('header button:first-child')!.click();
+      },
+      refresh: async (projects) => {
+        await act(async () => {
+          client.setQueryData(qk.projects, projects);
+          await settle();
+        });
+      },
+      market: project.project,
+      operations: other,
     });
-    assert.equal(claims, 2);
-    assert.deepEqual(writes, [
-      '/projects/team.MKT/issues',
-      '/issues/27/attachments',
-      '/issues/27/attachments',
-    ]);
-    assert.deepEqual(uploads, ['photo.jpg', 'screen.png']);
-    assert.deepEqual(created, ['/acme/team/issue/MKT-42']);
   } finally {
     act(() => root.unmount());
     client.clear();
@@ -247,4 +225,104 @@ it('keeps the reviewed project and retries a mobile share without duplicate uplo
       else Reflect.deleteProperty(globalThis, key);
     }
   }
+}
+
+it('keeps a mobile share while the project changes and retries without duplicate uploads', async () => {
+  await withShare(true, async (share) => {
+    const text = () => document.body.textContent ?? '';
+    assert.ok(text().includes('Market'));
+    assert.equal(share.title().value, 'Original title');
+    assert.equal(share.removeButtons(), 4);
+    assert.equal(share.submit().disabled, true);
+    share.remove('notes.txt');
+    assert.equal(share.submit().disabled, true);
+    assert.ok(text().includes(common.attachmentPreview.empty));
+    share.remove('empty.jpg');
+    assert.equal(share.submit().disabled, false);
+    share.type('Shared page');
+
+    // The text can come from another site, so Enter does not create the issue.
+    act(() => {
+      share.title().focus();
+      share
+        .title()
+        .dispatchEvent(
+          new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+    });
+    assert.equal(share.claims(), 0);
+    assert.deepEqual(share.writes, []);
+
+    // A project that does not load leaves the form as it was.
+    const before = share.title();
+    await share.pick('Unreachable');
+    assert.ok(text().includes('Offline'));
+    assert.equal(share.title(), before);
+    assert.equal(share.submit().disabled, false);
+
+    await share.pick('Handbook');
+    assert.ok(text().includes(issue.shareTarget.denied));
+    assert.equal(share.submit().disabled, true);
+    await share.pick('Operations');
+    assert.equal(share.title().value, 'Shared page');
+    assert.equal(share.removeButtons(), 2);
+    assert.equal(share.submit().disabled, false);
+
+    // A refetch of the list neither moves the form to another project nor drops the edits.
+    const form = share.title();
+    await share.refresh([share.market]);
+    assert.equal(share.title(), form);
+    assert.equal(form.value, 'Shared page');
+    await share.refresh([share.market, share.operations]);
+
+    await act(async () => share.submit().click());
+    assert.deepEqual(share.writes, []);
+    assert.equal(share.claims(), 1);
+    assert.ok(text().includes(issue.shareTarget.unavailable));
+    assert.equal(share.title().value, 'Shared page');
+    assert.equal(share.removeButtons(), 2);
+
+    await act(async () => {
+      share.submit().click();
+      share.submit().click();
+    });
+    assert.equal(share.claims(), 2);
+    assert.deepEqual(share.writes, [
+      '/projects/ops.OPS/issues',
+      '/issues/27/attachments',
+      '/issues/27/attachments',
+    ]);
+    assert.deepEqual(share.uploads, ['photo.jpg', 'screen.png']);
+    assert.deepEqual(share.created, ['/acme/ops/issue/OPS-42']);
+  });
+});
+
+it('discards a mobile share when the form is closed', async () => {
+  await withShare(false, async (share) => {
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('header > button:first-child')!.click(),
+    );
+    assert.equal(share.claims(), 1);
+    assert.deepEqual(share.writes, []);
+    assert.deepEqual(share.created, ['/']);
+  });
+});
+
+it('stays where the person went when they close the form while it saves', async () => {
+  await withShare(false, async (share) => {
+    share.remove('notes.txt');
+    share.remove('empty.jpg');
+    share.type('Shared page');
+    await act(async () => {
+      share.submit().click();
+      document.querySelector<HTMLButtonElement>('header > button:first-child')!.click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    assert.deepEqual(share.writes, [
+      '/projects/team.MKT/issues',
+      '/issues/27/attachments',
+      '/issues/27/attachments',
+    ]);
+    assert.deepEqual(share.created, ['/']);
+  });
 });

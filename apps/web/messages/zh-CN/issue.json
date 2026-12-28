@@ -145,9 +145,7 @@
     "tooLong": "分享的文本过长。请选择较短的片段再分享。",
     "noProject": "没有可接收此内容的项目。",
     "denied": "请选择你可以创建工作项的项目。",
-    "cannotAttach": "请选择你可以添加附件的项目。",
-    "review": "检查工作项",
-    "discard": "取消分享"
+    "cannotAttach": "请选择你可以添加附件的项目。"
   },
   "create": {
     "title": "新建工作项",

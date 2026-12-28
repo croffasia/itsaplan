@@ -126,7 +126,6 @@ export default function MemberAddDialog({
   }
 
   return (
-    // Held at the top, so the open picker stays in place while the selection grows.
     <Modal title={t('title')} onClose={onClose} wide className="top-[7.5vh] translate-y-0">
       <div className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2">

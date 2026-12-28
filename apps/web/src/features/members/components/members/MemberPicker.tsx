@@ -43,8 +43,7 @@ export default function MemberPicker({
   invite: { email: string; pending: boolean } | null;
   canAdd: boolean;
   canInvite: boolean;
-  // Agents are listed but not offered: the role applies to everyone picked, and an
-  // agent cannot be an owner.
+  // An agent cannot be an owner, so it is then listed but not offered.
   ownerPicked: boolean;
   disabled: boolean;
 }) {

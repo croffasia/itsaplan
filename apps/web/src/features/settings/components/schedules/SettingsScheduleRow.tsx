@@ -202,7 +202,7 @@ export function SettingsScheduleRow({
                 <TooltipContent>{t('moreActions')}</TooltipContent>
               </Tooltip>
               <DropdownMenuContent align="end">
-                {canEdit && schedule.type === 'cron' && (
+                {canEdit && schedule.canTrigger && schedule.type === 'cron' && (
                   <DropdownMenuItem
                     className="min-h-11 sm:min-h-8"
                     disabled={running}

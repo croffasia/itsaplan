@@ -1849,6 +1849,20 @@
       "when": 1798242207762,
       "tag": "0263_daily_log_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1798323700570,
+      "tag": "0264_document_inherited_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1798451630640,
+      "tag": "0265_canonical_priority",
+      "breakpoints": true
     }
   ]
 }

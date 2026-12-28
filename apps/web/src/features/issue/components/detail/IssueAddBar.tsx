@@ -58,7 +58,7 @@ export default function IssueAddBar({
     subtasks: features.subtasks && canEdit && canHaveSubtasks(issue),
     checklists: features.checklists && canEdit,
     links: canEdit,
-    development: permissions.can('repositories', 'edit'),
+    development: canEdit && permissions.can('repositories', 'edit'),
     worklog: features.timeLogging && canEdit,
   };
   if (!Object.values(options).some(Boolean)) return null;

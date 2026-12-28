@@ -14,9 +14,11 @@ import {
   credentialSchemaFor,
   findIntegration,
   integrationCatalog,
+  integrationKind,
   type UnifiedIntegration,
 } from './catalog';
 import { checkCredential } from './credential-check';
+import { assertModelAddress } from './model-address';
 
 // Data access for integration credentials. They belong to the team, so a
 // project-scoped caller resolves its team id first. The full credential object is
@@ -170,6 +172,7 @@ export interface NewCredentialInput {
 // A credential its service refuses is not stored. Any other answer, none included, lets
 // it through, so an outage of the service never blocks saving.
 async function assertAccepted(integrationKey: string, config: ToolConfig): Promise<void> {
+  if (integrationKind(integrationKey) === 'llm') await assertModelAddress(integrationKey, config);
   if ((await checkCredential(integrationKey, config)) !== 'rejected') return;
   const label = findIntegration(integrationKey)?.label ?? integrationKey;
   throw new HttpError(400, `${label} rejected this credential. Check it and try again.`);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { threadsToken, threadsRequest } from './client';
+import { threadsToken, threadsRequest, graphFields } from './client';
 
 const PROFILE_FIELDS = 'id,username,name,threads_profile_picture_url,threads_biography,is_verified';
 
@@ -12,8 +12,7 @@ export const threadsGetProfile: CustomToolEntry = {
   scopes: ['threads_basic'],
   description: 'Get your Threads profile: id, username, name, biography, and profile picture URL.',
   inputSchema: z.object({
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe(`Comma-separated fields to return. Default: ${PROFILE_FIELDS}.`),
   }),

@@ -119,6 +119,35 @@ describe('columns', () => {
       expect(opsAfter.map((c) => c.position)).toEqual(opsBefore.map((c) => c.position));
     });
 
+    it('places a repeated id at its first place', async () => {
+      const { asOwner } = await setupProject();
+      const inProgress = await columnByName(asOwner, 'In Progress');
+      const review = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .columns.post({ name: 'Review', stateType: 'started' })
+      ).data!;
+
+      const reordered = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns.reorder.put({ orderedIds: [review.id, inProgress.id, review.id] });
+      expect(reordered.status).toBe(200);
+      const started = reordered.data!.filter((c) => c.stateType === 'started');
+      expect(started.map((c) => c.name)).toEqual(['Review', 'In Progress']);
+      // Every column keeps a position of its own: listed ones first, the rest after them.
+      expect(new Set(reordered.data!.map((c) => c.position)).size).toBe(reordered.data!.length);
+    });
+
+    it('takes up to 1000 ids and refuses more', async () => {
+      const { asOwner } = await setupProject();
+      const [first] = await columnsOf(asOwner);
+      const ids = (count: number) => [first.id, ...Array.from({ length: count - 1 }, (_, i) => -i)];
+      const columns = asOwner.projects({ projectKey: 'MKT' }).columns;
+
+      expect((await columns.reorder.put({ orderedIds: ids(1000) })).status).toBe(200);
+      expect((await columns.reorder.put({ orderedIds: ids(1001) })).status).toBe(400);
+    });
+
     it('rejects an empty ordered list', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner

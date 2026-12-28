@@ -35,7 +35,7 @@ export default function DocumentCommentDraft({
       className="m-3 flex flex-col gap-3 rounded-xl bg-card p-3 shadow-sm"
       onSubmit={(event) => {
         event.preventDefault();
-        if (body.trim()) onSubmit(body);
+        if (!busy && body.trim()) onSubmit(body);
       }}
     >
       <DocumentCommentQuote quote={quote} />
@@ -46,6 +46,7 @@ export default function DocumentCommentDraft({
         rows={2}
         aria-label={t('add')}
         placeholder={t('placeholder')}
+        readOnly={busy}
         value={body}
         onValueChange={setBody}
         onKeyDown={(event) => {

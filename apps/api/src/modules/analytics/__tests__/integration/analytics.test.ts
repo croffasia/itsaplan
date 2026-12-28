@@ -33,7 +33,7 @@ async function createIssue(
   columnId: number,
   extra: {
     title?: string;
-    priority?: string | null;
+    priority?: 'urgent' | 'high' | 'medium' | 'low' | null;
     dueDate?: string | null;
     assigneeUserId?: string | null;
     typeId?: number | null;

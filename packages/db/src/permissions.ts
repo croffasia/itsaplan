@@ -72,6 +72,8 @@ const RESOURCE_ACTIONS: Partial<Record<PermissionResource, readonly PermissionAc
 export type PermissionExtension = {
   resource: string;
   actions?: readonly PermissionAction[];
+  // See needsWorkItems.
+  needsWorkItems?: boolean;
 } & (
   { after: PermissionResource; before?: never } | { before: PermissionResource; after?: never }
 ) &
@@ -194,13 +196,48 @@ export function normalizePermissions(input: unknown): Permissions {
   ) as Permissions;
 }
 
-// The resources where a matrix grants an action without one before it. A role stored
-// before the rule can hold some; the API refuses to save them.
+const WORK_ITEM_RESOURCES: readonly PermissionResource[] = [
+  'views',
+  'cycles',
+  'team_cycles',
+  'dashboards',
+  'states',
+  'issue_types',
+  'custom_fields',
+  'issue_templates',
+  'workflow_config',
+  'actions',
+  'webhooks',
+  'import_export',
+];
+
+// Whether a resource only shows, sets up or carries work items. It is closed to a person who
+// reads none, and a role is saved with it only together with reading them.
+export function needsWorkItems(resource: PermissionResource): boolean {
+  return extensions.get(resource)?.needsWorkItems ?? WORK_ITEM_RESOURCES.includes(resource);
+}
+
+// What a person may do with the permissions they hold. Applied to all of them together: one
+// role may read the work items that another sets up.
+export function effectivePermissions(held: Permissions): Permissions {
+  if (held.work_items.read) return held;
+  return {
+    ...(Object.fromEntries(
+      PERMISSION_RESOURCES.map((r) => [r, needsWorkItems(r) ? denyAll() : held[r]]),
+    ) as Permissions),
+    work_items: { ...denyAll(), create: held.work_items.create },
+  };
+}
+
+// The resources where a matrix grants an action without one before it, or that need work items
+// it does not read. A role stored before these rules can hold some; the API refuses to save them.
 export function permissionGaps(permissions: Permissions): PermissionResource[] {
   return PERMISSION_RESOURCES.filter((resource) => {
     const row = PERMISSION_ACTIONS.filter((a) => resourceActions(resource).includes(a)).map(
       (a) => permissions[resource][a],
     );
+    const closed = needsWorkItems(resource) && !permissions.work_items.read;
+    if (closed && row.includes(true)) return true;
     return row.some((granted, i) => granted && row[i - 1] === false);
   });
 }

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
 import { useDocumentPlace } from '../../hooks/useDocumentPlace';
+import { useHomeReadsWorkItems } from '@/hooks/useHomeReadsWorkItems';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { ApiError } from '@/lib/api/core/client';
 import { qk } from '@/services/queryKeys';
@@ -49,6 +50,7 @@ export default function DocumentView({
   const space = useDocumentSpace();
   const place = useDocumentPlace(spaceKey);
   const { can, isOwner } = useDocumentPermissions();
+  const homeReads = useHomeReadsWorkItems();
   const documentQuery = useDocumentQuery(spaceKey, documentId);
   const allDocumentsQuery = useDocumentsQuery(spaceKey);
   const allArchivedDocumentsQuery = useDocumentsQuery(spaceKey, '', true);
@@ -142,7 +144,7 @@ export default function DocumentView({
         canEdit={canEdit}
         canShare={canEdit}
         sharingEnabled={space.sharingEnabled}
-        canReadWorkItems={ownSpace || can('work_items', 'read')}
+        canReadWorkItems={ownSpace ? homeReads : can('work_items', 'read')}
         canLinkWorkItems={canEdit && (ownSpace || can('work_items', 'edit'))}
         isProjectOwner={isOwner}
         canCreate={can('documents', 'create')}

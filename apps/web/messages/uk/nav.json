@@ -48,6 +48,7 @@
   "api": "API",
   "mcpServer": "MCP-сервер",
   "godMode": "Режим адміністратора",
+  "godModeProblems": "Режим адміністратора: проблеми конфігурації",
   "godModeSection": "Режим адміністратора: {section}",
   "instanceSettings": "Налаштування інстансу",
   "backToApp": "Назад до застосунку",

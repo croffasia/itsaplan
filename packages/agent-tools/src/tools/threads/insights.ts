@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { threadsToken, threadsRequest } from './client';
+import { threadsId, threadsToken, threadsRequest } from './client';
 import { timeFilter, toUnixSeconds } from '../time';
 
 // One metric object in an insights response. The API uses two shapes per metric:
@@ -34,7 +34,7 @@ export const threadsMediaInsights: CustomToolEntry = {
   description:
     'Get lifetime insights (views, likes, replies, reposts, quotes, shares) for one of your Threads posts, by its media id. Requires the threads_manage_insights permission.',
   inputSchema: z.object({
-    mediaId: z.string().min(1).describe('Media id of the post.'),
+    mediaId: threadsId('mediaId').describe('Media id of the post.'),
     metric: z.string().optional().describe(`Comma-separated metrics. Default: ${MEDIA_METRICS}.`),
   }),
   execute: async (credential, input) => {

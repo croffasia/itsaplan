@@ -48,6 +48,7 @@
   "api": "API",
   "mcpServer": "MCP Sunucusu",
   "godMode": "Yönetici Modu",
+  "godModeProblems": "Yönetici Modu: yapılandırma sorunları",
   "godModeSection": "Yönetici Modu: {section}",
   "instanceSettings": "Örneklem ayarları",
   "backToApp": "Uygulamaya dön",

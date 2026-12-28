@@ -39,7 +39,23 @@ export function levelOptions(
   return ['none', ...catalog.actions.filter((action) => supported.has(action))];
 }
 
-// A resource that lacks the level's action takes the highest it supports below it.
+const grants = (permissions: Permissions, resource: PermissionResource) =>
+  Object.values(permissions[resource] ?? {}).includes(true);
+
+// The resources a matrix grants that need work items it does not read.
+export function missingWorkItems(
+  catalog: PermissionCatalog,
+  permissions: Permissions,
+): PermissionResource[] {
+  if (permissions.work_items?.read === true) return [];
+  return catalog.resources
+    .filter((resource) => resource.needsWorkItems && grants(permissions, resource.key))
+    .map((resource) => resource.key);
+}
+
+// A resource that lacks the level's action takes the highest it supports below it. Taking the
+// work items away takes what needs them too, and granting something that needs them lets the
+// role read work items.
 export function withLevel(
   catalog: PermissionCatalog,
   permissions: Permissions,
@@ -54,7 +70,31 @@ export function withLevel(
       catalog.actions.map((action, i) => [action, i < granted && supported.includes(action)]),
     ) as ResourcePermissions;
   }
+  const missing = missingWorkItems(catalog, next);
+  if (missing.length > 0 && resources.includes('work_items')) {
+    return withLevel(catalog, next, missing, 'none');
+  }
+  if (missing.some((resource) => resources.includes(resource))) {
+    return { ...next, work_items: { ...next.work_items, read: true } };
+  }
   return next;
+}
+
+// What withLevel lets the role read and what it closes besides the resources it is given.
+export function linkedChanges(
+  catalog: PermissionCatalog,
+  permissions: Permissions,
+  resources: PermissionResource[],
+  level: AccessLevel,
+): { opens: PermissionResource[]; closes: PermissionResource[] } {
+  const next = withLevel(catalog, permissions, resources, level);
+  const others = catalog.resources
+    .map((resource) => resource.key)
+    .filter((key) => !resources.includes(key));
+  return {
+    opens: others.filter((key) => !permissions[key].read && next[key].read),
+    closes: others.filter((key) => grants(permissions, key) && !grants(next, key)),
+  };
 }
 
 // The level the resources are all on. Null when they differ, or when one grants an action
@@ -73,15 +113,22 @@ export function accessLevel(
   return levelOptions(catalog, resources).find(matches) ?? null;
 }
 
-// The resources where a matrix grants an action without one before it, which the API
-// refuses to save.
-export function permissionGaps(
+// The resources where a matrix grants an action without one before it.
+export function outOfOrder(
   catalog: PermissionCatalog,
   permissions: Permissions,
 ): PermissionResource[] {
   return catalog.resources
     .map((resource) => resource.key)
     .filter((key) => accessLevel(catalog, permissions, [key]) === null);
+}
+
+// The resources the API refuses to save a role with.
+export function permissionGaps(
+  catalog: PermissionCatalog,
+  permissions: Permissions,
+): PermissionResource[] {
+  return [...outOfOrder(catalog, permissions), ...missingWorkItems(catalog, permissions)];
 }
 
 // A role only grants changing these: whoever reads the resource named here reads them too.
@@ -157,6 +204,8 @@ export interface HeldRole {
   name: string | null;
 }
 
+// What the matrices give together. When none of them reads work items, what needs those is
+// closed, and so is changing them; the API still lets the person create one.
 export function mergeMatrices(catalog: PermissionCatalog, matrices: Permissions[]): Permissions {
   const out = {} as Permissions;
   for (const { key } of catalog.resources) {
@@ -164,7 +213,11 @@ export function mergeMatrices(catalog: PermissionCatalog, matrices: Permissions[
       catalog.actions.map((action) => [action, matrices.some((matrix) => matrix[key][action])]),
     ) as ResourcePermissions;
   }
-  return out;
+  if (out.work_items.read) return out;
+  return {
+    ...withLevel(catalog, out, missingWorkItems(catalog, out), 'none'),
+    work_items: { ...out.work_items, edit: false, delete: false },
+  };
 }
 
 // What a project membership resolves to, read from the team's roles rather than

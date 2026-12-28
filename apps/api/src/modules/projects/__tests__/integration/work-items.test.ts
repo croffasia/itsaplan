@@ -137,25 +137,38 @@ describe('work items of several projects', () => {
     expect(byRef.data![0]).not.toHaveProperty('boardRev');
     expect(byRef.data!.map((one) => [one.project.id, one.issues])).toEqual([[mkt.id, []]]);
     expect(byId.data).toEqual([]);
+    expect((await asMember.projects.get()).data).toMatchObject([{ canReadWorkItems: false }]);
+    expect((await asOwner.projects.get()).data).toMatchObject([
+      { canReadWorkItems: true },
+      { canReadWorkItems: true },
+    ]);
   });
 
   it('loads a dashboard from the projects whose dashboards the caller reads', async () => {
-    const { asOwner, mkt, ops } = await setup();
-    const dashboards = await createRole(asOwner, 'MKT', {
-      name: 'Dashboards only',
-      permissions: { dashboards: { read: true } },
+    const { asOwner, mkt, ops, task } = await setup();
+    const read = { read: true };
+    const issuesOnly = await createRole(asOwner, 'MKT', {
+      name: 'Issues only',
+      permissions: { work_items: read },
     });
-    const asMember = await addProjectMember(asOwner, 'MKT', dashboards.data!.id);
+    const dashboards = await createRole(asOwner, 'MKT', {
+      name: 'Dashboards',
+      permissions: { work_items: read, dashboards: read },
+    });
+    const asMember = await addProjectMember(asOwner, 'MKT', issuesOnly.data!.id);
+    const asReader = await addProjectMember(asOwner, 'MKT', dashboards.data!.id);
     const ids = `${mkt.id},${ops.id}`;
+    const query = { ids, section: 'dashboards' as const };
 
     const board = await asMember.projects['work-items'].get({ query: { ids } });
-    const dashboard = await asMember.projects['work-items'].get({
-      query: { ids, section: 'dashboards' },
-    });
+    const closed = await asMember.projects['work-items'].get({ query });
+    const open = await asReader.projects['work-items'].get({ query });
 
-    expect(board.data).toEqual([]);
-    expect(dashboard.data![0]).not.toHaveProperty('boardRev');
-    expect(dashboard.data!.map((one) => [one.project.id, one.issues])).toEqual([[mkt.id, []]]);
+    expect(board.data!.map((one) => one.project.id)).toEqual([mkt.id]);
+    expect(closed.data).toEqual([]);
+    expect(open.data!.map((one) => [one.project.id, one.issues.map((i) => i.id)])).toEqual([
+      [mkt.id, [task.id]],
+    ]);
   });
 
   it('serves an archived project opened by address and leaves it off a board', async () => {

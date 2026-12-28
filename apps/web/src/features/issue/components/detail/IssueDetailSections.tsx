@@ -87,7 +87,7 @@ export default function IssueDetailSections({
         issueTitle={issue.title}
         links={issue.development ?? []}
         canEdit={canEdit}
-        canManage={permissions.can('repositories', 'edit')}
+        canManage={canEdit && permissions.can('repositories', 'edit')}
         adding={adding?.section === 'development' ? adding.mode : null}
         onAddingChange={(mode) => onAddingChange(mode ? { section: 'development', mode } : null)}
       />

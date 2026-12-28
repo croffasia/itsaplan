@@ -393,6 +393,7 @@
     "agentStarted": "hat den Vorgang übernommen",
     "agentFinished": "hat die Arbeit am Vorgang abgeschlossen",
     "agentFailed": "konnte den Vorgang nicht abschließen",
+    "pullRequestClosed": "hat Pull Request <v>{pr}</v> geschlossen",
     "pullRequestMerged": "hat Pull Request <v>{pr}</v> gemergt",
     "pullRequestOpened": "hat Pull Request <v>{pr}</v> geöffnet",
     "worklogAdded": "hat <v>{time}</v> am <v>{date}</v> erfasst",

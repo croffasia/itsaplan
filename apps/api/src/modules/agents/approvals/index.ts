@@ -11,6 +11,7 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { idList } from '#shared/schemas';
 import { resolveDiscussion } from '#modules/discussions/service';
 import { isAgentUser } from '../core/service';
+import { isOnWorkItems } from './access';
 import { listApprovalActionOptions, listApprovalActions } from './actions';
 import { approve, assign, reject } from './decide';
 import {
@@ -127,8 +128,11 @@ export const agentApprovalRoutes = new Elysia({
 
   .get(
     '/agent-approvals/:approvalId/assignees',
-    async ({ params, user }) =>
-      listAssignees(await getApproval(params.approvalId, requireUser(user).id)),
+    async ({ params, user }) => {
+      const asked = await getApproval(params.approvalId, requireUser(user).id);
+      const issueId = asked.issue?.id ?? null;
+      return listAssignees(asked, isOnWorkItems({ action: asked.action, issueId }));
+    },
     {
       params: approvalParams,
       response: { 200: PersonListResponse, ...commonErrors },

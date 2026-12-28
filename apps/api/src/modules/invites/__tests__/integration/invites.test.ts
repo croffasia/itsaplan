@@ -1,10 +1,12 @@
 import { describe, it, expect, afterAll, afterEach, beforeAll, beforeEach } from 'bun:test';
 import { db, notificationDelivery } from '@repo/db';
+import { sql } from 'drizzle-orm';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createRole } from '#tests/helpers/roles';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Integration coverage for the invites feature: the routes that create/list/revoke
 // invites into a project and into a team, and the invitee-side routes that read,
@@ -701,6 +703,47 @@ describe('invites', () => {
         role: 'owner',
       });
       expect(members.data?.ownerCount).toBe(2);
+    });
+
+    it('leaves no project membership behind when the team removes the invitee meanwhile', async () => {
+      const owner = await setupOwner();
+      const ops = (await createProject(owner.api, { key: 'OPS', name: 'Operations' })).data!;
+      const invitee = await signUpTestUser();
+      const inviteeApi = authedApi(invitee.cookie);
+      const projectInvite = await owner.api
+        .projects({ projectKey: 'OPS' })
+        .invites.post({ email: invitee.email, role: 'member' });
+      const teamId = await ownTeamId(owner.api);
+      const teamInvite = await owner.api
+        .teams({ teamId })
+        .invites.post({ email: invitee.email, role: 'member' });
+      await inviteeApi.invites({ token: teamInvite.data!.token }).accept.post();
+
+      const requests = await db.transaction(async (tx) => {
+        // Holding the project row stops the accept at its project_member insert, which waits
+        // on the foreign key, after it has found the team row.
+        await tx.execute(sql`SELECT 1 FROM project WHERE id = ${ops.id} FOR UPDATE`);
+        const accepting = send(() =>
+          inviteeApi.invites({ token: projectInvite.data!.token }).accept.post(),
+        );
+        const pid = await blockedBy(tx, null, () => accepting.done);
+        if (pid === null) throw new Error('Expected the accept to be held');
+        const removing = send(() =>
+          owner.api.teams({ teamId }).members({ userId: invitee.userId }).delete(),
+        );
+        await blockedBy(tx, pid, () => removing.done);
+        return { accepting, removing };
+      });
+      const [accepted, removed] = await Promise.all([
+        requests.accepting.response,
+        requests.removing.response,
+      ]);
+      expect(accepted.status).toBe(200);
+      expect(removed.status).toBe(204);
+
+      expect((await inviteeApi.projects({ projectKey: 'OPS' }).get()).status).toBe(403);
+      const members = await owner.api.teams({ teamId }).members.get();
+      expect(members.data!.items.map((m) => m.userId)).not.toContain(invitee.userId);
     });
   });
 

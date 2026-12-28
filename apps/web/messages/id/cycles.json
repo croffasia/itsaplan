@@ -1,5 +1,6 @@
 {
   "title": "Cycle",
+  "noAccess": "Anda tidak memiliki akses ke cycle.",
   "newCycle": "Cycle baru",
   "status": {
     "upcoming": "Mendatang",

@@ -1,6 +1,8 @@
 -- Below a private page every page is private and opens to everyone who opens that page: the
--- parent's owner and members, the subpage's own owner left out. Rebalance mode keeps these changes
--- out of page history, as the API does when it passes access down.
+-- parent's owner and members, the subpage's own owner left out. The walk starts only at private
+-- pages with no private page above them, so a page is reached once and takes one audience.
+-- Rebalance mode keeps these changes out of page history, as the API does when it passes access
+-- down.
 SELECT set_config('app.document_rebalance', 'true', true);
 --> statement-breakpoint
 CREATE TEMP TABLE document_access_plan ON COMMIT DROP AS
@@ -9,6 +11,16 @@ WITH RECURSIVE
     SELECT document_id, array_agg(user_id) AS ids
     FROM project_document_member
     GROUP BY document_id
+  ),
+  below_private AS (
+    SELECT child.id
+    FROM project_document page
+    JOIN project_document child ON child.parent_id = page.id
+    WHERE page.is_private
+    UNION
+    SELECT child.id
+    FROM below_private below
+    JOIN project_document child ON child.parent_id = below.id
   ),
   walk AS (
     SELECT
@@ -19,8 +31,7 @@ WITH RECURSIVE
       true AS same
     FROM project_document page
     LEFT JOIN shared ON shared.document_id = page.id
-    LEFT JOIN project_document parent ON parent.id = page.parent_id
-    WHERE page.is_private AND (parent.id IS NULL OR NOT parent.is_private)
+    WHERE page.is_private AND page.id NOT IN (SELECT id FROM below_private)
     UNION ALL
     SELECT
       child.id,

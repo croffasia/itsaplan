@@ -48,6 +48,7 @@
   "api": "API",
   "mcpServer": "سرور MCP",
   "godMode": "حالت God",
+  "godModeProblems": "حالت God: مشکلات پیکربندی",
   "godModeSection": "حالت God: {section}",
   "instanceSettings": "تنظیمات سامانه",
   "backToApp": "بازگشت به اپ",

@@ -393,6 +393,7 @@
     "agentStarted": "mulai mengerjakan issue",
     "agentFinished": "selesai mengerjakan issue",
     "agentFailed": "tidak dapat menyelesaikan issue",
+    "pullRequestClosed": "menutup pull request <v>{pr}</v>",
     "pullRequestMerged": "menggabungkan pull request <v>{pr}</v>",
     "pullRequestOpened": "membuka pull request <v>{pr}</v>",
     "worklogAdded": "mencatat <v>{time}</v> pada <v>{date}</v>",

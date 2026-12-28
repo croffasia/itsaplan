@@ -393,6 +393,7 @@
     "agentStarted": "接手了該工作項目",
     "agentFinished": "完成了該工作項目的處理",
     "agentFailed": "未能完成該工作項目",
+    "pullRequestClosed": "關閉了 Pull Request <v>{pr}</v>",
     "pullRequestMerged": "合併了 Pull Request <v>{pr}</v>",
     "pullRequestOpened": "開啟了 Pull Request <v>{pr}</v>",
     "worklogAdded": "記錄了 <v>{date}</v> 的 <v>{time}</v>",

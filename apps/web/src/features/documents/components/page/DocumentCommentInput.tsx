@@ -43,6 +43,7 @@ export default function DocumentCommentInput({
         onChange={mention.onChange}
         onBlur={mention.close}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
           if (!mention.onKeyDown(event)) onKeyDown?.(event);
         }}
       />

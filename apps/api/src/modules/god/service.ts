@@ -39,7 +39,7 @@ import { accountReady, accountsManagedByScim } from '@repo/auth';
 import { iso } from '#shared/lib';
 import { deleteAccount } from '#shared/account-deletion';
 import { memberPermissions } from '#shared/member-roles';
-import type { Permissions } from '#shared/permissions';
+import { effectivePermissions, type Permissions } from '#shared/permissions';
 import { listAllMembers, listMemberContexts, toMemberContext } from '#modules/members/service';
 import type { TeamStanding } from '#modules/teams/service';
 
@@ -85,7 +85,7 @@ export interface InstanceUserProject {
   role: 'owner' | 'member';
   roleId: number | null;
   roleName: string | null;
-  // The effective matrix, as toMemberContext resolves it.
+  // The effective matrix.
   permissions: Permissions;
   ownerCount: number;
   joinedAt: string;
@@ -259,7 +259,7 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
       roleId: m.roleId,
       roleName: m.roleName,
       ownerCount: ownerCounts.get(m.projectId) ?? 0,
-      permissions: toMemberContext(role, m.permissions).permissions,
+      permissions: effectivePermissions(toMemberContext(role, m.permissions).permissions),
       joinedAt: iso(m.joinedAt),
     };
   });
@@ -555,7 +555,7 @@ export async function getInstanceProject(projectId: number): Promise<InstancePro
         role: m.role,
         roleId: m.roleId,
         roleName: m.roleName,
-        permissions: context.permissions,
+        permissions: effectivePermissions(context.permissions),
         description: m.description,
         timezone: m.timezone,
         joinedAt: m.createdAt,

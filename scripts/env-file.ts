@@ -45,6 +45,18 @@ export class EnvFile {
     if (this.isPlaceholder(key)) this.set(key, randomBytes(32).toString('base64'));
   }
 
+  /** Replaces the value whatever it holds. Hex, because the compose files put the database
+   *  password into DATABASE_URL unescaped. */
+  regenerate(key: string) {
+    this.set(key, randomBytes(32).toString('hex'));
+  }
+
+  databaseUrl(port: number | string, database = this.get('POSTGRES_DB')) {
+    // The password reaches the URL as a component; a typed one may need escaping.
+    const password = encodeURIComponent(this.get('POSTGRES_PASSWORD'));
+    return `postgres://${this.get('POSTGRES_USER')}:${password}@localhost:${port}/${database}`;
+  }
+
   save() {
     writeFileSync(this.path, this.text);
   }

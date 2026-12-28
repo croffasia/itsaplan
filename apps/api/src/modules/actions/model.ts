@@ -1,4 +1,5 @@
 import { getSchemaValidator, t } from 'elysia';
+import { orderedIdsField } from '#shared/reorder';
 import { updateIssueBody } from '#modules/issues/model';
 
 const actionEffect = t.Pick(
@@ -58,5 +59,5 @@ export const createActionBody = t.Object({
 export const updateActionBody = t.Partial(createActionBody);
 
 export const reorderActionsBody = t.Object({
-  orderedIds: t.Array(t.Integer(), { minItems: 1 }),
+  orderedIds: orderedIdsField,
 });

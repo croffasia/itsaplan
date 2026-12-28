@@ -9,6 +9,8 @@ import { GOD_SECTIONS } from '@/utils/godSections';
 import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { useGodSectionText } from '@/hooks/useSectionLabels';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
+import { useSession } from '@/lib/auth-client';
+import { useInstanceProblemsQuery } from '@/services/instanceProblems.service';
 import {
   Sidebar,
   SidebarContent,
@@ -38,6 +40,9 @@ export default function GodSidebar() {
   const sectionOn = useGodSectionOn();
   const sections = sectionOn ? GOD_SECTIONS.filter((s) => sectionOn(s.slug)) : [];
   const groups = [...new Set(sections.map((s) => s.group))];
+  // GodShell renders this sidebar for everyone who opens /god, and the list is the owner's.
+  const isGod = useSession().data?.user.role === 'god';
+  const problems = useInstanceProblemsQuery(isGod && sectionOn?.('problems') === true).data;
 
   return (
     <Sidebar collapsible="icon" side={side} className="border-divider">
@@ -100,6 +105,7 @@ export default function GodSidebar() {
                         icon={stillMenuIcon(section.icon)}
                         label={god.section(section.slug).label}
                         active={pathname === godPath(section.slug)}
+                        badge={section.slug === 'problems' ? problems?.length : undefined}
                       />
                     ))}
                   {integrations.length > 0 && (

@@ -1,6 +1,7 @@
 import { db, issue, issueChecklist, issueChecklistItem, project, projectColumn } from '@repo/db';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
+import { listedOrder } from '#shared/reorder';
 import { getProjectById } from '#modules/projects/service';
 import { recordActivity, recordActivityEntries, rowSide } from './activity';
 
@@ -305,14 +306,11 @@ export async function reorderChecklists(
   issueId: number,
   orderedIds: number[],
 ): Promise<ChecklistRow[]> {
-  await db.transaction(async (tx) => {
-    for (const [position, id] of orderedIds.entries()) {
-      await tx
-        .update(issueChecklist)
-        .set({ position })
-        .where(and(eq(issueChecklist.id, id), eq(issueChecklist.issueId, issueId)));
-    }
-  });
+  const { position, listed } = listedOrder(issueChecklist.id, orderedIds);
+  await db
+    .update(issueChecklist)
+    .set({ position })
+    .where(and(listed, eq(issueChecklist.issueId, issueId)));
   return listChecklists(issueId);
 }
 
@@ -437,13 +435,10 @@ export async function reorderChecklistItems(
   checklistId: number,
   orderedIds: number[],
 ): Promise<ChecklistItemRow[]> {
-  await db.transaction(async (tx) => {
-    for (const [position, id] of orderedIds.entries()) {
-      await tx
-        .update(issueChecklistItem)
-        .set({ position })
-        .where(and(eq(issueChecklistItem.id, id), eq(issueChecklistItem.checklistId, checklistId)));
-    }
-  });
+  const { position, listed } = listedOrder(issueChecklistItem.id, orderedIds);
+  await db
+    .update(issueChecklistItem)
+    .set({ position })
+    .where(and(listed, eq(issueChecklistItem.checklistId, checklistId)));
   return listItems(checklistId);
 }

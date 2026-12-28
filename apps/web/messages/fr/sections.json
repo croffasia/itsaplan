@@ -30,6 +30,10 @@
       "label": "Rôles système",
       "description": "Des rôles par défaut disponibles pour toutes les équipes de cette instance."
     },
+    "problems": {
+      "label": "Problèmes",
+      "description": "Ce qui, dans la configuration de cette instance, la met en danger, et comment corriger chaque point."
+    },
     "general": {
       "label": "Général",
       "description": "Les paramètres qui s'appliquent à tous les espaces de travail de cette instance."

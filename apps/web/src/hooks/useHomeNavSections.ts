@@ -22,6 +22,7 @@ import SidebarProjectTree from '@/components/layout/SidebarProjectTree';
 import SidebarAgentRuns from '@/components/layout/SidebarAgentRuns';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { useDiscussionsUnread } from './useDiscussionsUnread';
+import { useHomeReadsWorkItems } from './useHomeReadsWorkItems';
 import { useInboxUnread } from './useInboxUnread';
 import { useWorkspaceSlug } from './useWorkspaceSlug';
 
@@ -37,6 +38,7 @@ export function useHomeNavSections(): HomeSections {
   const { data: unreadDiscussions } = useDiscussionsUnread(workspaceId ?? null);
   const requests = useApprovalCountsQuery(workspaceId ? { workspaceId } : null).data?.mine;
   const running = useRunningRunsQuery(null, true).data ?? 0;
+  const readsWorkItems = useHomeReadsWorkItems();
   return useHomeSections({
     spaces: [
       {
@@ -68,12 +70,25 @@ export function useHomeNavSections(): HomeSections {
         icon: MessagesSquareIcon,
         badge: unreadDiscussions,
       },
-      { slug: 'boards', label: t('boards'), icon: LayersIcon, group: 'work' },
-      { slug: 'cycles', label: t('cycles'), icon: CirclePlayIcon, group: 'work' },
+      ...(readsWorkItems
+        ? [
+            { slug: 'boards', label: t('boards'), icon: LayersIcon, group: 'work' },
+            { slug: 'cycles', label: t('cycles'), icon: CirclePlayIcon, group: 'work' },
+          ]
+        : []),
       { slug: 'initiatives', label: t('initiatives'), icon: Navigation2Icon, group: 'work' },
       { slug: 'docs', label: t('documents'), icon: FileIcon, group: 'knowledge' },
       { slug: 'notes', label: t('notes'), icon: StickyNoteIcon, group: 'knowledge' },
-      { slug: 'dashboards', label: t('dashboards'), icon: LayoutDashboardIcon, group: 'insights' },
+      ...(readsWorkItems
+        ? [
+            {
+              slug: 'dashboards',
+              label: t('dashboards'),
+              icon: LayoutDashboardIcon,
+              group: 'insights',
+            },
+          ]
+        : []),
       { slug: 'agents', label: tSections('ai-agents.label'), icon: BotIcon, group: 'ai-team' },
       { slug: 'schedules', label: tSections('schedules.label'), icon: ClockIcon, group: 'ai-team' },
     ],

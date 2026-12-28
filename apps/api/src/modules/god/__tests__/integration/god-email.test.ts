@@ -68,16 +68,16 @@ describe('god email settings', () => {
         enabled: true,
         host: 'smtp.saved.example',
         port: 587,
-        encryption: 'ssl',
+        encryption: 'tls',
         username: 'saved@example.com',
         timeout: 5,
       },
       from: 'draft@example.com',
     });
 
-    expect(draft.smtp).toMatchObject({ encryption: 'ssl', password: 'stored-secret' });
+    expect(draft.smtp).toMatchObject({ timeout: 5, password: 'stored-secret' });
     expect(await getInstanceEmailConfig()).toMatchObject({
-      smtp: { encryption: 'tls', password: 'stored-secret' },
+      smtp: { timeout: 10, password: 'stored-secret' },
       from: 'saved@example.com',
     });
   });
@@ -109,6 +109,32 @@ describe('god email settings', () => {
 
     const resent = await settings.put({ smtp: { ...moved.smtp, password: 'other-secret' } });
     expect(resent.data!.smtp).toMatchObject({ host: '127.0.0.1', hasPassword: true });
+  });
+
+  it('asks for the password again before it is tested or saved without TLS', async () => {
+    const { god } = await setup();
+    const settings = god.api.god['email-settings'];
+    const smtp = {
+      enabled: true,
+      host: '127.0.0.1',
+      port: 1,
+      encryption: 'tls' as const,
+      username: 'saved@example.com',
+      timeout: 1,
+    };
+    await settings.put({ smtp: { ...smtp, password: 'stored-secret' }, from: 'a@example.com' });
+    const plain = { smtp: { ...smtp, encryption: 'none' as const } };
+
+    for (const res of [await settings.test.post(plain), await settings.put(plain)]) {
+      expect(res.status).toBe(400);
+      expect(res.error!.value).toMatchObject({
+        error: 'SMTP password is required for this username',
+      });
+    }
+    expect((await settings.get()).data!.smtp).toMatchObject({
+      encryption: 'tls',
+      hasPassword: true,
+    });
   });
 
   it('asks for the password when a server changed while email was off is turned on', async () => {

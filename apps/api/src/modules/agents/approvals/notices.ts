@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { excerptOf, quoteOf } from '#modules/notifications/messages';
 import type { CoreRequestEvent } from '#modules/notifications/request-events';
 import { notifyRequest } from '#modules/notifications/requests';
-import { mayBeAssigned } from './access';
+import { isOnWorkItems, mayBeAssigned } from './access';
 import type { ApprovalSubject } from './subjects';
 
 const NAMED = 2;
@@ -29,7 +29,7 @@ export interface ApprovalNotice {
   vars?: Record<string, string>;
 }
 
-// Tells a person what happened to a request, while they still reach its project. What happened is
+// Tells a person what happened to a request, while it is still open to them. What happened is
 // done either way, so a failure is logged.
 export async function tellOf(
   id: number,
@@ -48,7 +48,7 @@ export async function tellOf(
       .where(eq(agentApproval.id, id));
     if (!row) return;
     const { teamId, projectId, title, subject, comment } = row.request;
-    if (!(await mayBeAssigned(userId, teamId, projectId))) return;
+    if (!(await mayBeAssigned(userId, teamId, projectId, isOnWorkItems(row.request)))) return;
     await notifyRequest({
       event,
       template,

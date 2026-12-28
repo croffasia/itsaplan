@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { threadsToken, threadsRequest, REPLY_FIELDS, PENDING_REPLY_FIELDS } from './client';
+import {
+  threadsId,
+  threadsToken,
+  threadsRequest,
+  REPLY_FIELDS,
+  PENDING_REPLY_FIELDS,
+  graphFields,
+} from './client';
 import { timeFilter, toUnixSeconds } from '../time';
 
 // Top-level replies to a post.
@@ -11,13 +18,12 @@ export const threadsListReplies: CustomToolEntry = {
   scopes: ['threads_basic', 'threads_read_replies'],
   description: "List the top-level replies to a Threads post, by the post's media id.",
   inputSchema: z.object({
-    mediaId: z.string().min(1).describe('Media id of the post whose replies to list.'),
+    mediaId: threadsId('mediaId').describe('Media id of the post whose replies to list.'),
     reverse: z
       .boolean()
       .optional()
       .describe('true for oldest-first, false (default) for newest-first.'),
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe('Comma-separated fields per reply. Defaults to a broad set.'),
   }),
@@ -42,13 +48,12 @@ export const threadsGetConversation: CustomToolEntry = {
   description:
     "Get the full nested reply conversation under one of your posts, by the post's media id. Returns replies at all depths.",
   inputSchema: z.object({
-    mediaId: z.string().min(1).describe('Media id of the post whose conversation to fetch.'),
+    mediaId: threadsId('mediaId').describe('Media id of the post whose conversation to fetch.'),
     reverse: z
       .boolean()
       .optional()
       .describe('true for oldest-first, false (default) for newest-first.'),
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe('Comma-separated fields per reply. Defaults to a broad set.'),
   }),
@@ -88,8 +93,7 @@ export const threadsListUserReplies: CustomToolEntry = {
       .max(100)
       .optional()
       .describe('How many replies to return (default 25, max 100).'),
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe('Comma-separated fields per reply. Defaults to a broad set.'),
   }),
@@ -115,7 +119,7 @@ export const threadsPendingReplies: CustomToolEntry = {
   description:
     "List pending replies awaiting your approval on a post with a restricted reply audience, by the post's media id.",
   inputSchema: z.object({
-    mediaId: z.string().min(1).describe('Media id of the post whose pending replies to list.'),
+    mediaId: threadsId('mediaId').describe('Media id of the post whose pending replies to list.'),
     reverse: z
       .boolean()
       .optional()
@@ -124,8 +128,7 @@ export const threadsPendingReplies: CustomToolEntry = {
       .enum(['pending', 'ignored'])
       .optional()
       .describe('Filter by approval status.'),
-    fields: z
-      .string()
+    fields: graphFields()
       .optional()
       .describe('Comma-separated fields per reply. Defaults to the pending-reply field set.'),
   }),

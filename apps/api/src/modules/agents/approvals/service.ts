@@ -31,9 +31,17 @@ import {
 import { alias } from 'drizzle-orm/pg-core';
 import { projectRefSql } from '#modules/teams/ref';
 import { HttpError, iso } from '#shared/lib';
-import { approvalVisibleTo, deciderReach, decidesOn, type DeciderReach } from './access';
+import {
+  activeUser,
+  approvalVisibleTo,
+  deciderReach,
+  decidesOn,
+  mayBeAssigned,
+  readsItemsOf,
+  type DeciderReach,
+} from './access';
 import { approvalExtension } from './extension';
-import type { ApprovalSubject } from './subjects';
+import type { ApprovalSubject, SubjectContent } from './subjects';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'canceled';
 
@@ -137,6 +145,22 @@ function argsForPeople({ args, subject }: Selected['row']) {
   return Object.fromEntries(Object.entries(args).filter(([key]) => key !== 'canvas'));
 }
 
+// How many work items an object holds, and how far they are, is told to those who read them.
+function subjectForPeople({ row }: Selected, reach: DeciderReach | null): ApprovalSubject | null {
+  const subject = row.subject as ApprovalSubject | null;
+  if (!subject || reach === null || readsItemsOf(reach, row)) return subject;
+  const withoutItems = (contents?: SubjectContent[]) =>
+    contents?.filter(({ of }) => of !== 'items');
+  return {
+    ...subject,
+    contents: withoutItems(subject.contents),
+    cards: subject.cards.map(({ progress: _progress, ...card }) => ({
+      ...card,
+      contents: withoutItems(card.contents),
+    })),
+  };
+}
+
 function toDto(
   selected: Selected,
   channels: Map<number, string>,
@@ -151,7 +175,7 @@ function toDto(
     action: row.action,
     ...shortened(reach === null ? row.args : argsForPeople(row), textLimit),
     refs: row.refs,
-    subject: row.subject as ApprovalSubject | null,
+    subject: subjectForPeople(selected, reach),
     commentId: row.commentId,
     agent: selected.agent,
     teamId: row.teamId,
@@ -391,7 +415,10 @@ export async function assertDecides(id: number, userId: string): Promise<Approva
 }
 
 // The people a request can be given to: the members of its project, or of its team.
-export async function listAssignees(request: { teamId: number; project: { id: number } | null }) {
+export async function listAssignees(
+  request: { teamId: number; project: { id: number } | null },
+  onWorkItems = false,
+) {
   const members = request.project
     ? db
         .select({ id: projectMember.userId })
@@ -401,14 +428,21 @@ export async function listAssignees(request: { teamId: number; project: { id: nu
         .select({ id: teamMember.userId })
         .from(teamMember)
         .where(eq(teamMember.teamId, request.teamId));
-  return db
+  const people = await db
     .select({ id: user.id, name: user.name, image: user.image })
     .from(user)
     .where(
       and(
+        activeUser,
         inArray(user.id, members),
         notInArray(user.id, db.select({ id: aiAgent.userId }).from(aiAgent)),
       ),
     )
     .orderBy(asc(user.name), asc(user.id));
+  if (!onWorkItems) return people;
+  const projectId = request.project?.id ?? null;
+  const allowed = await Promise.all(
+    people.map(({ id }) => mayBeAssigned(id, request.teamId, projectId, true)),
+  );
+  return people.filter((_, index) => allowed[index]);
 }

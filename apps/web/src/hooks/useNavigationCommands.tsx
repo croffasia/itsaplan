@@ -100,7 +100,8 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         'charts',
       );
     addWork('dashboards');
-    add('nav.work-items', t('workItems'), <Copy />, projectPath(ws, key), 'board issues kanban');
+    if (can('work_items', 'read'))
+      add('nav.work-items', t('workItems'), <Copy />, projectPath(ws, key), 'board issues kanban');
     addWork('work-items');
     if (features.initiatives && can('initiatives', 'read'))
       add('nav.initiatives', t('initiatives'), <Navigation2 />, initiativesPath(ws, key), 'epics');

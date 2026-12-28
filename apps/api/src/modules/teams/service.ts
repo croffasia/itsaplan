@@ -233,9 +233,9 @@ export interface TeamProjectMemberRow {
 // loaded whole.
 export interface TeamProjectDetail {
   // The most recent entry in the project's issue feed, or null when nothing has
-  // happened in it yet.
+  // happened in it yet. Both are null for a reader without work items.
   lastActivityAt: string | null;
-  stats: StatsDto;
+  stats: StatsDto | null;
   // The reader's access to this project, which decides what they may do with its members.
   viewer: {
     role: MemberRole;
@@ -884,9 +884,10 @@ export async function getTeamProject(
   );
   if (!viewer) return null;
 
+  const readsWorkItems = hasPermission(viewer.permissions, 'work_items', 'read');
   const [activity, stats, source] = await Promise.all([
-    lastActivityAt(projectId),
-    getStats([projectId]),
+    readsWorkItems ? lastActivityAt(projectId) : null,
+    readsWorkItems ? getStats([projectId]) : null,
     getMembershipSource(projectId, userId),
   ]);
 

@@ -88,6 +88,17 @@ describe('initiatives', () => {
       expect(res.status).toBe(400);
     });
 
+    it('rejects an unknown priority on create and on update', async () => {
+      const { asOwner } = await setup();
+      const res = await createInitiative(asOwner, { title: 'X', priority: 'Urgent' });
+      expect(res.status).toBe(400);
+      const { id } = (await createInitiative(asOwner, { title: 'X' })).data!;
+      const patched = await asOwner
+        .initiatives({ initiativeId: id })
+        .patch({ priority: 'critical' as never });
+      expect(patched.status).toBe(400);
+    });
+
     it('rejects a target date before the start date on create', async () => {
       const { asOwner } = await setup();
       const res = await createInitiative(asOwner, {

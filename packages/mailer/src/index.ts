@@ -45,13 +45,14 @@ export interface SmtpConfig {
   oauth?: MicrosoftOAuthConfig;
 }
 
-type SmtpServer = Pick<SmtpConfig, 'host' | 'port'>;
-type SmtpAccount = Pick<SmtpConfig, 'host' | 'port' | 'username'>;
+type SmtpServer = Pick<SmtpConfig, 'host' | 'port' | 'encryption'>;
+type SmtpAccount = SmtpServer & Pick<SmtpConfig, 'username'>;
 
-// A stored secret is kept only for the server it was saved with. Reused for another one, it
-// would let whoever runs that server sign in as the mailbox.
+// A stored secret is kept only for the server it was saved with, reached the same way. Reused
+// for another one, it would let whoever runs that server sign in as the mailbox; with TLS
+// turned off, whoever sits on the path.
 export function sameSmtpServer(a: SmtpServer, b: SmtpServer): boolean {
-  return a.host === b.host && a.port === b.port;
+  return a.host === b.host && a.port === b.port && a.encryption === b.encryption;
 }
 
 // A password is also of one username. The Microsoft 365 client secret is not: it belongs to

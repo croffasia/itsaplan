@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { auth, setAuthSettings, setEmailSettings } from '@repo/auth';
 import { db, notificationDelivery, projectMember, teamMember, user } from '@repo/db';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
 import { openMagicLink, signUpTestUser, verifyTestEmail } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { joinNewAccount, onAutoJoin, type AutoJoined } from '../../auto-join';
 import { sendJoinRequestEmails } from '../../email';
 import { getJoinRequest } from '../../service';
@@ -137,6 +138,43 @@ describe('requests to join a workspace', () => {
     expect((await ownerApi['join-requests']({ joinRequestId: id }).decline.post()).status).toBe(
       409,
     );
+  });
+
+  it('leaves no project membership behind when the team removes the person meanwhile', async () => {
+    const { ownerApi, person, personApi, project, workspaceId } = await setup();
+    const id = await ask(personApi, ownerApi, workspaceId);
+    const ops = (await createProject(ownerApi, { key: 'OPS', name: 'Operations' })).data!;
+    const teamInvite = await ownerApi
+      .teams({ teamId: project.teamId })
+      .invites.post({ email: person.email, role: 'member' });
+    expect((await personApi.invites({ token: teamInvite.data!.token }).accept.post()).status).toBe(
+      200,
+    );
+
+    const requests = await db.transaction(async (tx) => {
+      // Holding the project row stops the accept at its project_member insert, which waits on
+      // the foreign key, after it has found the team row.
+      await tx.execute(sql`SELECT 1 FROM project WHERE id = ${ops.id} FOR UPDATE`);
+      const accepting = send(() =>
+        ownerApi['join-requests']({ joinRequestId: id }).accept.post({ projectId: ops.id }),
+      );
+      const pid = await blockedBy(tx, null, () => accepting.done);
+      if (pid === null) throw new Error('Expected the accept to be held');
+      const removing = send(() =>
+        ownerApi.teams({ teamId: project.teamId }).members({ userId: person.userId }).delete(),
+      );
+      await blockedBy(tx, pid, () => removing.done);
+      return { accepting, removing };
+    });
+    const [accepted, removed] = await Promise.all([
+      requests.accepting.response,
+      requests.removing.response,
+    ]);
+    expect(accepted.status).toBe(200);
+    expect(removed.status).toBe(204);
+
+    expect((await personApi.projects.get({ query: {} })).data).toEqual([]);
+    expect((await personApi.teams.get()).data).toEqual([]);
   });
 
   it('tells the owner once more, on one card, when a person let in and gone asks again', async () => {

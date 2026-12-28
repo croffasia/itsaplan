@@ -16,7 +16,9 @@ export const deleteRoleQuery = t.Object({ targetRoleId: t.Optional(t.Numeric()) 
 const permissions = t.Any({
   description:
     'Permission matrix: resource to action to boolean. Granting an action requires every ' +
-    `supported one before it in the order ${PERMISSION_ACTIONS.join(', ')}.`,
+    `supported one before it in the order ${PERMISSION_ACTIONS.join(', ')}. ` +
+    'Granting anything on a resource the permission catalog marks needsWorkItems requires ' +
+    'reading work_items.',
 });
 
 export const createRoleBody = t.Object({
@@ -62,6 +64,9 @@ export const PermissionCatalogResponse = t.Object({
     t.Object({
       key: t.String(),
       actions: t.Array(t.String()),
+      needsWorkItems: t.Boolean({
+        description: 'A role is saved with it only when it reads work_items.',
+      }),
       after: t.Optional(
         t.String({ description: 'For a resource a build adds: the one it is listed right after.' }),
       ),

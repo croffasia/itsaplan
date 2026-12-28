@@ -1,18 +1,36 @@
 import { describe, it, expect } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { db, team, workspace, project, user, aiAgent, agentSchedule, agentRun } from '@repo/db';
-import { eq, inArray } from 'drizzle-orm';
+import {
+  db,
+  team,
+  workspace,
+  project,
+  projectMember,
+  user,
+  aiAgent,
+  agentSchedule,
+  agentRun,
+} from '@repo/db';
+import { inArray } from 'drizzle-orm';
 import { enqueueDueSchedules } from '../../schedules';
 
-async function makeDueSchedule(teamId: number, agentId: number, archivedAt: Date | null) {
+// The api writes the agent's project_member row when it attaches the agent to a project.
+async function makeDueSchedule(
+  teamId: number,
+  agent: { id: number; userId: string },
+  { archivedAt = null, member = true }: { archivedAt?: Date | null; member?: boolean } = {},
+) {
   const [projectRow] = await db
     .insert(project)
     .values({ teamId, key: randomUUID().slice(0, 8), name: 'Scheduled', archivedAt })
     .returning({ id: project.id });
+  if (member) {
+    await db.insert(projectMember).values({ projectId: projectRow!.id, userId: agent.userId });
+  }
   const [row] = await db
     .insert(agentSchedule)
     .values({
-      agentId,
+      agentId: agent.id,
       projectId: projectRow!.id,
       name: 'Daily',
       prompt: 'Summarise',
@@ -25,7 +43,7 @@ async function makeDueSchedule(teamId: number, agentId: number, archivedAt: Date
 }
 
 describe('enqueueDueSchedules', () => {
-  it('queues a due schedule of an active project and skips one of an archived project', async () => {
+  it('queues a due schedule of an active project and skips one of an archived project or of a detached agent', async () => {
     const [ws] = await db
       .insert(workspace)
       .values({ name: 'Schedulers', slug: `schedulers-${crypto.randomUUID()}` })
@@ -39,22 +57,23 @@ describe('enqueueDueSchedules', () => {
     const [agent] = await db
       .insert(aiAgent)
       .values({ teamId: teamRow!.id, userId, username: 'bot', kind: 'internal' })
-      .returning({ id: aiAgent.id });
+      .returning({ id: aiAgent.id, userId: aiAgent.userId });
 
-    const active = await makeDueSchedule(teamRow!.id, agent!.id, null);
-    const archived = await makeDueSchedule(teamRow!.id, agent!.id, new Date());
+    const active = await makeDueSchedule(teamRow!.id, agent!);
+    const archived = await makeDueSchedule(teamRow!.id, agent!, { archivedAt: new Date() });
+    const detached = await makeDueSchedule(teamRow!.id, agent!, { member: false });
 
     await enqueueDueSchedules();
 
     const runs = await db
       .select({ scheduleId: agentRun.scheduleId, threadId: agentRun.threadId })
       .from(agentRun)
-      .where(inArray(agentRun.scheduleId, [active, archived]));
+      .where(inArray(agentRun.scheduleId, [active, archived, detached]));
     expect(runs).toEqual([{ scheduleId: active, threadId: `schedule:${active}:${agent!.id}` }]);
-    const [skipped] = await db
+    const skipped = await db
       .select({ lastRunAt: agentSchedule.lastRunAt })
       .from(agentSchedule)
-      .where(eq(agentSchedule.id, archived));
-    expect(skipped!.lastRunAt).toBeNull();
+      .where(inArray(agentSchedule.id, [archived, detached]));
+    expect(skipped).toEqual([{ lastRunAt: null }, { lastRunAt: null }]);
   });
 });

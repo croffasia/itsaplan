@@ -1,5 +1,6 @@
 {
   "title": "Cycles",
+  "noAccess": "Vous n'avez pas accès aux cycles.",
   "newCycle": "Nouveau cycle",
   "status": {
     "upcoming": "À venir",

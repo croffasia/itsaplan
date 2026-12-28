@@ -93,9 +93,11 @@ export function useGodEmailForm(settings: InstanceEmailSettings): GodEmailForm {
   const [allowProjects, setAllowProjects] = useState(settings.allowProjects);
 
   const passwordStored =
-    settings.smtp.hasPassword && sameSmtpAccount(settings.smtp, { host, port, username });
+    settings.smtp.hasPassword &&
+    sameSmtpAccount(settings.smtp, { host, port, encryption, username });
   const clientSecretStored =
-    settings.smtp.oauth.hasClientSecret && sameSmtpServer(settings.smtp, { host, port });
+    settings.smtp.oauth.hasClientSecret &&
+    sameSmtpServer(settings.smtp, { host, port, encryption });
   const smtpDirty =
     host !== settings.smtp.host ||
     port !== initialPort ||

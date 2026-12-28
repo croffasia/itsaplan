@@ -248,11 +248,18 @@ describe('team cycles', () => {
     await switchOn(api, teamId);
     const planner = await createRole(api, 'MKT', {
       name: 'Planner',
-      permissions: { cycles: { read: true, create: true, edit: true, delete: true } },
+      permissions: {
+        work_items: { read: true },
+        cycles: { read: true, create: true, edit: true, delete: true },
+      },
     });
     const lead = await createRole(api, 'MKT', {
       name: 'Lead',
-      permissions: { cycles: { read: true }, team_cycles: { create: true, edit: true } },
+      permissions: {
+        work_items: { read: true },
+        cycles: { read: true },
+        team_cycles: { create: true, edit: true },
+      },
     });
     const asPlanner = await addProjectMember(api, 'MKT', planner.data!.id);
     const asLead = await addProjectMember(api, 'MKT', lead.data!.id);
@@ -432,11 +439,11 @@ describe('team cycles', () => {
 
     const reader = await createRole(api, 'MKT', {
       name: 'Reader',
-      permissions: { cycles: { read: true } },
+      permissions: { work_items: { read: true }, cycles: { read: true } },
     });
     const editor = await createRole(api, 'MKT', {
       name: 'Editor',
-      permissions: { cycles: { read: true, create: true, edit: true } },
+      permissions: { work_items: { read: true }, cycles: { read: true, create: true, edit: true } },
     });
     const asReader = await addProjectMember(api, 'MKT', reader.data!.id);
     const asEditor = await addProjectMember(api, 'MKT', editor.data!.id);

@@ -48,6 +48,7 @@
   "api": "API",
   "mcpServer": "Server MCP",
   "godMode": "Mode God",
+  "godModeProblems": "Mode God: masalah konfigurasi",
   "godModeSection": "Mode God: {section}",
   "instanceSettings": "Pengaturan instance",
   "backToApp": "Kembali ke aplikasi",

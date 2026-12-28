@@ -101,7 +101,8 @@ export const AgentScheduleResponse = t.Object({
   pendingRuns: t.Number({ description: 'Runs of this schedule that have not started yet.' }),
   canTrigger: t.Boolean({
     description:
-      "Whether you may run or stop this schedule; an 'owner'-scoped agent serves its owner only.",
+      "Whether you may run or stop this schedule; an 'owner'-scoped agent serves its owner " +
+      'only. False also while its agent is detached from the project, which runs nothing there.',
   }),
   supported: t.Boolean({
     description:

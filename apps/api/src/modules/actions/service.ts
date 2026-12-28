@@ -3,6 +3,7 @@ import { db, projectAction } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import type { AuthUser } from '#shared/access';
 import { HttpError, iso, num } from '#shared/lib';
+import { listedOrder } from '#shared/reorder';
 import { assertIssueLabels, getIssue, setIssueLabels, updateIssue } from '#modules/issues/service';
 import { columnAutoAssignee } from '#modules/columns/service';
 import { getAssignmentEligibility } from '#modules/members/service';
@@ -211,19 +212,16 @@ export async function deleteAction(id: number): Promise<void> {
   await db.delete(projectAction).where(eq(projectAction.id, id));
 }
 
-// Sets each action's position to its index in orderedIds, in one transaction, so
-// the order the UI sends is stored exactly. Ids not on the project are ignored.
+// Sets each action's position to its index in orderedIds, so the order the UI sends is
+// stored exactly. Ids not on the project are ignored.
 export async function reorderActions(
   projectId: number,
   orderedIds: number[],
 ): Promise<ActionRow[]> {
-  await db.transaction(async (tx) => {
-    for (const [position, id] of orderedIds.entries()) {
-      await tx
-        .update(projectAction)
-        .set({ position })
-        .where(and(eq(projectAction.id, id), eq(projectAction.projectId, projectId)));
-    }
-  });
+  const { position, listed } = listedOrder(projectAction.id, orderedIds);
+  await db
+    .update(projectAction)
+    .set({ position })
+    .where(and(listed, eq(projectAction.projectId, projectId)));
   return listActions(projectId);
 }

@@ -77,6 +77,7 @@
       "custom": "Tudo tem data."
     }
   },
+  "noAccess": "Você não tem acesso aos itens de trabalho.",
   "empty": {
     "title": "Nenhuma issue",
     "description": "As issues aparecerão aqui.",

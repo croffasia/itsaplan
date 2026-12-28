@@ -188,7 +188,7 @@
         "create": "Baru",
         "update": "Timpa",
         "skip": "Lewati (peran sistem)",
-        "invalid": "Lewati (urutan izin tidak sesuai)"
+        "invalid": "Lewati (izin perlu diperbaiki)"
       }
     },
     "transferErrors": {

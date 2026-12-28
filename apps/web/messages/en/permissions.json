@@ -69,5 +69,22 @@
     "title": "Permissions out of order",
     "description": "Choose a level for each marked item to save the role.",
     "hint": "Some permissions are out of order. Edit the role to fix them."
+  },
+  "missing": {
+    "title": "No access to work items",
+    "description": "These work only with access to work items: {list}. To save the role, let it view work items or turn these off.",
+    "hint": "Some permissions work only with access to work items. Edit the role to fix them."
+  },
+  "linked": {
+    "open": {
+      "title": "Turn on more permissions?",
+      "text": "\"{name}\" works only with these permissions, so they turn on too:",
+      "confirm": "Turn on"
+    },
+    "close": {
+      "title": "Turn off more permissions?",
+      "text": "These permissions work only with \"{name}\", so they turn off too:",
+      "confirm": "Turn off"
+    }
   }
 }

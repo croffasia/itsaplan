@@ -1,5 +1,6 @@
 {
   "title": "사이클",
+  "noAccess": "사이클에 접근할 수 없습니다.",
   "newCycle": "새 사이클",
   "status": {
     "upcoming": "예정",

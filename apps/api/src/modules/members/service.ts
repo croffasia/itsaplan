@@ -10,6 +10,7 @@ import {
   projectColumn,
   projectDocument,
   projectDocumentMember,
+  team,
   user,
   aiAgent,
   userPreference,
@@ -32,6 +33,7 @@ import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 import { memberPermissions } from '#shared/member-roles';
 import {
   defaultMemberPermissions,
+  effectivePermissions,
   fullPermissions,
   hasPermission,
   normalizePermissions,
@@ -158,7 +160,8 @@ export async function assertAssignableMember(
   }
 }
 
-// `held` is what memberPermissions reads: one role's matrix, those of several, or null.
+// `held` is what memberPermissions reads: one role's matrix, those of several, or null. The
+// result is what the roles grant: a workspace grant may still add to it (see projectAccess).
 export function toMemberContext(role: MemberRole, held: unknown): MemberContext {
   if (role === 'owner') return { role, permissions: fullPermissions() };
   if (!held) return { role, permissions: defaultMemberPermissions() };
@@ -199,7 +202,9 @@ export async function getProjectPermissions(
     .where(and(eq(project.teamId, teamId), eq(projectMember.userId, userId)));
   return rows.map((row) => ({
     projectId: row.projectId,
-    permissions: toMemberContext(row.role as MemberRole, row.permissions).permissions,
+    permissions: effectivePermissions(
+      toMemberContext(row.role as MemberRole, row.permissions).permissions,
+    ),
   }));
 }
 
@@ -503,17 +508,28 @@ export async function setMemberDescription(
 // already in the project, which the route answers with a 409 rather than quietly
 // changing the role they are on.
 export async function addMember(
-  projectId: number,
+  project: { id: number; teamId: number },
   userId: string,
   role: MemberRole,
   roleId: number | null,
 ): Promise<boolean> {
-  const inserted = await db
-    .insert(projectMember)
-    .values({ projectId, userId, role, roleId })
-    .onConflictDoNothing()
-    .returning({ userId: projectMember.userId });
-  return inserted.length > 0;
+  return db.transaction(async (tx) => {
+    // Ending a team membership drops the project memberships under this lock. Without
+    // it, an add that overlaps the removal writes its row after the drop, and the row
+    // outlives the team membership it stands on.
+    await tx.select({ id: team.id }).from(team).where(eq(team.id, project.teamId)).for('update');
+    const [member] = await tx
+      .select({ userId: teamMember.userId })
+      .from(teamMember)
+      .where(and(eq(teamMember.teamId, project.teamId), eq(teamMember.userId, userId)));
+    if (!member) throw new HttpError(400, "This user is not a member of the project's team");
+    const inserted = await tx
+      .insert(projectMember)
+      .values({ projectId: project.id, userId, role, roleId })
+      .onConflictDoNothing()
+      .returning({ userId: projectMember.userId });
+    return inserted.length > 0;
+  });
 }
 
 // The team's members who are not in the project yet: who can be added to it straight

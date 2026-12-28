@@ -661,7 +661,10 @@ describe('import jobs', () => {
       const { api } = await setupOwnerProject();
       const role = await createRole(api, 'MKT', {
         name: 'Importer',
-        permissions: { import_export: { create: true, read: true, edit: true } },
+        permissions: {
+          import_export: { create: true, read: true, edit: true },
+          work_items: { read: true, create: true },
+        },
       });
       const member = await addMember(api, { roleId: role.data!.id });
 
@@ -711,6 +714,68 @@ describe('import jobs', () => {
         labels: ['bug'],
       });
       expect(exportedIssue?.comments).toMatchObject([{ body: 'looking into it' }]);
+    });
+
+    it('keeps assignees, comment authors and linked issues in a project export', async () => {
+      const owner = await signUpTestUser();
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const project = api.projects({ projectKey: 'MKT' });
+      const columnId = (await project.get()).data!.columns[0]!.id;
+      const first = (
+        await project.issues.post({
+          columnId,
+          title: 'First',
+          assigneeUserId: owner.userId,
+        })
+      ).data!;
+      const second = (await project.issues.post({ columnId, title: 'Second' })).data!;
+      const item = api.issues({ issueId: first.id });
+      await item.links.post({ targetIssueId: second.id, kind: 'blocks' });
+      await api.issues({ issueId: second.id }).comments.post({ body: 'Waiting' });
+
+      const res = await jobs(api).export.get();
+      expect(res.status).toBe(200);
+      expect(res.data!.issues).toMatchObject([
+        {
+          assigneeEmail: owner.email,
+          relations: [{ kind: 'blocks', targetIdentifier: `MKT-${second.sequenceNumber}` }],
+          comments: [],
+        },
+        { assigneeEmail: null, comments: [{ authorEmail: owner.email, body: 'Waiting' }] },
+      ]);
+    });
+
+    it('exports each time entry and sums only the entries of its issue', async () => {
+      const owner = await signUpTestUser({ name: 'Sam' });
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const member = await addMember(api);
+      const project = api.projects({ projectKey: 'MKT' });
+      const columnId = (await project.get()).data!.columns[0]!.id;
+      const issueId = (await project.issues.post({ columnId, title: 'Tracked' })).data!.id;
+      await project.issues.post({ columnId, title: 'Untracked' });
+      const entry = await member.issues({ issueId }).worklogs.post({
+        minutes: 15,
+        spentOn: '2025-03-03',
+      });
+      expect(entry.status).toBe(201);
+      await api.issues({ issueId }).worklogs.post({
+        minutes: 45,
+        spentOn: '2025-03-02',
+        note: 'Review',
+      });
+
+      const res = await jobs(api).export.get();
+      expect(res.status).toBe(200);
+      const [tracked, untracked] = res.data!.issues;
+      expect(tracked).toMatchObject({ title: 'Tracked', loggedMinutes: 60 });
+      expect(tracked!.worklogs).toMatchObject([
+        { authorName: entry.data!.userName, minutes: 15, note: null },
+        { authorName: 'Sam', authorEmail: owner.email, minutes: 45, note: 'Review' },
+      ]);
+      expect(new Date(tracked!.worklogs[1]!.spentOn).toISOString().slice(0, 10)).toBe('2025-03-02');
+      expect(untracked).toMatchObject({ title: 'Untracked', loggedMinutes: 0, worklogs: [] });
     });
 
     it('denies a member whose role lacks the import_export permission', async () => {

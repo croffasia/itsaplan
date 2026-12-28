@@ -4,12 +4,10 @@ import { cn } from '@/lib/utils';
 export default function DisplaySection({
   title,
   hint,
-  action,
   children,
 }: {
   title?: string;
   hint?: string;
-  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -22,8 +20,7 @@ export default function DisplaySection({
       {title && (
         <div className="flex items-baseline justify-between gap-2 px-2 pb-1">
           <h3 className="text-xs leading-4 font-medium text-muted-foreground">{title}</h3>
-          {action ??
-            (hint && <span className="text-xs leading-4 text-subtle-foreground">{hint}</span>)}
+          {hint && <span className="text-xs leading-4 text-subtle-foreground">{hint}</span>}
         </div>
       )}
       {children}

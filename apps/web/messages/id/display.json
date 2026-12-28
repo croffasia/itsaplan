@@ -90,6 +90,10 @@
     "swimlanes": "Swimlane",
     "subGrouping": "Subkelompok",
     "ordering": "Urutan",
+    "workItemOrder": "Urutan item pekerjaan",
+    "stateOrder": "Urutan status",
+    "stateOrderDefault": "Bawaan",
+    "stateOrderCustom": "Kustom",
     "ascending": "Menaik",
     "descending": "Menurun",
     "emptyColumns": "Kolom kosong",
@@ -123,7 +127,6 @@
     "cardProperties": "Properti kartu",
     "columns": "Kolom",
     "dates": "Tanggal",
-    "properties": "Properti",
-    "stateOrder": "Urutan status"
+    "properties": "Properti"
   }
 }

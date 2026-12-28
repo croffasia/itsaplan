@@ -90,6 +90,10 @@
     "swimlanes": "Дорожки",
     "subGrouping": "Подгруппировка",
     "ordering": "Сортировка",
+    "workItemOrder": "Порядок задач",
+    "stateOrder": "Порядок статусов",
+    "stateOrderDefault": "По умолчанию",
+    "stateOrderCustom": "Свой",
     "ascending": "По возрастанию",
     "descending": "По убыванию",
     "emptyColumns": "Пустые колонки",
@@ -123,7 +127,6 @@
     "cardProperties": "Свойства карточки",
     "columns": "Столбцы",
     "dates": "Даты",
-    "properties": "Свойства",
-    "stateOrder": "Порядок статусов"
+    "properties": "Свойства"
   }
 }

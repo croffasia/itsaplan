@@ -90,6 +90,10 @@
     "swimlanes": "Kulvarlar (Swimlanes)",
     "subGrouping": "Alt gruplama",
     "ordering": "Sıralama",
+    "workItemOrder": "İş maddesi sırası",
+    "stateOrder": "Durum sırası",
+    "stateOrderDefault": "Varsayılan",
+    "stateOrderCustom": "Özel",
     "ascending": "Artan",
     "descending": "Azalan",
     "emptyColumns": "Boş sütunlar",
@@ -123,7 +127,6 @@
     "cardProperties": "Kart özellikleri",
     "columns": "Sütunlar",
     "dates": "Tarihler",
-    "properties": "Özellikler",
-    "stateOrder": "Durum sırası"
+    "properties": "Özellikler"
   }
 }

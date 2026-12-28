@@ -90,6 +90,10 @@
     "swimlanes": "泳道",
     "subGrouping": "次级分组",
     "ordering": "排序方式",
+    "workItemOrder": "工作项顺序",
+    "stateOrder": "状态顺序",
+    "stateOrderDefault": "默认",
+    "stateOrderCustom": "自定义",
     "ascending": "升序",
     "descending": "降序",
     "emptyColumns": "空状态列",
@@ -123,7 +127,6 @@
     "cardProperties": "卡片属性",
     "columns": "列",
     "dates": "日期",
-    "properties": "属性",
-    "stateOrder": "状态顺序"
+    "properties": "属性"
   }
 }

@@ -90,6 +90,10 @@
     "swimlanes": "Carriles",
     "subGrouping": "Subagrupación",
     "ordering": "Orden",
+    "workItemOrder": "Orden de elementos de trabajo",
+    "stateOrder": "Orden de estados",
+    "stateOrderDefault": "Predeterminado",
+    "stateOrderCustom": "Personalizado",
     "ascending": "Ascendente",
     "descending": "Descendente",
     "emptyColumns": "Columnas vacías",
@@ -123,7 +127,6 @@
     "cardProperties": "Propiedades de la tarjeta",
     "columns": "Columnas",
     "dates": "Fechas",
-    "properties": "Propiedades",
-    "stateOrder": "Orden de estados"
+    "properties": "Propiedades"
   }
 }

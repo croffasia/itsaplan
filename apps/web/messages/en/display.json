@@ -90,6 +90,10 @@
     "swimlanes": "Swimlanes",
     "subGrouping": "Sub-grouping",
     "ordering": "Ordering",
+    "workItemOrder": "Work item order",
+    "stateOrder": "State order",
+    "stateOrderDefault": "Default",
+    "stateOrderCustom": "Custom",
     "ascending": "Ascending",
     "descending": "Descending",
     "emptyColumns": "Empty columns",
@@ -123,7 +127,6 @@
     "cardProperties": "Card properties",
     "columns": "Columns",
     "dates": "Dates",
-    "properties": "Properties",
-    "stateOrder": "State order"
+    "properties": "Properties"
   }
 }

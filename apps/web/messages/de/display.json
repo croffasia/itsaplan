@@ -90,6 +90,10 @@
     "swimlanes": "Swimlanes",
     "subGrouping": "Untergruppierung",
     "ordering": "Sortierung",
+    "workItemOrder": "Reihenfolge der Arbeitselemente",
+    "stateOrder": "Statusreihenfolge",
+    "stateOrderDefault": "Standard",
+    "stateOrderCustom": "Benutzerdefiniert",
     "ascending": "Aufsteigend",
     "descending": "Absteigend",
     "emptyColumns": "Leere Spalten",
@@ -123,7 +127,6 @@
     "cardProperties": "Karteneigenschaften",
     "columns": "Spalten",
     "dates": "Daten",
-    "properties": "Eigenschaften",
-    "stateOrder": "Statusreihenfolge"
+    "properties": "Eigenschaften"
   }
 }

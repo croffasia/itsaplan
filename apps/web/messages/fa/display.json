@@ -90,6 +90,10 @@
     "swimlanes": "Swimlane‌ها",
     "subGrouping": "زیرگروه‌بندی",
     "ordering": "ترتیب",
+    "workItemOrder": "ترتیب تسک‌ها",
+    "stateOrder": "ترتیب وضعیت‌ها",
+    "stateOrderDefault": "پیش‌فرض",
+    "stateOrderCustom": "سفارشی",
     "ascending": "صعودی",
     "descending": "نزولی",
     "emptyColumns": "ستون‌های خالی",
@@ -123,7 +127,6 @@
     "cardProperties": "ویژگی‌های کارت",
     "columns": "ستون‌ها",
     "dates": "تاریخ‌ها",
-    "properties": "ویژگی‌ها",
-    "stateOrder": "ترتیب وضعیت‌ها"
+    "properties": "ویژگی‌ها"
   }
 }

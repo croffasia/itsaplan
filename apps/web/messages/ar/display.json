@@ -90,6 +90,10 @@
     "swimlanes": "المسارات",
     "subGrouping": "التجميع الفرعي",
     "ordering": "الترتيب",
+    "workItemOrder": "ترتيب عناصر العمل",
+    "stateOrder": "ترتيب الحالات",
+    "stateOrderDefault": "افتراضي",
+    "stateOrderCustom": "مخصص",
     "ascending": "تصاعدي",
     "descending": "تنازلي",
     "emptyColumns": "الأعمدة الفارغة",
@@ -123,7 +127,6 @@
     "cardProperties": "خصائص البطاقة",
     "columns": "الأعمدة",
     "dates": "التواريخ",
-    "properties": "الخصائص",
-    "stateOrder": "ترتيب الحالات"
+    "properties": "الخصائص"
   }
 }

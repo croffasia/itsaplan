@@ -90,6 +90,10 @@
     "swimlanes": "Raias",
     "subGrouping": "Sub-agrupamento",
     "ordering": "Ordenação",
+    "workItemOrder": "Ordem dos itens de trabalho",
+    "stateOrder": "Ordem dos estados",
+    "stateOrderDefault": "Padrão",
+    "stateOrderCustom": "Personalizada",
     "ascending": "Crescente",
     "descending": "Decrescente",
     "emptyColumns": "Colunas vazias",
@@ -123,7 +127,6 @@
     "cardProperties": "Propriedades do card",
     "columns": "Colunas",
     "dates": "Datas",
-    "properties": "Propriedades",
-    "stateOrder": "Ordem dos estados"
+    "properties": "Propriedades"
   }
 }

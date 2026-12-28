@@ -90,6 +90,10 @@
     "swimlanes": "Corsie",
     "subGrouping": "Sotto-raggruppamento",
     "ordering": "Ordinamento",
+    "workItemOrder": "Ordine degli elementi di lavoro",
+    "stateOrder": "Ordine degli stati",
+    "stateOrderDefault": "Predefinito",
+    "stateOrderCustom": "Personalizzato",
     "ascending": "Crescente",
     "descending": "Decrescente",
     "emptyColumns": "Colonne vuote",
@@ -123,7 +127,6 @@
     "cardProperties": "Proprietà card",
     "columns": "Colonne",
     "dates": "Date",
-    "properties": "Proprietà",
-    "stateOrder": "Ordine degli stati"
+    "properties": "Proprietà"
   }
 }

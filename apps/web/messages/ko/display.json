@@ -90,6 +90,10 @@
     "swimlanes": "스윔레인",
     "subGrouping": "하위 그룹화",
     "ordering": "정렬",
+    "workItemOrder": "작업 순서",
+    "stateOrder": "상태 순서",
+    "stateOrderDefault": "기본",
+    "stateOrderCustom": "사용자 지정",
     "ascending": "오름차순",
     "descending": "내림차순",
     "emptyColumns": "빈 열",
@@ -123,7 +127,6 @@
     "cardProperties": "카드 속성",
     "columns": "열",
     "dates": "날짜",
-    "properties": "속성",
-    "stateOrder": "상태 순서"
+    "properties": "속성"
   }
 }

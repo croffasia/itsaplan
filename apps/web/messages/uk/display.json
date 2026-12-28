@@ -90,6 +90,10 @@
     "swimlanes": "Доріжки",
     "subGrouping": "Підгрупування",
     "ordering": "Сортування",
+    "workItemOrder": "Порядок задач",
+    "stateOrder": "Порядок статусів",
+    "stateOrderDefault": "За замовчуванням",
+    "stateOrderCustom": "Власний",
     "ascending": "За зростанням",
     "descending": "За спаданням",
     "emptyColumns": "Порожні колонки",
@@ -123,7 +127,6 @@
     "cardProperties": "Властивості картки",
     "columns": "Стовпці",
     "dates": "Дати",
-    "properties": "Властивості",
-    "stateOrder": "Порядок статусів"
+    "properties": "Властивості"
   }
 }

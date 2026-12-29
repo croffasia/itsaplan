@@ -1888,8 +1888,15 @@
     {
       "idx": 269,
       "version": "7",
-      "when": 1798563335365,
-      "tag": "0269_project_responsibilities",
+      "when": 1798564676503,
+      "tag": "0269_issue_open_mode_dialog",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1798586388030,
+      "tag": "0270_project_responsibilities",
       "breakpoints": true
     }
   ]

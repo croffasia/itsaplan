@@ -42,6 +42,7 @@ export default function AccountSecurityPage() {
       label={t('label')}
       title={t('title')}
       description={t('description', { email: session?.user.email ?? '…' })}
+      docs="account"
     >
       {canChangePassword && (
         <AccountSection title={t('passwordTitle')} description={t('passwordDescription')}>

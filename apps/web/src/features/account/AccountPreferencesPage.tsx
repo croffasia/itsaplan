@@ -31,7 +31,7 @@ import AccountHotkeys from './components/preferences/AccountHotkeys';
 import AccountPreferencesNav from './components/preferences/AccountPreferencesNav';
 
 const TIME_FORMATS: TimeFormat[] = ['system', '12h', '24h'];
-const ISSUE_OPEN_MODES: IssueOpenMode[] = ['panel', 'page'];
+const ISSUE_OPEN_MODES: IssueOpenMode[] = ['panel', 'dialog', 'page'];
 const AGENT_RUNS_VIEWS: AgentRunsView[] = ['full', 'compact'];
 const ISSUE_STATS_VIEWS: IssueStatsView[] = ['compact', 'timeline'];
 const ISSUE_ACTIVITY_VIEWS: IssueActivityView[] = ['flat', 'grouped'];
@@ -70,6 +70,7 @@ export default function AccountPreferencesPage() {
       label={t('label')}
       title={t('title')}
       description={t('description')}
+      docs="preferences"
       actions={<AccountSaveState saving={update.isPending} />}
       nav={<AccountPreferencesNav />}
     >

@@ -375,6 +375,8 @@
     "range": "{first}-{last} з {total}"
   },
   "upgradeToPro": "Перейти на Pro",
+  "documentation": "Документація",
+  "learnMore": "Докладніше",
   "signingOut": "Вихід…",
   "slackApp": {
     "setup": "Створіть застосунок на api.slack.com/apps з bot scope chat:write і Redirect URL. Встановіть його в робочий простір Slack, потім скопіюйте Client ID і секрет із Basic Information.",

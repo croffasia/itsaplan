@@ -28,6 +28,7 @@ export default function ApiKeysPage() {
       label={t('label')}
       title={t('title')}
       description={t('description', { email: session?.user.email ?? '' })}
+      docs="api"
     >
       <ApiKeysCreateSection onCreated={invalidate} />
       <ApiKeysList apiKeys={apiKeys ?? []} isPending={isPending} onDelete={setDeleting} />

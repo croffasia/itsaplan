@@ -12,6 +12,7 @@ export default function TeamGitEmpty({ children }: { children: ReactNode }) {
       art={<TeamGitEmptyArt />}
       title={t('nativeEmptyTitle')}
       description={t('nativeEmpty')}
+      docs="git"
     >
       {children}
     </EmptyState>

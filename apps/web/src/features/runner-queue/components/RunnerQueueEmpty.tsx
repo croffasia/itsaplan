@@ -11,6 +11,7 @@ export default function RunnerQueueEmpty({ children }: { children?: ReactNode })
       art={<RunnerQueueEmptyArt />}
       title={t('queueEmpty')}
       description={t('queueEmptyHint')}
+      docs="agents-on-issues#follow-the-work"
     >
       {children}
     </EmptyState>

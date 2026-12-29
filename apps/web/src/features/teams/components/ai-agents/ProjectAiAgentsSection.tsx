@@ -39,6 +39,7 @@ function AgentsSection({ teamId }: { teamId: number }) {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
+      docs="ai-agents"
       toolbar={
         onCreateAgent &&
         createTeams.length > 0 &&

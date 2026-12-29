@@ -56,6 +56,7 @@ export default function SettingsIssueTemplates({
         <SettingsEmpty
           title={t('emptyTitle')}
           description={t('emptyDescription')}
+          docs="issue-templates"
           addLabel={t('addTemplate')}
           onAdd={() => setEditing('new')}
         />

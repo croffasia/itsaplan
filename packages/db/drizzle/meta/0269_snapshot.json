@@ -1,5 +1,5 @@
 {
-  "id": "408b83e0-682b-4fcf-ad4a-033b1f96fbc1",
+  "id": "590ffcc7-de9f-4c30-ad0a-2c3fd166ce15",
   "prevId": "3639721b-b33a-4ac3-9712-23bb2514b98f",
   "version": "7",
   "dialect": "postgresql",
@@ -14573,134 +14573,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.project_responsibility": {
-      "name": "project_responsibility",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "framework": {
-          "name": "framework",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'RACI'"
-        },
-        "responsible": {
-          "name": "responsible",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "owner": {
-          "name": "owner",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "consulted": {
-          "name": "consulted",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "informed": {
-          "name": "informed",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "project_responsibility_project_id_project_id_fk": {
-          "name": "project_responsibility_project_id_project_id_fk",
-          "tableFrom": "project_responsibility",
-          "tableTo": "project",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_responsibility_responsible_custom_field_id_fk": {
-          "name": "project_responsibility_responsible_custom_field_id_fk",
-          "tableFrom": "project_responsibility",
-          "tableTo": "custom_field",
-          "columnsFrom": [
-            "responsible"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "project_responsibility_owner_custom_field_id_fk": {
-          "name": "project_responsibility_owner_custom_field_id_fk",
-          "tableFrom": "project_responsibility",
-          "tableTo": "custom_field",
-          "columnsFrom": [
-            "owner"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "project_responsibility_consulted_custom_field_id_fk": {
-          "name": "project_responsibility_consulted_custom_field_id_fk",
-          "tableFrom": "project_responsibility",
-          "tableTo": "custom_field",
-          "columnsFrom": [
-            "consulted"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "project_responsibility_informed_custom_field_id_fk": {
-          "name": "project_responsibility_informed_custom_field_id_fk",
-          "tableFrom": "project_responsibility",
-          "tableTo": "custom_field",
-          "columnsFrom": [
-            "informed"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "project_responsibility_framework_check": {
-          "name": "project_responsibility_framework_check",
-          "value": "\"project_responsibility\".\"framework\" IN ('RACI', 'ROCI')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.project_setting": {
       "name": "project_setting",
       "schema": "",
@@ -16806,7 +16678,7 @@
         },
         "user_preference_issue_open_mode_check": {
           "name": "user_preference_issue_open_mode_check",
-          "value": "\"user_preference\".\"issue_open_mode\" IN ('panel', 'page')"
+          "value": "\"user_preference\".\"issue_open_mode\" IN ('panel', 'dialog', 'page')"
         },
         "user_preference_start_page_check": {
           "name": "user_preference_start_page_check",

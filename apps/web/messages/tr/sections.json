@@ -290,7 +290,7 @@
     },
     "documentTemplates": {
       "title": "Şablonlar",
-      "description": "Belgeleriniz için hazır sayfalar ve bloklar",
+      "description": "Belgeleriniz için hazır sayfalar ve bloklar.",
       "pages": "Sayfa şablonları",
       "pagesText": "Şablonlar, başlangıç için hazır sayfalardır: toplantı notları, proje özeti.",
       "pagesPlans": "It's a Plan Pro'da Team ve Pro planlarında, It's a Plan Cloud'da her planda.",

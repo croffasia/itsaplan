@@ -9,7 +9,7 @@ export default function WorkspaceAuditLogPreview() {
   const t = useTranslations('sections.previews.auditLog');
 
   return (
-    <SectionPageView title={t('title')} description={t('description')} wide>
+    <SectionPageView title={t('title')} description={t('description')} docs="audit-log" wide>
       <SectionPreview feature="audit-log">
         <AuditLogPreview />
       </SectionPreview>

@@ -329,7 +329,8 @@
     "label": "Zyklus",
     "search": "In Zyklus planen…",
     "empty": "Keine Zyklen.",
-    "none": "Kein Zyklus"
+    "none": "Kein Zyklus",
+    "open": "Zyklus öffnen"
   },
   "cycleHistory": {
     "title": "Zyklusverlauf"

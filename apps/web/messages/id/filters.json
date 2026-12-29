@@ -46,6 +46,7 @@
     "priority": "Prioritas",
     "type": "Tipe",
     "initiative": "Inisiatif",
+    "initiativeLabels": "Label inisiatif",
     "cycle": "Cycle",
     "labels": "Label",
     "dueDate": "Tenggat waktu",

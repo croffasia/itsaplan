@@ -18,7 +18,12 @@ export default function WorkspaceDashboardPreview() {
   const t = useTranslations('sections.previews.dashboard');
 
   return (
-    <SectionPageView title={t('title')} description={t('description')} wide>
+    <SectionPageView
+      title={t('title')}
+      description={t('description')}
+      docs="teams#workspace-dashboard"
+      wide
+    >
       <SectionPreview feature="workspace-dashboard">
         <div className="flex flex-col gap-10">
           <div className="flex flex-wrap gap-y-4 rounded-xl bg-muted/50 py-4">

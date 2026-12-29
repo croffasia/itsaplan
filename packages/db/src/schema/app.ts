@@ -324,7 +324,7 @@ export const projectSetting = pgTable(
 // locale is the interface language, also used for the emails and the Telegram bot
 // messages this user receives; it has no CHECK, unlike the columns below, so adding a
 // language costs no migration.
-// theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'page' (how a
+// theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'dialog' | 'page' (how a
 // clicked issue opens), start_page is where the app root lands: 'home', or a section of
 // the project the user was in last. Absent row means the user has not changed anything
 // and the defaults below apply.
@@ -410,7 +410,10 @@ export const userPreference = pgTable(
   (t) => [
     check('user_preference_theme_check', sql`${t.theme} IN ('light', 'dark', 'system')`),
     check('user_preference_time_format_check', sql`${t.timeFormat} IN ('system', '12h', '24h')`),
-    check('user_preference_issue_open_mode_check', sql`${t.issueOpenMode} IN ('panel', 'page')`),
+    check(
+      'user_preference_issue_open_mode_check',
+      sql`${t.issueOpenMode} IN ('panel', 'dialog', 'page')`,
+    ),
     check(
       'user_preference_start_page_check',
       sql`${t.startPage} IN ('home', 'inbox', 'work-items', 'cycles', 'initiatives', 'documents', 'notes', 'dashboard')`,

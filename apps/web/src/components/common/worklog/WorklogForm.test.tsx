@@ -177,6 +177,22 @@ describe('WorklogForm', () => {
     });
   }
 
+  it('cancels with an Escape a dialog around it has already handled', async () => {
+    const { cancelled } = await renderForm();
+    document.addEventListener('keydown', (e) => e.preventDefault(), { capture: true });
+    await act(async () => press(document.querySelector('input')!, { key: 'Escape' }));
+    assert.equal(cancelled(), 1);
+  });
+
+  it('stays open when Escape closes its calendar', async () => {
+    const { cancelled } = await renderForm();
+    await act(async () => document.querySelector('button')!.click());
+    const calendar = document.querySelector('[data-slot="calendar"]')!;
+    await act(async () => press(calendar, { key: 'Escape' }));
+    assert.equal(document.querySelector('[data-slot="calendar"]'), null);
+    assert.equal(cancelled(), 0);
+  });
+
   it('edits a note without restoring a day and duration changed elsewhere', async () => {
     await renderForm({ minutes: 30, spentOn: '2026-12-21', note: 'Draft' });
     const note = document.querySelector<HTMLTextAreaElement>('textarea')!;

@@ -1823,7 +1823,7 @@ export const notificationDelivery = pgTable(
   ],
 );
 
-// Skill library of a team, shared by every project it owns. A skill is a unit of
+// Each skill belongs to one team or to its whole workspace. A skill is a unit of
 // knowledge given to an internal agent (Anthropic Agent Skill format): a SKILL.md
 // with YAML frontmatter (name/description) plus optional reference files, no
 // executable scripts. The markdown and reference bytes live in the S3 object store
@@ -1834,21 +1834,25 @@ export const agentSkill = pgTable(
   'agent_skill',
   {
     id: serial('id').primaryKey(),
-    teamId: integer('team_id')
-      .notNull()
-      .references(() => team.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id').references(() => workspace.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     description: text('description').notNull().default(''),
     source: text('source').notNull(),
     sourceUrl: text('source_url'),
     // Object-store prefix holding SKILL.md and reference files for this skill.
     s3Prefix: text('s3_prefix').notNull(),
-    // Reference files beyond SKILL.md: [{ path, s3Key, size }]. Owned by the store.
+    // Reference files beyond SKILL.md: [{ path, s3Key, size, hash }]. Owned by the store.
     files: jsonb('files').notNull().default([]),
+    // SHA-256 of SKILL.md and the reference files. NULL until the api hashes a skill that was
+    // stored without one: a migration cannot read the object store.
+    contentHash: text('content_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique().on(t.teamId, t.name),
+    unique().on(t.workspaceId, t.name),
+    check('agent_skill_owner_check', sql`num_nonnulls(${t.teamId}, ${t.workspaceId}) = 1`),
     check('agent_skill_source_check', sql`${t.source} IN ('upload', 'inline', 'github')`),
     index('agent_skill_team_idx').on(t.teamId),
   ],

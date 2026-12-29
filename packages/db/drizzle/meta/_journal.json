@@ -1874,15 +1874,29 @@
     {
       "idx": 267,
       "version": "7",
-      "when": 1798499345722,
-      "tag": "0267_soft_delete_trash",
+      "when": 1798491786421,
+      "tag": "0267_workspace_agent_skills",
       "breakpoints": true
     },
     {
       "idx": 268,
       "version": "7",
-      "when": 1798521713111,
-      "tag": "0268_rev_issue_soft_delete",
+      "when": 1798554316338,
+      "tag": "0268_agent_skill_content_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1798564472191,
+      "tag": "0269_soft_delete_trash",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1798564480868,
+      "tag": "0270_rev_issue_soft_delete",
       "breakpoints": true
     }
   ]

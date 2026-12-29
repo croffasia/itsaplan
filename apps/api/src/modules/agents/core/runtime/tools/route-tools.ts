@@ -151,6 +151,8 @@ function buildOne(
     id: route.name,
     description: overrides?.description ?? route.description,
     inputSchema: jsonSchemaInput(schema),
+    // Otherwise Mastra drops each null an OpenAI model sends, so it cannot clear a field.
+    strict: false,
     toModelOutput: route.images ? imageModelOutput : undefined,
     execute: async (input, context) => {
       const args: Record<string, unknown> = { ...input };

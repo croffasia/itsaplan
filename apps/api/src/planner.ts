@@ -15,6 +15,7 @@ import { labelRoutes } from './modules/labels';
 import { aiAgentRoutes } from './modules/agents/core';
 import { integrationRoutes } from './modules/agents/integrations';
 import { agentSkillRoutes } from './modules/agents/skills';
+import { workspaceSkillRoutes } from './modules/agents/skills/workspace';
 import { agentToolRoutes } from './modules/agents/tools';
 import { agentApprovalRoutes } from './modules/agents/approvals';
 import { approvalGate } from './modules/agents/approvals/gate';
@@ -102,6 +103,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(aiAgentRoutes)
   .use(integrationRoutes)
   .use(agentSkillRoutes)
+  .use(workspaceSkillRoutes)
   .use(agentToolRoutes)
   .use(agentApprovalRoutes)
   .use(customFieldRoutes)

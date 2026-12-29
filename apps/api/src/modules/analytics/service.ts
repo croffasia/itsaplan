@@ -453,7 +453,7 @@ export interface BurnupParams {
 
 // Unlike closings() above, which dates each issue by the moment it was closed, the
 // burnup asks what state every issue was in at the end of each day: the status row
-// whose stretch covers that midnight. So an issue that was reopened leaves the
+// whose stretch covers UTC midnight. So an issue that was reopened leaves the
 // completed line for the days it was open again, and a canceled issue leaves the
 // scope line — the chart is a history of the project, not of the events. An issue
 // archived unfinished leaves the scope from the day it was archived, as a canceled
@@ -466,12 +466,14 @@ export async function getBurnup(projectIds: number[], params: BurnupParams): Pro
   // and a running sum gives each day's count, so every stretch is read once.
   const rows = (await db.execute(sql`
     WITH bounds AS (
-      SELECT current_date - ${params.days - 1}::int AS first, current_date AS last
+      SELECT today - ${params.days - 1}::int AS first, today AS last
+        FROM (SELECT (now() AT TIME ZONE 'UTC')::date AS today) t
     ), stretches AS (
       SELECT s.state_type,
-             greatest(s.entered_at::date, b.first) AS first_day,
-             least(s.left_at::date,
-                   CASE WHEN s.state_type IS DISTINCT FROM 'completed' THEN i.archived_at::date END)
+             greatest((s.entered_at AT TIME ZONE 'UTC')::date, b.first) AS first_day,
+             least((s.left_at AT TIME ZONE 'UTC')::date,
+                   CASE WHEN s.state_type IS DISTINCT FROM 'completed' THEN
+                          (i.archived_at AT TIME ZONE 'UTC')::date END)
                AS end_day
         FROM issue_status s
         JOIN issue i ON i.id = s.issue_id
@@ -479,8 +481,8 @@ export async function getBurnup(projectIds: number[], params: BurnupParams): Pro
        WHERE ${inArray(sql`i.project_id`, projectIds)} ${initiativeFilter}
          AND i.deleted_at IS NULL
          AND s.state_type IS DISTINCT FROM 'canceled'
-         AND s.entered_at < b.last + 1
-         AND (s.left_at IS NULL OR s.left_at >= b.first + 1)
+         AND s.entered_at < ((b.last + 1)::timestamp AT TIME ZONE 'UTC')
+         AND (s.left_at IS NULL OR s.left_at >= ((b.first + 1)::timestamp AT TIME ZONE 'UTC'))
     ), changes AS (
       SELECT day, sum(delta) AS scope,
              sum(delta) FILTER (WHERE state_type IN ('started', 'completed')) AS started,
@@ -499,7 +501,7 @@ export async function getBurnup(projectIds: number[], params: BurnupParams): Pro
            (sum(coalesce(c.started, 0)) OVER w)::int AS started,
            (sum(coalesce(c.completed, 0)) OVER w)::int AS completed
       FROM bounds b
-     CROSS JOIN LATERAL (SELECT g::date AS day FROM generate_series(b.first, b.last, '1 day') g) d
+     CROSS JOIN LATERAL (SELECT b.first + n AS day FROM generate_series(0, b.last - b.first) n) d
       LEFT JOIN changes c ON c.day = d.day
     WINDOW w AS (ORDER BY d.day)
      ORDER BY d.day`)) as unknown as BurnupDay[];

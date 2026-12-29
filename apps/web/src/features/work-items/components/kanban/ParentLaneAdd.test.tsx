@@ -22,12 +22,18 @@ it('creates under the parent in its own project and the displayed cycle', () => 
   for (const [name, value] of Object.entries(globals))
     Object.defineProperty(globalThis, name, { configurable: true, value });
   const root = createRoot(document.querySelector('#root')!);
-  const parent = { id: 41, identifier: 'WEB-9', projectId: 2, cycle: { id: 3 } } as BoardIssue;
+  const parent = {
+    id: 41,
+    identifier: 'WEB-9',
+    projectId: 2,
+    cycle: { id: 3, name: 'Next', status: 'upcoming' },
+  } as BoardIssue;
   const calls: NewIssueDefaults[] = [];
   const project = (id: number, create: boolean) =>
     ({
       project: { id, subtasksEnabled: true },
       viewer: { role: 'member' },
+      columns: [],
       permissions: { work_items: { create } },
       plannedCycles: [{ id: 3 }, { id: 4 }],
     }) as unknown as ProjectDetail;
@@ -85,6 +91,22 @@ it('creates under the parent in its own project and the displayed cycle', () => 
     const active = render(defaults, own, false, filters);
     act(() => active!.click());
     assert.deepEqual(calls.at(-1), { projectId: 2, parentId: 41, cycleId: 4 });
+    const excluded = render({}, own, false, {
+      conditions: [{ id: 'exclude', field: 'cycle', op: 'is_not', values: [3] }],
+    });
+    act(() => excluded!.click());
+    assert.equal(calls.at(-1)?.cycleId, undefined);
+
+    own.plannedCycles.push({ id: 5, name: 'Parallel', status: 'active' });
+    const parallel = render({}, own, false, filters);
+    act(() => parallel!.click());
+    assert.equal(calls.at(-1)?.cycleId, undefined);
+
+    const allowed = render({}, own, false, {
+      conditions: [{ id: 'include', field: 'cycle', op: 'is', values: [3, 4] }],
+    });
+    act(() => allowed!.click());
+    assert.equal(calls.at(-1)?.cycleId, 3);
     assert.equal(render({}, project(2, false)), null);
     assert.equal(render({}, project(2, true), true), null);
     assert.equal(render({ cycleId: 7 }), null);

@@ -111,6 +111,7 @@ export default function MemberAddDialog({
   }
 
   async function submit() {
+    if (targets.length === 0 || !role) return;
     clearRefusals();
     const results = await addMembers.mutateAsync({
       targets: targets.map((target) =>

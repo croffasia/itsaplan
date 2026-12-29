@@ -202,6 +202,17 @@ it('keeps only the refused person, says why, and sends only them again', async (
   assert.equal(closed, 1);
 });
 
+it('drops an old refusal when the role changes', async () => {
+  refused = ['bob'];
+  await click('[cmdk-item]', 'bob');
+  await click('button', 'Add to project');
+  assert.match(rows()[0]!, /already in this project/);
+
+  await press('[role="combobox"]', 'Member', 'ArrowDown');
+  await press('[role="option"]', 'Owner', 'Enter');
+  assert.doesNotMatch(rows()[0]!, /already in this project/);
+});
+
 it('does not offer an agent while Owner is the role', async () => {
   const agent = () =>
     [...document.querySelectorAll('[cmdk-item]')].find((item) => item.textContent?.includes('bot'));

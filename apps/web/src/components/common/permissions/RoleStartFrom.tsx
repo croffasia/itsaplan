@@ -14,14 +14,18 @@ import {
 
 const NONE = 'none';
 
+export type RoleSource = Role | 'client' | null;
+
 export default function RoleStartFrom({
   roles,
+  client,
   value,
   onChange,
 }: {
   roles: Role[];
-  value: Role | null;
-  onChange: (role: Role | null) => void;
+  client: boolean;
+  value: RoleSource;
+  onChange: (role: RoleSource) => void;
 }) {
   const t = useTranslations('permissions');
   const id = useId();
@@ -30,14 +34,17 @@ export default function RoleStartFrom({
     <div className="space-y-1.5">
       <Label htmlFor={id}>{t('editor.startFrom')}</Label>
       <Select
-        value={value ? String(value.id) : NONE}
-        onValueChange={(next) => onChange(roles.find((r) => String(r.id) === next) ?? null)}
+        value={value === 'client' ? value : value ? String(value.id) : NONE}
+        onValueChange={(next) =>
+          onChange(next === 'client' ? next : (roles.find((r) => String(r.id) === next) ?? null))
+        }
       >
         <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NONE}>{t('levels.none')}</SelectItem>
+          {client && <SelectItem value="client">{t('editor.client')}</SelectItem>}
           {roles.map((role) => (
             <SelectItem key={role.id} value={String(role.id)}>
               {role.name}

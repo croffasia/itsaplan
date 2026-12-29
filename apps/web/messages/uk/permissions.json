@@ -3,6 +3,8 @@
   "canView": "Може переглядати",
   "resources": {
     "work_items": "Задачі",
+    "issue_comments": "Коментарі до завдань",
+    "internal_comments": "Внутрішні коментарі",
     "initiatives": "Ініціативи",
     "global_initiatives": "Глобальні ініціативи",
     "cycles": "Цикли",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Задачі",
+    "issueComments": "Коментарі до завдань",
+    "internalComments": "Внутрішні коментарі",
     "dashboards": "Дашборди",
     "documents": "Документи",
     "notes": "Нотатки",
@@ -61,6 +65,8 @@
     "titleNew": "Нова роль",
     "namePlaceholder": "напр. Contributor",
     "startFrom": "Взяти за основу",
+    "client": "Шаблон «Клієнт»",
+    "clientHint": "Користувачі з цією роллю бачать усі завдання проєкту, зокрема оцінки та записи часу, і можуть керувати своїми коментарями. Інші ролі можуть розширити доступ.",
     "access": "Доступ",
     "saveRole": "Зберегти роль",
     "createRole": "Створити роль"

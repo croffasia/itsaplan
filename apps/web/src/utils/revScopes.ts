@@ -9,6 +9,7 @@ export const revScope = {
   agentRuns: (projectId: number) => `agentRuns:${projectId}`,
   board: (projectId: number) => `board:${projectId}`,
   issue: (issueId: number) => `issue:${issueId}`,
+  internalComments: (projectId: number) => `internalComments:${projectId}`,
   initiative: (initiativeId: number) => `initiative:${initiativeId}`,
   inbox: (scope: InboxScope) =>
     'projectIds' in scope && scope.projectIds.length === 1 && !scope.teamIds?.length

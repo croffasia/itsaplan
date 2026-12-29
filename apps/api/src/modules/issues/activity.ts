@@ -23,6 +23,7 @@ import {
   notifyIssueChange,
   notifyTextMentions,
 } from '#modules/notifications/service';
+import { lockCommentIssue } from './comment-access';
 import { listStatusTimeline } from './status-history';
 import { listReactions, type CommentReactionRow } from './reactions';
 import {
@@ -356,6 +357,7 @@ export async function listGroupedFeed(
 }
 
 export async function createComment(input: {
+  access?: { projectId: number; canEditIssue: boolean };
   issueId: number;
   actorUserId?: string | null;
   body: string;
@@ -374,46 +376,45 @@ export async function createComment(input: {
   const actorUserId = input.actorUserId ?? null;
   const actorName = input.authorName ?? (await userName(actorUserId));
   const replyToId = input.replyToId ?? null;
-  if (replyToId != null) {
-    const [parent] = await db
-      .select({ issueId: issueActivity.issueId, kind: issueActivity.kind })
-      .from(issueActivity)
-      .where(eq(issueActivity.id, replyToId));
-    if (!parent || parent.issueId !== input.issueId || parent.kind !== 'comment')
-      throw new HttpError(400, 'replyToId must be a comment on this issue');
-  }
-  const [row] = await db
-    .insert(issueActivity)
-    .values({
-      issueId: input.issueId,
-      kind: 'comment',
-      replyToId,
-      actorUserId,
-      actorName,
-      actorSource: knownSource(input.authorSource),
-      body: input.body,
-    })
-    .returning();
+  const { row, projectId } = await db.transaction(async (tx) => {
+    const projectId = await lockCommentIssue(tx, input.issueId, input.access?.projectId);
+    if (replyToId != null) {
+      const [parent] = await tx
+        .select({ issueId: issueActivity.issueId, kind: issueActivity.kind })
+        .from(issueActivity)
+        .where(eq(issueActivity.id, replyToId))
+        .for('key share');
+      if (!parent || parent.issueId !== input.issueId || parent.kind !== 'comment')
+        throw new HttpError(400, 'replyToId must be a comment on this issue');
+    }
+    const [row] = await tx
+      .insert(issueActivity)
+      .values({
+        issueId: input.issueId,
+        kind: 'comment',
+        replyToId,
+        actorUserId,
+        actorName,
+        actorSource: knownSource(input.authorSource),
+        body: input.body,
+      })
+      .returning();
+    return { row, projectId };
+  });
   const comment = mapFeedItem(row);
   if (input.quiet) return comment;
 
-  const projectRows = await db
-    .select({ projectId: issue.projectId })
-    .from(issue)
-    .where(eq(issue.id, input.issueId));
-  const projectId = projectRows[0]?.projectId;
-  if (projectId != null) {
-    await emitCommentEvent(projectId, 'comment.created', comment, actorUserId);
-    // Resolved once: the agent halves start runs, the member half is notified.
-    const outside = input.authorName !== undefined || input.authorSource !== undefined;
-    const mentioned = await resolveMentionHandles(
-      projectId,
-      outside ? [] : parseMentionHandles(comment.body ?? ''),
-    );
-    await enqueueMentionRuns(projectId, comment, mentioned.agentUserIds);
-    await notifyComment(projectId, comment, mentioned);
-    await pushCreatedComment(comment);
-  }
+  await emitCommentEvent(projectId, 'comment.created', comment, actorUserId);
+  // Resolved once: the agent halves start runs, the member half is notified.
+  const outside = input.authorName !== undefined || input.authorSource !== undefined;
+  const mentioned = await resolveMentionHandles(
+    projectId,
+    outside ? [] : parseMentionHandles(comment.body ?? ''),
+  );
+  if (input.access?.canEditIssue === false) mentioned.agentUserIds = [];
+  else await enqueueMentionRuns(projectId, comment, mentioned.agentUserIds);
+  await notifyComment(projectId, comment, mentioned);
+  await pushCreatedComment(comment);
 
   return comment;
 }
@@ -452,18 +453,24 @@ export async function updateComment(
   body: string,
   actor: ActivityActor,
   projectId: number,
+  canEditIssue = true,
 ): Promise<FeedItemRow> {
   const actorUserId = actorId(actor);
   const [before] = await db
     .select()
     .from(issueActivity)
     .where(and(eq(issueActivity.id, commentId), eq(issueActivity.kind, 'comment')));
-  if (!before) throw new HttpError(404, 'Comment not found');
-  const [row] = await db
-    .update(issueActivity)
-    .set({ body, editedAt: new Date() })
-    .where(eq(issueActivity.id, commentId))
-    .returning();
+  if (before?.issueId == null) throw new HttpError(404, 'Comment not found');
+  const issueId = before.issueId;
+  const row = await db.transaction(async (tx) => {
+    await lockCommentIssue(tx, issueId, projectId);
+    const [updated] = await tx
+      .update(issueActivity)
+      .set({ body, editedAt: new Date() })
+      .where(eq(issueActivity.id, commentId))
+      .returning();
+    return updated;
+  });
   if (!row) throw new HttpError(404, 'Comment not found');
   const [comment] = await withCommentDetails([mapFeedItem(row)]);
 
@@ -475,6 +482,7 @@ export async function updateComment(
   const added = addedMentionHandles(before.body ?? '', body);
   if (added.length > 0) {
     const mentioned = await resolveMentionHandles(projectId, added);
+    if (!canEditIssue) mentioned.agentUserIds = [];
     if (mentioned.agentUserIds.length > 0)
       // replyToId is dropped: an edit reaches only the agents it newly names, not
       // the author of the comment being answered, who a create would reach. The one
@@ -489,15 +497,13 @@ export async function updateComment(
   return comment;
 }
 
-// Deletes a comment; its replies cascade away with it (reply_to_id FK). On an issue
-// linked to a repository issue they stay, one level up: the repository issue has no
-// threads, so deleting there or here takes no other comment with it. The change log
-// keeps a comment_deleted entry, and subscribed webhooks receive the comment as it read.
-// Returns false when there is no such comment.
+// Comment-only members can remove their own text without deleting replies. A synced
+// repository issue also keeps replies because its comments form a flat list.
 export async function deleteComment(
   commentId: number,
   actor: ActivityActor,
   projectId: number,
+  canEditIssue: boolean,
 ): Promise<boolean> {
   const [before] = await db
     .select()
@@ -507,13 +513,26 @@ export async function deleteComment(
   // Read first: the reactions are deleted with the comment.
   const [comment] = await withCommentDetails([mapFeedItem(before)]);
   const actorUserId = actorId(actor);
-  if (await isRepositoryIssue(comment.issueId))
-    await db
-      .update(issueActivity)
-      .set({ replyToId: comment.replyToId })
-      .where(eq(issueActivity.replyToId, commentId));
+  const keepReplies = !canEditIssue || (await isRepositoryIssue(comment.issueId));
   const sendHostDelete = await hostCommentDelete(comment, actorUserId);
-  await db.delete(issueActivity).where(eq(issueActivity.id, commentId));
+  const deleted = await db.transaction(async (tx) => {
+    await lockCommentIssue(tx, comment.issueId, projectId);
+    // Block new replies while lifting the existing ones out of the FK cascade.
+    const [current] = await tx
+      .select({ replyToId: issueActivity.replyToId })
+      .from(issueActivity)
+      .where(eq(issueActivity.id, commentId))
+      .for('update');
+    if (!current) return false;
+    if (keepReplies)
+      await tx
+        .update(issueActivity)
+        .set({ replyToId: current.replyToId })
+        .where(eq(issueActivity.replyToId, commentId));
+    await tx.delete(issueActivity).where(eq(issueActivity.id, commentId));
+    return true;
+  });
+  if (!deleted) return false;
   await recordActivity(comment.issueId, [{ action: 'comment_deleted' }], actor);
   await emitCommentEvent(projectId, 'comment.deleted', comment, actorUserId);
   await sendHostDelete();

@@ -267,6 +267,13 @@
     "tagMovesTo": "Moves to {issue}",
     "tagMovesAlong": "Moves along"
   },
+  "internalComments": {
+    "title": "Internal comments",
+    "hint": "Only people with internal comment access can read this section. Plain text only. No notifications are sent.",
+    "placeholder": "Write an internal comment…",
+    "post": "Post internally",
+    "shared": "Visible to everyone who can read this issue"
+  },
   "comments": {
     "you": "You",
     "commentAs": "Comment as {name}",

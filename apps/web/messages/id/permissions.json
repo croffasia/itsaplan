@@ -3,6 +3,8 @@
   "canView": "Dapat melihat",
   "resources": {
     "work_items": "Item pekerjaan",
+    "issue_comments": "Komentar tugas",
+    "internal_comments": "Komentar internal",
     "initiatives": "Inisiatif",
     "global_initiatives": "Inisiatif global",
     "cycles": "Cycle",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Item pekerjaan",
+    "issueComments": "Komentar tugas",
+    "internalComments": "Komentar internal",
     "dashboards": "Dasbor",
     "documents": "Dokumen",
     "notes": "Catatan",
@@ -61,6 +65,8 @@
     "titleNew": "Peran baru",
     "namePlaceholder": "cth. Kontributor",
     "startFrom": "Mulai dari",
+    "client": "Templat klien",
+    "clientHint": "Peran ini dapat membaca semua tugas proyek beserta estimasi dan catatan waktunya serta mengelola komentar sendiri. Peran lain dapat memperluas akses.",
     "access": "Akses",
     "saveRole": "Simpan peran",
     "createRole": "Buat peran"

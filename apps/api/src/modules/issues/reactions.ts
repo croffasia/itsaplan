@@ -1,8 +1,9 @@
-import { db, issueActivity, issueActivityReaction, user } from '@repo/db';
+import { db, type DbExecutor, issueActivity, issueActivityReaction, user } from '@repo/db';
 import { and, eq, inArray } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { notifyInitiativeReaction, notifyReaction } from '#modules/notifications/service';
 import type { InitiativeOwner } from '#modules/initiatives/access';
+import { lockCommentIssue } from './comment-access';
 
 // Emoji reactions on the comments of issues and initiatives. A member reacts to a comment
 // with any number of different emoji, each one once.
@@ -77,6 +78,7 @@ export async function addReaction(
 ): Promise<CommentReactionRow[]> {
   assertEmoji(emoji);
   const added = await db.transaction(async (tx) => {
+    if ('projectId' in target) await lockCommentIssue(tx, { commentId }, target.projectId);
     const [comment] = await tx
       .select({
         id: issueActivity.id,
@@ -112,14 +114,22 @@ export async function removeReaction(
   commentId: number,
   userId: string,
   emoji: string,
+  projectId?: number,
 ): Promise<void> {
-  await db
-    .delete(issueActivityReaction)
-    .where(
-      and(
-        eq(issueActivityReaction.activityId, commentId),
-        eq(issueActivityReaction.userId, userId),
-        eq(issueActivityReaction.emoji, emoji),
-      ),
-    );
+  const remove = (tx: DbExecutor) =>
+    tx
+      .delete(issueActivityReaction)
+      .where(
+        and(
+          eq(issueActivityReaction.activityId, commentId),
+          eq(issueActivityReaction.userId, userId),
+          eq(issueActivityReaction.emoji, emoji),
+        ),
+      );
+  if (projectId == null) await remove(db);
+  else
+    await db.transaction(async (tx) => {
+      await lockCommentIssue(tx, { commentId }, projectId);
+      await remove(tx);
+    });
 }

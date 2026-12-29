@@ -267,6 +267,13 @@
     "tagMovesTo": "Pasa a {issue}",
     "tagMovesAlong": "Pasa con ella"
   },
+  "internalComments": {
+    "title": "Comentarios internos",
+    "hint": "Solo quienes tengan acceso a los comentarios internos pueden leer esta sección. Solo texto, sin notificaciones.",
+    "placeholder": "Escribe un comentario interno…",
+    "post": "Publicar internamente",
+    "shared": "Visible para quienes pueden leer esta tarea"
+  },
   "comments": {
     "you": "Tú",
     "commentAs": "Comentar como {name}",

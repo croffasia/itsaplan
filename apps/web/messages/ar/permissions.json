@@ -3,6 +3,8 @@
   "canView": "يمكنه العرض",
   "resources": {
     "work_items": "عناصر العمل (work items)",
+    "issue_comments": "تعليقات المهام",
+    "internal_comments": "تعليقات داخلية",
     "initiatives": "المبادرات (initiatives)",
     "global_initiatives": "المبادرات العامة",
     "cycles": "الدورات (cycles)",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "عناصر العمل",
+    "issueComments": "تعليقات المهام",
+    "internalComments": "تعليقات داخلية",
     "dashboards": "لوحات المعلومات",
     "documents": "المستندات",
     "notes": "الملاحظات",
@@ -61,6 +65,8 @@
     "titleNew": "دور جديد",
     "namePlaceholder": "مثال: مساهم",
     "startFrom": "ابدأ من",
+    "client": "قالب العميل",
+    "clientHint": "يتيح هذا الدور قراءة كل مهام المشروع بما فيها التقديرات وسجلات الوقت وإدارة التعليقات الشخصية. قد تمنح الأدوار الأخرى صلاحيات إضافية.",
     "access": "الوصول",
     "saveRole": "حفظ الدور",
     "createRole": "إنشاء دور"

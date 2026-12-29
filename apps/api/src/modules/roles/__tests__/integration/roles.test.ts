@@ -226,6 +226,35 @@ describe('roles', () => {
       expect((res.data?.permissions as Record<string, unknown>).not_a_resource).toBeUndefined();
     });
 
+    it('lets a client role comment and keeps internal access opt-in on older roles', async () => {
+      const owner = await setupOwner();
+      const roles = owner.api.teams({ teamId: owner.teamId }).roles;
+      const client = await roles.post({
+        name: 'Client',
+        permissions: { work_items: { read: true }, issue_comments: { create: true } },
+      });
+      expect(client.status).toBe(201);
+      expect(client.data?.permissions).toMatchObject({
+        work_items: { read: true, create: false, edit: false, delete: false },
+        issue_comments: { create: true },
+        internal_comments: { read: false, create: false },
+      });
+      const permissions = client.data!.permissions;
+      const copy = await roles.post({ name: 'Client copy', permissions });
+      expect(copy.data?.permissions).toEqual(permissions);
+      const saved = await owner.api
+        .teams({ teamId: owner.teamId })
+        .roles({ roleId: client.data!.id })
+        .patch({ permissions });
+      expect(saved.data?.permissions).toEqual(permissions);
+      const editor = await roles.post({
+        name: 'Editor',
+        permissions: { work_items: { read: true, create: true, edit: true } },
+      });
+      expect(editor.data?.permissions.issue_comments.create).toBe(true);
+      expect(editor.data?.permissions.internal_comments.read).toBe(false);
+    });
+
     it('refuses an action granted without one before it', async () => {
       const owner = await setupOwner();
       const roles = owner.api.teams({ teamId: owner.teamId }).roles;

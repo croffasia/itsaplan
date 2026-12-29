@@ -1,4 +1,4 @@
-import { aiAgent, db, issueWatcher, projectMember, user, userPreference } from '@repo/db';
+import { aiAgent, db, issue, issueWatcher, projectMember, user, userPreference } from '@repo/db';
 import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { getMemberContext, listMemberContexts, type MemberContext } from '#modules/members/service';
 import { hasPermission } from '#shared/permissions';
@@ -119,8 +119,17 @@ export async function autoWatchIssue(
   const contexts = await listMemberContexts(projectId);
   const eligible = rows.filter((row) => canReadWorkItems(contexts.get(row.userId)));
   if (eligible.length === 0) return;
-  await db
-    .insert(issueWatcher)
-    .values(eligible.map((r) => ({ issueId, userId: r.userId })))
-    .onConflictDoNothing();
+  // A move removes watchers outside the destination. Never add them back from a late comment.
+  await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ id: issue.id })
+      .from(issue)
+      .where(and(eq(issue.id, issueId), eq(issue.projectId, projectId)))
+      .for('share');
+    if (!current) return;
+    await tx
+      .insert(issueWatcher)
+      .values(eligible.map((r) => ({ issueId, userId: r.userId })))
+      .onConflictDoNothing();
+  });
 }

@@ -5,6 +5,8 @@
 
 const CORE_RESOURCES = [
   'work_items',
+  'issue_comments',
+  'internal_comments',
   'initiatives',
   'global_initiatives',
   'cycles',
@@ -55,6 +57,8 @@ export type Permissions = Record<PermissionResource, ResourcePermissions>;
 // supports every action. Unsupported cells stay present and false, so a caller reads any
 // cell without a lookup.
 const RESOURCE_ACTIONS: Partial<Record<PermissionResource, readonly PermissionAction[]>> = {
+  issue_comments: ['create'],
+  internal_comments: ['read', 'create'],
   danger_zone: ['read', 'delete'],
   global_initiatives: ['create', 'edit', 'delete'],
   team_cycles: ['create', 'edit', 'delete'],
@@ -126,6 +130,9 @@ export function resourceActions(resource: PermissionResource): readonly Permissi
 
 // What a role that holds nothing of an added resource yet holds of it.
 function heldBefore(resource: PermissionResource, src: Record<string, unknown>): unknown {
+  // A role saved before comment access was separate used work item editing.
+  if (resource === 'issue_comments')
+    return { create: (src.work_items as { edit?: unknown } | undefined)?.edit };
   const extension = extensions.get(resource);
   if (extension?.from) return src[extension.from];
   return extension?.grants && Object.fromEntries(extension.grants.map((action) => [action, true]));
@@ -153,13 +160,14 @@ export function fullPermissions(): Permissions {
   return Object.fromEntries(PERMISSION_RESOURCES.map((r) => [r, allowAll(r)])) as Permissions;
 }
 
-// The matrix of the default system role ("Member") as migrations 0160, 0162 and 0174 leave
-// it. A member with no role resolves to it.
+// The matrix of the default system role ("Member"). A member with no role resolves to it.
 export function defaultMemberPermissions(): Permissions {
   const all = { create: true, edit: true, read: true, delete: true };
   const read = { read: true };
   const member: Partial<Record<PermissionResource, Partial<ResourcePermissions>>> = {
     work_items: all,
+    issue_comments: { create: true },
+    internal_comments: { read: true, create: true },
     initiatives: all,
     cycles: all,
     documents: all,
@@ -197,6 +205,8 @@ export function normalizePermissions(input: unknown): Permissions {
 }
 
 const WORK_ITEM_RESOURCES: readonly PermissionResource[] = [
+  'issue_comments',
+  'internal_comments',
   'views',
   'cycles',
   'team_cycles',

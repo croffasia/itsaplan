@@ -3,6 +3,8 @@
   "canView": "보기 가능",
   "resources": {
     "work_items": "작업",
+    "issue_comments": "이슈 댓글",
+    "internal_comments": "내부 댓글",
     "initiatives": "이니셔티브",
     "global_initiatives": "글로벌 이니셔티브",
     "cycles": "사이클",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "작업",
+    "issueComments": "이슈 댓글",
+    "internalComments": "내부 댓글",
     "dashboards": "대시보드",
     "documents": "문서",
     "notes": "노트",
@@ -61,6 +65,8 @@
     "titleNew": "새 역할",
     "namePlaceholder": "예: 기여자",
     "startFrom": "기준 역할",
+    "client": "고객 템플릿",
+    "clientHint": "이 역할은 예상치와 시간 기록을 포함한 프로젝트의 모든 이슈를 읽고 자신의 댓글을 관리할 수 있습니다. 다른 역할을 통해 접근 권한이 추가될 수 있습니다.",
     "access": "접근 권한",
     "saveRole": "역할 저장",
     "createRole": "역할 생성"

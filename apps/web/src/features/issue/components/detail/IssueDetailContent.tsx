@@ -319,9 +319,8 @@ export default function IssueDetailContent({
       <div ref={feedRef}>
         <IssueActivityFeed
           issueId={issue.id}
-          projectKey={project.project.ref}
+          project={project}
           sequenceNumber={issue.sequenceNumber}
-          columns={project.columns}
           imageByUserId={imageByUserId}
           view={effectiveActivityView}
           canReadAgentRuns={canReadAgentRuns}

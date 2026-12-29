@@ -5,6 +5,7 @@ import {
   accessLevel,
   accessSummary,
   catalogGroups,
+  clientPermissions,
   heldRoleNames,
   levelOptions,
   linkedChanges,
@@ -22,6 +23,43 @@ const before = 'doc_before' as PermissionResource;
 const loose = 'agent_loose' as PermissionResource;
 
 const actions = ['read', 'create', 'edit', 'delete'];
+
+describe('comment permissions', () => {
+  const catalog = {
+    resources: [
+      { key: 'work_items', actions },
+      { key: 'issue_comments', actions: ['create'], needsWorkItems: true },
+      { key: 'internal_comments', actions: ['read', 'create'], needsWorkItems: true },
+      { key: added, actions, grants: ['read'] },
+    ],
+    actions,
+  } as PermissionCatalog;
+
+  it('starts a client with just issue reading and commenting, even with extension defaults', () => {
+    const client = clientPermissions(catalog);
+    const granted = catalog.resources.flatMap(({ key }) =>
+      catalog.actions.filter((a) => client[key][a]).map((a) => [key, a]),
+    );
+    assert.deepEqual(granted, [
+      ['work_items', 'read'],
+      ['issue_comments', 'create'],
+    ]);
+    assert.deepEqual(matrixFromCatalog(catalog, client), client);
+    const group = catalogGroups(catalog).find((group) => group.key === 'workItems')!;
+    const editor = withLevel(catalog, client, group.resources, 'edit');
+    assert.equal(editor.internal_comments.read, false);
+    assert.equal(withLevel(catalog, client, group.resources, 'none').issue_comments.create, false);
+  });
+
+  it('imports legacy public comment access from editing and honors explicit denial', () => {
+    const work_items = { read: true, create: true, edit: true };
+    const editor = matrixFromCatalog(catalog, { work_items });
+    assert.equal(editor.issue_comments.create, true);
+    assert.equal(editor.internal_comments.read, false);
+    const denied = matrixFromCatalog(catalog, { work_items, issue_comments: {} });
+    assert.equal(denied.issue_comments.create, false);
+  });
+});
 
 describe('catalogGroups', () => {
   it('puts a resource a build adds right after or before the one it names', () => {

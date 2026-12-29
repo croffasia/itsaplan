@@ -1,10 +1,11 @@
 import { db, initiative, project, projectMember, revision, teamMember } from '@repo/db';
-import { and, eq, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, like, notInArray, or, sql } from 'drizzle-orm';
 import { getSpaceAccess, teamSpaceOf, workspaceSpaceOf } from '#modules/documents/space';
 import { escapeLike } from '#shared/lib';
 import { seesInitiativeOf } from '#modules/initiatives/access';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { reachedProjectIds } from '#shared/access';
+import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { memberPermissions } from '#shared/member-roles';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
 import { projectAccess, type ProjectGrant } from '#shared/workspace-roles';
@@ -30,6 +31,10 @@ const scopeKind: Record<string, ScopeKind> = {
   workspaceDocuments: {
     key: (workspaceId) => `workspace-documents:${workspaceId}`,
     resource: 'documents',
+  },
+  internalComments: {
+    key: (projectId) => `internalComments:${projectId}`,
+    resource: 'internal_comments',
   },
   issue: { key: (issueId) => `issue:${issueId}`, resource: 'work_items' },
   initiative: {
@@ -86,6 +91,8 @@ export async function readRevs(
   grants: Map<number, ProjectGrant>,
 ): Promise<Record<string, string>> {
   if (wanted.length === 0) return {};
+  const privateKeys = wanted.filter((w) => w.resource === 'internal_comments').map((w) => w.key);
+  const open = privateKeys.length ? await outsideLockedWorkspaces(revision.projectId) : undefined;
   const grantedTeams = [...grants.keys()];
   const rows = await db
     .select({
@@ -108,6 +115,7 @@ export async function readRevs(
           wanted.map((w) => w.key),
         ),
         memberOrGranted(grantedTeams),
+        open ? or(notInArray(revision.scope, privateKeys), open) : undefined,
       ),
     );
 

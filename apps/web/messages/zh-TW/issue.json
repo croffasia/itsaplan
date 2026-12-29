@@ -267,6 +267,13 @@
     "tagMovesTo": "移至 {issue}",
     "tagMovesAlong": "一起移動"
   },
+  "internalComments": {
+    "title": "內部留言",
+    "hint": "僅有內部留言檢視權限的人可閱讀此區域。僅限純文字，不傳送通知。",
+    "placeholder": "撰寫內部留言…",
+    "post": "發佈內部留言",
+    "shared": "所有能檢視此任務的人都看得到"
+  },
   "comments": {
     "you": "你",
     "commentAs": "以 {name} 的身分留言",

@@ -133,6 +133,7 @@ export function permissionGaps(
 
 // A role only grants changing these: whoever reads the resource named here reads them too.
 const READ_WITH: Partial<Record<PermissionResource, PermissionResource>> = {
+  issue_comments: 'work_items',
   global_initiatives: 'initiatives',
   team_cycles: 'cycles',
 };
@@ -182,8 +183,16 @@ function heldBefore(
   resource: PermissionCatalogResource,
   src: Record<string, Record<string, unknown> | undefined>,
 ): Record<string, unknown> | undefined {
+  if (resource.key === 'issue_comments') return { create: src.work_items?.edit };
   if (resource.from) return src[resource.from];
   return resource.grants && Object.fromEntries(resource.grants.map((action) => [action, true]));
+}
+
+// Start with no grants, including any defaults provided by an extension.
+export function clientPermissions(catalog: PermissionCatalog): Permissions {
+  const resources = catalog.resources.map((r) => r.key);
+  const empty = withLevel(catalog, matrixFromCatalog(catalog, null), resources, 'none');
+  return withLevel(catalog, empty, ['issue_comments'], 'create');
 }
 
 // Every action the catalog's resources support: the matrix an owner resolves to,
@@ -263,6 +272,8 @@ const GROUP_DEFS: PermissionGroup[] = [
       'views',
     ],
   },
+  { key: 'issueComments', resources: ['issue_comments'] },
+  { key: 'internalComments', resources: ['internal_comments'] },
   { key: 'dashboards', resources: ['dashboards'] },
   { key: 'documents', resources: ['documents'] },
   { key: 'notes', resources: ['note_boards'] },

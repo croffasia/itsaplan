@@ -140,6 +140,68 @@ describe('AccessLevelField', () => {
     dom.window.close();
   });
 
+  it('saves the client template without copying internal access from the default role', async () => {
+    const { default: RoleEditorPanel } = await import('./RoleEditorPanel');
+    const editorCatalog = {
+      ...catalog,
+      resources: [
+        ...catalog.resources,
+        { key: 'issue_comments', actions: ['create'], needsWorkItems: true },
+        { key: 'internal_comments', actions: ['read', 'create'], needsWorkItems: true },
+      ],
+    } as PermissionCatalog;
+    const member = {
+      id: 1,
+      name: 'Member',
+      system: true,
+      isDefault: true,
+      createdAt: '',
+      permissions: matrixFromCatalog(editorCatalog, {
+        work_items: { read: true, create: true, edit: true },
+        internal_comments: { read: true, create: true },
+      }),
+    };
+    const saved: Permissions[] = [];
+    await act(async () =>
+      root.render(
+        <NextIntlClientProvider
+          locale="en"
+          messages={{ common, permissions: permissionMessages }}
+          timeZone="UTC"
+        >
+          <RoleEditorPanel
+            role={null}
+            roles={[member]}
+            catalog={editorCatalog}
+            saving={false}
+            onSave={async ({ permissions }) => saved.push(permissions)}
+            onClose={() => {}}
+          />
+        </NextIntlClientProvider>,
+      ),
+    );
+    const input = document.querySelector<HTMLInputElement>('#role-name')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'Client',
+      );
+      input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+    await pick(permissionMessages.editor.client);
+    assert.ok(document.body.textContent?.includes(permissionMessages.editor.clientHint));
+    const save = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === permissionMessages.editor.createRole,
+    )!;
+    await act(async () => save.click());
+    assert.deepEqual(saved, [
+      matrixFromCatalog(editorCatalog, {
+        work_items: { read: true },
+        issue_comments: { create: true },
+      }),
+    ]);
+  });
+
   it('asks before a level opens the work items, and leaves the role alone on Cancel', async () => {
     await render('webhooks', {});
     await pick('Full access');

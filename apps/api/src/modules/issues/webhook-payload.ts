@@ -9,7 +9,7 @@ import {
   user,
   workspace,
 } from '@repo/db';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
 import type { WebhookEventType } from '#modules/webhooks/service';
 import { commentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
@@ -154,8 +154,8 @@ export async function emitCommentEvent(
         .innerJoin(project, eq(project.id, issue.projectId))
         .innerJoin(team, eq(team.id, project.teamId))
         .innerJoin(workspace, eq(workspace.id, team.workspaceId))
-        .where(eq(issue.id, comment.issueId));
-      if (!row) return [{ ...comment, url: null, issue: null }];
+        .where(and(eq(issue.id, comment.issueId), eq(issue.projectId, projectId)));
+      if (!row) return [];
       const teamPath = webTeamPath({
         id: row.teamId,
         slug: row.teamSlug,

@@ -48,6 +48,39 @@ describe('hasPermission', () => {
   });
 });
 
+describe('comment permissions', () => {
+  it('keeps public comments for existing editors and respects an explicit denial', () => {
+    const work_items = { read: true, create: true, edit: true };
+    const editor = normalizePermissions({ work_items });
+    expect(editor.issue_comments.create).toBe(true);
+    expect(editor.internal_comments.read).toBe(false);
+    expect(normalizePermissions({ work_items, issue_comments: {} }).issue_comments.create).toBe(
+      false,
+    );
+    expect(
+      normalizePermissions({ work_items: { read: true, create: true } }).issue_comments.create,
+    ).toBe(false);
+    expect(defaultMemberPermissions().internal_comments.create).toBe(true);
+  });
+
+  it('requires work item access and keeps internal comments independent', () => {
+    const comments = { issue_comments: { create: true }, internal_comments: { read: true } };
+    const held = normalizePermissions(comments);
+    expect(permissionGaps(held)).toEqual(['issue_comments', 'internal_comments']);
+    expect(effectivePermissions(held)).toEqual(emptyPermissions());
+    const client = normalizePermissions({
+      work_items: { read: true },
+      issue_comments: { create: true },
+    });
+    expect(permissionGaps(client)).toEqual([]);
+    expect(client.work_items.edit).toBe(false);
+    expect(client.internal_comments.read).toBe(false);
+    expect(
+      permissionGaps(normalizePermissions({ ...client, internal_comments: { create: true } })),
+    ).toEqual(['internal_comments']);
+  });
+});
+
 describe('normalizePermissions', () => {
   it('returns an all-false matrix for non-object input', () => {
     expect(normalizePermissions(null)).toEqual(emptyPermissions());

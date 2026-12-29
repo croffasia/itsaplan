@@ -267,6 +267,13 @@
     "tagMovesTo": "{issue} 아래로 이동",
     "tagMovesAlong": "함께 이동"
   },
+  "internalComments": {
+    "title": "내부 댓글",
+    "hint": "내부 댓글 접근 권한이 있는 사람만 이 섹션을 볼 수 있습니다. 일반 텍스트만 지원하며 알림은 전송되지 않습니다.",
+    "placeholder": "내부 댓글 작성…",
+    "post": "내부 댓글 등록",
+    "shared": "이 이슈를 읽을 수 있는 모든 사람에게 표시됩니다"
+  },
   "comments": {
     "you": "나",
     "commentAs": "{name}(으)로 댓글 작성",

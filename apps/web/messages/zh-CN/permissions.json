@@ -3,6 +3,8 @@
   "canView": "可查看",
   "resources": {
     "work_items": "工作项",
+    "issue_comments": "任务评论",
+    "internal_comments": "内部评论",
     "initiatives": "计划",
     "global_initiatives": "全局计划",
     "cycles": "周期",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "工作项",
+    "issueComments": "任务评论",
+    "internalComments": "内部评论",
     "dashboards": "仪表盘",
     "documents": "文档",
     "notes": "便签",
@@ -61,6 +65,8 @@
     "titleNew": "新建角色",
     "namePlaceholder": "例如：贡献者",
     "startFrom": "基于角色",
+    "client": "客户模板",
+    "clientHint": "此角色可以查看项目中的所有任务，包括估算和工时记录，还可以管理自己的评论。其他角色可以授予更多权限。",
     "access": "访问权限",
     "saveRole": "保存角色",
     "createRole": "新建角色"

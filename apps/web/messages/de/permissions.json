@@ -3,6 +3,8 @@
   "canView": "Kann ansehen",
   "resources": {
     "work_items": "Arbeitselemente",
+    "issue_comments": "Aufgabenkommentare",
+    "internal_comments": "Interne Kommentare",
     "initiatives": "Initiativen",
     "global_initiatives": "Globale Initiativen",
     "cycles": "Zyklen",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Arbeitselemente",
+    "issueComments": "Aufgabenkommentare",
+    "internalComments": "Interne Kommentare",
     "dashboards": "Übersichten",
     "documents": "Dokumente",
     "notes": "Notizen",
@@ -61,6 +65,8 @@
     "titleNew": "Neue Rolle",
     "namePlaceholder": "z. B. Beitragender",
     "startFrom": "Ausgangsrolle",
+    "client": "Kundenvorlage",
+    "clientHint": "Mit dieser Rolle können Nutzer alle Projektaufgaben einschließlich Schätzungen und Zeiteinträgen lesen und eigene Kommentare verwalten. Weitere Rollen können den Zugriff erweitern.",
     "access": "Zugriff",
     "saveRole": "Rolle speichern",
     "createRole": "Rolle erstellen"

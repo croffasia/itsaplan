@@ -3,7 +3,7 @@ import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/ap
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
-import { addProjectMember } from '#tests/helpers/members';
+import { addProjectMember, joinProject } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 import { exampleDrift } from '#tests/helpers/webhooks';
 import type { WebhookEventType } from '../../service';
@@ -420,6 +420,41 @@ describe('webhooks', () => {
       const res = await asOwner.webhooks({ webhookId: id }).deliveries.get();
       expect(res.data?.items).toHaveLength(1);
       expect(res.data!.items[0]).toMatchObject({ eventType: 'comment.created' });
+    });
+
+    it('skips the source webhook and subscription when an issue moves before the comment payload loads', async () => {
+      const { asOwner, columnId, projectId } = await setupOwnerProject();
+      const destination = (await createProject(asOwner, { key: 'OPS', name: 'Operations' })).data!;
+      const webhookId = await createWebhook(asOwner, ['comment.created']);
+      const issueId = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!.id;
+      const role = await createRole(asOwner, 'MKT', {
+        name: 'Client',
+        permissions: { work_items: { read: true }, issue_comments: { create: true } },
+      });
+      const { api: client, userId } = await joinProject(asOwner, 'MKT', { roleId: role.data!.id });
+      const off = onProjectEvent(async (event) => {
+        if (event.type !== 'comment.created') return;
+        const issue = asOwner.issues({ issueId });
+        await issue.move.post({ projectId: destination.id });
+        await issue.patch({ title: 'Private destination title' });
+      });
+      try {
+        expect((await client.issues({ issueId }).comments.post({ body: 'Review' })).status).toBe(
+          201,
+        );
+        expect((await asOwner.issues({ issueId }).get()).data).toMatchObject({
+          projectId: destination.id,
+          title: 'Private destination title',
+        });
+        expect(await payloads(asOwner, webhookId)).toEqual([]);
+        const issue = asOwner.issues({ issueId });
+        expect((await issue.move.post({ projectId })).status).toBe(200);
+        expect((await issue.get()).data!.watchers.map((w) => w.userId)).not.toContain(userId);
+      } finally {
+        off();
+      }
     });
 
     it('queues a delivery on comment.updated and comment.deleted', async () => {

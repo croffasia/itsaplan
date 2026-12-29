@@ -43,7 +43,7 @@ export default function CommentItem({
   // timeline popover.
   onReply?: () => void;
   // Set by CommentThread only where the current user may change this comment: the
-  // author with work_items edit, or a project owner. The API asserts the same.
+  // author with comment access, or a project owner. The API asserts the same.
   canEdit?: boolean;
   canDelete?: boolean;
   // Set by CommentThread where the current user may react: any member who may
@@ -179,7 +179,7 @@ export default function CommentItem({
           </div>
         )}
       </div>
-      {editing && composer ? (
+      {editing && canEdit && composer ? (
         <div className="mt-1 ps-8.5">
           <CommentComposer
             {...composer}
@@ -190,7 +190,11 @@ export default function CommentItem({
           />
         </div>
       ) : (
-        <CommentBody issueId={item.issueId} body={item.body ?? ''} canEdit={!!canEdit} />
+        <CommentBody
+          issueId={item.issueId}
+          body={item.body ?? ''}
+          canEdit={!!canEdit && !!composer?.canAttach}
+        />
       )}
       <CommentReactions
         className="ps-8.5"
@@ -199,7 +203,7 @@ export default function CommentItem({
         onToggle={toggle}
       />
 
-      {confirmingDelete && (
+      {confirmingDelete && canDelete && (
         <ConfirmDialog
           title={t('deleteComment')}
           confirmLabel={t('deleteComment')}
@@ -211,7 +215,7 @@ export default function CommentItem({
         >
           <p className="text-sm text-muted-foreground">
             {t(
-              composer?.repositoryIssue
+              composer?.repositoryIssue || !composer?.canAttach
                 ? 'deleteSyncedCommentConfirmation'
                 : 'deleteCommentConfirmation',
             )}

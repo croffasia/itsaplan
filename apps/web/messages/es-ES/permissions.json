@@ -3,6 +3,8 @@
   "canView": "Puede ver",
   "resources": {
     "work_items": "Elementos de trabajo",
+    "issue_comments": "Comentarios de tareas",
+    "internal_comments": "Comentarios internos",
     "initiatives": "Iniciativas",
     "global_initiatives": "Iniciativas globales",
     "cycles": "Ciclos",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Elementos de trabajo",
+    "issueComments": "Comentarios de tareas",
+    "internalComments": "Comentarios internos",
     "dashboards": "Paneles",
     "documents": "Documentos",
     "notes": "Notas",
@@ -61,6 +65,8 @@
     "titleNew": "Nuevo rol",
     "namePlaceholder": "p. ej. Colaborador",
     "startFrom": "Partir de",
+    "client": "Plantilla de cliente",
+    "clientHint": "Este rol permite leer todas las tareas del proyecto, incluidas las estimaciones y los registros de tiempo, y gestionar los comentarios propios. Otros roles pueden ampliar el acceso.",
     "access": "Acceso",
     "saveRole": "Guardar el rol",
     "createRole": "Crear el rol"

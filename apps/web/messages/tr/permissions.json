@@ -3,6 +3,8 @@
   "canView": "Görüntüleyebilir",
   "resources": {
     "work_items": "İş maddeleri",
+    "issue_comments": "Görev yorumları",
+    "internal_comments": "Dahili yorumlar",
     "initiatives": "Girişimler",
     "global_initiatives": "Genel girişimler",
     "cycles": "Döngüler",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "İş maddeleri",
+    "issueComments": "Görev yorumları",
+    "internalComments": "Dahili yorumlar",
     "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "notes": "Notlar",
@@ -61,6 +65,8 @@
     "titleNew": "Yeni rol",
     "namePlaceholder": "Örn. Katkıda Bulunan (Contributor)",
     "startFrom": "Temel alınan rol",
+    "client": "Müşteri şablonu",
+    "clientHint": "Bu role sahip kişiler tüm proje görevlerini, tahminleri ve zaman kayıtlarını okuyabilir ve kendi yorumlarını yönetebilir. Diğer roller erişimi genişletebilir.",
     "access": "Erişim",
     "saveRole": "Rolü kaydet",
     "createRole": "Rol oluştur"

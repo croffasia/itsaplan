@@ -3,6 +3,8 @@
   "canView": "Pode ver",
   "resources": {
     "work_items": "Itens de trabalho",
+    "issue_comments": "Comentários nas tarefas",
+    "internal_comments": "Comentários internos",
     "initiatives": "Iniciativas",
     "global_initiatives": "Iniciativas globais",
     "cycles": "Ciclos",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Itens de trabalho",
+    "issueComments": "Comentários nas tarefas",
+    "internalComments": "Comentários internos",
     "dashboards": "Dashboards",
     "documents": "Documentos",
     "notes": "Notas",
@@ -61,6 +65,8 @@
     "titleNew": "Nova função",
     "namePlaceholder": "ex. Colaborador",
     "startFrom": "Partir de",
+    "client": "Modelo de cliente",
+    "clientHint": "Esta função permite ler todas as tarefas do projeto, incluindo estimativas e registros de tempo, e gerenciar os próprios comentários. Outras funções podem ampliar o acesso.",
     "access": "Acesso",
     "saveRole": "Salvar função",
     "createRole": "Criar função"

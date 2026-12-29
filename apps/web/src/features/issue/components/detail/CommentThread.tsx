@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
 import type { AgentApproval } from '@/lib/api/endpoints/agentApprovals';
-import { useSession } from '@/lib/auth-client';
 import ApprovalCardList from '@/components/common/agent-approvals/ApprovalCardList';
 import { usePermissions } from '@/hooks/usePermissions';
 import { readCommentDraft } from '@/utils/commentDrafts';
@@ -40,16 +39,10 @@ export default function CommentThread({
   const [replyTo, setReplyTo] = useState<(Row & { restored?: boolean }) | null>(null);
   const draftsChecked = useRef(false);
 
-  // Edit and delete join the reply button where the feed is interactive. The same
-  // rule the API asserts: the author with work_items edit, or a project owner.
-  const { data: session } = useSession();
-  const { can, isOwner } = usePermissions();
-  const canEditItems = composer != null && can('work_items', 'edit');
+  const { isOwner } = usePermissions();
   const manages = (item: FeedItem) =>
-    canEditItems && (isOwner || item.actorUserId === session?.user.id);
-
-  const viewer =
-    canEditItems && session ? { id: session.user.id, name: session.user.name } : undefined;
+    !!composer?.userId && (isOwner || item.actorUserId === composer.userId);
+  const viewer = composer?.userId ? { id: composer.userId, name: composer.authorName } : undefined;
 
   const rows = threadRows(root, repliesByParent);
 

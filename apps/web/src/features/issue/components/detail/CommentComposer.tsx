@@ -26,6 +26,8 @@ import { useTranslations } from 'next-intl';
 // What every composer needs to post, gathered once by the activity feed: the issue,
 // the project its "@" menu reads, and the author the avatar stands for.
 export interface ComposerContext {
+  canComment: boolean;
+  canAttach: boolean;
   issueId: number;
   projectKey: string;
   userId: string | null;
@@ -36,6 +38,7 @@ export interface ComposerContext {
 }
 
 export default function CommentComposer({
+  canAttach,
   issueId,
   projectKey,
   userId,
@@ -78,7 +81,7 @@ export default function CommentComposer({
     initialBody,
   );
   const uploads = useCommentUploads(issueId);
-  const images = useIssueImages(issueId, true);
+  const images = useIssueImages(issueId, canAttach);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [focused, setFocused] = useState(false);
   const notice = useUnsentCommentNotice(repositoryIssue);
@@ -187,8 +190,8 @@ export default function CommentComposer({
                 onSubmit={() => void post()}
                 onEscape={onClose}
                 placeholder={placeholder}
-                uploadFile={uploads.uploadFile}
-                imageAttachments={uploads.images}
+                uploadFile={canAttach ? uploads.uploadFile : undefined}
+                imageAttachments={canAttach ? uploads.images : undefined}
                 imageActions={images.actions}
                 mentions={{ projectKey, on: 'issue', place: 'comment' }}
                 readingLinks={false}
@@ -203,7 +206,7 @@ export default function CommentComposer({
             <CommentComposerFooter
               hidden={!expanded}
               showHint={!isEdit}
-              onAttach={attach}
+              onAttach={canAttach ? attach : undefined}
               onCancel={onClose && cancel}
               submitLabel={submitLabel}
               canSubmit={!!body.trim() && !posting && !uploads.uploading}
@@ -215,7 +218,7 @@ export default function CommentComposer({
             <IssueAttachmentViewer
               issueId={issueId}
               attachment={images.opened.attachment}
-              editable
+              editable={canAttach}
               editing={images.opened.editing}
               onClose={images.close}
             />

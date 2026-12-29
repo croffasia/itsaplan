@@ -267,6 +267,13 @@
     "tagMovesTo": "Pindah ke {issue}",
     "tagMovesAlong": "Ikut pindah"
   },
+  "internalComments": {
+    "title": "Komentar internal",
+    "hint": "Hanya orang dengan akses ke komentar internal yang dapat membaca bagian ini. Hanya teks biasa, tanpa notifikasi.",
+    "placeholder": "Tulis komentar internal…",
+    "post": "Kirim secara internal",
+    "shared": "Terlihat oleh siapa pun yang dapat membaca tugas ini"
+  },
   "comments": {
     "you": "Anda",
     "commentAs": "Beri komentar sebagai {name}",

@@ -3,6 +3,8 @@
   "canView": "می‌تواند ببیند",
   "resources": {
     "work_items": "تسک‌ها",
+    "issue_comments": "دیدگاه‌های کارها",
+    "internal_comments": "دیدگاه‌های داخلی",
     "initiatives": "ابتکارها",
     "global_initiatives": "ابتکارهای سراسری",
     "cycles": "سیکل‌ها",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "تسک‌ها",
+    "issueComments": "دیدگاه‌های کارها",
+    "internalComments": "دیدگاه‌های داخلی",
     "dashboards": "داشبوردها",
     "documents": "مستندات",
     "notes": "یادداشت‌ها",
@@ -61,6 +65,8 @@
     "titleNew": "نقش جدید",
     "namePlaceholder": "مثلاً مشارکت‌کننده",
     "startFrom": "شروع از",
+    "client": "الگوی مشتری",
+    "clientHint": "کاربران این نقش می‌توانند همهٔ کارهای پروژه از جمله برآوردها و زمان‌های ثبت‌شده را بخوانند و دیدگاه‌های خود را مدیریت کنند. نقش‌های دیگر می‌توانند دسترسی را افزایش دهند.",
     "access": "دسترسی",
     "saveRole": "ذخیره نقش",
     "createRole": "ایجاد نقش"

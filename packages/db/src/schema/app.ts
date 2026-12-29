@@ -2813,6 +2813,27 @@ export interface ActivityPayload {
   description?: ActivitySide;
 }
 
+// Internal comments never enter the activity feed or its downstream deliveries.
+// The original project keeps its discussion when an issue moves.
+export const internalComment = pgTable(
+  'internal_comment',
+  {
+    id: serial('id').primaryKey(),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    authorId: text('author_id').references(() => user.id, { onDelete: 'set null' }),
+    authorName: text('author_name').notNull(),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }),
+  },
+  (t) => [index('internal_comment_issue_idx').on(t.issueId, t.projectId, t.id)],
+);
+
 // Timeline of comments and change-log activity for issues and initiatives, in one
 // table. Each row belongs to exactly one owner: an issue (issue_id) or an
 // initiative (initiative_id) — enforced by owner_check. kind selects which columns

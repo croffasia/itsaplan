@@ -3,6 +3,8 @@
   "canView": "Can view",
   "resources": {
     "work_items": "Work items",
+    "issue_comments": "Issue comments",
+    "internal_comments": "Internal comments",
     "initiatives": "Initiatives",
     "global_initiatives": "Global initiatives",
     "cycles": "Cycles",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Work items",
+    "issueComments": "Issue comments",
+    "internalComments": "Internal comments",
     "dashboards": "Dashboards",
     "documents": "Docs",
     "notes": "Notes",
@@ -61,6 +65,8 @@
     "titleNew": "New role",
     "namePlaceholder": "e.g. Contributor",
     "startFrom": "Start from",
+    "client": "Client template",
+    "clientHint": "This role can read every project issue, including estimates and time entries, and manage its own comments. Other roles can grant more access.",
     "access": "Access",
     "saveRole": "Save role",
     "createRole": "Create role"

@@ -1,18 +1,21 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { PermissionCatalog, Permissions, Role } from '@/lib/api/endpoints/roles';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { matrixFromCatalog, missingWorkItems, outOfOrder } from '@/utils/permissions';
-import { usePermissionLabels } from '@/hooks/usePermissionLabels';
+import {
+  clientPermissions,
+  matrixFromCatalog,
+  missingWorkItems,
+  outOfOrder,
+} from '@/utils/permissions';
 import AccessLevelList from './AccessLevelList';
 import RolePanel from './RolePanel';
-import RoleStartFrom from './RoleStartFrom';
+import RoleWarnings from './RoleWarnings';
+import RoleStartFrom, { type RoleSource } from './RoleStartFrom';
 
 // Create or edit a role: a team's role or a system role, whichever `onSave` writes. A role
 // saved before the granting order, or before some resources needed work items, can break these
@@ -34,12 +37,11 @@ export default function RoleEditorPanel({
 }) {
   const t = useTranslations('permissions');
   const tCommon = useTranslations('common');
-  const format = useFormatter();
-  const { resourceLabel } = usePermissionLabels();
   const [name, setName] = useState(role?.name ?? '');
-  const [source, setSource] = useState(() => roles.find((r) => r.isDefault) ?? null);
+  const initial = roles.find((r) => r.isDefault) ?? null;
+  const [source, setSource] = useState<RoleSource>(initial);
   const [matrix, setMatrix] = useState<Permissions>(() =>
-    matrixFromCatalog(catalog, (role ?? source)?.permissions),
+    matrixFromCatalog(catalog, (role ?? initial)?.permissions),
   );
   const [unordered, missing] = useMemo(
     () => [outOfOrder(catalog, matrix), missingWorkItems(catalog, matrix)],
@@ -47,9 +49,13 @@ export default function RoleEditorPanel({
   );
   const broken = unordered.length > 0 || missing.length > 0;
 
-  function startFrom(next: Role | null) {
+  function startFrom(next: RoleSource) {
     setSource(next);
-    setMatrix(matrixFromCatalog(catalog, next?.permissions));
+    setMatrix(
+      next === 'client'
+        ? clientPermissions(catalog)
+        : matrixFromCatalog(catalog, next?.permissions),
+    );
   }
 
   async function save() {
@@ -90,30 +96,22 @@ export default function RoleEditorPanel({
         />
       </div>
 
-      {!role && <RoleStartFrom roles={roles} value={source} onChange={startFrom} />}
+      {!role && (
+        <RoleStartFrom
+          roles={roles}
+          client={catalog.resources.some((r) => r.key === 'issue_comments')}
+          value={source}
+          onChange={startFrom}
+        />
+      )}
 
-      {unordered.length > 0 && (
-        <Alert className="border-warning/35 bg-warning/10 [&>svg]:text-warning">
-          <TriangleAlert />
-          <AlertTitle>{t('gaps.title')}</AlertTitle>
-          <AlertDescription>{t('gaps.description')}</AlertDescription>
-        </Alert>
-      )}
-      {missing.length > 0 && (
-        <Alert className="border-warning/35 bg-warning/10 [&>svg]:text-warning">
-          <TriangleAlert />
-          <AlertTitle>{t('missing.title')}</AlertTitle>
-          <AlertDescription>
-            {t('missing.description', { list: format.list(missing.map(resourceLabel)) })}
-          </AlertDescription>
-        </Alert>
-      )}
+      <RoleWarnings permissions={matrix} unordered={unordered.length > 0} missing={missing} />
 
       <div className="space-y-1">
         <h3 className="text-sm font-medium">{t('editor.access')}</h3>
         {/* Keyed because a group picks whether it starts open when it mounts. */}
         <AccessLevelList
-          key={source?.id}
+          key={source === 'client' ? source : source?.id}
           catalog={catalog}
           permissions={matrix}
           onChange={setMatrix}

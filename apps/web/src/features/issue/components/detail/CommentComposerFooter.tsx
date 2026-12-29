@@ -16,7 +16,7 @@ export default function CommentComposerFooter({
 }: {
   hidden: boolean;
   showHint: boolean;
-  onAttach: (files: FileList | null) => void;
+  onAttach?: (files: FileList | null) => void;
   onCancel?: () => void;
   submitLabel: string;
   canSubmit: boolean;
@@ -33,7 +33,7 @@ export default function CommentComposerFooter({
       )}
     >
       <div className="flex items-center gap-1.5">
-        <IssueAttachButton size="icon-sm" onPick={onAttach} />
+        {onAttach && <IssueAttachButton size="icon-sm" onPick={onAttach} />}
         {showHint && (
           <span className="text-[11px] text-subtle-foreground">
             <kbd

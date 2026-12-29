@@ -267,6 +267,13 @@
     "tagMovesTo": "{issue} altına taşınır",
     "tagMovesAlong": "Birlikte taşınır"
   },
+  "internalComments": {
+    "title": "Dahili yorumlar",
+    "hint": "Bu bölümü yalnızca dahili yorumlara erişimi olanlar okuyabilir. Yalnızca düz metin desteklenir, bildirim gönderilmez.",
+    "placeholder": "Dahili yorum yazın…",
+    "post": "Dahili olarak paylaş",
+    "shared": "Bu görevi okuyabilen herkes görebilir"
+  },
   "comments": {
     "you": "Siz",
     "commentAs": "{name} olarak yorum yap",

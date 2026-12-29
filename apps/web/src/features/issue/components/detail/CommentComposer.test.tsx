@@ -142,6 +142,8 @@ async function show(props: ComposerProps | null) {
   await renderComposer(
     props && (
       <CommentComposer
+        canAttach
+        canComment
         issueId={1}
         projectKey="acme.TEST"
         userId="u-ana"
@@ -247,6 +249,15 @@ describe('DiscussionComposer', () => {
 });
 
 describe('CommentComposer files', () => {
+  it('lets a commenter post without offering an issue attachment upload', async () => {
+    await show({ canAttach: false });
+    await type('Looks good');
+    assert.equal(document.querySelector('input[type="file"]'), null);
+    await click('Comment');
+    assert.ok(requested.includes('POST https://api.test/issues/1/comments'));
+    assert.ok(!requested.includes('POST https://api.test/issues/1/attachments'));
+  });
+
   it('uploads a picked file as an attachment of the issue and embeds it at the caret', async () => {
     await show({});
     await type('What I see: ');

@@ -14,6 +14,7 @@ import {
 import { authContext } from '#shared/auth-context';
 import {
   assertPermission,
+  checkPermission,
   assertProjectOwner,
   readableProjectIds,
   requireUser,
@@ -295,6 +296,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     workItem: entityGuard('work_items', 'Issue not found', (p) =>
       getIssueProjectId(Number(p.issueId)),
     ),
+    issueComment: entityGuard('issue_comments', 'Issue not found', (p) =>
+      getIssueProjectId(Number(p.issueId)),
+    ),
     // The checklist and stats routes carry the section they belong to, so turning it
     // off in the project's settings closes them.
     issueChecklist: entityGuard(
@@ -361,24 +365,25 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         },
       };
     },
-    // A comment belongs to the member who wrote it, the same rule the time entry
-    // above carries: the author changes or deletes their own with the work_items
-    // edit this asserts; another member's only a project owner can touch.
+    // Only project owners may change someone else's comment.
     comment(_enabled: boolean) {
       return {
         async resolve({ params, user, request }) {
           const entry = await getCommentRef(Number((params as { commentId: string }).commentId));
           if (!entry) throw new HttpError(404, 'Comment not found');
-          const project = await assertPermission(entry.projectId, user, 'work_items', 'edit');
+          const project = await assertPermission(entry.projectId, user, 'issue_comments', 'create');
           if (entry.actorUserId !== requireUser(user).id)
             await assertProjectOwner(entry.projectId, user);
           assertReachable(project, request);
-          return { projectId: entry.projectId };
+          return {
+            projectId: entry.projectId,
+            canEditIssue: await checkPermission(entry.projectId, user, 'work_items', 'edit'),
+          };
         },
       };
     },
     // Reacting to a comment asks for what writing one asks for, whoever wrote it.
-    commentReaction: entityGuard('work_items', 'Comment not found', async (p) => {
+    commentReaction: entityGuard('issue_comments', 'Comment not found', async (p) => {
       const entry = await getCommentRef(Number(p.commentId));
       return entry?.projectId ?? null;
     }),
@@ -1835,10 +1840,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // agent's bot user).
   .post(
     '/issues/:issueId/comments',
-    async ({ params, body, user, set }) => {
+    async ({ params, body, user, set, projectId }) => {
       set.status = 201;
       return createComment({
         issueId: params.issueId,
+        access: {
+          projectId,
+          canEditIssue: await checkPermission(projectId, user, 'work_items', 'edit'),
+        },
         actorUserId: requireUser(user).id,
         body: body.body,
         replyToId: body.replyToId,
@@ -1847,25 +1856,23 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     {
       body: createCommentBody,
       params: issueParams,
-      workItem: 'edit',
+      issueComment: 'create',
       response: { 201: FeedItemResponse, ...commonErrors },
       detail: {
         summary: 'Add a comment',
         description:
           'Add a comment to an issue. Pass replyToId to reply to an existing comment of the ' +
           'issue. @username in the body notifies that member ' +
-          'or AI agent. Usernames are in get_project.assignees.',
+          'or, with issue edit permission, starts a mentioned agent. Usernames are in get_project.assignees.',
         ...mcpTool('add_comment'),
       },
     },
   )
 
-  // Edits a comment's body. The author edits their own with the work_items edit
-  // the comment guard asserts; another member's only a project owner can change.
   .patch(
     '/comments/:commentId',
-    async ({ params, body, user, projectId }) =>
-      updateComment(params.commentId, body.body, requireUser(user).id, projectId),
+    async ({ params, body, user, projectId, canEditIssue }) =>
+      updateComment(params.commentId, body.body, requireUser(user).id, projectId, canEditIssue),
     {
       body: updateCommentBody,
       params: commentParams,
@@ -1875,19 +1882,23 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         summary: 'Edit a comment',
         description:
           "Change a comment's text. Members newly mentioned in the edit are notified, and newly " +
-          'mentioned agents run. Your own comment needs work_items edit. Only a project owner ' +
+          'mentioned agents run if you can edit issues. Only a project owner ' +
           "can change another member's comment.",
         ...mcpTool('update_comment'),
-        ...requiresPermission(['work_items', 'edit']),
+        ...requiresPermission(['issue_comments', 'create']),
       },
     },
   )
 
-  // Deletes a comment, together with its replies (they cascade on reply_to_id).
   .delete(
     '/comments/:commentId',
-    async ({ params, user, projectId }) => {
-      const removed = await deleteComment(params.commentId, requireUser(user).id, projectId);
+    async ({ params, user, projectId, canEditIssue }) => {
+      const removed = await deleteComment(
+        params.commentId,
+        requireUser(user).id,
+        projectId,
+        canEditIssue,
+      );
       if (!removed) throw new HttpError(404, 'Comment not found');
       return noContent();
     },
@@ -1898,10 +1909,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Delete a comment',
         description:
-          'Delete a comment and its replies. Your own comment needs work_items edit. Only a ' +
+          'Delete a comment. Replies are kept on repository issues or when you cannot edit issues. Only a ' +
           "project owner can delete another member's comment.",
         ...mcpTool('delete_comment'),
-        ...requiresPermission(['work_items', 'edit']),
+        ...requiresPermission(['issue_comments', 'create']),
       },
     },
   )
@@ -1916,7 +1927,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     {
       body: addReactionBody,
       params: commentParams,
-      commentReaction: 'edit',
+      commentReaction: 'create',
       response: { 201: t.Array(CommentReactionResponse), ...commonErrors, ...errors(409) },
       detail: {
         summary: 'React to a comment',
@@ -1932,13 +1943,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
 
   .delete(
     '/comments/:commentId/reactions/:emoji',
-    async ({ params, user }) => {
-      await removeReaction(params.commentId, requireUser(user).id, params.emoji);
+    async ({ params, user, projectId }) => {
+      await removeReaction(params.commentId, requireUser(user).id, params.emoji, projectId);
       return noContent();
     },
     {
       params: reactionParams,
-      commentReaction: 'edit',
+      commentReaction: 'create',
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Remove a reaction from a comment',

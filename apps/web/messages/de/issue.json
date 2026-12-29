@@ -267,6 +267,13 @@
     "tagMovesTo": "Wird zu {issue} verschoben",
     "tagMovesAlong": "Wird mitverschoben"
   },
+  "internalComments": {
+    "title": "Interne Kommentare",
+    "hint": "Nur Personen mit Zugriff auf interne Kommentare können diesen Bereich lesen. Nur Text, keine Benachrichtigungen.",
+    "placeholder": "Internen Kommentar schreiben…",
+    "post": "Intern posten",
+    "shared": "Für alle sichtbar, die diese Aufgabe lesen können"
+  },
   "comments": {
     "you": "Sie",
     "commentAs": "Kommentieren als {name}",

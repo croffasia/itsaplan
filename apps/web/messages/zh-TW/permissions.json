@@ -3,6 +3,8 @@
   "canView": "可檢視",
   "resources": {
     "work_items": "工作項目",
+    "issue_comments": "任務留言",
+    "internal_comments": "內部留言",
     "initiatives": "計畫",
     "global_initiatives": "全域計畫",
     "cycles": "週期",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "工作項目",
+    "issueComments": "任務留言",
+    "internalComments": "內部留言",
     "dashboards": "儀表板",
     "documents": "文件",
     "notes": "筆記",
@@ -61,6 +65,8 @@
     "titleNew": "新建角色",
     "namePlaceholder": "例如：貢獻者",
     "startFrom": "依據角色",
+    "client": "客戶範本",
+    "clientHint": "此角色可以檢視專案中的所有任務，包含估算和工時紀錄，也能管理自己的留言。其他角色可以授予更多權限。",
     "access": "存取權限",
     "saveRole": "儲存角色",
     "createRole": "新建角色"

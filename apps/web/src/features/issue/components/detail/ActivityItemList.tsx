@@ -55,7 +55,7 @@ export default function ActivityItemList({
             root={row.comment}
             repliesByParent={repliesByParent}
             imageByUserId={imageByUserId}
-            composer={composer}
+            composer={composer?.canComment ? composer : undefined}
             approvals={byComment}
           />
         ) : (

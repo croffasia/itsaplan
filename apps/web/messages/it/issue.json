@@ -267,6 +267,13 @@
     "tagMovesTo": "Si sposta in {issue}",
     "tagMovesAlong": "Si sposta insieme"
   },
+  "internalComments": {
+    "title": "Commenti interni",
+    "hint": "Solo chi ha accesso ai commenti interni può leggere questa sezione. Solo testo, senza notifiche.",
+    "placeholder": "Scrivi un commento interno…",
+    "post": "Pubblica internamente",
+    "shared": "Visibile a chiunque possa leggere questa attività"
+  },
   "comments": {
     "you": "Tu",
     "commentAs": "Commenta come {name}",

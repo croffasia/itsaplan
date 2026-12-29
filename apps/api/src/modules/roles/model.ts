@@ -12,13 +12,14 @@ export const deleteRoleQuery = t.Object({ targetRoleId: t.Optional(t.Numeric()) 
 
 // Permission matrix carried on create/update. Kept loose (a jsonb blob) and
 // sanitized by normalizePermissions in the service: unknown keys are dropped,
-// values coerced to booleans, missing entries defaulted to false.
+// values coerced to booleans, legacy comment access inherited from work item editing.
 const permissions = t.Any({
   description:
     'Permission matrix: resource to action to boolean. Granting an action requires every ' +
     `supported one before it in the order ${PERMISSION_ACTIONS.join(', ')}. ` +
     'Granting anything on a resource the permission catalog marks needsWorkItems requires ' +
-    'reading work_items.',
+    'reading work_items. issue_comments.create allows posting, replying and managing your own comments. ' +
+    'If issue_comments is omitted, it follows work_items.edit. internal_comments requires its own grants.',
 });
 
 export const createRoleBody = t.Object({

@@ -52,6 +52,39 @@ or on the request body is checked in the handler or the service.
   seat. With a row they count as any other member. An admin holds a team row when appointed
   (`addAdmin`). The owner gets one by creating a team or a project in the workspace.
 
+## Client roles and issue comments
+
+In the team's project roles, create a role, choose **Client template** under **Start from**,
+name it and save it. Assign it in the project's member list or invite form. The template
+grants only `work_items.read` and `issue_comments.create`. Check the person's effective access
+before inviting them. A higher team or workspace rank still grants its usual access.
+
+The template gives access to **all readable project issues and their ordinary data**, including
+time entries, estimates, custom fields and attachments. Use a separate project if those details
+must remain private. Uploading attachments still requires issue editing.
+
+- Ordinary comments are part of the issue feed. Reading them requires `work_items.read`.
+  `issue_comments.create` allows comments, replies, reactions and editing or deleting one's
+  own comments. Only an owner may change another person's comment. Deleting a comment
+  without issue edit permission keeps replies and moves them up a level. Mentions and replies
+  by comment-only members cannot start agent runs. The usual notification, webhook and
+  repository delivery rules apply to ordinary comments.
+- A role saved without an `issue_comments` entry inherits its create flag from
+  `work_items.edit`. An explicit false stays false. Both comment resources require issue read
+  access. `internal_comments.create` also requires `internal_comments.read`.
+- The **Internal comments** panel is separate from the activity feed. The default Member
+  role with issue editing gets read and create. Custom roles need explicit grants.
+  Owners have full access. Workspace admins and team managers inherit read access.
+  The panel accepts plain text up to 10,000 characters. Only the author with create access
+  can edit or remove an entry. Internal comments send no notifications and start no runs.
+  They stay out of the feed, project export, public shares, webhooks and Git sync.
+- GET and POST use `/issues/:issueId/internal-comments`. PATCH and DELETE append
+  `/:commentId`. Every request includes the original `projectId` query parameter. GET returns
+  `{ items, rev }`, newest first, up to 50 entries. Pass the last id as `before` to read older
+  entries. POST and PATCH accept `{ body }`. An issue move leaves the discussion in its
+  original project. It becomes visible again if the issue returns. A stale write with the
+  previous project id fails. Deleting the issue or its original project deletes the entries.
+
 ## Guards
 
 - **`:projectKey` routes:** `.use(guards)`, set one macro, read the resolved `project` from

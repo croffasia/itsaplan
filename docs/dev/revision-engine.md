@@ -6,6 +6,11 @@ sees it move a few seconds later, without touching anything.
 That is what this engine does. Every screen that has to stay current watches a **scope**, the
 engine keeps a counter per scope, and the screen refetches its data when its counter changes.
 
+Internal comments use a separate `internalComments:<projectId>` marker. A trigger on
+`internal_comment` increments it without moving the public issue or board markers.
+Only readers with `internal_comments.read` in an unlocked workspace see its value.
+The open panel watches this marker and the issue marker so a move refreshes access.
+
 ## Walking through one change
 
 Say someone renames issue 450, which lives in project 12.

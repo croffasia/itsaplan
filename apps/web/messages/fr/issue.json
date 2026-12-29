@@ -267,6 +267,13 @@
     "tagMovesTo": "Passe sous {issue}",
     "tagMovesAlong": "Suit le déplacement"
   },
+  "internalComments": {
+    "title": "Commentaires internes",
+    "hint": "Seules les personnes ayant accès aux commentaires internes voient cette section. Texte brut uniquement, sans notification.",
+    "placeholder": "Écrire un commentaire interne…",
+    "post": "Publier en interne",
+    "shared": "Visible par toutes les personnes pouvant lire cette tâche"
+  },
   "comments": {
     "you": "Vous",
     "commentAs": "Commenter en tant que {name}",

@@ -267,6 +267,13 @@
     "tagMovesTo": "移至 {issue}",
     "tagMovesAlong": "一起移动"
   },
+  "internalComments": {
+    "title": "内部评论",
+    "hint": "仅有内部评论查看权限的人可阅读此区域。仅限纯文本，不发送通知。",
+    "placeholder": "撰写内部评论…",
+    "post": "发布内部评论",
+    "shared": "所有能查看此任务的人可见"
+  },
   "comments": {
     "you": "你",
     "commentAs": "以 {name} 的身份评论",

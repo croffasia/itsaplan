@@ -3,6 +3,8 @@
   "canView": "Peut consulter",
   "resources": {
     "work_items": "Tickets",
+    "issue_comments": "Commentaires de tâches",
+    "internal_comments": "Commentaires internes",
     "initiatives": "Initiatives",
     "global_initiatives": "Initiatives globales",
     "cycles": "Cycles",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Tickets",
+    "issueComments": "Commentaires de tâches",
+    "internalComments": "Commentaires internes",
     "dashboards": "Tableaux de bord",
     "documents": "Documents",
     "notes": "Notes",
@@ -61,6 +65,8 @@
     "titleNew": "Nouveau rôle",
     "namePlaceholder": "ex. Contributeur",
     "startFrom": "Partir de",
+    "client": "Modèle client",
+    "clientHint": "Ce rôle permet de lire toutes les tâches du projet, y compris les estimations et le temps saisi, et de gérer ses propres commentaires. D’autres rôles peuvent étendre cet accès.",
     "access": "Accès",
     "saveRole": "Enregistrer le rôle",
     "createRole": "Créer le rôle"

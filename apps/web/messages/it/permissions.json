@@ -3,6 +3,8 @@
   "canView": "Può vedere",
   "resources": {
     "work_items": "Elementi di lavoro",
+    "issue_comments": "Commenti sulle attività",
+    "internal_comments": "Commenti interni",
     "initiatives": "Iniziative",
     "global_initiatives": "Iniziative globali",
     "cycles": "Cicli",
@@ -44,6 +46,8 @@
   },
   "groups": {
     "workItems": "Elementi di lavoro",
+    "issueComments": "Commenti sulle attività",
+    "internalComments": "Commenti interni",
     "dashboards": "Dashboard",
     "documents": "Documenti",
     "notes": "Note",
@@ -61,6 +65,8 @@
     "titleNew": "Nuovo ruolo",
     "namePlaceholder": "es. Collaboratore",
     "startFrom": "Parti da",
+    "client": "Modello cliente",
+    "clientHint": "Questo ruolo permette di leggere tutte le attività del progetto, incluse le stime e le registrazioni del tempo, e di gestire i propri commenti. Altri ruoli possono ampliare l’accesso.",
     "access": "Accesso",
     "saveRole": "Salva ruolo",
     "createRole": "Crea ruolo"

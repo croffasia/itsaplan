@@ -63,15 +63,15 @@ it('keeps shared text literal in the Markdown editor and avoids pinging agents',
   assert.ok(!draft.description.includes('<img'));
   assert.ok(!draft.description.includes('!['));
   assert.ok(draft.description.includes('`@bot`'));
-  // The editor would show the image and the api would notify bob if these passed as links.
-  // Between angle brackets everything is the address.
-  for (const crafted of ['https://a.test/)', 'xhttps://a.test/', '-https://a.test/']) {
-    const hidden = draftFromForm(fields({ text: crafted + '![x](https://evil.test/t.png)' }))!;
-    assert.ok(
-      !/!\[|\]\(/.test(hidden.description.replace(/\\.|<[^<>\s]+>/g, '')),
-      hidden.description,
-    );
-  }
+  // The editor would show the image if its brackets were left unescaped outside a link.
+  const image = '![x](https://evil.test/t.png)';
+  const crafted: Record<string, string> = {
+    'https://a.test/)': '<https://a.test/>)!\\[x\\](<https://evil.test/t.png>)',
+    'xhttps://a.test/': 'xhttps://a.test/!\\[x\\](<https://evil.test/t.png>)',
+    '-https://a.test/': '-<https://a.test/![x](https://evil.test/t.png)>',
+  };
+  for (const [before, description] of Object.entries(crafted))
+    assert.equal(draftFromForm(fields({ text: before + image }))!.description, description);
   assert.ok(draftFromForm(fields({ text: 'xhttps://(@bob' }))!.description.includes('`@bob`'));
   assert.equal(draftFromForm(fields({ text: '@a@bob' }))!.description, '`@a@bob`');
   assert.equal(draftFromForm(fields({ text: '  ' })), null);

@@ -1,7 +1,8 @@
-// The app's keyboard shortcuts, in one place. Every binding that runs a command
-// is declared here; the listeners (the global layer, the board selection) ask this
-// module whether an event matches an id instead of comparing keys themselves, so a
-// combination is defined once and can be overridden per instance and per user.
+// The app's keyboard shortcuts, in one place. The listeners (the global layer, the
+// board selection) ask this module whether an event matches an id instead of
+// comparing keys themselves, so a combination is defined once and can be overridden
+// per instance and per user. A few lists compare their own keys (j and k in the
+// approval queue), and a rebind does not reach them.
 //
 // Not listed: Escape to close a surface and the Enter/arrow handling inside inputs,
 // menus and dialogs. Those are conventions of the control they belong to, not

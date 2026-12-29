@@ -10,9 +10,9 @@ Next.js App Router. Pages server-render, API data loads in the browser. Tailwind
   `@/i18n`, `@/components/*`), never another feature. One accepted one-way exception: `work-items`
   and `documents` may compose `issue` components (the read-only issue a public board or document
   opens). A second such need moves the piece to `components/common`.
-- `@/cloud` (`src/ce/`) may import features. The shared layer imports a feature only through it,
-  apart from the shell parts `CommandLayer`, `ShellOverlays` and `SidebarBrandFooter`.
-- `app/` pages stay thin: mount the feature page and providers, or redirect.
+- The shared layer never imports a feature. `@/cloud` (`src/ce/`) may, and the shared layer
+  reaches a feature through it. `app/` pages stay thin: mount the feature page and providers, or
+  redirect.
 
 ## Feature structure
 

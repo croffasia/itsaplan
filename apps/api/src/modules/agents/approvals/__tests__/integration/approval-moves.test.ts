@@ -95,6 +95,9 @@ describe('what an agent asked to approve', () => {
       return runId;
     }
     return {
+      asOwner,
+      asAgent,
+      from,
       decide,
       schedule,
       scheduleId,
@@ -113,6 +116,36 @@ describe('what an agent asked to approve', () => {
       if (approve) expect((await schedule.runs.cancel.post()).data).toMatchObject({ canceled: 1 });
       await schedule.delete();
       expect(await runs()).toHaveLength(0);
+    });
+  }
+
+  for (const { first, second } of [
+    { first: 'asked', second: 'other' },
+    { first: undefined, second: 'other' },
+    { first: 'asked', second: undefined },
+  ]) {
+    it(`resumes only the requesting run's session after a second start (${first}, ${second})`, async () => {
+      const { asOwner, asAgent, from, claim, schedule } = await scheduledApproval();
+      const issueId = await addIssue(asOwner, 'Task');
+      await schedule.run.post();
+      const runId = (await claim()).data!.run!.id;
+      await actFor({ initiator: null, runId, projectIds: [from.id] }, () =>
+        askToRename(asAgent, issueId),
+      );
+      await asAgent['agent-runs']({ runId }).result.post({ status: 'success', sessionId: first });
+
+      await schedule.run.post();
+      const other = (await claim()).data!.run!;
+      expect(other.sessionId).toBeNull();
+      await asAgent['agent-runs']({ runId: other.id }).result.post(
+        second ? { status: 'success', sessionId: second } : { status: 'failed', error: 'Failed' },
+      );
+
+      const [request] = (await asOwner['agent-approvals'].get({ query: {} })).data!.items;
+      await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({ approve: true });
+      const next = (await claim()).data!.run!;
+      expect(next.trigger).toBe('approval');
+      expect(next.sessionId).toBe(first ?? null);
     });
   }
 

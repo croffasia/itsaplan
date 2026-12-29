@@ -291,13 +291,17 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
            AND p.thread_id = r.thread_id AND p.agent_id = r.agent_id AND p.id <> r.id
            AND (p.session_id IS NOT NULL OR EXISTS (SELECT 1 FROM agent_run_trace t
              WHERE t.run_id = p.id AND t.session_id IS NOT NULL))
-           AND NOT EXISTS (SELECT 1 FROM agent_run f
-             WHERE f.thread_id = r.thread_id AND f.agent_id = r.agent_id
-               AND f.id > p.id AND f.id < r.id
-               AND f.status = 'failed' AND f.received_at IS NOT NULL
-               AND f.session_id IS NULL
-               AND NOT EXISTS (SELECT 1 FROM agent_run_trace t
-                 WHERE t.run_id = f.id AND t.session_id IS NOT NULL))
+           -- Independent starts of a schedule share a thread but use separate CLI sessions.
+           AND CASE WHEN r.trigger = 'approval' AND r.schedule_id IS NOT NULL AND r.issue_id IS NULL
+             THEN p.id = r.parent_run_id
+             ELSE NOT EXISTS (SELECT 1 FROM agent_run f
+               WHERE f.thread_id = r.thread_id AND f.agent_id = r.agent_id
+                 AND f.id > p.id AND f.id < r.id
+                 AND f.status = 'failed' AND f.received_at IS NOT NULL
+                 AND f.session_id IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM agent_run_trace t
+                   WHERE t.run_id = f.id AND t.session_id IS NOT NULL))
+           END
          ORDER BY p.id DESC LIMIT 1) AS "sessionId",
       (SELECT p.key FROM project p WHERE p.id = r.project_id) AS "projectKey",
       (SELECT p.name FROM project p WHERE p.id = r.project_id) AS "projectName",

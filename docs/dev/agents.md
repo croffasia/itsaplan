@@ -463,7 +463,9 @@ attempt ends.
 - A run on an issue, a page or an initiative resumes the session of the latest earlier run of the
   same agent on it that reported one, also when that run was stopped. If a run that reached its
   runner or endpoint fails without recording a session, the next run starts a new session. A run on
-  none of them, a cron schedule's or an API task, starts a new session.
+  none of them, a cron schedule's or an API task, starts a new session. After an approval or
+  rejection, a scheduled run on no issue resumes only the session of the run that asked,
+  even if the schedule ran again while the decision was pending.
 
 ### Attempts
 

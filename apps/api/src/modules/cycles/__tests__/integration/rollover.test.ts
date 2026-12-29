@@ -137,6 +137,35 @@ describe('cycle rollover', () => {
     }
   });
 
+  it('transfers and counts only issues still open in the source cycle after a concurrent edit', async () => {
+    const { api, mkt } = await setup();
+    const source = await projectCycle(api, 'Sprint 1', -4, 3);
+    const target = await projectCycle(api, 'Sprint 2', 4, 10);
+    const task = () => issue(api, 'MKT', mkt.todo, source.id);
+    const done = await task();
+    const removed = await task();
+    const moved = await task();
+    const open = await task();
+
+    const transfer = () =>
+      api.cycles({ cycleId: source.id }).transfer.post({ targetCycleId: target.id });
+    let pending!: ReturnType<typeof transfer>;
+    await db.transaction(async (tx) => {
+      await tx.update(issues).set({ columnId: mkt.done }).where(eq(issues.id, done.id));
+      await tx.update(issues).set({ cycleId: null }).where(eq(issues.id, removed.id));
+      await tx.update(issues).set({ cycleId: target.id }).where(eq(issues.id, moved.id));
+      pending = transfer();
+      expect(await blockedBy(tx, null)).not.toBeNull();
+    });
+
+    const result = await pending;
+    expect(await cycleOf(api, done.id)).toBe(source.id);
+    expect(await cycleOf(api, removed.id)).toBeNull();
+    expect(await cycleOf(api, moved.id)).toBe(target.id);
+    expect(await cycleOf(api, open.id)).toBe(target.id);
+    expect(result.data).toEqual({ moved: 1 });
+  });
+
   it('waits while the workspace limits block cycles', async () => {
     const { api, mkt } = await setup();
     const ended = await projectCycle(api, 'Sprint 1', -10, 3);

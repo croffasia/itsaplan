@@ -1408,6 +1408,7 @@ export async function updateIssue(
   actor?: ActivityActor,
   opts?: {
     onlyIfColumnId?: number;
+    // Return null when skipped so transfers count only issues they moved.
     onlyIfOpenInCycle?: number;
     onlyIfDescription?: string;
     skipIfMoveRefused?: boolean;
@@ -1420,9 +1421,8 @@ export async function updateIssue(
   const before = await loadSnapshot(id);
   if (!before) return null;
 
-  // A move to another project can make the rollover target invalid before assertCycle.
-  if (opts?.onlyIfOpenInCycle != null && before.cycleId !== opts.onlyIfOpenInCycle)
-    return getIssue(id);
+  // A move to another project can make the transfer target invalid before assertCycle.
+  if (opts?.onlyIfOpenInCycle != null && before.cycleId !== opts.onlyIfOpenInCycle) return null;
 
   // Each date is checked against the effective other one: a patch sets one date
   // and leaves the stored value of the other in force.
@@ -1497,7 +1497,7 @@ export async function updateIssue(
       }
       return tx.update(issue).set(set).where(guard).returning({ id: issue.id });
     });
-    if (updated.length === 0) return getIssue(id);
+    if (updated.length === 0) return opts?.onlyIfOpenInCycle == null ? getIssue(id) : null;
   }
   const after = await getIssue(id);
   if (after) {
@@ -1725,8 +1725,14 @@ export async function transferCycleIssues(
         notInArray(projectColumn.stateType, ['completed', 'canceled']),
       ),
     );
-  for (const row of rows) await updateIssue(row.id, { cycleId: targetCycleId }, actorUserId);
-  return rows.length;
+  let moved = 0;
+  for (const row of rows) {
+    const updated = await updateIssue(row.id, { cycleId: targetCycleId }, actorUserId, {
+      onlyIfOpenInCycle: cycleId,
+    });
+    if (updated) moved++;
+  }
+  return moved;
 }
 
 // Applies the same patch to every listed issue. Returns how many were updated.

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { db, issue, issueStatus } from '@repo/db';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -607,6 +607,53 @@ describe('analytics', () => {
       expect(dayOf(projectedDate) > dayOf(today.date)).toBe(true);
       expect(dayOf(optimisticDate) < dayOf(projectedDate)).toBe(true);
       expect(dayOf(pessimisticDate) > dayOf(projectedDate)).toBe(true);
+    });
+
+    it('counts a status across UTC midnight and removes it on the UTC archive day', async () => {
+      const { asOwner, col } = await setupProject();
+      const open = await createIssue(asOwner, col.started);
+      await asOwner.issues({ issueId: open.id }).archive.post();
+
+      const midnight = new Date();
+      midnight.setUTCHours(0, 0, 0, 0);
+      midnight.setUTCDate(midnight.getUTCDate() - 2);
+      const enteredAt = new Date(midnight.getTime() - 60_000);
+      const archivedAt = new Date(midnight.getTime() + 60_000);
+      await db.update(issueStatus).set({ enteredAt }).where(eq(issueStatus.issueId, open.id));
+      await db.update(issue).set({ archivedAt }).where(eq(issue.id, open.id));
+
+      const res = await burnup(asOwner);
+      expect(res.status).toBe(200);
+      const inScope = res.data!.days.filter((d) => d.scope > 0);
+      expect(inScope.map((d) => dayOf(d.date))).toEqual([dayOf(enteredAt)]);
+      expect(inScope[0]).toMatchObject({ started: 1, completed: 0 });
+    });
+
+    it('keeps the first day when an issue closes at the next UTC midnight', async () => {
+      const { asOwner, col } = await setupProject();
+      const task = await createIssue(asOwner, col.started);
+      await moveIssue(asOwner, task.id, col.completed);
+
+      const closed = new Date();
+      closed.setUTCHours(0, 0, 0, 0);
+      closed.setUTCDate(closed.getUTCDate() - 5);
+      const started = new Date(closed.getTime() - 60_000);
+      const taskHistory = eq(issueStatus.issueId, task.id);
+      await db
+        .update(issueStatus)
+        .set({ enteredAt: started, leftAt: closed })
+        .where(and(taskHistory, eq(issueStatus.stateType, 'started')));
+      await db
+        .update(issueStatus)
+        .set({ enteredAt: closed })
+        .where(and(taskHistory, eq(issueStatus.stateType, 'completed')));
+
+      const res = await burnup(asOwner, { days: 7 });
+      expect(res.status).toBe(200);
+      const [first, second] = res.data!.days;
+      expect(dayOf(first!.date)).toBe(dayOf(started));
+      expect(first).toMatchObject({ scope: 1, started: 1, completed: 0 });
+      expect(second).toMatchObject({ scope: 1, started: 1, completed: 1 });
     });
 
     it('drops canceled issues from the scope and gives no date without closings', async () => {

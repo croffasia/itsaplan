@@ -22,6 +22,7 @@ export function ChatPanelEmpty({ projectKey }: { projectKey: string | null }) {
         <EmptyState
           title={t('emptyTitle')}
           description={t(create ? 'emptyDescriptionHome' : 'emptyDescriptionHomeMember')}
+          docs="ai-chat"
         >
           {create && <AgentCreateButton teams={teams} onCreate={create} align="center" />}
         </EmptyState>
@@ -30,7 +31,7 @@ export function ChatPanelEmpty({ projectKey }: { projectKey: string | null }) {
   }
   return (
     <div className="flex h-full flex-col">
-      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
+      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} docs="ai-chat">
         {project && <AgentCreateFirst teamId={project.project.teamId} />}
       </EmptyState>
     </div>

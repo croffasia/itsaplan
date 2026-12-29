@@ -31,7 +31,7 @@ export default function BoardsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
+      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} docs="boards">
         <Button size="sm" onClick={() => setCreating(true)}>
           <Plus />
           {t('newBoard')}

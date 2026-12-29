@@ -375,6 +375,8 @@
     "range": "{first}-{last} de {total}"
   },
   "upgradeToPro": "Pasar a Pro",
+  "documentation": "Documentación",
+  "learnMore": "Más información",
   "signingOut": "Cerrando sesión…",
   "slackApp": {
     "setup": "Crea una app en api.slack.com/apps con el scope de bot chat:write y la Redirect URL. Instálala en tu espacio de trabajo de Slack y copia el Client ID y el secreto desde Basic Information.",

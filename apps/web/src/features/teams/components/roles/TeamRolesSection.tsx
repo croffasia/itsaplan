@@ -59,6 +59,7 @@ export default function TeamRolesSection({ teamId }: { teamId: number }) {
     <SectionPageView
       title={t('sections.roles.title')}
       description={t('sections.roles.description')}
+      docs="members-and-roles#roles"
       wide
       toolbar={
         canManage ? (

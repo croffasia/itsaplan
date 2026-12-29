@@ -43,14 +43,16 @@ export default function WorkspaceTemplatesSection({ workspaceId }: { workspaceId
     content = <ListSkeleton rows={2} rowClassName="h-12" />;
   } else if (templates.length === 0) {
     content = (
-      <EmptyState title={t('templates.empty')} description={t('templates.emptyHint')}>
-        <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:*:grow">
-          {others}
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus />
-            {t('templates.newAction')}
-          </Button>
-        </div>
+      <EmptyState
+        title={t('templates.empty')}
+        description={t('templates.emptyHint')}
+        docs="projects#save-a-project-as-a-template"
+      >
+        {others}
+        <Button size="sm" onClick={() => setCreating(true)}>
+          <Plus />
+          {t('templates.newAction')}
+        </Button>
       </EmptyState>
     );
   } else {
@@ -61,6 +63,7 @@ export default function WorkspaceTemplatesSection({ workspaceId }: { workspaceId
     <SectionPageView
       title={t('sections.templates.title')}
       description={t('sections.templates.description')}
+      docs="projects#save-a-project-as-a-template"
       toolbar={
         !!templates?.length && (
           <PageToolbar

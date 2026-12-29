@@ -10,6 +10,7 @@ export default function FullPageView({
   label,
   title,
   description,
+  docs,
   actions,
   nav,
   children,
@@ -17,6 +18,7 @@ export default function FullPageView({
   label: string;
   title: string;
   description: ReactNode;
+  docs?: string;
   // Rendered on the right of the header row.
   actions?: ReactNode;
   // A section rail placed left of the content column on wide viewports; the page
@@ -38,7 +40,7 @@ export default function FullPageView({
       >
         {nav}
         <div className="w-full max-w-3xl min-w-0">
-          <PageHeader title={title} description={description} actions={actions} />
+          <PageHeader title={title} description={description} docs={docs} actions={actions} />
           {children}
         </div>
       </div>

@@ -23,7 +23,7 @@ export default function DisplayShowRows({
           onCheckedChange={(showEmptyGroups) => onChange({ showEmptyGroups })}
         />
       )}
-      {settings.group !== 'none' && settings.subgroup !== 'none' && (
+      {settings.group !== 'none' && (settings.subgroup !== 'none' || settings.parentSwimlanes) && (
         <DisplayToggleRow
           label={t('rows.separateGroups')}
           checked={settings.separateGroups}

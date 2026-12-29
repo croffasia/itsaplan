@@ -318,6 +318,7 @@ export interface CycleVelocity {
     planned: CycleCount;
     added: CycleCount;
     completed: CycleCount;
+    completedPlanned: CycleCount;
     movedOn: CycleCount;
   }[];
 }

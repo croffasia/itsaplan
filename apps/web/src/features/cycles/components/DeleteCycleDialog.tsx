@@ -15,13 +15,14 @@ export default function DeleteCycleDialog({
   onClose: () => void;
   onDeleted: () => void;
 }) {
-  const t = useTranslations('cycles.delete');
+  const t = useTranslations('cycles');
   const tCommon = useTranslations('common');
   const del = useDeleteCycle();
+  const { total, hidden } = cycle.progress;
 
   return (
     <ConfirmDialog
-      title={t('title')}
+      title={t('delete.title')}
       confirmLabel={tCommon('delete')}
       onConfirm={async () => {
         await del.mutateAsync(cycle.id);
@@ -31,8 +32,11 @@ export default function DeleteCycleDialog({
       onClose={onClose}
     >
       <p className="text-sm text-muted-foreground">
-        {t.rich('description', { cycle: cycle.name, count: cycle.progress.total, ...emphasis })}
+        {t.rich('delete.description', { cycle: cycle.name, count: total + hidden, ...emphasis })}
       </p>
+      {hidden > 0 && (
+        <p className="text-sm text-muted-foreground">{t('hiddenIssues', { count: hidden })}</p>
+      )}
     </ConfirmDialog>
   );
 }

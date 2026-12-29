@@ -348,6 +348,7 @@ const VelocityCycles = t.Array(
     planned: Count,
     added: Count,
     completed: Count,
+    completedPlanned: Count,
     movedOn: Count,
   }),
 );

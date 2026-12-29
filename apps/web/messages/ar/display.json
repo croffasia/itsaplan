@@ -75,12 +75,6 @@
     "open": "المفتوحة فقط",
     "parentStatus": "نفس حالة المهمة الأصل"
   },
-  "issueOpenModes": {
-    "account": "إعداد الحساب",
-    "panel": "لوحة جانبية",
-    "dialog": "مربع حوار",
-    "page": "صفحة كاملة"
-  },
   "weekStart": {
     "6": "السبت",
     "0": "الأحد",
@@ -107,7 +101,6 @@
     "separateGroups": "مجموعات منفصلة",
     "imagePreviews": "معاينات الصور",
     "links": "الروابط",
-    "issueOpenMode": "فتح المهام في",
     "separateCards": "كبطاقات منفصلة",
     "separateRows": "كصفوف منفصلة",
     "nestedInCard": "داخل البطاقة الأم",

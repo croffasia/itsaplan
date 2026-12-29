@@ -166,6 +166,7 @@
     "issueOpenMode": "باز کردن تسک‌ها در",
     "issueOpenModeOptions": {
       "panel": "پنل کناری",
+      "dialog": "پنجره گفتگو",
       "page": "صفحه کامل"
     },
     "startPage": "صفحه شروع",

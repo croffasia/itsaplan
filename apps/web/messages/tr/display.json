@@ -75,12 +75,6 @@
     "open": "Yalnızca açık",
     "parentStatus": "Ana İş ile aynı durum"
   },
-  "issueOpenModes": {
-    "account": "Hesap varsayılanı",
-    "panel": "Yan panel",
-    "dialog": "İletişim kutusu",
-    "page": "Tam sayfa"
-  },
   "weekStart": {
     "6": "Cumartesi",
     "0": "Pazar",
@@ -107,7 +101,6 @@
     "separateGroups": "Ayrı gruplar",
     "imagePreviews": "Görsel önizlemeleri",
     "links": "Bağlantılar",
-    "issueOpenMode": "İşleri şurada aç:",
     "separateCards": "Ayrı kartlar olarak",
     "separateRows": "Ayrı satırlar olarak",
     "nestedInCard": "Üst kartın içinde",

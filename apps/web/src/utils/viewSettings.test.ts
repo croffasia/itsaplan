@@ -96,15 +96,6 @@ describe('normalizeSavedDisplay', () => {
     );
   });
 
-  it('opens issues by the account preference unless the display picks a mode', () => {
-    for (const issueOpenMode of ['panel', 'dialog', 'page']) {
-      const display = normalizeSavedDisplay({ layout: 'table', issueOpenMode });
-      assert.equal(display.issueOpenMode, issueOpenMode);
-    }
-    assert.equal(normalizeSavedDisplay({ layout: 'table' }).issueOpenMode, 'account');
-    assert.equal(normalizeSavedDisplay({ issueOpenMode: 'popup' }).issueOpenMode, 'account');
-  });
-
   it('lists only the open subtasks unless a display keeps All', () => {
     for (const layout of ['kanban', 'table', 'timeline']) {
       assert.equal(normalizeSavedDisplay({ layout }).subtaskFilter, 'open');

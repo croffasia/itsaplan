@@ -166,6 +166,7 @@
     "issueOpenMode": "Ouvrir les tickets dans",
     "issueOpenModeOptions": {
       "panel": "Un panneau latéral",
+      "dialog": "Une boîte de dialogue",
       "page": "Une page entière"
     },
     "startPage": "Page de démarrage",

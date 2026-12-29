@@ -75,12 +75,6 @@
     "open": "Open only",
     "parentStatus": "Same status as parent"
   },
-  "issueOpenModes": {
-    "account": "Account default",
-    "panel": "Side panel",
-    "dialog": "Dialog",
-    "page": "Full page"
-  },
   "weekStart": {
     "6": "Saturday",
     "0": "Sunday",
@@ -107,7 +101,6 @@
     "separateGroups": "Separate groups",
     "imagePreviews": "Image previews",
     "links": "Links",
-    "issueOpenMode": "Open issues in",
     "separateCards": "As separate cards",
     "separateRows": "As separate rows",
     "nestedInCard": "Inside parent card",

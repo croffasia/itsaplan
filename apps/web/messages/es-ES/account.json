@@ -166,6 +166,7 @@
     "issueOpenMode": "Abrir tickets en",
     "issueOpenModeOptions": {
       "panel": "Panel lateral",
+      "dialog": "Cuadro de diálogo",
       "page": "Página completa"
     },
     "startPage": "Página de inicio",

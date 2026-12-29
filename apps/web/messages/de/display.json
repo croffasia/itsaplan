@@ -75,12 +75,6 @@
     "open": "Nur offene",
     "parentStatus": "Gleicher Status wie übergeordneter Vorgang"
   },
-  "issueOpenModes": {
-    "account": "Kontoeinstellung",
-    "panel": "Seitenpanel",
-    "dialog": "Dialogfenster",
-    "page": "Ganze Seite"
-  },
   "weekStart": {
     "6": "Samstag",
     "0": "Sonntag",
@@ -107,7 +101,6 @@
     "separateGroups": "Getrennte Gruppen",
     "imagePreviews": "Bildvorschau",
     "links": "Links",
-    "issueOpenMode": "Vorgänge öffnen in",
     "separateCards": "Als eigene Karten",
     "separateRows": "Als eigene Zeilen",
     "nestedInCard": "In der übergeordneten Karte",

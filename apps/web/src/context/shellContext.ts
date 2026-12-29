@@ -1,10 +1,10 @@
 import { createContext, useContext } from 'react';
+import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { View } from '@/lib/api/endpoints/views';
 import type { NewIssueDefaults } from '@/utils/project';
-import type { ViewIssueOpenMode } from '@/utils/viewSettings';
 import type { useViewEditor } from '@/hooks/useViewEditor';
 
 // What the Shell layout provides to its child pages (the work items view and the
@@ -20,8 +20,8 @@ export type ShellContext = {
   editor: ReturnType<typeof useViewEditor>;
   customFields: CustomField[];
   // Opens an issue. Without `mode` the account's issueOpenMode preference decides
-  // between the side panel and the issue page.
-  onOpenIssue: (id: number, mode?: ViewIssueOpenMode) => void;
+  // between the side panel, dialog and issue page; pass it to force one of them.
+  onOpenIssue: (id: number, mode?: IssueOpenMode) => void;
   // Opens the new-issue modal. `onCreated` runs once the issue exists.
   onAddIssue: (defaults: NewIssueDefaults, onCreated?: (created: Issue) => void) => void;
   // What the work items board's filters put on a new issue. onAddIssue applies
@@ -43,8 +43,8 @@ export type ShellContext = {
   // On a home page, loads a project as `project`, or none for null: the inbox of the
   // workspace's projects opens a notification in it.
   focusProject: (ref: string | null) => void;
-  // On a home list, opens an issue of the project in the side panel, which loads the project
-  // as `project` while it shows the issue.
+  // On a home list, opens an issue of the project in the side panel or dialog, which loads the
+  // project as `project` while it shows the issue.
   onOpenHomeIssue: (projectRef: string, issueId: number) => void;
   // Where a page puts its own breadcrumb in the header (ShellHeaderCrumbs): the element, and
   // `claim`, held while the page shows one so the page's label gives way.

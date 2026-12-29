@@ -75,12 +75,6 @@
     "open": "Ouvertes seulement",
     "parentStatus": "Même état que le parent"
   },
-  "issueOpenModes": {
-    "account": "Préférence du compte",
-    "panel": "Un panneau latéral",
-    "dialog": "Une boîte de dialogue",
-    "page": "Une page entière"
-  },
   "weekStart": {
     "6": "Samedi",
     "0": "Dimanche",
@@ -107,7 +101,6 @@
     "separateGroups": "Groupes séparés",
     "imagePreviews": "Aperçu des images",
     "links": "Liens",
-    "issueOpenMode": "Ouvrir les tickets dans",
     "separateCards": "En cartes distinctes",
     "separateRows": "En lignes distinctes",
     "nestedInCard": "Dans la carte parente",

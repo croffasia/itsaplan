@@ -5,7 +5,6 @@
 // back to per-view defaults, so the store grows new options without a migration.
 
 import type { CustomField } from '@/lib/api/endpoints/customFields';
-import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
 import { localeWeekStart } from '@/utils/dates';
 import type { ProjectFeatureSet } from '@/utils/projectFeatures';
 import type { Sort, WorkItemsView } from '@/utils/viewTypes';
@@ -153,11 +152,6 @@ export const CALENDAR_MODES: CalendarMode[] = ['month', 'byDay', 'byWeek'];
 // only those in the parent's own column. The done/total count still counts every one.
 export type SubtaskFilter = 'all' | 'open' | 'parentStatus';
 export const SUBTASK_FILTERS: SubtaskFilter[] = ['all', 'open', 'parentStatus'];
-
-// How the view opens an issue. 'account' leaves it to each person's own preference.
-export type ViewIssueOpenMode = 'account' | IssueOpenMode | 'dialog';
-export const ISSUE_OPEN_MODES: ViewIssueOpenMode[] = ['account', 'panel', 'dialog', 'page'];
-
 export const CALENDAR_MAX_DAYS = 7;
 export const CALENDAR_MAX_WEEKS = 4;
 
@@ -188,7 +182,6 @@ export interface ViewSettings {
   // or unfolds every card again.
   collapseSubtasks: boolean;
   subtaskFilter: SubtaskFilter;
-  issueOpenMode: ViewIssueOpenMode;
   properties: PropertyKey[];
   timelineScale: TimelineScale;
   // Initial Timeline group state. Individual group toggles are transient and do
@@ -236,7 +229,6 @@ const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 
   separateSubtasks: false,
   collapseSubtasks: false,
   subtaskFilter: 'open',
-  issueOpenMode: 'account',
   timelineScale: 'week',
   timelineCollapseAll: false,
   calendarDateField: 'dueDate',
@@ -384,9 +376,6 @@ export function normalizeViewSettings(
     subtaskFilter: SUBTASK_FILTERS.includes(s.subtaskFilter as SubtaskFilter)
       ? (s.subtaskFilter as SubtaskFilter)
       : d.subtaskFilter,
-    issueOpenMode: ISSUE_OPEN_MODES.includes(s.issueOpenMode as ViewIssueOpenMode)
-      ? (s.issueOpenMode as ViewIssueOpenMode)
-      : d.issueOpenMode,
     // Stored order is preserved as-is (it is the Table column order, reorderable
     // by drag); only unknown entries are dropped. A since-deleted custom field's
     // key stays until the next reorder, and is ignored when rendering.

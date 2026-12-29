@@ -75,12 +75,6 @@
     "open": "Somente abertas",
     "parentStatus": "Mesmo status do pai"
   },
-  "issueOpenModes": {
-    "account": "Padrão da conta",
-    "panel": "Painel lateral",
-    "dialog": "Caixa de diálogo",
-    "page": "Página inteira"
-  },
   "weekStart": {
     "6": "Sábado",
     "0": "Domingo",
@@ -107,7 +101,6 @@
     "separateGroups": "Grupos separados",
     "imagePreviews": "Prévia de imagens",
     "links": "Links",
-    "issueOpenMode": "Abrir issues em",
     "separateCards": "Como cards separados",
     "separateRows": "Como linhas separadas",
     "nestedInCard": "Dentro do card pai",

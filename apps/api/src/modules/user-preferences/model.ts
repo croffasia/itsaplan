@@ -16,7 +16,7 @@ const CustomTheme = t.Object({
   background: Hex,
   contrast: t.Integer({ minimum: 0, maximum: 100 }),
 });
-const IssueOpenMode = t.Union([t.Literal('panel'), t.Literal('page')]);
+const IssueOpenMode = t.Union([t.Literal('panel'), t.Literal('dialog'), t.Literal('page')]);
 const StartPage = t.Union([
   t.Literal('home'),
   t.Literal('inbox'),

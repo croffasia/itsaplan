@@ -166,6 +166,7 @@
     "issueOpenMode": "فتح المهام في",
     "issueOpenModeOptions": {
       "panel": "لوحة جانبية",
+      "dialog": "مربع حوار",
       "page": "صفحة كاملة"
     },
     "startPage": "صفحة البداية",

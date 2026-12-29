@@ -130,16 +130,17 @@ export async function getManagement(
   const first = sql`${from ?? '-infinity'}::date`;
   const last = sql`${to ?? 'infinity'}::date`;
   const today = sql`(now() AT TIME ZONE 'UTC')::date`;
+  // A blocker can belong to another initiative in the same project.
+  const initiative = initiativeId == null ? sql`TRUE` : sql`i.initiative_id = ${initiativeId}`;
   // Changing a column's type changes today's progress without recording a closing date.
   const closed = closings([projectId], sql`'-infinity'::timestamptz`);
   const people = await db.execute<ManagementPerson>(sql`
     WITH scope AS (
-      SELECT i.id, i.assignee_user_id, i.estimate_minutes, i.estimate_points, i.due_date,
+      SELECT i.id, i.initiative_id, i.assignee_user_id, i.estimate_minutes, i.estimate_points, i.due_date,
              i.created_at, pc.state_type
         FROM issue i
         JOIN project_column pc ON pc.id = i.column_id
        WHERE i.project_id = ${projectId} AND i.archived_at IS NULL AND pc.state_type <> 'canceled'
-             ${initiativeId == null ? sql`` : sql`AND i.initiative_id = ${initiativeId}`}
     ), active AS (
       SELECT i.*, (c.closed_at AT TIME ZONE 'UTC')::date AS closed_on,
              i.state_type = 'completed' AND
@@ -148,25 +149,23 @@ export async function getManagement(
         LEFT JOIN (${closed}) c ON c.issue_id = i.id AND i.state_type = 'completed'
        WHERE (i.created_at AT TIME ZONE 'UTC')::date <= ${last}
          AND (c.closed_at IS NULL OR (c.closed_at AT TIME ZONE 'UTC')::date >= ${first})
+    ), blocked AS (
+      SELECT DISTINCT l.target_issue_id
+        FROM active b
+        JOIN issue_link l ON l.source_issue_id = b.id
+       WHERE NOT b.done AND l.kind = 'blocks'
     ), logged AS (
       SELECT w.user_id, sum(w.minutes)::float8 AS minutes
         FROM scope i
         JOIN issue_worklog w ON w.issue_id = i.id
-       WHERE w.spent_on BETWEEN ${first} AND ${last}
+       WHERE ${initiative} AND w.spent_on BETWEEN ${first} AND ${last}
        GROUP BY w.user_id
     )
     SELECT u.id AS "userId", u.name, count(a.id)::int AS assigned,
            count(*) FILTER (WHERE a.done)::int AS completed,
            count(*) FILTER (WHERE NOT a.done AND
              a.due_date < least(${last}, ${today}))::int AS overdue,
-           count(*) FILTER (WHERE NOT a.done AND EXISTS (
-             SELECT 1 FROM issue_link l
-               JOIN issue b ON b.id = l.source_issue_id
-               JOIN project_column pc ON pc.id = b.column_id
-              WHERE l.target_issue_id = a.id AND l.kind = 'blocks'
-                AND b.project_id = ${projectId} AND b.archived_at IS NULL
-                AND pc.state_type NOT IN ('completed', 'canceled')
-           ))::int AS blocked,
+           count(b.target_issue_id) FILTER (WHERE NOT a.done)::int AS blocked,
            count(a.due_date) FILTER (WHERE a.done AND a.closed_on IS NOT NULL)::int AS "withDueDate",
            count(*) FILTER (WHERE a.done AND a.closed_on <= a.due_date)::int AS "onTime",
            coalesce(sum(a.estimate_minutes), 0)::float8 AS "estimateMinutes",
@@ -174,7 +173,8 @@ export async function getManagement(
            coalesce(sum(a.estimate_points), 0)::float8 AS points,
            coalesce(sum(a.estimate_points) FILTER (WHERE a.done), 0)::float8 AS "completedPoints",
            coalesce(w.minutes, 0) AS "loggedMinutes"
-      FROM active a
+      FROM (SELECT * FROM active i WHERE ${initiative}) a
+      LEFT JOIN blocked b ON b.target_issue_id = a.id
       FULL JOIN logged w ON w.user_id = a.assignee_user_id
       LEFT JOIN "user" u ON u.id = coalesce(a.assignee_user_id, w.user_id)
      GROUP BY u.id, u.name, w.minutes

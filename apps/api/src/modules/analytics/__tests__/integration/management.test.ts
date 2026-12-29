@@ -151,6 +151,33 @@ describe('project management report', () => {
     expect((await report(api)).data?.people).toMatchObject([{ completed: 2, blocked: 0 }]);
   });
 
+  it('counts blockers closed after the period even outside the selected initiative', async () => {
+    const { api, create, project, column } = await setup();
+    const initiativeId = (await project.initiatives.post({ title: 'Launch' })).data!.id;
+    const targetIssueId = await create('started', { initiativeId });
+    const issueId = await create('started');
+    for (const id of [targetIssueId, issueId]) await backdate(id, day + 'T12:00:00Z');
+    await log(api, issueId, 30);
+    await api.issues({ issueId }).links.post({ targetIssueId, kind: 'blocks' });
+    const moved = await api.issues({ issueId }).patch({ columnId: column('completed') });
+    expect(moved.status).toBe(200);
+
+    expect((await report(api, { to: day, initiativeId })).data?.people).toMatchObject([
+      { assigned: 1, blocked: 1, loggedMinutes: 0 },
+    ]);
+  });
+
+  it('ignores blockers created after the period', async () => {
+    const { api, create } = await setup();
+    const targetIssueId = await create('started');
+    await backdate(targetIssueId, day + 'T12:00:00Z');
+    const issueId = await create('started');
+    await api.issues({ issueId }).links.post({ targetIssueId, kind: 'blocks' });
+    expect((await report(api, { to: day })).data?.people).toMatchObject([
+      { assigned: 1, blocked: 0 },
+    ]);
+  });
+
   it('scopes both assignments and logs to active issues in the project and initiative', async () => {
     const { api, create, project, owner } = await setup();
     const initiativeId = (await project.initiatives.post({ title: 'Launch' })).data!.id;

@@ -18,7 +18,8 @@ person. Unassigned issues have a separate row. A person who only logged time als
 - Progress divides completed work by all work in scope. The bars use issue counts, story points
   and estimated minutes. The latter two only count estimates that exist.
 - An open issue is overdue if its due date precedes today or the end of the period, whichever
-  comes first. An open issue with one or more open blockers in the project counts once as blocked.
+  comes first. An open issue counts once as blocked if a blocker in the project was open at
+  the end of the period. Blockers can belong to other initiatives.
   On-time delivery divides issues closed by their due date by completed issues with both dates.
 - Estimates belong to the current assignee. Each time entry belongs to its author and counts
   on the day worked, even if the issue closed earlier. Several people can log time on the same

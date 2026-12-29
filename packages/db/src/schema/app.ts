@@ -49,8 +49,8 @@ export const appSecret = pgTable('app_secret', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// A workspace owns teams; its members are derived from them. God always gets one of their own.
-// Anyone else gets one, at sign-up or on a later request, while the build and the auth settings
+// A workspace owns teams; its members are derived from them. God always gets one of their own. Any
+// other person gets one, at sign-up or on a later request, while the build and the auth settings
 // allow personal workspaces. A team is always created in one.
 export const workspace = pgTable(
   'workspace',

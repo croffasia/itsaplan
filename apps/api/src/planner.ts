@@ -70,10 +70,9 @@ import { linkPreviewRoutes } from './modules/link-previews';
 // custom fields, issues, attachments, saved views, and actions. Mounted on the
 // main app in ./app.ts.
 //
-// Every route requires a better-auth session (the shared authContext plugin each
-// feature uses); the exceptions are the GET routes in PUBLIC_GET of
-// shared/auth-context.ts. The web
-// client sends the session cookie with `credentials: "include"`.
+// Every route requires a better-auth session (the shared authContext plugin each feature uses); the
+// exceptions are the GET routes in PUBLIC_GET of shared/auth-context.ts. The web client sends the
+// session cookie with `credentials: "include"`.
 //
 // Errors are normalized to a { error } JSON body: HttpError carries its own
 // status; a Postgres unique_violation becomes 409; request-body validation

@@ -214,8 +214,9 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
         description:
           'Get the instance registration mode, where new accounts join (autoJoin), allowed ' +
           'email domains, invite lifetime and people search, personal workspaces, the sign-in ' +
-          'options (password form, magic links, email verification, trusting provider emails) ' +
-          'and the sign-in rate limits.',
+          'options (password form, magic links, email verification, trusting provider emails), ' +
+          'the rate limits for sign-in, email and magic links, and whether an email provider ' +
+          'and a single sign-on provider are set up and personal workspaces are available.',
       },
     },
   )

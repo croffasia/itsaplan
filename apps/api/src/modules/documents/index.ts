@@ -1376,7 +1376,7 @@ export const documentRoutes = new Elysia({
       response: { 200: DocumentResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Restore a document tree',
-        description: `Restore an archived document and its subpages, except a private subpage another person owns under a public page. If its parent is still archived, it moves to the root. ${OWNER_ONLY}`,
+        description: `Restore an archived document and the subpages archived with it, except a private subpage another person owns under a public page. If its parent is still archived, it moves to the root. ${OWNER_ONLY}`,
         ...mcpTool('restore_document', { additive: false }),
       },
     },

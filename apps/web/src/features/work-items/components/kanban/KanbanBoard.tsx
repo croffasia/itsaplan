@@ -17,11 +17,11 @@ export default function KanbanBoard({
   parentIssues?: BoardIssue[];
   completedCycle?: boolean;
 }) {
-  const { project, settings } = props;
-  if (project.issues.length === 0 && !settings.showEmptyGroups) {
+  if (props.project.issues.length === 0 && !props.settings.showEmptyGroups) {
     return <WorkItemsEmpty filters={props.filters} />;
   }
 
+  const { project, settings } = props;
   const parents =
     parentIssues &&
     parentLanes(

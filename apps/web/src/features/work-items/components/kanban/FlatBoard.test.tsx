@@ -395,6 +395,15 @@ describe('KanbanBoard parent swimlanes', () => {
     Object.defineProperty(dom.window.HTMLElement.prototype, 'offsetHeight', { value: 640 });
   });
 
+  it('shows the empty state when a read-only scope excludes all parent lanes', async () => {
+    await renderBoard(
+      { ...settings, showEmptyGroups: false },
+      { initialProject: { ...board, issues: [] }, parentIssues: issues, readOnly: true },
+    );
+    assert.ok(document.body.textContent?.includes(workItems.empty.title));
+    assert.deepEqual(cards(), []);
+  });
+
   it('opens the parent and folds its descendants without hiding unrelated cards', async () => {
     const opened: number[] = [];
     const update = await renderBoard(settings, {

@@ -92,9 +92,9 @@ export interface PublicAuthConfig {
   httpsRequired: boolean;
 }
 
-// Project settings: MCP reachability and the enabled sections. Owner-only; the
-// current state comes with the project payload (getProject), so there is no read
-// here.
+// Project settings: the enabled sections. For project admins (the project owner, or an
+// owner or manager of its team); the current state comes with the project payload
+// (getProject), so there is no read here.
 export const updateProjectSettings = (
   projectKey: string,
   patch: { features?: Partial<ProjectFeatures> },

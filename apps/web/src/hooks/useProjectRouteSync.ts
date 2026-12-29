@@ -13,8 +13,8 @@ import { useWorkspacesQuery } from '@/services/workspaces.service';
 // Keeps the routed project and the account in step: it redirects away from a project that no
 // longer exists, moves a path that names the team by its id or its previous slug to the team's
 // slug and one under another workspace to the project's own, and stores the open project so the
-// index route reopens it after the next sign-in, on any device. The home page names no project,
-// so it is not redirected.
+// index route reopens it after the next sign-in, on any device, when the start page is a project
+// page. The home page names no project, so it is not redirected.
 // `projectsLoaded` tells an empty list apart from a list that has not arrived yet.
 export function useProjectRouteSync({
   home,

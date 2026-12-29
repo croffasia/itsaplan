@@ -10,8 +10,9 @@ Next.js App Router. Pages server-render, API data loads in the browser. Tailwind
   `@/i18n`, `@/components/*`), never another feature. One accepted one-way exception: `work-items`
   and `documents` may compose `issue` components (the read-only issue a public board or document
   opens). A second such need moves the piece to `components/common`.
-- The shared layer never imports a feature. `app/` pages stay thin: mount the feature page and
-  providers, or redirect.
+- `@/cloud` (`src/ce/`) may import features. The shared layer imports a feature only through it,
+  apart from the shell parts `CommandLayer`, `ShellOverlays` and `SidebarBrandFooter`.
+- `app/` pages stay thin: mount the feature page and providers, or redirect.
 
 ## Feature structure
 
@@ -58,6 +59,8 @@ segment. Files are `messages/<locale>/<namespace>.json`; namespaces are domains,
 - A "show more" list over a `Page<T>` route uses `useInfiniteQuery` with
   `getNextPageParam: nextPageParam` (`useCompletedCyclesQuery` is the shape to copy). A cursor
   route passes its own `nextCursor` or `nextPage`.
+- A grouped list with a "show more" per group uses `useQueries` with its own page numbers
+  (`useCycleGroupsRows` is the shape to copy).
 - A picker that needs every row calls a whole-list route (`/options` on a paged list), never a
   paged one with a large `pageSize`.
 - The API client: `lib/api/core/` holds the transport, `mediaUrl` and the paging helpers,
@@ -69,7 +72,8 @@ segment. Files are `messages/<locale>/<namespace>.json`; namespaces are domains,
 - Nothing per-instance may reach the bundle: the image serves every instance. New config of that
   kind goes in `utils/runtimeEnv`. Never `process.env.NEXT_PUBLIC_*` in a component.
 - Avatars and attachments render from `/media/...` through `mediaUrl`, document assets from
-  `/protected-media/...`. Both are on the web origin, never an absolute api url.
+  `/protected-media/...` (a shared page's from `/media/share/...`). Both are on the web origin,
+  never an absolute api url.
 - **Every write tells the user how it went.** A failed `useMutation` is toasted by the
   `MutationCache`, so its call site adds nothing for the failure. A plain request or a better-auth
   call toasts its own.
@@ -91,9 +95,11 @@ segment. Files are `messages/<locale>/<namespace>.json`; namespaces are domains,
   `@layer components` loses to utility classes. Prefer a prop the component exposes.
 - After a re-add, re-apply the local edits. `chart.tsx`: `debounce` on `ResponsiveContainer`, or a
   chart in a resizing container loops until "Maximum update depth exceeded", and the `sized` gate.
-- Local edits in other components: `sidebar.tsx` (translated labels, `isTypingTarget` on Ctrl+B),
-  `calendar.tsx` (`useDateFnsLocale`), `command.tsx` (translated labels, Home/End kept in
-  `CommandInput`), `message-scroller.tsx` (translated labels).
+- Local edits in other components: `sidebar.tsx` (translated labels, `isTypingTarget` and
+  `matchesCombo` on Ctrl+B), `calendar.tsx` (`useDateFnsLocale`, the Persian `DayPicker` branch),
+  `command.tsx` (translated labels, Home/End kept in `CommandInput`).
+- Also `message-scroller.tsx` (translated labels), `pagination.tsx` (`<button>` links) and the
+  `@extend` viewers in `components/extend/` (translated labels).
 - Tailwind v4: no `tailwind.config`. Tokens are in `src/app/globals.css`.
 - Do not remove `output: "standalone"` + `outputFileTracingRoot` from `next.config`: the Docker
   image depends on them.

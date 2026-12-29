@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 
 // One logged entry: who logged it, how long they worked, the day it was spent on
 // and their note. The two controls show only to whoever may touch this entry —
-// its author, or a member who may delete work items. `brief` leaves out the author
+// its author or a project owner, each with work item edit. `brief` leaves out the author
 // and the day, for a list of one person's entries on one day. Without it the row takes its
 // six columns from the grid of the list.
 export default function WorklogRow({

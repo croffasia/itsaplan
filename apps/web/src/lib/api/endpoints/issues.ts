@@ -446,8 +446,8 @@ export const archiveIssue = (id: number, subtasks?: SubtaskDisposition) =>
 export const restoreIssue = (id: number) =>
   request<Issue>(`/issues/${id}/restore`, { method: 'POST' });
 
-// Server-side text search for the command palette. Always returns all matches,
-// archived included (each hit carries an `archived` flag).
+// Server-side text search for the command palette. Returns up to `limit` matches (50 by
+// default, 500 at most), archived included (each hit carries an `archived` flag).
 // allProjects: the other projects' hits are shown beside these, so a hit with only some
 // of the words comes back only when no issue in any project holds every word.
 export const searchIssues = (
@@ -513,8 +513,9 @@ export const listAllIssues = (params: AllIssuesQuery) => {
   return request<CrossProjectIssueHit[]>(`/issues?${qs.toString()}`);
 };
 
-// What the tabs of the home page count: "For you" covers the open issues due by `dueTo` and
-// those in a running cycle that ends between the days of `cycleEnd`.
+// What the tabs of the home page count: "For you" covers the open issues due by `dueTo`,
+// those in a running cycle that ends between the days of `cycleEnd`, and the issues with an
+// unread mention.
 export interface HomeCounts {
   forYou: number;
   myIssues: number;

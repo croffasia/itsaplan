@@ -15,8 +15,8 @@ import { useTranslations } from 'next-intl';
 
 // Full-width sheet for one agent. Opened for create (agent null) or to edit an
 // existing one. Create and edit share the same form (AgentSheetForm): on create the
-// sheet stays open and switches to editing the new agent. An internal agent also gets
-// the test chat, shown alongside the form.
+// sheet stays open and switches to editing the new agent. An agent that works in a
+// project, internal or external, also gets the test chat, shown alongside the form.
 export function TeamAiAgentSheet({
   open,
   agent,

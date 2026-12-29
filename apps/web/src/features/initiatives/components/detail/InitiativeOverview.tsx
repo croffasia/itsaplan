@@ -7,8 +7,8 @@ import InitiativeSide from './InitiativeSide';
 
 // The initiative's own text: its title and its description as markdown, with its discussion,
 // watchers, linked Docs and files beside them. The numbers and the activity feed are the
-// Progress tab. In the project `projectKey` the Docs are that project's pages; under Home they
-// are the pages of every project.
+// Progress tab. In the project `projectKey` the Docs are that project's, its team's and the
+// workspace's pages; under Home, the pages of every Docs the person reads.
 export default function InitiativeOverview({
   initiative,
   projectKey,

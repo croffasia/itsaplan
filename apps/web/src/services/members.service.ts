@@ -138,8 +138,8 @@ export function useSetMemberDescription(projectKey: string) {
   });
 }
 
-// Invites are owner-only on the API; pass enabled=false for a non-owner so the
-// list query does not fire a request that would 403.
+// Listing invites needs member invite read on the API; pass enabled=false for anyone
+// without it so the list query does not fire a request that would 403.
 export function useInvitesQuery(projectKey: string | null, enabled = true) {
   return useQuery({
     queryKey: qk.invites(projectKey ?? ''),

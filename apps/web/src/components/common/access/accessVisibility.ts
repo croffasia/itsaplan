@@ -1,7 +1,7 @@
 import { Globe, Lock, Users, type LucideIcon } from 'lucide-react';
 
-// Who sees a note board or a Docs page: every project member, its owner alone, or
-// its owner and the members it is shared with.
+// Who sees a note board: every project member, its owner alone, or its owner and the
+// members it is shared with.
 export type AccessVisibility = 'public' | 'private' | 'restricted';
 
 export const ACCESS_ICON: Record<AccessVisibility, LucideIcon> = {

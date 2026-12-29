@@ -9,10 +9,9 @@ import type { HotkeyId } from '@/utils/hotkeys';
 // (stored settings). Kept in their own module so those two do not import each
 // other's types in a cycle.
 
-// Global ordering preference (see App). 'manual' keeps the drag-and-drop order
-// the API returns (by position); every other field sorts client-side. Applied
-// by the list-like views (Kanban, Table); the date-laid-out Timeline and Calendar
-// ignore it.
+// Ordering preference, stored per project and layout (see viewSettings). 'manual'
+// keeps the drag-and-drop order the API returns (by position); every other field
+// sorts client-side. Kanban, Table and Timeline use it; Calendar ignores it.
 export type SortField =
   | 'manual'
   | 'title'

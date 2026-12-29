@@ -16,7 +16,8 @@ export interface Attachment {
   contentType: string;
   sizeBytes: number;
   createdAt: string;
-  // Absolute, no-auth URL — usable directly in <img>/<video> and in markdown.
+  // A path on the web origin's /media route (no auth) — usable directly in <img>/<video>
+  // and in markdown.
   url: string;
   // Sent by the issue's list: the comments that embed the file. It cannot be deleted
   // while it is above 0.

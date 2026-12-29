@@ -46,9 +46,8 @@ const PROVIDER_DEFAULT = 'default';
 // two must stay in sync.
 export const AGENT_EXPANDED_WIDTH = 'max-w-[860px]';
 
-// The agent form: the sections an agent of this kind has, in a stacked column or, at
-// full width, beside a section nav. `kindLocked` fixes the kind on edit (the API has
-// no kind change). Controlled by value + onChange(patch).
+// The agent form: the sections an agent of this kind has, in one column. `kindLocked`
+// fixes the kind on edit (the API has no kind change). Controlled by value + onChange(patch).
 export default function TeamAiAgentFields({
   value,
   onChange,
@@ -93,12 +92,12 @@ export default function TeamAiAgentFields({
   // The Skills section body, built by the parent (it owns the skill library and
   // links). Null when Skills does not apply; the section is hidden then.
   skillsContent?: ReactNode | null;
-  // "enabled / available" for the Skills header and nav entry. Undefined when the
-  // library is empty and there is nothing to count.
+  // "enabled / available" for the Skills header. Undefined when the library is empty
+  // and there is nothing to count.
   skillsBadge?: string;
   // The Tools section body (configured custom tools), built the same way.
   toolsContent?: ReactNode | null;
-  // "enabled / available" for the Tools header and nav entry.
+  // "enabled / available" for the Tools header.
   toolsBadge?: string;
   // The plaintext key issued in this sheet (external agents only), shown once in the
   // API key section, and the way to drop it or replace it after a regenerate.

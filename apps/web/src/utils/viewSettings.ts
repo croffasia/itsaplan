@@ -177,9 +177,9 @@ export interface ViewSettings {
   // Independent of showSubtasks: with both on it shows in both places, with both
   // off it is only visible inside its parent issue.
   separateSubtasks: boolean;
-  // Whether a Kanban card starts with its subtasks folded away, leaving the count
-  // and a progress bar. A card unfolds on its own from there; changing this folds
-  // or unfolds every card again.
+  // Whether a Kanban card, Table row or Timeline row starts with its subtasks folded
+  // away, leaving the count and a progress bar. Each unfolds on its own from there;
+  // changing this folds or unfolds all of them again.
   collapseSubtasks: boolean;
   subtaskFilter: SubtaskFilter;
   properties: PropertyKey[];

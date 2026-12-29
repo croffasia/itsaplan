@@ -92,7 +92,7 @@ export function useInitiativeLabelOptionsQuery(
 }
 
 // The open initiatives an issue of `projectId` can join, or, without a project, those of the
-// workspace: the 5 most recently active, or every match of the search.
+// workspace: the 5 most recently active, or up to 20 matches of the search.
 export function useLinkableInitiativesQuery(
   workspaceId: number | null,
   params: { search?: string; projectId?: number },

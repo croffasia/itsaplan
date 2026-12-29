@@ -274,13 +274,13 @@ export function AgentSheetForm({
     }
   }
 
-  // "enabled / available" over each capability library, shown in the section header
-  // and its nav entry. Nothing to count while the library is empty.
+  // "enabled / available" over each capability library, shown in the section header.
+  // Nothing to count while the library is empty.
   const countBadge = (selected: number, total: number) =>
     total > 0 ? `${selected} / ${total}` : undefined;
 
-  // In the sheet the form owns its scroll container: it holds the section nav, whose
-  // scroll spy needs that root. The compact side panel stacks in a single column here.
+  // At full width the fields own their scroll container and the footer takes their width;
+  // the compact side panel scrolls here, in a single column.
   const contentWidth = expanded ? AGENT_EXPANDED_WIDTH : '';
 
   const fields = (

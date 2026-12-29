@@ -14,9 +14,9 @@ import {
 
 const MODES: AccessVisibility[] = ['public', 'private', 'restricted'];
 
-// The access control of a note board or a Docs page: a picker of the three states
-// plus, for a restricted one, who is granted access. The host shows it only to
-// whoever may change access.
+// The access control of a note board: a picker of the three states plus, for a
+// restricted one, who is granted access. The host shows it only to whoever may change
+// access.
 export default function AccessPicker({
   trigger,
   visibility,

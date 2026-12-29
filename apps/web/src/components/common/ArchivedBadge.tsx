@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 
-// The "Archived" marker shown next to an archived issue's title wherever one can
-// still be listed (search results, an issue's links).
+// The "Archived" marker shown next to an archived issue, Docs page or project wherever
+// one can still be listed (search results, an issue's links, a member's projects).
 export default function ArchivedBadge() {
   const t = useTranslations('common');
   return (

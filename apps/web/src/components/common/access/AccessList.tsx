@@ -8,9 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { AccessLabels } from './accessVisibility';
 
-// Who can see a restricted note board or Docs page, for someone who may not change
-// it: the owner plus the members granted access, read-only. AccessPicker takes this
-// place for whoever may change access.
+// Who can see a restricted note board, for someone who may not change it: the owner
+// plus the members granted access, read-only. AccessPicker takes this place for
+// whoever may change access.
 export default function AccessList({
   trigger,
   ownerUserId,

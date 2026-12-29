@@ -1,7 +1,7 @@
 import type { PdfEngine } from '@embedpdf/models';
 
 // The engine binary is served by this app, never a CDN: an instance can run with
-// no internet access, and the page's connect-src allows this origin only. The URL
+// no internet access, and the page's connect-src allows no CDN. The URL
 // is absolute because the engine fetches it from a blob: worker, which has no
 // base to resolve a path against.
 function pdfiumWasmUrl() {

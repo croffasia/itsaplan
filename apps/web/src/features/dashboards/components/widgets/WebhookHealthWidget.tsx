@@ -5,10 +5,10 @@ import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWebhookStatsQuery } from '../../services/analytics.service';
 
-// Webhook delivery health over a window: the delivered total as the headline figure,
-// with the failed and pending counts, plus a warning when subscriptions have been
-// auto-disabled by the worker (a dead endpoint). The window is configured from the
-// header popover.
+// Webhook delivery health over a window: the total of all deliveries (failed and
+// pending included) as the headline figure, with the failed and pending counts, plus
+// a warning when subscriptions have been auto-disabled by the worker (a dead
+// endpoint). The window is configured from the header popover.
 export default function WebhookHealthWidget({
   source,
   config,

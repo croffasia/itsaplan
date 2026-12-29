@@ -13,7 +13,8 @@ import { AiChatThreadSkeleton } from './AiChatThreadSkeleton';
 
 // The transcript and composer for one conversation with an agent. The chat session
 // lives here, so it survives the panel being closed (it is hidden, not unmounted) and
-// navigation between pages. `threadId` is the conversation the host wants shown: a past
+// navigation inside one project or Home; a move to another project or workspace loads the
+// sessions kept in storage. `threadId` is the conversation the host wants shown: a past
 // thread is restored from its transcript, null means a fresh chat. The thread a fresh
 // chat's first message starts is reported up via onThreadCreated. The host keys this
 // component by the agent: switching agents remounts it into a fresh session.

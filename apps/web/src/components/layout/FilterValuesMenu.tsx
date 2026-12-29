@@ -12,9 +12,10 @@ import {
 } from '@/components/ui/command';
 import FilterMenuRow from '@/components/layout/FilterMenuRow';
 
-// The values of one field, each ticked on or off, with a search over them. Ticked
-// values combine: an issue that holds any of them matches. `onBack` is set where the
-// menu started at the fields; Backspace in the empty search goes back to them.
+// The values of one field, each ticked on or off, with a search over them. With "is",
+// an issue that holds any ticked value matches; with "is not", an issue that holds none
+// of them. `onBack` is set where the menu started at the fields; Backspace in the empty
+// search goes back to them.
 export default function FilterValuesMenu({
   spec,
   selected,

@@ -25,7 +25,8 @@ export function sharedThroughAncestor(
   return null;
 }
 
-// A page is managed (archived, restored, deleted, handed over) by its owner or a project owner.
+// A page is managed (archived, restored, deleted, handed over) by its owner or whoever runs its
+// space: `isProjectOwner` is set for a team's or the workspace's Docs too (spaceAccessOf).
 export function managesDocument(
   document: Pick<ProjectDocumentSummary, 'ownerUserId'>,
   userId: string | null,

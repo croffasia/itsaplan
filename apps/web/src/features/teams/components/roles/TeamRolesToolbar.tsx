@@ -22,7 +22,7 @@ import {
 
 // The header of the team panel's roles section: the search, create a role, and copy or
 // paste the team's roles through the clipboard (with Cmd/Ctrl+C/V shortcuts). Only
-// rendered for the team owner, who is the one who manages roles.
+// rendered for the team's owner and managers, who manage roles.
 export default function TeamRolesToolbar({
   teamId,
   search,

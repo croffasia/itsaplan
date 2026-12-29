@@ -10,19 +10,22 @@ import { sectionNavIdleClass, sectionNavItemClass } from '@/components/common/pa
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 // A group of teams as a menu entry with their count. It stays closed until it is opened, or
-// until one of its teams is the open one.
+// until one of its teams is the open one. With `onOpenTeam` a team is a button that calls it,
+// not a link to the team.
 export default function TeamsRailTeamGroup({
   icon: Icon,
   label,
   teams,
   activeId,
   empty,
+  onOpenTeam,
 }: {
   icon: LucideIcon;
   label: string;
   teams: Team[];
   activeId: number | null;
   empty: string;
+  onOpenTeam?: (team: Team) => void;
 }) {
   // Null until the user opens or closes the group; until then it follows the open team.
   const [toggled, setToggled] = useState<boolean | null>(null);
@@ -48,20 +51,23 @@ export default function TeamsRailTeamGroup({
           <ul className="space-y-0.5">
             {teams.map((team) => {
               const active = team.id === activeId;
+              const props = {
+                'aria-current': active ? ('page' as const) : undefined,
+                className: cn(
+                  sectionNavItemClass,
+                  active
+                    ? 'bg-secondary font-medium text-secondary-foreground'
+                    : sectionNavIdleClass,
+                ),
+                children: <span className="min-w-0 flex-1 truncate">{team.name}</span>,
+              };
               return (
                 <li key={team.id}>
-                  <Link
-                    href={teamPath(team.workspaceSlug, team.ref)}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      sectionNavItemClass,
-                      active
-                        ? 'bg-secondary font-medium text-secondary-foreground'
-                        : sectionNavIdleClass,
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate">{team.name}</span>
-                  </Link>
+                  {onOpenTeam ? (
+                    <button type="button" onClick={() => onOpenTeam(team)} {...props} />
+                  ) : (
+                    <Link href={teamPath(team.workspaceSlug, team.ref)} {...props} />
+                  )}
                 </li>
               );
             })}

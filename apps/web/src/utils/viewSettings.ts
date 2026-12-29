@@ -54,7 +54,7 @@ export type DisplayProperty =
   | 'updated'
   | 'statusAge';
 
-// A custom field shown as a Table or Timeline column, keyed by its id as
+// A custom field shown on a Kanban card or as a Table or Timeline column, keyed as
 // `cf:<id>`. Kept distinct from the built-in DisplayProperty union so both can live
 // in the same `properties` list. Stale keys (a since-deleted field) are ignored at
 // render.

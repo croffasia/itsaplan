@@ -32,6 +32,8 @@ import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { useImagePreview } from '../../context/useImagePreview';
 import { IssueImagePreview } from '../shared/IssueImagePreview';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
+import { CardPriority } from './CardPriority';
+import { CardMemberBadge, cardMembers } from './CardMemberBadge';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
 import { useDelegateWorking } from '../../context/useDelegateWorking';
@@ -44,11 +46,13 @@ export const IssueCardBody = memo(function IssueCardBody({
   issue,
   maps,
   properties,
+  priorityProjectRef,
   onOpen,
 }: {
   issue: BoardIssue;
   maps: Maps;
   properties: PropertyKey[];
+  priorityProjectRef?: string;
   onOpen?: (id: number) => void;
 }) {
   const preview = useImagePreview(issue);
@@ -67,7 +71,10 @@ export const IssueCardBody = memo(function IssueCardBody({
   const project = has('project') ? maps.projectById.get(issue.projectId) : undefined;
   const source = has('source') ? issue.source : null;
   const leadShown = source !== null || has('id');
+  const showPriority = has('priority') && (priorityProjectRef || issue.priority);
+  const members = cardMembers(issue, maps, properties);
   const metaShown =
+    members.length > 0 ||
     project ||
     has('statusAge') ||
     (has('dueDate') && issue.dueDate) ||
@@ -88,7 +95,7 @@ export const IssueCardBody = memo(function IssueCardBody({
   return (
     <>
       {preview && <IssueImagePreview key={preview} src={preview} />}
-      {(leadShown || (has('priority') && issue.priority)) && (
+      {(leadShown || showPriority) && (
         <div
           className={cn('mb-1.5 flex items-center', leadShown ? 'justify-between' : 'justify-end')}
         >
@@ -104,7 +111,12 @@ export const IssueCardBody = memo(function IssueCardBody({
               )}
             </span>
           )}
-          {has('priority') && issue.priority && <PriorityBadge priority={issue.priority} />}
+          {showPriority &&
+            (priorityProjectRef ? (
+              <CardPriority issue={issue} projectRef={priorityProjectRef} />
+            ) : (
+              issue.priority && <PriorityBadge priority={issue.priority} />
+            ))}
         </div>
       )}
 
@@ -218,6 +230,9 @@ export const IssueCardBody = memo(function IssueCardBody({
               if (!label) return null;
               return <LabelBadge key={id} color={label.color} name={label.name} />;
             })}
+          {members.map(({ field, people }) => (
+            <CardMemberBadge key={field.id} name={field.name} people={people} />
+          ))}
         </div>
       )}
 

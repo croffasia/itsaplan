@@ -54,6 +54,7 @@ const project = {
   labelGroups: [],
   plannedCycles: [],
   assignees: [],
+  customFields: [],
   issues: [
     { id: 101, identifier: 'WEB-1', title: 'A', columnId: 1, position: 1, priority: 'high' },
     { id: 102, identifier: 'WEB-2', title: 'B', columnId: 2, position: 1, priority: 'low' },

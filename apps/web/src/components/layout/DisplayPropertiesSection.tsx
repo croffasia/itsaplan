@@ -1,9 +1,11 @@
 import { useTranslations } from 'next-intl';
+import { holdsMembers } from '@/utils/memberFields';
 import { byKey } from '@/utils/messageKey';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
 import {
   DISPLAY_PROPERTIES,
+  customFieldKey,
   isTimelineField,
   offeredDisplayProperties,
   type PropertyKey,
@@ -36,23 +38,28 @@ export default function DisplayPropertiesSection({
   const features = useProjectFeatures();
 
   if (view === 'kanban') {
-    const toggle = (p: PropertyKey) =>
-      onChange({
-        properties: settings.properties.includes(p)
-          ? settings.properties.filter((k) => k !== p)
-          : [...settings.properties, p],
-      });
+    const chip = (key: PropertyKey, label: string) => {
+      const on = settings.properties.includes(key);
+      const toggle = () =>
+        onChange({
+          properties: on
+            ? settings.properties.filter((p) => p !== key)
+            : [...settings.properties, key],
+        });
+      return <PropertyChip key={key} label={label} on={on} onClick={toggle} />;
+    };
     return (
       <DisplaySection title={t('sections.cardProperties')}>
         <div className="flex flex-wrap gap-x-1 gap-y-1.5 px-2 pt-1">
-          {offeredDisplayProperties(features).map((p) => (
-            <PropertyChip
-              key={p}
-              label={property(p)}
-              on={settings.properties.includes(p)}
-              onClick={() => toggle(p)}
-            />
-          ))}
+          {offeredDisplayProperties(features).map((p) => chip(p, property(p)))}
+          {customFields.filter(holdsMembers).map((field) => {
+            const type = issueTypes.find((t) => t.id === field.issueTypeId);
+            if (field.issueTypeId != null && !type) return null;
+            return chip(
+              customFieldKey(field.id),
+              type ? `${field.name} · ${type.name}` : field.name,
+            );
+          })}
         </div>
       </DisplaySection>
     );

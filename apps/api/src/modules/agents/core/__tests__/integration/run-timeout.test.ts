@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
-import { db, agentRun } from '@repo/db';
+import { db, agentRun, issueImport } from '@repo/db';
 import { eq, sql } from 'drizzle-orm';
 import { getAgentSettings, setAgentSettings } from '#modules/settings/service';
 import { authedApi, createProject } from '#tests/helpers/app';
@@ -44,7 +44,11 @@ describe('agent run timeout', () => {
     }
   });
 
-  async function queueRun(runTimeoutSec: number | null = null, waitForFirstToken = false) {
+  async function queueRun(
+    runTimeoutSec: number | null = null,
+    waitForFirstToken = false,
+    tool = 'update_issue',
+  ) {
     const owner = await signUpTestUser({ name: 'Owner' });
     asOwner = authedApi(owner.cookie);
     await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
@@ -64,7 +68,7 @@ describe('agent run timeout', () => {
         kind: 'internal',
         modelCredentialId: credentialId,
         model: 'any-model',
-        tools: ['update_issue'],
+        tools: [tool],
         runTimeoutSec,
       })
     ).data!.agent;
@@ -176,6 +180,43 @@ describe('agent run timeout', () => {
       executionStartedAt: null,
     });
     expect(run.lastError).toBeTruthy();
+  });
+
+  it('does not retry prepare_issue_import after a model error', async () => {
+    const issueId = await queueRun(5, false, 'prepare_issue_import');
+    const upload = await asOwner.projects({ projectKey: 'MKT' })['chat-attachments'].post({
+      filename: 'tasks.csv',
+      contentBase64: Buffer.from('Task,Notes\nFirst,hello').toString('base64'),
+      contentType: 'text/csv',
+    });
+    expect(upload.status).toBe(201);
+    const mapping = { title: 'Task' };
+    let calls = 0;
+    endpoint.reload({
+      fetch(req) {
+        if (++calls > 1) return new Response('Model unavailable', { status: 400 });
+        const tool = {
+          index: 0,
+          id: 'call_1',
+          type: 'function',
+          function: {
+            name: 'prepare_issue_import',
+            arguments: JSON.stringify({ attachmentId: upload.data!.id, mapping }),
+          },
+        };
+        return reply(req, { tool_calls: [tool] }, 'tool_calls');
+      },
+    });
+
+    await processAgentRuns();
+
+    expect(calls).toBe(2);
+    const drafts = await db
+      .select({ status: issueImport.status, mapping: issueImport.mapping })
+      .from(issueImport);
+    expect(drafts).toEqual([{ status: 'mapped', mapping }]);
+    expect(await runOf(issueId)).toMatchObject({ status: 'failed', attempts: 1 });
+    expect(await claimDueRuns()).toEqual([]);
   });
 
   for (const { failure, wait, optIn } of [

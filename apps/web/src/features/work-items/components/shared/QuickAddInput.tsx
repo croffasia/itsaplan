@@ -24,23 +24,24 @@ export function QuickAddInput({
 }) {
   const t = useTranslations('workItems');
   const tIssue = useTranslations('issue');
-  const [title, setTitle] = useState('');
+  const [draft, setDraft] = useState<QuickAddDraft>({ title: '' });
   const [saving, setSaving] = useState(false);
   const revision = useRef(0);
-  const { targets, picked, pick } = useQuickAddProject(defaults);
+  const { targets, picked, pick } = useQuickAddProject(defaults, draft.projectId);
   const [picking, setPicking] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const pickable = picked != null && targets.length > 1;
 
   async function submit() {
-    const value = title.trim();
+    const value = draft.title.trim();
     if (!value || saving) return;
     const submitted = revision.current;
     setSaving(true);
     try {
-      await onAdd(pickable ? { title: value, projectId: picked.project.id } : { title: value });
-      if (revision.current === submitted) setTitle('');
+      // If the project left the board, quickCreate opens the dialog with this title.
+      await onAdd({ ...draft, title: value });
+      if (revision.current === submitted) setDraft({ title: '' });
     } catch {
       // The MutationCache toasts the failure. The title stays for another try.
     } finally {
@@ -53,14 +54,16 @@ export function QuickAddInput({
       ref={input}
       autoFocus
       dir="auto"
-      value={title}
+      value={draft.title}
       placeholder={tIssue('titlePlaceholder')}
       aria-label={t('addWorkItem')}
       aria-busy={saving}
       className={cn(pickable && 'min-w-0 flex-1', className)}
       onChange={(e) => {
         revision.current++;
-        setTitle(e.target.value);
+        const title = e.target.value;
+        const projectId = draft.projectId ?? picked?.project.id;
+        setDraft(title && projectId != null ? { title, projectId } : { title });
       }}
       onBlur={pickable ? undefined : onClose}
       onKeyDown={(e) => {
@@ -88,6 +91,7 @@ export function QuickAddInput({
         onOpenChange={setPicking}
         onPick={(id) => {
           if (id !== picked.project.id) revision.current++;
+          if (draft.title) setDraft({ ...draft, projectId: id });
           pick(id);
         }}
         // Typing goes on in the title, unless a click outside the list took the focus.

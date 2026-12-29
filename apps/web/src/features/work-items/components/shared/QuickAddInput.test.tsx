@@ -7,13 +7,22 @@ import { NextIntlClientProvider } from 'next-intl';
 import { ShellCtx, type ShellContext } from '@/context/shellContext';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 
-async function submit(nextTitle?: string, projectId?: number) {
+async function submit({
+  nextTitle,
+  projectId,
+  removeFirst,
+}: {
+  nextTitle?: string;
+  projectId?: number;
+  removeFirst?: boolean;
+} = {}) {
   const newIssueDefaults = { projectId };
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://app.test/' });
   const win = dom.window;
   Object.defineProperty(win, '__ITSAPLAN_ENV__', { value: { apiUrl: 'https://api.test' } });
   const { promise: pending, resolve: finish } = Promise.withResolvers<void>();
   const writes: string[] = [];
+  const dialogs: (string | undefined)[] = [];
   const globals = {
     window: win,
     document: win.document,
@@ -50,7 +59,7 @@ async function submit(nextTitle?: string, projectId?: number) {
       project,
       dateField: 'dueDate',
       newIssueDefaults,
-      onAddIssue: () => assert.fail(),
+      onAddIssue: (defaults) => dialogs.push(defaults.title),
     });
     return (
       <QuickAddInput onAdd={(draft) => schedule.create('2026-06-02', draft)} onClose={() => {}} />
@@ -60,18 +69,20 @@ async function submit(nextTitle?: string, projectId?: number) {
   const client = new QueryClient();
   try {
     localStorage.setItem('quickAddProject:712', '1');
-    await act(async () =>
-      root.render(
-        <QueryClientProvider client={client}>
-          <ShellCtx.Provider value={{ project, newIssueDefaults } as ShellContext}>
-            <NextIntlClientProvider locale="en" timeZone="UTC" messages={{}} onError={() => {}}>
-              <Row />
-            </NextIntlClientProvider>
-          </ShellCtx.Provider>
-        </QueryClientProvider>,
-      ),
-    );
-    const input = document.querySelector('input')!;
+    const render = async () =>
+      act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <ShellCtx.Provider value={{ project, newIssueDefaults } as ShellContext}>
+              <NextIntlClientProvider locale="en" timeZone="UTC" messages={{}} onError={() => {}}>
+                <Row />
+              </NextIntlClientProvider>
+            </ShellCtx.Provider>
+          </QueryClientProvider>,
+        ),
+      );
+    await render();
+    let input = document.querySelector('input')!;
     function type(title: string) {
       act(() => {
         Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!.call(
@@ -83,6 +94,11 @@ async function submit(nextTitle?: string, projectId?: number) {
     }
     assert.equal(document.querySelector('button')?.textContent, projectId ? undefined : 'A');
     type('First');
+    if (removeFirst) {
+      projects.shift();
+      await render();
+      input = document.querySelector('input')!;
+    }
     // Another tab chooses B after this input has shown A.
     if (projectId == null) localStorage.setItem('quickAddProject:712', '2');
     await act(async () => {
@@ -93,7 +109,7 @@ async function submit(nextTitle?: string, projectId?: number) {
       type(nextTitle);
     }
     await act(async () => finish());
-    return { title: input.value, writes };
+    return { title: input.value, writes, dialogs };
   } finally {
     finish();
     await act(async () => root.unmount());
@@ -114,13 +130,19 @@ it('creates in the project the quick add shows even if another tab changes its p
 });
 
 it('uses the project pinned by a filter when the picker is hidden', async () => {
-  const { writes } = await submit(undefined, 2);
+  const { writes } = await submit({ projectId: 2 });
   assert.deepEqual(writes, ['/projects/team.B/issues']);
+});
+
+it('asks where to create the draft if its project leaves the board before Enter', async () => {
+  const { writes, dialogs } = await submit({ removeFirst: true });
+  assert.deepEqual(writes, []);
+  assert.deepEqual(dialogs, ['First']);
 });
 
 for (const nextTitle of ['Second', 'First']) {
   it(`keeps the new draft "${nextTitle}" typed while saving "First"`, async () => {
-    const { title, writes } = await submit(nextTitle);
+    const { title, writes } = await submit({ nextTitle });
     assert.equal(writes.length, 1);
     assert.equal(title, nextTitle);
   });

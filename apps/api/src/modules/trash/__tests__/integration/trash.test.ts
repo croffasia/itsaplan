@@ -1,12 +1,21 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, issue, issueActivity, issueAttachment } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import {
+  agentRun,
+  db,
+  issue,
+  issueActivity,
+  issueAttachment,
+  notificationDelivery,
+} from '@repo/db';
+import { and, eq } from 'drizzle-orm';
 import { api, authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember, joinProject } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 import { mcpRpc, mcpAccessToken } from '#tests/helpers/mcp';
+import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
+import { enqueueOutbound } from '#modules/notifications/outbound';
 
 async function setupProject() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -109,7 +118,7 @@ describe('trash', () => {
     });
   });
 
-  it('hides notifications for soft-deleted issues and comments, and restores them when restored', async () => {
+  it('hides notifications for soft-deleted issues and clears comment link for soft-deleted comments, restoring both on restore', async () => {
     const { asOwner, columnId } = await setupProject();
     const member = await joinProject(asOwner, 'TRS', { name: 'Alice' });
 
@@ -136,6 +145,27 @@ describe('trash', () => {
       .trash({ kind: 'issue' })({ id: String(created.id) })
       .restore.post();
     expect((await member.api.notifications.unread.get()).data!.unread).toBe(1);
+
+    // Comment notification keeps the inbox entry with issueCommentId cleared on soft-delete,
+    // and restores issueCommentId when the comment is restored.
+    const comment = (
+      await asOwner
+        .issues({ issueId: created.id })
+        .comments.post({ body: `@${member.username} heads up` })
+    ).data!;
+    const withComment = (await member.api.notifications.get()).data!.items;
+    expect(withComment.some((n) => n.issueCommentId === comment.id)).toBe(true);
+
+    await asOwner.comments({ commentId: comment.id }).delete();
+    const afterCommentDelete = (await member.api.notifications.get()).data!.items;
+    expect(afterCommentDelete.some((n) => n.issueCommentId === comment.id)).toBe(false);
+
+    await asOwner
+      .projects({ projectKey: 'TRS' })
+      .trash({ kind: 'comment' })({ id: String(comment.id) })
+      .restore.post();
+    const afterCommentRestore = (await member.api.notifications.get()).data!.items;
+    expect(afterCommentRestore.some((n) => n.issueCommentId === comment.id)).toBe(true);
   });
 
   it('cascades subtasks, comments, and attachments on delete and restore while preserving pre-deleted items', async () => {
@@ -575,5 +605,451 @@ describe('trash', () => {
     const afterMcp = (await asOwner.projects({ projectKey: 'TRS' }).trash.get()).data!;
     expect(afterMcp.total).toBe(1);
     expect(afterMcp.items[0]!.id).toBe(String(ids[2]));
+  });
+
+  it('prevents cross-project parent links and title leaks when moving a parent and restoring a trashed subtask', async () => {
+    const { asOwner, columnId } = await setupProject();
+    const projectB = (await createProject(asOwner, { key: 'PRB', name: 'Secret Project' })).data!;
+    const colB = (await asOwner.projects({ projectKey: 'PRB' }).get()).data!.columns[0]!.id;
+
+    const editorRole = (
+      await createRole(asOwner, 'TRS', {
+        name: 'Custom Editor',
+        permissions: { work_items: { read: true, create: true, edit: true, delete: true } },
+      })
+    ).data!;
+    const asEditorA = await addProjectMember(asOwner, 'TRS', editorRole.id);
+
+    const parent = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Parent' })
+    ).data!;
+    const subtask = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({
+        columnId,
+        title: 'Subtask',
+        parentId: parent.id,
+      })
+    ).data!;
+
+    await asOwner.issues({ issueId: subtask.id }).delete();
+    const moved = await asOwner
+      .issues({ issueId: parent.id })
+      .move.post({ projectId: projectB.id, columnId: colB });
+    expect(moved.status).toBe(200);
+    await asOwner.issues({ issueId: parent.id }).patch({ title: 'CONFIDENTIAL_AFTER_MOVE' });
+
+    const restored = await asOwner
+      .projects({ projectKey: 'TRS' })
+      .trash({ kind: 'issue' })({ id: String(subtask.id) })
+      .restore.post();
+    expect(restored.status).toBe(200);
+
+    const detail = (await asEditorA.issues({ issueId: subtask.id }).get()).data!;
+    expect(detail.parentId).toBeNull();
+    expect(detail.parent).toBeNull();
+
+    const listed = (await asEditorA.projects({ projectKey: 'TRS' }).issues.get()).data!;
+    const entry = listed.find((i) => i.id === subtask.id)!;
+    expect(entry.parentId).toBeNull();
+    expect(entry.parent).toBeNull();
+  });
+
+  it('detaches a legacy cross-project parent on restore and never returns another project parent ref', async () => {
+    const { asOwner, columnId } = await setupProject();
+    await createProject(asOwner, { key: 'PRB', name: 'Secret Project' });
+    const colB = (await asOwner.projects({ projectKey: 'PRB' }).get()).data!.columns[0]!.id;
+
+    const foreignParent = (
+      await asOwner
+        .projects({ projectKey: 'PRB' })
+        .issues.post({ columnId: colB, title: 'CONFIDENTIAL_FOREIGN' })
+    ).data!;
+    const local = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Local' })
+    ).data!;
+    await asOwner.issues({ issueId: local.id }).delete();
+    await db.update(issue).set({ parentId: foreignParent.id }).where(eq(issue.id, local.id));
+
+    const restored = await asOwner
+      .projects({ projectKey: 'TRS' })
+      .trash({ kind: 'issue' })({ id: String(local.id) })
+      .restore.post();
+    expect(restored.status).toBe(200);
+
+    const detail = (await asOwner.issues({ issueId: local.id }).get()).data!;
+    expect(detail.parentId).toBeNull();
+    expect(detail.parent).toBeNull();
+  });
+
+  it('serializes concurrent restore and purge without deleting restored attachments or comments', async () => {
+    const { asOwner, columnId } = await setupProject();
+    const task = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Race target' })
+    ).data!;
+
+    for (let trial = 0; trial < 5; trial++) {
+      const att = (await uploadFile(asOwner, task.id, `race-${trial}.txt`, `payload-${trial}`))
+        .data!;
+      await asOwner.attachments({ publicId: att.id }).delete();
+
+      const [resRestore, resPurge] = await Promise.all([
+        asOwner
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'attachment' })({ id: att.id })
+          .restore.post(),
+        asOwner
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'attachment' })({ id: att.id })
+          .delete(),
+      ]);
+
+      const statuses = [resRestore.status, resPurge.status].sort((a, b) => a - b);
+      expect(statuses[1]).toBe(404);
+      expect([200, 204]).toContain(statuses[0]);
+
+      if (resRestore.status === 200) {
+        const raw = await api.attachments({ publicId: att.id }).raw.get();
+        expect(raw.status).toBe(200);
+        expect(String(raw.data)).toBe(`payload-${trial}`);
+      } else {
+        expect((await api.attachments({ publicId: att.id }).raw.get()).status).toBe(404);
+      }
+    }
+
+    for (let trial = 0; trial < 5; trial++) {
+      const comment = (
+        await asOwner.issues({ issueId: task.id }).comments.post({ body: `Comment ${trial}` })
+      ).data!;
+      await asOwner.comments({ commentId: comment.id }).delete();
+
+      const [resRestore, resPurge] = await Promise.all([
+        asOwner
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'comment' })({ id: String(comment.id) })
+          .restore.post(),
+        asOwner
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'comment' })({ id: String(comment.id) })
+          .delete(),
+      ]);
+
+      const statuses = [resRestore.status, resPurge.status].sort((a, b) => a - b);
+      expect(statuses[1]).toBe(404);
+      expect([200, 204]).toContain(statuses[0]);
+
+      const rows = await db.select().from(issueActivity).where(eq(issueActivity.id, comment.id));
+      if (resRestore.status === 200) {
+        expect(rows).toHaveLength(1);
+        expect(rows[0]!.deletedAt).toBeNull();
+      } else {
+        expect(rows).toHaveLength(0);
+      }
+    }
+  });
+
+  it('allows only one concurrent restore request to succeed and writes one activity entry', async () => {
+    const { asOwner, columnId } = await setupProject();
+    const task = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .issues.post({ columnId, title: 'Multi restore' })
+    ).data!;
+    await asOwner.issues({ issueId: task.id }).delete();
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        asOwner
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'issue' })({ id: String(task.id) })
+          .restore.post(),
+      ),
+    );
+    const ok = results.filter((r) => r.status === 200);
+    const notFound = results.filter((r) => r.status === 404);
+    expect(ok).toHaveLength(1);
+    expect(notFound).toHaveLength(4);
+
+    const feed = (await asOwner.issues({ issueId: task.id }).feed.get()).data!.items;
+    const restoredEntries = feed.filter(
+      (e) => e.kind === 'activity' && e.action === 'restored_from_trash',
+    );
+    expect(restoredEntries).toHaveLength(1);
+  });
+
+  it('refuses restoring a trashed subtask when doing so would exceed MAX_SUBTASK_DEPTH', async () => {
+    const { asOwner, columnId } = await setupProject();
+
+    let prevId: number | undefined;
+    for (let level = 1; level <= 7; level++) {
+      const created = (
+        await asOwner.projects({ projectKey: 'TRS' }).issues.post({
+          columnId,
+          title: `L${level}`,
+          parentId: prevId,
+        })
+      ).data!;
+      prevId = created.id;
+    }
+    const rootX = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'RootX' })
+    ).data!;
+    const childX = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .issues.post({ columnId, title: 'ChildX', parentId: rootX.id })
+    ).data!;
+
+    await asOwner.issues({ issueId: childX.id }).delete();
+    const moved = await asOwner.issues({ issueId: rootX.id }).patch({ parentId: prevId });
+    expect(moved.status).toBe(200);
+
+    const res = await asOwner
+      .projects({ projectKey: 'TRS' })
+      .trash({ kind: 'issue' })({ id: String(childX.id) })
+      .restore.post();
+    expect(res.status as number).toBe(400);
+    expect((await asOwner.issues({ issueId: childX.id }).get()).status).toBe(404);
+  });
+
+  it('hides trashed issue metadata from agent runs list and skips trashed issues on external runner claim', async () => {
+    const { asOwner, projectId, columnId } = await setupProject();
+    const view = (await asOwner.projects({ projectKey: 'TRS' }).get()).data!;
+    const created = await createAgent(asOwner, 'TRS', {
+      name: 'Runner Bot',
+      username: 'runnerbot',
+      kind: 'external',
+    });
+    const { agent, apiKey } = created.data!;
+
+    const task = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .issues.post({ columnId, title: 'AgentSecretTitle' })
+    ).data!;
+    const [runRow] = await db
+      .insert(agentRun)
+      .values({
+        agentId: agent.id,
+        projectId,
+        issueId: task.id,
+        status: 'success',
+        trigger: 'mention',
+        prompt: 'help',
+        threadId: `issue:${task.id}:${projectId}:${agent.id}`,
+      })
+      .returning({ id: agentRun.id });
+
+    await asOwner.issues({ issueId: task.id }).delete();
+
+    const runsRes = await asOwner
+      .teams({ teamId: view.project.teamId })
+      ['ai-agents']({ agentId: agent.id })
+      .runs.get();
+    expect(runsRes.status).toBe(200);
+    const listed = runsRes.data!.items.find((r) => r.id === runRow!.id)!;
+    expect(listed.issueIdentifier).toBeNull();
+    expect(listed.issueTitle).toBeNull();
+
+    // Pending run on a trashed issue must not be claimed by an external runner.
+    await db.insert(agentRun).values({
+      agentId: agent.id,
+      projectId,
+      issueId: task.id,
+      status: 'pending',
+      trigger: 'mention',
+      prompt: 'do not claim',
+      threadId: `issue:${task.id}:${projectId}:${agent.id}:2`,
+      nextAttemptAt: new Date(Date.now() - 1000),
+    });
+    const claim = await api['agent-runs'].claim.post(undefined, {
+      headers: { 'x-api-key': apiKey! },
+    });
+    expect(claim.status).toBe(200);
+    expect(claim.data!.run).toBeNull();
+  });
+
+  it('skips outbound notification delivery for soft-deleted issues and comments', async () => {
+    const { owner, asOwner, projectId, columnId } = await setupProject();
+    const member = await joinProject(asOwner, 'TRS', { name: 'Alice' });
+    await asOwner
+      .workspaces({ workspaceId: await ownWorkspaceId(asOwner) })
+      ['notification-settings'].put({
+        smtp: {
+          enabled: true,
+          host: 'smtp.example.com',
+          port: 587,
+          encryption: 'none',
+          username: 'mailer@example.com',
+          password: 'secret',
+          timeout: null,
+        },
+      });
+    const events = { assigned: true, mentioned: true, commented: true, state_changed: true };
+    await member.api.projects({ projectKey: 'TRS' })['notification-preferences'].put({
+      emailEvents: events,
+      telegramEvents: events,
+    });
+
+    const task = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Secret Issue' })
+    ).data!;
+    const comment = (
+      await asOwner.issues({ issueId: task.id }).comments.post({ body: 'Secret comment' })
+    ).data!;
+    await db.delete(notificationDelivery);
+
+    await asOwner.comments({ commentId: comment.id }).delete();
+    await enqueueOutbound(
+      [
+        {
+          id: 1,
+          userId: member.userId,
+          projectId,
+          issueId: task.id,
+          type: 'commented',
+          actorUserId: owner.userId,
+          sourceActivityId: comment.id,
+        },
+      ],
+      'Owner',
+      comment.id,
+    );
+    expect(await db.select().from(notificationDelivery)).toHaveLength(0);
+
+    await asOwner.issues({ issueId: task.id }).delete();
+    await enqueueOutbound(
+      [
+        {
+          id: 2,
+          userId: member.userId,
+          projectId,
+          issueId: task.id,
+          type: 'assigned',
+          actorUserId: owner.userId,
+          sourceActivityId: null,
+        },
+      ],
+      'Owner',
+      null,
+    );
+    expect(await db.select().from(notificationDelivery)).toHaveLength(0);
+  });
+
+  it('keeps trashed subtasks visible in trash if their deletedByParentId points to an active issue', async () => {
+    const { asOwner, columnId } = await setupProject();
+    const parent = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .issues.post({ columnId, title: 'Active Parent' })
+    ).data!;
+    const child = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .issues.post({ columnId, title: 'Orphaned Subtask', parentId: parent.id })
+    ).data!;
+    await db
+      .update(issue)
+      .set({ deletedAt: new Date(), deletedByParentId: parent.id })
+      .where(eq(issue.id, child.id));
+
+    const trash = (await asOwner.projects({ projectKey: 'TRS' }).trash.get()).data!;
+    expect(trash.items.map((i) => i.id)).toContain(String(child.id));
+  });
+
+  it('refuses removing links to soft-deleted issues from active issues and documents', async () => {
+    const { asOwner, columnId } = await setupProject();
+    const active = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Active' })
+    ).data!;
+    const doomed = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Doomed' })
+    ).data!;
+    const link = (
+      await asOwner.issues({ issueId: active.id }).links.post({
+        targetIssueId: doomed.id,
+        kind: 'relates',
+      })
+    ).data!;
+    const doc = (await asOwner.projects({ projectKey: 'TRS' }).documents.post({ title: 'Spec' }))
+      .data!;
+    await asOwner.documents({ documentId: doc.id }).issues.post({ issueId: doomed.id });
+
+    await asOwner.issues({ issueId: doomed.id }).delete();
+
+    // Removing the link by linkId from the active issue must not write link_remove onto the trashed issue.
+    const delLink = await asOwner
+      .issues({ issueId: active.id })
+      .links({ linkId: link.id })
+      .delete();
+    expect(delLink.status).toBe(404);
+    const linkRemoveRows = await db
+      .select()
+      .from(issueActivity)
+      .where(and(eq(issueActivity.issueId, doomed.id), eq(issueActivity.action, 'link_remove')));
+    expect(linkRemoveRows).toHaveLength(0);
+
+    // Removing the document-issue link for a trashed issue returns 404.
+    const delDocLink = await asOwner
+      .documents({ documentId: doc.id })
+      .issues({ issueId: doomed.id })
+      .delete();
+    expect(delDocLink.status).toBe(404);
+  });
+
+  it('excludes trashed issues from column delete approval subject counts', async () => {
+    const { asOwner, projectId, columnId } = await setupProject();
+    const view = (await asOwner.projects({ projectKey: 'TRS' }).get()).data!;
+    const doomed = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .columns.post({ name: 'Temp', stateType: 'started' })
+    ).data!;
+    const active = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .issues.post({ columnId: doomed.id, title: 'Active in col' })
+    ).data!;
+    const trashed = (
+      await asOwner
+        .projects({ projectKey: 'TRS' })
+        .issues.post({ columnId: doomed.id, title: 'Trashed in col' })
+    ).data!;
+    await asOwner.issues({ issueId: trashed.id }).delete();
+    expect(active.id).toBeGreaterThan(0);
+
+    const created = await createAgent(asOwner, 'TRS', {
+      name: 'Col Bot',
+      username: 'colbot',
+      kind: 'external',
+    });
+    const role = (
+      await createRole(asOwner, 'TRS', {
+        name: 'Custom States',
+        permissions: {
+          states: { read: true, create: true, edit: true, delete: true },
+          work_items: { read: true, create: true, edit: true, delete: true },
+        },
+      })
+    ).data!;
+    await setAgentProjectRole(asOwner, 'TRS', created.data!.agent.userId, role.id);
+    await asOwner
+      .teams({ teamId: view.project.teamId })
+      ['approval-actions'].put({ actions: ['delete_column'], ask: true });
+
+    const held = await api
+      .projects({ projectKey: 'TRS' })
+      .columns({ columnId: doomed.id })
+      .delete(
+        { mode: 'move', targetColumnId: columnId },
+        { headers: { 'x-api-key': created.data!.apiKey! } },
+      );
+    expect(held.status).toBe(403);
+    const approvals = (await asOwner['agent-approvals'].get({ query: { state: 'open' } })).data!
+      .items;
+    expect(approvals).toHaveLength(1);
+    expect(approvals[0]!.subject!.cards[0]!.contents).toEqual([
+      { of: 'items', count: 1, stays: true },
+    ]);
+    expect(projectId).toBeGreaterThan(0);
   });
 });

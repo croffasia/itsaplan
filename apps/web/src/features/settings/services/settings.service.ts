@@ -121,11 +121,18 @@ export function useColumnIssueCountQuery(projectKey: string, columnId: number) {
 }
 
 export function useDeleteColumn(projectKey: string) {
-  return useProjectMutation(
-    projectKey,
-    ({ id, body }: { id: number; body: Parameters<typeof deleteColumn>[2] }) =>
+  const qc = useQueryClient();
+  const invalidate = useInvalidateProject(projectKey);
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Parameters<typeof deleteColumn>[2] }) =>
       deleteColumn(projectKey, id, body),
-  );
+    onSuccess: (_data, { body }) => {
+      invalidate();
+      if (body.mode === 'delete') {
+        void qc.invalidateQueries({ queryKey: qk.projectTrash(projectKey) });
+      }
+    },
+  });
 }
 
 export function useCreateIssueType(projectKey: string) {

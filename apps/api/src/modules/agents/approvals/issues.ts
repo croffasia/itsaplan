@@ -45,7 +45,7 @@ function namedIn(args: Record<string, unknown>): SQL | undefined {
       db
         .select({ id: issueActivity.issueId })
         .from(issueActivity)
-        .where(eq(issueActivity.id, commentId)),
+        .where(and(eq(issueActivity.id, commentId), isNull(issueActivity.deletedAt))),
     );
   }
   if (typeof checklistId === 'number') {
@@ -73,7 +73,12 @@ function namedIn(args: Record<string, unknown>): SQL | undefined {
       db
         .select({ id: issueAttachment.issueId })
         .from(issueAttachment)
-        .where(sql`${issueAttachment.publicId}::text = ${publicId}`),
+        .where(
+          and(
+            sql`${issueAttachment.publicId}::text = ${publicId}`,
+            isNull(issueAttachment.deletedAt),
+          ),
+        ),
     );
   }
   return undefined;

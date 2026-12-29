@@ -412,8 +412,8 @@ const issueRowColumns = {
 };
 
 // Issues as toIssueRow reads them, plus `extra` columns of the same query.
-function selectIssueRows<T extends SelectedFields>(extra: T) {
-  return db
+function selectIssueRows<T extends SelectedFields>(extra: T, executor: DbExecutor = db) {
+  return executor
     .select({ ...issueRowColumns, ...extra })
     .from(issue)
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
@@ -422,9 +422,9 @@ function selectIssueRows<T extends SelectedFields>(extra: T) {
 }
 
 const parentSequenceNumber = sql<number | null>`(
-  SELECT p.sequence_number FROM ${issue} p WHERE p.id = ${issue}.parent_id AND p.deleted_at IS NULL)`;
+  SELECT p.sequence_number FROM ${issue} p WHERE p.id = ${issue}.parent_id AND p.project_id = ${issue}.project_id AND p.deleted_at IS NULL)`;
 const parentTitle = sql<string | null>`(
-  SELECT p.title FROM ${issue} p WHERE p.id = ${issue}.parent_id AND p.deleted_at IS NULL)`;
+  SELECT p.title FROM ${issue} p WHERE p.id = ${issue}.parent_id AND p.project_id = ${issue}.project_id AND p.deleted_at IS NULL)`;
 
 interface IssueOrder {
   sort?: 'position' | 'updated' | 'created' | 'dueDate' | 'priority';
@@ -943,9 +943,9 @@ export async function getIssue(id: number): Promise<IssueRow | null> {
 // Several issues at once, in no particular order. The per-issue enrichment is
 // batched, so this costs what a single getIssue does however many ids it is given
 // — which is what makes it worth using for the writes that touch two issues.
-export async function getIssues(ids: number[]): Promise<IssueRow[]> {
+export async function getIssues(ids: number[], executor: DbExecutor = db): Promise<IssueRow[]> {
   if (ids.length === 0) return [];
-  const rows = await selectIssueRows({}).where(
+  const rows = await selectIssueRows({}, executor).where(
     and(inArray(issue.id, ids), isNull(issue.deletedAt)),
   );
   return attachExtensionSources(rows.map(toIssueRow));
@@ -1288,10 +1288,10 @@ export async function createIssue(
 
 // The identifiers ("MKT-42") of the given issues, for the activity entries of parent
 // links. An id with no issue is absent from the map.
-async function identifiers(ids: number[]): Promise<Map<number, string>> {
+async function identifiers(ids: number[], executor: DbExecutor = db): Promise<Map<number, string>> {
   const out = new Map<number, string>();
   if (ids.length === 0) return out;
-  const rows = await db
+  const rows = await executor
     .select({ id: issue.id, key: projectTable.key, seq: issue.sequenceNumber })
     .from(issue)
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
@@ -1340,15 +1340,18 @@ export interface BrokenTreeLinks {
 }
 
 // Read before the delete, while the deleted rows can still be named.
-export async function readBrokenTreeLinks(issueIds: number[]): Promise<BrokenTreeLinks> {
+export async function readBrokenTreeLinks(
+  issueIds: number[],
+  executor: DbExecutor = db,
+): Promise<BrokenTreeLinks> {
   if (issueIds.length === 0) return { entries: [], orphanIds: [] };
   const gone = new Set(issueIds);
   const [removed, orphans, names] = await Promise.all([
-    db
+    executor
       .select({ id: issue.id, parentId: issue.parentId })
       .from(issue)
       .where(inArray(issue.id, issueIds)),
-    db
+    executor
       .select({ id: issue.id, parentId: issue.parentId })
       .from(issue)
       .where(
@@ -1358,7 +1361,7 @@ export async function readBrokenTreeLinks(issueIds: number[]): Promise<BrokenTre
           isNull(issue.deletedAt),
         ),
       ),
-    identifiers(issueIds),
+    identifiers(issueIds, executor),
   ]);
   const side = (id: number) => rowSide(names.get(id), id);
   const entries: BrokenTreeLinks['entries'] = [];
@@ -1874,6 +1877,130 @@ export async function bulkArchiveIssues(
 ): Promise<number> {
   for (const id of ids) await archiveIssue(id, actorUserId);
   return ids.length;
+}
+
+// Soft-deletes the issues and all of their active subtasks in one transaction,
+// tagging each cascaded subtask with its top-most deleted root so restoring or
+// purging the root handles its whole subtree without leaving invisible orphans.
+export async function deleteIssuesWithCascade(
+  projectId: number,
+  issueIds: number[],
+  actorUserId?: string | null,
+): Promise<{ deleted: number }> {
+  const uniqueIds = [...new Set(issueIds)];
+  if (uniqueIds.length === 0) return { deleted: 0 };
+  const now = new Date();
+  const outcome = await db.transaction(async (tx) => {
+    await lockIssueTree(tx, projectId);
+    const activeTargets = await tx
+      .select({ id: issue.id })
+      .from(issue)
+      .where(
+        and(eq(issue.projectId, projectId), inArray(issue.id, uniqueIds), isNull(issue.deletedAt)),
+      )
+      .for('update');
+    if (activeTargets.length === 0) return null;
+    const targetIds = activeTargets.map((r) => r.id);
+
+    const treeRows = (await tx.execute(sql`
+      WITH RECURSIVE tree(id, root_id) AS (
+        SELECT id, id FROM ${issue}
+        WHERE project_id = ${projectId}
+          AND deleted_at IS NULL
+          AND id IN (${sql.join(
+            targetIds.map((id) => sql`${id}`),
+            sql`, `,
+          )})
+        UNION
+        SELECT i.id, t.root_id FROM ${issue} i
+        JOIN tree t ON i.parent_id = t.id
+        WHERE i.project_id = ${projectId}
+          AND i.deleted_at IS NULL
+      )
+      SELECT id, root_id AS "rootId" FROM tree
+    `)) as unknown as { id: number; rootId: number }[];
+
+    const descendantSet = new Set(treeRows.filter((r) => r.rootId !== r.id).map((r) => r.id));
+    let roots = targetIds.filter((id) => !descendantSet.has(id));
+    if (roots.length === 0) roots = [targetIds[0]!];
+    const rootSet = new Set(roots);
+
+    const childrenByRoot = new Map<number, number[]>();
+    const assigned = new Set<number>(roots);
+    for (const row of treeRows) {
+      if (assigned.has(row.id) || !rootSet.has(row.rootId)) continue;
+      assigned.add(row.id);
+      let list = childrenByRoot.get(row.rootId);
+      if (!list) childrenByRoot.set(row.rootId, (list = []));
+      list.push(row.id);
+    }
+
+    const allIds = [...assigned];
+    await tx
+      .select({ id: issue.id })
+      .from(issue)
+      .where(and(inArray(issue.id, allIds), isNull(issue.deletedAt)))
+      .for('update');
+
+    const links = await readBrokenTreeLinks(allIds, tx);
+    const snapshots = await getIssues(allIds, tx);
+
+    await tx
+      .update(issue)
+      .set({
+        deletedAt: now,
+        deletedByUserId: actorUserId ?? null,
+        deletedByParentId: null,
+      })
+      .where(and(inArray(issue.id, roots), isNull(issue.deletedAt)));
+
+    for (const [rootId, childIds] of childrenByRoot) {
+      await tx
+        .update(issue)
+        .set({
+          deletedAt: now,
+          deletedByUserId: actorUserId ?? null,
+          deletedByParentId: rootId,
+        })
+        .where(and(inArray(issue.id, childIds), isNull(issue.deletedAt)));
+    }
+
+    await tx
+      .update(issueActivity)
+      .set({
+        deletedAt: now,
+        deletedByUserId: actorUserId ?? null,
+        deletedWith: 'issue',
+      })
+      .where(
+        and(
+          inArray(issueActivity.issueId, allIds),
+          eq(issueActivity.kind, 'comment'),
+          isNull(issueActivity.deletedAt),
+        ),
+      );
+    await tx
+      .update(issueAttachment)
+      .set({
+        deletedAt: now,
+        deletedByUserId: actorUserId ?? null,
+        deletedWithParent: true,
+      })
+      .where(and(inArray(issueAttachment.issueId, allIds), isNull(issueAttachment.deletedAt)));
+    await tx
+      .update(agentRun)
+      .set({ status: 'canceled', finishedAt: now })
+      .where(and(inArray(agentRun.issueId, allIds), eq(agentRun.status, 'pending')));
+
+    return { deleted: targetIds.length, links, snapshots };
+  });
+
+  if (!outcome) return { deleted: 0 };
+  await recordBrokenTreeLinks(outcome.links, actorUserId);
+  for (const snapshot of outcome.snapshots) {
+    await emitIssueEvent('issue.deleted', snapshot, actorUserId);
+  }
+  return { deleted: outcome.deleted };
 }
 
 // Soft-deletes the issues issuesInProject returned.

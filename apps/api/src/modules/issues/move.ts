@@ -225,6 +225,17 @@ export async function moveIssue(
         .where(eq(issue.id, p.id));
     }
 
+    await tx
+      .update(issue)
+      .set({ parentId: null })
+      .where(
+        and(
+          eq(issue.projectId, root.projectId),
+          inArray(issue.parentId, movedIds),
+          isNotNull(issue.deletedAt),
+        ),
+      );
+
     await tx.delete(issueLabel).where(inArray(issueLabel.issueId, movedIds));
     if (labels.length) await tx.insert(issueLabel).values(labels);
 

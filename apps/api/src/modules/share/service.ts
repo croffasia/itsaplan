@@ -187,7 +187,7 @@ async function issueBundle(
     extended ? getIssueFieldValues(issueRow.id) : [],
     extended ? issueFeed(issueRow.id) : [],
     listIssueLinks(issueRow.id),
-    withParent ? getParentRef(issueRow.parentId) : null,
+    withParent ? getParentRef(issueRow.projectId, issueRow.parentId) : null,
     listSubtasks(issueRow.id),
   ]);
   const shown = (id: number) => !onlyIssueIds || onlyIssueIds.has(id);

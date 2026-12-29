@@ -1,5 +1,5 @@
 import { agentRun, agentRunTrace, aiAgent, db, issue, project, user } from '@repo/db';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { actorId, type ActivityActor } from '#modules/issues/activity';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
@@ -84,7 +84,7 @@ function selectRuns(runIds: number[]) {
     .from(agentRun)
     .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
     .innerJoin(user, eq(user.id, aiAgent.userId))
-    .leftJoin(issue, eq(issue.id, agentRun.issueId))
+    .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
     .leftJoin(issueProject, eq(issueProject.id, issue.projectId))
     .where(inArray(agentRun.id, runIds));
 }
@@ -103,7 +103,7 @@ function runPayload(row: EndedRun) {
       name: row.agentName,
     },
     projectId: row.projectId,
-    issueId: row.issueId,
+    issueId: row.issueNumber == null ? null : row.issueId,
     issueIdentifier: row.issueNumber == null ? null : `${row.issueProjectKey}-${row.issueNumber}`,
     documentId: row.documentId,
     initiativeId: row.initiativeId,

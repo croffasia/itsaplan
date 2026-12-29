@@ -436,4 +436,32 @@ describe('what a request is about', () => {
       cards: [{ name: 'Owner', text: 'Look at this', place: 'MKT-1 Fix login' }],
     });
   });
+
+  it('shows a trashed issue card when an agent asks to restore it', async () => {
+    const { asOwner, asAgent, columns } = await setup('restore_trash_item');
+    const issueId = await addIssue(asOwner, columns[0].id, 'Restore me');
+    await addIssue(asOwner, columns[0].id, 'Child', issueId);
+    await asOwner.issues({ issueId }).delete(undefined, { query: { subtasks: 'cascade' } });
+
+    const subject = await subjectOf(
+      asOwner,
+      asAgent
+        .projects({ projectKey })
+        .trash({ kind: 'issue' })({ id: String(issueId) })
+        .restore.post(),
+    );
+    expect(subject).toMatchObject({
+      kind: 'issue',
+      effect: 'change',
+      covers: expect.arrayContaining(['kind', 'id']),
+      cards: [
+        {
+          id: String(issueId),
+          key: 'MKT-1',
+          name: 'Restore me',
+          contents: [{ of: 'subtasks', count: 1 }],
+        },
+      ],
+    });
+  });
 });

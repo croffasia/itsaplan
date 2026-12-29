@@ -107,9 +107,12 @@ export async function listSubtree(
 }
 
 // The issue an issue is a subtask of, or null when it has none.
-export async function getParentRef(parentId: number | null): Promise<IssueRef | null> {
+export async function getParentRef(
+  projectId: number,
+  parentId: number | null,
+): Promise<IssueRef | null> {
   if (parentId === null) return null;
-  return (await refsWhere(eq(issue.id, parentId)))[0] ?? null;
+  return (await refsWhere(and(eq(issue.id, parentId), eq(issue.projectId, projectId))!))[0] ?? null;
 }
 
 // How many subtasks an issue has, archived ones included, as a column of a query over issue.

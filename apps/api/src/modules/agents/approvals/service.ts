@@ -222,7 +222,7 @@ const toldIn = (owner: SQL) =>
     db
       .select({ id: sql<string>`${issueActivity.id}::text` })
       .from(issueActivity)
-      .where(owner),
+      .where(and(owner, isNull(issueActivity.deletedAt))),
   );
 
 // The requests the comments of a page tell of.
@@ -251,7 +251,7 @@ function onPage(filter: ApprovalFilter): SQL | undefined {
   const issues = db
     .select({ id: issue.id })
     .from(issue)
-    .where(eq(issue.initiativeId, initiativeId));
+    .where(and(eq(issue.initiativeId, initiativeId), isNull(issue.deletedAt)));
   return or(
     isAbout('initiative', initiativeId),
     told,

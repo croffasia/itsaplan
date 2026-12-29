@@ -46,6 +46,7 @@ import {
   bulkAddLabels,
   bulkArchiveIssues,
   bulkDeleteIssues,
+  deleteIssuesWithCascade,
   issueIdInProject,
   issueSelection,
   issuesInProject,
@@ -498,7 +499,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     async ({ project, body, user }) => {
       const actorUserId = requireUser(user).id;
       const ids = await issuesInProject(project.id, issueSelection(project.key, body));
-      await disposeSubtasksOf(project.id, ids, 'delete', disposition(body), actorUserId);
+      const disp = disposition(body);
+      if (disp?.mode === 'cascade') {
+        return deleteIssuesWithCascade(project.id, ids, actorUserId);
+      }
+      await disposeSubtasksOf(project.id, ids, 'delete', disp, actorUserId);
       const { deleted } = await bulkDeleteIssues(ids, actorUserId);
       return { deleted };
     },
@@ -689,7 +694,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const fields = await getIssueFieldValues(issue.id);
       const links = await listIssueLinks(issue.id);
       const watchers = await listIssueWatchers(issue.projectId, issue.id);
-      const parent = await getParentRef(issue.parentId);
+      const parent = await getParentRef(issue.projectId, issue.parentId);
       const subtasks = await listSubtasks(issue.id);
       const ancestors = await listAncestors(issue.id);
       await attachIssueSources([
@@ -876,7 +881,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const fields = await getIssueFieldValues(issue.id);
       const links = await listIssueLinks(issue.id);
       const watchers = await listIssueWatchers(issue.projectId, issue.id);
-      const parent = await getParentRef(issue.parentId);
+      const parent = await getParentRef(issue.projectId, issue.parentId);
       const subtasks = await listSubtasks(issue.id);
       const ancestors = await listAncestors(issue.id);
       await attachIssueSources([
@@ -1157,13 +1162,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     '/issues/:issueId',
     async ({ params, query, user, projectId }) => {
       const actorUserId = requireUser(user).id;
-      await disposeSubtasksOf(
-        projectId,
-        [params.issueId],
-        'delete',
-        disposition(query),
-        actorUserId,
-      );
+      const disp = disposition(query);
+      if (disp?.mode === 'cascade') {
+        const { deleted } = await deleteIssuesWithCascade(projectId, [params.issueId], actorUserId);
+        if (deleted === 0) throw new HttpError(404, 'Issue not found');
+        return noContent();
+      }
+      await disposeSubtasksOf(projectId, [params.issueId], 'delete', disp, actorUserId);
       const deleted = await deleteIssue(params.issueId, actorUserId);
       if (!deleted) throw new HttpError(404, 'Issue not found');
       return noContent();

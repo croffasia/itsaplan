@@ -1877,6 +1877,13 @@
       "when": 1798499345722,
       "tag": "0267_soft_delete_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1798521713111,
+      "tag": "0268_rev_issue_soft_delete",
+      "breakpoints": true
     }
   ]
 }

@@ -151,6 +151,7 @@ export function useResolveDiscussionThread(ref: DiscussionRef) {
 }
 
 export function useDeleteDiscussionMessage(ref: DiscussionRef) {
+  const qc = useQueryClient();
   const invalidate = useInvalidateDiscussion(ref);
   return useMutation({
     mutationFn: async (message: DiscussionMessage) => {
@@ -160,7 +161,12 @@ export function useDeleteDiscussionMessage(ref: DiscussionRef) {
       else if (owner.on === 'initiative') await deleteInitiativeComment(owner.commentId);
       else await deleteDocumentComment(owner.documentId, owner.commentId);
     },
-    onSuccess: invalidate,
+    onSuccess: (_data, message) => {
+      invalidate();
+      if (commentOwner(ref, message).on === 'issue') {
+        void qc.invalidateQueries({ queryKey: qk.anyTrash });
+      }
+    },
   });
 }
 

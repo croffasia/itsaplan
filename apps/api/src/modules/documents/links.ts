@@ -316,8 +316,9 @@ export async function removeDocumentIssueLink(input: {
   const [linked] = await db
     .select({ projectId: issue.projectId })
     .from(issue)
-    .where(eq(issue.id, input.issueId));
-  if (linked) await assertEditsIssues(input.userId, linked.projectId, input.headers);
+    .where(and(eq(issue.id, input.issueId), isNull(issue.deletedAt)));
+  if (!linked) return false;
+  await assertEditsIssues(input.userId, linked.projectId, input.headers);
   const removed = await db
     .delete(projectDocumentIssue)
     .where(

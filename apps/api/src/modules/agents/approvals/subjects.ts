@@ -101,6 +101,8 @@ export interface SubjectReach {
 
 export interface LoadedSubject {
   card: SubjectCard;
+  // Overrides the source's default kind when one route spans several object types (trash).
+  kind?: string;
   // What the object holds now, under the names the arguments have.
   values?: Record<string, unknown>;
 }
@@ -126,12 +128,14 @@ export function addressed(path: string): { place: string; argument?: string } | 
   if (own) return { place: `documents/${own[1]}`, argument: own[2] };
   const rest = path.replace(SCOPE, '');
   if (rest === '') return { place: 'projects' };
+  const trash = rest.match(/^\/trash\/:kind\/:(\w+)/);
+  if (trash) return { place: 'trash', argument: trash[1] };
   const [, place, argument] = rest.match(/^\/([\w-]+(?:\/items)?)(?:\/:(\w+))?/) ?? [];
   return place ? { place, argument } : null;
 }
 
 const effectOf = (action: string): SubjectEffect => {
-  if (/(^|_)delete_|^remove_member$/.test(action)) return 'delete';
+  if (/(^|_)(?:delete|purge)_|^remove_member$/.test(action)) return 'delete';
   if (/(^|_)archive_/.test(action)) return 'archive';
   return /^create_/.test(action) ? 'create' : 'change';
 };
@@ -204,6 +208,7 @@ export async function subjectOf(
   const before: Record<string, unknown> = {};
   const covers = toldBy(tool.path);
   if (address.argument) covers.push(address.argument);
+  if (address.place === 'trash') covers.push('kind');
   if (many) covers.push('ids', 'keys');
   if (effect === 'delete') covers.push('mode');
   if (address.place.startsWith('documents/')) covers.push('documentId');
@@ -215,8 +220,10 @@ export async function subjectOf(
     if (isSame) covers.push(key);
     else before[key] = cut(values[key]);
   }
+  const kind = found[0].kind ?? subject.kind;
   return {
     ...subject,
+    kind,
     cards: found.map(({ card }) => card),
     total: ids.length,
     ...(many && {
@@ -225,6 +232,6 @@ export async function subjectOf(
     }),
     covers,
     before,
-    beforeRefs: await argumentNames(before, caller, source.kind),
+    beforeRefs: await argumentNames(before, caller, kind),
   };
 }

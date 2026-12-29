@@ -367,6 +367,8 @@ export async function removeIssueLink(
         delete from ${issueLink}
          where id = ${linkId}
            and (source_issue_id = ${issueId} or target_issue_id = ${issueId})
+           and exists (select 1 from ${issue} s where s.id = source_issue_id and s.deleted_at is null)
+           and exists (select 1 from ${issue} t where t.id = target_issue_id and t.deleted_at is null)
         returning id, kind, source_issue_id, target_issue_id
       )
       select r.kind,

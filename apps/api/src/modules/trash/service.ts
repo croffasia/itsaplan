@@ -1,4 +1,4 @@
-import { db, issue, issueActivity, issueAttachment, user } from '@repo/db';
+import { db, issue, issueActivity, issueAttachment, lockIssueTree, user } from '@repo/db';
 import { deleteObject } from '@repo/storage';
 import { and, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { getProjectAccess } from '#shared/access';
@@ -6,7 +6,7 @@ import { HttpError, iso, num, PG_INT_MAX } from '#shared/lib';
 import { hasPermission } from '#shared/permissions';
 import type { ProjectRow } from '#modules/projects/service';
 import { recordActivityEntries, textSide } from '#modules/issues/activity';
-import { getIssues } from '#modules/issues/service';
+import { assertTreeLink, getIssues } from '#modules/issues/service';
 import { emitIssueEvents } from '#modules/issues/webhook-payload';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { deleteAttachmentObject } from '#modules/attachments/storage';
@@ -135,13 +135,21 @@ export async function listTrash(
             AND a.deleted_at IS NOT NULL) AS attachment_count,
         NULL::text AS content_type,
         NULL::bigint AS size_bytes,
-        EXISTS (SELECT 1 FROM issue p WHERE p.id = i.parent_id AND p.deleted_at IS NOT NULL) AS parent_deleted,
+        EXISTS (SELECT 1 FROM issue p WHERE p.id = i.parent_id AND p.project_id = i.project_id AND p.deleted_at IS NOT NULL) AS parent_deleted,
         i.deleted_at AS deleted_at,
         i.deleted_by_user_id AS deleted_by_user_id
       FROM issue i
       WHERE i.project_id = ${project.id}
         AND i.deleted_at IS NOT NULL
-        AND i.deleted_by_parent_id IS NULL
+        AND (
+          i.deleted_by_parent_id IS NULL
+          OR NOT EXISTS (
+            SELECT 1 FROM issue a
+            WHERE a.id = i.deleted_by_parent_id
+              AND a.project_id = i.project_id
+              AND a.deleted_at IS NOT NULL
+          )
+        )
     `);
   }
   if (!opts.kind || opts.kind === 'comment') {
@@ -288,6 +296,7 @@ export async function restoreTrashItem(
   if (kind === 'issue') {
     const issueId = parsePositiveInt(rawId, 'issue');
     const restoredIds = await db.transaction(async (tx) => {
+      await lockIssueTree(tx, project.id);
       const [row] = await tx
         .select({
           id: issue.id,
@@ -298,25 +307,30 @@ export async function restoreTrashItem(
         .from(issue)
         .where(
           and(eq(issue.id, issueId), eq(issue.projectId, project.id), isNotNull(issue.deletedAt)),
-        );
+        )
+        .for('update');
       if (!row) throw new HttpError(404, 'Deleted issue not found');
       assertCanRestore(isOwner, row.deletedByUserId, userId);
 
       if (row.deletedByParentId != null) {
         const [ancestor] = await tx
-          .select({ deletedAt: issue.deletedAt })
+          .select({ deletedAt: issue.deletedAt, projectId: issue.projectId })
           .from(issue)
           .where(eq(issue.id, row.deletedByParentId));
-        if (ancestor?.deletedAt != null) {
+        if (ancestor && ancestor.projectId === project.id && ancestor.deletedAt != null) {
           throw new HttpError(409, 'Restore the parent issue before restoring this subtask');
         }
       }
+      let detachParent = false;
       if (row.parentId != null) {
         const [parent] = await tx
-          .select({ deletedAt: issue.deletedAt })
+          .select({ deletedAt: issue.deletedAt, projectId: issue.projectId })
           .from(issue)
-          .where(eq(issue.id, row.parentId));
-        if (parent?.deletedAt != null) {
+          .where(eq(issue.id, row.parentId))
+          .for('share');
+        if (!parent || parent.projectId !== project.id) {
+          detachParent = true;
+        } else if (parent.deletedAt != null) {
           throw new HttpError(409, 'Restore the parent issue before restoring this subtask');
         }
       }
@@ -330,20 +344,31 @@ export async function restoreTrashItem(
             eq(issue.deletedByParentId, row.id),
             isNotNull(issue.deletedAt),
           ),
-        );
+        )
+        .for('update');
       const ids = [row.id, ...cascaded.map((c) => c.id)];
 
-      await tx
+      const restored = await tx
         .update(issue)
         .set({ deletedAt: null, deletedByUserId: null, deletedByParentId: null })
-        .where(inArray(issue.id, ids));
+        .where(and(inArray(issue.id, ids), isNotNull(issue.deletedAt)))
+        .returning({ id: issue.id });
+      if (!restored.some((r) => r.id === row.id)) {
+        throw new HttpError(404, 'Deleted issue not found');
+      }
+      if (detachParent) {
+        await tx.update(issue).set({ parentId: null }).where(eq(issue.id, row.id));
+      } else if (row.parentId != null) {
+        await assertTreeLink(row.id, row.parentId, tx);
+      }
 
+      const activeIds = restored.map((r) => r.id);
       await tx
         .update(issueActivity)
         .set({ deletedAt: null, deletedByUserId: null, deletedWith: null })
         .where(
           and(
-            inArray(issueActivity.issueId, ids),
+            inArray(issueActivity.issueId, activeIds),
             eq(issueActivity.deletedWith, 'issue'),
             isNotNull(issueActivity.deletedAt),
           ),
@@ -354,18 +379,18 @@ export async function restoreTrashItem(
         .set({ deletedAt: null, deletedByUserId: null, deletedWithParent: false })
         .where(
           and(
-            inArray(issueAttachment.issueId, ids),
+            inArray(issueAttachment.issueId, activeIds),
             eq(issueAttachment.deletedWithParent, true),
             isNotNull(issueAttachment.deletedAt),
           ),
         );
 
       await recordActivityEntries(
-        ids.map((id) => ({ issueId: id, event: { action: 'restored_from_trash' } })),
+        activeIds.map((id) => ({ issueId: id, event: { action: 'restored_from_trash' } })),
         userId,
         tx,
       );
-      return ids;
+      return activeIds;
     });
 
     await emitIssueEvents(project.id, 'issue.updated', () => getIssues(restoredIds), userId);
@@ -392,7 +417,8 @@ export async function restoreTrashItem(
             eq(issue.projectId, project.id),
             isNotNull(issueActivity.deletedAt),
           ),
-        );
+        )
+        .for('update', { of: issueActivity });
       if (!row || row.issueId == null) throw new HttpError(404, 'Deleted comment not found');
       assertCanRestore(isOwner, row.deletedByUserId, userId);
 
@@ -422,22 +448,27 @@ export async function restoreTrashItem(
               isNotNull(issueActivity.deletedAt),
               eq(issueActivity.deletedWith, 'comment'),
             ),
-          );
+          )
+          .for('update');
         level = children.map((c) => c.id);
         ids.push(...level);
       }
 
-      await tx
+      const restored = await tx
         .update(issueActivity)
         .set({ deletedAt: null, deletedByUserId: null, deletedWith: null })
-        .where(inArray(issueActivity.id, ids));
+        .where(and(inArray(issueActivity.id, ids), isNotNull(issueActivity.deletedAt)))
+        .returning({ id: issueActivity.id });
+      if (!restored.some((r) => r.id === row.id)) {
+        throw new HttpError(404, 'Deleted comment not found');
+      }
 
       await recordActivityEntries(
         [{ issueId: row.issueId, event: { action: 'comment_restored' } }],
         userId,
         tx,
       );
-      return ids.length;
+      return restored.length;
     });
     return { kind: 'comment', id: String(commentId), restoredCount };
   }
@@ -460,7 +491,8 @@ export async function restoreTrashItem(
           eq(issue.projectId, project.id),
           isNotNull(issueAttachment.deletedAt),
         ),
-      );
+      )
+      .for('update', { of: issueAttachment });
     if (!row) throw new HttpError(404, 'Deleted attachment not found');
     assertCanRestore(isOwner, row.deletedByUserId, userId);
 
@@ -468,10 +500,12 @@ export async function restoreTrashItem(
       throw new HttpError(409, 'Restore the issue before restoring its attachment');
     }
 
-    await tx
+    const restored = await tx
       .update(issueAttachment)
       .set({ deletedAt: null, deletedByUserId: null, deletedWithParent: false })
-      .where(eq(issueAttachment.id, row.id));
+      .where(and(eq(issueAttachment.id, row.id), isNotNull(issueAttachment.deletedAt)))
+      .returning({ id: issueAttachment.id });
+    if (restored.length === 0) throw new HttpError(404, 'Deleted attachment not found');
 
     await recordActivityEntries(
       [
@@ -495,12 +529,14 @@ export async function purgeTrashItem(
   if (kind === 'issue') {
     const issueId = parsePositiveInt(rawId, 'issue');
     const s3Keys = await db.transaction(async (tx) => {
+      await lockIssueTree(tx, project.id);
       const [row] = await tx
         .select({ id: issue.id })
         .from(issue)
         .where(
           and(eq(issue.id, issueId), eq(issue.projectId, project.id), isNotNull(issue.deletedAt)),
-        );
+        )
+        .for('update');
       if (!row) throw new HttpError(404, 'Deleted issue not found');
 
       const purgeIds = [row.id];
@@ -515,7 +551,8 @@ export async function purgeTrashItem(
               inArray(issue.deletedByParentId, level),
               isNotNull(issue.deletedAt),
             ),
-          );
+          )
+          .for('update');
         level = children.map((c) => c.id);
         purgeIds.push(...level);
       }
@@ -525,8 +562,18 @@ export async function purgeTrashItem(
         .from(issueAttachment)
         .where(inArray(issueAttachment.issueId, purgeIds));
 
-      await tx.delete(issue).where(inArray(issue.id, purgeIds));
-      await deleteThreadsWhere(tx, 'issueId', purgeIds);
+      const deleted = await tx
+        .delete(issue)
+        .where(and(inArray(issue.id, purgeIds), isNotNull(issue.deletedAt)))
+        .returning({ id: issue.id });
+      if (!deleted.some((r) => r.id === row.id)) {
+        throw new HttpError(404, 'Deleted issue not found');
+      }
+      await deleteThreadsWhere(
+        tx,
+        'issueId',
+        deleted.map((r) => r.id),
+      );
       return attachments.map((a) => a.s3Key);
     });
 
@@ -545,36 +592,51 @@ export async function purgeTrashItem(
 
   if (kind === 'comment') {
     const commentId = parsePositiveInt(rawId, 'comment');
-    const [row] = await db
-      .select({ id: issueActivity.id })
-      .from(issueActivity)
-      .innerJoin(issue, eq(issue.id, issueActivity.issueId))
-      .where(
-        and(
-          eq(issueActivity.id, commentId),
-          eq(issueActivity.kind, 'comment'),
-          eq(issue.projectId, project.id),
-          isNotNull(issueActivity.deletedAt),
-        ),
-      );
-    if (!row) throw new HttpError(404, 'Deleted comment not found');
-    await db.delete(issueActivity).where(eq(issueActivity.id, row.id));
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ id: issueActivity.id })
+        .from(issueActivity)
+        .innerJoin(issue, eq(issue.id, issueActivity.issueId))
+        .where(
+          and(
+            eq(issueActivity.id, commentId),
+            eq(issueActivity.kind, 'comment'),
+            eq(issue.projectId, project.id),
+            isNotNull(issueActivity.deletedAt),
+          ),
+        )
+        .for('update', { of: issueActivity });
+      if (!row) throw new HttpError(404, 'Deleted comment not found');
+      const deleted = await tx
+        .delete(issueActivity)
+        .where(and(eq(issueActivity.id, row.id), isNotNull(issueActivity.deletedAt)))
+        .returning({ id: issueActivity.id });
+      if (deleted.length === 0) throw new HttpError(404, 'Deleted comment not found');
+    });
     return;
   }
 
   const publicId = parseUuid(rawId);
-  const [row] = await db
-    .select({ id: issueAttachment.id, s3Key: issueAttachment.s3Key })
-    .from(issueAttachment)
-    .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
-    .where(
-      and(
-        eq(issueAttachment.publicId, publicId),
-        eq(issue.projectId, project.id),
-        isNotNull(issueAttachment.deletedAt),
-      ),
-    );
-  if (!row) throw new HttpError(404, 'Deleted attachment not found');
-  await db.delete(issueAttachment).where(eq(issueAttachment.id, row.id));
-  await deleteAttachmentObject(row.s3Key);
+  const s3Key = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ id: issueAttachment.id, s3Key: issueAttachment.s3Key })
+      .from(issueAttachment)
+      .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
+      .where(
+        and(
+          eq(issueAttachment.publicId, publicId),
+          eq(issue.projectId, project.id),
+          isNotNull(issueAttachment.deletedAt),
+        ),
+      )
+      .for('update', { of: issueAttachment });
+    if (!row) throw new HttpError(404, 'Deleted attachment not found');
+    const deleted = await tx
+      .delete(issueAttachment)
+      .where(and(eq(issueAttachment.id, row.id), isNotNull(issueAttachment.deletedAt)))
+      .returning({ s3Key: issueAttachment.s3Key });
+    if (deleted.length === 0) throw new HttpError(404, 'Deleted attachment not found');
+    return deleted[0]!.s3Key;
+  });
+  await deleteAttachmentObject(s3Key);
 }

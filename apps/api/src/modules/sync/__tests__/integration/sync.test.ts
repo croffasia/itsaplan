@@ -331,7 +331,7 @@ describe('sync', () => {
       expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe(before);
     });
 
-    it('is dropped when the issue is deleted', async () => {
+    it('is dropped when the issue is deleted and returns when restored from trash', async () => {
       const { asOwner, columnId } = await setup();
       const issue = (await createIssue(asOwner, columnId)).data!;
       expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe('0');
@@ -340,6 +340,13 @@ describe('sync', () => {
       expect(res.status).toBe(204);
 
       expect(await rev(asOwner, `issue:${issue.id}`)).toBe('0');
+
+      const restored = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .trash({ kind: 'issue' })({ id: String(issue.id) })
+        .restore.post();
+      expect(restored.status).toBe(200);
+      expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe('0');
     });
   });
 

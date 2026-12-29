@@ -21,7 +21,7 @@ export async function continueRun(runId: number): Promise<void> {
         documentProjectId: projectDocument.projectId,
       })
       .from(agentRun)
-      .leftJoin(issue, eq(issue.id, agentRun.issueId))
+      .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
       .leftJoin(projectDocument, eq(projectDocument.id, agentRun.documentId))
       .where(eq(agentRun.id, runId))
       .for('update', { of: agentRun });

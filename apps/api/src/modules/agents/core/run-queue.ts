@@ -777,7 +777,7 @@ export async function listAgentRuns(
       projectKey: project.key,
     })
     .from(agentRun)
-    .leftJoin(issue, eq(issue.id, agentRun.issueId))
+    .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
     .leftJoin(project, eq(project.id, issue.projectId))
     .leftJoin(projectDocument, eq(projectDocument.id, agentRun.documentId))
     .leftJoin(initiative, eq(initiative.id, agentRun.initiativeId))
@@ -799,7 +799,7 @@ export async function listAgentRuns(
       status: r.status,
       executionState: r.executionState,
       trigger: r.trigger as AgentRunTrigger,
-      issueId: r.issueId,
+      issueId: r.issueSeq != null ? r.issueId : null,
       issueIdentifier: r.projectKey && r.issueSeq != null ? `${r.projectKey}-${r.issueSeq}` : null,
       issueTitle: r.issueTitle ?? null,
       documentId: r.documentId,

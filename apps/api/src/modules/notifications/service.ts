@@ -153,9 +153,16 @@ async function insertNotifications(
           const [current] = await tx
             .select({ projectId: issue.projectId })
             .from(issue)
-            .where(eq(issue.id, issueId))
+            .where(and(eq(issue.id, issueId), isNull(issue.deletedAt)))
             .for('share');
           if (!current || current.projectId !== projectId) return [];
+          if (commentId != null) {
+            const [comment] = await tx
+              .select({ id: issueActivity.id })
+              .from(issueActivity)
+              .where(and(eq(issueActivity.id, commentId), isNull(issueActivity.deletedAt)));
+            if (!comment) return [];
+          }
           return insert(tx);
         });
   if (!inserted.length) return;

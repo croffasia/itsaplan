@@ -196,6 +196,7 @@ export default function SwimlaneBoard({
               lane={swimlane}
               maps={maps}
               onOpen={onOpenIssue}
+              width={innerWidth - 32}
               {...header}
             >
               {swimlane.parent && !completedCycle && (

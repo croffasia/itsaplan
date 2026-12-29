@@ -19,6 +19,7 @@ export default function ParentLaneHeader({
   collapsed,
   onToggle,
   separate,
+  width,
   children,
 }: {
   lane: ParentLane;
@@ -28,6 +29,7 @@ export default function ParentLaneHeader({
   collapsed: boolean;
   onToggle: () => void;
   separate: boolean;
+  width: number;
   children: ReactNode;
 }) {
   const t = useTranslations('workItems');
@@ -46,7 +48,10 @@ export default function ParentLaneHeader({
       className={cn('px-4 py-1 text-sm', !separate && 'bg-group-row')}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="sticky start-4 flex h-6 w-fit max-w-[calc(100cqi-2rem)] items-center gap-2 text-xs text-muted-foreground">
+      <div
+        className="sticky start-4 flex h-6 min-w-[min(100cqi-2rem,36rem)] items-center gap-2 text-xs text-muted-foreground"
+        style={{ width: `min(100cqi - 2rem, ${width}px)` }}
+      >
         <button
           type="button"
           aria-expanded={!collapsed}
@@ -58,6 +63,11 @@ export default function ParentLaneHeader({
         </button>
         {parent ? (
           <>
+            {column && (
+              <span title={column.name} className="flex shrink-0">
+                <StateIcon stateType={column.stateType} color={column.color} className="size-3.5" />
+              </span>
+            )}
             <button
               type="button"
               onClick={() => onOpen(parent.id)}
@@ -67,52 +77,42 @@ export default function ParentLaneHeader({
               <span dir="ltr" className="shrink-0 tabular-nums">
                 {parent.identifier}
               </span>
-              <span dir="auto" className="max-w-96 truncate text-sm font-medium text-foreground">
+              <span dir="auto" className="truncate text-sm font-medium text-foreground">
                 {title}
               </span>
             </button>
-            {column && (
-              <span title={column.name} className="flex shrink-0 items-center gap-1">
-                <StateIcon stateType={column.stateType} color={column.color} className="size-3.5" />
-                <span dir="auto" className="hidden max-w-36 truncate md:block">
-                  {column.name}
+            <div className="ms-auto flex shrink-0 items-center gap-3 ps-2 tabular-nums">
+              {own?.pointsEstimateEnabled && parent.estimatePoints != null && (
+                <span
+                  title={fields('estimatePoints')}
+                  className="hidden items-center gap-0.5 md:flex"
+                >
+                  <Hash className="size-3" />
+                  {parent.estimatePoints}
+                </span>
+              )}
+              {own?.timeEstimateEnabled && parent.estimateMinutes != null && (
+                <span title={fields('estimateTime')} className="hidden items-center gap-1 md:flex">
+                  <Clock className="size-3" />
+                  {formatMinutes(parent.estimateMinutes)}
+                </span>
+              )}
+              <span className="flex items-center gap-2" title={t('subtasksDone', { done, total })}>
+                <span dir="ltr">
+                  {done}/{total}
+                </span>
+                <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-muted-foreground/20 md:block">
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{ width: total ? `${(100 * done) / total}%` : 0 }}
+                  />
                 </span>
               </span>
-            )}
-            {assignee && <AssigneeAvatar name={assignee.name} image={assignee.image} />}
-            {own?.pointsEstimateEnabled && parent.estimatePoints != null && (
-              <span
-                title={fields('estimatePoints')}
-                className="hidden shrink-0 items-center gap-0.5 md:flex"
-              >
-                <Hash className="size-3" />
-                {parent.estimatePoints}
+              <span className="flex w-5 justify-center">
+                {assignee && <AssigneeAvatar name={assignee.name} image={assignee.image} />}
               </span>
-            )}
-            {own?.timeEstimateEnabled && parent.estimateMinutes != null && (
-              <span
-                title={fields('estimateTime')}
-                className="hidden shrink-0 items-center gap-1 md:flex"
-              >
-                <Clock className="size-3" />
-                {formatMinutes(parent.estimateMinutes)}
-              </span>
-            )}
-            <span
-              className="flex shrink-0 items-center gap-1.5 tabular-nums"
-              title={t('subtasksDone', { done, total })}
-            >
-              <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-muted-foreground/20 md:block">
-                <span
-                  className="block h-full rounded-full bg-primary"
-                  style={{ width: total ? `${(100 * done) / total}%` : 0 }}
-                />
-              </span>
-              <span dir="ltr">
-                {done}/{total}
-              </span>
-            </span>
-            {children}
+              {children}
+            </div>
           </>
         ) : (
           <button type="button" onClick={onToggle} className="flex items-center gap-2">

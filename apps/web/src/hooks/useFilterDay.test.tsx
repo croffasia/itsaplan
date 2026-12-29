@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { it } from 'node:test';
 import { act, useMemo } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import { setDisplayTimezone } from '@/utils/dates';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { applyFilters, EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
+import { useDisplayDay } from './useDisplayDay';
 import { useFilterDay } from './useFilterDay';
 
 const setSystemTime = createRequire(import.meta.url)('bun:test').setSystemTime as (
@@ -111,4 +113,11 @@ it('refreshes a saved filter at account midnight, on zone changes and on focus',
       else Reflect.deleteProperty(globalThis, key);
     }
   }
+});
+
+it('waits for the browser to supply the account day', () => {
+  function Day() {
+    return useDisplayDay()?.day ?? null;
+  }
+  assert.equal(renderToStaticMarkup(<Day />), '');
 });

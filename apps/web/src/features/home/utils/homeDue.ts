@@ -15,6 +15,14 @@ export function cycleEndWindow(today: Date): { from: string; to: string } {
   return { from: toDateStr(today), to: toDateStr(addDays(today, 1)) };
 }
 
+// All Home tabs and counts use the same calendar day in the account's time zone.
+export function homeDates(today: string) {
+  const date = parseDate(today)!;
+  return { today, date, weekEnd: weekEndOf(date), cycleEnd: cycleEndWindow(date) };
+}
+
+export type HomeDates = ReturnType<typeof homeDates>;
+
 // Where a due date falls from `today`: both are "YYYY-MM-DD", so they compare as text.
 export function homeDue(dueDate: string | null, today: string, weekEnd: string): HomeDue {
   if (!dueDate || !parseDate(dueDate)) return 'none';

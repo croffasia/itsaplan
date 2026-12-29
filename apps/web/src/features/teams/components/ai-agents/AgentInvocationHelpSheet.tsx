@@ -81,8 +81,12 @@ const REPORT = `const api = (path, body = {}) =>
 
 // A task: heartbeats while you work, each before the lease ends (300 seconds by default),
 // then the result.
-await api(\`/agent-runs/\${payload.run.id}/heartbeat\`);
-await api(\`/agent-runs/\${payload.run.id}/result\`, { status: 'success', output: 'Opened PR #12' });
+await api(\`/agent-runs/\${payload.run.id}/heartbeat\`, { attempt: payload.run.attempts });
+await api(\`/agent-runs/\${payload.run.id}/result\`, {
+  attempt: payload.run.attempts,
+  status: 'success',
+  output: 'Opened PR #12',
+});
 
 // A chat message: the answer as it is written, then the end of it.
 await api(\`/agent-chats/\${payload.message.id}/events\`, {

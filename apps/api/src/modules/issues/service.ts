@@ -1375,6 +1375,23 @@ export interface IssuePatch {
   dueDate?: string | null;
 }
 
+function openInCycle(projectId: number, cycleId: number) {
+  const columns = db
+    .select({ id: projectColumn.id })
+    .from(projectColumn)
+    .where(
+      and(
+        eq(projectColumn.projectId, projectId),
+        notInArray(projectColumn.stateType, ['completed', 'canceled']),
+      ),
+    );
+  return and(
+    eq(issue.cycleId, cycleId),
+    isNull(issue.archivedAt),
+    inArray(issue.columnId, columns),
+  );
+}
+
 // opts.onlyIfColumnId makes the write conditional: it applies only while the
 // issue still sits in that column, so an automation acting on a state it read
 // earlier cannot overwrite a concurrent move. A failed guard writes nothing and
@@ -1391,6 +1408,7 @@ export async function updateIssue(
   actor?: ActivityActor,
   opts?: {
     onlyIfColumnId?: number;
+    onlyIfOpenInCycle?: number;
     onlyIfDescription?: string;
     skipIfMoveRefused?: boolean;
     skipAutoAssignee?: boolean;
@@ -1401,6 +1419,10 @@ export async function updateIssue(
 ): Promise<IssueRow | null> {
   const before = await loadSnapshot(id);
   if (!before) return null;
+
+  // A move to another project can make the rollover target invalid before assertCycle.
+  if (opts?.onlyIfOpenInCycle != null && before.cycleId !== opts.onlyIfOpenInCycle)
+    return getIssue(id);
 
   // Each date is checked against the effective other one: a patch sets one date
   // and leaves the stored value of the other in force.
@@ -1462,6 +1484,9 @@ export async function updateIssue(
     const guard = and(
       eq(issue.id, id),
       opts?.onlyIfColumnId == null ? undefined : eq(issue.columnId, opts.onlyIfColumnId),
+      opts?.onlyIfOpenInCycle == null
+        ? undefined
+        : openInCycle(before.projectId, opts.onlyIfOpenInCycle),
       opts?.onlyIfDescription === undefined
         ? undefined
         : eq(issue.description, opts.onlyIfDescription),

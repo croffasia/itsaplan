@@ -113,7 +113,9 @@ async function rollOver(ended: Ended): Promise<void> {
   const open = await openIssues(ended);
   if (open.length === 0) return;
   const targetId = await nextCycle(ended);
-  for (const row of open) await updateIssue(row.id, { cycleId: targetId }, actor);
+  for (const row of open) {
+    await updateIssue(row.id, { cycleId: targetId }, actor, { onlyIfOpenInCycle: ended.id });
+  }
 }
 
 // Rolls over every cycle that is due, one at a time. A cycle is held with FOR NO KEY

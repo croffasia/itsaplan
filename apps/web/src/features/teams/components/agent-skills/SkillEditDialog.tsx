@@ -22,6 +22,7 @@ import {
   useDeleteSkillReference,
 } from '@/services/agentSkills.service';
 import { SkillFileList, type SkillFileEntry } from './SkillFileList';
+import SkillWorkspaceName from './SkillWorkspaceName';
 import { useTranslations } from 'next-intl';
 
 // The key used for the SKILL.md file in the explorer and the drafts map. Reference
@@ -91,7 +92,6 @@ export function SkillEditDialog({
   if (SKILL_MD in drafts) patch.markdown = drafts[SKILL_MD];
   const hasPatch = Object.keys(patch).length > 0;
   const dirty = hasPatch || dirtyPaths.size > 0;
-  const editable = canEdit && !busy;
 
   function edit(value: string) {
     setDrafts((d) => ({ ...d, [selected]: value }));
@@ -130,6 +130,11 @@ export function SkillEditDialog({
   return (
     <Modal
       title={t('skill')}
+      scope={
+        skill.workspaceId != null ? (
+          <SkillWorkspaceName workspaceId={skill.workspaceId} />
+        ) : undefined
+      }
       onClose={onClose}
       fullscreen
       flush
@@ -150,28 +155,42 @@ export function SkillEditDialog({
         <aside className="flex min-h-0 flex-col gap-5 overflow-y-auto border-e border-border/60 px-6 py-5">
           <div className="space-y-1.5">
             <Label>{tCommon('name')}</Label>
-            <Input
-              value={name}
-              onChange={(e) => setNameDraft(e.target.value === skill.name ? null : e.target.value)}
-              disabled={!editable}
-            />
+            {canEdit ? (
+              <Input
+                value={name}
+                onChange={(e) =>
+                  setNameDraft(e.target.value === skill.name ? null : e.target.value)
+                }
+                disabled={busy}
+              />
+            ) : (
+              <p dir="auto" className="text-sm break-words">
+                {name}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>{t('description')}</Label>
-            <Input
-              value={description}
-              onChange={(e) =>
-                setDescriptionDraft(e.target.value === skill.description ? null : e.target.value)
-              }
-              placeholder={t('descriptionPlaceholder')}
-              disabled={!editable}
-            />
+            {canEdit ? (
+              <Input
+                value={description}
+                onChange={(e) =>
+                  setDescriptionDraft(e.target.value === skill.description ? null : e.target.value)
+                }
+                placeholder={t('descriptionPlaceholder')}
+                disabled={busy}
+              />
+            ) : (
+              <p dir="auto" className="text-sm break-words">
+                {description || t('noDescription')}
+              </p>
+            )}
           </div>
           <SkillFileList
             files={files}
             selected={selected}
             dirtyPaths={dirtyPaths}
-            canEdit={editable}
+            canEdit={canEdit && !busy}
             onSelect={setSelected}
             onDelete={onDeleteFile}
             onAddFile={onAddFile}
@@ -189,9 +208,10 @@ export function SkillEditDialog({
             <LoadFailed onRetry={() => void contentQuery.refetch()} />
           ) : (
             <textarea
-              value={loading ? '' : content}
+              value={content}
               onChange={(e) => edit(e.target.value)}
-              disabled={!editable || loading}
+              readOnly={!canEdit}
+              disabled={busy || loading}
               spellCheck={false}
               placeholder={loading ? tCommon('loading') : ''}
               className={cn(

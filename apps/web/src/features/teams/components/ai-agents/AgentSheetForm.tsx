@@ -86,6 +86,7 @@ export function AgentSheetForm({
   const skillPermissions = team?.permissions.agent_skills;
   const canManageSkills = canSave && skillPermissions?.read && skillPermissions.edit;
   const canManageTools = team?.permissions.agent_tools.edit ?? false;
+  const showSkills = value.kind === 'internal' && canManageSkills;
 
   const projectOptions = useTeamProjectOptionsQuery(teamId).data;
   const projects = projectOptions ?? [];
@@ -105,9 +106,7 @@ export function AgentSheetForm({
     teamId,
     value.kind === 'internal' ? selectedProvider : null,
   );
-  const skillsLibraryQuery = useSkillOptionsQuery(
-    value.kind === 'internal' && canManageSkills ? teamId : null,
-  );
+  const skillsLibraryQuery = useSkillOptionsQuery(showSkills ? teamId : null);
   const agentSkillsQuery = useAgentSkillsQuery(
     teamId,
     agent && agent.kind === 'internal' && canManageSkills ? agent.id : null,
@@ -144,11 +143,14 @@ export function AgentSheetForm({
 
   const skills = useAgentLinkSelection(agentSkillsQuery.data, saving);
   const tools = useAgentLinkSelection(agentToolsQuery.data, saving);
-  const skillsReady = isCreate || (agentSkillsQuery.isSuccess && !agentSkillsQuery.isFetching);
-  const toolsReady = isCreate || (agentToolsQuery.isSuccess && !agentToolsQuery.isFetching);
+  // A later refetch keeps the panels, which hold the open dialog of a new skill or tool. Only the
+  // save waits for it.
+  const skillsReady =
+    isCreate || (agentSkillsQuery.isSuccess && agentSkillsQuery.isFetchedAfterMount);
+  const toolsReady = isCreate || (agentToolsQuery.isSuccess && agentToolsQuery.isFetchedAfterMount);
   const waitingForLinks =
-    (canManageSkills && skills.touched && !skillsReady) ||
-    (canManageTools && tools.touched && !toolsReady);
+    (canManageSkills && skills.touched && (!skillsReady || agentSkillsQuery.isFetching)) ||
+    (canManageTools && tools.touched && (!toolsReady || agentToolsQuery.isFetching));
 
   // Whether the agent joins new projects, seeded from the team's defaults once they load.
   const [joinsNewProjects, setJoinsNewProjects] = useState<boolean | null>(isCreate ? false : null);
@@ -197,6 +199,8 @@ export function AgentSheetForm({
     setSaving(true);
     try {
       await saveAgent();
+    } catch {
+      // The MutationCache toasts the failure.
     } finally {
       setSaving(false);
     }
@@ -205,12 +209,15 @@ export function AgentSheetForm({
   async function saveAgent() {
     if (isCreate) {
       const res = await createAgent.mutateAsync(toCreateInput(value));
-      // Link the picked skills/tools against the freshly created agent id (the join
-      // tables need an id, which only exists after the create returns).
-      await saveLinks(res.agent);
-      await saveJoinsNewProjects(res.agent.id);
-      setRevealedKey(res.apiKey);
-      onCreated(res.agent);
+      // The links need the id of the created agent. When the api refuses them the form still
+      // turns to editing that agent, so the next save does not create a second one.
+      try {
+        await saveLinks(res.agent);
+        await saveJoinsNewProjects(res.agent.id);
+      } finally {
+        setRevealedKey(res.apiKey);
+        onCreated(res.agent);
+      }
     } else {
       await updateAgent.mutateAsync({ id: agent.id, patch: toUpdatePatch(value) });
       await saveLinks(agent);
@@ -219,13 +226,17 @@ export function AgentSheetForm({
   }
 
   const skillsLibrary = skillsLibraryQuery.data ?? [];
-  const showSkills = value.kind === 'internal' && canManageSkills;
 
   let skillsContent = null;
   if (showSkills) {
     if (skillsReady) {
       skillsContent = (
-        <AgentSkillsPanel teamId={teamId} selected={skills.ids} onToggle={skills.toggle} />
+        <AgentSkillsPanel
+          teamId={teamId}
+          linked={skills.linked}
+          selected={skills.ids}
+          onToggle={skills.toggle}
+        />
       );
     } else if (agentSkillsQuery.isError) {
       skillsContent = (

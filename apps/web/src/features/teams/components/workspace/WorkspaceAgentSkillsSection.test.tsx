@@ -28,6 +28,12 @@ function page(role: WorkspaceRole | null, locked = false) {
     description: 'Sort new issues',
     source: 'inline',
     files: [],
+    copies: [
+      { id: 3, name: 'Shared triage', teamId: null, sameContent: true, deletable: true },
+      { id: 4, name: 'Shared triage', teamId: 1, sameContent: true },
+      { id: 5, name: 'Shared triage', teamId: 2, sameContent: true },
+      { id: 6, name: 'Shared triage', teamId: 3, sameContent: false },
+    ],
   };
   client.setQueryData(qk.agentSkillPage({ workspaceId: 1 }, params), { items: [skill], total: 1 });
   client.setQueryData(qk.agentSkillPage({ teamId: 1 }, params), { items: [], total: 0 });
@@ -58,6 +64,8 @@ it('shows the shared library to the workspace owner and admins only', () => {
     assert.ok(html.includes('href="/studio/settings/agent-skills"'));
     assert.ok(html.includes(teams.skills.newSkill));
     assert.ok(html.includes('Edit Shared triage'));
+    assert.ok(html.includes('Duplicate in 2 teams'));
+    assert.ok(html.includes('Same name in 1 team, different text'));
     assert.ok(html.includes('Delete Shared triage'));
   }
   for (const html of [page(null), page('owner', true)]) {

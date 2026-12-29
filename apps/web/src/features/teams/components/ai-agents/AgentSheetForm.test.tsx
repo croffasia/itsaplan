@@ -83,7 +83,12 @@ const agent = (canManage: boolean): AiAgent => ({
   chatEnabled: true,
 });
 
-async function render(row: AiAgent | null, edit = true, cachedSkills?: AgentSkill[]) {
+async function render(
+  row: AiAgent | null,
+  edit = true,
+  cachedSkills?: AgentSkill[],
+  onCreated: (agent: AiAgent) => void = () => {},
+) {
   const { AgentSheetForm } = await import('./AgentSheetForm');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (row && cachedSkills) client.setQueryData(qk.agentSkillLinks(1, row.id), cachedSkills);
@@ -95,7 +100,7 @@ async function render(row: AiAgent | null, edit = true, cachedSkills?: AgentSkil
             teamId={1}
             permissions={{ read: true, create: true, edit, delete: true }}
           >
-            <AgentSheetForm agent={row} onCreated={() => {}} />
+            <AgentSheetForm agent={row} onCreated={onCreated} />
           </AgentSectionProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
@@ -384,6 +389,142 @@ describe('AgentSheetForm', () => {
     assert.equal(document.activeElement?.id, 'agent-name');
   });
 
+  it('blocks a team skill with the name of a workspace skill', async () => {
+    const own = skill(1, 'Triage');
+    const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
+    const writes = serve({
+      '/agent-skills/options': [own, skill(2, 'Release notes'), shared],
+      '/4/skills': [],
+      '/ai-agents/4': agent(true),
+    });
+    await render(agent(true));
+    await openSection(teams.agents.skillsHint);
+    await openSection(teams.agents.chooseSkills);
+    await waitForText(teams.agents.selectAll);
+    const boxes = () =>
+      [...document.querySelectorAll('label')]
+        .filter((label) => label.textContent === 'Triage')
+        .map((label) => label.querySelector<HTMLButtonElement>('[role="checkbox"]')!);
+    const states = () => boxes().map((box) => [box.ariaChecked, box.ariaDisabled]);
+    assert.deepEqual(states(), [
+      ['false', 'true'],
+      ['false', null],
+    ]);
+    await act(async () => boxes()[0].click());
+    assert.equal(boxes()[0].ariaChecked, 'false');
+    await act(async () => boxes()[0].focus());
+    await waitForText(teams.skills.sharedGoesFirst);
+    assert.ok(document.body.textContent?.includes(teams.skills.sharedGoesFirst));
+
+    await openSection(teams.agents.selectAll);
+    await act(async () => saveButton()?.click());
+    assert.deepEqual(
+      writes.filter((write) => write.method === 'PUT').map((write) => write.body),
+      [{ skillIds: [2, 9], previousSkillIds: [] }],
+    );
+  });
+
+  it('swaps a team skill that is on with the workspace skill of its name, both ways', async () => {
+    const own = skill(1, 'Triage');
+    const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
+    const writes = serve({
+      '/agent-skills/options': [own, shared],
+      '/4/skills': [own],
+      '/ai-agents/4': agent(true),
+    });
+    await render(agent(true));
+    await openSection(teams.agents.skillsHint);
+    await openSection(teams.agents.chooseSkills);
+    await waitForText(teams.agents.selectAll);
+    const boxes = () =>
+      [...document.querySelectorAll('label')]
+        .filter((label) => label.textContent === 'Triage')
+        .map((label) => label.querySelector<HTMLButtonElement>('[role="checkbox"]')!);
+    const checked = () => boxes().map((box) => box.ariaChecked);
+    assert.deepEqual(checked(), ['true', 'false']);
+    await act(async () => boxes()[1].click());
+    assert.deepEqual(checked(), ['false', 'true']);
+    await act(async () => boxes()[0].click());
+    assert.deepEqual(checked(), ['true', 'false']);
+    await act(async () => boxes()[1].click());
+    await act(async () => saveButton()?.click());
+    assert.deepEqual(
+      writes.filter((write) => write.method === 'PUT').map((write) => write.body),
+      [{ skillIds: [9], previousSkillIds: [1] }],
+    );
+  });
+
+  it('turns to editing the created agent when its skills are refused', async () => {
+    serve({ '/agent-skills/options': [skill(1, 'Triage')] });
+    const read = globalThis.fetch;
+    let optionReads = 0;
+    Object.defineProperty(globalThis, 'fetch', {
+      configurable: true,
+      value: async (input: string, init?: RequestInit) => {
+        if (String(input).endsWith('/agent-skills/options')) optionReads++;
+        if (init?.method === 'PUT') return Response.json({ error: 'Taken' }, { status: 409 });
+        if (init?.method === 'POST') return Response.json({ agent: agent(true), apiKey: null });
+        return read(input, init);
+      },
+    });
+    const created: number[] = [];
+    await render(null, true, undefined, (row) => created.push(row.id));
+    await openSection(teams.agents.kindHint.internal);
+    await openSection(teams.agents.skillsHint);
+    await openSection(teams.agents.chooseSkills);
+    await waitForText(teams.agents.selectAll);
+    const choice = [...document.querySelectorAll('label')].find((l) => l.textContent === 'Triage');
+    await act(async () => choice!.querySelector<HTMLButtonElement>('[role="checkbox"]')!.click());
+    const setValue = Object.getOwnPropertyDescriptor(
+      dom.window.HTMLInputElement.prototype,
+      'value',
+    )!.set!;
+    const name = document.querySelector<HTMLInputElement>('form input')!;
+    await act(async () => {
+      setValue.call(name, 'Helper');
+      name.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    });
+    assert.equal(
+      document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled,
+      false,
+    );
+    const before = optionReads;
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('button[type="submit"]')!.click(),
+    );
+    for (let i = 0; i < 20 && optionReads === before; i++) {
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    }
+    assert.deepEqual(created, [4]);
+    assert.equal(optionReads, before + 1);
+  });
+
+  it('keeps the dialog of a new skill open while the links are read again', async () => {
+    serve({ '/agent-skills/options': [skill(2, 'Other')], '/4/skills': [] });
+    await render(agent(true));
+    await openSection(teams.agents.skillsHint);
+    await openSection(teams.agents.chooseSkills);
+    await waitForText(teams.agents.selectAll);
+    await openSection(teams.skills.createForTeam);
+    const editor = () => document.querySelector('[role="dialog"] textarea');
+    const opened = editor();
+    assert.ok(opened);
+
+    const { onlineManager } = await import('@tanstack/react-query');
+    const answer = globalThis.fetch;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    Object.defineProperty(globalThis, 'fetch', {
+      configurable: true,
+      value: (input: string, init?: RequestInit) => held.then(() => answer(input, init)),
+    });
+    await act(async () => onlineManager.setOnline(false));
+    await act(async () => onlineManager.setOnline(true));
+    assert.equal(editor(), opened);
+    await act(async () => release());
+    assert.equal(editor(), opened);
+  });
+
   it('distinguishes a workspace skill from a team skill with the same name', async () => {
     const shared = { ...skill(9, 'Triage'), teamId: null, workspaceId: 1 };
     serve({ '/agent-skills/options': [skill(1, 'Triage'), shared], '/4/skills': [shared] });
@@ -403,6 +544,27 @@ describe('AgentSheetForm', () => {
       ['false', 'true'],
     );
   });
+
+  for (const role of [null, 'admin']) {
+    it(`says that the workspace shares no skills to ${role ?? 'a member'}`, async () => {
+      serve({
+        '/agent-skills/options': [skill(1, 'Triage')],
+        '/4/skills': [],
+        '/workspaces': [{ id: 1, role }],
+      });
+
+      await render(agent(true));
+      await openSection(teams.agents.skillsHint);
+      await openSection(teams.agents.chooseSkills);
+      await waitForText(teams.skills.sharedEmpty);
+
+      const text = document.body.textContent ?? '';
+      assert.ok(text.includes(teams.workspace.settingsGroups.workspace));
+      assert.ok(text.includes(teams.skills.sharedEmpty));
+      assert.equal(text.includes(teams.skills.sharedManagers), role === null);
+      assert.equal(text.includes(teams.skills.createForWorkspace), role === 'admin');
+    });
+  }
 
   it('waits for refreshed links before adding a skill and preserves shared links', async () => {
     const local = skill(1, 'Release notes');
@@ -663,6 +825,7 @@ function serve(routes: Record<string, unknown>) {
       if (path.endsWith('/teams/1')) {
         return Response.json({
           id: 1,
+          workspaceId: 1,
           name: 'Team',
           permissions: { ai_agents: all, agent_skills: all, agent_tools: all, integrations: all },
         });

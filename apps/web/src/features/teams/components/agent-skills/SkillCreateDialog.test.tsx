@@ -77,7 +77,7 @@ for (const [path, library] of [
   ['/teams/1/agent-skills', { teamId: 1 }],
   ['/workspaces/1/agent-skills', { workspaceId: 1 }],
 ] as const) {
-  it(`creates a written skill in ${path} and refreshes the correct libraries`, async () => {
+  it(`creates a written skill in ${path} and refreshes every library`, async () => {
     const { SkillCreateDialog } = await import('./SkillCreateDialog');
     const { createRoot } = await import('react-dom/client');
     root = createRoot(document.getElementById('root')!);
@@ -87,6 +87,8 @@ for (const [path, library] of [
     const team = qk.agentSkillOptions(1);
     const links = qk.agentSkillLinks(1, 5);
     for (const key of [workspace, team, links]) client.setQueryData(key, []);
+    client.setQueryDefaults(qk.workspaces, { staleTime: Infinity });
+    client.setQueryData(qk.workspaces, [{ id: 1, name: 'Studio' }]);
     await act(async () => {
       root.render(
         <QueryClientProvider client={client}>
@@ -97,6 +99,7 @@ for (const [path, library] of [
       );
     });
 
+    assert.equal(document.body.textContent?.includes('Studio'), 'workspaceId' in library);
     const textarea = document.querySelector('textarea')!;
     const setValue = Object.getOwnPropertyDescriptor(
       dom.window.HTMLTextAreaElement.prototype,
@@ -118,7 +121,7 @@ for (const [path, library] of [
     assert.deepEqual(paths, [path]);
     assert.ok(closed);
     assert.equal(client.getQueryState(team)?.isInvalidated, true);
-    assert.equal(client.getQueryState(workspace)?.isInvalidated, 'workspaceId' in library);
+    assert.equal(client.getQueryState(workspace)?.isInvalidated, true);
     assert.equal(client.getQueryState(links)?.isInvalidated, false);
   });
 }

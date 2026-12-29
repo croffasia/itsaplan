@@ -7,19 +7,14 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { teamParams } from '#modules/teams/model';
-import {
-  createLibrarySkill,
-  requireSkill,
-  uploadSkillReference,
-  saveSkillReference,
-} from './library';
+import { createLibrarySkill, uploadSkillReference, saveSkillReference } from './library';
 import { discoverGithubSkills } from './skill-format';
 import {
   DiscoveredSkillListResponse,
   RefContentResponse,
   SkillListResponse,
   SkillPageResponse,
-  skillListQuery,
+  teamSkillListQuery,
   SkillMarkdownResponse,
   SkillResponse,
   agentParams,
@@ -32,8 +27,10 @@ import {
   updateSkillBody,
   uploadReferenceBody,
 } from './model';
+import { withCopies } from './copies';
 import {
   listSkills,
+  listSharedSkills,
   listSkillOptions,
   getSkill,
   getSkillMarkdown,
@@ -46,8 +43,8 @@ import {
 } from './service';
 import { agentInTeam, agentScopeOf, assertFullAgentAccess } from '../core/service';
 
-// The team's library stays private. The picker and individual reads also include
-// shared skills from its workspace. Only workspace managers may change those.
+// The team's library stays private. The picker, individual reads and the list's workspace
+// scope also give shared skills of its workspace. Only workspace managers may change those.
 export const agentSkillRoutes = new Elysia({
   name: 'agent-skills',
   detail: { tags: ['Agent Skills'] },
@@ -57,23 +54,25 @@ export const agentSkillRoutes = new Elysia({
 
   .get(
     '/teams/:teamId/agent-skills',
-    ({ membership, query }) =>
-      paginate(query, (window) =>
-        listSkills({ teamId: membership.teamId }, window, {
-          search: query.search,
-          sources: query.source?.split(','),
-        }),
-      ),
+    ({ membership: { teamId, userId }, query }) =>
+      paginate(query, async (window) => {
+        const filter = { search: query.search, sources: query.source?.split(',') };
+        const page =
+          query.scope === 'workspace'
+            ? await listSharedSkills(teamId, window, filter)
+            : await listSkills({ teamId }, window, filter);
+        return withCopies(page, { teamId }, userId);
+      }),
     {
       params: teamParams,
-      query: skillListQuery,
+      query: teamSkillListQuery,
       teamPermission: ['agent_skills', 'read'],
       response: { 200: SkillPageResponse, ...accessErrors },
       detail: {
         summary: 'List agent skills',
         description:
-          "List the team's skill library, one page at a time, with each skill's reference files. " +
-          'For team and shared workspace skills, use list_agent_skill_options.',
+          "List the team's skill library, or the skills its workspace shares, one page at a time, " +
+          "with each skill's reference files. For both at once, use list_agent_skill_options.",
         ...mcpTool('list_agent_skills'),
       },
     },
@@ -96,9 +95,7 @@ export const agentSkillRoutes = new Elysia({
 
   .get(
     '/teams/:teamId/agent-skills/:skillId',
-    async ({ params, membership }) => {
-      return requireSkill(await getSkill(params.skillId, { teamId: membership.teamId }));
-    },
+    ({ params, membership }) => getSkill(params.skillId, { teamId: membership.teamId }),
     {
       params: skillParams,
       teamPermission: ['agent_skills', 'read'],
@@ -199,9 +196,8 @@ export const agentSkillRoutes = new Elysia({
 
   .patch(
     '/teams/:teamId/agent-skills/:skillId',
-    async ({ params, membership, body }) => {
-      return requireSkill(await updateSkill(params.skillId, { teamId: membership.teamId }, body));
-    },
+    ({ params, membership, body }) =>
+      updateSkill(params.skillId, { teamId: membership.teamId }, body),
     {
       body: updateSkillBody,
       params: skillParams,
@@ -228,7 +224,9 @@ export const agentSkillRoutes = new Elysia({
       response: { 204: t.Void(), ...accessErrors },
       detail: {
         summary: 'Delete an agent skill',
-        description: 'Delete a skill, its reference files and its links to agents.',
+        description:
+          'Delete a skill and its reference files. Agents that use it move to the shared workspace ' +
+          'skill with the same text, else to the one of the same name, else they lose the skill.',
         ...mcpTool('delete_agent_skill'),
       },
     },
@@ -322,12 +320,14 @@ export const agentSkillRoutes = new Elysia({
       body: setAgentSkillsBody,
       params: agentParams,
       teamPermission: ['agent_skills', 'edit'],
-      response: { 200: SkillListResponse, ...commonErrors },
+      response: { 200: SkillListResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: "Set an agent's enabled skills",
         description:
           'Set the skills enabled on an agent. Ids that ' +
-          "are outside the agent's team and shared workspace library are ignored.",
+          "are outside the agent's team and shared workspace library are ignored. A team skill " +
+          'cannot be turned on when the workspace shares a skill of the same name. Turning on the ' +
+          "shared one turns off the team's.",
         ...mcpTool('set_ai_agent_skills'),
       },
     },

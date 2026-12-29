@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type AgentSkillSelection,
   type SkillLibrary,
@@ -20,7 +20,7 @@ import {
 } from '@/lib/api/endpoints/agentSkills';
 import { qk } from '@/services/queryKeys';
 
-// The whole library, which the agent editor's skill picker needs entire.
+// Every skill the team's agents can use, its own and the shared ones, for the skill picker.
 export function useSkillOptionsQuery(teamId: number | null) {
   return useQuery({
     queryKey: qk.agentSkillOptions(teamId ?? 0),
@@ -30,12 +30,13 @@ export function useSkillOptionsQuery(teamId: number | null) {
   });
 }
 
-// Workspace skills appear in every team's picker and in each linked agent's settings.
+// Workspace skills appear in every team's picker and in each linked agent's settings, and each
+// library list marks the copies on the other side.
 function useRefreshSkills(library: SkillLibrary) {
   const qc = useQueryClient();
   return (change: 'create' | 'edit' | 'delete' = 'edit') => {
     const local = 'teamId' in library;
-    void qc.invalidateQueries({ queryKey: local ? qk.agentSkills(library) : qk.anyAgentSkills });
+    void qc.invalidateQueries({ queryKey: qk.anyAgentSkills });
     if (local && change !== 'edit') void qc.invalidateQueries({ queryKey: qk.teams });
     if (change === 'create') return;
     // Edits affect linked skill details. Only deletion changes the counts in agent lists.
@@ -57,12 +58,16 @@ export function useSkillQuery(library: SkillLibrary, skillId: number) {
   });
 }
 
-// One page of the library, for the section that lists it.
+// One page of the library, for the section that lists it. The previous page stays while the
+// next one loads, except across scopes: the reader's rights over the rows differ there.
 export function useSkillsPageQuery(library: SkillLibrary, params: SkillListParams) {
   return useQuery({
     queryKey: qk.agentSkillPage(library, params),
     queryFn: () => listSkills(library, params),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      (previousQuery?.queryKey[3] as SkillListParams | undefined)?.scope === params.scope
+        ? previous
+        : undefined,
   });
 }
 
@@ -140,6 +145,8 @@ export function useSetAgentSkills(teamId: number | null) {
   return useMutation({
     mutationFn: ({ agentId, ...selection }: { agentId: number } & AgentSkillSelection) =>
       setAgentSkills(teamId!, agentId, selection),
+    // The api refuses a team skill when a shared one of its name has appeared since.
+    onError: () => void qc.invalidateQueries({ queryKey: qk.anyAgentSkills }),
     onSuccess: async (skills, { agentId }) => {
       if (teamId == null) return;
       const queryKey = qk.agentSkillLinks(teamId, agentId);

@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useCreateSkill, useDiscoverGithubSkills } from '@/services/agentSkills.service';
 import { useTranslations } from 'next-intl';
+import SkillWorkspaceName from './SkillWorkspaceName';
 
 type Source = 'inline' | 'upload' | 'github';
 
@@ -50,6 +51,8 @@ export function SkillCreateDialog({
 }) {
   const t = useTranslations('teams.skills');
   const tCommon = useTranslations('common');
+  const scope =
+    'workspaceId' in library ? <SkillWorkspaceName workspaceId={library.workspaceId} /> : undefined;
   const [source, setSource] = useState<Source>('inline');
   const [markdown, setMarkdown] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
@@ -187,7 +190,7 @@ export function SkillCreateDialog({
   // The GitHub selection step replaces the rest of the form once skills are found.
   if (source === 'github' && candidates) {
     return (
-      <Modal title={t('importTitle')} onClose={onClose} wide>
+      <Modal title={t('importTitle')} scope={scope} onClose={onClose} wide>
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground">
@@ -274,7 +277,7 @@ export function SkillCreateDialog({
   }
 
   return (
-    <Modal title={t('newSkill')} onClose={onClose} wide>
+    <Modal title={t('newSkill')} scope={scope} onClose={onClose} wide>
       <Tabs value={source} onValueChange={(v) => setSource(v as Source)}>
         <TabsList variant="line">
           <TabsTrigger value="inline">{t('tabInline')}</TabsTrigger>

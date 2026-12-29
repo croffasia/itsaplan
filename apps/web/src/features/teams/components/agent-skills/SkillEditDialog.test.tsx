@@ -57,6 +57,7 @@ async function withEditor(
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(qk.agentSkill(library, skill.id), skill);
+  client.setQueryData(qk.workspaces, [{ id: 1, name: 'Studio' }]);
   const { createRoot } = await import('react-dom/client');
   const root = createRoot(document.getElementById('root')!);
   try {

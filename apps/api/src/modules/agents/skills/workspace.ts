@@ -6,12 +6,7 @@ import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { workspaceParams } from '#modules/workspaces/model';
-import {
-  createLibrarySkill,
-  requireSkill,
-  uploadSkillReference,
-  saveSkillReference,
-} from './library';
+import { createLibrarySkill, uploadSkillReference, saveSkillReference } from './library';
 import { discoverGithubSkills } from './skill-format';
 import {
   DiscoveredSkillListResponse,
@@ -29,6 +24,7 @@ import {
   updateSkillBody,
   uploadReferenceBody,
 } from './model';
+import { withCopies } from './copies';
 import {
   listSkills,
   listSkillOptions,
@@ -50,13 +46,12 @@ export const workspaceSkillRoutes = new Elysia({
   .use(guards)
   .get(
     '/workspaces/:workspaceId/agent-skills',
-    ({ standing, query }) =>
-      paginate(query, (window) =>
-        listSkills({ workspaceId: standing.workspaceId }, window, {
-          search: query.search,
-          sources: query.source?.split(','),
-        }),
-      ),
+    ({ standing: { workspaceId, userId }, query }) =>
+      paginate(query, async (window) => {
+        const filter = { search: query.search, sources: query.source?.split(',') };
+        const page = await listSkills({ workspaceId }, window, filter);
+        return withCopies(page, { workspaceId }, userId);
+      }),
     {
       params: workspaceParams,
       query: skillListQuery,
@@ -79,9 +74,7 @@ export const workspaceSkillRoutes = new Elysia({
 
   .get(
     '/workspaces/:workspaceId/agent-skills/:skillId',
-    async ({ params, standing }) => {
-      return requireSkill(await getSkill(params.skillId, { workspaceId: standing.workspaceId }));
-    },
+    ({ params, standing }) => getSkill(params.skillId, { workspaceId: standing.workspaceId }),
     {
       params: workspaceSkillParams,
       workspaceManager: true,
@@ -154,11 +147,8 @@ export const workspaceSkillRoutes = new Elysia({
 
   .patch(
     '/workspaces/:workspaceId/agent-skills/:skillId',
-    async ({ params, standing, body }) => {
-      return requireSkill(
-        await updateSkill(params.skillId, { workspaceId: standing.workspaceId }, body),
-      );
-    },
+    ({ params, standing, body }) =>
+      updateSkill(params.skillId, { workspaceId: standing.workspaceId }, body),
     {
       body: updateSkillBody,
       params: workspaceSkillParams,

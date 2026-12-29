@@ -1842,8 +1842,11 @@ export const agentSkill = pgTable(
     sourceUrl: text('source_url'),
     // Object-store prefix holding SKILL.md and reference files for this skill.
     s3Prefix: text('s3_prefix').notNull(),
-    // Reference files beyond SKILL.md: [{ path, s3Key, size }]. Owned by the store.
+    // Reference files beyond SKILL.md: [{ path, s3Key, size, hash }]. Owned by the store.
     files: jsonb('files').notNull().default([]),
+    // SHA-256 of SKILL.md and the reference files. NULL until the api hashes a skill that was
+    // stored without one: a migration cannot read the object store.
+    contentHash: text('content_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

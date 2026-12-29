@@ -41,7 +41,36 @@ export const SkillResponse = t.Object({
 
 export const SkillListResponse = t.Array(SkillResponse);
 
-export const SkillPageResponse = pageResponse(SkillResponse);
+export const SkillPageResponse = pageResponse(
+  t.Object({
+    ...SkillResponse.properties,
+    copies: t.Array(
+      t.Object({
+        id: t.Number(),
+        name: t.String(),
+        teamId: t.Nullable(t.Number()),
+        workspaceId: t.Nullable(t.Number()),
+        teamName: t.Nullable(t.String()),
+        sameContent: t.Boolean({
+          description: 'False when only the name is the same and the text or the files differ.',
+        }),
+        deletable: t.Boolean({ description: 'Whether the caller may delete this copy.' }),
+        movedAgents: t.Number({
+          description: 'Agents that get a copy with the same text when this one is deleted.',
+        }),
+        changedAgents: t.Number({
+          description: 'Agents that get a skill of the same name with another text.',
+        }),
+        losingAgents: t.Number({ description: 'Agents left without the skill.' }),
+      }),
+      {
+        description:
+          "The skills with the same text or name on the other side: in the workspace for a team's " +
+          'skill, in its teams for a shared one. The skill itself is included. Empty without any.',
+      },
+    ),
+  }),
+);
 
 export const skillListQuery = t.Object({
   search: t.Optional(
@@ -57,6 +86,17 @@ export const skillListQuery = t.Object({
     }),
   ),
   ...pageQueryFields,
+});
+
+export const teamSkillListQuery = t.Object({
+  ...skillListQuery.properties,
+  scope: t.Optional(
+    t.Union([t.Literal('team'), t.Literal('workspace')], {
+      description:
+        "'team' for the team's own skills, the default. 'workspace' for the skills its " +
+        'workspace shares with every team.',
+    }),
+  ),
 });
 
 export const SkillMarkdownResponse = t.Object({ markdown: t.String() });

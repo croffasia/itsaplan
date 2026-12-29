@@ -1,22 +1,30 @@
-import { db, agentSkill, agentSkillLink, aiAgent, team, type DbExecutor } from '@repo/db';
-import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { db, agentSkill, agentSkillLink, aiAgent, type DbExecutor } from '@repo/db';
+import { and, eq, ilike, inArray, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { transliterate } from 'transliteration';
 import { iso, rethrowDuplicate, HttpError, likePattern } from '#shared/lib';
 import { putObject, getObjectText, deleteObjects } from '@repo/storage';
-import { availableSkill } from './access';
-import { parseFrontmatter, isDisallowedRef, MAX_SKILL_BYTES } from './skill-format';
+import { availableSkill, bothSides, overridden, sharedSkill, type SkillLibrary } from './access';
+import { hashBytes, hashContent, hashObject, skillMdKey } from './content-hash';
+import { lockCopies, replacements } from './copies';
+import {
+  parseFrontmatter,
+  isDisallowedRef,
+  MAX_SKILL_BYTES,
+  type ImportedRef,
+} from './skill-format';
 
 // Each skill has one owner. SKILL.md and references are stored under its S3 prefix;
 // the row holds metadata and the list of reference files. Content is read from S3 on
 // demand (the runtime pulls it through a tool; the editor pulls it to display).
 // Skills are linked to agents through agent_skill_link.
 
-export type SkillSource = 'upload' | 'inline' | 'github';
+type SkillSource = 'upload' | 'inline' | 'github';
 
 export interface SkillRef {
   path: string; // relative path, e.g. "refs/example.md"
   s3Key: string;
   size: number;
+  hash?: string; // SHA-256, absent for a file stored without one until the background pass
 }
 
 export interface SkillRow {
@@ -67,11 +75,8 @@ function mapRow(row: {
   };
 }
 
-function skillMdKey(prefix: string): string {
-  return `${prefix}/SKILL.md`;
-}
-
-export type SkillLibrary = { teamId: number } | { workspaceId: number };
+type PageWindow = { limit: number; offset: number };
+type SkillFilter = { search?: string; sources?: string[] };
 
 // A team can read shared skills. A write always requires the owning library.
 function ownedBy(library: SkillLibrary) {
@@ -85,14 +90,23 @@ function readableBy(library: SkillLibrary) {
 }
 
 // One page of the selected skill library, by name, with how many match in all.
-export async function listSkills(
-  library: SkillLibrary,
-  window: { limit: number; offset: number },
-  filter: { search?: string; sources?: string[] },
+export function listSkills(library: SkillLibrary, window: PageWindow, filter: SkillFilter) {
+  return skillPage(ownedBy(library), window, filter);
+}
+
+// The same page of the skills the team's workspace shares.
+export function listSharedSkills(teamId: number, window: PageWindow, filter: SkillFilter) {
+  return skillPage(sharedSkill(teamId), window, filter);
+}
+
+async function skillPage(
+  scope: SQL,
+  window: PageWindow,
+  filter: SkillFilter,
 ): Promise<{ items: SkillRow[]; total: number }> {
   const term = filter.search?.trim();
   const where = and(
-    ownedBy(library),
+    scope,
     filter.sources ? inArray(agentSkill.source, filter.sources) : undefined,
     term
       ? or(
@@ -117,7 +131,7 @@ export async function listSkills(
   return { items: rows.map(mapRow), total: counted[0]?.count ?? 0 };
 }
 
-// The whole library, by name. What the pickers that let an agent load a skill read.
+// Every skill the library's readers can use, by name: for a team, the shared ones too.
 export async function listSkillOptions(library: SkillLibrary): Promise<SkillRow[]> {
   const rows = await db
     .select(dtoColumns)
@@ -127,17 +141,13 @@ export async function listSkillOptions(library: SkillLibrary): Promise<SkillRow[
   return rows.map(mapRow);
 }
 
-export async function getSkill(id: number, library: SkillLibrary): Promise<SkillRow | null> {
-  const rows = await db
-    .select(dtoColumns)
-    .from(agentSkill)
-    .where(and(eq(agentSkill.id, id), readableBy(library)));
-  return rows[0] ? mapRow(rows[0]) : null;
+export async function getSkill(id: number, library: SkillLibrary): Promise<SkillRow> {
+  return mapRow(await getSkillRow(id, library));
 }
 
 // The full SKILL.md markdown from the object store. 404 if the skill is missing.
 export async function getSkillMarkdown(id: number, library: SkillLibrary): Promise<string> {
-  const skill = await getSkillRow(id, readableBy(library));
+  const skill = await getSkillRow(id, library);
   return getObjectText(skillMdKey(skill.s3Prefix));
 }
 
@@ -147,40 +157,31 @@ export async function getSkillRefContent(
   library: SkillLibrary,
   path: string,
 ): Promise<string> {
-  const skill = await getSkillRow(id, readableBy(library));
+  const skill = await getSkillRow(id, library);
   const ref = (skill.files as SkillRef[]).find((f) => f.path === path);
   if (!ref) throw new HttpError(404, 'Reference file not found');
   return getObjectText(ref.s3Key);
 }
 
 // Loads the raw row (including s3_prefix, not in the DTO) or throws 404.
-async function getSkillRow(id: number, scope: ReturnType<typeof readableBy>) {
+async function getSkillRow(id: number, library: SkillLibrary) {
   const rows = await db
     .select()
     .from(agentSkill)
-    .where(and(eq(agentSkill.id, id), scope));
+    .where(and(eq(agentSkill.id, id), readableBy(library)));
   const row = rows[0];
   if (!row) throw new HttpError(404, 'Skill not found');
   return row;
 }
 
-export interface NewSkillInput {
+interface NewSkillInput {
   // When omitted, name/description are taken from the SKILL.md frontmatter.
   name?: string | null;
   description?: string | null;
   markdown: string;
   source: SkillSource;
   sourceUrl?: string | null;
-}
-
-export interface ImportedRefInput {
-  path: string; // relative to the skill folder, e.g. "references/example.md"
-  bytes: Buffer;
-  contentType: string;
-}
-
-export interface NewSkillFromFilesInput extends NewSkillInput {
-  refs: ImportedRefInput[];
+  refs: ImportedRef[];
 }
 
 // Keeps a relative reference path safe as an object key: rejects traversal and
@@ -194,13 +195,12 @@ function sanitizeRefPath(path: string): string | null {
   return isDisallowedRef(segs[segs.length - 1]) ? null : rel;
 }
 
-// Creates a skill together with its reference files in one operation (used by the
-// GitHub import). SKILL.md and each reference are written to the object store with
-// their relative paths preserved, then the row is inserted. On any failure the
-// written objects are removed so no orphans remain.
+// Creates a skill together with its reference files in one operation. SKILL.md and each
+// reference are written to the object store with their relative paths preserved, then the
+// row is inserted. On any failure the written objects are removed so no orphans remain.
 export async function createSkillFromFiles(
   library: SkillLibrary,
-  input: NewSkillFromFilesInput,
+  input: NewSkillInput,
 ): Promise<SkillRow> {
   const fm = parseFrontmatter(input.markdown);
   const name = (input.name ?? fm.name ?? '').trim();
@@ -215,16 +215,17 @@ export async function createSkillFromFiles(
   const files: SkillRef[] = [];
   try {
     const mdKey = skillMdKey(prefix);
-    await putObject(mdKey, Buffer.from(input.markdown, 'utf8'), 'text/markdown');
+    const markdown = Buffer.from(input.markdown, 'utf8');
+    await putObject(mdKey, markdown, 'text/markdown');
     written.push(mdKey);
 
     for (const ref of input.refs) {
       const rel = sanitizeRefPath(ref.path);
       if (!rel) continue;
       const s3Key = `${prefix}/${rel}`;
-      await putObject(s3Key, ref.bytes, ref.contentType || 'application/octet-stream');
+      await putObject(s3Key, ref.bytes, ref.contentType);
       written.push(s3Key);
-      files.push({ path: rel, s3Key, size: ref.bytes.length });
+      files.push({ path: rel, s3Key, size: ref.bytes.length, hash: hashBytes(ref.bytes) });
     }
 
     const [row] = await db
@@ -237,6 +238,7 @@ export async function createSkillFromFiles(
         sourceUrl: input.sourceUrl ?? null,
         s3Prefix: prefix,
         files,
+        contentHash: hashContent(hashBytes(markdown), files),
       })
       .returning(dtoColumns);
     return mapRow(row);
@@ -246,7 +248,7 @@ export async function createSkillFromFiles(
   }
 }
 
-export interface SkillPatch {
+interface SkillPatch {
   name?: string;
   description?: string;
   markdown?: string;
@@ -256,32 +258,28 @@ export async function updateSkill(
   id: number,
   library: SkillLibrary,
   patch: SkillPatch,
-): Promise<SkillRow | null> {
+): Promise<SkillRow> {
   if (patch.markdown !== undefined && Buffer.byteLength(patch.markdown) > MAX_SKILL_BYTES)
     throw new HttpError(413, 'Skill markdown is too large');
   const set: Partial<typeof agentSkill.$inferInsert> = {};
   if (patch.name !== undefined) set.name = patch.name;
   if (patch.description !== undefined) set.description = patch.description;
+  const markdown = patch.markdown === undefined ? null : Buffer.from(patch.markdown, 'utf8');
   try {
-    // Reject a duplicate name before replacing the shared instructions.
     await db.transaction(async (tx) => {
       const where = and(eq(agentSkill.id, id), ownedBy(library));
       const [skill] = await tx
-        .select({ s3Prefix: agentSkill.s3Prefix })
+        .select({ s3Prefix: agentSkill.s3Prefix, files: agentSkill.files })
         .from(agentSkill)
         .where(where)
         .for('no key update');
       if (!skill) throw new HttpError(404, 'Skill not found');
+      if (markdown) set.contentHash = hashContent(hashBytes(markdown), skill.files as SkillRef[]);
       if (Object.keys(set).length > 0) {
         await tx.update(agentSkill).set(set).where(where);
       }
-      if (patch.markdown !== undefined) {
-        await putObject(
-          skillMdKey(skill.s3Prefix),
-          Buffer.from(patch.markdown, 'utf8'),
-          'text/markdown',
-        );
-      }
+      // The text goes last, so a duplicate name is refused before the stored text is replaced.
+      if (markdown) await putObject(skillMdKey(skill.s3Prefix), markdown, 'text/markdown');
     });
   } catch (err) {
     rethrowDuplicate(err, 'skill');
@@ -300,14 +298,13 @@ export async function addReference(
   contentType: string,
 ) {
   const safeName = transliterate(filename).replace(/[^A-Za-z0-9._-]/g, '_');
-  if (!safeName || isDisallowedRef(safeName)) {
-    throw new HttpError(400, 'This file type is not allowed as a skill reference');
-  }
-  const path = `refs/${safeName}`;
+  const path = sanitizeRefPath(`refs/${safeName}`);
+  if (!path) throw new HttpError(400, 'This file type is not allowed as a skill reference');
   return changeReferences(id, library, async (prefix, files) => {
     const s3Key = `${prefix}/${path}`;
-    await putObject(s3Key, bytes, contentType || 'application/octet-stream');
-    return [...files.filter((f) => f.path !== path), { path, s3Key, size: bytes.length }];
+    await putObject(s3Key, bytes, contentType);
+    const added = { path, s3Key, size: bytes.length, hash: hashBytes(bytes) };
+    return [...files.filter((f) => f.path !== path), added];
   });
 }
 
@@ -316,13 +313,13 @@ export async function updateReference(
   library: SkillLibrary,
   path: string,
   bytes: Buffer,
-  contentType: string,
 ) {
   return changeReferences(id, library, async (_, files) => {
     const ref = files.find((f) => f.path === path);
     if (!ref) throw new HttpError(404, 'Reference file not found');
-    await putObject(ref.s3Key, bytes, contentType || 'application/octet-stream');
-    return files.map((f) => (f.path === path ? { ...f, size: bytes.length } : f));
+    await putObject(ref.s3Key, bytes, 'text/markdown');
+    const changed = { ...ref, size: bytes.length, hash: hashBytes(bytes) };
+    return files.map((f) => (f === ref ? changed : f));
   });
 }
 
@@ -346,17 +343,38 @@ function changeReferences(
     const where = and(eq(agentSkill.id, id), ownedBy(library));
     const [row] = await tx.select().from(agentSkill).where(where).for('no key update');
     if (!row) throw new HttpError(404, 'Skill not found');
+    // A SKILL.md that cannot be read does not block changes to the other files. The skill then
+    // has no hash until the background pass.
+    const markdownHash = await hashObject(skillMdKey(row.s3Prefix)).catch(() => null);
     const files = await change(row.s3Prefix, row.files as SkillRef[]);
-    const [updated] = await tx.update(agentSkill).set({ files }).where(where).returning(dtoColumns);
+    const contentHash = hashContent(markdownHash, files);
+    const [updated] = await tx
+      .update(agentSkill)
+      .set({ files, contentHash })
+      .where(where)
+      .returning(dtoColumns);
     return mapRow(updated);
   });
 }
 
 export async function deleteSkill(id: number, library: SkillLibrary): Promise<boolean> {
-  const [skill] = await db
-    .delete(agentSkill)
-    .where(and(eq(agentSkill.id, id), ownedBy(library)))
-    .returning({ s3Prefix: agentSkill.s3Prefix, files: agentSkill.files });
+  const where = and(eq(agentSkill.id, id), ownedBy(library));
+  const skill = await db.transaction(async (tx) => {
+    const [found] = await tx.select({ id: agentSkill.id }).from(agentSkill).where(where);
+    if (!found) return null;
+    await lockCopies(id, library, tx);
+    // An agent deleted meanwhile must not get a link.
+    const moves = await replacements([id], tx).for('key share', { of: aiAgent });
+    const links = moves.flatMap(({ agentId, skillId }) =>
+      skillId === null ? [] : { agentId, skillId },
+    );
+    if (links.length > 0) await tx.insert(agentSkillLink).values(links).onConflictDoNothing();
+    const [deleted] = await tx
+      .delete(agentSkill)
+      .where(where)
+      .returning({ s3Prefix: agentSkill.s3Prefix, files: agentSkill.files });
+    return deleted;
+  });
   if (!skill) return false;
   await deleteObjects(skillObjectKeys(skill));
   return true;
@@ -379,18 +397,15 @@ export async function workspaceSkillObjectKeys(
   workspaceId: number,
   executor: DbExecutor,
 ): Promise<string[]> {
-  const teams = executor
-    .select({ id: team.id })
-    .from(team)
-    .where(eq(team.workspaceId, workspaceId));
   const skills = await executor
     .select({ s3Prefix: agentSkill.s3Prefix, files: agentSkill.files })
     .from(agentSkill)
-    .where(or(eq(agentSkill.workspaceId, workspaceId), inArray(agentSkill.teamId, teams)));
+    .where(bothSides({ workspaceId }));
   return skills.flatMap(skillObjectKeys);
 }
 
-// Recheck the agent's current scope even when a link already exists.
+// Recheck the agent's current scope even when a link already exists. Of two skills with one name
+// the agent gets the shared one.
 export async function listAgentSkills(agentId: number): Promise<SkillRow[]> {
   const rows = await db
     .select(dtoColumns)
@@ -399,10 +414,12 @@ export async function listAgentSkills(agentId: number): Promise<SkillRow[]> {
     .innerJoin(agentSkill, eq(agentSkill.id, agentSkillLink.skillId))
     .where(and(eq(agentSkillLink.agentId, agentId), availableSkill(aiAgent.teamId)))
     .orderBy(agentSkill.name, agentSkill.id);
-  return rows.map(mapRow);
+  const shared = new Set(rows.filter((row) => row.teamId === null).map((row) => row.name));
+  return rows.filter((row) => row.teamId === null || !shared.has(row.name)).map(mapRow);
 }
 
-// Ignore unknown ids and those outside the team's two libraries.
+// Ignore unknown ids and those outside the team's two libraries. A team skill with the name of a
+// shared one cannot be turned on. Where it was on, it stays until the shared one is turned on.
 export async function setAgentSkills(
   agentId: number,
   teamId: number,
@@ -423,24 +440,46 @@ export async function setAgentSkills(
       .for('no key update');
     if (!agent) throw new HttpError(404, 'Agent not found');
     // Lock selected skills before their links, in the same order as a cascading delete.
-    const valid =
-      add.length === 0
-        ? []
-        : await tx
-            .select({ skillId: agentSkill.id })
-            .from(agentSkill)
-            .where(and(availableSkill(teamId), inArray(agentSkill.id, add)))
-            .for('key share');
+    const valid = await tx
+      .select({ skillId: agentSkill.id, teamId: agentSkill.teamId, name: agentSkill.name })
+      .from(agentSkill)
+      .where(and(availableSkill(teamId), inArray(agentSkill.id, add)))
+      .orderBy(agentSkill.id)
+      .for('key share');
+    const linked = tx
+      .select({ id: agentSkillLink.skillId })
+      .from(agentSkillLink)
+      .where(eq(agentSkillLink.agentId, agentId));
+    const [blocked] = await tx
+      .select({ name: agentSkill.name })
+      .from(agentSkill)
+      .where(
+        and(inArray(agentSkill.id, add), overridden(teamId), notInArray(agentSkill.id, linked)),
+      )
+      .limit(1);
+    if (blocked) {
+      throw new HttpError(
+        409,
+        `The workspace has a skill named "${blocked.name}". Turn that one on or rename the team's.`,
+      );
+    }
+    const sharedNames = valid.filter((skill) => skill.teamId === null).map((skill) => skill.name);
+    const replaced = tx
+      .select({ id: agentSkill.id })
+      .from(agentSkill)
+      .where(and(eq(agentSkill.teamId, teamId), inArray(agentSkill.name, sharedNames)));
     await tx
       .delete(agentSkillLink)
       .where(
-        and(eq(agentSkillLink.agentId, agentId), remove && inArray(agentSkillLink.skillId, remove)),
+        and(
+          eq(agentSkillLink.agentId, agentId),
+          remove &&
+            or(inArray(agentSkillLink.skillId, remove), inArray(agentSkillLink.skillId, replaced)),
+        ),
       );
-    if (valid.length > 0) {
-      await tx
-        .insert(agentSkillLink)
-        .values(valid.map(({ skillId }) => ({ agentId, skillId })))
-        .onConflictDoNothing();
-    }
+    const links = valid
+      .filter((skill) => skill.teamId === null || !sharedNames.includes(skill.name))
+      .map(({ skillId }) => ({ agentId, skillId }));
+    if (links.length > 0) await tx.insert(agentSkillLink).values(links).onConflictDoNothing();
   });
 }

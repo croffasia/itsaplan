@@ -15,7 +15,7 @@ export default function WorkspaceAgentSkillsSection({ workspaceId }: { workspace
       <AgentSkillLibrary
         header={{ title: t('title'), description: t('workspaceDescription'), wide: true }}
         library={library}
-        permissions={{ read: true, create: true, edit: true, delete: true }}
+        permissions={{ edit: true, delete: true }}
         onCreate={() => setCreating(true)}
       />
       {creating && <SkillCreateDialog library={library} onClose={() => setCreating(false)} />}

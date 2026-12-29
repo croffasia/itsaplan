@@ -10,6 +10,9 @@ export interface SkillRef {
 
 export type SkillLibrary = { teamId: number } | { workspaceId: number };
 
+// Which skills a team's list holds: its own, or those its workspace shares with it.
+export type SkillScope = 'team' | 'workspace';
+
 function skillPath(library: SkillLibrary) {
   return 'teamId' in library
     ? `/teams/${library.teamId}/agent-skills`
@@ -27,6 +30,29 @@ export interface AgentSkill {
   sourceUrl: string | null;
   files: SkillRef[];
   createdAt: string;
+}
+
+// One of the skills in a workspace and its teams that have the same text or the same name.
+export interface SkillCopy {
+  id: number;
+  name: string;
+  teamId: number | null;
+  workspaceId: number | null;
+  teamName: string | null;
+  // False when only the name is the same.
+  sameContent: boolean;
+  deletable: boolean;
+  // What the agents that use this copy get when it is deleted: the same text, another text under
+  // the same name, or nothing.
+  movedAgents: number;
+  changedAgents: number;
+  losingAgents: number;
+}
+
+export interface SkillListItem extends AgentSkill {
+  // The skill's copies on the other side, in the workspace for a team's skill and in its teams for
+  // a shared one, with the skill itself among them. Empty without any.
+  copies: SkillCopy[];
 }
 
 export interface NewSkillInput {
@@ -53,18 +79,19 @@ export interface GithubSkillCandidate {
 }
 
 // What the library list asks for: the window, a search over the name and description,
-// and the sources to keep.
+// the sources to keep and, in a team's library, the scope.
 export interface SkillListParams extends PageParams {
+  scope?: SkillScope;
   search?: string;
   sources?: AgentSkill['source'][];
 }
 
 export const listSkills = (library: SkillLibrary, params: SkillListParams) =>
-  request<Page<AgentSkill>>(
-    `${skillPath(library)}${pageQuery(params, { search: params.search, source: params.sources?.join(',') })}`,
+  request<Page<SkillListItem>>(
+    `${skillPath(library)}${pageQuery(params, { scope: params.scope, search: params.search, source: params.sources?.join(',') })}`,
   );
 
-// The whole library, which the agent editor's skill picker needs entire.
+// Every skill the team's agents can use, its own and the shared ones, for the skill picker.
 export const listSkillOptions = (teamId: number) =>
   request<AgentSkill[]>(`/teams/${teamId}/agent-skills/options`);
 

@@ -1,18 +1,8 @@
 import { HttpError } from '#shared/lib';
+import type { SkillLibrary } from './access';
 import type { createSkillBody } from './model';
 import { MAX_SKILL_BYTES, importGithubSkill } from './skill-format';
-import {
-  addReference,
-  createSkillFromFiles,
-  updateReference,
-  type SkillLibrary,
-  type SkillRow,
-} from './service';
-
-export function requireSkill(skill: SkillRow | null) {
-  if (!skill) throw new HttpError(404, 'Skill not found');
-  return skill;
-}
+import { addReference, createSkillFromFiles, updateReference } from './service';
 
 export async function createLibrarySkill(
   library: SkillLibrary,
@@ -56,5 +46,5 @@ export async function saveSkillReference(
 ) {
   const bytes = Buffer.from(body.content, 'utf8');
   if (bytes.length > MAX_SKILL_BYTES) throw new HttpError(413, 'Reference file is too large');
-  return updateReference(id, library, body.path, bytes, 'text/markdown');
+  return updateReference(id, library, body.path, bytes);
 }

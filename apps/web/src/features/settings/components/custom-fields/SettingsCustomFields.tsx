@@ -70,18 +70,11 @@ export default function SettingsCustomFields({ project }: { project: ProjectDeta
     setAddingScope(null);
   }
 
-  async function saveEdit(id: number, values: FieldFormValues) {
-    await updateCustomField.mutateAsync({
-      id,
-      patch: {
-        name: values.name,
-        showInBody: values.showInBody,
-        fieldType: values.fieldType,
-        memberScope: values.memberScope,
-        options: values.options,
-      },
-    });
-    setEditing(null);
+  function saveEdit(initial: CustomField, values: FieldFormValues) {
+    updateCustomField.mutate(
+      { id: initial.id, patch: { ...values, onlyIfUnchanged: initial } },
+      { onSuccess: () => setEditing((current) => (current === initial ? null : current)) },
+    );
   }
 
   function groupLabel(scope: AddScope): string {
@@ -97,7 +90,7 @@ export default function SettingsCustomFields({ project }: { project: ProjectDeta
         meta={<CustomFieldMeta field={f} />}
         editTitle={t('editField')}
         deleteTitle={t('deleteField')}
-        onEdit={() => setEditing(f)}
+        onEdit={() => setEditing({ ...f })}
         onDelete={() => setDeleting(f)}
       />
     );
@@ -172,7 +165,7 @@ export default function SettingsCustomFields({ project }: { project: ProjectDeta
         <SettingsCustomFieldDialog
           group={groupLabel(editing.issueTypeId ?? 'global')}
           initial={editing}
-          onSubmit={(values) => void saveEdit(editing.id, values)}
+          onSubmit={(values) => saveEdit(editing, values)}
           onClose={() => setEditing(null)}
         />
       )}

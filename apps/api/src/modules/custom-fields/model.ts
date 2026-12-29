@@ -66,6 +66,8 @@ const updateFieldOption = t.Object({
 });
 
 export const updateCustomFieldBody = t.Object({
+  // The field as the editor first saw it, including its ordered options.
+  onlyIfUnchanged: t.Optional(CustomFieldResponse),
   name: t.Optional(t.String({ minLength: 1 })),
   showInBody: t.Optional(t.Boolean()),
   // Changing the type clears the values issues hold in this field: they are stored

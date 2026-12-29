@@ -42,6 +42,8 @@ export interface CustomField {
 // fieldType clears them, a narrowed memberScope clears the ones it no longer allows,
 // and an option missing from `options` is deleted along with the selections of it.
 export interface CustomFieldPatch {
+  // Original snapshot from when the form opened. A mismatch returns 409.
+  onlyIfUnchanged?: CustomField;
   name?: string;
   showInBody?: boolean;
   fieldType?: CustomFieldType;

@@ -88,7 +88,9 @@ export const customFieldRoutes = new Elysia({
           'Update a custom field. Changing its type clears all its values on issues, except that ' +
           'a member field becoming multi_member keeps the person it holds. Narrowing ' +
           'the member scope clears the values it no longer allows. An option missing from ' +
-          '`options` is deleted with all its selections.',
+          '`options` is deleted with all its selections. ' +
+          'Pass the original field from list_custom_fields as `onlyIfUnchanged` to reject ' +
+          'the update with 409 if the field or its options have changed.',
         ...mcpTool('update_custom_field', { destructiveHint: true }),
       },
     },

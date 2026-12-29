@@ -448,11 +448,13 @@ export function useCreateCustomField(projectKey: string) {
 }
 
 export function useUpdateCustomField(projectKey: string) {
-  return useProjectMutation(
-    projectKey,
-    ({ id, patch }: { id: number; patch: Parameters<typeof updateCustomField>[2] }) =>
+  const invalidate = useInvalidateProject(projectKey);
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: number; patch: Parameters<typeof updateCustomField>[2] }) =>
       updateCustomField(projectKey, id, patch),
-  );
+    // After a conflict, reopening the editor should show the latest field.
+    onSettled: () => invalidate(),
+  });
 }
 
 export function useDeleteCustomField(projectKey: string) {

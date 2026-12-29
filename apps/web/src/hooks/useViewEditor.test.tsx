@@ -7,6 +7,9 @@ import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { View } from '@/lib/api/endpoints/views';
 import { EMPTY_FILTER_SET, type FilterCondition, type FilterSet } from '@/utils/filters';
+import { useBoardsQuery, useCreateBoard, useUpdateBoard } from '@/services/boards.service';
+import { useViewsQuery } from '@/services/views.service';
+import { qk } from '@/services/queryKeys';
 import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { useViewEditor } from './useViewEditor';
 
@@ -48,12 +51,20 @@ let root: Root;
 let client: QueryClient;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
+let selections: (number | null)[];
 let editor: ReturnType<typeof useViewEditor>;
 
 type Tab = { projectKey: string; activeViewId: number | null; fields?: { id: number }[] | null };
 
 function EditorProbe({ projectKey, activeViewId, fields = null }: Tab) {
-  editor = useViewEditor(projectKey, views, activeViewId, () => {}, true, fields);
+  editor = useViewEditor(
+    projectKey,
+    views,
+    activeViewId,
+    (id) => selections.push(id),
+    true,
+    fields,
+  );
   return null;
 }
 
@@ -94,6 +105,7 @@ beforeEach(async () => {
     localStorage: { configurable: true, value: dom.window.localStorage },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
+  selections = [];
   originalFetch = globalThis.fetch;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -103,7 +115,11 @@ beforeEach(async () => {
   root = createRoot(rootElement);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Drain queued mutation notifications before removing the test window.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   act(() => root.unmount());
   client.clear();
   globalThis.fetch = originalFetch;
@@ -190,6 +206,120 @@ describe('useViewEditor filters', () => {
 
     assert.deepEqual(editor.filters.conditions.map(strip), [strip(bugs)]);
   });
+
+  for (const board of [false, true]) {
+    it(`selects the new ${board ? 'board' : 'view'} before the list refreshes`, async () => {
+      const key = board ? qk.boards : qk.views('P');
+      const list = Promise.withResolvers<Response>();
+      const created = { ...view, id: 10, name: 'Urgent', filters: { conditions: [urgent] } };
+      globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) =>
+        init?.method === 'POST' ? Response.json(created) : list.promise) as typeof fetch;
+      client.setDefaultOptions({ queries: { staleTime: Infinity, retry: false } });
+      client.setQueryData(key, [anyView, view]);
+      let create!: ReturnType<typeof useCreateBoard>;
+      function Tabs() {
+        const project = useViewsQuery(board ? null : 'P');
+        const boards = useBoardsQuery(board);
+        create = useCreateBoard();
+        editor = useViewEditor(
+          board ? 'boards' : 'P',
+          (board ? boards.data : project.data) ?? [],
+          null,
+          (id) => selections.push(id),
+          true,
+          null,
+        );
+        return null;
+      }
+      act(() =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <NextIntlClientProvider locale="en" messages={{}} onError={() => {}}>
+              <Tabs />
+            </NextIntlClientProvider>
+          </QueryClientProvider>,
+        ),
+      );
+      if (board) {
+        await act(async () => {
+          const saved = await create.mutateAsync({
+            name: created.name,
+            teamIds: [],
+            projectIds: [1],
+          });
+          selections.push(saved.id);
+        });
+      } else {
+        act(() => editor.beginNewView());
+        act(() => {
+          editor.setDraftName(created.name);
+          editor.changeFilters(created.filters);
+        });
+        await act(async () => editor.saveEdits());
+      }
+      assert.deepEqual(selections, [created.id]);
+      assert.equal(client.getQueryState(key)?.fetchStatus, 'fetching');
+      const tabs = client.getQueryData<View[]>(key)!;
+      assert.deepEqual(
+        tabs.map((t) => t.id),
+        [anyView.id, view.id, created.id],
+      );
+      assert.deepEqual(tabs.at(-1)?.filters, created.filters);
+      list.resolve(Response.json(tabs));
+    });
+
+    it(`reopens the saved ${board ? 'board' : 'view'} while the list refreshes`, async () => {
+      const key = board ? qk.boards : qk.views('P');
+      const list = Promise.withResolvers<Response>();
+      let reads = 0;
+      globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PATCH')
+          return Response.json({ ...view, ...JSON.parse(String(init.body)) });
+        reads++;
+        return list.promise;
+      }) as typeof fetch;
+      client.setDefaultOptions({ queries: { staleTime: Infinity, retry: false } });
+      client.setQueryData(key, [anyView, view]);
+      function Tabs() {
+        const project = useViewsQuery(board ? null : 'P');
+        const boards = useBoardsQuery(board);
+        const update = useUpdateBoard();
+        editor = useViewEditor(
+          board ? 'boards' : 'P',
+          (board ? boards.data : project.data) ?? [],
+          view.id,
+          () => {},
+          true,
+          null,
+          board ? (id, patch) => update.mutateAsync({ id, patch }) : undefined,
+        );
+        return null;
+      }
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <NextIntlClientProvider locale="en" messages={{}} onError={() => {}}>
+              <Tabs />
+            </NextIntlClientProvider>
+          </QueryClientProvider>,
+        ),
+      );
+      act(() => editor.beginEditView(editor.activeView!));
+      act(() => {
+        editor.setDraftName('My urgent work');
+        editor.changeFilters({ conditions: [urgent] });
+      });
+      await act(async () => {
+        await editor.saveEdits();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      assert.equal(reads, 1);
+      act(() => editor.beginEditView(editor.activeView!));
+      assert.equal(editor.draftName, 'My urgent work');
+      assert.deepEqual(editor.filters.conditions.map(strip), [strip(urgent)]);
+      list.resolve(Response.json(client.getQueryData(key)));
+    });
+  }
 
   it('moves the stored set into the view on Save', async () => {
     const patches: unknown[] = [];
@@ -326,6 +456,261 @@ describe('useViewEditor filters', () => {
       P: { all: { conditions: [inP] } },
       Q: { all: { conditions: [inQ] } },
     });
+  });
+
+  for (const action of ['new', 'duplicate', 'edit']) {
+    it(`waits for the target tab before saving (${action})`, async () => {
+      const requests: string[] = [];
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push(`${init?.method} ${new URL(String(input)).pathname}`);
+        return Response.json(anyView);
+      }) as typeof fetch;
+      render({ projectKey: 'P', activeViewId: view.id });
+      act(() => {
+        if (action === 'new') editor.beginNewView();
+        else if (action === 'duplicate') editor.beginDuplicate(anyView, 'Copy');
+        else editor.beginEditView(anyView);
+      });
+      const target = action === 'edit' ? anyView.id : null;
+      assert.deepEqual(selections, [target]);
+      await act(() => editor.saveEdits());
+      assert.deepEqual(requests, []);
+      assert.equal(editor.editing, false);
+
+      render({ projectKey: 'P', activeViewId: target });
+      assert.equal(editor.editing, true);
+      const conditions = action === 'new' ? [bugs] : [bugs, mine];
+      assert.deepEqual(editor.filters.conditions.map(strip), conditions.map(strip));
+      if (action === 'new') act(() => editor.setDraftName('New'));
+      await act(() => editor.saveEdits());
+      assert.deepEqual(requests, [action === 'edit' ? 'PATCH /views/8' : 'POST /projects/P/views']);
+    });
+  }
+
+  it('drops an interrupted duplicate when another project opens its All tab', () => {
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.beginDuplicate(anyView, 'Copy'));
+    render({ projectKey: 'Q', activeViewId: null });
+    assert.equal(editor.editing, false);
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+    render({ projectKey: 'P', activeViewId: null });
+    assert.equal(editor.editing, false);
+  });
+
+  it('does not reopen an edit cancelled during navigation', () => {
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.beginEditView(anyView));
+    act(() => editor.cancelEdits());
+    render({ projectKey: 'P', activeViewId: anyView.id });
+    assert.equal(editor.editing, false);
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+  });
+
+  it('submits a new view once and leaves a later selection alone', async () => {
+    const response = Promise.withResolvers<Response>();
+    let requests = 0;
+    globalThis.fetch = (async () => {
+      requests++;
+      return response.promise.then((result) => result.clone());
+    }) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: null });
+    act(() => editor.beginNewView());
+    act(() => editor.setDraftName('New view'));
+    let pending!: Promise<unknown>;
+    await act(async () => {
+      pending = Promise.all([editor.saveEdits(), editor.saveEdits()]);
+    });
+    render({ projectKey: 'P', activeViewId: 7 });
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    await act(async () => {
+      response.resolve(Response.json({ ...view, id: 10 }));
+      await pending;
+    });
+    assert.equal(requests, 1);
+    assert.deepEqual(selections, []);
+    assert.deepEqual(editor.filters, { conditions: [mine] });
+  });
+
+  it('clears filters folded into a save after leaving for a different draft', async () => {
+    const response = Promise.withResolvers<Response>();
+    globalThis.fetch = (async () => response.promise) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.changeFilters({ conditions: [urgent] }));
+    act(() => editor.beginEditView(view));
+    act(() => editor.changeFilters({ conditions: [bugs] }));
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = editor.saveEdits();
+    });
+
+    render({ projectKey: 'P', activeViewId: anyView.id });
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    act(() => editor.beginEditView(anyView));
+    await act(async () => {
+      response.resolve(Response.json(view));
+      await pending;
+    });
+
+    assert.equal(editor.editing, true);
+    assert.deepEqual(stored(), { P: { [anyView.id]: { conditions: [mine] } } });
+    render({ projectKey: 'P', activeViewId: view.id });
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+  });
+
+  for (const changed of [false, true]) {
+    it(`reopens a tab before Save completes with ${changed ? 'new' : 'no'} ad-hoc filters`, async () => {
+      const response = Promise.withResolvers<Response>();
+      globalThis.fetch = (async () => response.promise) as typeof fetch;
+      render({ projectKey: 'P', activeViewId: view.id });
+      act(() => editor.changeFilters({ conditions: [urgent] }));
+      act(() => editor.beginEditView(view));
+      let pending!: Promise<void>;
+      await act(async () => {
+        pending = editor.saveEdits();
+      });
+      render({ projectKey: 'P', activeViewId: null });
+      render({ projectKey: 'P', activeViewId: view.id });
+      if (changed) act(() => editor.changeFilters({ conditions: [mine] }));
+      await act(async () => {
+        response.resolve(Response.json(view));
+        await pending;
+      });
+      assert.deepEqual(editor.filters, changed ? { conditions: [mine] } : EMPTY_FILTER_SET);
+      assert.deepEqual(stored().P[view.id], changed ? { conditions: [mine] } : undefined);
+    });
+  }
+
+  it('clears folded filters even when a deleted field drops out during the edit', async () => {
+    globalThis.fetch = (async () => Response.json(view)) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.changeFilters({ conditions: [urgent, onDeletedField] }));
+    act(() => editor.beginEditView(view));
+    render({ projectKey: 'P', activeViewId: view.id, fields: [] });
+    await act(() => editor.saveEdits());
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+    assert.deepEqual(stored(), { P: {} });
+  });
+
+  it('restores All when Back visits a deleted view during a draft', () => {
+    render({ projectKey: 'P', activeViewId: null });
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    act(() => editor.changeView('calendar'));
+    act(() => editor.beginDuplicate(view, 'Copy'));
+    assert.equal(editor.view, 'table');
+    render({ projectKey: 'P', activeViewId: 999 });
+    render({ projectKey: 'P', activeViewId: null });
+    assert.equal(editor.editing, false);
+    assert.deepEqual(editor.filters, { conditions: [mine] });
+    assert.equal(editor.view, 'calendar');
+  });
+
+  it('does not close a different draft or erase its filters when the old save finishes', async () => {
+    const response = Promise.withResolvers<Response>();
+    globalThis.fetch = (async () => response.promise) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: 8 });
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    act(() => editor.beginEditView(anyView));
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = editor.saveEdits();
+    });
+    render({ projectKey: 'P', activeViewId: 7 });
+    act(() => editor.beginEditView(view));
+    act(() => editor.changeFilters({ conditions: [urgent] }));
+    await act(async () => {
+      response.resolve(Response.json(anyView));
+      await pending;
+    });
+    assert.equal(editor.editing, true);
+    assert.deepEqual(editor.filters, { conditions: [urgent] });
+    assert.deepEqual(stored().P['8'], { conditions: [mine] });
+  });
+
+  for (const destination of ['another tab', 'project settings', 'another project']) {
+    it(`does not redirect a pending create from ${destination}`, async () => {
+      const response = Promise.withResolvers<Response>();
+      globalThis.fetch = (async () => response.promise) as typeof fetch;
+      for (const key of ['P', 'Q']) client.setQueryData(qk.views(key), []);
+      render({ projectKey: 'P', activeViewId: null });
+      act(() => editor.changeFilters({ conditions: [mine] }));
+      act(() => editor.changeView('calendar'));
+      act(() => editor.beginNewView());
+      act(() => editor.changeFilters({ conditions: [urgent] }));
+      act(() => editor.changeView('timeline'));
+      act(() => editor.setDraftName('New view'));
+      let pending!: Promise<void>;
+      await act(async () => {
+        pending = editor.saveEdits();
+      });
+      if (destination === 'another tab') act(() => editor.selectView(7));
+      if (destination === 'project settings') window.history.pushState({}, '', '/P/settings');
+      if (destination === 'another project') render({ projectKey: 'Q', activeViewId: null });
+      await act(async () => {
+        response.resolve(Response.json({ ...view, id: 10 }));
+        await pending;
+      });
+      assert.deepEqual(selections, destination === 'another tab' ? [7] : []);
+      if (destination === 'project settings') {
+        assert.equal(editor.editing, false);
+        assert.deepEqual(editor.filters, { conditions: [mine] });
+        assert.equal(editor.view, 'calendar');
+      }
+      assert.equal(client.getQueryState(qk.views('P'))?.isInvalidated, true);
+      assert.equal(client.getQueryState(qk.views('Q'))?.isInvalidated, false);
+    });
+  }
+
+  it('does not leave the next tab when hiding the old one finishes', async () => {
+    const response = Promise.withResolvers<Response>();
+    globalThis.fetch = (async () => response.promise) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: 7 });
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = editor.hideView(view);
+    });
+    render({ projectKey: 'P', activeViewId: 8 });
+    await act(async () => {
+      response.resolve(new Response(null, { status: 204 }));
+      await pending;
+    });
+    assert.deepEqual(selections, []);
+  });
+
+  it('keeps a reopened edit on the same view when an older request completes', async () => {
+    const response = Promise.withResolvers<Response>();
+    globalThis.fetch = (async () => response.promise) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: 7 });
+    act(() => editor.beginEditView(view));
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = editor.saveEdits();
+    });
+    act(() => editor.cancelEdits());
+    act(() => editor.beginEditView(view));
+    act(() => editor.setDraftName('New name'));
+    await act(async () => {
+      response.resolve(Response.json(view));
+      await pending;
+    });
+    assert.equal(editor.editing, true);
+    assert.equal(editor.draftName, 'New name');
+  });
+
+  it('lets the editor retry the same draft after a failed save', async () => {
+    render({ projectKey: 'P', activeViewId: 7 });
+    act(() => editor.beginEditView(view));
+    act(() => editor.setDraftName('Retry me'));
+    globalThis.fetch = (async () => new Response(null, { status: 503 })) as typeof fetch;
+    await act(async () => {
+      await assert.rejects(editor.saveEdits());
+    });
+    assert.equal(editor.saving, false);
+    assert.equal(editor.editing, true);
+    assert.equal(editor.draftName, 'Retry me');
+    globalThis.fetch = (async () => Response.json(view)) as typeof fetch;
+    await act(() => editor.saveEdits());
+    assert.equal(editor.editing, false);
+    assert.equal(editor.saving, false);
   });
 
   it('persists statusOrder per project on the All tab and only on Save for a saved view', async () => {

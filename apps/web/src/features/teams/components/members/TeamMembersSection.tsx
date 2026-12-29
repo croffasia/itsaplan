@@ -61,7 +61,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
   const deleteInvite = useDeleteTeamInvite(teamId);
   const renewInvite = useRenewTeamInvite(teamId);
   const sendInviteEmail = useSendTeamInviteEmail(teamId);
-  const removeMember = useRemoveTeamMember(teamId);
+  const removeMember = useRemoveTeamMember(teamId, team?.workspaceId);
   const agentPermissions = useTeamQuery(teamId).data?.permissions.ai_agents;
   const [creatingAgent, setCreatingAgent] = useState(false);
   const [inviting, setInviting] = useState(false);

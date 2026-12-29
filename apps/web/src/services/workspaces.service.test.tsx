@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { listWorkspaceMembers } from '@/lib/api/endpoints/workspaces';
 import { qk } from './queryKeys';
-import { useAddWorkspaceMemberTeam } from './workspaces.service';
+import { useRemoveTeamMember } from './teams.service';
+import { useAddWorkspaceMemberTeam, useRemoveWorkspaceAdmin } from './workspaces.service';
 
 it('searches one workspace page and sends only the selected teams on a move', async () => {
   const client = new QueryClient();
@@ -59,6 +60,46 @@ it('searches one workspace page and sends only the selected teams on a move', as
     await save!({ userId: 'user+1', teamId: 2, fromTeamId: 1 });
     assert.deepEqual(JSON.parse(requests[2]!.body!), { teamId: 2, fromTeamId: 1 });
     assert.ok(client.getQueryState(qk.team(1))?.isInvalidated);
+  } finally {
+    globalThis.fetch = original;
+    client.clear();
+  }
+});
+
+it('refreshes the directory and admin candidates after losing a last membership', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
+  const original = globalThis.fetch;
+  let removeAdmin: ReturnType<typeof useRemoveWorkspaceAdmin>['mutateAsync'];
+  let removeMember: ReturnType<typeof useRemoveTeamMember>['mutateAsync'];
+  function Harness() {
+    removeAdmin = useRemoveWorkspaceAdmin(5).mutateAsync;
+    removeMember = useRemoveTeamMember(1, 5).mutateAsync;
+    return null;
+  }
+
+  try {
+    globalThis.fetch = (async () => new Response(null, { status: 204 })) as typeof fetch;
+    renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <Harness />
+      </QueryClientProvider>,
+    );
+
+    const directory = qk.workspaceMembers(5, { page: 2, search: 'Alex' });
+    const otherDirectory = qk.workspaceMembers(6, { page: 1 });
+    const candidates = qk.workspaceManagerCandidates(5, 'Alex');
+    const otherCandidates = qk.workspaceManagerCandidates(6, 'Alex');
+    const read = (queryKey: readonly unknown[]) =>
+      client.fetchQuery({ queryKey, queryFn: async () => [] });
+    for (const key of [directory, otherDirectory]) client.setQueryData(key, ['admin']);
+    await removeAdmin!('admin');
+    assert.deepEqual(await read(directory), []);
+    assert.deepEqual(await read(otherDirectory), ['admin']);
+
+    for (const key of [candidates, otherCandidates]) client.setQueryData(key, ['member']);
+    await removeMember!('member');
+    assert.deepEqual(await read(candidates), []);
+    assert.deepEqual(await read(otherCandidates), ['member']);
   } finally {
     globalThis.fetch = original;
     client.clear();

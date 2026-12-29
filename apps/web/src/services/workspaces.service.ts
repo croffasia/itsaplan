@@ -164,7 +164,11 @@ function useManagerMutation<T>(workspaceId: number, write: (userId: string) => P
   const qc = useQueryClient();
   return useMutation({
     mutationFn: write,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) });
+      // An admin with no team leaves the directory when their grant ends.
+      void qc.invalidateQueries({ queryKey: qk.workspaceMembers(workspaceId) });
+    },
   });
 }
 

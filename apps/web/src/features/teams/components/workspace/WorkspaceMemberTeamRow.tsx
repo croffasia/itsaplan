@@ -33,7 +33,7 @@ export default function WorkspaceMemberTeamRow({
   const t = useTranslations('teams');
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const remove = useRemoveTeamMember(team.id);
+  const remove = useRemoveTeamMember(team.id, team.workspaceId);
   const name = member.name || member.email;
   const provisioned = membership.source === 'scim' && membership.role === 'member';
   const lastOwner = membership.role === 'owner' && team.ownerCount <= 1;

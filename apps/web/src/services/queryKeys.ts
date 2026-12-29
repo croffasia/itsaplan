@@ -35,8 +35,8 @@ export const qk = {
   projects: ['projects'] as const,
   teams: ['teams'] as const,
   // Team rank changes and removals also refresh the workspace directory.
-  workspaceMembers: (workspaceId: number, params: unknown) =>
-    ['teams', 'workspaceMembers', workspaceId, params] as const,
+  workspaceMembers: (workspaceId: number, params?: unknown) =>
+    ['teams', 'workspaceMembers', workspaceId, params ?? {}] as const,
   // One team: its counters and what the caller may do with what it holds.
   team: (teamId: number) => ['team', teamId] as const,
   workspaces: ['workspaces'] as const,

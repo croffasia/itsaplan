@@ -17,8 +17,8 @@ import { getActingUser, getMcpClientRequest, getMcpOAuthToken } from './mcp-requ
 // must work in <img>/<video> and external fetches. The invite lookup
 // (`GET /invites/:token`) renders the accept screen for a logged-out invitee, who
 // signs up from there; only accept/reject (POST) require a session. Every `/share/`
-// GET renders a public read-only shared issue or view, keyed by an unguessable
-// token. All ids are unguessable.
+// GET renders a public read-only shared issue, view or Docs page, keyed by an
+// unguessable token. All ids are unguessable.
 const PUBLIC_GET =
   /^\/attachments\/[^/]+\/raw$|^\/initiative-attachments\/[^/]+\/raw$|^\/avatars\/[^/]+\/raw$|^\/invites\/[^/]+$|^\/share\//;
 
@@ -29,8 +29,8 @@ export type SessionUser = SessionResult['user'];
 
 // Session plugin shared by the planner. Resolves the better-auth session once and
 // puts `user` on the context, so handlers and the access guards read it instead
-// of calling getSession again. A missing session is a 401, except on the public
-// raw-attachment route, which carries no user.
+// of calling getSession again. A missing session is a 401, except on the GET routes in
+// PUBLIC_GET, which carry no user.
 //
 // planner.ts uses this as the runtime backstop, so every planner route is
 // session-gated. A feature also uses it directly when its handlers or local
@@ -45,7 +45,7 @@ export const authContext = new Elysia({ name: 'auth-context' }).resolve(
   async ({ request, path }): Promise<{ user: SessionUser | null }> => {
     const user = await requestUser(request);
     if (user) return { user: await signedIn(user) };
-    // The public raw-attachment route has no session and needs none.
+    // The GET routes in PUBLIC_GET have no session and need none.
     if (request.method === 'GET' && PUBLIC_GET.test(path)) return { user: null };
     throw new HttpError(401, 'Authentication required');
   },

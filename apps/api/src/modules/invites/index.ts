@@ -509,7 +509,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
   )
 
   // Unguarded by membership: the invitee is not a member yet. The token is
-  // unguessable, so any authenticated caller holding one may read the invite.
+  // unguessable, so anyone holding one, signed in or not, may read the invite.
   .get(
     '/invites/:token',
     async ({ params }) => {

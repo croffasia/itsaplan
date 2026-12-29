@@ -71,7 +71,7 @@ export function requireBrowserSession(request: Request, message: string) {
 
 // Asserts a session is present, returning the user. Handlers under the planner
 // run behind the session guard, but the context type still allows an absent
-// user (the public raw-attachment route has none), so this narrows it and
+// user (the GET routes in PUBLIC_GET have none), so this narrows it and
 // throws 401 when called without a session.
 export function requireUser(user: AuthUser | undefined | null): AuthUser {
   if (!user) throw new HttpError(401, 'Authentication required');

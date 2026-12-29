@@ -287,8 +287,8 @@ export const CycleReportResponse = t.Object({
     {
       description:
         'Story points and estimate minutes per assignee, with what they completed on average ' +
-        'in the last 3 finished cycles in which they had issues. The usual values are null ' +
-        'when there was none.',
+        'over the cycles in which they had issues among the last 3 finished cycles. The usual ' +
+        'values are null when there was none.',
     },
   ),
   logged: t.Object({

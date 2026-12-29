@@ -9,9 +9,10 @@ import { memberPermissions } from '#shared/member-roles';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
 import { projectAccess, type ProjectGrant } from '#shared/workspace-roles';
 
-// The revision engine's read side. The counters themselves are written by the
-// triggers in migration 0070 — no application code bumps them, so a write moves
-// the marker whichever process it came from.
+// The revision engine's read side. The triggers of migration 0070 and later ones write
+// the counters, so a write moves the marker whichever process it came from. The api also
+// moves runner-queue:<projectId> itself when it records a run's steps or writes its trace
+// spans.
 
 // A scope kind a client may ask for: the key it maps to in the revision table and
 // the resource the caller must be allowed to read to watch it. Project-wide and
@@ -43,8 +44,8 @@ const scopeKind: Record<string, ScopeKind> = {
 let extensionKinds: Record<string, ScopeKind> = {};
 
 // The scope kinds an extension adds, whose rows its own triggers move with `bump_rev`
-// (migration 0070) under a project. Each call replaces the previous ones, and a kind the
-// core has throws.
+// (migration 0070) under a project. Each call replaces the previous ones, and a core kind
+// or runnerQueue throws.
 export function setScopeKinds(next: Record<string, ScopeKind> = {}): void {
   const taken = Object.keys(next).find(
     (kind) => Object.hasOwn(scopeKind, kind) || kind === 'runnerQueue',

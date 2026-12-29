@@ -3670,7 +3670,7 @@ export const notification = pgTable(
 );
 
 // Change markers for live refresh: one counter per scope, bumped by the triggers
-// in migration 0070 on every write to the tables that scope covers. A scope names
+// of migration 0070 and later ones on every write to the tables that scope covers. A scope names
 // what a screen watches — 'board:<projectId>', 'issue:<issueId>',
 // 'initiative:<initiativeId>', 'inbox:<projectId>:<userId>'. Clients poll the
 // counters they watch and refetch the matching queries when one moves; the value
@@ -3679,8 +3679,9 @@ export const notification = pgTable(
 // project_id carries no foreign key on purpose. Deleting a project cascades into
 // its issues, and each of those deletes fires a trigger that inserts a row here
 // for a project that is already gone — a foreign key would abort the delete. The
-// rows are removed by the trigger on project instead. A global initiative's row has
-// none: the api checks it against the initiative's workspace.
+// rows are removed by the trigger on project instead. A row that belongs to no project
+// (an initiative, the Docs of a team or a workspace, or a row kept per user or per team)
+// has none, and the api reads it with a check of its own.
 export const revision = pgTable(
   'revision',
   {

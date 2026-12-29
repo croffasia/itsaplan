@@ -837,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "Apri la squadra ai client MCP e scegli quali progetti raggiungono. Un client vede ciò che il suo token API gli consente.",
+    "description": "Apri la squadra ai client MCP e scegli quali progetti raggiungono. Un client non vede più di quanto vede la persona che lo ha collegato.",
     "access": "Accesso MCP",
     "accessHint": "Disattivato chiude l'intera squadra a MCP.",
     "managerOnly": "Solo un proprietario o un manager della squadra può modificare questo.",

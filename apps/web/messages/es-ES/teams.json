@@ -837,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "Abre el equipo a los clientes MCP y elige a cuáles proyectos acceden. Un cliente ve lo que su clave de API permite.",
+    "description": "Abre el equipo a los clientes MCP y elige a cuáles proyectos acceden. Un cliente no ve más que la persona que lo conectó.",
     "access": "Acceso de MCP",
     "accessHint": "Apagar cierra todo el equipo a MCP.",
     "managerOnly": "Solo un propietario o administrador del equipo puede cambiar esto.",

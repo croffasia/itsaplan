@@ -1,6 +1,6 @@
 {
   "title": "MCP Sunucusu",
-  "description": "{app}'ı yapay zekâ uygulamanıza bağlayın ve işinizi her gün kullandığınız sohbetten yönetin.",
+  "description": "Projelerinizi Claude, ChatGPT ve diğer yapay zeka uygulamalarından yönetin.",
   "disabled": "Devre dışı",
   "offForTeam": "{team} takımı için MCP kapalı.",
   "offForProject": "{team} takımında MCP açık, ancak bu proje için kapalı.",
@@ -9,12 +9,42 @@
   "keyHint": "<link>API anahtarları</link> sayfasından bir anahtar oluşturun, ardından kod parçacığındaki <code>{apiKey}</code> değerini değiştirin.",
   "endpoint": "Sunucu URL'si",
   "clientTabsAria": "İstemci",
-  "addToFile": "<code>{file}</code> dosyasına ekleyin",
+  "addTo": "{app} uygulamasını {client} uygulamasına ekleyin",
+  "addToOther": "{app} uygulamasını başka bir uygulamaya ekleyin",
+  "addButton": "{client} uygulamasına ekle",
+  "manual": "Elle kur",
+  "needsHttps": "{client}, {app} uygulamasına yalnızca herkese açık bir HTTPS adresinden ulaşabilir.",
+  "urlCopied": "URL kopyalandı",
+  "intro": {
+    "claude": "Claude, ad ve sunucu URL'si doldurulmuş olarak açılır. Add'e, ardından Connect'e tıklayın ve giriş yapın.",
+    "chatgpt": "ChatGPT formu bir bağlantıdan dolduramıyor. Sunucuyu beş adımda ekleyin.",
+    "terminal": "İki komutu da terminalinizde çalıştırın. İkincisi giriş için tarayıcıyı açar.",
+    "grokBuild": "Grok Build açılır ve sunucuyu yüklemek isteyip istemediğinizi sorar. Onaylayın, ardından giriş yapın.",
+    "vscode": "VS Code sunucunun sayfasını açar. Install'a tıklayın, ardından giriş yapın."
+  },
+  "steps": {
+    "claudeOpen": "Customize › Connectors'ı açın ve Add custom connector'ı seçin.",
+    "pasteUrl": "Sunucu URL'sini yapıştırın.",
+    "claudeOAuth": "Giriş yöntemi olarak OAuth'u seçin ve Add'e tıklayın.",
+    "claudeConnect": "Connect'e tıklayın ve {app}'a giriş yapın.",
+    "chatgptCopy": "URL'yi kopyala ve ChatGPT'yi aç",
+    "chatgptAdd": "Add'e, ardından Add custom MCP server'a tıklayın.",
+    "chatgptName": "Adını {app} yapın ve kopyaladığınız URL'yi yapıştırın.",
+    "chatgptCreate": "Kutuyu işaretleyin ve Create as a plugin'e tıklayın.",
+    "chatgptInstall": "Eklentiyi yükleyin. Bir sohbette ilk kullandığınızda {app}'a giriş yapın.",
+    "runInTerminal": "Bunu terminalinizde çalıştırın.",
+    "addToFile": "<code>{file}</code> dosyasına ekleyin:",
+    "signInWhenAsked": "Uygulama istediğinde {app}'a giriş yapın.",
+    "vscodeSignIn": "İlk bağlantıda açılan tarayıcıda {app}'a giriş yapın.",
+    "otherAdd": "Uygulamanızda özel bir bağlayıcı veya MCP sunucusu ekleyin.",
+    "otherOAuth": "Uygulama giriş yöntemini sorarsa OAuth'u seçin.",
+    "otherSignIn": "{app}'a giriş yapın ve erişime izin verin.",
+    "sendHeader": "Streamable HTTP üzerinden MCP destekleyen tüm istemciler çalışır. Uç noktaya yönlendirin ve Authorization: Bearer {apiKey} başlığını gönderin."
+  },
   "notes": {
-    "claudeCode": "Bunu terminalinizde çalıştırın.",
+    "claude": "Team ve Enterprise planlarında bağlayıcıyı Organization settings'ten bir sahip ekler.",
     "vscode": "GitHub Copilot gerektirir.",
-    "claudeDesktop": "Claude Desktop uzak sunuculara mcp-remote köprüsü üzerinden bağlanır. Node.js gerektirir.",
-    "other": "Streamable HTTP üzerinden MCP destekleyen tüm istemciler çalışır. Uç noktaya yönlendirin ve Authorization: Bearer {apiKey} başlığını gönderin."
+    "claudeDesktop": "Claude Desktop uzak sunuculara mcp-remote köprüsü üzerinden bağlanır. Node.js gerektirir."
   },
   "clients": {
     "other": "Diğer"
@@ -24,30 +54,6 @@
     "methodTabsAria": "Bağlantı yöntemi",
     "method": "OAuth",
     "personalKey": "API anahtarı",
-    "description": "Claude, ChatGPT ve OAuth ile giriş destekleyen diğer uygulamalar için.",
-    "steps": {
-      "claudeOpen": "Customize › Connectors'ı açın ve Add custom connector'ı seçin.",
-      "pasteUrl": "Sunucu URL'sini yapıştırın.",
-      "claudeOAuth": "Giriş yöntemi olarak OAuth'u seçin ve Add'e tıklayın.",
-      "claudeConnect": "Connect'e tıklayın ve {app}'a giriş yapın.",
-      "chatgptOpen": "Plugins'i açın, +'ya basın ve Add custom MCP server'ı seçin.",
-      "chatgptOAuth": "Sunucu URL'sini yapıştırın ve OAuth'u seçin.",
-      "chatgptInstall": "Eklentiyi oluşturup yükleyin.",
-      "chatgptSignIn": "Bir sohbette kullanın ve ilk seferde {app}'a giriş yapın.",
-      "terminalAdd": "Sunucuyu terminalinizde ekleyin:",
-      "terminalSignIn": "{app}'a giriş yapın. Komut tarayıcıyı açar:",
-      "addToFile": "<code>{file}</code> dosyasına ekleyin:",
-      "signInWhenAsked": "Uygulama istediğinde {app}'a giriş yapın.",
-      "vscodeSignIn": "İlk bağlantıda açılan tarayıcıda {app}'a giriş yapın.",
-      "otherAdd": "Uygulamanızda özel bir bağlayıcı veya MCP sunucusu ekleyin.",
-      "otherOAuth": "Uygulama giriş yöntemini sorarsa OAuth'u seçin.",
-      "otherSignIn": "{app}'a giriş yapın ve erişime izin verin."
-    },
-    "notes": {
-      "claude": "Team ve Enterprise planlarında bağlayıcıyı Organization settings'ten bir sahip ekler.",
-      "chatgpt": "Yalnızca Business, Enterprise ve Edu planlarında, web'de.",
-      "vscode": "GitHub Copilot gerekir."
-    },
     "consent": {
       "title": "{client} için hesabınıza erişim izni verilsin mi?",
       "titleUnnamed": "Adı olmayan bir uygulamaya hesabınıza erişim izni verilsin mi?",

@@ -837,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "Open the team to MCP clients and choose which projects they reach. A client sees what its API key allows.",
+    "description": "Open the team to MCP clients and choose which projects they reach. A client sees no more than the person who connected it.",
     "access": "MCP access",
     "accessHint": "Off closes the whole team to MCP.",
     "managerOnly": "Only a team owner or manager can change this.",

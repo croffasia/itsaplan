@@ -1,6 +1,6 @@
 {
   "title": "MCP-сервер",
-  "description": "Підключіть {app} до свого AI-застосунку й керуйте роботою просто зі звичного чату.",
+  "description": "Керуйте проєктами з Claude, ChatGPT та інших AI-застосунків.",
   "disabled": "Вимкнено",
   "offForTeam": "MCP вимкнено для команди {team}.",
   "offForProject": "У команді {team} MCP увімкнено, але для цього проєкту вимкнено.",
@@ -9,12 +9,42 @@
   "keyHint": "Створіть ключ на сторінці <link>API-ключі</link>, потім замініть <code>{apiKey}</code> у сніпеті.",
   "endpoint": "URL сервера",
   "clientTabsAria": "Клієнт",
-  "addToFile": "Додайте до <code>{file}</code>",
+  "addTo": "Додайте {app} до {client}",
+  "addToOther": "Додайте {app} до іншого застосунку",
+  "addButton": "Додати до {client}",
+  "manual": "Налаштувати вручну",
+  "needsHttps": "{client} може підключитися до {app} лише за публічною адресою з HTTPS.",
+  "urlCopied": "URL скопійовано",
+  "intro": {
+    "claude": "Claude відкриється з уже заповненими назвою та URL сервера. Натисніть Add, потім Connect і увійдіть.",
+    "chatgpt": "ChatGPT не вміє заповнювати форму за посиланням. Додайте сервер за п'ять кроків.",
+    "terminal": "Виконайте обидві команди в терміналі. Друга відкриє браузер для входу.",
+    "grokBuild": "Grok Build відкриється й запропонує встановити сервер. Підтвердьте та увійдіть.",
+    "vscode": "VS Code відкриє сторінку сервера. Натисніть Install і увійдіть."
+  },
+  "steps": {
+    "claudeOpen": "Відкрийте Customize › Connectors і виберіть Add custom connector.",
+    "pasteUrl": "Вставте URL сервера.",
+    "claudeOAuth": "Виберіть OAuth як спосіб входу й натисніть Add.",
+    "claudeConnect": "Натисніть Connect і увійдіть до {app}.",
+    "chatgptCopy": "Скопіювати URL і відкрити ChatGPT",
+    "chatgptAdd": "Натисніть Add, потім Add custom MCP server.",
+    "chatgptName": "Назвіть його {app} і вставте скопійований URL.",
+    "chatgptCreate": "Поставте позначку й натисніть Create as a plugin.",
+    "chatgptInstall": "Установіть плагін. Під час першого використання в чаті увійдіть до {app}.",
+    "runInTerminal": "Виконайте це в терміналі.",
+    "addToFile": "Додайте в <code>{file}</code>:",
+    "signInWhenAsked": "Увійдіть до {app}, коли застосунок попросить.",
+    "vscodeSignIn": "Увійдіть до {app} у браузері, який відкриється під час першого підключення.",
+    "otherAdd": "У застосунку додайте користувацький конектор або MCP-сервер.",
+    "otherOAuth": "Якщо застосунок запитає спосіб входу, виберіть OAuth.",
+    "otherSignIn": "Увійдіть до {app} і дозвольте доступ.",
+    "sendHeader": "Підходить будь-який клієнт із підтримкою MCP через Streamable HTTP. Вкажіть йому endpoint. Надсилайте заголовок Authorization: Bearer {apiKey}."
+  },
   "notes": {
-    "claudeCode": "Виконайте це в терміналі.",
+    "claude": "У тарифах Team і Enterprise конектор додає власник в Organization settings.",
     "vscode": "Потрібен GitHub Copilot.",
-    "claudeDesktop": "Claude Desktop підключається до віддалених серверів через міст mcp-remote. Потрібен Node.js.",
-    "other": "Підходить будь-який клієнт із підтримкою MCP через Streamable HTTP. Вкажіть йому endpoint. Надсилайте заголовок Authorization: Bearer {apiKey}."
+    "claudeDesktop": "Claude Desktop підключається до віддалених серверів через міст mcp-remote. Потрібен Node.js."
   },
   "clients": {
     "other": "Інший"
@@ -24,30 +54,6 @@
     "methodTabsAria": "Спосіб підключення",
     "method": "OAuth",
     "personalKey": "API-ключ",
-    "description": "Для Claude, ChatGPT та інших застосунків із входом через OAuth.",
-    "steps": {
-      "claudeOpen": "Відкрийте Customize › Connectors і виберіть Add custom connector.",
-      "pasteUrl": "Вставте URL сервера.",
-      "claudeOAuth": "Виберіть OAuth як спосіб входу й натисніть Add.",
-      "claudeConnect": "Натисніть Connect і увійдіть до {app}.",
-      "chatgptOpen": "Відкрийте Plugins, натисніть + і виберіть Add custom MCP server.",
-      "chatgptOAuth": "Вставте URL сервера й виберіть OAuth.",
-      "chatgptInstall": "Створіть і встановіть плагін.",
-      "chatgptSignIn": "Використайте його в чаті й під час першого запуску увійдіть до {app}.",
-      "terminalAdd": "Додайте сервер у терміналі:",
-      "terminalSignIn": "Увійдіть до {app}. Команда відкриє браузер:",
-      "addToFile": "Додайте в <code>{file}</code>:",
-      "signInWhenAsked": "Увійдіть до {app}, коли застосунок попросить.",
-      "vscodeSignIn": "Увійдіть до {app} у браузері, який відкриється під час першого підключення.",
-      "otherAdd": "У застосунку додайте користувацький конектор або MCP-сервер.",
-      "otherOAuth": "Якщо застосунок запитає спосіб входу, виберіть OAuth.",
-      "otherSignIn": "Увійдіть до {app} і дозвольте доступ."
-    },
-    "notes": {
-      "claude": "У тарифах Team і Enterprise конектор додає власник в Organization settings.",
-      "chatgpt": "Лише в тарифах Business, Enterprise і Edu, у веб-версії.",
-      "vscode": "Потрібен GitHub Copilot."
-    },
     "consent": {
       "title": "Дозволити {client} доступ до вашого облікового запису?",
       "titleUnnamed": "Дозволити застосунку без назви доступ до вашого облікового запису?",

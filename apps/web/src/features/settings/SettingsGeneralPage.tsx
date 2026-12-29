@@ -25,7 +25,11 @@ function GeneralPage({ project }: { project: ProjectDetail }) {
   const sectionText = useSettingsSectionText()(section.slug);
   const features = useFeatureToggles(project);
   return (
-    <SectionPageView title={sectionText.label} description={sectionText.description}>
+    <SectionPageView
+      title={sectionText.label}
+      description={sectionText.description}
+      docs="projects#general"
+    >
       <SettingsResourceProvider resource={section.resource}>
         <RequirePermission resource={section.resource} action="read">
           <div className="space-y-10">

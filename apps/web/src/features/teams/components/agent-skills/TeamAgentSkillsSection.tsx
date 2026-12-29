@@ -37,6 +37,7 @@ export default function TeamAgentSkillsSection({ teamId }: { teamId: number }) {
   const header = {
     title: t('sections.agentSkills.title'),
     description: t('sections.agentSkills.description'),
+    docs: 'skills',
     wide: true,
   };
 

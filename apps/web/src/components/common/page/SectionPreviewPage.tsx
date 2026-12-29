@@ -13,11 +13,13 @@ export default function SectionPreviewPage({
   feature,
   title,
   description,
+  docs,
   children,
 }: {
   feature: ProFeature;
   title: string;
   description: ReactNode;
+  docs?: string;
   children: ReactNode;
 }) {
   return (
@@ -25,6 +27,7 @@ export default function SectionPreviewPage({
       <PageHeader
         title={title}
         description={description}
+        docs={docs}
         actions={<SectionPreviewBanner feature={feature} />}
         className="mb-0 shrink-0 px-4 py-4 sm:px-6 lg:px-7"
       />

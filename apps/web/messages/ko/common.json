@@ -375,6 +375,8 @@
     "range": "전체 {total}개 중 {first}-{last}"
   },
   "upgradeToPro": "Pro로 업그레이드",
+  "documentation": "도움말",
+  "learnMore": "자세히 알아보기",
   "signingOut": "로그아웃하는 중…",
   "slackApp": {
     "setup": "api.slack.com/apps에서 chat:write 봇 scope와 Redirect URL로 앱을 만드세요. 앱을 Slack 워크스페이스에 설치한 뒤 Basic Information에서 Client ID와 시크릿을 복사하세요.",

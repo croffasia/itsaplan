@@ -66,7 +66,7 @@ export default function BoardLayout({
         return <TableView {...layoutProps} widthScope={widthScope} />;
       case 'timeline':
         if (layoutProject.issues.length === 0) {
-          return <WorkItemsEmpty filters={layoutProps.filters} />;
+          return <WorkItemsEmpty filters={filters} readOnly={readOnly} scoped={viewProps.scoped} />;
         }
         return (
           <TimelineView

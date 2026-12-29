@@ -18,7 +18,9 @@ export default function KanbanBoard({
   completedCycle?: boolean;
 }) {
   if (props.project.issues.length === 0 && !props.settings.showEmptyGroups) {
-    return <WorkItemsEmpty filters={props.filters} />;
+    return (
+      <WorkItemsEmpty filters={props.filters} readOnly={props.readOnly} scoped={props.scoped} />
+    );
   }
 
   const { project, settings } = props;

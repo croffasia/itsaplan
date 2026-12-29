@@ -32,7 +32,7 @@ import { TeamAiAgentTable } from './TeamAiAgentTable';
 export default function TeamAiAgents({
   header,
 }: {
-  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'wide'>;
+  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'docs' | 'wide'>;
 }) {
   const t = useTranslations('teams.agents');
   const { teamId } = useAgentSection();

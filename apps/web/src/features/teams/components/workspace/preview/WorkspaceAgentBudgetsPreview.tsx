@@ -13,7 +13,7 @@ export default function WorkspaceAgentBudgetsPreview() {
   const t = useTranslations('sections.previews.agentBudgets');
 
   return (
-    <SectionPageView title={t('title')} description={t('description')} wide>
+    <SectionPageView title={t('title')} description={t('description')} docs="ai-budgets" wide>
       <SectionPreview feature="agent-budgets">
         <div className="flex flex-col gap-10">
           <section className="flex flex-col gap-5">

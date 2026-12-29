@@ -12,7 +12,7 @@ import InboxEmptyArt from './InboxEmptyArt';
 export default function InboxEmpty() {
   const t = useTranslations('inbox.blank');
   return (
-    <EmptyState art={<InboxEmptyArt />} title={t('title')} description={t('text')}>
+    <EmptyState art={<InboxEmptyArt />} title={t('title')} description={t('text')} docs="inbox">
       <Button variant="ghost" size="sm" asChild>
         <Link href={accountPath('notifications')}>
           <Bell />

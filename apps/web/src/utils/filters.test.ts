@@ -29,6 +29,49 @@ const toAda: FilterCondition = { id: 'c2', field: 'assignee', op: 'is', values: 
 // 1: in Todo, Ada's. 2: in Todo, nobody's. 3: Done, Ada's. 4: Done, Bob's.
 const issues = [issue(1, 1, 'ada'), issue(2, 1), issue(3, 2, 'ada'), issue(4, 2, 'bob')];
 
+describe('initiative label filters', () => {
+  const condition: FilterCondition = {
+    id: 'label',
+    field: 'initiativeLabels',
+    op: 'is',
+    values: [7],
+  };
+  const linked = (id: number, title: string, initiativeLabelIds: number[]): Issue => ({
+    ...issue(id, 1),
+    initiative: { id, title, status: 'active' },
+    initiativeLabelIds,
+  });
+
+  it('keeps renamed initiatives and includes new ones carrying the same label', () => {
+    const saved = toFilterSet({ conditions: [condition] });
+    const current = [linked(1, 'January', [7, 9]), linked(2, 'February', [8]), issue(3, 1)];
+    const ids = (rows: Issue[]) => applyFilters(rows, saved, project).map((item) => item.id);
+    assert.deepEqual(ids(current), [1]);
+    assert.deepEqual(
+      ids([linked(1, 'Renamed', [7]), ...current.slice(1), linked(4, 'March', [7])]),
+      [1, 4],
+    );
+  });
+
+  it('distinguishes initiative labels from issue labels and combines with status', () => {
+    const rows = [
+      linked(1, 'January', [7]),
+      linked(2, 'February', []),
+      { ...issue(3, 1), labelIds: [7] },
+    ];
+    const without: FilterCondition = { ...condition, op: 'is_not' };
+    const byStatus: FilterCondition = {
+      id: 'status',
+      field: 'initiative',
+      op: 'is',
+      values: ['status:active'],
+    };
+    assert.deepEqual(applyFilters(rows, { conditions: [condition] }, project), [rows[0]]);
+    assert.deepEqual(applyFilters(rows, { conditions: [without] }, project), rows.slice(1));
+    assert.deepEqual(applyFilters(rows, { conditions: [without, byStatus] }, project), [rows[1]]);
+  });
+});
+
 describe('filter sets', () => {
   for (const { name, filters, shown } of [
     { name: 'all conditions', filters: { conditions: [inTodo, toAda] }, shown: [1] },

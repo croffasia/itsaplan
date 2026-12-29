@@ -28,7 +28,7 @@ export const PALETTES = [
   'everforest',
   'custom',
 ] as const;
-export const ISSUE_OPEN_MODES = ['panel', 'page'] as const;
+export const ISSUE_OPEN_MODES = ['panel', 'dialog', 'page'] as const;
 export const START_PAGES = [
   'home',
   'inbox',

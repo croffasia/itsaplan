@@ -87,6 +87,7 @@ export default function TeamAgentAnalyticsSection({ teamId }: { teamId: number }
           {t('description')} <RetentionHint />
         </>
       }
+      docs="ai-usage"
       wide
       toolbar={
         canRead && (

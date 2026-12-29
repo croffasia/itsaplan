@@ -329,7 +329,8 @@
     "label": "週期",
     "search": "安排到週期…",
     "empty": "暫無週期。",
-    "none": "無週期"
+    "none": "無週期",
+    "open": "開啟週期"
   },
   "cycleHistory": {
     "title": "週期歷史"

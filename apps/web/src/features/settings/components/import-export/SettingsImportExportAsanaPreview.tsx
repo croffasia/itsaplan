@@ -10,6 +10,7 @@ export default function SettingsImportExportAsanaPreview() {
     <SettingsImportExportLockedPreview
       title={t('title')}
       description={t('description')}
+      docs="import-from-asana"
       items={ITEMS.map((item) => t(`items.${item}`))}
       feature="asana-import"
     />

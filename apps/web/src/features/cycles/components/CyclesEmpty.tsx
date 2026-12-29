@@ -14,6 +14,7 @@ export default function CyclesEmpty({ onCreate }: { onCreate?: () => void }) {
       art={<CyclesEmptyArt />}
       title={t('emptyTitle')}
       description={t('emptyDescription')}
+      docs="cycles"
     >
       {onCreate && (
         <Button size="sm" onClick={onCreate}>

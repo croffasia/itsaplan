@@ -6,8 +6,9 @@ import type { Issue } from '@/lib/api/endpoints/issues';
 import { listedSubtasks } from '@/utils/subtasks';
 import type { SubtaskFilter } from '@/utils/viewSettings';
 
-// A subtask is rendered under its parent, the way a relation is; it gets a card or a
-// row of its own only with "As separate cards/rows" on. The layouts read the project's
+// With the project's Subtasks section on, a subtask is rendered under its parent, the
+// way a relation is, and gets a card or a row of its own only with "As separate
+// cards/rows" on. The layouts read the project's
 // issues before the filter bar narrows them, so the filter bar never hides a subtask from
 // its parent.
 const SubtaskContext = createContext<Map<number, Issue[]>>(new Map());

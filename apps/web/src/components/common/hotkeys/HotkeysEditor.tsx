@@ -25,7 +25,6 @@ export default function HotkeysEditor({
   const t = useTranslations('common.hotkeys');
   const effective = (id: HotkeyId) => overrides[id] ?? base[id];
 
-  // The other command bound to the same combination, which the row names.
   const conflictFor = (def: HotkeyDef): string | null => {
     const combo = effective(def.id);
     const other = HOTKEYS.find((h) => h.id !== def.id && effective(h.id) === combo);

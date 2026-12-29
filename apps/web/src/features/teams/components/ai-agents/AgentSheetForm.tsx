@@ -279,8 +279,6 @@ export function AgentSheetForm({
   const countBadge = (selected: number, total: number) =>
     total > 0 ? `${selected} / ${total}` : undefined;
 
-  // At full width the fields own their scroll container and the footer takes their width;
-  // the compact side panel scrolls here, in a single column.
   const contentWidth = expanded ? AGENT_EXPANDED_WIDTH : '';
 
   const fields = (

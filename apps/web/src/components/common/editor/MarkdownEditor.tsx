@@ -217,8 +217,7 @@ export default function MarkdownEditor({
       // tiptap only instantiates nodes declared in its schema (there is no
       // script/iframe node), so this does not allow arbitrary HTML to execute.
       // breaks:true renders a single newline as a line break (the same semantics
-      // Plane/Linear use), and @repo/editor's markdown.ts reads Markdown with the
-      // same options, so the editor and the api parse it the same way.
+      // Plane/Linear use).
       Markdown.configure({ html: true, linkify: true, breaks: true }),
     ],
     content: defaultValue,

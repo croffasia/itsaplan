@@ -1960,6 +1960,23 @@ export const customField = pgTable(
   ],
 );
 
+// Role assignments stay on the issues. Removing a field unmaps only that role.
+export const projectResponsibility = pgTable(
+  'project_responsibility',
+  {
+    projectId: integer('project_id')
+      .primaryKey()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    enabled: boolean('enabled').notNull().default(false),
+    framework: text('framework').notNull().default('RACI'),
+    responsible: integer('responsible').references(() => customField.id, { onDelete: 'set null' }),
+    owner: integer('owner').references(() => customField.id, { onDelete: 'set null' }),
+    consulted: integer('consulted').references(() => customField.id, { onDelete: 'set null' }),
+    informed: integer('informed').references(() => customField.id, { onDelete: 'set null' }),
+  },
+  (t) => [check('project_responsibility_framework_check', sql`${t.framework} IN ('RACI', 'ROCI')`)],
+);
+
 export const customFieldOption = pgTable(
   'custom_field_option',
   {

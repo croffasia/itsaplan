@@ -1,3 +1,4 @@
+import { Grid2x2CheckIcon } from '@animateicons/react/lucide/grid-2x2-check-icon';
 import { FileIcon } from '@animateicons/react/lucide/file-icon';
 import { BotIcon } from '@animateicons/react/lucide/bot-icon';
 import { ClockIcon } from '@animateicons/react/lucide/clock-icon';
@@ -30,6 +31,7 @@ import { useWorkspaceSlug } from './useWorkspaceSlug';
 // them. The edition adds its own through useHomeSections in `@/cloud`.
 export function useHomeNavSections(): HomeSections {
   const t = useTranslations('nav');
+  const matrix = useTranslations('responsibilities');
   const tSections = useTranslations('sections.settings');
   const ws = useWorkspaceSlug();
   const workspace = useCurrentWorkspace();
@@ -85,6 +87,12 @@ export function useHomeNavSections(): HomeSections {
               slug: 'dashboards',
               label: t('dashboards'),
               icon: LayoutDashboardIcon,
+              group: 'insights',
+            },
+            {
+              slug: 'responsibilities',
+              label: matrix('title'),
+              icon: Grid2x2CheckIcon,
               group: 'insights',
             },
           ]

@@ -93,6 +93,8 @@ import {
 } from '#modules/members/service';
 import { enqueueAgentRun } from '#modules/agents/core/run-queue';
 import { runOrigin } from '#modules/agents/core/run-initiator';
+import type { MatrixEdit } from '#modules/responsibilities/model';
+import { writeAssignment } from '#modules/responsibilities/write';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { applySubtaskAutomation, type AutomationMove } from './automation';
@@ -2065,12 +2067,17 @@ export async function setIssueFieldValue(
     valueEnd?: string | null;
     optionIds?: number[];
     userIds?: string[];
+    matrix?: MatrixEdit;
   },
   actor?: ActivityActor,
 ): Promise<void> {
   const actorUserId = actorId(actor);
   const field = await getCustomFieldById(projectId, fieldId);
   if (!field) throw new HttpError(404, 'Custom field not found');
+
+  if (input.matrix && field.fieldType !== (input.userIds ? 'multi_member' : 'member')) {
+    throw new HttpError(409, 'The member field changed. Reopen the matrix.');
+  }
 
   // A url field stores its value as text but must hold a valid http(s) URL.
   if (field.fieldType === 'url' && typeof input.value === 'string' && input.value !== '') {
@@ -2118,14 +2125,16 @@ export async function setIssueFieldValue(
     for (const userId of addedMembers)
       await assertFieldMember(projectId, field.memberScope, userId);
 
-    await db
-      .delete(issueFieldMember)
-      .where(and(eq(issueFieldMember.issueId, issueId), eq(issueFieldMember.fieldId, fieldId)));
-    if (next.length) {
-      await db
-        .insert(issueFieldMember)
-        .values(next.map((userId) => ({ issueId, fieldId, userId })));
-    }
+    await writeAssignment(projectId, issueId, fieldId, input.matrix, true, async (tx) => {
+      await tx
+        .delete(issueFieldMember)
+        .where(and(eq(issueFieldMember.issueId, issueId), eq(issueFieldMember.fieldId, fieldId)));
+      if (next.length) {
+        await tx
+          .insert(issueFieldMember)
+          .values(next.map((userId) => ({ issueId, fieldId, userId })));
+      }
+    });
     const names = await Promise.all(next.map((userId) => userName(userId)));
     loggedValue = names.length ? names.join(', ') : null;
     loggedId = next.length === 1 ? next[0] : null;
@@ -2183,13 +2192,15 @@ export async function setIssueFieldValue(
       default:
         column = { valueText: (input.value as string) ?? null };
     }
-    await db
-      .insert(issueFieldValue)
-      .values({ issueId, fieldId, ...column })
-      .onConflictDoUpdate({
-        target: [issueFieldValue.issueId, issueFieldValue.fieldId],
-        set: column,
-      });
+    await writeAssignment(projectId, issueId, fieldId, input.matrix, false, async (tx) => {
+      await tx
+        .insert(issueFieldValue)
+        .values({ issueId, fieldId, ...column })
+        .onConflictDoUpdate({
+          target: [issueFieldValue.issueId, issueFieldValue.fieldId],
+          set: column,
+        });
+    });
     const value = input.value;
     if (value == null || value === '') {
       loggedValue = null;

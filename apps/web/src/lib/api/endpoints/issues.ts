@@ -1,3 +1,4 @@
+import type { Responsibility } from '@/lib/api/endpoints/responsibilities';
 import type { CycleStatus } from '@/lib/api/endpoints/cycles';
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ActionEffect, ActionBlocks, ActionInputs } from '@/lib/api/endpoints/actions';
@@ -136,6 +137,7 @@ export interface IssueFieldValue {
 // scalar types, `valueEnd` the end of a datetime_range, `optionIds` the
 // select/multi_select ones; a field uses one or the other.
 export interface IssueFieldValueInput {
+  matrix?: { role: Responsibility; previous: string[] };
   value?: string | number | boolean | null;
   valueEnd?: string | null;
   optionIds?: number[];

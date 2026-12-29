@@ -1884,6 +1884,13 @@
       "when": 1798554316338,
       "tag": "0268_agent_skill_content_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1798563335365,
+      "tag": "0269_project_responsibilities",
+      "breakpoints": true
     }
   ]
 }

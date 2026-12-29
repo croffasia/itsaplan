@@ -1,4 +1,5 @@
 import { t, type Static } from 'elysia';
+import { matrixEdit } from '#modules/responsibilities/model';
 import { MAX_SUBTASK_DEPTH } from '@repo/db';
 import { agentExecutionState, runReceivedAt } from '#modules/agents/model';
 import { ActivityPayloadResponse } from '#shared/activity';
@@ -898,6 +899,7 @@ export const subtaskDispositionQuery = t.Object({
 });
 
 export const setIssueFieldValueBody = t.Object({
+  matrix: t.Optional(matrixEdit),
   value: t.Optional(
     t.Nullable(t.Union([t.String({ maxLength: ISSUE_TEXT_LIMIT }), t.Number(), t.Boolean()])),
   ),

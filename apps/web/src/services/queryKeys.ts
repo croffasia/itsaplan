@@ -12,6 +12,7 @@ const scimKey = (workspaceId: number | null) =>
 // or key scopes its entry. Kept in one registry so a mutation in one service can
 // invalidate another service's queries by the same key.
 export const qk = {
+  responsibilities: (workspaceId: number) => ['responsibilities', workspaceId] as const,
   receivedInvites: ['receivedInvites'] as const,
   joinableWorkspaces: ['joinableWorkspaces'] as const,
   joinableWorkspacesSearch: (search: string) => ['joinableWorkspaces', search] as const,

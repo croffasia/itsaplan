@@ -46,6 +46,7 @@
     "priority": "우선순위",
     "type": "유형",
     "initiative": "이니셔티브",
+    "initiativeLabels": "이니셔티브 라벨",
     "cycle": "사이클",
     "labels": "라벨",
     "dueDate": "마감일",

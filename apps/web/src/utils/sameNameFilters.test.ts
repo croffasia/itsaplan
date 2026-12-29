@@ -11,12 +11,21 @@ const detail = (id: number): ProjectDetail =>
     project: { id, name: `P${id}`, ref: `p${id}`, teamId: 1, availableFeatures: [] },
     columns: [{ id: id * 10, name: 'Todo', stateType: 'unstarted', position: 0 }],
     issueTypes: [{ id: id * 10 + 1, name: 'Bug' }],
-    labels: [],
+    labels: [{ id: id * 10 + 2, name: 'Operations' }],
     labelGroups: [],
     assignees: [],
     viewer: { role: 'member' },
     permissions: {},
-    issues: [{ id, projectId: id, columnId: id * 10, typeId: id * 10 + 1, labelIds: [] }],
+    issues: [
+      {
+        id,
+        projectId: id,
+        columnId: id * 10,
+        typeId: id * 10 + 1,
+        labelIds: [],
+        initiativeLabelIds: [id * 10 + 2],
+      },
+    ],
     plannedCycles: [],
   }) as unknown as ProjectDetail;
 
@@ -32,6 +41,7 @@ const everything = merge(web, api);
 describe('a filter stored over several projects', () => {
   for (const [field, id] of [
     ['type', 11],
+    ['initiativeLabels', 12],
     ['status', 10],
   ] as const) {
     it(`matches a ${field} by name for whoever does not see the project it was picked from`, () => {

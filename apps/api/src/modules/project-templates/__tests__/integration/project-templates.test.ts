@@ -386,7 +386,12 @@ describe('project templates', () => {
       const done = sourceView.columns.find((c) => c.name === 'Done')!;
       await api.projects({ projectKey: 'SRC' }).views.post({
         name: 'Bugs',
-        filters: { conditions: [{ field: 'labels', op: 'any', values: [bug.id] }] },
+        filters: {
+          conditions: [
+            { field: 'labels', op: 'any', values: [bug.id] },
+            { field: 'initiativeLabels', op: 'is', values: [bug.id] },
+          ],
+        },
       });
       await api.projects({ projectKey: 'SRC' })['issue-templates'].post({
         name: 'Bug report',
@@ -404,7 +409,10 @@ describe('project templates', () => {
       const newDone = created.columns.find((c) => c.name === 'Done')!;
       const views = (await api.projects({ projectKey: 'NEW' }).views.get()).data!;
       expect(views.find((v) => v.name === 'Bugs')?.filters).toEqual({
-        conditions: [{ id: '1', field: 'labels', op: 'any', values: [newBug.id] }],
+        conditions: [
+          { id: '1', field: 'labels', op: 'any', values: [newBug.id] },
+          { id: '2', field: 'initiativeLabels', op: 'is', values: [newBug.id] },
+        ],
       });
       const issueTemplates = (await api.projects({ projectKey: 'NEW' })['issue-templates'].get())
         .data!;

@@ -46,6 +46,7 @@
     "priority": "优先级",
     "type": "类型",
     "initiative": "计划",
+    "initiativeLabels": "计划标签",
     "cycle": "周期",
     "labels": "标签",
     "dueDate": "截止日期",

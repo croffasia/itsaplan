@@ -329,7 +329,8 @@
     "label": "Cycle",
     "search": "Plan into cycle…",
     "empty": "No cycles.",
-    "none": "No cycle"
+    "none": "No cycle",
+    "open": "Open cycle"
   },
   "cycleHistory": {
     "title": "Cycle history"

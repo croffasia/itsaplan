@@ -17,7 +17,7 @@ import FilterValueEditor from '@/components/layout/FilterValueEditor';
 // the operator, the values, and a remove button.
 export default function FilterConditionPill({
   spec,
-  cond,
+  cond: saved,
   project,
   onOperatorChange,
   onValuesChange,
@@ -33,6 +33,8 @@ export default function FilterConditionPill({
   const t = useTranslations('filters');
   const tCommon = useTranslations('common');
   const { operatorLabel } = useFilterFields();
+  // Older or incomplete saved conditions can omit the values array.
+  const cond = Array.isArray(saved.values) ? saved : { ...saved, values: [] };
   const opLabel = (op: FilterOperator) => operatorLabel(op, cond.values.length);
   return (
     <div className="flex h-7 max-w-full items-stretch rounded-md bg-muted text-sm">
@@ -55,6 +57,7 @@ export default function FilterConditionPill({
           ))}
         </SelectContent>
       </Select>
+
       <FilterValueEditor spec={spec} cond={cond} onChange={onValuesChange} project={project} />
       <button
         type="button"

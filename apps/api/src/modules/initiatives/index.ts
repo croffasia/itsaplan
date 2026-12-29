@@ -374,7 +374,7 @@ export const initiativeRoutes = new Elysia({
     },
   )
 
-  // Home's "For you" tab lists these beside the issues that wait for the viewer.
+  // Home's Initiatives tab lists these.
   .get(
     '/workspaces/:workspaceId/initiatives/awaiting',
     async ({ params, query, user, request }) => {

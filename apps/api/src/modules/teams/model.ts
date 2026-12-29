@@ -75,8 +75,8 @@ export const TeamResponse = t.Object({
   }),
   source: t.Union([t.Literal('invite'), t.Literal('scim')], {
     description:
-      "How your membership came about. A provisioned one is the identity provider's: you " +
-      'cannot leave the team while it stands.',
+      'How your membership came about. A provisioned one at member rank is the identity ' +
+      "provider's: you cannot leave the team while it stands.",
   }),
   joinedAt: t.String(),
   projectCount: t.Number(),
@@ -128,7 +128,8 @@ export const TeamMemberPageResponse = pageResponse(
       t.Literal('agent'),
     ]),
     source: t.Union([t.Literal('invite'), t.Literal('scim')], {
-      description: "A provisioned membership is the identity provider's and is not removed here.",
+      description:
+        "A provisioned membership at member rank is the identity provider's and is not removed here.",
     }),
     agentId: t.Nullable(t.Number({ description: 'The AI agent this bot user backs.' })),
     username: t.Nullable(t.String({ description: "An agent's mention handle." })),

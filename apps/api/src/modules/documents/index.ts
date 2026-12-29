@@ -347,7 +347,7 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: "List a project's documents",
         description:
-          'List the document tree you can see, without content. q searches the Markdown.',
+          'List the document tree you can see, without content. q searches the title and the Markdown.',
         ...mcpTool('list_documents'),
       },
     },
@@ -386,7 +386,7 @@ export const documentRoutes = new Elysia({
         summary: "List a team's own documents",
         description:
           "List the document tree of a team's own Docs, outside its projects, without content. " +
-          'q searches the Markdown.',
+          'q searches the title and the Markdown.',
         ...mcpTool('list_team_documents'),
       },
     },
@@ -445,7 +445,7 @@ export const documentRoutes = new Elysia({
         summary: "List a workspace's own documents",
         description:
           "List the document tree of a workspace's own Docs, outside its teams and projects, " +
-          'without content. q searches the Markdown.',
+          'without content. q searches the title and the Markdown.',
         ...mcpTool('list_workspace_documents'),
       },
     },
@@ -1203,8 +1203,8 @@ export const documentRoutes = new Elysia({
         description:
           'Make a document public to everyone who reads its Docs, or private to you. A private ' +
           'document can be shared with chosen people: send their user ids in memberIds. Only ' +
-          'its owner can do this. An admin of its Docs must first claim an orphaned public ' +
-          'document with transfer_document_ownership. Subpages of a private document take its ' +
+          'its owner can do this. An admin of its Docs can first take a public document with ' +
+          'transfer_document_ownership. Subpages of a private document take its ' +
           'access and follow its changes; their own access cannot be changed (409).',
         ...mcpTool('set_document_access', { additive: false }),
       },
@@ -1232,8 +1232,8 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Transfer document ownership',
         description:
-          'Give a document to another person who reads its Docs. An admin of its Docs can claim ' +
-          'or transfer a public document whose owner left.',
+          'Give a document to another person who reads its Docs. Its owner can do this, and an ' +
+          'admin of its Docs can take or give away any public document.',
         ...mcpTool('transfer_document_ownership', { additive: false }),
       },
     },
@@ -1310,7 +1310,7 @@ export const documentRoutes = new Elysia({
       response: { 200: DocumentResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Archive a document tree',
-        description: `Archive a document and its descendants. Content and history are kept. ${OWNER_ONLY}`,
+        description: `Archive a document and its subpages, except a private subpage another person owns under a public page. Content and history are kept. ${OWNER_ONLY}`,
         ...mcpTool('archive_document', { additive: false }),
       },
     },
@@ -1376,7 +1376,7 @@ export const documentRoutes = new Elysia({
       response: { 200: DocumentResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Restore a document tree',
-        description: `Restore an archived document and its descendants. If its parent is still archived, it moves to the root. ${OWNER_ONLY}`,
+        description: `Restore an archived document and its subpages, except a private subpage another person owns under a public page. If its parent is still archived, it moves to the root. ${OWNER_ONLY}`,
         ...mcpTool('restore_document', { additive: false }),
       },
     },

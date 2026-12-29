@@ -113,9 +113,8 @@ export interface ProjectFeatures {
   issueStats: boolean;
 }
 
-// A project in the caller's list, carrying the caller's own role in it. The list
-// UI (project switcher, manage-projects page) uses `role` to gate owner-only
-// actions like deletion; the API still enforces the permission on every request.
+// A project in the caller's list, carrying the caller's own role in it. The API
+// enforces the permission of every action on each request, whatever `role` says.
 export interface ProjectListItem extends ProjectRow {
   role: 'owner' | 'member';
   via: AccessVia;

@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 
-// Every field of the stored user is declared: the response drops any field the schema
+// The fields a client reads: the response drops any field of the stored user the schema
 // leaves out.
 export const CurrentUser = t.Object({
   id: t.String(),

@@ -1,8 +1,9 @@
 // The magic-word grammar for linking pull requests to issues, copying Linear's:
 // a magic word followed by one or more issue identifiers ("Fixes MKT-42",
-// "Closes MKT-1, MKT-2 and MKT-3"). Closing words move the issue to the closed
-// state when the PR merges; non-closing words only link. "skip"/"ignore" before
-// an identifier suppresses both for that identifier anywhere in the text.
+// "Closes MKT-1, MKT-2 and MKT-3"). Closing and non-closing words both link the
+// issue and, when a column is set for an opened PR, move it there on opening. Closing
+// words also move the issue to the closed state when the PR merges. "skip"/"ignore"
+// before an identifier suppresses all of this for that identifier anywhere in the text.
 
 const CLOSING_WORDS = [
   'close',

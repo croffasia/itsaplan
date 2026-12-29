@@ -72,8 +72,9 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       detail: {
         summary: 'List projects',
         description:
-          'List the projects you are a member of, with ' +
-          'the time of the last issue activity in each.',
+          'List the active projects you reach: as a member, as an owner or a manager of their ' +
+          'team, or through your workspace role, with the time of the last issue activity in ' +
+          'each.',
         ...mcpCompactTool('list_projects', projectListCompact),
       },
     },
@@ -340,7 +341,6 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
   )
 
   // Permanently removes the project and everything scoped to it. Irreversible.
-  // Owner-only.
   .delete(
     '/projects/:projectKey',
     async ({ project }) => {

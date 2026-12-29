@@ -156,9 +156,9 @@ import {
 
 // God mode: instance-wide administration, open only to the "god" user (the first
 // registered account). It covers how people may register, the mail provider that
-// sends authentication email, the OAuth credentials, and the instance's SCIM
-// provisioning. Invites are per team (team_invite), managed in the team panel and in the
-// project's Members section — there is nothing instance-level to add here.
+// sends authentication, invite and join-request email, the OAuth credentials, and the
+// instance's SCIM provisioning. Invites are per team (team_invite), managed in the team
+// panel and in the project's Members section — there is nothing instance-level to add here.
 //
 // The settings themselves are owned by @repo/auth, which reads them at sign-up and
 // when sending mail; these routes only expose them over HTTP. Secrets are never
@@ -212,7 +212,10 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       detail: {
         summary: 'Get authentication settings',
         description:
-          'Get the instance registration mode, allowed email domains, invite lifetime, email-dependent auth options and the sign-in rate limits.',
+          'Get the instance registration mode, where new accounts join (autoJoin), allowed ' +
+          'email domains, invite lifetime and people search, personal workspaces, the sign-in ' +
+          'options (password form, magic links, email verification, trusting provider emails) ' +
+          'and the sign-in rate limits.',
       },
     },
   )
@@ -248,7 +251,10 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       detail: {
         summary: 'Update authentication settings',
         description:
-          'Update the instance registration mode, allowed email domains, invite lifetime, email-dependent auth options and the sign-in rate limits.',
+          'Update the settings the GET returns; a field left out keeps its value. Returns 400 ' +
+          'when email verification or magic links are turned on without an email provider, ' +
+          'when the password form is turned off without a single sign-on provider, or when ' +
+          'autoJoin names a team, open project or role that does not exist.',
       },
     },
   )
@@ -277,7 +283,9 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: EmailSettingsResponse, ...errors(401, 403) },
     detail: {
       summary: 'Get instance email settings',
-      description: 'Get the mail provider used for authentication email (secrets redacted).',
+      description:
+        'Get the instance mail provider (secrets redacted). It sends authentication, invite ' +
+        'and join-request email, and project notification email when allowProjects is on.',
     },
   })
 
@@ -292,7 +300,9 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: EmailSettingsResponse, ...errors(400, 401, 403) },
       detail: {
         summary: 'Update instance email settings',
-        description: 'Update the mail provider used for authentication email.',
+        description:
+          'Update the instance mail provider. It sends authentication, invite and join-request ' +
+          'email, and project notification email when allowProjects is on.',
       },
     },
   )
@@ -920,7 +930,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       detail: {
         summary: 'Delete a user',
         description:
-          'Remove an account from the instance, with its sessions, memberships and preferences. A workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise. The teams and projects it owns alone pass to the owner of their workspace.',
+          'Remove an account from the instance, with its sessions, memberships and preferences. A workspace it owns goes with it while it holds no project, AI agent, initiative, agent skill or Docs page, and passes to the first instance owner otherwise. The teams and projects it owns alone pass to the owner of their workspace.',
       },
     },
   )

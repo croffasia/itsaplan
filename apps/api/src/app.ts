@@ -54,7 +54,7 @@ curl "${apiUrl}/projects" \\
 
 JSON errors use \`{ "error": "message" }\` and may also include a stable \`code\`. Pagination parameters and response envelopes are documented per operation.
 
-For agent clients, use the MCP endpoint at [${apiUrl}/mcp](${apiUrl}/mcp). SCIM, worker-internal routes, and repository webhooks use the separate credentials shown on their operations.`;
+For agent clients, use the MCP endpoint at [${apiUrl}/mcp](${apiUrl}/mcp). SCIM, signed attachment upload URLs, and repository webhooks use the separate credentials shown on their operations.`;
 
 // better-auth serves the OIDC callback at /callback/oidc; identity providers keep the
 // redirect URI they were registered with, which is this path.
@@ -165,7 +165,10 @@ export const app = new Elysia()
               { name: 'Slugs', description: 'Team and workspace slugs in web paths' },
               { name: 'Members', description: 'Project membership and roles' },
               { name: 'Roles', description: 'Project roles and their permissions' },
-              { name: 'Invites', description: 'Project invites (create, accept, reject)' },
+              {
+                name: 'Invites',
+                description: 'Project and team invites, your own invites, and invite links',
+              },
               {
                 name: 'Join requests',
                 description: 'Requests to join a workspace, and answering them',
@@ -173,7 +176,11 @@ export const app = new Elysia()
               { name: 'Columns', description: 'Work items columns and their order' },
               { name: 'Issue Types', description: 'Per-project issue types' },
               { name: 'Labels', description: 'Labels and label groups' },
-              { name: 'AI Agents', description: 'AI agents attached to a project' },
+              {
+                name: 'AI Agents',
+                description:
+                  'AI agents of a team, the projects they work in, and their runs and chats',
+              },
               {
                 name: 'Integrations',
                 description: 'Stored integration credentials (LLM keys and tool creds)',
@@ -259,14 +266,16 @@ export const app = new Elysia()
               { name: 'Discord', description: "The session user's connected Discord account" },
               { name: 'Push', description: "The session user's Web Push subscriptions" },
               {
+                name: 'Settings',
+                description:
+                  'Your account preferences and connected apps, notification settings, and the ' +
+                  'instance settings a client reads',
+              },
+              {
                 name: 'Analytics',
                 description: 'Project metrics: stats, pulse, throughput, breakdowns, activity',
               },
               { name: 'Charts', description: 'Chart specs an agent builds to show in a chat' },
-              {
-                name: 'Webhook test',
-                description: 'Test receiver for inspecting webhook deliveries (dev aid)',
-              },
               {
                 name: 'God',
                 description:

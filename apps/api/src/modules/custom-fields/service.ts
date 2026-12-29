@@ -93,8 +93,8 @@ async function optionsByField(fieldIds: number[]): Promise<Map<number, CustomFie
 
 // Fields of one project. With issueTypeId, returns the project-wide fields plus
 // that type's own fields; without it, only the project-wide fields. With allTypes,
-// returns every field of the project regardless of type scope (used by the board
-// payload, which filters by type on the client).
+// returns every field of the project regardless of type scope (used by the scaffold of
+// an extended public share link).
 export async function listCustomFields(
   projectId: number,
   opts: { issueTypeId?: number; allTypes?: boolean } = {},

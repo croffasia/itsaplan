@@ -73,8 +73,7 @@ export async function listAttachments(issueId: number): Promise<AttachmentRow[]>
   return rows.map(mapAttachment);
 }
 
-// Bytes currently stored for a project, across every issue in it. Read before an
-// upload to enforce the instance project quota.
+// Bytes currently stored for a project, across every issue in it.
 export async function getProjectAttachmentBytes(projectId: number): Promise<number> {
   const rows = await db
     .select({ total: sql<string>`coalesce(sum(${issueAttachment.sizeBytes}), 0)` })

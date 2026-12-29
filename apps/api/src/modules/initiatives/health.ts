@@ -2,9 +2,10 @@ import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 
 // Initiative health is not stored: it compares how much work is done (the share of
 // completed issues) with how much of the timeline has elapsed. Ahead of, or level with,
-// the schedule is on_track; falling behind is at_risk, then off_track. It is null when
-// there is nothing to judge: no open work, or no target date. Computed in SQL, so a list
-// filters by it and pages.
+// the schedule is on_track; falling behind is at_risk, then off_track. When every issue
+// that is not canceled is completed, it is on_track, with or without a target date. It is
+// null when there is nothing to judge: no issue that is not canceled, or work still open
+// and no target date. Computed in SQL, so a list filters by it and pages.
 
 export type Health = 'on_track' | 'at_risk' | 'off_track';
 

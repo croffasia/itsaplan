@@ -13,7 +13,7 @@ export const resourceParams = t.Object({ id: t.String() });
 
 export const listQuery = t.Object({
   // `<attribute> eq "<value>"`. What is filterable is listed per resource in
-  // service.ts and advertised in ServiceProviderConfig.
+  // service.ts.
   filter: t.Optional(t.String()),
   // SCIM paging is 1-based, unlike the offset/limit used elsewhere in this API.
   startIndex: t.Optional(t.Numeric({ minimum: 1 })),

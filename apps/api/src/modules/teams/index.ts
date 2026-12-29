@@ -76,7 +76,8 @@ async function requireTeamProject(teamId: number, projectId: number): Promise<vo
 }
 
 // The teams the session user belongs to. A team owns projects and its own member
-// list. Only the owner of a workspace creates a team in it, and becomes the team's owner.
+// list. The workspace's team creation setting says who may create a team in it; the
+// creator becomes the team's owner.
 export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] } })
   .use(authContext)
   .use(guards)
@@ -90,7 +91,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: 'List teams',
         description:
-          'List the teams you are a member of, with your rank in each. Use it to get teamId when ' +
+          'List the teams you are a member of or reach through your workspace role, with your ' +
+          'rank in each. Use it to get teamId when ' +
           'a tool asks for one. Over MCP, only teams with MCP turned on are listed.',
         ...mcpTool('list_teams'),
       },
@@ -214,7 +216,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: 'Get a project the team owns',
         description:
-          'How one project of the team is doing and who can reach it, with what each membership resolves to. An owner or a manager may read it for any project of the team; anyone else only for one they belong to.',
+          'How one project of the team is doing and who can reach it, with what each membership resolves to. An owner or a manager, and anyone whose workspace role reaches the team, may read it for any project of the team; anyone else only for one they belong to.',
       },
     },
   )
@@ -242,8 +244,9 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         description:
           'One page of the members of one project of the team, owners first. `search` ' +
           'matches the name, the address or the handle, and `kind` narrows the list to the ' +
-          'people or to the AI agents. An owner or a manager may read it for any project of ' +
-          'the team; anyone else only for one they belong to.',
+          'people or to the AI agents. An owner or a manager, and anyone whose workspace role ' +
+          'reaches the team, may read it for any project of the team; anyone else only for ' +
+          'one they belong to.',
       },
     },
   )
@@ -548,8 +551,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         summary: 'Remove a member from the team',
         description:
           'Remove a member from the team and from every project the team owns. The issues ' +
-          'they were assigned to and the work they logged stay as they are. A membership a ' +
-          'provisioned group granted is managed by the identity provider.',
+          'they were assigned to and the work they logged stay as they are. A membership at ' +
+          'member rank that a provisioned group granted is managed by the identity provider.',
       },
     },
   )
@@ -567,9 +570,9 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: 'Leave a team',
         description:
-          'Leave a team you belong to, and every project it owns. The last owner cannot ' +
-          'leave, and neither can a member a provisioned group put there; the projects stay ' +
-          'with the team.',
+          'Leave a team you belong to, and every project it owns; the projects stay with the ' +
+          'team. The last owner cannot leave, nor the only owner of one of its projects, nor a ' +
+          'member at member rank a provisioned group put there, nor an AI agent.',
       },
     },
   );

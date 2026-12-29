@@ -52,8 +52,7 @@ import { mappedProjectIds, reconcileProjects } from './reconcile';
 // created it, not to the identity provider: `notAnAgent` keeps every one of them out
 // of /Users, so a sync cannot take an agent out of its team.
 
-// What each resource can be filtered on. Advertised by ServiceProviderConfig and
-// enforced by parseFilter, so the three never drift apart.
+// What each resource can be filtered on, enforced by parseFilter.
 export const USER_FILTER_ATTRIBUTES = ['userName', 'externalId', 'emails.value'];
 export const GROUP_FILTER_ATTRIBUTES = ['displayName', 'externalId'];
 

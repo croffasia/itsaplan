@@ -164,10 +164,29 @@ describe('agent run timeout', () => {
     expect(wait?.durationMs).toBeGreaterThanOrEqual(2000);
   }, 15_000);
 
-  for (const failure of ['timeout', 'error']) {
-    it(`does not retry an issue change after a model ${failure} on the next step`, async () => {
-      const issueId = await queueRun(5, true);
-      await setAgentSettings({ maxModelWaitSeconds: 1 });
+  it('still retries a provider error before any tool runs', async () => {
+    const issueId = await queueRun(5);
+    endpoint.reload({ fetch: () => new Response('Model unavailable', { status: 400 }) });
+    await processAgentRuns();
+    const run = await runOf(issueId);
+    expect(run).toMatchObject({
+      status: 'pending',
+      attempts: 1,
+      claimedAt: null,
+      executionStartedAt: null,
+    });
+    expect(run.lastError).toBeTruthy();
+  });
+
+  for (const { failure, wait, optIn } of [
+    { failure: 'timeout', wait: 1, optIn: true },
+    { failure: 'error', wait: 1, optIn: true },
+    { failure: 'error', wait: 1, optIn: false },
+    { failure: 'error', wait: 0, optIn: false },
+  ]) {
+    it(`does not retry an issue change after a model ${failure} (wait=${wait}, optIn=${optIn})`, async () => {
+      const issueId = await queueRun(5, optIn);
+      await setAgentSettings({ maxModelWaitSeconds: wait });
       let calls = 0;
       endpoint.reload({
         fetch(req) {

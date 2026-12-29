@@ -16,6 +16,7 @@ export interface RunOrigin {
 // What an agent works on: the initiator and its queued run, null in a chat. A chat names its
 // thread, where the agent keeps one, and an internal agent's work the projects it reaches.
 export interface AgentWork {
+  onToolStart?: () => void;
   initiator: string | null;
   runId: number | null;
   threadId?: string | null;
@@ -27,6 +28,8 @@ const working = new AsyncLocalStorage<AgentWork>();
 // Runs a tool call an agent makes as part of `work`: an internal agent's in its run or
 // chat, an external agent's over MCP in the run its client names.
 export function actFor<T>(work: AgentWork | null, call: () => Promise<T>): Promise<T> {
+  // A tool can commit a change even if it fails to return a result.
+  work?.onToolStart?.();
   return work ? working.run(work, call) : call();
 }
 

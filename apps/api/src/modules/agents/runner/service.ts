@@ -8,7 +8,7 @@ import {
   projectMember,
   type DbExecutor,
 } from '@repo/db';
-import { and, eq, isNotNull, isNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { teamLockReason } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
@@ -186,15 +186,15 @@ function failDetachedRuns(agent: RunnerAgent): Promise<void> {
 async function failLockedRuns(agent: RunnerAgent): Promise<boolean> {
   const lockReason = await teamLockReason(agent.teamId);
   if (lockReason === null) return false;
-  await db
-    .delete(agentRun)
-    .where(
-      and(
-        eq(agentRun.agentId, agent.id),
-        eq(agentRun.status, 'pending'),
-        isNotNull(agentRun.scheduleId),
-      ),
-    );
+  await db.delete(agentRun).where(
+    and(
+      eq(agentRun.agentId, agent.id),
+      eq(agentRun.status, 'pending'),
+      isNotNull(agentRun.scheduleId),
+      // Approval recovery would recreate a deleted continuation. Fail it below.
+      ne(agentRun.trigger, 'approval'),
+    ),
+  );
   await failPendingRuns(agent, lockReason);
   return true;
 }

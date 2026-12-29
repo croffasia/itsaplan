@@ -28,6 +28,7 @@ import onboarding from '../../messages/en/onboarding.json';
 import palette from '../../messages/en/palette.json';
 import permissions from '../../messages/en/permissions.json';
 import projects from '../../messages/en/projects.json';
+import releases from '../../messages/en/releases.json';
 import sections from '../../messages/en/sections.json';
 import settings from '../../messages/en/settings.json';
 import shell from '../../messages/en/shell.json';
@@ -50,6 +51,7 @@ const coreMessages = {
   palette,
   views,
   shell,
+  releases,
   sections,
   issueLinks,
   issue,

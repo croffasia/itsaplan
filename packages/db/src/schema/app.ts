@@ -3758,3 +3758,90 @@ export const documentCommentReaction = pgTable(
     index('document_comment_reaction_user_idx').on(t.userId),
   ],
 );
+
+export type ReleaseStage = 'planning' | 'qa' | 'ready' | 'rolling_out' | 'released';
+
+export const teamRelease = pgTable(
+  'team_release',
+  {
+    id: serial('id').primaryKey(),
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    targetDate: date('target_date'),
+    leadUserId: text('lead_user_id').references(() => user.id, { onDelete: 'set null' }),
+    stage: text('stage').$type<ReleaseStage>().notNull().default('planning'),
+    version: integer('version').notNull().default(1),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'team_release_stage_check',
+      sql`${t.stage} IN ('planning','qa','ready','rolling_out','released')`,
+    ),
+    index('team_release_team_idx').on(t.teamId, t.id),
+  ],
+);
+
+// An issue can ship in several releases without changing its cycle.
+export const releaseIssue = pgTable(
+  'release_issue',
+  {
+    releaseId: integer('release_id')
+      .notNull()
+      .references(() => teamRelease.id, { onDelete: 'cascade' }),
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    components: text('components').array().notNull().default([]),
+  },
+  (t) => [
+    primaryKey({ columns: [t.releaseId, t.issueId] }),
+    index('release_issue_issue_idx').on(t.issueId),
+  ],
+);
+
+export const releaseStep = pgTable(
+  'release_step',
+  {
+    id: serial('id').primaryKey(),
+    releaseId: integer('release_id')
+      .notNull()
+      .references(() => teamRelease.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    ownerUserId: text('owner_user_id').references(() => user.id, { onDelete: 'set null' }),
+    dueDate: date('due_date'),
+    requiredBefore: text('required_before').$type<ReleaseStage>(),
+    done: boolean('done').notNull().default(false),
+  },
+  (t) => [
+    check(
+      'release_step_stage_check',
+      sql`${t.requiredBefore} IN ('qa','ready','rolling_out','released')`,
+    ),
+    index('release_step_release_idx').on(t.releaseId, t.id),
+  ],
+);
+
+export const releaseChange = pgTable(
+  'release_change',
+  {
+    id: serial('id').primaryKey(),
+    releaseId: integer('release_id')
+      .notNull()
+      .references(() => teamRelease.id, { onDelete: 'cascade' }),
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    action: text('action').$type<'add' | 'remove'>().notNull(),
+    reason: text('reason').notNull().default(''),
+    actorUserId: text('actor_user_id').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('release_change_action_check', sql`${t.action} IN ('add','remove')`),
+    index('release_change_release_idx').on(t.releaseId, t.id),
+    index('release_change_issue_idx').on(t.issueId),
+  ],
+);

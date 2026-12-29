@@ -10,6 +10,7 @@ import {
   Box,
   GitBranch,
   Info,
+  PackageCheck,
   Plug,
   Radio,
   ShieldCheck,
@@ -40,6 +41,7 @@ export default function TeamSectionNav({
   onToggleCollapsed: () => void;
 }) {
   const t = useTranslations('teams.sections');
+  const tReleases = useTranslations('releases');
   const tNav = useTranslations('nav');
   const tApprovals = useTranslations('approvals.actions');
   const tScreens = useTranslations('meta.screens');
@@ -66,6 +68,7 @@ export default function TeamSectionNav({
   const top = [
     section('info', t('info.title'), Info),
     section('projects', t('projects.title'), Box, team.projectCount),
+    section('releases', tReleases('title'), PackageCheck),
     // The roles are managed by the team's owner and managers, so the section is theirs.
     ...(runsTeam ? [section('roles', t('roles.title'), ShieldCheck, team.roleCount)] : []),
     section('members', t('members.title'), Users, team.memberCount),

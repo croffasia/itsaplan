@@ -32,10 +32,10 @@ import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { useImagePreview } from '../../context/useImagePreview';
 import { IssueImagePreview } from '../shared/IssueImagePreview';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
-import { CardPriority } from './CardPriority';
-import { CardMemberBadge, cardMembers } from './CardMemberBadge';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
+import { CardPriority } from './CardPriority';
+import { CardMemberBadge, cardMembers } from './CardMemberBadge';
 import { useDelegateWorking } from '../../context/useDelegateWorking';
 
 // One board card's content. Which properties render is driven by `properties`.

@@ -659,12 +659,14 @@ it('reports a Codex session as the trace session, not as the run session', async
   expect(bodies.every((body) => !('cliSessionId' in body))).toBe(true);
 });
 
-async function withCodexStub(
+async function withPresetStub(
+  agent: 'codex' | 'claude',
+  outputFormat: RunnerConfig['outputFormat'],
   script: string,
   fn: (config: RunnerConfig, logPath: string) => Promise<void>,
 ) {
-  const dir = await mkdtemp(join(tmpdir(), 'itsaplan-codex-stub-'));
-  const binPath = join(dir, 'codex');
+  const dir = await mkdtemp(join(tmpdir(), `itsaplan-${agent}-stub-`));
+  const binPath = join(dir, agent);
   const logPath = join(dir, 'calls.log');
   await writeFile(binPath, `#!/bin/sh\n${script}\n`);
   await chmod(binPath, 0o755);
@@ -672,13 +674,13 @@ async function withCodexStub(
     name: '',
     url: 'http://plan.test',
     apiKey: 'test',
-    agent: 'codex',
+    agent,
     args: [],
     env: { PATH: `${dir}:${process.env.PATH ?? ''}`, CALL_LOG: logPath },
     concurrency: 1,
     pollIntervalMs: 1000,
     timeoutMs: 5000,
-    outputFormat: 'codex-jsonl',
+    outputFormat,
   };
   try {
     await fn(config, logPath);
@@ -686,6 +688,11 @@ async function withCodexStub(
     await rm(dir, { recursive: true, force: true });
   }
 }
+
+const withCodexStub = (
+  script: string,
+  fn: (config: RunnerConfig, logPath: string) => Promise<void>,
+) => withPresetStub('codex', 'codex-jsonl', script, fn);
 
 it('falls back to a new session when resuming a missing session produces no work', async () => {
   const freshSession = '0199a213-81c0-7800-8aa1-bbab2a035a54';
@@ -782,6 +789,80 @@ exit 1
       expect(calls).toHaveLength(2);
       expect(reports[0]).toMatchObject({ status: 'failed' });
       expect(reports[0]).not.toHaveProperty('sessionId');
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
+
+it('does not retry in a new session when Codex opened the session before failing', async () => {
+  const script = `
+printf '%s\\n' "$*" >> "$CALL_LOG"
+printf '%s\\n' '{"type":"thread.started","thread_id":"${sessionId}"}'
+printf '%s\\n' '{"type":"error","message":"Usage limit reached"}'
+exit 1
+`;
+  await withCodexStub(script, async (config, logPath) => {
+    const original = globalThis.fetch;
+    const posts: { path: string; body: Record<string, unknown> }[] = [];
+    globalThis.fetch = (async (input, init) => {
+      posts.push({ path: new URL(String(input)).pathname, body: JSON.parse(String(init?.body)) });
+      return Response.json({ nextOffset: 100, truncated: false });
+    }) as typeof fetch;
+    try {
+      await handleRun(config, new Client(config), () => {}, { ...shortRun, sessionId });
+      const calls = (await readFile(logPath, 'utf8')).trim().split('\n');
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toContain(`exec resume ${sessionId}`);
+      const eventsPost = posts.find((post) => post.path.endsWith('/events'));
+      expect(eventsPost?.body).toMatchObject({ offset: 0, sessionId });
+      expect(eventsPost?.body.events).toContainEqual(
+        expect.objectContaining({ type: 'RUN_ERROR' }),
+      );
+      expect(posts.at(-1)).toMatchObject({
+        path: '/agent-runs/1/result',
+        body: { status: 'failed', sessionId },
+      });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
+
+it('still falls back to a new session when Claude Code reports a missing session', async () => {
+  const freshSession = '0199a213-81c0-7800-8aa1-bbab2a035a54';
+  const script = `
+printf '%s\\n' "$*" >> "$CALL_LOG"
+case " $* " in
+  *" --resume "*)
+    printf '%s\\n' '{"type":"result","is_error":true,"session_id":"${sessionId}","result":"No conversation found"}'
+    exit 1
+    ;;
+esac
+printf '%s\\n' '{"type":"result","is_error":false,"session_id":"${freshSession}","result":"Fresh"}'
+`;
+  await withPresetStub('claude', 'claude-stream-json', script, async (config, logPath) => {
+    const original = globalThis.fetch;
+    const posts: { path: string; body: Record<string, unknown> }[] = [];
+    globalThis.fetch = (async (input, init) => {
+      posts.push({ path: new URL(String(input)).pathname, body: JSON.parse(String(init?.body)) });
+      return Response.json({ nextOffset: 100, truncated: false });
+    }) as typeof fetch;
+    try {
+      await handleRun(config, new Client(config), () => {}, {
+        ...shortRun,
+        sessionId,
+        prompt: 'Continue',
+        systemPrompt: 'System instructions',
+      });
+      const calls = (await readFile(logPath, 'utf8')).trim().split('\n');
+      expect(calls).toHaveLength(2);
+      expect(calls[0]).toContain(`--resume ${sessionId}`);
+      expect(calls[1]).not.toContain('--resume');
+      expect(posts.at(-1)).toMatchObject({
+        path: '/agent-runs/1/result',
+        body: { status: 'success', output: 'Fresh', sessionId: freshSession },
+      });
     } finally {
       globalThis.fetch = original;
     }

@@ -390,7 +390,8 @@ export class AnswerStream {
         return;
       case 'result': {
         const text = message.text || message.error?.message;
-        if (typeof text === 'string' && !this.answer()) this.appendText(text, Boolean(message.text));
+        if (typeof text === 'string' && !this.answer())
+          this.appendText(text, Boolean(message.text));
         return;
       }
     }

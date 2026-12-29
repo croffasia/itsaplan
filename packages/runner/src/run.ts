@@ -80,12 +80,19 @@ export async function runTask(
 
   const canFallback = run.sessionId != null && presetOf(config) != null;
   let attempt = await runAttempt(run.sessionId ?? null, canFallback);
+  const hasWork = attempt.stream.hasWork(true);
+  // Codex prints `thread.started` even on a temporary failure such as a usage limit, and
+  // prints only stderr when the session is missing. Claude Code repeats the requested id
+  // on a missing session's `result`, so this check applies only to Codex.
+  const openedSession =
+    config.outputFormat === 'codex-jsonl' && attempt.stream.startedSession() != null;
   if (
     canFallback &&
     attempt.outcome.status === 'failed' &&
     !attempt.outcome.timedOut &&
     !stop.signal.aborted &&
-    !attempt.stream.hasWork(true)
+    !hasWork &&
+    !openedSession
   ) {
     attempt = await runAttempt(null, false);
   }

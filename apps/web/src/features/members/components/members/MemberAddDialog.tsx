@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ApiError } from '@/lib/api/core/client';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,18 +21,6 @@ import MemberAddTargets from './MemberAddTargets';
 import MemberPicker from './MemberPicker';
 import { OWNER_VALUE, chosenRole, ownerOffered } from '../../utils/addMemberRole';
 import { optionKey, type MemberOption } from '../../utils/memberOption';
-
-// The message for each refusal the API can answer with; any other error falls back
-// to 'refused'.
-type RefusalKey =
-  'alreadyMember' | 'alreadyInTeam' | 'alreadyInvited' | 'domainNotAllowed' | 'refused';
-
-const REFUSAL_KEY: Record<string, RefusalKey> = {
-  ALREADY_PROJECT_MEMBER: 'alreadyMember',
-  ALREADY_TEAM_MEMBER: 'alreadyInTeam',
-  INVITE_ALREADY_PENDING: 'alreadyInvited',
-  EMAIL_DOMAIN_NOT_ALLOWED: 'domainNotAllowed',
-};
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -106,12 +93,6 @@ export default function MemberAddDialog({
     setTargets(others.length < targets.length ? others : [...targets, option]);
   }
 
-  function refusalText(target: MemberOption, error: unknown) {
-    const code = error instanceof ApiError ? (error.code ?? '') : '';
-    const email = target.kind === 'invite' ? target.email : target.candidate.email;
-    return t(REFUSAL_KEY[code] ?? 'refused', { email });
-  }
-
   function clearRefusals() {
     setTargets((current) => current.map((target) => ({ ...target, refusal: undefined })));
   }
@@ -121,19 +102,19 @@ export default function MemberAddDialog({
     submitting.current = true;
     clearRefusals();
     try {
-      const results = await addMembers.mutateAsync({
+      const outcomes = await addMembers.mutateAsync({
         targets: targets.map((target) =>
-          target.kind === 'member' ? { userId: target.candidate.userId } : { email: target.email },
+          target.kind === 'member'
+            ? { userId: target.candidate.userId, email: target.candidate.email }
+            : { email: target.email },
         ),
         ...(role === OWNER_VALUE
           ? { role: 'owner' as const }
           : { role: 'member' as const, roleId: Number(role) }),
       });
       const refused = targets.flatMap((target, i) => {
-        const result = results[i];
-        return result.status === 'rejected'
-          ? [{ ...target, refusal: refusalText(target, result.reason) }]
-          : [];
+        const outcome = outcomes[i];
+        return outcome.ok ? [] : [{ ...target, refusal: outcome.refusal }];
       });
       if (refused.length === 0) onClose();
       else setTargets(refused);

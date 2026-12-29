@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
+import { toast, type ToastT } from 'sonner';
 import type { MemberCandidate } from '@/lib/api/endpoints/members';
 import { LOCALES } from '@/i18n/locales';
 import common from '../../../../../messages/en/common.json';
@@ -51,6 +52,7 @@ let client: QueryClient;
 let descriptors: Map<string, PropertyDescriptor | undefined>;
 let posts: { path: string; body: unknown }[];
 let refused: string[];
+let refusedCodes: Record<string, string>;
 let closed: number;
 let holdPosts: Promise<void> | null;
 
@@ -60,8 +62,11 @@ async function api(input: RequestInfo | URL, init?: RequestInit) {
     if (holdPosts) await holdPosts;
     const body = JSON.parse(String(init.body));
     posts.push({ path, body });
-    if (refused.includes(body.userId ?? body.email)) {
-      return Response.json({ error: 'Taken', code: 'ALREADY_PROJECT_MEMBER' }, { status: 409 });
+    const target = body.userId ?? body.email;
+    const code =
+      refusedCodes[target] ?? (refused.includes(target) ? 'ALREADY_PROJECT_MEMBER' : null);
+    if (code) {
+      return Response.json({ error: 'Taken', code }, { status: 409 });
     }
     if (path.endsWith('/invites')) return Response.json({ emailQueued: true }, { status: 201 });
     return new Response(null, { status: 204 });
@@ -103,6 +108,12 @@ async function press(selector: string, text: string, key: string) {
 
 const rows = () => [...document.querySelectorAll('li')].map((row) => row.textContent);
 
+const activeToasts = () =>
+  toast
+    .getToasts()
+    .filter((one): one is ToastT => !('dismiss' in one))
+    .map((one) => ({ type: one.type, title: one.title, description: one.description }));
+
 beforeEach(async () => {
   descriptors = new Map(
     replaced.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
@@ -128,8 +139,10 @@ beforeEach(async () => {
   window.__ITSAPLAN_ENV__ = { apiUrl: 'http://api.test', privacyUrl: '', termsUrl: '' };
   posts = [];
   refused = [];
+  refusedCodes = {};
   closed = 0;
   holdPosts = null;
+  toast.dismiss();
 
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { createRoot } = await import('react-dom/client');
@@ -159,6 +172,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  toast.dismiss();
   client.clear();
   dom.window.close();
   for (const [name, descriptor] of descriptors) {
@@ -195,6 +209,10 @@ it('keeps only the refused person, says why, and sends only them again', async (
   assert.equal(closed, 0);
   assert.equal(rows().length, 1);
   assert.match(rows()[0]!, /bob@example\.com is already in this project/);
+  assert.deepEqual(
+    activeToasts().filter((one) => one.type === 'error'),
+    [],
+  );
 
   posts = [];
   refused = [];
@@ -327,4 +345,60 @@ it('stays open while adding members and lets the user close once finished', asyn
   assert.equal(closed, 2);
   await click('button', 'Close');
   assert.equal(closed, 3);
+});
+
+it('toasts a refusal when the dialog unmounts before the request finishes', async () => {
+  let release!: () => void;
+  holdPosts = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  refused = ['bob'];
+
+  await click('[cmdk-item]', 'ann');
+  await click('[cmdk-item]', 'bob');
+  await click('button', 'Add to project');
+
+  await act(async () => root.render(null));
+  release();
+  await settle();
+
+  assert.deepEqual(activeToasts(), [
+    { type: 'success', title: 'Member added', description: undefined },
+    {
+      type: 'error',
+      title: 'bob@example.com is already in this project',
+      description: undefined,
+    },
+  ]);
+});
+
+it('toasts every refused person and reason when several fail after the dialog unmounts', async () => {
+  let release!: () => void;
+  holdPosts = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  refusedCodes = {
+    bob: 'ALREADY_PROJECT_MEMBER',
+    'bad@blocked.test': 'EMAIL_DOMAIN_NOT_ALLOWED',
+  };
+
+  await click('[cmdk-item]', 'ann');
+  await click('[cmdk-item]', 'bob');
+  await type('bad@blocked.test');
+  await click('[cmdk-item]', 'Invite bad@blocked.test');
+  await click('button', 'Add to project');
+
+  await act(async () => root.render(null));
+  release();
+  await settle();
+
+  assert.deepEqual(activeToasts(), [
+    { type: 'success', title: 'Member added', description: undefined },
+    {
+      type: 'error',
+      title: '2 people could not be added',
+      description:
+        "bob@example.com is already in this project\nbad@blocked.test is at a domain this instance doesn't allow",
+    },
+  ]);
 });

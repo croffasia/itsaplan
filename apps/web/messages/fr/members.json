@@ -17,6 +17,7 @@
     "alreadyMember": "{email} fait déjà partie de ce projet",
     "alreadyInTeam": "{email} fait déjà partie de l'équipe — sélectionnez cette personne dans la liste ci-dessus",
     "refused": "{email} n'a pas pu être ajouté",
+    "refusedCount": "{count, plural, =1 {1 personne n'a pas pu être ajoutée} other {# personnes n'ont pas pu être ajoutées}}",
     "typeEmail": "Aucun résultat. Saisissez une adresse e-mail complète pour inviter cette personne.",
     "noCandidates": "Toute l'équipe fait déjà partie de ce projet.",
     "willJoinTeam": "Rejoint l'équipe {teamName} et ce projet",

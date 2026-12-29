@@ -17,6 +17,7 @@
     "alreadyMember": "{email} zaten bu projenin üyesi",
     "alreadyInTeam": "{email} zaten takımda — yukarıdaki listeden seçin",
     "refused": "{email} eklenemedi",
+    "refusedCount": "{count, plural, =1 {1 kişi eklenemedi} other {# kişi eklenemedi}}",
     "typeEmail": "Kimse bulunamadı. Davet etmek için tam bir e-posta adresi yazın.",
     "noCandidates": "Takımdaki herkes zaten bu projede yer alıyor.",
     "willJoinTeam": "{teamName} takımına ve bu projeye katılır",

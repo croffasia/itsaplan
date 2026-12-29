@@ -17,6 +17,7 @@
     "alreadyMember": "{email} sudah ada di proyek ini",
     "alreadyInTeam": "{email} sudah ada di tim — pilih mereka dari daftar di atas",
     "refused": "{email} tidak dapat ditambahkan",
+    "refusedCount": "{count, plural, =1 {1 orang tidak dapat ditambahkan} other {# orang tidak dapat ditambahkan}}",
     "typeEmail": "Tidak ada yang ditemukan. Ketik alamat email lengkap untuk mengundang mereka.",
     "noCandidates": "Semua orang di tim sudah ada di proyek ini.",
     "willJoinTeam": "Bergabung dengan tim {teamName} dan proyek ini",

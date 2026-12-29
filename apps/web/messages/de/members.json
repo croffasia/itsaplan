@@ -17,6 +17,7 @@
     "alreadyMember": "{email} ist bereits in diesem Projekt",
     "alreadyInTeam": "{email} ist bereits im Team — oben aus der Liste wählen",
     "refused": "{email} konnte nicht hinzugefügt werden",
+    "refusedCount": "{count, plural, =1 {1 Person konnte nicht hinzugefügt werden} other {# Personen konnten nicht hinzugefügt werden}}",
     "typeEmail": "Niemand gefunden. Geben Sie eine vollständige E-Mail-Adresse ein, um einzuladen.",
     "noCandidates": "Alle im Team sind bereits in diesem Projekt.",
     "willJoinTeam": "Tritt dem Team {teamName} und diesem Projekt bei",

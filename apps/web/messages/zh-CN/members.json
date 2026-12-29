@@ -17,6 +17,7 @@
     "alreadyMember": "{email} 已在此项目中",
     "alreadyInTeam": "{email} 已在团队中 — 请从上方列表中选择",
     "refused": "无法添加 {email}",
+    "refusedCount": "{count, plural, =1 {无法添加 1 人} other {无法添加 # 人}}",
     "typeEmail": "没有找到成员。输入完整邮箱地址即可邀请。",
     "noCandidates": "团队成员都已在此项目中。",
     "willJoinTeam": "将加入团队 {teamName} 和此项目",

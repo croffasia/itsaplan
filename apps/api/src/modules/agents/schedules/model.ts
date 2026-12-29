@@ -27,7 +27,8 @@ export const scheduleType = t.String({
   maxLength: 40,
   description:
     "'cron' runs on a cron. 'status' runs on each issue that enters a column, by a move or by " +
-    'creation. Issues created by an import or a repository backfill start no run. ' +
+    'creation. Issues created by a Linear, Trello or Plane import or by a repository backfill ' +
+    'start no run; issues created by confirming an import draft do. ' +
     'Instance-added types take no cron and no column.',
 });
 

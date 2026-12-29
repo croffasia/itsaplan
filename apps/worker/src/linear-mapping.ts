@@ -12,6 +12,7 @@ import type {
   CanonicalStatusStretch,
 } from './canonical';
 import { contentTypeForFilename, uniqueFilenames } from './attachment-download';
+import { dayIn } from './source-day';
 
 // Pure mapping from Linear's GraphQL shapes (the fields linear-adapter.ts asks for)
 // to the canonical import shapes. No network, no @repo/db.
@@ -169,7 +170,7 @@ export function mapLinearLabels(nodes: LinearLabelNode[]): CanonicalLabel[] {
 
 // The store reuses a cycle by name within a project, so every name in one list must be
 // distinct (case-insensitively), or two Linear cycles would merge into one.
-export function mapLinearCycles(nodes: LinearCycleNode[]): CanonicalCycle[] {
+export function mapLinearCycles(nodes: LinearCycleNode[], timezone: string): CanonicalCycle[] {
   const taken = new Set<string>();
   return nodes.map((c) => {
     const base = c.name?.trim() || `Cycle ${c.number}`;
@@ -178,16 +179,18 @@ export function mapLinearCycles(nodes: LinearCycleNode[]): CanonicalCycle[] {
       name = n === 1 ? `${base} (Cycle ${c.number})` : `${base} (Cycle ${c.number}, ${n})`;
     }
     taken.add(name.toLowerCase());
-    return mapCycle(c, name);
+    return mapCycle(c, name, timezone);
   });
 }
 
-function mapCycle(c: LinearCycleNode, name: string): CanonicalCycle {
+// Linear plans cycles from midnight to midnight in the team's time zone, and a cycle ends at
+// the moment the next one starts.
+function mapCycle(c: LinearCycleNode, name: string, timezone: string): CanonicalCycle {
   return {
     sourceId: c.id,
     name,
-    startDate: c.startsAt.slice(0, 10),
-    endDate: c.endsAt.slice(0, 10),
+    startDate: dayIn(timezone, c.startsAt),
+    endDate: dayIn(timezone, Date.parse(c.endsAt) - 1),
     goal: c.description || undefined,
   };
 }

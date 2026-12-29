@@ -11,6 +11,7 @@ import type {
   CanonicalStateCategory,
 } from './canonical';
 import { contentTypeForFilename, uniqueFilenames } from './attachment-download';
+import { dayIn } from './source-day';
 
 // Pure mapping from Trello's REST shapes (the fields trello-adapter.ts asks for) to
 // the canonical import shapes. No network, no @repo/db.
@@ -91,6 +92,8 @@ export interface TrelloScope {
   archivedCards: 'archive' | 'skip';
   // Trello member id -> the email of the project member it was matched with.
   memberEmails: Record<string, string>;
+  // The zone the day of a start or due moment is read in.
+  timezone: string;
 }
 
 // A Trello list has no category of its own; the name gives a default the mapping
@@ -243,8 +246,8 @@ export function mapTrelloCard(
     cycleSourceId: null,
     parentSourceId: null,
     priority: null,
-    startDate: card.start?.slice(0, 10) ?? null,
-    dueDate: card.due?.slice(0, 10) ?? null,
+    startDate: card.start ? dayIn(scope.timezone, card.start) : null,
+    dueDate: card.due ? dayIn(scope.timezone, card.due) : null,
     customFields: mapTrelloCustomFieldValues(card.customFieldItems ?? [], fieldDefs),
     createdAt: trelloCreatedAt(card.id),
     updatedAt: card.dateLastActivity,

@@ -8,6 +8,7 @@ export const revScope = {
   runnerQueue: 'runnerQueue:1',
   agentRuns: (projectId: number) => `agentRuns:${projectId}`,
   board: (projectId: number) => `board:${projectId}`,
+  trash: (projectId: number) => `trash:${projectId}`,
   issue: (issueId: number) => `issue:${issueId}`,
   initiative: (initiativeId: number) => `initiative:${initiativeId}`,
   inbox: (scope: InboxScope) =>

@@ -1898,6 +1898,13 @@
       "when": 1798564480868,
       "tag": "0270_rev_issue_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1798567707164,
+      "tag": "0271_trash_revision",
+      "breakpoints": true
     }
   ]
 }

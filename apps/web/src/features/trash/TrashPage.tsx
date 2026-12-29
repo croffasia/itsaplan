@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { usePaging } from '@/hooks/usePaging';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { TrashItem } from '@/lib/api/endpoints/trash';
+import { qk } from '@/services/queryKeys';
+import { revScope } from '@/utils/revScopes';
 import ListPager from '@/components/common/ListPager';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -29,6 +32,11 @@ export default function TrashPage() {
   const canRead = can('work_items', 'read');
   const kind = filter === 'all' ? undefined : filter;
   const { data, isError } = useTrashQuery(canRead ? projectRef : '', paging.params, kind);
+  useLiveRefresh({
+    scope: project ? revScope.trash(project.project.id) : null,
+    targets: [qk.projectTrash(projectRef)],
+    enabled: canRead,
+  });
 
   if (!project) return null;
 

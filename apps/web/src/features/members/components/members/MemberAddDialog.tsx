@@ -106,7 +106,12 @@ export default function MemberAddDialog({
     return t(REFUSAL_KEY[code] ?? 'refused', { email });
   }
 
+  function clearRefusals() {
+    setTargets((current) => current.map((target) => ({ ...target, refusal: undefined })));
+  }
+
   async function submit() {
+    clearRefusals();
     const results = await addMembers.mutateAsync({
       targets: targets.map((target) =>
         target.kind === 'member' ? { userId: target.candidate.userId } : { email: target.email },
@@ -150,7 +155,14 @@ export default function MemberAddDialog({
 
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">{t('roleLabel')}</p>
-            <Select value={role} onValueChange={setRoleValue} disabled={busy}>
+            <Select
+              value={role}
+              onValueChange={(value) => {
+                setRoleValue(value);
+                clearRefusals();
+              }}
+              disabled={busy}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder={t('rolePlaceholder')} />
               </SelectTrigger>

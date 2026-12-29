@@ -4,9 +4,9 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes }
 // with a per-value random IV; the auth tag is kept alongside so decryption is
 // authenticated. The 32-byte key is derived from APP_ENCRYPTION_KEY with SHA-256,
 // so the env value can be any sufficiently random secret (e.g. a Coolify-generated
-// password) rather than a strict base64-of-32-bytes value. A missing key is a clear
-// startup-time error rather than a silent weak default. Changing the value makes
-// existing stored credentials undecryptable.
+// password) rather than a strict base64-of-32-bytes value. A missing key fails the first
+// use of the key with a clear error rather than a silent weak default. Changing the
+// value makes existing stored credentials undecryptable.
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_BYTES = 12; // GCM standard nonce length.

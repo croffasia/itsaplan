@@ -9,10 +9,11 @@ export * from './templates/layout';
 export * from './templates/render';
 export type { CoreEmailKey, EmailText, EmailWords, NoticeText } from './templates/types';
 
-// Outbound email transport, shared by the two senders in the app: project
-// notifications (credentials per project) and authentication mail (credentials per
-// instance). Where the credentials come from and how they are stored belong to the
-// caller. ./templates holds what the emails say and how they look.
+// Outbound email transport, shared by the two senders in the app: project notifications
+// (the team's settings, else its workspace's, each with its own provider or the
+// instance's) and authentication mail (credentials per instance). Where the credentials
+// come from and how they are stored belong to the caller. ./templates holds what the
+// emails say and how they look.
 
 const HTTP_TIMEOUT_MS = 15_000;
 

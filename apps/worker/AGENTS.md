@@ -22,8 +22,9 @@ settings in `@repo/db`, read on every pass. The import pipeline: `docs/dev/impor
 - **Claims use a lease; `status` stays `pending`.** A claim pushes `next_attempt_at` forward by the
   webhook or notification lease of the job settings, or `LEASE_SECONDS` in `import-store.ts`. Cron
   schedules use a row lock in a transaction instead.
-- **The webhook timeout is a socket idle timeout.** God mode refuses a lease that is not longer than
-  it, but a receiver that keeps sending bytes can still outlast the lease.
+- **Keep the webhook timeout a total timeout** (`AbortSignal.timeout` in `deliver`,
+  `src/delivery.ts`). The idle timeout of `pinnedFetch` lets a receiver that answers a byte at a
+  time outlast the lease. God mode refuses a lease that is not longer than the timeout.
 - **Notification credentials are read, never taken from the caller.** A delivery row names its
   project; credentials come from the owning team and the instance config.
 - **Always send a supplied URL through `pinnedFetch` from `@repo/net`, the SSRF guard.** That covers

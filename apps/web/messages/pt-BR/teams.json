@@ -643,7 +643,7 @@
     "runnerHelpKey": "Copiar a chave de API do agente",
     "runnerHelpKeyHint": "Ela é mostrada uma vez: quando você cria o agente ou regenera a chave.",
     "runnerHelpMcp": "Confira se o MCP alcança o projeto",
-    "runnerHelpMcpHint": "Abra as configurações de MCP do time. Projetos novos entram por padrão, e um dono ou gerente do time liga ou desliga cada um. É por ele que o agente lê issues e posta resultados.",
+    "runnerHelpMcpHint": "Abra as configurações de MCP do time. O acesso MCP do time também precisa estar ligado. Projetos novos entram por padrão, e um dono ou gerente do time liga ou desliga cada um. É por ele que o agente lê issues e posta resultados.",
     "runnerHelpTool": "Instalar o agente de código e entrar",
     "runnerHelpToolHint": "Faça isso na máquina onde você vai iniciar o runner. O runner não consegue entrar por você.",
     "runnerHelpRun": "Salvar os arquivos onde o agente deve trabalhar",

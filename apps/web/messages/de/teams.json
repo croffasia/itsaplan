@@ -643,7 +643,7 @@
     "runnerHelpKey": "Den API-Schlüssel des Agenten kopieren",
     "runnerHelpKeyHint": "Er wird einmal angezeigt: beim Erstellen des Agenten oder beim Neugenerieren des Schlüssels.",
     "runnerHelpMcp": "Prüfen, ob MCP das Projekt erreicht",
-    "runnerHelpMcpHint": "Öffnen Sie die MCP-Einstellungen des Teams. Neue Projekte sind standardmäßig dabei, und ein Teambesitzer oder -manager schaltet jedes Projekt ein oder aus. Der Agent liest darüber Vorgänge und postet Ergebnisse.",
+    "runnerHelpMcpHint": "Öffnen Sie die MCP-Einstellungen des Teams. Der MCP-Zugriff des Teams muss ebenfalls eingeschaltet sein. Neue Projekte sind standardmäßig dabei, und ein Teambesitzer oder -manager schaltet jedes Projekt ein oder aus. Der Agent liest darüber Vorgänge und postet Ergebnisse.",
     "runnerHelpTool": "Coding-Agenten installieren und anmelden",
     "runnerHelpToolHint": "Tun Sie dies auf dem Rechner, auf dem Sie den Runner starten. Der Runner kann sich nicht für Sie anmelden.",
     "runnerHelpRun": "Dateien dort speichern, wo der Agent arbeiten soll",

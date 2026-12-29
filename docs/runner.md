@@ -23,7 +23,8 @@ The instance can also send the tasks to an endpoint that you run. See
 
 MCP must reach the project. It is on for a new project by default. The instance owner sets that
 default in god mode, under Project defaults. A team owner or manager turns it on or off for each
-project in the team's settings, under MCP.
+project in the team's settings, under MCP. The team's MCP access, on the same page, must be on too.
+It is on by default.
 
 ## Tool list
 

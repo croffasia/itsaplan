@@ -643,7 +643,7 @@
     "runnerHelpKey": "Copiar la clave de API del agente",
     "runnerHelpKeyHint": "Se muestra una vez: al crear el agente o al regenerar la clave.",
     "runnerHelpMcp": "Comprobar que MCP llega al proyecto",
-    "runnerHelpMcpHint": "Abre los ajustes de MCP del equipo. Los proyectos nuevos están dentro por defecto, y un propietario o gestor del equipo activa o desactiva cada uno. El agente lee los tickets y publica los resultados a través de él.",
+    "runnerHelpMcpHint": "Abre los ajustes de MCP del equipo. El acceso MCP del equipo también debe estar activado. Los proyectos nuevos están dentro por defecto, y un propietario o gestor del equipo activa o desactiva cada uno. El agente lee los tickets y publica los resultados a través de él.",
     "runnerHelpTool": "Instalar el agente de codificación e iniciar sesión",
     "runnerHelpToolHint": "Hazlo en la máquina donde arrancarás el ejecutor. El ejecutor no puede iniciar sesión por ti.",
     "runnerHelpRun": "Guardar los ficheros donde el agente tiene que trabajar",

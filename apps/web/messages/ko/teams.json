@@ -643,7 +643,7 @@
     "runnerHelpKey": "AI 에이전트 API 키 복사",
     "runnerHelpKeyHint": "AI 에이전트를 생성하거나 키를 다시 생성할 때 한 번만 표시됩니다.",
     "runnerHelpMcp": "MCP가 프로젝트에 닿는지 확인",
-    "runnerHelpMcpHint": "팀의 MCP 설정을 여세요. 새 프로젝트는 기본으로 포함되며, 팀 소유자나 매니저가 프로젝트마다 켜거나 끕니다. AI 에이전트는 이를 통해 이슈를 읽고 결과를 등록합니다.",
+    "runnerHelpMcpHint": "팀의 MCP 설정을 여세요. 팀의 MCP 접근도 켜져 있어야 합니다. 새 프로젝트는 기본으로 포함되며, 팀 소유자나 매니저가 프로젝트마다 켜거나 끕니다. AI 에이전트는 이를 통해 이슈를 읽고 결과를 등록합니다.",
     "runnerHelpTool": "코딩 에이전트 설치 및 로그인",
     "runnerHelpToolHint": "러너를 시작할 머신에서 진행하세요. 러너가 대신 로그인할 수는 없습니다.",
     "runnerHelpRun": "AI 에이전트가 작업할 위치에 파일 저장",

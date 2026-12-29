@@ -643,7 +643,7 @@
     "runnerHelpKey": "Ajanın API anahtarını kopyalayın",
     "runnerHelpKeyHint": "Bir kez gösterilir: ajanı oluşturduğunuzda veya anahtarı yeniden oluşturduğunuzda.",
     "runnerHelpMcp": "MCP'nin projeye ulaştığını kontrol edin",
-    "runnerHelpMcpHint": "Ekibin MCP ayarlarını açın. Yeni projeler varsayılan olarak dahildir ve ekip sahibi ya da yöneticisi her projeyi açar veya kapatır. Ajan işleri bunun üzerinden okur, sonuçları bunun üzerinden gönderir.",
+    "runnerHelpMcpHint": "Ekibin MCP ayarlarını açın. Ekibin MCP erişimi de açık olmalıdır. Yeni projeler varsayılan olarak dahildir ve ekip sahibi ya da yöneticisi her projeyi açar veya kapatır. Ajan işleri bunun üzerinden okur, sonuçları bunun üzerinden gönderir.",
     "runnerHelpTool": "Kodlama ajanını kurun ve giriş yapın",
     "runnerHelpToolHint": "Bunu runner'ı başlatacağınız makinede yapın. Runner sizin yerinize giriş yapamaz.",
     "runnerHelpRun": "Dosyaları ajanın çalışması gereken yere kaydedin",

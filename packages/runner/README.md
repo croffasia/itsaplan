@@ -23,7 +23,8 @@ of kind External. The key appears one time only, at creation.
 
 **2. Check that MCP reaches the project**, in the team's settings, under MCP. It is on for a new
 project by default. The instance owner sets that default in god mode, under Project defaults. A
-team owner or manager turns it on or off. The agent reads the issue and writes its result through
+team owner or manager turns it on or off. The team's MCP access, on the same page, must be on too.
+The agent reads the issue and writes its result through
 it.
 
 **3. Give the coding agent the address of that server.** Claude Code, Oh My Pi, Mastra

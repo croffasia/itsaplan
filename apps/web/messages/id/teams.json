@@ -643,7 +643,7 @@
     "runnerHelpKey": "Salin kunci API agen",
     "runnerHelpKeyHint": "Kunci ditampilkan sekali: saat Anda membuat agen atau membuat ulang kunci.",
     "runnerHelpMcp": "Pastikan MCP menjangkau proyek",
-    "runnerHelpMcpHint": "Buka pengaturan MCP tim. Proyek baru disertakan secara bawaan, dan pemilik atau manajer tim mengaktifkan atau menonaktifkan tiap proyek. Agen membaca issue serta mengirim hasil melaluinya.",
+    "runnerHelpMcpHint": "Buka pengaturan MCP tim. Akses MCP tim juga harus aktif. Proyek baru disertakan secara bawaan, dan pemilik atau manajer tim mengaktifkan atau menonaktifkan tiap proyek. Agen membaca issue serta mengirim hasil melaluinya.",
     "runnerHelpTool": "Instal agen koding dan masuk",
     "runnerHelpToolHint": "Lakukan di mesin tempat Anda akan memulai runner. Runner tidak dapat masuk untuk Anda.",
     "runnerHelpRun": "Simpan file di tempat agen harus bekerja",

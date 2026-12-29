@@ -643,7 +643,7 @@
     "runnerHelpKey": "Copia l'API key dell'agente",
     "runnerHelpKeyHint": "Viene mostrata una sola volta: quando crei l'agente o rigeneri la key.",
     "runnerHelpMcp": "Verifica che MCP raggiunga il progetto",
-    "runnerHelpMcpHint": "Apri le impostazioni MCP del team. I nuovi progetti sono inclusi di default, e un proprietario o un manager del team attiva o disattiva ciascuno. L'agente legge le issue e pubblica i risultati tramite MCP.",
+    "runnerHelpMcpHint": "Apri le impostazioni MCP del team. Anche l'accesso MCP del team deve essere attivo. I nuovi progetti sono inclusi di default, e un proprietario o un manager del team attiva o disattiva ciascuno. L'agente legge le issue e pubblica i risultati tramite MCP.",
     "runnerHelpTool": "Installa l'agente di coding e accedi",
     "runnerHelpToolHint": "Fallo sul computer su cui avvierai il runner. Il runner non può accedere per te.",
     "runnerHelpRun": "Salva i file dove l'agente deve lavorare",

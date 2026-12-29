@@ -33,7 +33,7 @@ export default function RecentIssuesWidget({ config }: { config: WidgetConfig })
 
   const matched = useMemo(() => {
     if (!project) return [];
-    return [...applyFilters(project.issues, filters, project, today)].sort((a, b) =>
+    return [...applyFilters(project.issues, filters, project, today?.day)].sort((a, b) =>
       sort === 'updated'
         ? b.updatedAt.localeCompare(a.updatedAt)
         : b.createdAt.localeCompare(a.createdAt),

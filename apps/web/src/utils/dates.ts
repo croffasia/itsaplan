@@ -199,6 +199,18 @@ export function displayDay(): string {
   return toZonedParts(new Date().toISOString())!.day;
 }
 
+// Keep the same snapshot between changes for useSyncExternalStore. A different zone
+// can move an issue's creation or update to another day even when today stays the same.
+let snapshot: { day: string; timezone: string } | undefined;
+
+export function displayDaySnapshot() {
+  const day = displayDay();
+  if (snapshot?.day !== day || snapshot.timezone !== displayTimezone) {
+    snapshot = { day, timezone: displayTimezone };
+  }
+  return snapshot;
+}
+
 // The moment a day + time in the user's zone stands for, as an ISO string. The
 // offset is resolved against the result as well, so a time on a DST switch lands
 // on the offset in force at the moment itself.

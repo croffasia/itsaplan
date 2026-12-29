@@ -43,7 +43,7 @@ export default function ScopedBoard({
   const viewProject = useMemo(() => {
     if (!project) return null;
     const issues = project.issues.filter((issue) => issue[field]?.id === id);
-    return { ...project, issues: applyFilters(issues, board.filters, project, today) };
+    return { ...project, issues: applyFilters(issues, board.filters, project, today?.day) };
   }, [project, field, id, board.filters, today]);
   // Across the board's projects: a column's limit counts the issues outside this scope too.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);

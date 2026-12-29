@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { it } from 'node:test';
-import { act } from 'react';
+import { act, useMemo } from 'react';
 import { JSDOM } from 'jsdom';
 import { setDisplayTimezone } from '@/utils/dates';
-import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
+import type { Issue } from '@/lib/api/endpoints/issues';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { applyFilters, EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import { useFilterDay } from './useFilterDay';
 
 const setSystemTime = createRequire(import.meta.url)('bun:test').setSystemTime as (
@@ -24,11 +26,18 @@ it('refreshes a saved filter at account midnight, on zone changes and on focus',
   const { createRoot } = await import('react-dom/client');
   const root = createRoot(document.getElementById('root')!);
   const filters: FilterSet = {
-    conditions: [],
+    conditions: [{ id: 'created', field: 'created', op: 'before', values: ['2026-03-10'] }],
     and: { conditions: [{ id: 'due', field: 'dueDate', op: 'today', values: [] }] },
   };
+  const project = { columns: [] } as unknown as ProjectDetail;
+  const issues = [{ dueDate: '2026-03-10', createdAt: '2026-03-10T02:00:00Z' }] as Issue[];
   function View({ set }: { set: FilterSet }) {
-    return <span>{useFilterDay(set)}</span>;
+    const today = useFilterDay(set);
+    const count = useMemo(
+      () => applyFilters(issues, set, project, today?.day).length,
+      [set, today],
+    );
+    return <span data-count={count}>{today?.day}</span>;
   }
 
   let tick = () => {};
@@ -64,14 +73,29 @@ it('refreshes a saved filter at account midnight, on zone changes and on focus',
       window.dispatchEvent(new dom.window.Event('focus'));
     });
     assert.equal(day(), '2026-03-10');
+    // Both zones are on March 10, but the issue was created March 9 only in Los Angeles.
+    assert.equal(document.querySelector('span')?.dataset.count, '1');
+    act(() => setDisplayTimezone('UTC'));
+    assert.equal(day(), '2026-03-10');
+    assert.equal(document.querySelector('span')?.dataset.count, '0');
+
     // Santiago skips 00:00 on this date. The next day starts at 01:00.
-    setSystemTime(new Date('2026-09-06T03:59:50Z'));
+    setSystemTime(new Date('2026-09-05T16:00:00Z'));
     act(() => setDisplayTimezone('America/Santiago'));
+    assert.equal(delay, 12 * 3600000);
+    setSystemTime(new Date('2026-09-06T03:59:50Z'));
+    act(() => {
+      window.dispatchEvent(new dom.window.Event('focus'));
+    });
     assert.equal(day(), '2026-09-05');
     assert.equal(delay, 10_000);
     setSystemTime(new Date('2026-09-06T04:00:00Z'));
     act(() => tick());
     assert.equal(day(), '2026-09-06');
+
+    setSystemTime(new Date('2026-11-01T04:00:00.123Z'));
+    act(() => setDisplayTimezone('America/New_York'));
+    assert.equal(delay, 25 * 3600000 - 123);
 
     await act(async () => root.render(<View set={EMPTY_FILTER_SET} />));
     assert.equal(delay, undefined);

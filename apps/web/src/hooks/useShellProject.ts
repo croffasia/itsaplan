@@ -204,7 +204,7 @@ export function useShellProject(
       project
         ? {
             ...project,
-            issues: applyFilters(project.issues, editor.effectiveFilters, project, today),
+            issues: applyFilters(project.issues, editor.effectiveFilters, project, today?.day),
           }
         : null,
     [project, editor.effectiveFilters, today],

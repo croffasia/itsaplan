@@ -70,7 +70,7 @@ export default function ActivityFeedWidget({
   // (show every issue's activity); an empty array = filter matched nothing.
   const issueIds = useMemo(() => {
     if (!isActiveFilterSet(filters)) return null;
-    const matched = applyFilters(project.issues, filters, project, today);
+    const matched = applyFilters(project.issues, filters, project, today?.day);
     if (matched.length <= MAX_SCOPED_ISSUES) return matched.map((i) => i.id);
     return [...matched]
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

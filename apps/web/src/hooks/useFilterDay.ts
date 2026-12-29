@@ -1,24 +1,33 @@
 import { useSyncExternalStore } from 'react';
-import { displayDay, fromZonedParts, onDisplayTimezoneChange } from '@/utils/dates';
+import { displayDaySnapshot, onDisplayTimezoneChange, zoneOffsetMs } from '@/utils/dates';
 import { hasRollingDueFilter, type FilterSet } from '@/utils/filters';
 
 const noDay = () => undefined;
 const inactive = () => noDay;
 
+function nextDayStart() {
+  const now = new Date();
+  now.setUTCMilliseconds(0);
+  const offset = zoneOffsetMs(now);
+  const local = new Date(now.getTime() + offset);
+  const midnight = local.setUTCHours(24, 0, 0, 0);
+  const first = midnight - offset;
+  const adjusted = midnight - zoneOffsetMs(new Date(first));
+  // When 00:00 is skipped, applying the new offset takes us back into today.
+  // The original estimate is the instant the clock jumps into tomorrow.
+  if (adjusted < first && adjusted + zoneOffsetMs(new Date(adjusted)) < midnight) return first;
+  return adjusted;
+}
+
 function subscribe(onChange: () => void) {
   let timer: number;
   function schedule() {
     window.clearTimeout(timer);
-    const tomorrow = new Date(displayDay() + 'T00:00:00Z');
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    const midnight = fromZonedParts(tomorrow.toISOString().slice(0, 10), '00:00');
-    const delay = Date.parse(midnight) - Date.now();
-    // Some time zones skip midnight when the clocks advance.
-    timer = window.setTimeout(refresh, delay > 0 ? delay : 60_000 - (Date.now() % 60_000));
+    timer = window.setTimeout(refresh, nextDayStart() - Date.now());
   }
   function refresh() {
-    onChange();
     schedule();
+    onChange();
   }
   schedule();
   const unsubscribe = onDisplayTimezoneChange(refresh);
@@ -33,5 +42,9 @@ function subscribe(onChange: () => void) {
 // Only views with rolling due dates need a new result when the account's day changes.
 export function useFilterDay(filters: FilterSet | null | undefined) {
   const active = hasRollingDueFilter(filters);
-  return useSyncExternalStore(active ? subscribe : inactive, active ? displayDay : noDay, noDay);
+  return useSyncExternalStore(
+    active ? subscribe : inactive,
+    active ? displayDaySnapshot : noDay,
+    noDay,
+  );
 }

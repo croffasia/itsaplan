@@ -17,7 +17,7 @@ export default function StatWidget({ config }: { config: WidgetConfig }) {
   const today = useFilterDay(filters);
 
   const count = useMemo(
-    () => (project ? applyFilters(project.issues, filters, project, today).length : 0),
+    () => (project ? applyFilters(project.issues, filters, project, today?.day).length : 0),
     [project, filters, today],
   );
 

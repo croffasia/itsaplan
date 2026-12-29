@@ -458,7 +458,7 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     always: false,
     overrides: {
       description:
-        'The note boards in this project. `q` filters by name; `limit` (10 by default, 50 at most) and `offset` page the result. Cards are omitted — read a board with `get_note_board` to get them.',
+        'The note boards in this project. `q` filters by name; the result holds every board the agent can see. Cards are omitted — read a board with `get_note_board` to get them.',
     },
   },
   {

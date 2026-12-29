@@ -883,9 +883,10 @@ export const modelPrice = pgTable(
   ],
 );
 
-// Queued autonomous runs of an internal agent. A run triggered on an issue carries it;
-// a cron schedule's run and a manual one do not. The worker claims due rows with a lease,
-// runs the agent, and records the result for history and retries.
+// Queued autonomous runs of an agent, internal or external. A run triggered on an issue carries it;
+// a cron schedule's run and a manual one do not. The api claims the due rows of internal agents
+// with a lease and runs them; a runner or an invocation endpoint takes the runs of external
+// ones. The row keeps the result for history and retries.
 export const agentRun = pgTable(
   'agent_run',
   {
@@ -896,7 +897,7 @@ export const agentRun = pgTable(
     // The project the run works in, taken from what triggered it: the issue for a
     // mention or a delegation, the schedule for a scheduled run, the call for a manual
     // one. Stored on the row so the run keeps its project after the agent leaves that
-    // project, and so the worker hands one to the runtime without reading the agent.
+    // project, and so the api hands one to the runtime without reading the agent.
     projectId: integer('project_id')
       .notNull()
       .references(() => project.id, { onDelete: 'cascade' }),
@@ -2205,7 +2206,7 @@ export const issue = pgTable(
     dueDate: date('due_date'),
     position: doublePrecision('position').notNull().default(0),
     // When set, the issue is archived: hidden from the board and lists but kept and
-    // restorable. Set manually (archive action) or by the worker's auto-archive
+    // restorable. Set manually (archive action) or by the api's auto-archive
     // sweep for issues that sat in a completed/canceled column past the project's
     // configured threshold. NULL means active (on the board).
     archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -2225,7 +2226,7 @@ export const issue = pgTable(
     unique().on(t.projectId, t.sequenceNumber),
     check('issue_estimate_points_check', sql`${t.estimatePoints} >= 0`),
     check('issue_estimate_minutes_check', sql`${t.estimateMinutes} >= 0`),
-    // Backs the board/list read (active issues of a project) and the worker's
+    // Backs the board/list read (active issues of a project) and the api's
     // auto-archive sweep (still-active issues in a project).
     index('issue_project_active_idx')
       .on(t.projectId, t.columnId)

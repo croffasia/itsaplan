@@ -153,8 +153,8 @@ async function buildAgent(
     instructions,
     model,
     // The agent acts as its own bot user, in the projects of this run. Route tools call
-    // the real API with its key, so its role applies; get_current_date is the one
-    // tool with no route; read_skill loads any enabled skills on demand; custom tools
+    // the real API with its key, so its role applies; the local tools (tools/local.ts)
+    // have no route; read_skill loads any enabled skills on demand; custom tools
     // are the tools configured on the team and enabled here.
     tools: {
       ...coreTools,

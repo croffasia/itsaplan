@@ -21,7 +21,8 @@ runner's own settings are in its
 The instance can also send the tasks to an endpoint that you run. See
 [Agent endpoint](agent-endpoint.md).
 
-Enable MCP for the project first, in Settings, MCP Server. It is off by default.
+MCP must reach the project. It is on for a new project by default, and a team owner or manager
+turns it on or off in the team's settings, under MCP.
 
 ## Tool list
 

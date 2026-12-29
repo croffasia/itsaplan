@@ -27,7 +27,8 @@ export const scheduleType = t.String({
   maxLength: 40,
   description:
     "'cron' runs on a cron. 'status' runs on each issue that enters a column, by a move or by " +
-    'creation. Instance-added types take no cron and no column.',
+    'creation. Issues created by an import or a repository backfill start no run. ' +
+    'Instance-added types take no cron and no column.',
 });
 
 export const scheduleOptions = t.Record(t.String(), t.Any(), {

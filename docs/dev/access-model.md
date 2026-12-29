@@ -10,7 +10,8 @@ or on the request body is checked in the handler or the service.
 
 - `authContext` (`shared/auth-context.ts`) puts `user` on the context, and `planner.ts` applies it
   to every planner route. It reads the account through `requestUser`, which takes a session, an
-  `x-api-key` header or the MCP OAuth token of a tool call.
+  `x-api-key` header or the MCP OAuth token of a tool call. Before those, it takes the agent an
+  approved call is carried out for, when the api runs that call itself.
 - A request with no account gets 401. The GET routes in `PUBLIC_GET` run with `user: null`
   instead: raw attachments, avatars, `/invites/:token` and `/share/*`. A `/share/*` token reads a
   shared issue or view with no membership.

@@ -29,7 +29,7 @@ import { actFor, type AgentWork } from '../../run-initiator';
 // object addressed by id, outside them.
 //
 // An agent's rights are therefore the intersection of two things: the actions it was
-// granted (catalog.ts, stored in ai_agent.tools) and what its team role permits.
+// granted (catalog.ts, stored in ai_agent.tools) and what its role in each project permits.
 // A tool it holds but its role forbids returns the route's normal 403.
 
 // Mastra accepts a JSON Schema wrapped in the ai-sdk schema protocol: an object

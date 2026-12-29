@@ -21,8 +21,9 @@ This package runs such agents on your own machine — one, or several at once.
 **1. Get the agent's key.** In your project, go to Settings, AI agents. Create an agent
 of kind External. The key appears one time only, at creation.
 
-**2. Enable MCP** for the project, in Settings, MCP Server. MCP is off by default. The
-agent reads the issue and writes its result through it.
+**2. Check that MCP reaches the project**, in the team's settings, under MCP. It is on for a new
+project by default, and a team owner or manager turns it on or off. The agent reads the issue and
+writes its result through it.
 
 **3. Give the coding agent the address of that server.** Claude Code, Oh My Pi, Mastra
 Code, and Pi (through `pi-mcp-adapter`) read `.mcp.json` from the folder they run in. For
@@ -298,7 +299,7 @@ Every run holds these variables:
 | ------------------------ | --------------------------------------------------------------------------- |
 | `ITSAPLAN_URL`           | the instance that sent the task                                             |
 | `ITSAPLAN_API_KEY`       | the agent's key, for the API and the MCP server                             |
-| `ITSAPLAN_TRIGGER`       | `mention`, `delegation`, `field`, `schedule`, `manual`, `status`, `api`, or `chat` |
+| `ITSAPLAN_TRIGGER`       | `mention`, `delegation`, `field`, `schedule`, `manual`, `status`, `event`, `api`, or `chat` |
 | `ITSAPLAN_SYSTEM_PROMPT` | the context of the run, for a command that takes a system prompt            |
 | `ITSAPLAN_TIMEOUT_MS`    | the task timeout in milliseconds                                            |
 
@@ -314,7 +315,8 @@ A queued run adds three more:
 | `ITSAPLAN_ISSUE`    | the issue key, for example `MKT-42`. Empty if there is no issue |
 | `ITSAPLAN_ISSUE_ID` | the numeric id of the issue. Empty if there is no issue         |
 
-A chat message adds three others in their place, and `ITSAPLAN_TRIGGER` is `chat`:
+A chat message sets `ITSAPLAN_RUN_ID` to `chat-<message id>` and adds three more, and
+`ITSAPLAN_TRIGGER` is `chat`:
 
 | Variable              | What it holds                                                     |
 | --------------------- | ----------------------------------------------------------------- |

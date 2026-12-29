@@ -3,7 +3,7 @@ import { startWorker } from './worker';
 import { startAgentWorker } from './agent-worker';
 import { startImportWorker } from './import-worker';
 
-// Starts webhook delivery, agent scheduling, autonomous agent runs and source imports,
+// Starts webhook delivery, cron schedule queueing and source imports,
 // and stops them on SIGTERM or SIGINT. A build that registers import sources of its own
 // (registerImportSource) does it before calling this.
 export function startWorkers(): void {

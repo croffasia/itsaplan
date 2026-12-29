@@ -845,10 +845,10 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       response: { 200: HomeChatAgentListResponse, ...errors(400, 401) },
       detail: {
         ...requiresPermission(['ai_agents', 'read']),
-        summary: 'List the agents you can chat with',
+        summary: 'List the agents working in projects where you may chat with agents',
         description:
           'The agents working in a project where you may chat with agents, each with those ' +
-          'projects and its team and workspace.',
+          'projects and its team and workspace. Agents with chat turned off are listed too.',
       },
     },
   )
@@ -907,7 +907,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       response: { 200: ChatThreadListResponse, ...errors(400, 401) },
       detail: {
         ...requiresPermission(['ai_agents', 'read']),
-        summary: 'List chat threads with the agents you can chat with',
+        summary: 'List chat threads with the agents working in projects where you may chat',
       },
     },
   )
@@ -923,7 +923,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       response: { 200: ChatAgentRankingResponse, ...errors(400, 401) },
       detail: {
         ...requiresPermission(['ai_agents', 'read']),
-        summary: 'Rank the agents you can chat with for a new chat',
+        summary: 'Rank the agents working in projects where you may chat, for a new chat',
       },
     },
   )

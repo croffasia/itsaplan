@@ -67,16 +67,16 @@ popover, so a divider shows on every surface.
   so the note keeps its hue and takes the theme's surface and text. On dark it mixes in a stronger
   shade of the same color, because a pastel turns grey there.
 - `ring` — focus ring (keyboard a11y).
-- `chart-1…5` — a neutral grayscale ramp for charts. For categorical series that need
-  to be told apart (priority, assignee), widgets use their own small hue palette; for
-  entity series (status, type) the entity's own color is used.
+- `chart-1…5` — five distinct hues for charts. For categorical series that need to be told
+  apart (priority, assignee), widgets use their own small hue palette; for entity series
+  (status, type) the entity's own color is used.
 - `priority-high|urgent` — fixed hues for the priority field. `priority-low|medium` are
   `subtle-foreground`, so color marks only the priorities that need attention.
 - `sidebar-*` — the app sidebar surface (slightly off the page background).
 - `rail` — a secondary column beside the page: the Docs page tree and the page side panel.
   Mixed from `background` and `sidebar`, so the app sidebar, the rail and the page step in
   lightness and no column needs a border. Derived, so every palette gets it.
-- `tile-shadow` / `tile-shadow-hover` — the soft elevation of a card that sits on the page
+- `tile-shadow` — the soft elevation of a card that sits on the page
   (a pinned page on the Docs home), in place of a border.
 
 ## Scale & shape

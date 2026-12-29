@@ -1,6 +1,6 @@
 # Local development
 
-Requirements: [Bun](https://bun.sh) 1.3+, Docker, Git.
+Requirements: [Bun](https://bun.sh) at the version in `packageManager` of `package.json`, Docker, Git.
 
 ## Setup
 
@@ -9,7 +9,7 @@ git clone https://github.com/croffasia/itsaplan.git
 cd itsaplan
 bun install
 bun run setup   # "Develop", or "Generate env" for just the .env files
-bun run dev     # api + web together, via Turborepo
+bun run dev     # api, web, worker and bot, via Turborepo
 ```
 
 **Develop** writes the env files, generates the secrets, starts Postgres and RustFS, creates
@@ -23,11 +23,11 @@ run in Docker; the apps run on the host.
 
 ## Environment
 
-| File            | Read by                                       |
-| --------------- | --------------------------------------------- |
-| `.env`          | api, worker, bot, drizzle                     |
-| `apps/web/.env` | web — Next reads env only from its own folder |
-| `.env.test`     | the api test suite                            |
+| File            | Read by                                         |
+| --------------- | ----------------------------------------------- |
+| `.env`          | api, worker, bot, drizzle                       |
+| `apps/web/.env` | web — Next reads env only from its own folder   |
+| `.env.test`     | the api, worker, bot and `@repo/db` test suites |
 
 `.env.example` documents every variable and its default. The three secrets have none and are
 generated while the database volume does not exist — past that the instance is using them,
@@ -53,7 +53,9 @@ pnpm: the lockfile is `bun.lock`.
 Integration tests against a real Postgres, not mocks. The setup prepared a separate `*_test`
 database with `.env.test` pointing at it; the name must contain "test", since the reset
 helper empties every table between tests and refuses otherwise. The api suite runs in
-parallel workers on copies of it, named `<name>_1` … `<name>_5`.
+parallel workers on copies of it, named `<name>_1` … `<name>_5`. The api, worker, bot and
+`@repo/db` suites share this database, so `bun run test` runs them one at a time. See
+[`docs/dev/api-tests.md`](dev/api-tests.md) for the reason.
 
 ```bash
 bun run test
@@ -67,7 +69,7 @@ docker compose -f docker-compose.test.yml build
 docker compose -f docker-compose.test.yml run --rm api-test
 ```
 
-The integration suite is in `apps/api`. `apps/api/AGENTS.md` explains how to write a test.
+Most integration tests are in `apps/api`. `apps/api/AGENTS.md` explains how to write a test.
 
 The mechanisms that span several apps — the revision engine, the interface languages — are
 described in [`docs/dev/`](dev/).

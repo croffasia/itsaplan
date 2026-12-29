@@ -22,18 +22,24 @@ commands you run from the repository root.
 ## Project layout
 
 ```
-apps/api        Elysia (Bun) HTTP API, mounts better-auth at /api/auth/*
-apps/web        Next.js App Router, server-side rendered
-apps/worker     background jobs: webhooks, notifications, agent runs
-apps/bot        Telegram bot, long polling
-packages/db     Drizzle client, schema, migrations
-packages/auth   better-auth server instance
-packages/crypto AES-256-GCM encryption for secrets at rest
-packages/mailer SMTP and Resend transport, email templates
+apps/api               Elysia (Bun) HTTP API, mounts better-auth at /api/auth/*
+apps/web               Next.js App Router, server-side rendered
+apps/worker            background jobs: webhooks, notifications, cron schedules, imports, telemetry
+apps/bot               Telegram bot, long polling
+packages/db            Drizzle client, schema, migrations
+packages/auth          better-auth server instance
+packages/crypto        AES-256-GCM encryption for secrets at rest
+packages/mailer        SMTP and Resend transport, email templates
+packages/agent-tools   tools of external services that agents call
+packages/editor        page model and Markdown rules shared by api and web
+packages/net           SSRF guard for server-side fetches of a supplied URL
+packages/storage       S3-compatible object store for attachments
+packages/runner        CLI that runs external agents, published to npm
+packages/eslint-config shared ESLint config
 ```
 
-Dependency direction is `api → @repo/auth → @repo/db`. The web app never imports the
-packages directly, it talks to the API over HTTP.
+Dependency direction is `api → @repo/auth → @repo/db`. The web app imports one package,
+`@repo/editor`, and calls the API over HTTP for everything else.
 
 Each app, plus `packages/auth` and `packages/db`, has an `AGENTS.md` with the rules that
 apply inside it. Read the one for the area you are changing.
@@ -48,7 +54,8 @@ belongs there.
 - **Follow the existing patterns.** Read the neighbouring code before adding a new file,
   and reuse the shared components and utilities instead of adding parallel ones.
 - **All code, comments, and strings are in English.**
-- Shared packages are consumed as TypeScript source. Do not add a build step for them.
+- Shared packages are consumed as TypeScript source. Do not add a build step for them. The
+  exception is `packages/runner`, which is published to npm and bundles to `dist/`.
 - Formatting and linting are enforced by a pre-commit hook (lefthook), and again in CI.
 
 ### Database changes

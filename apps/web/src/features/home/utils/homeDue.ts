@@ -1,5 +1,5 @@
 import type { Initiative } from '@/lib/api/endpoints/initiatives';
-import { addDays, localeWeekStart, parseDate, toDateStr } from '@/utils/dates';
+import { addDays, displayDay, localeWeekStart, parseDate, toDateStr } from '@/utils/dates';
 
 export type HomeDue = 'overdue' | 'today' | 'thisWeek' | 'later' | 'none';
 
@@ -16,7 +16,7 @@ export function cycleEndWindow(today: Date): { from: string; to: string } {
 }
 
 // All Home tabs and counts use the same calendar day in the account's time zone.
-export function homeDates(today: string) {
+export function homeDates(today = displayDay()) {
   const date = parseDate(today)!;
   return { today, date, weekEnd: weekEndOf(date), cycleEnd: cycleEndWindow(date) };
 }

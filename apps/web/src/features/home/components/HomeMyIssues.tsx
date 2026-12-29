@@ -4,7 +4,7 @@ import { coversProjects } from '@/utils/homeScope';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useDueText } from '../hooks/useDueText';
 import { useMyOpenIssuesQuery } from '../services/home.service';
-import { homeDue, type HomeDates, type HomeDue } from '../utils/homeDue';
+import { homeDates, homeDue, type HomeDates, type HomeDue } from '../utils/homeDue';
 import { useRunningCycles } from '../hooks/useRunningCycles';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import HomeEmpty from './HomeEmpty';
@@ -17,12 +17,12 @@ const GROUPS: HomeDue[] = ['overdue', 'today', 'thisWeek', 'later', 'none'];
 // The user's open issues: first those in a running cycle, a group per cycle that ends soonest
 // first, then the rest grouped by when they are due, soonest first.
 export default function HomeMyIssues({
-  dates,
+  dates = homeDates(),
   userId,
   projectIds,
   onOpenIssue,
 }: {
-  dates: HomeDates;
+  dates?: HomeDates;
   userId: string;
   projectIds: number[] | null;
   onOpenIssue: (projectRef: string, issueId: number) => void;

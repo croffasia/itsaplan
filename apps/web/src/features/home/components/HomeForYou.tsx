@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useDueText } from '../hooks/useDueText';
 import { useMyCycleEndingIssuesQuery, useMyDueIssuesQuery } from '../services/home.service';
 import { useRunningCycles } from '../hooks/useRunningCycles';
-import { homeDue, type HomeDates } from '../utils/homeDue';
+import { homeDates, homeDue, type HomeDates } from '../utils/homeDue';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import { homeMentions } from '../utils/homeMentions';
 import HomeEmpty from './HomeEmpty';
@@ -23,13 +23,13 @@ const MENTIONS = { types: ['mentioned' as const], includeRead: false };
 // ends today or tomorrow, and the issues they are mentioned in and have not read. Then their
 // issues due today and this week. An issue shows once, in the first of these it falls in.
 export default function HomeForYou({
-  dates,
+  dates = homeDates(),
   userId,
   projectIds,
   refs,
   onOpenIssue,
 }: {
-  dates: HomeDates;
+  dates?: HomeDates;
   userId: string;
   projectIds: number[] | null;
   refs: Map<number, string>;

@@ -60,6 +60,7 @@ it('uses the account week and cycle dates across Sunday midnight', () => {
     setSystemTime(new Date('2026-12-27T19:00:00Z'));
     setDisplayTimezone('Asia/Bangkok');
     const monday = homeDates(displayDaySnapshot().day);
+    assert.deepEqual(homeDates(), monday);
     assert.equal(monday.today, '2026-12-28');
     assert.equal(monday.weekEnd, '2027-01-03');
     assert.deepEqual(monday.cycleEnd, { from: '2026-12-28', to: '2026-12-29' });
@@ -70,7 +71,7 @@ it('uses the account week and cycle dates across Sunday midnight', () => {
     );
 
     setDisplayTimezone('UTC');
-    const sunday = homeDates(displayDaySnapshot().day);
+    const sunday = homeDates();
     assert.equal(sunday.weekEnd, '2026-12-27');
     assert.deepEqual(sunday.cycleEnd, { from: '2026-12-27', to: '2026-12-28' });
     assert.equal(homeDue('2026-12-28', sunday.today, sunday.weekEnd), 'later');

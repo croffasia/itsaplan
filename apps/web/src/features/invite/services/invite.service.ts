@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getInvite, acceptInvite } from '@/lib/api/endpoints/invites';
 import { signIn, signUp } from '@/lib/auth-client';
+import { inviteLink } from '@/utils/paths';
 
 export function useInviteQuery(token: string) {
   return useQuery({
@@ -39,9 +40,7 @@ export function isExistingAccountError(err: unknown): boolean {
   );
 }
 
-// Create an account for the invited email, then accept. autoSignIn (set in
-// @repo/auth) signs the new user in during sign-up, so the accept call that
-// follows carries their session.
+// Without a session the confirmation link returns to the invite for an explicit decision.
 export async function registerAndAccept(input: {
   email: string;
   password: string;
@@ -53,6 +52,7 @@ export async function registerAndAccept(input: {
     email: input.email,
     password: input.password,
     name: input.email.split('@')[0] || input.email,
+    callbackURL: inviteLink(window.location.origin, input.token),
   });
   if (result.error) {
     throw new InviteAuthError(
@@ -61,7 +61,7 @@ export async function registerAndAccept(input: {
       result.error.status,
     );
   }
-  return acceptInvite(input.token);
+  return result.data?.token ? acceptInvite(input.token) : null;
 }
 
 // Sign in to an existing account. Does not accept: after the session updates the

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { InviteView } from '@/lib/api/endpoints/invites';
@@ -18,6 +19,11 @@ export default function InviteStep({ token, invite }: { token: string; invite: I
   const tCommon = useTranslations('common');
   const { data: session, isPending: sessionPending } = useSession();
 
+  // Better Auth marks a signed-out session pending again after sign-up.
+  // Keep the form mounted during that refresh so it can show the confirmation notice.
+  const [initialCheck, setInitialCheck] = useState(sessionPending);
+  if (initialCheck && !sessionPending) setInitialCheck(false);
+
   function switchAccount() {
     void signOut('here');
   }
@@ -32,12 +38,19 @@ export default function InviteStep({ token, invite }: { token: string; invite: I
     );
   }
 
-  if (sessionPending) {
+  if (initialCheck && sessionPending) {
     return <p className="text-sm text-muted-foreground">{tCommon('loading')}</p>;
   }
 
   if (!session) {
-    return <InviteAuthForm token={token} email={invite.email} hasAccount={invite.hasAccount} />;
+    return (
+      <InviteAuthForm
+        key={token}
+        token={token}
+        email={invite.email}
+        hasAccount={invite.hasAccount}
+      />
+    );
   }
 
   const sessionEmail = session.user.email;

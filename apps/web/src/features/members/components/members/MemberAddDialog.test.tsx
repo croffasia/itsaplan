@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import type { MemberCandidate } from '@/lib/api/endpoints/members';
+import { LOCALES } from '@/i18n/locales';
 import common from '../../../../../messages/en/common.json';
 import members from '../../../../../messages/en/members.json';
 
@@ -51,10 +52,12 @@ let descriptors: Map<string, PropertyDescriptor | undefined>;
 let posts: { path: string; body: unknown }[];
 let refused: string[];
 let closed: number;
+let holdPosts: Promise<void> | null;
 
 async function api(input: RequestInfo | URL, init?: RequestInit) {
   const path = new URL(String(input)).pathname;
   if (init?.method === 'POST') {
+    if (holdPosts) await holdPosts;
     const body = JSON.parse(String(init.body));
     posts.push({ path, body });
     if (refused.includes(body.userId ?? body.email)) {
@@ -126,6 +129,7 @@ beforeEach(async () => {
   posts = [];
   refused = [];
   closed = 0;
+  holdPosts = null;
 
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { createRoot } = await import('react-dom/client');
@@ -232,4 +236,95 @@ it('keeps the focus in the search when a member is pressed', async () => {
   const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
   await act(async () => document.querySelector('[cmdk-item]')!.dispatchEvent(press));
   assert.equal(press.defaultPrevented, true);
+});
+
+it('separates picked names in every locale', async () => {
+  const { default: MemberPicker } = await import('./MemberPicker');
+  const picked = candidates
+    .slice(0, 3)
+    .map((candidate) => ({ kind: 'member' as const, candidate }));
+
+  for (const locale of LOCALES) {
+    for (const value of [picked.slice(0, 2), picked]) {
+      await act(async () =>
+        root.render(
+          <NextIntlClientProvider locale={locale} timeZone="UTC" messages={{ common, members }}>
+            <MemberPicker
+              candidates={candidates}
+              value={value}
+              onToggle={() => {}}
+              query=""
+              onQueryChange={() => {}}
+              invite={null}
+              canAdd
+              canInvite
+              ownerPicked={false}
+              disabled={false}
+            />
+          </NextIntlClientProvider>,
+        ),
+      );
+      const label = document.querySelector('[role="combobox"]')!.textContent!;
+      assert.match(label, /ann.*\S.*bob/, `${locale} (2): ${JSON.stringify(label)}`);
+      if (value.length === 3) {
+        assert.match(label, /bob.*\S.*eve/, `${locale} (3): ${JSON.stringify(label)}`);
+      }
+      if (locale === 'ru' && value.length === 2) assert.equal(label, 'ann, bob');
+      if (locale === 'zh-CN' && value.length === 2) assert.equal(label, 'ann、bob');
+    }
+  }
+});
+
+it('stays open while adding members and lets the user close once finished', async () => {
+  let release!: () => void;
+  holdPosts = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  refused = ['bob'];
+
+  await click('[cmdk-item]', 'ann');
+  await click('[cmdk-item]', 'bob');
+  const submitButton = [...document.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    button.textContent?.includes('Add to project'),
+  )!;
+  await act(async () => submitButton.click());
+  await settle();
+
+  const pressEscape = async () => {
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    });
+    await settle();
+  };
+  const clickOutside = async () => {
+    const target = document.querySelector<HTMLElement>('[data-slot="dialog-overlay"]')!;
+    await act(async () => {
+      target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+    });
+    await settle();
+  };
+
+  assert.equal(document.querySelector('button[aria-label="Close"]'), null);
+  assert.equal(submitButton.disabled, true);
+  await pressEscape();
+  await clickOutside();
+  assert.equal(closed, 0);
+
+  release();
+  await settle();
+
+  assert.equal(closed, 0);
+  assert.equal(rows().length, 1);
+  assert.match(rows()[0]!, /bob@example\.com is already in this project/);
+  assert.ok(document.querySelector('button[aria-label="Close"]'));
+
+  await pressEscape();
+  assert.equal(closed, 1);
+  await clickOutside();
+  assert.equal(closed, 2);
+  await click('button', 'Close');
+  assert.equal(closed, 3);
 });

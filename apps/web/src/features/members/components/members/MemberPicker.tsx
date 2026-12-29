@@ -50,10 +50,11 @@ export default function MemberPicker({
   const t = useTranslations('members.add');
   const format = useFormatter();
   const [open, setOpen] = useState(false);
+  if (disabled && open) setOpen(false);
   const picked = value.map(optionKey);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => !disabled && setOpen(next)}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -64,7 +65,7 @@ export default function MemberPicker({
         >
           <span className={value.length > 0 ? 'truncate' : 'truncate text-muted-foreground'}>
             {value.length > 0
-              ? format.list(value.map(optionLabel), { type: 'unit' })
+              ? format.list(value.map(optionLabel), { style: 'narrow' })
               : t('pickPlaceholder')}
           </span>
           <ChevronDown className="text-muted-foreground" />

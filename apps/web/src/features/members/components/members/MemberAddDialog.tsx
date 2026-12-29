@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/core/client';
 import Modal from '@/components/common/overlay/Modal';
@@ -93,7 +93,13 @@ export default function MemberAddDialog({
     !candidates.some((c) => c.email.toLowerCase() === typed);
   const invite = typedIsNew ? { email: typed, pending: pendingEmails.includes(typed) } : null;
   const busy = addMembers.isPending;
+  const submitting = useRef(false);
   const onlyInvites = targets.length > 0 && targets.every((target) => target.kind === 'invite');
+
+  function close() {
+    if (busy || submitting.current) return;
+    onClose();
+  }
 
   function toggle(option: MemberOption) {
     const others = targets.filter((target) => optionKey(target) !== optionKey(option));
@@ -111,28 +117,39 @@ export default function MemberAddDialog({
   }
 
   async function submit() {
-    if (targets.length === 0 || !role) return;
+    if (targets.length === 0 || !role || submitting.current) return;
+    submitting.current = true;
     clearRefusals();
-    const results = await addMembers.mutateAsync({
-      targets: targets.map((target) =>
-        target.kind === 'member' ? { userId: target.candidate.userId } : { email: target.email },
-      ),
-      ...(role === OWNER_VALUE
-        ? { role: 'owner' as const }
-        : { role: 'member' as const, roleId: Number(role) }),
-    });
-    const refused = targets.flatMap((target, i) => {
-      const result = results[i];
-      return result.status === 'rejected'
-        ? [{ ...target, refusal: refusalText(target, result.reason) }]
-        : [];
-    });
-    if (refused.length === 0) onClose();
-    else setTargets(refused);
+    try {
+      const results = await addMembers.mutateAsync({
+        targets: targets.map((target) =>
+          target.kind === 'member' ? { userId: target.candidate.userId } : { email: target.email },
+        ),
+        ...(role === OWNER_VALUE
+          ? { role: 'owner' as const }
+          : { role: 'member' as const, roleId: Number(role) }),
+      });
+      const refused = targets.flatMap((target, i) => {
+        const result = results[i];
+        return result.status === 'rejected'
+          ? [{ ...target, refusal: refusalText(target, result.reason) }]
+          : [];
+      });
+      if (refused.length === 0) onClose();
+      else setTargets(refused);
+    } finally {
+      submitting.current = false;
+    }
   }
 
   return (
-    <Modal title={t('title')} onClose={onClose} wide className="top-[7.5vh] translate-y-0">
+    <Modal
+      title={t('title')}
+      onClose={close}
+      hideClose={busy}
+      wide
+      className="top-[7.5vh] translate-y-0"
+    >
       <div className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0 space-y-2">

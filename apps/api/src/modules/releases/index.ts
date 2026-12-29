@@ -62,7 +62,7 @@ export const releaseRoutes = new Elysia({ name: 'releases', detail: { tags: ['Re
   )
   .get(
     '/teams/:teamId/releases/candidates',
-    ({ membership, query, request }) => searchCandidates(membership, request.headers, query.q),
+    ({ membership, query, request }) => searchCandidates(membership, request.headers, query),
     {
       teamManager: true,
       params: teamParams,

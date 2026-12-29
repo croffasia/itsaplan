@@ -48,10 +48,10 @@ export function useRelease(teamId: number, id: number) {
   return query;
 }
 
-export function useReleaseCandidates(teamId: number, search: string) {
+export function useReleaseCandidates(teamId: number, releaseId: number, search: string) {
   return useQuery({
-    queryKey: [...releases(teamId), 'candidates', search],
-    queryFn: () => releaseCandidates(teamId, search),
+    queryKey: [...releases(teamId), 'candidates', releaseId, search],
+    queryFn: () => releaseCandidates(teamId, releaseId, search),
     gcTime: 0,
   });
 }

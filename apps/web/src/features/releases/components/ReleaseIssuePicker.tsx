@@ -8,21 +8,20 @@ import { useReleaseCandidates } from '../services/releases.service';
 
 export default function ReleaseIssuePicker({
   teamId,
-  included,
+  releaseId,
   onPick,
 }: {
   teamId: number;
-  included: ReleaseIssue[];
+  releaseId: number;
   onPick: (issue: ReleaseIssue) => void;
 }) {
   const t = useTranslations('releases');
   const c = useTranslations('common');
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search.trim(), 250);
-  const query = useReleaseCandidates(teamId, term);
+  const query = useReleaseCandidates(teamId, releaseId, term);
   const loading = query.isPending || term !== search.trim();
-  const existing = new Set(included.map((issue) => issue.id));
-  const available = query.data?.filter((issue) => !existing.has(issue.id)) ?? [];
+  const available = query.data ?? [];
 
   return (
     <div className="flex flex-col gap-2 text-sm">

@@ -71,8 +71,10 @@ export const listReleases = (teamId: number) => request<TeamReleases>(path(teamI
 export const getRelease = (teamId: number, id: number) =>
   request<ReleaseDetail>(`${path(teamId)}/${id}`);
 
-export const releaseCandidates = (teamId: number, q: string) =>
-  request<ReleaseIssue[]>(`${path(teamId)}/candidates?${new URLSearchParams({ q })}`);
+export const releaseCandidates = (teamId: number, releaseId: number, q: string) =>
+  request<ReleaseIssue[]>(
+    `${path(teamId)}/candidates?${new URLSearchParams({ releaseId: String(releaseId), q })}`,
+  );
 
 export const createRelease = (teamId: number, fields: ReleaseFields & { templateId?: number }) =>
   request<Release>(path(teamId), { method: 'POST', body: JSON.stringify(fields) });

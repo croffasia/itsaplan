@@ -114,6 +114,30 @@ describe('team releases', () => {
     expect((await list.get()).data!.releases).toHaveLength(2);
   });
 
+  it('excludes issues in this release before limiting candidate results', async () => {
+    const { api, list, release, releaseId, version } = await setup();
+    const first = await task(api, 'WEB', 'Deploy first');
+    const { issues } = api.projects({ projectKey: 'WEB' });
+    let current = version;
+    for (let n = 0; n < 50; n++) {
+      const issue = await issues.post({ title: 'Deploy next', columnId: first.columnId });
+      const linked = await release.patch({
+        action: 'add',
+        issueId: issue.data!.id,
+        components: [],
+        version: current,
+      });
+      current = linked.data!.version;
+    }
+
+    const matches = await list.candidates.get({ query: { q: 'Deploy', releaseId } });
+    expect(matches.status).toBe(200);
+    expect(matches.data!.map((issue) => issue.id)).toEqual([first.issueId]);
+    const other = (await list.post({ name: 'Next' })).data!;
+    const next = await list.candidates.get({ query: { q: 'Deploy', releaseId: other.id } });
+    expect(next.data).toHaveLength(50);
+  });
+
   it('filters scope and change reasons by project access, including the role and run binding', async () => {
     const { api, owner, teamId, release, releaseId, version } = await setup();
     const reader = await createRole(api, 'WEB', {
@@ -181,6 +205,7 @@ describe('team releases', () => {
     expect((await elsewhere({ releaseId }).get()).status).toBe(404);
     expect((await elsewhere({ releaseId }).patch({ ...step, version })).status).toBe(404);
     expect((await elsewhere.post({ name: 'Copy', templateId: releaseId })).status).toBe(404);
+    expect((await elsewhere.candidates.get({ query: { releaseId } })).status).toBe(404);
     expect((await list.candidates.get({ query: { q: 'Private' } })).data).toEqual([]);
     expect(
       (await release.patch({ action: 'add', issueId: foreign.issueId, components: [], version }))

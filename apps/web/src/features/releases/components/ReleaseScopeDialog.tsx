@@ -117,7 +117,7 @@ export default function ReleaseScopeDialog({
           )}
         </div>
       ) : (
-        <ReleaseIssuePicker teamId={teamId} included={release.issues} onPick={setPicked} />
+        <ReleaseIssuePicker teamId={teamId} releaseId={release.id} onPick={setPicked} />
       )}
     </ReleaseModal>
   );

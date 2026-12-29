@@ -22,7 +22,12 @@ import { boundProjectIds, isMcpRequest } from '#shared/mcp-request';
 import { hasPermission } from '#shared/permissions';
 import { projectRefSql } from '#modules/teams/ref';
 import { runsTeam } from '#modules/teams/service';
-import { stages, type changeReleaseBody, type createReleaseBody } from './model';
+import {
+  stages,
+  type candidateQuery,
+  type changeReleaseBody,
+  type createReleaseBody,
+} from './model';
 
 type Change = typeof changeReleaseBody.static;
 
@@ -120,12 +125,13 @@ const identifier = sql<string>`${project.key} || '-' || ${issue.sequenceNumber}`
 function issuesIn(
   tx: DbExecutor,
   scope: Awaited<ReturnType<typeof visibleProjects>>,
-  options: { releaseId: number } | { query: string },
+  options: { releaseId: number } | { query: string; releaseId?: number },
 ) {
   const search = 'query' in options;
   const term = search ? options.query : '';
   const pattern = term ? likePattern(term) : null;
-  const link = search ? sql`false` : eq(releaseIssue.releaseId, options.releaseId);
+  const link =
+    options.releaseId === undefined ? sql`false` : eq(releaseIssue.releaseId, options.releaseId);
   const rows = tx
     .select({
       id: issue.id,
@@ -160,7 +166,7 @@ function issuesIn(
     .where(
       and(
         scope.visible,
-        search ? undefined : link,
+        search ? isNull(releaseIssue.issueId) : link,
         pattern ? or(ilike(issue.title, pattern), ilike(identifier, pattern)) : undefined,
       ),
     )
@@ -168,8 +174,22 @@ function issuesIn(
   return search ? rows.limit(50) : rows;
 }
 
-export async function searchCandidates(member: TeamMembership, headers: Headers, q?: string) {
-  return issuesIn(db, await visibleProjects(member, headers), { query: q?.trim() ?? '' });
+async function readRelease(tx: DbExecutor, teamId: number, releaseId: number) {
+  const [release] = await tx.select(summary).from(teamRelease).where(inTeam(teamId, releaseId));
+  if (!release) throw new HttpError(404, 'Release not found');
+  return release;
+}
+
+export async function searchCandidates(
+  member: TeamMembership,
+  headers: Headers,
+  { q, releaseId }: typeof candidateQuery.static,
+) {
+  if (releaseId !== undefined) await readRelease(db, member.teamId, releaseId);
+  return issuesIn(db, await visibleProjects(member, headers), {
+    query: q?.trim() ?? '',
+    releaseId,
+  });
 }
 
 export async function getRelease(member: TeamMembership, releaseId: number, headers: Headers) {
@@ -177,11 +197,7 @@ export async function getRelease(member: TeamMembership, releaseId: number, head
   const scope = await visibleProjects(member, headers);
   return db.transaction(
     async (tx) => {
-      const [release] = await tx
-        .select(summary)
-        .from(teamRelease)
-        .where(inTeam(member.teamId, releaseId));
-      if (!release) throw new HttpError(404, 'Release not found');
+      const release = await readRelease(tx, member.teamId, releaseId);
       const issues = await issuesIn(tx, scope, { releaseId });
       const steps = await tx
         .select({

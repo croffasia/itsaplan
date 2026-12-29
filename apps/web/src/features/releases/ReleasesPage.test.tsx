@@ -134,6 +134,12 @@ async function render(canManage: boolean, stage: ReleaseDetail['stage'] = 'plann
         return Response.json({ revs: { 'releases:2': '1', 'board:1': '1' } });
       if (path === '/teams/2/releases')
         return Response.json({ canManage, releases: [summary], members: [] });
+      if (path === '/teams/2/releases/candidates') {
+        const releaseId = new URL(url).searchParams.get('releaseId');
+        return Response.json(
+          releaseId === '5' ? [{ ...data.issues[0], id: 10, title: 'Deploy app' }] : [],
+        );
+      }
       assert.equal(path, '/teams/2/releases/5');
       if (init.method === 'PATCH') {
         patches.push(JSON.parse(String(init.body)));
@@ -254,4 +260,15 @@ it('keeps a form during an outage and hides the release if access is revoked', a
   await waitFor(() => !document.querySelector('article'));
   assert.equal(document.getElementById('release-name'), null);
   assert.ok(!document.body.textContent?.includes('Ship API'));
+});
+
+it('asks for issue candidates for the open release', async () => {
+  await render(true);
+  const add = [...document.querySelectorAll('button')].find(
+    (button) => button.textContent === initiatives.issuesEmpty.add,
+  );
+  await act(async () => add!.click());
+  await waitFor(
+    () => !!document.querySelector('[role="dialog"]')?.textContent?.includes('Deploy app'),
+  );
 });

@@ -19,7 +19,10 @@ const stepFields = {
 
 export const teamParams = t.Object({ teamId: pathId });
 export const releaseParams = t.Object({ teamId: pathId, releaseId: pathId });
-export const candidateQuery = t.Object({ q: t.Optional(t.String({ maxLength: 200 })) });
+export const candidateQuery = t.Object({
+  q: t.Optional(t.String({ maxLength: 200 })),
+  releaseId: t.Optional(pathId),
+});
 export const createReleaseBody = t.Object({
   name,
   targetDate: t.Optional(day),

@@ -21,8 +21,8 @@ to provision users and groups with. Three things make it unlike every other modu
   `model.ts` — `scimErrors(...)` is the SCIM-shaped counterpart of `shared/responses.ts`.
 
 Filtering is `<attribute> eq "<value>"` only, over the attributes each resource lists in
-`service.ts`; that is what Okta, Entra and Authentik send, and `ServiceProviderConfig`
-advertises exactly that. A create inserts the `user` row directly, the way `createAgent`
+`service.ts`; that is what Okta, Entra and Authentik send. `ServiceProviderConfig` advertises
+only that filtering is supported. A create inserts the `user` row directly, the way `createAgent`
 does, which deliberately skips the registration gate — with SCIM on, the identity provider
 brings people in, and that is what makes `registration: 'closed'` plus SSO work.
 

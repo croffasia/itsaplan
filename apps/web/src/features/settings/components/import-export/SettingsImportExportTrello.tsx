@@ -38,7 +38,11 @@ export default function SettingsImportExportTrello({ project }: { project: Proje
   }
 
   return (
-    <SettingsSection title={t('title', { source: 'Trello' })} description={t('trello.connectHint')}>
+    <SettingsSection
+      title={t('title', { source: 'Trello' })}
+      description={t('trello.connectHint')}
+      docs="import-from-trello"
+    >
       <SettingsCard className="p-6">
         <ol>
           <SettingsImportExportStep

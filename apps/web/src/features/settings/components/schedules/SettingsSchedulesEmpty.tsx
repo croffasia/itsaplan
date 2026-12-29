@@ -8,7 +8,12 @@ import SettingsSchedulesEmptyArt from './SettingsSchedulesEmptyArt';
 export default function SettingsSchedulesEmpty({ children }: { children: ReactNode }) {
   const t = useTranslations('settings.schedules');
   return (
-    <EmptyState art={<SettingsSchedulesEmptyArt />} title={t('empty')} description={t('emptyHint')}>
+    <EmptyState
+      art={<SettingsSchedulesEmptyArt />}
+      title={t('empty')}
+      description={t('emptyHint')}
+      docs="schedules"
+    >
       {children}
     </EmptyState>
   );

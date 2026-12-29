@@ -23,7 +23,12 @@ export default function DocumentTemplatesPreview() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="slide-in-from-bottom-1.5 flex animate-in flex-col gap-10 px-4 pt-4 pb-24 fade-in-0 max-md:gap-8 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7">
           <div className="flex flex-col gap-4">
-            <PageHeader className="mb-0" title={t('title')} description={t('description')} />
+            <PageHeader
+              className="mb-0"
+              title={t('title')}
+              description={t('description')}
+              docs="page-templates"
+            />
             <SectionPreviewBanner feature="document-templates" />
           </div>
           <DocumentTemplatesPreviewGroup

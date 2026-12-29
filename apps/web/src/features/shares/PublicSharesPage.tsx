@@ -52,6 +52,7 @@ export default function PublicSharesPage() {
     <SectionPageView
       title={tNav('public')}
       description={t('overviewDescription')}
+      docs="public-links"
       wide
       actions={
         rows.filter((row) => row.canRevoke).length > 1 && (

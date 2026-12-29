@@ -55,6 +55,7 @@ export default function TeamGitSection({ teamId }: { teamId: number }) {
     <SectionPageView
       title="Git"
       description={tGit('nativeDescription')}
+      docs="git"
       wide={blank}
       toolbar={
         <PageToolbar

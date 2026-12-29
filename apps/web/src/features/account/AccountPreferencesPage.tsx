@@ -70,6 +70,7 @@ export default function AccountPreferencesPage() {
       label={t('label')}
       title={t('title')}
       description={t('description')}
+      docs="preferences"
       actions={<AccountSaveState saving={update.isPending} />}
       nav={<AccountPreferencesNav />}
     >

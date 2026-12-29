@@ -20,6 +20,7 @@ export default function SettingsImportExportPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
+      docs="import-export"
       actions={<SettingsImportExportDownloadButton projectKey={project.project.ref} />}
     >
       <SettingsResourceProvider resource={section.resource}>

@@ -201,6 +201,7 @@ export default function SwimlaneBoard({
               {swimlane.parent && !completedCycle && (
                 <ParentLaneAdd
                   parent={swimlane.parent}
+                  filters={filters}
                   project={project}
                   readOnly={readOnly}
                   onAddIssue={onAddIssue}

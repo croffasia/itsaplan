@@ -3,16 +3,20 @@ import { useTranslations } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { projectOfIssue } from '@/utils/mergedProjects';
 import { viewerCan } from '@/utils/permissions';
-import type { WorkItemsViewProps } from '@/utils/project';
+import { defaultsFromFilters, type WorkItemsViewProps } from '@/utils/project';
 import { HeaderIconButton } from '../shared/HeaderIconButton';
 
 export default function ParentLaneAdd({
   project,
+  filters,
   parent,
   readOnly,
   newIssueDefaults,
   onAddIssue,
-}: Pick<WorkItemsViewProps, 'project' | 'readOnly' | 'newIssueDefaults' | 'onAddIssue'> & {
+}: Pick<
+  WorkItemsViewProps,
+  'project' | 'filters' | 'readOnly' | 'newIssueDefaults' | 'onAddIssue'
+> & {
   parent: BoardIssue;
 }) {
   const t = useTranslations('issue.create');
@@ -26,7 +30,11 @@ export default function ParentLaneAdd({
     return null;
 
   // The lane can show a parent outside the sprint being planned.
-  const { cycleId = parent.cycle?.id } = newIssueDefaults;
+  // Several teams can have an active cycle, but only one may fit this project.
+  const { cycleId = parent.cycle?.id } =
+    project.merged && newIssueDefaults.cycleId === undefined
+      ? defaultsFromFilters(filters, { cycles: own.plannedCycles, initiatives: [] })
+      : newIssueDefaults;
   if (newIssueDefaults.cycleId != null && !own.plannedCycles.some((c) => c.id === cycleId))
     return null;
 

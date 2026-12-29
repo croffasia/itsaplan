@@ -6,7 +6,8 @@ import { JSDOM } from 'jsdom';
 import { NextIntlClientProvider } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { NewIssueDefaults } from '@/utils/project';
+import { EMPTY_FILTER_SET, statusValue, type FilterSet } from '@/utils/filters';
+import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import issue from '../../../../../messages/en/issue.json';
 import ParentLaneAdd from './ParentLaneAdd';
 
@@ -31,12 +32,19 @@ it('creates under the parent in its own project and the displayed cycle', () => 
       plannedCycles: [{ id: 3 }, { id: 4 }],
     }) as unknown as ProjectDetail;
   const other = project(1, true);
-  function render(defaults: NewIssueDefaults, own = project(2, true), readOnly = false) {
+  other.plannedCycles = [{ id: 1, name: 'Team A', status: 'active' }];
+  function render(
+    defaults: NewIssueDefaults,
+    own = project(2, true),
+    readOnly = false,
+    filters = EMPTY_FILTER_SET,
+  ) {
     const board = { ...other, merged: { projects: [other, own] } };
     act(() =>
       root.render(
         <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ issue }}>
           <ParentLaneAdd
+            filters={filters}
             project={board}
             parent={parent}
             newIssueDefaults={defaults}
@@ -62,6 +70,21 @@ it('creates under the parent in its own project and the displayed cycle', () => 
       { projectId: 2, parentId: 41, cycleId: 3 },
       { projectId: 2, parentId: 41, cycleId: null },
     ]);
+    const own = project(2, true);
+    own.plannedCycles = [
+      { id: 3, name: 'Next', status: 'upcoming' },
+      { id: 4, name: 'Team B', status: 'active' },
+    ];
+    const filters: FilterSet = {
+      conditions: [{ id: 'sprint', field: 'cycle', op: 'is', values: [statusValue('active')] }],
+    };
+    const defaults = defaultsFromFilters(filters, {
+      cycles: [...other.plannedCycles, ...own.plannedCycles],
+      initiatives: [],
+    });
+    const active = render(defaults, own, false, filters);
+    act(() => active!.click());
+    assert.deepEqual(calls.at(-1), { projectId: 2, parentId: 41, cycleId: 4 });
     assert.equal(render({}, project(2, false)), null);
     assert.equal(render({}, project(2, true), true), null);
     assert.equal(render({ cycleId: 7 }), null);

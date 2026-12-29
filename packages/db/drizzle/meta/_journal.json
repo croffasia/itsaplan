@@ -1888,8 +1888,15 @@
     {
       "idx": 269,
       "version": "7",
-      "when": 1798565987303,
-      "tag": "0269_team_releases",
+      "when": 1798564676503,
+      "tag": "0269_issue_open_mode_dialog",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1798586390485,
+      "tag": "0270_team_releases",
       "breakpoints": true
     }
   ]

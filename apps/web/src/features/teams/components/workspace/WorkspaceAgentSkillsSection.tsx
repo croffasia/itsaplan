@@ -13,7 +13,12 @@ export default function WorkspaceAgentSkillsSection({ workspaceId }: { workspace
   return (
     <>
       <AgentSkillLibrary
-        header={{ title: t('title'), description: t('workspaceDescription'), wide: true }}
+        header={{
+          title: t('title'),
+          description: t('workspaceDescription'),
+          docs: 'skills',
+          wide: true,
+        }}
         library={library}
         permissions={{ edit: true, delete: true }}
         onCreate={() => setCreating(true)}

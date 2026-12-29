@@ -18,6 +18,7 @@ export default function SettingsImportExportJiraPreview() {
     <SettingsImportExportLockedPreview
       title={t('title')}
       description={t('description')}
+      docs="import-from-jira"
       items={ITEMS.map((item) => t(`items.${item}`))}
       feature="jira-import"
     />

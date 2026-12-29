@@ -166,6 +166,7 @@
     "issueOpenMode": "İşleri şurada aç:",
     "issueOpenModeOptions": {
       "panel": "Yan panel",
+      "dialog": "İletişim kutusu",
       "page": "Tam sayfa"
     },
     "startPage": "Başlangıç sayfası",

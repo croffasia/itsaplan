@@ -375,6 +375,8 @@
     "range": "{first}-{last} من {total}"
   },
   "upgradeToPro": "الترقية إلى Pro",
+  "documentation": "دليل الاستخدام",
+  "learnMore": "اعرف المزيد",
   "signingOut": "جارٍ تسجيل الخروج…",
   "slackApp": {
     "setup": "أنشئ تطبيقًا في api.slack.com/apps مع نطاق الروبوت chat:write وRedirect URL. ثبّته في مساحة عمل Slack، ثم انسخ Client ID والسرّ من Basic Information.",

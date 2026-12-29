@@ -8,11 +8,12 @@ import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { InstanceProblem } from '@/lib/api/endpoints/god';
 import * as auth from '@/lib/auth-client';
+import common from '../../../messages/en/common.json';
 import nav from '../../../messages/en/nav.json';
 
 // The God mode entry of the rail carries a red mark while god mode lists a critical problem, a
 // yellow one while it lists only warnings, and none otherwise. Nobody but the instance owner
-// asks for the list.
+// asks for the list. Everyone gets the product documentation in their language.
 
 type SessionSnapshot = ReturnType<typeof auth.useSession>;
 const { spyOn } = createRequire(import.meta.url)('bun:test') as {
@@ -39,12 +40,12 @@ const settle = async () => {
   for (let i = 0; i < 10; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
 };
 
-async function render() {
+async function render(locale = 'en') {
   const { default: SidebarRailTools } = await import('./SidebarRailTools');
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <NextIntlClientProvider locale="en" messages={{ nav }} timeZone="UTC">
+        <NextIntlClientProvider locale={locale} messages={{ common, nav }} timeZone="UTC">
           <SidebarRailTools />
         </NextIntlClientProvider>
       </QueryClientProvider>,
@@ -174,3 +175,20 @@ it('does not ask for the problems while their section is off', async () => {
   assert.equal(mark(), null);
   assert.ok(!asked.includes('/god/problems'));
 });
+
+for (const [locale, href] of [
+  ['en', 'https://itsaplan.dev/docs'],
+  ['pt-BR', 'https://itsaplan.dev/pt-BR/docs'],
+]) {
+  it(`opens the documentation in a new tab, in ${locale}`, async () => {
+    role = 'user';
+
+    await render(locale);
+
+    const link = document.querySelector<HTMLAnchorElement>(
+      `a[aria-label="${common.documentation}"]`,
+    );
+    assert.equal(link?.getAttribute('href'), href);
+    assert.equal(link?.target, '_blank');
+  });
+}

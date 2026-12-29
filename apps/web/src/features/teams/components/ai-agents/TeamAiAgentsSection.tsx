@@ -15,6 +15,7 @@ export default function TeamAiAgentsSection({ teamId }: { teamId: number }) {
   const header = {
     title: t('sections.agents.title'),
     description: t('sections.agents.description'),
+    docs: 'ai-agents',
     wide: true,
   };
 

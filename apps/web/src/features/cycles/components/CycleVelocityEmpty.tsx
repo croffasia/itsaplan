@@ -12,6 +12,7 @@ export default function CycleVelocityEmpty() {
       art={<CycleVelocityEmptyArt />}
       title={t('emptyTitle')}
       description={t('emptyDescription')}
+      docs="cycles#velocity"
     />
   );
 }

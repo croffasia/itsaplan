@@ -166,6 +166,7 @@
     "issueOpenMode": "Відкривати задачі в",
     "issueOpenModeOptions": {
       "panel": "Бічній панелі",
+      "dialog": "Діалоговому вікні",
       "page": "Окремій сторінці"
     },
     "startPage": "Стартова сторінка",

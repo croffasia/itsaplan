@@ -13,6 +13,9 @@ async function retry(tab: 'myIssues' | 'forYou', fail: 'issues' | 'mentions') {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://app.test/' });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const calls: string[] = [];
+  const dueCursors: (string | null)[] = [];
+  const button = (text: string) =>
+    Array.from(document.querySelectorAll('button')).find((b) => b.textContent === text);
   const { promise: firstRead, resolve: failRead } = Promise.withResolvers<void>();
   const cursor = (id: number) => ({ ts: '2026-01-01T00:00:00Z', id });
   const globals = {
@@ -24,6 +27,20 @@ async function retry(tab: 'myIssues' | 'forYou', fail: 'issues' | 'mentions') {
       const issues = url.pathname === '/issues';
       const mentions = url.pathname === '/notifications';
       if (!issues && !mentions) return Response.json([]);
+      if (fail === 'mentions' && issues && url.searchParams.has('dueTo')) {
+        const after = url.searchParams.get('startingAfter');
+        dueCursors.push(after);
+        if (after) return Response.json([]);
+        return Response.json(
+          Array.from({ length: 500 }, (_, i) => ({
+            id: i + 1,
+            projectRef: 'test.project',
+            sequenceNumber: i + 1,
+            dueDate: '2020-01-01',
+            column: { stateType: 'started', color: 'red' },
+          })),
+        );
+      }
       if (mentions && !url.searchParams.has('cursor')) {
         return Response.json({ items: [], nextCursor: fail === 'mentions' ? cursor(3) : null });
       }
@@ -74,13 +91,21 @@ async function retry(tab: 'myIssues' | 'forYou', fail: 'issues' | 'mentions') {
     // Let the loading state render before the network responds.
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
     failRead();
-    await waitFor(() => !!document.querySelector('button') || calls.length > 1);
+    await waitFor(() => !!button(common.loadFailed.retry) || calls.length > 1);
     assert.equal(calls.length, 1);
-    const button = document.querySelector('button');
-    assert.equal(button?.textContent, common.loadFailed.retry);
+    if (fail === 'mentions') {
+      // A broken mentions endpoint must not block the rest of the due issues.
+      const more = button(home.loadMoreIssues);
+      assert.ok(more);
+      act(() => more.click());
+      await waitFor(() => dueCursors.length === 2);
+      assert.deepEqual(dueCursors, [null, '500']);
+      assert.equal(calls.length, 1);
+    }
+    const retry = button(common.loadFailed.retry);
+    assert.ok(retry);
     assert.ok(!document.body.textContent?.includes(home[tab].empty));
-    act(() => button!.click());
-    await waitFor(() => document.body.textContent === home[tab].empty);
+    act(() => retry.click());
     if (fail === 'mentions') {
       await waitFor(() => calls.length === 4);
       assert.deepEqual(
@@ -88,6 +113,7 @@ async function retry(tab: 'myIssues' | 'forYou', fail: 'issues' | 'mentions') {
         [3, 3, 2, 1],
       );
     } else {
+      await waitFor(() => document.body.textContent === home[tab].empty);
       assert.deepEqual(calls, [calls[0], calls[0]]);
     }
   } finally {

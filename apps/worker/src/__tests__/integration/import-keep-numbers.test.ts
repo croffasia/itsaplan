@@ -120,6 +120,9 @@ async function loadJob(jobId: number): Promise<ClaimedImportJob> {
 
 // Runs the job's ticks until it reaches `until` or completes.
 async function runJob(jobId: number, reader: SourceReader, until = 'done'): Promise<void> {
+  if (until === 'done') {
+    await db.update(importJob).set({ status: 'pending' }).where(eq(importJob.id, jobId));
+  }
   for (let tick = 0; tick < 50; tick++) {
     const job = await loadJob(jobId);
     if (job.phase === until || job.status === 'completed') return;

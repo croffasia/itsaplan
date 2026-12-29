@@ -138,13 +138,20 @@ async function handleTickError(
 ): Promise<void> {
   const outcome = tickErrorOutcome(error, job.attempts);
   if (outcome.action === 'fail') {
-    log.error(`Stopped after ${MAX_ATTEMPTS} failed tries in a row: ${outcome.lastError}`);
-    await failImportJob(job.id, outcome.lastError);
+    if (await failImportJob(job, outcome.lastError)) {
+      log.error(`Stopped after ${MAX_ATTEMPTS} failed tries in a row: ${outcome.lastError}`);
+    }
     return;
   }
+  const retried = await retryImportJobLater(
+    job.id,
+    outcome.delayMs,
+    outcome.lastError,
+    outcome.countsAsAttempt,
+  );
+  if (!retried) return;
   if (outcome.countsAsAttempt) log.warn(`A step failed and is tried again: ${outcome.lastError}`);
   else log.info("The source's rate limit was reached; the import waits and goes on.");
-  await retryImportJobLater(job.id, outcome.delayMs, outcome.lastError, outcome.countsAsAttempt);
 }
 
 const PHASE_LINES: Record<string, string> = {
@@ -183,8 +190,8 @@ async function finishImportJob(job: ClaimedImportJob, log: ImportLog): Promise<v
     const n = counts.get(type) ?? 0;
     return n > 0 ? [[type, n]] : [];
   });
+  if (!(await completeImportJob(job.id))) return;
   log.info(created.length ? `Done: created ${describeCounts(created)}` : 'Done: nothing to create');
-  await completeImportJob(job.id);
 }
 
 // --- Discover: snapshot every source id up front, writing import_record rows

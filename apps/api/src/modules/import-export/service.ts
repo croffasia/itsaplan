@@ -8,7 +8,7 @@ import {
   user,
   type ImportLogLevel,
 } from '@repo/db';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { HttpError, iso } from '#shared/lib';
 import { pinnedFetch } from '#shared/net';
@@ -249,21 +249,23 @@ export async function insertImportJob(
   return toDto(row!, await jobCounts(row!.id));
 }
 
-// Only import_job.status values the worker's claim query (status = 'pending') will
-// ever pick up are eligible to pause; a job the worker has already finished cannot.
-export async function pauseImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
+// A worker can finish while a control request is waiting on the row. Check the
+// status in the UPDATE itself and look up the reason only if it changed nothing.
+async function rejectTransition(id: number, action: 'pause' | 'resume' | 'cancel'): Promise<never> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
-  if (row.status !== 'pending' && row.status !== 'running') {
-    throw new HttpError(409, `Cannot pause a job that is ${row.status}`);
-  }
+  throw new HttpError(409, `Cannot ${action} a job that is ${row.status}`);
+}
+
+export async function pauseImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const [updated] = await db
     .update(importJob)
     .set({ status: 'paused', updatedAt: new Date() })
-    .where(eq(importJob.id, id))
+    .where(and(eq(importJob.id, id), inArray(importJob.status, ['pending', 'running'])))
     .returning();
+  if (!updated) return rejectTransition(id, 'pause');
   await logBy(id, 'Paused', actorUserId);
-  return toDto(updated!, await jobCounts(id));
+  return toDto(updated, await jobCounts(id));
 }
 
 // Resets attempts so the job gets a fresh run of retries. next_attempt_at is only
@@ -275,30 +277,26 @@ export async function pauseImportJob(id: number, actorUserId: string): Promise<I
 // just because the job was paused, so the immediate retry only gets rate-limited
 // again right away, with a fresh countdown that reads as if resume broke something.
 export async function resumeImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
-  const row = await getRow(id);
-  if (!row) throw new HttpError(404, 'Import job not found');
-  if (row.status !== 'paused')
-    throw new HttpError(409, `Cannot resume a job that is ${row.status}`);
-  const now = new Date();
-  const nextAttemptAt = row.lastError != null && row.nextAttemptAt > now ? row.nextAttemptAt : now;
   const [updated] = await db
     .update(importJob)
-    .set({ status: 'pending', attempts: 0, nextAttemptAt, updatedAt: now })
-    .where(eq(importJob.id, id))
+    .set({
+      status: 'pending',
+      attempts: 0,
+      nextAttemptAt: sql`CASE WHEN ${importJob.lastError} IS NULL THEN now()
+                         ELSE greatest(${importJob.nextAttemptAt}, now()) END`,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(importJob.id, id), eq(importJob.status, 'paused')))
     .returning();
+  if (!updated) return rejectTransition(id, 'resume');
   await logBy(id, 'Resumed', actorUserId);
-  return toDto(updated!, await jobCounts(id));
+  return toDto(updated, await jobCounts(id));
 }
 
 // import_job_status_check has no 'canceled' value, so a cancel lands on 'failed' —
 // the terminal status the worker already treats as done, clearing the credential
 // the same way completeImportJob/failImportJob do.
 export async function cancelImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
-  const row = await getRow(id);
-  if (!row) throw new HttpError(404, 'Import job not found');
-  if (row.status === 'completed' || row.status === 'failed') {
-    throw new HttpError(409, `Cannot cancel a job that is already ${row.status}`);
-  }
   const [updated] = await db
     .update(importJob)
     .set({
@@ -309,10 +307,11 @@ export async function cancelImportJob(id: number, actorUserId: string): Promise<
       credentialAuthTag: null,
       updatedAt: new Date(),
     })
-    .where(eq(importJob.id, id))
+    .where(and(eq(importJob.id, id), inArray(importJob.status, ['pending', 'running', 'paused'])))
     .returning();
+  if (!updated) return rejectTransition(id, 'cancel');
   await logBy(id, 'Canceled', actorUserId);
-  return toDto(updated!, await jobCounts(id));
+  return toDto(updated, await jobCounts(id));
 }
 
 // A line of the job's log naming who acted on it, by their name when the line is written.

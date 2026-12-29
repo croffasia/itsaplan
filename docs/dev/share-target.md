@@ -28,12 +28,13 @@ request, the proxy redirects to an error page without forwarding the form to sig
 A share can contain up to 10 files, 50 MiB in total and 50,000 characters of text. The instance's
 attachment limits also apply. The original share can be opened for 15 minutes in the same browser
 profile. An expired entry is deleted on access or on the next share, and only the three newest
-shares are kept. Closing the form or submitting it deletes the entry immediately, and signing out
-deletes all of them. Only the tab that deletes an entry can submit it. If issue creation fails,
-retry in the open form. Reloading loses edits and any share already submitted.
+shares are kept. Closing the form or submitting it deletes the entry immediately. Signing out, or a
+session the API refuses, deletes all of them. Only the tab that deletes an entry can submit it. If
+issue creation fails, retry in the open form. Reloading loses edits and any share already submitted.
 
 A page on another site can send a form to this path without naming its origin, so the shared text
-is not trusted. The form never creates the issue on Enter, only on a press of **Create**.
+is not trusted. The form never creates the issue on Enter, only on a press of **Create**. A shared
+SVG is listed without a preview, because a script in it would run as the app in a tab of its own.
 
 The normal issue form creates the issue first, then uploads the files. If an upload fails, the
 issue still exists. Open it to add the missing file.

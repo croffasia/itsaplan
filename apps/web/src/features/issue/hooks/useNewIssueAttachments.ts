@@ -23,16 +23,22 @@ export function useNewIssueAttachments(initialFiles?: File[]) {
   const nextId = useRef(0);
   const blobUrls = useRef<string[]>([]);
 
-  function prepare(file: File): PendingAttachment {
-    const url = URL.createObjectURL(file);
+  function prepare(file: File, contentType = file.type): PendingAttachment {
+    const url = URL.createObjectURL(file.slice(0, file.size, contentType));
     blobUrls.current.push(url);
-    return { id: nextId.current++, file, url, contentType: file.type, filename: file.name };
+    return { id: nextId.current++, file, url, contentType, filename: file.name };
+  }
+
+  // Another site can send a share. An SVG opened in a tab of its own runs its script as the
+  // app, so a shared one gets no preview to open.
+  function prepareShared(file: File) {
+    return prepare(file, /xml/i.test(file.type) ? 'application/octet-stream' : file.type);
   }
 
   useEffect(() => {
     const urls = blobUrls.current;
     if (shared?.length) {
-      setPending(shared.map(prepare));
+      setPending(shared.map(prepareShared));
       setPreparing(false);
     }
     return () => {

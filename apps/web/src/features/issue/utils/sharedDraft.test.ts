@@ -19,19 +19,19 @@ it('keeps links shared in text or url once, with the full query and a useful tit
   for (const values of variants) {
     assert.deepEqual(draftFromForm(fields(values)), {
       title: 'example.org',
-      description: url,
+      description: `<${url}>`,
       files: [],
     });
   }
   const text = 'Look here\n' + url;
   assert.deepEqual(draftFromForm(fields({ title: 'Read this', text, url })), {
     title: 'Read this',
-    description: text,
+    description: `Look here\n<${url}>`,
     files: [],
   });
   assert.equal(
     draftFromForm(fields({ text: 'First line\nMore', url }))?.description,
-    'First line\nMore\n\n' + url,
+    `First line\nMore\n\n<${url}>`,
   );
 });
 
@@ -64,16 +64,44 @@ it('keeps shared text literal in the Markdown editor and avoids pinging agents',
   assert.ok(!draft.description.includes('!['));
   assert.ok(draft.description.includes('`@bot`'));
   // The editor would show the image and the api would notify bob if these passed as links.
+  // Between angle brackets everything is the address.
   for (const crafted of ['https://a.test/)', 'xhttps://a.test/', '-https://a.test/']) {
     const hidden = draftFromForm(fields({ text: crafted + '![x](https://evil.test/t.png)' }))!;
-    assert.ok(!/!\[|\]\(/.test(hidden.description.replace(/\\./g, '')), hidden.description);
+    assert.ok(
+      !/!\[|\]\(/.test(hidden.description.replace(/\\.|<[^<>\s]+>/g, '')),
+      hidden.description,
+    );
   }
   assert.ok(draftFromForm(fields({ text: 'xhttps://(@bob' }))!.description.includes('`@bob`'));
+  assert.equal(draftFromForm(fields({ text: '@a@bob' }))!.description, '`@a@bob`');
   assert.equal(draftFromForm(fields({ text: '  ' })), null);
   assert.equal(
     draftFromForm(fields({ title: 'Title', url: 'javascript:alert(1)' }))?.description,
     '',
   );
+});
+
+it('makes no code block, heading or table of the layout of a shared text', () => {
+  const text = 'Intro\n\n    _a_\n\tc\n--\nAnn\n===\n-      one\n\na|b\n:--';
+  assert.equal(
+    draftFromForm(fields({ text }))!.description,
+    'Intro\n\n\\_a\\_\nc\n\\--\nAnn\n\\===\n- one\n\na\\|b\n\\:--',
+  );
+});
+
+it('keeps the address of a link whatever stands next to it', () => {
+  const url = 'https://a.test/b_c?d=1&e[f]=2';
+  const shared: Record<string, string> = {
+    [`Join<${url}>`]: `Join&lt;<${url}>&gt;`,
+    [`[see (${url}).]`]: `\\[see (<${url}>).\\]`,
+    [`[${url}](${url})`]: `\\[<${url}>\\](<${url}>)`,
+    [`"${url}","${url}"`]: `"<${url}>","<${url}>"`,
+    [`*${url}* \`${url}\``]: `\\*<${url}>\\* \\\`<${url}>\\\``,
+    'https://a.test/b_(c)': '<https://a.test/b_(c)>',
+    'a.test/~me/_b_c?d=1&_e=2#top': 'a.test/~me/_b_c?d=1&_e=2#top',
+  };
+  for (const [text, description] of Object.entries(shared))
+    assert.equal(draftFromForm(fields({ text }))!.description, description);
 });
 
 it('can still be claimed when the form stayed open past the expiry', async (t) => {

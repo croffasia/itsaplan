@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { type Editor } from '@tiptap/react';
 import { MoreHorizontal } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
@@ -311,6 +312,7 @@ export default function NewIssueModal({
       setBodySection(OTHER_SECTION);
       return;
     }
+    const focused = document.activeElement;
     submitting.current = true;
     setSaving(true);
     setError(null);
@@ -374,7 +376,9 @@ export default function NewIssueModal({
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       submitting.current = false;
-      setSaving(false);
+      // The form is inert while it saves and loses the focus, which Enter needs to try again.
+      flushSync(() => setSaving(false));
+      if (focused instanceof HTMLElement) focused.focus();
     }
   }
 

@@ -18,6 +18,7 @@ type Share = {
   submit: () => HTMLButtonElement;
   title: () => HTMLInputElement;
   type: (value: string) => void;
+  attach: (file: File) => void;
   removeButtons: () => number;
   remove: (name: string) => void;
   pick: (name: string) => Promise<void>;
@@ -67,7 +68,7 @@ async function withShare(failFirstClaim: boolean, run: (share: Share) => Promise
       }
       const body = JSON.parse(String(init.body));
       assert.equal(body.title, 'Shared page');
-      assert.equal(body.description, 'https://example.org/');
+      assert.equal(body.description, '<https://example.org/> a\\|b\n\n- one');
       return Response.json({ id: 27, sequenceNumber: 42, ...body });
     },
   };
@@ -112,7 +113,8 @@ async function withShare(failFirstClaim: boolean, run: (share: Share) => Promise
   const other = { ...project.project, id: 2, ref: 'ops.OPS', name: 'Operations' };
   const readOnly = { ...project.project, id: 3, ref: 'docs.DOC', name: 'Handbook' };
   const lost = { ...project.project, id: 4, ref: 'lost.LST', name: 'Unreachable' };
-  const all = [project.project, other, readOnly, lost];
+  const createOnly = { ...project.project, id: 5, ref: 'help.HLP', name: 'Support' };
+  const all = [project.project, other, readOnly, lost, createOnly];
   client.setQueryData(qk.projects, all);
   client.setQueryData(qk.project(readOnly.ref), {
     ...project,
@@ -120,17 +122,24 @@ async function withShare(failFirstClaim: boolean, run: (share: Share) => Promise
     viewer: { role: 'member' },
     permissions: {},
   });
+  client.setQueryData(qk.project(createOnly.ref), {
+    ...project,
+    project: createOnly,
+    viewer: { role: 'member' },
+    permissions: { work_items: { read: true, create: true, edit: false } },
+  });
   client.setQueryData(qk.project(other.ref), { ...project, project: other });
   client.setQueryData(qk.project(project.project.ref), project);
   const files = [
     new File(['a'], 'notes.txt', { type: 'text/plain' }),
     new File([], 'empty.jpg', { type: 'image/jpeg' }),
     new File(['b'], 'photo.jpg', { type: 'image/jpeg' }),
-    new File(['c'], 'screen.png', { type: 'image/png' }),
+    new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }),
   ];
   const form = new FormData();
   form.set('title', 'Original title');
-  form.set('url', 'https://example.org/');
+  // The editor adds a paragraph under a list. The untouched text must still be sent as it was.
+  form.set('text', 'https://example.org/ a|b\n\n- one');
   for (const file of files) form.append('files', file);
   const cache = {
     match: async () => ({
@@ -185,6 +194,11 @@ async function withShare(failFirstClaim: boolean, run: (share: Share) => Promise
           setValue.call(title(), value);
           title().dispatchEvent(new win.Event('input', { bubbles: true }));
         }),
+      attach: (file) => {
+        const input = document.querySelector<HTMLInputElement>('input[type=file][multiple]')!;
+        Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+        act(() => input.dispatchEvent(new win.Event('change', { bubbles: true })));
+      },
       removeButtons: () => document.querySelectorAll('[aria-label^="Remove "]').length,
       remove: (name) =>
         act(() =>
@@ -240,6 +254,13 @@ it('keeps a mobile share while the project changes and retries without duplicate
     share.remove('empty.jpg');
     assert.equal(share.submit().disabled, false);
     share.type('Shared page');
+    // The photo is previewed. The SVG is only listed: its script could run in a tab of its own.
+    assert.deepEqual(
+      [...document.querySelectorAll<HTMLImageElement>('img[src^="blob:"]')].map(
+        (image) => image.alt,
+      ),
+      ['photo.jpg'],
+    );
 
     // The text can come from another site, so Enter does not create the issue.
     act(() => {
@@ -292,8 +313,32 @@ it('keeps a mobile share while the project changes and retries without duplicate
       '/issues/27/attachments',
       '/issues/27/attachments',
     ]);
-    assert.deepEqual(share.uploads, ['photo.jpg', 'screen.png']);
+    assert.deepEqual(share.uploads, ['photo.jpg', 'logo.svg']);
     assert.deepEqual(share.created, ['/acme/ops/issue/OPS-42']);
+  });
+});
+
+it('blocks a mobile share while it holds files the person may not attach', async () => {
+  await withShare(false, async (share) => {
+    const text = () => document.body.textContent ?? '';
+    for (const name of ['notes.txt', 'empty.jpg', 'logo.svg']) share.remove(name);
+    share.type('Shared page');
+    await share.pick('Support');
+    assert.ok(text().includes(issue.shareTarget.cannotAttach));
+    assert.equal(share.submit().disabled, true);
+    share.remove('photo.jpg');
+    assert.equal(share.submit().disabled, false);
+
+    // A file added in the form counts like a shared one.
+    share.attach(new File(['d'], 'added.png', { type: 'image/png' }));
+    assert.ok(text().includes(issue.shareTarget.cannotAttach));
+    assert.equal(share.submit().disabled, true);
+    assert.equal(share.claims(), 0);
+    share.remove('added.png');
+
+    await act(async () => share.submit().click());
+    assert.deepEqual(share.writes, ['/projects/help.HLP/issues']);
+    assert.deepEqual(share.created, ['/acme/help/issue/HLP-42']);
   });
 });
 

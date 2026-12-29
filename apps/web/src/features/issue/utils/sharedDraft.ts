@@ -7,20 +7,31 @@ function webLink(value: string) {
   return WEB_LINK.test(value) && URL.canParse(value);
 }
 
+// Without the punctuation after the link, and without a closing bracket it did not open.
+const LINK =
+  /(?<![a-z\d])(?:https?|ftp):\/\/(?:[^\s<>"`\\()[\]]|\[[^\s<>"`\\[\]]*\]|\([^\s<>"`\\()[\]]*\))+(?<![.,:;!?'*])/;
+const HANDLES = /(?<![\w@.-])@[\w@.-]+/;
+// Escapes ~ _ & # only where Markdown reads them: an escape cuts a link written without https://.
+const MARKUP = /[\\`*[\]|<>]|~(?=~)|(?<![a-z\d/?&=])_|_(?![a-z\d])|&(?=#|\w+;)|(?<!\S)#/;
+const SPECIAL = new RegExp([LINK, HANDLES, MARKUP].map(({ source }) => source).join('|'), 'gi');
+
 // A share is plain text. The issue editor interprets HTML and Markdown, and a
-// mention in the description can notify someone when the issue is created. A link keeps its
-// characters except the brackets, which would let it hold an image or another link.
+// mention in the description can notify someone when the issue is created.
 function literalText(text: string) {
-  return text.replace(
-    /\bhttps?:\/\/[^\s<>"`]+|(?<![\w@.-])@[\w.-]+|[\\`*_[\]~!#|&<>]/gi,
-    (part) => {
-      if (part.startsWith('@')) return '`' + part + '`';
-      if (part.length > 1) return part.replaceAll('[', '%5B').replaceAll(']', '%5D');
-      if (part === '&') return '&amp;';
-      if (part === '<') return '&lt;';
-      if (part === '>') return '&gt;';
-      return '\\' + part;
-    },
+  return (
+    text
+      // Several spaces at the start of a line or of a list item would open a code block.
+      .replace(/(^|[ \t])[ \t]+/gm, '$1')
+      .replace(SPECIAL, (part) => {
+        if (part.startsWith('@')) return '`' + part + '`';
+        if (part.length > 1) return `<${part}>`;
+        if (part === '&') return '&amp;';
+        if (part === '<') return '&lt;';
+        if (part === '>') return '&gt;';
+        return '\\' + part;
+      })
+      // A line of dashes or equals signs would make a heading or a table of the line above it.
+      .replace(/^(?=(?:=+|:?-+:?)[ \t]*$)/gm, '\\')
   );
 }
 

@@ -8,13 +8,14 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 // work with.
 
 // Markup an @ belongs to rather than addressing anyone: a fenced block, an inline
-// span of code, a link or an image, and a bare URL. The editor skips the same
-// markup when it renders the chips, so what reads as a mention is what notifies.
+// span of code, a link or an image, and a bare URL. An escaped backtick or bracket
+// opens none of them. The editor skips the same markup when it renders the chips, so
+// what reads as a mention is what notifies.
 // A span that fails to close stops at the next character that could open the same
 // span ([ inside a link, < inside an autolink), so a text of unclosed openers is
 // scanned once rather than once per opener.
 const NOT_A_MENTION_RE =
-  /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`]*`|!?\[[^[\]]*\]\([^)[]*\)|<[^<>\s]+>|\bhttps?:\/\/\S+/g;
+  /\\[\\`[\]]|```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`]*`|!?\[(?:\\[\s\S]|[^[\]\\])*\]\((?:\\[\s\S]|[^)[\\])*\)|<[^<>\s]+>|(?<![a-z\d])(?:https?|ftp):\/\/\S+/gi;
 
 // Longer than any text the API accepts; a text past it is not scanned at all.
 const MAX_MENTION_TEXT_LENGTH = 100_000;

@@ -4,7 +4,7 @@ Paths are relative to `apps/api/src`. `runtime/` means `modules/agents/core/runt
 
 ## Ownership and access
 
-Agents, skills, configured tools and integration credentials belong to a team. Every project of the
+Agents, configured tools and integration credentials belong to a team. Every project of the
 team uses them. An agent's schedules and runs happen in one project. A chat happens in one project,
 or across projects from the home page: see [Chat across projects](#chat-across-projects).
 
@@ -38,7 +38,7 @@ or across projects from the home page: see [Chat across projects](#chat-across-p
 | --- | --- |
 | `ai_agents` | `read`: see agents, chat with them, start and read their runs. `create`: create an agent. `edit`: change an agent, add it to the caller's projects, rotate its key, manage its invocation. `delete`: delete an agent |
 | `agent_schedules` | The agent schedules of a project |
-| `agent_skills` | The team's skills, and which skills an agent has |
+| `agent_skills` | Read available skills, manage team skills and set an agent's skills |
 | `agent_tools` | The team's configured tools, and which tools an agent has |
 | `integrations` | The team's integration credentials |
 | `agent_usage` | `read`: what agents spent |
@@ -47,6 +47,39 @@ or across projects from the home page: see [Chat across projects](#chat-across-p
 - Some actions change an agent in every project it works in: editing or deleting it, rotating its
   key, its invocation, and setting its tools or skills. They also need a team owner or manager, or
   a member of every project the agent works in.
+
+### Shared skills
+
+A skill belongs to one team or to one workspace. A team's skill stays private to that team.
+In workspace settings, the owner and admins can manage shared skills, including their reference
+files. A workspace lock prevents changes. The workspace management routes are not MCP tools.
+
+- With `agent_skills.read`, a team member can read the instructions and reference files of the
+  shared skills in the team's workspace. The team library lists them apart from team skills, for
+  reading only.
+- A team skill and a shared skill are duplicates when `SKILL.md` and the reference files are
+  identical. Their names and descriptions can differ.
+- The libraries mark duplicates. They also mark a team skill and a shared skill that have the same
+  name, letter case included, and different text or files.
+- The api compares skills by a stored hash of their files. At its start and then every 60 minutes,
+  the api hashes the skills stored without a hash.
+- Sharing does not enable a skill. Choosing it for an internal agent requires `agent_skills.edit`
+  and the same access to that agent as choosing a team skill. This grants no new tools or roles.
+- A team skill cannot be turned on for an agent while the workspace shares a skill of the same
+  name. A team skill that is already on stays on.
+- Turning on a shared skill turns off the agent's team skill of the same name.
+- When both skills of one name are on for an agent, the agent gets only the shared skill.
+- Linked agents read the same definition. A workspace admin's edits apply on the next run in
+  every team that opted in. Keep secrets out of shared instructions and reference files.
+- When a team skill is deleted, each agent that uses it moves to the shared duplicate. Without a
+  duplicate the agent moves to the shared skill of the same name. Without either the agent loses
+  the skill.
+- When a shared skill is deleted, each agent that uses it moves to its team's duplicate, unless
+  another shared skill has the name of that duplicate. Otherwise the agent loses the skill. A team
+  skill of the same name with different text does not replace a shared one: its author may have no
+  access to the agent.
+- The library offers to delete each of the marked skills the person may delete. A team skill requires
+  `agent_skills.delete` in its team. A shared skill requires the workspace owner or an admin.
 
 ## Chat across projects
 

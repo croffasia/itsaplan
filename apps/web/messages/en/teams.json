@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Skills",
+      "workspaceDescription": "All teams in this workspace can enable these skills for their internal agents. Changes apply on the next run.",
       "description": "Reusable instructions you turn on for internal agents."
     },
     "agentTools": {
@@ -439,7 +440,30 @@
     "skill": "Skill",
     "description": "Description",
     "referenceCount": "{count, plural, one {# reference file} other {# reference files}}",
-    "noAccess": "You do not have access to the skills of this team."
+    "noAccess": "You do not have access to the skills of this team.",
+    "viewLabel": "View {name}",
+    "sharedEmpty": "No shared skills yet",
+    "sharedManagers": "The workspace owner and managers add and edit them.",
+    "sharedManage": "Manage in workspace",
+    "createForTeam": "Create for the team",
+    "createForWorkspace": "Create for the workspace",
+    "teamEmpty": "This team has no skills yet",
+    "duplicateInWorkspace": "Duplicate in the workspace",
+    "duplicateInTeam": "Duplicate in the team",
+    "duplicateInTeams": "{count, plural, one {Duplicate in # team} other {Duplicate in # teams}}",
+    "duplicateNamed": "{place}: {names}",
+    "sameNameInWorkspace": "Same name in the workspace, different text",
+    "sameNameInTeam": "Same name in the team, different text",
+    "sameNameInTeams": "{count, plural, one {Same name in # team, different text} other {Same name in # teams, different text}}",
+    "sharedGoesFirst": "The workspace has a skill with this name. Turn that one on or rename this one.",
+    "deleteInTeam": "Delete in the {team} team",
+    "deleteInWorkspace": "Delete in the workspace",
+    "deleteTeamCopy": "<b>{name}</b> will be deleted from the {team} team. This cannot be undone.",
+    "deleteWorkspaceCopy": "<b>{name}</b> will be deleted from the workspace. This cannot be undone.",
+    "textDiffers": "Only the name is the same. The text is different.",
+    "movedAgents": "{count, plural, one {# agent will switch to the copy with the same text.} other {# agents will switch to the copy with the same text.}}",
+    "changedAgents": "{count, plural, one {# agent will switch to the skill with the same name but different text.} other {# agents will switch to the skill with the same name but different text.}}",
+    "losingAgents": "{count, plural, one {# agent will lose this skill: its team has no copy with the same text.} other {# agents will lose this skill: their teams have no copy with the same text.}}"
   },
   "tools": {
     "add": "Add tool",

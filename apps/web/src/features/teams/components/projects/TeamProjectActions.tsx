@@ -9,9 +9,9 @@ import type { TeamProject, TeamRole } from '@/lib/api/endpoints/teams';
 import { useSession } from '@/lib/auth-client';
 import { useSetTeamProjectArchived } from '@/services/projects.service';
 import { useTeam } from '@/services/teams.service';
-import { useWorkspacesQuery } from '@/services/workspaces.service';
 import RowAction from '@/components/common/RowAction';
 import NewProjectModal from '@/components/layout/NewProjectModal';
+import { useManagesWorkspace } from '../../hooks/useManagesWorkspace';
 import TeamProjectDeleteDialog from './TeamProjectDeleteDialog';
 import TeamProjectEditModal from './TeamProjectEditModal';
 import TeamProjectLeaveDialog from './TeamProjectLeaveDialog';
@@ -43,8 +43,7 @@ export default function TeamProjectActions({
   const [leaving, setLeaving] = useState(false);
   const setArchived = useSetTeamProjectArchived();
   const workspaceId = useTeam(teamId)?.workspaceId;
-  const managesWorkspace =
-    useWorkspacesQuery().data?.some((w) => w.id === workspaceId && w.role !== null) ?? false;
+  const managesWorkspace = useManagesWorkspace(workspaceId);
 
   const userId = session?.user.id;
   const isLastOwner = project.owners.length === 1 && project.owners[0].userId === userId;

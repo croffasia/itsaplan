@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useHomeReadsWorkItems } from '@/hooks/useHomeReadsWorkItems';
 import { useShell } from '@/context/shellContext';
+import TabCount from '@/components/common/TabCount';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAwaitingInitiativesQuery, useHomeCountsQuery } from '../services/home.service';
@@ -11,7 +12,6 @@ import HomeForYou from './HomeForYou';
 import HomeInitiatives from './HomeInitiatives';
 import HomeInvites from './HomeInvites';
 import HomeMyIssues from './HomeMyIssues';
-import HomeTabCount from './HomeTabCount';
 
 // The user's work in the scope, one list per tab, and the invitations waiting for them. A tab
 // reads its list when it opens; the counts come at once. The page opens on the first tab that
@@ -60,7 +60,7 @@ export default function HomeTabs({
           {tabs.map((one) => (
             <TabsTrigger key={one.value} value={one.value}>
               {one.label}
-              <HomeTabCount count={one.count} />
+              <TabCount count={one.count} />
             </TabsTrigger>
           ))}
         </TabsList>

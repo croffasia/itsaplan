@@ -22,9 +22,9 @@ import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
 import { teamSectionPath, type TeamSection } from '@/utils/paths';
 import { useTeamQuery } from '@/services/teams.service';
-import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { activeNavItem, type SectionNavItem } from '@/components/common/page/SectionNav';
+import { useManagesWorkspace } from '../hooks/useManagesWorkspace';
 import TeamsRailSections from './TeamsRailSections';
 
 // The sections of the open team, as the page's last rail, in three groups. The counts come
@@ -62,8 +62,7 @@ export default function TeamSectionNav({
   }
 
   const runsTeam = team.role === 'owner' || team.role === 'manager';
-  const managesWorkspace =
-    useWorkspacesQuery().data?.some((w) => w.id === team.workspaceId && w.role !== null) ?? false;
+  const managesWorkspace = useManagesWorkspace(team.workspaceId);
   const top = [
     section('info', t('info.title'), Info),
     section('projects', t('projects.title'), Box, team.projectCount),

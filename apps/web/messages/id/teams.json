@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Keahlian",
+      "workspaceDescription": "Semua tim di workspace ini dapat mengaktifkan keahlian ini untuk agen internal mereka. Perubahan berlaku saat agen dijalankan kembali.",
       "description": "Instruksi yang dapat dipakai ulang dan Anda aktifkan untuk agen internal."
     },
     "agentTools": {
@@ -439,7 +440,30 @@
     "skill": "Keahlian",
     "description": "Deskripsi",
     "referenceCount": "{count, plural, one {# file referensi} other {# file referensi}}",
-    "noAccess": "Anda tidak memiliki akses ke keahlian tim ini."
+    "noAccess": "Anda tidak memiliki akses ke keahlian tim ini.",
+    "viewLabel": "Lihat {name}",
+    "sharedEmpty": "Belum ada keahlian bersama",
+    "sharedManagers": "Pemilik dan pengelola workspace yang menambah dan mengubahnya.",
+    "sharedManage": "Kelola di workspace",
+    "createForTeam": "Buat untuk tim",
+    "createForWorkspace": "Buat untuk workspace",
+    "teamEmpty": "Tim ini belum punya keahlian",
+    "duplicateInWorkspace": "Duplikat di workspace",
+    "duplicateInTeam": "Duplikat di tim",
+    "duplicateInTeams": "{count, plural, other {Duplikat di # tim}}",
+    "duplicateNamed": "{place}: {names}",
+    "sameNameInWorkspace": "Nama sama di workspace, isinya berbeda",
+    "sameNameInTeam": "Nama sama di tim, isinya berbeda",
+    "sameNameInTeams": "{count, plural, other {Nama sama di # tim, isinya berbeda}}",
+    "sharedGoesFirst": "Workspace punya keahlian dengan nama ini. Aktifkan yang itu atau ganti nama yang ini.",
+    "deleteInTeam": "Hapus di tim {team}",
+    "deleteInWorkspace": "Hapus di workspace",
+    "deleteTeamCopy": "<b>{name}</b> akan dihapus dari tim {team}. Tindakan ini tidak dapat dibatalkan.",
+    "deleteWorkspaceCopy": "<b>{name}</b> akan dihapus dari workspace. Tindakan ini tidak dapat dibatalkan.",
+    "textDiffers": "Hanya namanya yang sama. Isinya berbeda.",
+    "movedAgents": "{count, plural, other {# agen akan beralih ke salinan dengan isi yang sama.}}",
+    "changedAgents": "{count, plural, other {# agen akan beralih ke keahlian dengan nama yang sama tetapi isi berbeda.}}",
+    "losingAgents": "{count, plural, other {# agen akan kehilangan keahlian ini: timnya tidak punya salinan dengan isi yang sama.}}"
   },
   "tools": {
     "add": "Tambah alat",

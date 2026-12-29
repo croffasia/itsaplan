@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Yetenekler",
+      "workspaceDescription": "Bu çalışma alanındaki tüm ekipler dahili ajanları için bu yetenekleri etkinleştirebilir. Değişiklikler bir sonraki çalıştırmada geçerli olur.",
       "description": "Dahili ajanlar için açtığınız yeniden kullanılabilir talimatlar."
     },
     "agentTools": {
@@ -439,7 +440,30 @@
     "skill": "Yetenek",
     "description": "Açıklama",
     "referenceCount": "{count, plural, one {# referans dosyası} other {# referans dosyası}}",
-    "noAccess": "Bu takımın yeteneklerine erişiminiz yok."
+    "noAccess": "Bu takımın yeteneklerine erişiminiz yok.",
+    "viewLabel": "{name} yeteneğini görüntüle",
+    "sharedEmpty": "Henüz ortak yetenek yok",
+    "sharedManagers": "Bunları çalışma alanının sahibi ve yöneticileri ekler ve düzenler.",
+    "sharedManage": "Çalışma alanında yönet",
+    "createForTeam": "Takım için oluştur",
+    "createForWorkspace": "Çalışma alanı için oluştur",
+    "teamEmpty": "Bu takımın henüz yeteneği yok",
+    "duplicateInWorkspace": "Çalışma alanında aynısı var",
+    "duplicateInTeam": "Takımda aynısı var",
+    "duplicateInTeams": "{count, plural, one {# takımda aynısı var} other {# takımda aynısı var}}",
+    "duplicateNamed": "{place}: {names}",
+    "sameNameInWorkspace": "Çalışma alanında aynı ad, farklı metin",
+    "sameNameInTeam": "Takımda aynı ad, farklı metin",
+    "sameNameInTeams": "{count, plural, one {# takımda aynı ad, farklı metin} other {# takımda aynı ad, farklı metin}}",
+    "sharedGoesFirst": "Çalışma alanında bu adda bir yetenek var. Onu açın veya bunun adını değiştirin.",
+    "deleteInTeam": "{team} takımından sil",
+    "deleteInWorkspace": "Çalışma alanından sil",
+    "deleteTeamCopy": "<b>{name}</b>, {team} takımından silinecek. Bu işlem geri alınamaz.",
+    "deleteWorkspaceCopy": "<b>{name}</b> çalışma alanından silinecek. Bu işlem geri alınamaz.",
+    "textDiffers": "Yalnızca ad aynı. Metin farklı.",
+    "movedAgents": "{count, plural, one {# ajan aynı metne sahip kopyaya geçecek.} other {# ajan aynı metne sahip kopyaya geçecek.}}",
+    "changedAgents": "{count, plural, one {# ajan aynı adlı ama farklı metinli yeteneğe geçecek.} other {# ajan aynı adlı ama farklı metinli yeteneğe geçecek.}}",
+    "losingAgents": "{count, plural, one {# ajan bu yeteneği kaybedecek: takımında aynı metne sahip kopya yok.} other {# ajan bu yeteneği kaybedecek: takımlarında aynı metne sahip kopya yok.}}"
   },
   "tools": {
     "add": "Araç ekle",

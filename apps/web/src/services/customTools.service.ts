@@ -67,6 +67,7 @@ export function useAgentToolLinksQuery(teamId: number | null, agentId: number | 
     queryKey: qk.agentToolLinks(teamId ?? 0, agentId ?? 0),
     queryFn: () => listAgentToolLinks(teamId!, agentId!),
     enabled: teamId != null && agentId != null,
+    staleTime: 0,
   });
 }
 
@@ -75,9 +76,11 @@ export function useSetAgentTools(teamId: number | null) {
   return useMutation({
     mutationFn: ({ agentId, agentToolIds }: { agentId: number; agentToolIds: number[] }) =>
       setAgentTools(teamId!, agentId, agentToolIds),
-    onSuccess: (_data, { agentId }) => {
-      if (teamId != null)
-        void qc.invalidateQueries({ queryKey: qk.agentToolLinks(teamId, agentId) });
+    onSuccess: async (tools, { agentId }) => {
+      if (teamId == null) return;
+      const queryKey = qk.agentToolLinks(teamId, agentId);
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData(queryKey, tools);
     },
   });
 }

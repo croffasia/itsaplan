@@ -120,14 +120,14 @@ or on the request body is checked in the handler or the service.
   never owns one.
 - **Account deletion** (`deleteAccount`): god and the instance's SCIM provider delete an account.
   There is no self-delete, and the instance owner cannot be deleted. A workspace the account owned
-  is deleted with all its teams while it holds no project, AI agent, initiative or Docs page. Any
-  other passes to the instance owner. No core route changes a workspace's owner otherwise. In every
+  is deleted with all its teams while it holds no project, AI agent, initiative, Docs page or shared
+  skill. Any other passes to the instance owner. No core route changes a workspace's owner otherwise. In every
   workspace, the teams and projects the account owned alone pass to the workspace's owner
   (`releaseWorkspaces` in `modules/teams/service.ts`).
 - **Workspace deletion** (`DELETE /workspaces/:workspaceId`, `workspaceDeletion` in
   `modules/workspaces/service.ts`): the owner deletes a workspace that has no initiative and whose
-  teams hold no project and no AI agent. Any other answers 409. Its Docs pages are deleted with it,
-  private ones included.
+  teams hold no project and no AI agent. Any other answers 409. Deletion removes all skills and
+  Docs pages, including private pages.
 - **Team deletion** (`DELETE /teams/:teamId`): a team owner deletes a team that holds no project
   and no AI agent. The workspace's owner deletes it with its Docs pages, private ones included. For
   any other team owner, a team with a Docs page answers 409.

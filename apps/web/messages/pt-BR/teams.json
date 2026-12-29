@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "Habilidades",
+      "workspaceDescription": "Todas as equipes deste workspace podem ativar estas habilidades para seus agentes internos. As alterações valem a partir da próxima execução.",
       "description": "Instruções reutilizáveis que você ativa para agentes internos."
     },
     "agentTools": {
@@ -439,7 +440,30 @@
     "skill": "Habilidade",
     "description": "Descrição",
     "referenceCount": "{count, plural, one {# arquivo de referência} other {# arquivos de referência}}",
-    "noAccess": "Você não tem acesso às habilidades deste time."
+    "noAccess": "Você não tem acesso às habilidades deste time.",
+    "viewLabel": "Ver {name}",
+    "sharedEmpty": "Nenhuma habilidade compartilhada ainda",
+    "sharedManagers": "O proprietário e os gestores do workspace as adicionam e editam.",
+    "sharedManage": "Gerenciar no workspace",
+    "createForTeam": "Criar para o time",
+    "createForWorkspace": "Criar para o workspace",
+    "teamEmpty": "Este time ainda não tem habilidades",
+    "duplicateInWorkspace": "Duplicada no workspace",
+    "duplicateInTeam": "Duplicada no time",
+    "duplicateInTeams": "{count, plural, one {Duplicada em # time} other {Duplicada em # times}}",
+    "duplicateNamed": "{place}: {names}",
+    "sameNameInWorkspace": "Mesmo nome no workspace, texto diferente",
+    "sameNameInTeam": "Mesmo nome no time, texto diferente",
+    "sameNameInTeams": "{count, plural, one {Mesmo nome em # time, texto diferente} other {Mesmo nome em # times, texto diferente}}",
+    "sharedGoesFirst": "O workspace tem uma habilidade com este nome. Ative aquela ou renomeie esta.",
+    "deleteInTeam": "Excluir no time {team}",
+    "deleteInWorkspace": "Excluir no workspace",
+    "deleteTeamCopy": "<b>{name}</b> será excluída do time {team}. Isso não pode ser desfeito.",
+    "deleteWorkspaceCopy": "<b>{name}</b> será excluída do workspace. Isso não pode ser desfeito.",
+    "textDiffers": "Só o nome é igual. O texto é diferente.",
+    "movedAgents": "{count, plural, one {# agente passará a usar a cópia com o mesmo texto.} other {# agentes passarão a usar a cópia com o mesmo texto.}}",
+    "changedAgents": "{count, plural, one {# agente passará a usar a habilidade com o mesmo nome, mas com outro texto.} other {# agentes passarão a usar a habilidade com o mesmo nome, mas com outro texto.}}",
+    "losingAgents": "{count, plural, one {# agente perderá esta habilidade: o time dele não tem uma cópia com o mesmo texto.} other {# agentes perderão esta habilidade: os times deles não têm uma cópia com o mesmo texto.}}"
   },
   "tools": {
     "add": "Adicionar ferramenta",

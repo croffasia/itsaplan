@@ -1,4 +1,4 @@
-// Icon choices for a saved view. kanban_views.icon stores one of these keys (or
+// Icon choices for a saved view. project_view.icon stores one of these keys (or
 // null for the default). Kept to a small curated set so the picker fits in a
 // popover and every stored name resolves to a component.
 

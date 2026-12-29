@@ -18,10 +18,10 @@ import DocumentCrumbSeparator from '../DocumentCrumbSeparator';
 import DocumentBreadcrumbMenu from './DocumentBreadcrumbMenu';
 import DocumentBreadcrumbPlace from './DocumentBreadcrumbPlace';
 
-// Project › Docs › pages inside a project. Under Home: Docs › team › space › pages. A project leads
-// to its Docs inside the project, or to its Docs home under Home in a new tab; a team's own pages
-// and the workspace's lead to their Docs home under Home. A narrow screen keeps only the open
-// page: the Docs rail shows where it sits.
+// Project › Docs › pages inside a project. Under Home: Docs › team › space › pages. Under Home a
+// project's crumb opens its Docs home under Home, and its Docs inside the project in a new tab; a
+// team's own pages and the workspace's lead to their Docs home under Home. A narrow screen keeps
+// only the open page: the Docs rail shows where it sits.
 export default function DocumentBreadcrumbs({
   spaceKey,
   projectName,

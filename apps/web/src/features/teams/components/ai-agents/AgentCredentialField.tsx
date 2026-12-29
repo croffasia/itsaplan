@@ -13,7 +13,7 @@ import { Popover, PopoverContent } from '@/components/ui/popover';
 import { useTranslations } from 'next-intl';
 import { AgentComboboxTrigger } from './AgentComboboxTrigger';
 
-// Provider-key picker for an agent: the project's AI provider credentials, in the
+// Provider-key picker for an agent: the team's AI provider credentials, in the
 // same control as the model picker next to it.
 export default function AgentCredentialField({
   value,

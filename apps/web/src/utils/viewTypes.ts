@@ -9,10 +9,9 @@ import type { HotkeyId } from '@/utils/hotkeys';
 // (stored settings). Kept in their own module so those two do not import each
 // other's types in a cycle.
 
-// Global ordering preference (see App). 'manual' keeps the drag-and-drop order
-// the API returns (by position); every other field sorts client-side. Applied
-// by the list-like views (Kanban, Table); the date-laid-out Timeline and Calendar
-// ignore it.
+// Ordering preference, stored per project and layout (see viewSettings). 'manual'
+// keeps the drag-and-drop order the API returns (by position); every other field
+// sorts client-side. Kanban, Table and Timeline use it; Calendar ignores it.
 export type SortField =
   | 'manual'
   | 'title'
@@ -32,11 +31,11 @@ export interface Sort {
 }
 
 // The project's four display modes. Which mode is active is a global preference
-// (see App); each mode's settings are stored per project (see viewSettings).
+// (see useViewEditor); each mode's settings are stored per project (see viewSettings).
 export type WorkItemsView = 'kanban' | 'table' | 'timeline' | 'calendar';
 
 // Each layout names its hotkey id rather than a key, so the switcher, the global
-// key layer and the command palette all read the same binding (see lib/hotkeys).
+// key layer and the command palette all read the same binding (see utils/hotkeys).
 // The name of a layout is a message under `display.layouts`.
 export const VIEWS: { value: WorkItemsView; icon: AnimatedIcon; hotkey: HotkeyId }[] = [
   { value: 'kanban', icon: Columns3Icon, hotkey: 'view.kanban' },

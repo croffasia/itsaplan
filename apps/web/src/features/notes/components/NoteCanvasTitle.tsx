@@ -9,8 +9,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import type { SaveStatus } from '../hooks/useCanvasAutosave';
 
-// The canvas label overlay. A board created before the creator was recorded (the
-// column is newer than the feature) shows no avatar.
+// The canvas label overlay. A board whose creator is unknown or not a project member
+// shows no avatar.
 export default function NoteCanvasTitle({
   board,
   saveStatus,

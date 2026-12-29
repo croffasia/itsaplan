@@ -20,8 +20,8 @@ const ENTITY_ORDER: ImportEntityType[] = [
 const SOURCE_SPECIFIC = new Set<ImportEntityType>(['issue_type', 'initiative', 'worklog']);
 
 // Per-entity progress: how many the discover phase found in the source against how many
-// exist here so far. Attachment counts are metadata captured during create, not
-// downloaded bytes — the job never transfers attachment content.
+// exist here so far. Attachments are listed during create; their count here is the
+// files the attachments phase downloaded and stored.
 export default function SettingsImportExportJobCounts({ counts }: { counts: ImportJob['counts'] }) {
   const t = useTranslations('settings.importExport');
   return (

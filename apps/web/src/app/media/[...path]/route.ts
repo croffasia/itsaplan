@@ -55,12 +55,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   const upstream = upstreamPath(path);
   if (!upstream) return new Response(null, { status: 404 });
 
-  // The public origin is what the browser uses; inside a compose network the api is
-  // reached by service name, which is what SERVICE_URL_API carries (as for the worker).
+  // The public origin is what the browser uses; inside a compose network or a Helm release
+  // the api is reached by service name, which is what SERVICE_URL_API carries (on Coolify,
+  // the api's public URL).
   const origin = process.env.SERVICE_URL_API || serverRuntimeEnv().apiUrl;
   const { search } = new URL(request.url);
   const response = await fetch(`${origin}/${upstream}${search}`, {
-    // The api answers 304 to it, and passing it on keeps a cached avatar cached.
+    // The api answers 304 to it for an unchanged attachment, which keeps a cached file cached.
     headers: forwardedHeaders(request),
     cache: 'no-store',
     redirect: 'error',

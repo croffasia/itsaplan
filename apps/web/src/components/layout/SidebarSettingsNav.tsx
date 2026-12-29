@@ -16,8 +16,8 @@ import {
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 
 // The project settings sidebar body: a "Back to project" link, quiet like the one to all
-// projects, then the Configuration groups (AI Team, Workflow) as flat lists under their labels —
-// every item reachable directly, no collapsing.
+// projects, then the settings groups (Project, Workflow, Automation) as flat lists under their
+// labels — every item reachable directly, no collapsing.
 export default function SidebarSettingsNav({ projectKey }: { projectKey: string }) {
   const t = useTranslations('nav');
   const ws = useWorkspaceSlug();

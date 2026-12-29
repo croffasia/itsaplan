@@ -1,7 +1,8 @@
 // Client-side filter model and matching engine for the project views. A view's
-// filters are stored in the DB (kanban_views.filters) as a FilterSet; the same
+// filters are stored in the DB (project_view.filters) as a FilterSet; the same
 // set is applied to every layout (Project, Table, Timeline, Calendar) before the
-// issues are handed to the view. The server never inspects this shape.
+// issues are handed to the view. The api keeps a copy of this engine for public
+// links (modules/views/filters.ts); keep both in step.
 
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -116,7 +117,7 @@ export function requiredConditions(filters: FilterSet): FilterCondition[] {
 // Whether a condition actually constrains the result. Presence operators
 // (is_set/is_not_set) need no value; every other operator needs at least one.
 // `values` is checked for being a list because the whole set comes from a jsonb
-// blob the server stores without inspecting it.
+// blob the server stores without validating it.
 export function isEffectiveCondition(cond: FilterCondition): boolean {
   if (cond.op === 'is_set' || cond.op === 'is_not_set') return true;
   return Array.isArray(cond.values) && cond.values.length > 0;

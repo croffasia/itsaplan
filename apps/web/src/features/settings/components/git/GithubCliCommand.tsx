@@ -5,8 +5,8 @@ import { githubWebhookCommand } from './githubCommand';
 
 // A copyable `gh` command that registers the repository webhook in one step. The
 // payload URL and secret are already inlined; only <owner>/<repo> is left to
-// replace. The secret stays masked on screen (like the manual tab's field); only
-// the copied text carries the real value.
+// replace. The secret stays masked on screen (like the field in the manual setup
+// section); only the copied text carries the real value.
 export default function GithubCliCommand({
   payloadUrl,
   secret,

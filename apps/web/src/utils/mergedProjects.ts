@@ -72,9 +72,9 @@ function uniquePeople(details: ProjectDetail[]): Assignee[] {
 // project keep each board apart. `ref` names no project: a call that needs one takes the
 // issue's own project.
 // Custom fields stay out: a field belongs to one project and has no counterpart in the
-// others. A column stands for the columns of its name in several projects, so the board
-// checks no WIP limit and no closed checklists itself: the API refuses such a move in the
-// issue's project.
+// others. A column stands for the columns of its name in several projects, so it carries no
+// WIP limit: the board checks each issue's own project's hard limit. It checks no closed
+// checklists itself: the API refuses such a move in the issue's project.
 export function mergeProjects(
   details: ProjectDetail[],
   board: { id: number; name: string; key?: string },

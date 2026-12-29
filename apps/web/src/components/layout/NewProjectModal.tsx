@@ -22,8 +22,8 @@ import NewProjectPreset from '@/components/layout/NewProjectPreset';
 import NewProjectStart from '@/components/layout/NewProjectStart';
 
 // Creates a project, from scratch or from one of the templates the team sees, or — when
-// `copyFrom` is set — copies that project's structure (states, issue types, labels,
-// custom fields) into a new project without its issues. `teamId` is the team the project
+// `copyFrom` is set — copies the parts of that project ticked in the form (all on by
+// default) into a new project without its issues. `teamId` is the team the project
 // belongs to; a copy is always made within the source project's team. While the team sees
 // templates, creating takes two steps: what the project starts from, then its fields. The new
 // project opens once it is created.

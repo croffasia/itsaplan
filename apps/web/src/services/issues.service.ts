@@ -382,8 +382,8 @@ export function useDeleteIssue(projectKey: string | null) {
 }
 
 // Archives an issue. Like delete, it leaves the board immediately (dropped from the
-// project detail), but the row is kept: the archived-issues list and the issue's own
-// caches are invalidated so a reopened detail shows the archived state.
+// project detail), but the row is kept: the issue's own caches are invalidated so a
+// reopened detail shows the archived state.
 export function useArchiveIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -405,7 +405,7 @@ export function useArchiveIssue(projectKey: string | null) {
 }
 
 // Restores an archived issue back onto the board. Invalidates the board (it
-// reappears), the archived list (it leaves), and the issue's caches.
+// reappears) and the issue's caches.
 export function useRestoreIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({

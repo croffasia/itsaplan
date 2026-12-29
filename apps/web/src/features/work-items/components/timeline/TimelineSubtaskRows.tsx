@@ -15,8 +15,8 @@ import { SubtaskProgress } from '../shared/SubtaskProgress';
 // The issue's subtasks as sub-rows under its timeline row: each subtask named on
 // the left behind a nesting mark and followed by its property cells, with its own
 // bar on the day track. How many are done is on the issue row itself
-// (SubtaskProgress). A subtask has no row of its own, so the bars are read-only
-// here as well — the dates are edited on the subtask itself — and a click opens it.
+// (SubtaskProgress). The bars are read-only here — the dates are edited on the
+// subtask itself, or on its own row with "As separate rows" on — and a click opens it.
 export function TimelineSubtaskRows({
   project,
   issueId,

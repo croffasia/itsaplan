@@ -1,8 +1,10 @@
 // Widget layout types for saved dashboards. The dashboard's `layout` is an
-// ordered list of widget instances; the server stores it verbatim as a jsonb
-// blob (like a saved view's filters/display) and never inspects it. These types
-// live in the shared layer because api.ts types Dashboard.layout with them and
-// the dashboards feature consumes them.
+// ordered list of widget instances, stored as a jsonb blob (like a saved view's
+// filters/display). The server requires an array and keeps the entries opaque,
+// except that a project copy and template sharing renumber the widgets and remap
+// the references in their config (projects/references.ts in the api). These types
+// live in the shared layer because lib/api/endpoints/dashboards.ts types
+// Dashboard.layout with them and the dashboards feature consumes them.
 
 import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import { uuid } from '@/utils/uuid';
@@ -57,7 +59,7 @@ export interface WidgetConfig {
   sort?: 'created' | 'updated';
   // the list widgets and breakdown — how many rows or groups to show
   limit?: number;
-  // recent_issues — the full board filter set (status/assignee/priority/labels/…)
+  // recent_issues, stat and activity_feed — the full board filter set (status/assignee/…)
   filters?: FilterSet;
   // activity_feed actor filter
   actorUserId?: string | null;

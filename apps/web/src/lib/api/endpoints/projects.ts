@@ -141,8 +141,7 @@ export interface ProjectScaffold {
 export type ProjectDetail = ProjectScaffold &
   BoardIssues & { plannedCycles: CycleOption[]; merged?: { projects: ProjectDetail[] } };
 
-// The instance upload limits. Readable by any signed-in user, because the upload UI
-// states them before a file is picked; only god mode can change them.
+// What a newly created project starts with on this instance: whether MCP is on.
 export interface ProjectDefaults {
   mcpEnabled: boolean;
 }
@@ -159,7 +158,6 @@ export const updateProjectPreferences = (projectKey: string, patch: ProjectPrefe
     body: JSON.stringify(patch),
   });
 
-// Update a project's name/description. The key is immutable, so it is not sent.
 export const updateProject = (projectKey: string, patch: { name?: string; description?: string }) =>
   request<Project>(`/projects/${projectKey}`, { method: 'PATCH', body: JSON.stringify(patch) });
 

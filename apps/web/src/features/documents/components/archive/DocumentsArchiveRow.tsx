@@ -12,7 +12,8 @@ import type { DocumentsSpacePerson } from '../../context/documentSpace';
 const CELL = 'px-3 py-3 align-middle whitespace-normal';
 
 // An archived page with where it was, who archived it and when. Restore and Delete show to
-// those who may use them: the page owner, or a project owner.
+// those who may use them: the page owner, or whoever runs its space (project, team or
+// workspace).
 export default function DocumentsArchiveRow({
   spaceKey,
   document,

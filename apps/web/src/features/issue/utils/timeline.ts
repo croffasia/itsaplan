@@ -65,10 +65,10 @@ export function durationLabel(ms: number | null): string {
   return ms < 60_000 ? '<1m' : formatDuration(ms);
 }
 
-// A status carries the column name it was logged with, so it is matched against the
-// project's live columns by that name; a status whose column was renamed or deleted
-// matches nothing and counts as no state type at all. The index is the column's place
-// in the project's own order.
+// A status carries its column's current name (the name it was logged with once the
+// column is deleted), so it is matched against the project's live columns by name; a
+// status whose column was deleted matches nothing and counts as no state type at all.
+// The index is the column's place in the project's own order.
 function columnResolver(columns: Column[]) {
   const byName = new Map(columns.map((column, index) => [column.name, { column, index }]));
   return (status: string | null) => (status ? byName.get(status) : undefined);

@@ -55,10 +55,10 @@ import { assignableMembers } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
 
 // The palette commands for the issue the user is looking at — the issue page or
-// the open detail panel. They are the context menu's actions in command form and
-// run the same mutations, so both surfaces stay in step. The confirm dialogs are
-// returned separately: the palette closes when a command runs, so they must be
-// rendered by the host that outlives it.
+// the open detail panel. They are most of the context menu's actions in command form
+// (no initiative, cycle or most copy entries) and run the same mutations, so both
+// surfaces stay in step. The confirm dialogs are returned separately: the palette
+// closes when a command runs, so they must be rendered by the host that outlives it.
 export function useIssueCommands(
   shellProject: ProjectDetail | null,
   issueId: number | null,

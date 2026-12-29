@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import LegacyRedirect from '@/components/common/LegacyRedirect';
 import { projectPath, teamPath } from '@/utils/paths';
 
-// /acme/ops opens the team's first project, or its settings when it has none it shows.
+// /acme/ops opens the team's first shown project, else its first hidden one, else its settings.
 export default function Page() {
   const { workspaceSlug, teamRef } = useParams<{ workspaceSlug: string; teamRef: string }>();
   const segment = decodeURIComponent(teamRef);

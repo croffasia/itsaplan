@@ -43,7 +43,7 @@ export const editorStarterKitOptions = {
 // A minimal WYSIWYG editor over markdown text — no persistent toolbar, just a
 // bubble menu on selection and a "/" command list (Linear/Notion-style). Content
 // in and out is plain markdown (via tiptap-markdown), matching how descriptions
-// are stored everywhere else in the pipeline.
+// are stored.
 export default function MarkdownEditor({
   defaultValue,
   onChange,
@@ -216,9 +216,8 @@ export default function MarkdownEditor({
       // html:true so the custom <video> tag survives the markdown round-trip.
       // tiptap only instantiates nodes declared in its schema (there is no
       // script/iframe node), so this does not allow arbitrary HTML to execute.
-      // breaks:true renders a single newline as a line break (matching the
-      // pipeline's post-doc format, where "Source:"/"Website:" field lines are
-      // separated by single \n — the same breaks:true semantics Plane/Linear use).
+      // breaks:true renders a single newline as a line break (the same semantics
+      // Plane/Linear use).
       Markdown.configure({ html: true, linkify: true, breaks: true }),
     ],
     content: defaultValue,

@@ -61,7 +61,8 @@ export async function signInWithPassword(input: {
 
 // autoSignIn (set in @repo/auth) signs the user in right after sign-up, unless the
 // instance requires a confirmed address, in which case no session is opened. The
-// display name is derived from the email; the planner does not use it yet.
+// display name is derived from the email; the Home greeting, the user menu and comment
+// authors show it.
 // callbackURL is where the confirmation link lands when the instance sends one.
 //
 // On an invite-only instance the API rejects the sign-up unless the address has a

@@ -1,8 +1,7 @@
 import { request } from '@/lib/api/core/client';
 
-// One release. The ones above the running version come from the repository's feed
-// and carry HTML notes; the ones up to it come from this build's changelog and
-// carry markdown.
+// One release. Those in the repository's feed carry HTML notes; older ones, and all
+// of them when the feed cannot be read, come from this build's changelog as markdown.
 export interface Release {
   tag: string;
   version: string;
@@ -26,8 +25,8 @@ export interface ReleaseHistory extends UpdateStatus {
 }
 
 // The screen shown once after an upgrade. `backup` and `migration` are filled for
-// the instance owner and a team owner only — they name projects, roles and agents
-// across the instance — and are null for everyone else.
+// the instance owner only — they name projects, roles and agents across the
+// instance — and are null for everyone else.
 export interface BackupInfo {
   path: string;
   sizeBytes: number;

@@ -3,8 +3,8 @@
 // filters/display). The server requires an array and keeps the entries opaque,
 // except that a project copy and template sharing renumber the widgets and remap
 // the references in their config (projects/references.ts in the api). These types
-// live in the shared layer because api.ts types Dashboard.layout with them and
-// the dashboards feature consumes them.
+// live in the shared layer because lib/api/endpoints/dashboards.ts types
+// Dashboard.layout with them and the dashboards feature consumes them.
 
 import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import { uuid } from '@/utils/uuid';

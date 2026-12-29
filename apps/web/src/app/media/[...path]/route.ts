@@ -55,8 +55,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   const upstream = upstreamPath(path);
   if (!upstream) return new Response(null, { status: 404 });
 
-  // SERVICE_URL_API, when set, is the api address the web server uses (on Coolify, the
-  // api's public URL); without it the server uses API_URL, the origin the browser uses.
+  // The public origin is what the browser uses; inside a compose network or a Helm release
+  // the api is reached by service name, which is what SERVICE_URL_API carries (on Coolify,
+  // the api's public URL).
   const origin = process.env.SERVICE_URL_API || serverRuntimeEnv().apiUrl;
   const { search } = new URL(request.url);
   const response = await fetch(`${origin}/${upstream}${search}`, {

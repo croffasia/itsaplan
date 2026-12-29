@@ -31,11 +31,11 @@ export interface Sort {
 }
 
 // The project's four display modes. Which mode is active is a global preference
-// (see App); each mode's settings are stored per project (see viewSettings).
+// (see useViewEditor); each mode's settings are stored per project (see viewSettings).
 export type WorkItemsView = 'kanban' | 'table' | 'timeline' | 'calendar';
 
 // Each layout names its hotkey id rather than a key, so the switcher, the global
-// key layer and the command palette all read the same binding (see lib/hotkeys).
+// key layer and the command palette all read the same binding (see utils/hotkeys).
 // The name of a layout is a message under `display.layouts`.
 export const VIEWS: { value: WorkItemsView; icon: AnimatedIcon; hotkey: HotkeyId }[] = [
   { value: 'kanban', icon: Columns3Icon, hotkey: 'view.kanban' },

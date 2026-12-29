@@ -483,7 +483,7 @@ export function getViewSettings(projectKey: string, view: WorkItemsView): ViewSe
 }
 
 // A saved view's display snapshot: which layout is active plus that layout's
-// settings. Stored in kanban_views.display and applied when the view is opened.
+// settings. Stored in project_view.display and applied when the view is opened.
 export interface SavedViewDisplay extends ViewSettings {
   layout: WorkItemsView;
 }

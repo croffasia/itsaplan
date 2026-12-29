@@ -400,13 +400,10 @@ export async function restoreTrashItem(
   if (kind === 'comment') {
     const commentId = parsePositiveInt(rawId, 'comment');
     const restoredCount = await db.transaction(async (tx) => {
-      const [row] = await tx
+      const [meta] = await tx
         .select({
-          id: issueActivity.id,
           issueId: issueActivity.issueId,
           replyToId: issueActivity.replyToId,
-          deletedByUserId: issueActivity.deletedByUserId,
-          issueDeletedAt: issue.deletedAt,
         })
         .from(issueActivity)
         .innerJoin(issue, eq(issue.id, issueActivity.issueId))
@@ -417,22 +414,53 @@ export async function restoreTrashItem(
             eq(issue.projectId, project.id),
             isNotNull(issueActivity.deletedAt),
           ),
-        )
-        .for('update', { of: issueActivity });
-      if (!row || row.issueId == null) throw new HttpError(404, 'Deleted comment not found');
-      assertCanRestore(isOwner, row.deletedByUserId, userId);
+        );
+      if (!meta || meta.issueId == null) throw new HttpError(404, 'Deleted comment not found');
 
-      if (row.issueDeletedAt != null) {
-        throw new HttpError(409, 'Restore the issue before restoring its comment');
+      // Lock parent issue (and parent comment) before locking the target comment to match
+      // deleteIssue/deleteComment lock order and prevent restoring onto a deleting parent.
+      const [parentIssue] = await tx
+        .select({ projectId: issue.projectId, deletedAt: issue.deletedAt })
+        .from(issue)
+        .where(eq(issue.id, meta.issueId))
+        .for('share');
+      if (!parentIssue || parentIssue.projectId !== project.id) {
+        throw new HttpError(404, 'Deleted comment not found');
       }
-      if (row.replyToId != null) {
+
+      let parentCommentDeleted = false;
+      if (meta.replyToId != null) {
         const [parent] = await tx
           .select({ deletedAt: issueActivity.deletedAt })
           .from(issueActivity)
-          .where(eq(issueActivity.id, row.replyToId));
-        if (parent?.deletedAt != null) {
-          throw new HttpError(409, 'Restore the parent comment before restoring this reply');
-        }
+          .where(eq(issueActivity.id, meta.replyToId))
+          .for('share');
+        parentCommentDeleted = parent?.deletedAt != null;
+      }
+
+      const [row] = await tx
+        .select({
+          id: issueActivity.id,
+          issueId: issueActivity.issueId,
+          deletedByUserId: issueActivity.deletedByUserId,
+        })
+        .from(issueActivity)
+        .where(
+          and(
+            eq(issueActivity.id, commentId),
+            eq(issueActivity.kind, 'comment'),
+            isNotNull(issueActivity.deletedAt),
+          ),
+        )
+        .for('update');
+      if (!row || row.issueId == null) throw new HttpError(404, 'Deleted comment not found');
+      assertCanRestore(isOwner, row.deletedByUserId, userId);
+
+      if (parentIssue.deletedAt != null) {
+        throw new HttpError(409, 'Restore the issue before restoring its comment');
+      }
+      if (parentCommentDeleted) {
+        throw new HttpError(409, 'Restore the parent comment before restoring this reply');
       }
 
       const ids = [row.id];
@@ -475,14 +503,8 @@ export async function restoreTrashItem(
 
   const publicId = parseUuid(rawId);
   await db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({
-        id: issueAttachment.id,
-        issueId: issueAttachment.issueId,
-        filename: issueAttachment.filename,
-        deletedByUserId: issueAttachment.deletedByUserId,
-        issueDeletedAt: issue.deletedAt,
-      })
+    const [meta] = await tx
+      .select({ issueId: issueAttachment.issueId })
       .from(issueAttachment)
       .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
       .where(
@@ -491,12 +513,32 @@ export async function restoreTrashItem(
           eq(issue.projectId, project.id),
           isNotNull(issueAttachment.deletedAt),
         ),
-      )
-      .for('update', { of: issueAttachment });
+      );
+    if (!meta) throw new HttpError(404, 'Deleted attachment not found');
+
+    const [parentIssue] = await tx
+      .select({ projectId: issue.projectId, deletedAt: issue.deletedAt })
+      .from(issue)
+      .where(eq(issue.id, meta.issueId))
+      .for('share');
+    if (!parentIssue || parentIssue.projectId !== project.id) {
+      throw new HttpError(404, 'Deleted attachment not found');
+    }
+
+    const [row] = await tx
+      .select({
+        id: issueAttachment.id,
+        issueId: issueAttachment.issueId,
+        filename: issueAttachment.filename,
+        deletedByUserId: issueAttachment.deletedByUserId,
+      })
+      .from(issueAttachment)
+      .where(and(eq(issueAttachment.publicId, publicId), isNotNull(issueAttachment.deletedAt)))
+      .for('update');
     if (!row) throw new HttpError(404, 'Deleted attachment not found');
     assertCanRestore(isOwner, row.deletedByUserId, userId);
 
-    if (row.issueDeletedAt != null) {
+    if (parentIssue.deletedAt != null) {
       throw new HttpError(409, 'Restore the issue before restoring its attachment');
     }
 

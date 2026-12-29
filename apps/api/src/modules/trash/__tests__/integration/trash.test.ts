@@ -1052,4 +1052,116 @@ describe('trash', () => {
     ]);
     expect(projectId).toBeGreaterThan(0);
   });
+
+  it('never leaves active comments or attachments on a soft-deleted issue under concurrent delete and restore', async () => {
+    const { asOwner, columnId } = await setupProject();
+
+    for (let trial = 0; trial < 10; trial++) {
+      const task = (
+        await asOwner
+          .projects({ projectKey: 'TRS' })
+          .issues.post({ columnId, title: `Att race ${trial}` })
+      ).data!;
+      const att = (await uploadFile(asOwner, task.id, `f-${trial}.txt`, 'bytes')).data!;
+      await asOwner.attachments({ publicId: att.id }).delete();
+
+      const stagger = trial % 4;
+      const [resDel, resRestore] = await Promise.all([
+        asOwner.issues({ issueId: task.id }).delete(),
+        (async () => {
+          if (stagger > 0) await Bun.sleep(stagger);
+          return asOwner
+            .projects({ projectKey: 'TRS' })
+            .trash({ kind: 'attachment' })({ id: att.id })
+            .restore.post();
+        })(),
+      ]);
+
+      expect(resDel.status).toBe(204);
+      expect([200, 409]).toContain(resRestore.status);
+
+      const [attRow] = await db
+        .select({ deletedAt: issueAttachment.deletedAt })
+        .from(issueAttachment)
+        .where(eq(issueAttachment.publicId, att.id));
+      expect(attRow!.deletedAt).not.toBeNull();
+    }
+
+    for (let trial = 0; trial < 10; trial++) {
+      const task = (
+        await asOwner
+          .projects({ projectKey: 'TRS' })
+          .issues.post({ columnId, title: `Comment race ${trial}` })
+      ).data!;
+      const comment = (
+        await asOwner.issues({ issueId: task.id }).comments.post({ body: `c-${trial}` })
+      ).data!;
+      await asOwner.comments({ commentId: comment.id }).delete();
+
+      const stagger = trial % 4;
+      const [resDel, resRestore] = await Promise.all([
+        asOwner.issues({ issueId: task.id }).delete(),
+        (async () => {
+          if (stagger > 0) await Bun.sleep(stagger);
+          return asOwner
+            .projects({ projectKey: 'TRS' })
+            .trash({ kind: 'comment' })({ id: String(comment.id) })
+            .restore.post();
+        })(),
+      ]);
+
+      expect(resDel.status).toBe(204);
+      expect([200, 409]).toContain(resRestore.status);
+
+      const [commentRow] = await db
+        .select({ deletedAt: issueActivity.deletedAt })
+        .from(issueActivity)
+        .where(eq(issueActivity.id, comment.id));
+      expect(commentRow!.deletedAt).not.toBeNull();
+    }
+  });
+
+  it('never leaves an active subtask under a soft-deleted parent under concurrent delete and restore', async () => {
+    const { asOwner, columnId } = await setupProject();
+
+    for (let trial = 0; trial < 10; trial++) {
+      const parent = (
+        await asOwner
+          .projects({ projectKey: 'TRS' })
+          .issues.post({ columnId, title: `Parent race ${trial}` })
+      ).data!;
+      const subtask = (
+        await asOwner
+          .projects({ projectKey: 'TRS' })
+          .issues.post({ columnId, title: `Subtask race ${trial}`, parentId: parent.id })
+      ).data!;
+      await asOwner.issues({ issueId: subtask.id }).delete();
+
+      const stagger = trial % 3;
+      const [resDel, resRestore] = await Promise.all([
+        asOwner.issues({ issueId: parent.id }).delete(),
+        (async () => {
+          if (stagger > 0) await Bun.sleep(stagger);
+          return asOwner
+            .projects({ projectKey: 'TRS' })
+            .trash({ kind: 'issue' })({ id: String(subtask.id) })
+            .restore.post();
+        })(),
+      ]);
+
+      const statuses = [resDel.status, resRestore.status].sort((a, b) => a - b);
+      expect(statuses[1]).toBe(409);
+      expect([200, 204]).toContain(statuses[0]);
+
+      const [parentRow] = await db
+        .select({ deletedAt: issue.deletedAt })
+        .from(issue)
+        .where(eq(issue.id, parent.id));
+      const [subtaskRow] = await db
+        .select({ deletedAt: issue.deletedAt })
+        .from(issue)
+        .where(eq(issue.id, subtask.id));
+      expect(parentRow!.deletedAt !== null && subtaskRow!.deletedAt === null).toBe(false);
+    }
+  });
 });

@@ -348,6 +348,18 @@ describe('sync', () => {
       expect(restored.status).toBe(200);
       expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe('0');
     });
+
+    it('stays dropped when an issue with comments is soft-deleted', async () => {
+      const { asOwner, columnId } = await setup();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const comment = await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'hello' });
+      expect(comment.status).toBe(201);
+      expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe('0');
+
+      const res = await asOwner.issues({ issueId: issue.id }).delete();
+      expect(res.status).toBe(204);
+      expect(await rev(asOwner, `issue:${issue.id}`)).toBe('0');
+    });
   });
 
   describe('initiative scope', () => {

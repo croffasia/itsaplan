@@ -1561,19 +1561,45 @@ export async function deleteIssue(
 ): Promise<boolean> {
   const deleted = await getIssue(issueId);
   if (!deleted) return false;
-  const links = opts?.deletedByParentId == null ? await readBrokenTreeLinks([issueId]) : null;
   const now = new Date();
-  const removed = await db.transaction(async (tx) => {
-    const updated = await tx
+  const outcome = await db.transaction(async (tx) => {
+    await lockIssueTree(tx, deleted.projectId);
+    const [target] = await tx
+      .select({ id: issue.id })
+      .from(issue)
+      .where(
+        and(eq(issue.id, issueId), eq(issue.projectId, deleted.projectId), isNull(issue.deletedAt)),
+      )
+      .for('update');
+    if (!target) return null;
+    if (opts?.deletedByParentId == null) {
+      const [activeSubtask] = await tx
+        .select({ id: issue.id })
+        .from(issue)
+        .where(
+          and(
+            eq(issue.parentId, issueId),
+            eq(issue.projectId, deleted.projectId),
+            isNull(issue.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (activeSubtask) {
+        throw new HttpError(
+          409,
+          'Choose what happens to the subtasks: cascade, detach or reassign',
+        );
+      }
+    }
+    const links = opts?.deletedByParentId == null ? await readBrokenTreeLinks([issueId], tx) : null;
+    await tx
       .update(issue)
       .set({
         deletedAt: now,
         deletedByUserId: actorUserId ?? null,
         deletedByParentId: opts?.deletedByParentId ?? null,
       })
-      .where(and(eq(issue.id, issueId), isNull(issue.deletedAt)))
-      .returning({ id: issue.id });
-    if (updated.length === 0) return false;
+      .where(and(eq(issue.id, issueId), isNull(issue.deletedAt)));
     await tx
       .update(issueActivity)
       .set({
@@ -1600,10 +1626,10 @@ export async function deleteIssue(
       .update(agentRun)
       .set({ status: 'canceled', finishedAt: now })
       .where(and(eq(agentRun.issueId, issueId), eq(agentRun.status, 'pending')));
-    return true;
+    return { links };
   });
-  if (!removed) return false;
-  if (links) await recordBrokenTreeLinks(links, actorUserId);
+  if (!outcome) return false;
+  if (outcome.links) await recordBrokenTreeLinks(outcome.links, actorUserId);
   await emitIssueEvent('issue.deleted', deleted, actorUserId);
   return true;
 }

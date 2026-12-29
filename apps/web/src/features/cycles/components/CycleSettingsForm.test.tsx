@@ -111,6 +111,8 @@ it('saves project columns and team states separately and clears expired defaults
   } finally {
     await act(() => root.unmount());
     client.clear();
+    // Let React Query deliver queued mutation notifications before removing window.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     dom.window.close();
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);

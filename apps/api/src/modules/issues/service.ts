@@ -24,7 +24,6 @@ import {
   parentLinkProblem,
   type DbExecutor,
 } from '@repo/db';
-import { currentCycle } from '#modules/cycles/settings';
 import { alias, type SelectedFields } from 'drizzle-orm/pg-core';
 import {
   and,
@@ -87,6 +86,7 @@ import {
   getCycleRef,
   type CycleStatus,
 } from '#modules/cycles/service';
+import { currentCycle } from '#modules/cycles/settings';
 import {
   assertAssignmentEligibility,
   getAssignmentEligibility,

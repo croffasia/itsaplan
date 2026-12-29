@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { defaultsFromFilters } from './project';
 import {
   applyFilters,
   requiredConditions,
@@ -12,6 +11,7 @@ import {
   type FilterCondition,
   type FilterSet,
 } from './filters';
+import { defaultsFromFilters } from './project';
 
 const project = {
   columns: [

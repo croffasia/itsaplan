@@ -350,8 +350,8 @@ project's own work. The initiator is never an agent.
 ### Who is the initiator
 
 - **A person starts the run:** that person. A person starts a run by a mention in a comment on an
-  issue or on a project's Docs page, a reply to a comment of the agent, a mention added by an edit,
-  a delegation, a member field or an API task.
+  issue, an initiative or a project's Docs page, a reply to a comment of the agent, a mention added
+  by an edit, a delegation, a member field or an API task.
 - **A schedule starts the run:** no initiator, also when a person runs the schedule by hand.
 - **Another agent starts the run:** the initiator of the run or the chat that agent is in. An agent
   starts a run by a delegation, a member field or an API task. So a chain of agents works for the

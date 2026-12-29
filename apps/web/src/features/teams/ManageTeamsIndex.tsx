@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { teamPath } from '@/utils/paths';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
+import NewTeamModal from '@/components/layout/NewTeamModal';
+import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 
 // The page with no team in the URL. It opens the first team of the list; an account
-// with none has the rail's create action, or, with no workspace to create one in, is
-// told who adds people to teams.
+// with none has the rail's create action, or its own below `lg`, where the rails are hidden.
+// With no workspace to create one in, it is told who adds people to teams.
 export default function ManageTeamsIndex() {
   const t = useTranslations('teams.manage');
   const tShell = useTranslations('shell');
@@ -18,7 +21,8 @@ export default function ManageTeamsIndex() {
   const { data } = useTeamsQuery();
   const workspaces = useWorkspacesQuery().data;
   const first = data?.[0];
-  const canCreate = workspaces?.some((workspace) => workspace.canCreateTeam);
+  const creatable = workspaces?.find((workspace) => workspace.canCreateTeam);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (first) router.replace(teamPath(first.workspaceSlug, first.ref));
@@ -28,8 +32,14 @@ export default function ManageTeamsIndex() {
     <div className="flex min-w-0 flex-1 items-center justify-center p-8">
       {data?.length === 0 &&
         workspaces &&
-        (canCreate ? (
-          <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        (creatable ? (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <p className="text-sm text-muted-foreground">{t('empty')}</p>
+            <Button className="lg:hidden" onClick={() => setCreating(true)}>
+              <Plus />
+              {t('newTeam')}
+            </Button>
+          </div>
         ) : (
           <Empty>
             <EmptyHeader>
@@ -38,6 +48,13 @@ export default function ManageTeamsIndex() {
             </EmptyHeader>
           </Empty>
         ))}
+      {creating && creatable && (
+        <NewTeamModal
+          workspaceId={creatable.id}
+          onClose={() => setCreating(false)}
+          onCreated={(team) => router.push(teamPath(team.workspaceSlug, team.ref))}
+        />
+      )}
     </div>
   );
 }

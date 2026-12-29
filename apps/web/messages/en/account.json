@@ -166,6 +166,7 @@
     "issueOpenMode": "Open issues in",
     "issueOpenModeOptions": {
       "panel": "Side panel",
+      "dialog": "Dialog",
       "page": "Full page"
     },
     "startPage": "Start page",

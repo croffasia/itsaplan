@@ -336,7 +336,8 @@
     "label": "周期",
     "search": "安排到周期…",
     "empty": "暂无周期。",
-    "none": "无周期"
+    "none": "无周期",
+    "open": "打开周期"
   },
   "cycleHistory": {
     "title": "周期历史"

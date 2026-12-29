@@ -9,6 +9,7 @@ export default function PublicSharesEmpty({ sharingEnabled }: { sharingEnabled: 
       art={<PublicSharesEmptyArt />}
       title={t(sharingEnabled ? 'overviewEmptyTitle' : 'overviewOffTitle')}
       description={t(sharingEnabled ? 'overviewEmptyDescription' : 'overviewOffDescription')}
+      docs="public-links"
     />
   );
 }

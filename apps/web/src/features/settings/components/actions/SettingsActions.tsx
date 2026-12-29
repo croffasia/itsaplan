@@ -91,7 +91,7 @@ export default function SettingsActions({
       {actionsQuery.isPending ? (
         <ListSkeleton rows={3} rowClassName="h-12" />
       ) : actions.length === 0 ? (
-        <EmptyState title={t('emptyTitle')} description={t('emptyHint')} />
+        <EmptyState title={t('emptyTitle')} description={t('emptyHint')} docs="actions" />
       ) : (
         <div className="space-y-4">
           <SettingsActionsTable

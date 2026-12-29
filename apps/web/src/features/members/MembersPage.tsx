@@ -33,6 +33,7 @@ export default function MembersPage() {
     <SectionPageView
       title={t('title')}
       description={t('description')}
+      docs="members-and-roles"
       wide
       toolbar={
         <PageToolbar

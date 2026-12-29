@@ -9,7 +9,12 @@ export default function TeamAgentToolsEmpty({ children }: { children: ReactNode 
   const t = useTranslations('teams.tools');
   const tAsk = useTranslations('teams.agents');
   return (
-    <EmptyState art={<TeamAgentToolsEmptyArt />} title={t('empty')} description={t('emptyHint')}>
+    <EmptyState
+      art={<TeamAgentToolsEmptyArt />}
+      title={t('empty')}
+      description={t('emptyHint')}
+      docs="tools"
+    >
       {children || <p className="text-muted-foreground">{tAsk('toolsEmptyAsk')}</p>}
     </EmptyState>
   );

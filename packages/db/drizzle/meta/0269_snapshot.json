@@ -1,5 +1,5 @@
 {
-  "id": "ae8d8e20-5164-42f8-a5d1-f5b679d175e0",
+  "id": "590ffcc7-de9f-4c30-ad0a-2c3fd166ce15",
   "prevId": "3639721b-b33a-4ac3-9712-23bb2514b98f",
   "version": "7",
   "dialect": "postgresql",
@@ -9071,136 +9071,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.internal_comment": {
-      "name": "internal_comment",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "issue_id": {
-          "name": "issue_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "author_id": {
-          "name": "author_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author_name": {
-          "name": "author_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "internal_comment_issue_idx": {
-          "name": "internal_comment_issue_idx",
-          "columns": [
-            {
-              "expression": "issue_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "internal_comment_project_id_project_id_fk": {
-          "name": "internal_comment_project_id_project_id_fk",
-          "tableFrom": "internal_comment",
-          "tableTo": "project",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "internal_comment_issue_id_issue_id_fk": {
-          "name": "internal_comment_issue_id_issue_id_fk",
-          "tableFrom": "internal_comment",
-          "tableTo": "issue",
-          "columnsFrom": [
-            "issue_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "internal_comment_author_id_user_id_fk": {
-          "name": "internal_comment_author_id_user_id_fk",
-          "tableFrom": "internal_comment",
-          "tableTo": "user",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.issue": {
       "name": "issue",
       "schema": "",
@@ -16808,7 +16678,7 @@
         },
         "user_preference_issue_open_mode_check": {
           "name": "user_preference_issue_open_mode_check",
-          "value": "\"user_preference\".\"issue_open_mode\" IN ('panel', 'page')"
+          "value": "\"user_preference\".\"issue_open_mode\" IN ('panel', 'dialog', 'page')"
         },
         "user_preference_start_page_check": {
           "name": "user_preference_start_page_check",

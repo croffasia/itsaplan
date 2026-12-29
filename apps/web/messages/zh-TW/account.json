@@ -166,6 +166,7 @@
     "issueOpenMode": "工作項目開啟方式",
     "issueOpenModeOptions": {
       "panel": "側邊面板",
+      "dialog": "對話方塊",
       "page": "完整頁面"
     },
     "startPage": "起始頁面",

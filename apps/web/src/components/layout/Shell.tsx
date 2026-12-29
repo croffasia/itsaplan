@@ -128,7 +128,7 @@ export default function Shell({
     : routeProjectKey;
   const otherWorkspaceIssue = !!addressIssue && !!projectList && !addressProject;
   useEffect(() => {
-    if (otherWorkspaceIssue) setOpenIssueId(null, true);
+    if (otherWorkspaceIssue) setOpenIssueId(null, { replace: true });
   }, [otherWorkspaceIssue, setOpenIssueId]);
 
   const {
@@ -294,13 +294,12 @@ export default function Shell({
     issueOrder.current = ids;
   }, []);
 
-  // Every view opens an issue through this one callback, so the user's choice
-  // between the side panel and a full page is applied here rather than at each call
-  // site. `mode` overrides that choice for a call site that means one of them (the
-  // context menu's Preview / Go to issue). The views pass the internal issue id
-  // while the URL addresses an issue by its project-scoped number, so the page route
-  // resolves the number first and falls back to the panel when the issue is not on
-  // the loaded board.
+  // Every view opens an issue through this one callback, so the user's choice between the
+  // side panel, dialog and full page is applied here rather than at each call site. `mode`
+  // overrides that choice for a call site that means one of them (the context menu's Preview /
+  // Go to issue). The views pass the internal issue id while the URL addresses an issue by its
+  // project-scoped number, so the page route resolves the number first and falls back to the
+  // panel when the issue is not on the loaded board.
   const openIssue = useStableCallback((id: number, mode: IssueOpenMode = issueOpenMode) => {
     // On a board the page is the issue's own project's.
     const issue = project?.issues.find((i) => i.id === id);
@@ -310,9 +309,9 @@ export default function Shell({
       router.push(issuePath(ws, ref, issue.sequenceNumber));
       return;
     }
-    // The issue the panel already shows closes it, so the card that opened the
-    // panel is the one that puts it away.
-    setOpenIssueId((current) => (current === id ? null : id));
+    // The issue the overlay already shows closes it, so the card that opened it
+    // is the one that puts it away.
+    setOpenIssueId((current) => (current === id ? null : id), { dialog: mode === 'dialog' });
   });
 
   const context: ShellContext = {
@@ -341,7 +340,7 @@ export default function Shell({
     focusProject: setFocusedProjectKey,
     onOpenHomeIssue: (projectRef, issueId) => {
       setNamedIssue({ issueId, projectRef });
-      openIssue(issueId, 'panel');
+      openIssue(issueId, issueOpenMode === 'dialog' ? 'dialog' : 'panel');
     },
     header: { slot: header.slot, claim: header.claim },
   };

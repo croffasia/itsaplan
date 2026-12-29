@@ -25,6 +25,7 @@ export default function SettingsWebhooksPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
+      docs="webhooks"
       wide
       toolbar={
         <PageToolbar

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,8 @@ export default function Modal({
   footer,
   onClose,
   onOpenAutoFocus,
+  onCloseAutoFocus,
+  onPointerDownOutside,
   children,
   wide = false,
   flush = false,
@@ -75,6 +77,9 @@ export default function Modal({
   // Radix focuses the first tabbable node when the dialog opens. Prevent it here
   // and focus the field the dialog is really for.
   onOpenAutoFocus?: (event: Event) => void;
+  onCloseAutoFocus?: (event: Event) => void;
+  // Prevent it to keep the dialog open.
+  onPointerDownOutside?: ComponentProps<typeof DialogContent>['onPointerDownOutside'];
   children: ReactNode;
   wide?: boolean | 'xl' | '2xl';
   // The body runs edge to edge, so dividers between its parts span the dialog. The
@@ -101,6 +106,8 @@ export default function Modal({
       <DialogContent
         showCloseButton={false}
         onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
+        onPointerDownOutside={onPointerDownOutside}
         // Radix sees Escape before the focused field does. A field that cancels its own
         // edit on Escape carries data-own-escape, and the dialog stays open.
         onEscapeKeyDown={(e) => {

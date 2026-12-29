@@ -247,6 +247,20 @@ describe('user preferences', () => {
     expect(res.status).toBe(400);
   });
 
+  it('saves dialog as an issue open mode and rejects unknown ones', async () => {
+    const u = await signUpTestUser();
+    const client = authedApi(u.cookie);
+
+    const saved = await client.account.preferences.patch({ issueOpenMode: 'dialog' });
+    expect(saved.status).toBe(200);
+    expect((await client.account.preferences.get()).data?.issueOpenMode).toBe('dialog');
+
+    const invalid = await client.account.preferences.patch({
+      issueOpenMode: 'popup' as 'dialog',
+    });
+    expect(invalid.status).toBe(400);
+  });
+
   it('rejects an unknown agent runs view', async () => {
     const u = await signUpTestUser();
 

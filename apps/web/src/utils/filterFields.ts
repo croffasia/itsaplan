@@ -52,6 +52,7 @@ export const BUILTIN_FILTER_FIELDS = [
   'priority',
   'type',
   'initiative',
+  'initiativeLabels',
   'cycle',
   'labels',
   'project',

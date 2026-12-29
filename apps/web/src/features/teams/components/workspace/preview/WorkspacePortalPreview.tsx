@@ -15,7 +15,11 @@ export default function WorkspacePortalPreview() {
   const t = useTranslations('sections.previews.portal');
 
   return (
-    <SectionPageView title={t('title')} description={t('description')}>
+    <SectionPageView
+      title={t('title')}
+      description={t('description')}
+      docs="request-forms#the-portal"
+    >
       <SectionPreview feature="portal">
         <div className="space-y-10">
           <SettingsSection title={t('general')}>

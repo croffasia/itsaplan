@@ -336,7 +336,8 @@
     "label": "Döngü",
     "search": "Döngüye planla…",
     "empty": "Döngü yok.",
-    "none": "Döngü yok"
+    "none": "Döngü yok",
+    "open": "Döngüyü aç"
   },
   "cycleHistory": {
     "title": "Döngü geçmişi"

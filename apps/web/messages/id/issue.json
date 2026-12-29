@@ -336,7 +336,8 @@
     "label": "Cycle",
     "search": "Rencanakan ke dalam cycle…",
     "empty": "Tidak ada cycle.",
-    "none": "Tanpa cycle"
+    "none": "Tanpa cycle",
+    "open": "Buka cycle"
   },
   "cycleHistory": {
     "title": "Riwayat cycle"

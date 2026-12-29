@@ -288,7 +288,9 @@ it('separates picked names in every locale', async () => {
         assert.match(label, /bob.*\S.*eve/, `${locale} (3): ${JSON.stringify(label)}`);
       }
       if (locale === 'ru' && value.length === 2) assert.equal(label, 'ann, bob');
-      if (locale === 'zh-CN' && value.length === 2) assert.equal(label, 'ann、bob');
+      // ICU versions differ on the narrow separator for zh-CN.
+      const names = value.map(({ candidate }) => candidate.name);
+      assert.equal(label, new Intl.ListFormat(locale, { style: 'narrow' }).format(names), locale);
     }
   }
 });

@@ -37,7 +37,11 @@ function ConfigurationPage({ project }: { project: ProjectDetail }) {
   const archive = useAutoArchiveForm(project.project.ref);
 
   return (
-    <SectionPageView title={sectionText.label} description={sectionText.description}>
+    <SectionPageView
+      title={sectionText.label}
+      description={sectionText.description}
+      docs="configuration"
+    >
       <SettingsResourceProvider resource={section.resource}>
         <RequirePermission resource={section.resource} action="read">
           <div className="space-y-10">

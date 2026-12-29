@@ -1,7 +1,7 @@
 'use client';
 
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Direction } from 'radix-ui';
 import { toast } from 'sonner';
@@ -29,6 +29,11 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+  // Receiving a share uses the same worker as push, even without notification permission.
+  useEffect(() => {
+    void navigator.serviceWorker?.register('/sw.js').catch(() => {});
+  }, []);
+
   const t = useTranslations('common');
   // Radix reads the direction from this context, not from the CSS: without it a
   // menu keeps left-to-right arrow-key navigation and alignment even once the

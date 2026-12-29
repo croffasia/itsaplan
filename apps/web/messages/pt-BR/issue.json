@@ -139,6 +139,14 @@
     "moveColumnMatching": "Status correspondente",
     "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Ciclo e links para issues deste projeto são removidos. A iniciativa é mantida."
   },
+  "shareTarget": {
+    "unavailable": "O conteúdo compartilhado expirou ou não pôde ser aberto. Compartilhe-o novamente pelo aplicativo de origem.",
+    "tooLarge": "Compartilhe até 10 arquivos por vez, com um total de até 50 MB.",
+    "tooLong": "O texto compartilhado é muito longo. Compartilhe um trecho mais curto.",
+    "noProject": "Nenhum projeto está disponível para este conteúdo.",
+    "denied": "Escolha um projeto em que você possa criar issues.",
+    "cannotAttach": "Escolha um projeto em que você possa anexar arquivos."
+  },
   "create": {
     "title": "Nova issue",
     "titlePlaceholder": "Título da issue",
@@ -321,7 +329,8 @@
     "label": "Ciclo",
     "search": "Planejar em ciclo…",
     "empty": "Nenhum ciclo.",
-    "none": "Nenhum ciclo"
+    "none": "Nenhum ciclo",
+    "open": "Abrir ciclo"
   },
   "cycleHistory": {
     "title": "Histórico de ciclos"

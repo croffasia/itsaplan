@@ -38,12 +38,14 @@ export interface TrelloImportConfig extends CommonImportConfig {
 }
 
 export interface ImportSourceDefinition<Credential, Config> {
-  // `log` is the job's log, for what the reader leaves out.
+  // `log` is the job's log, for what the reader leaves out. `timezone` is the zone a moment
+  // of the source is read in where only its day is kept.
   buildReader(
     credential: Credential,
     config: Partial<Config>,
     jobId: number,
     log: ImportLog,
+    timezone: string,
   ): SourceReader;
   // The prefix of the source's own issue identifiers ("ROOMS" in "ROOMS-524").
   projectKey(config: Partial<Config>): string | null;
@@ -111,7 +113,7 @@ registerImportSource<LinearCredential, LinearImportConfig>('linear', {
 });
 
 registerImportSource<TrelloCredential, TrelloImportConfig>('trello', {
-  buildReader(credential, config, jobId, log) {
+  buildReader(credential, config, jobId, log, timezone) {
     const keys = credential && typeof credential === 'object' ? Object.keys(credential) : [];
     const isTrello =
       keys.length === 2 &&
@@ -128,7 +130,7 @@ registerImportSource<TrelloCredential, TrelloImportConfig>('trello', {
     }
     return new TrelloReader(
       credential,
-      { boardId, archivedCards, memberEmails: config.memberEmails ?? {} },
+      { boardId, archivedCards, memberEmails: config.memberEmails ?? {}, timezone },
       pinnedFetch,
       log,
     );
@@ -146,6 +148,7 @@ export interface ImportJobSource {
   id: number;
   source: string;
   config: Record<string, unknown>;
+  timezone: string;
 }
 
 function definitionOf(job: ImportJobSource): StoredSourceDefinition {
@@ -159,7 +162,7 @@ export function readerForJob(
   credential: unknown,
   log: ImportLog,
 ): SourceReader {
-  return definitionOf(job).buildReader(credential, job.config, job.id, log);
+  return definitionOf(job).buildReader(credential, job.config, job.id, log, job.timezone);
 }
 
 export function sourceProjectKeyForJob(job: ImportJobSource): string | null {

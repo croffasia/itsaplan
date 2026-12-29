@@ -656,6 +656,25 @@ describe('workspace initiatives', () => {
       ]);
     });
 
+    it('only carries the initiative labels of the issue project on each board', async () => {
+      const { asOwner, mkt, des } = await setup();
+      const marketing = asOwner.projects({ projectKey: 'MKT' });
+      const design = asOwner.projects({ projectKey: 'DES' });
+      const first = (await marketing.labels.post({ name: 'Operations' })).data!.id;
+      const second = (await design.labels.post({ name: 'Design' })).data!.id;
+      const initiativeId = (await marketing.initiatives.post({ title: 'March' })).data!.id;
+      await issueIn(asOwner, 'MKT', mkt, initiativeId);
+      await issueIn(asOwner, 'DES', des, initiativeId);
+      const before = (await marketing.issues.board.get()).data!;
+      await asOwner.initiatives({ initiativeId }).patch({ labelIds: [first, second] });
+      const after = (await marketing.issues.board.get()).data!;
+      expect(after.boardRev).not.toEqual(before.boardRev);
+      expect(after.issues[0].initiativeLabelIds).toEqual([first]);
+      expect((await design.issues.board.get()).data!.issues[0].initiativeLabelIds).toEqual([
+        second,
+      ]);
+    });
+
     it('groups by label, with the labels of one name in one group', async () => {
       const { asOwner, workspaceId, core, design, des } = await setup();
       const labelIn = async (projectKey: string, name: string) =>

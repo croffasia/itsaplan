@@ -23,6 +23,7 @@ export async function appendRunEvents(
     offset: number;
     events: AgUiEventBody[];
     sessionId?: string;
+    cliSessionId?: string;
   },
 ) {
   const { stored, projectId, ...ack } = await storeRunEvents(agentId, runId, input);
@@ -113,6 +114,12 @@ async function storeRunEvents(
         sessionId: trace.sessionId ?? input.sessionId ?? null,
       })
       .where(key);
+    // The trace keeps only a Codex id, which builds its link. The run keeps any session, so a
+    // run that ends without a result still hands its session to the next run of the thread.
+    const runSessionId = input.sessionId ?? input.cliSessionId;
+    if (runSessionId && run.sessionId !== runSessionId) {
+      await tx.update(agentRun).set({ sessionId: runSessionId }).where(eq(agentRun.id, runId));
+    }
     return {
       nextOffset,
       truncated,

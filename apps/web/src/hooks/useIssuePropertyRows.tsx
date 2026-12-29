@@ -11,8 +11,6 @@ import type {
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
 import DatePill from '@/components/common/fields/DatePill';
 import { FIELD_TYPE_ICONS } from '@/components/common/fields/fieldTypeIcons';
-import { Pill } from '@/components/common/fields/Pill';
-import ReadOnlyPill from '@/components/common/fields/ReadOnlyPill';
 import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import StatusSelect from '@/components/common/fields/StatusSelect';
@@ -22,9 +20,8 @@ import { parseDate } from '@/utils/dates';
 import { fieldSaveKey, hasFieldValue } from '@/utils/fieldValues';
 import { assignableMembers } from '@/utils/project';
 import DelegateSelect from '@/components/common/fields/DelegateSelect';
-import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
-import CycleSelect from '@/components/common/fields/CycleSelect';
-import CycleHistoryBadge from '@/components/common/fields/CycleHistoryBadge';
+import IssueInitiativeProperty from '@/components/common/issue-properties/IssueInitiativeProperty';
+import IssueCycleProperty from '@/components/common/issue-properties/IssueCycleProperty';
 import EstimatePill from '@/components/common/fields/EstimatePill';
 import IssueTimeTracking from '@/components/common/fields/IssueTimeTracking';
 import IssueCustomFieldControl from '@/components/common/fields/IssueCustomFieldControl';
@@ -214,17 +211,9 @@ export function useIssuePropertyRows({
             kind: 'pill',
             filled: issue.initiative != null,
             icon: <Navigation2 />,
-            node: readOnly ? (
-              // Read-only shows the linked initiative from the issue itself, avoiding
-              // the authenticated initiatives query the editable select runs.
-              <ReadOnlyPill>
-                <Pill active={!!issue.initiative}>
-                  <Navigation2 />
-                  <span className="truncate">{issue.initiative?.title ?? t('initiative')}</span>
-                </Pill>
-              </ReadOnlyPill>
-            ) : (
-              <InitiativeSelect
+            node: (
+              <IssueInitiativeProperty
+                readOnly={readOnly}
                 project={project}
                 value={issue.initiative}
                 onChange={(picked) => onPatch({ initiativeId: picked?.id ?? null })}
@@ -239,25 +228,15 @@ export function useIssuePropertyRows({
             kind: 'pill',
             filled: issue.cycle != null,
             icon: <CirclePlay />,
-            node: readOnly ? (
-              // Read-only shows the cycle from the issue itself, avoiding the
-              // authenticated cycles query the editable select runs.
-              <ReadOnlyPill>
-                <Pill active={!!issue.cycle}>
-                  <CirclePlay />
-                  <span className="truncate">{issue.cycle?.name ?? t('cycle')}</span>
-                </Pill>
-              </ReadOnlyPill>
-            ) : (
-              <div className="flex min-w-0 items-center gap-1.5">
-                <CycleSelect
-                  projectKey={project.project.ref}
-                  value={issue.cycle}
-                  onChange={(cycle) => onPatch({ cycleId: cycle?.id ?? null })}
-                  defaultOpen={openKey === 'cycle'}
-                />
-                <CycleHistoryBadge issueId={issue.id} />
-              </div>
+            node: (
+              <IssueCycleProperty
+                readOnly={readOnly}
+                project={project}
+                issueId={issue.id}
+                value={issue.cycle}
+                onChange={(cycle) => onPatch({ cycleId: cycle?.id ?? null })}
+                defaultOpen={openKey === 'cycle'}
+              />
             ),
           },
         project.project.pointsEstimateEnabled && {

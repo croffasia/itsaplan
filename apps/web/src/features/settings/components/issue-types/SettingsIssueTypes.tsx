@@ -104,7 +104,13 @@ export default function SettingsIssueTypes({
   const deletingCount = deleting ? issueCount(deleting.id) : 0;
 
   if (showEmpty) {
-    return <EmptyState title={t('emptyTitle')} description={t('emptyHint')} />;
+    return (
+      <EmptyState
+        title={t('emptyTitle')}
+        description={t('emptyHint')}
+        docs="types-and-fields#issue-types"
+      />
+    );
   }
 
   const inlineForm = (

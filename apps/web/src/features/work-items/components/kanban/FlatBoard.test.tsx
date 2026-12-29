@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import { SyncProvider } from '@/context/syncContext';
 import { ProjectAccessCtx } from '@/context/shellContext';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
@@ -12,6 +13,7 @@ import { defaultViewSettings, type ViewSettings } from '@/utils/viewSettings';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import common from '../../../../../messages/en/common.json';
 import display from '../../../../../messages/en/display.json';
+import issue from '../../../../../messages/en/issue.json';
 import workItems from '../../../../../messages/en/workItems.json';
 import { ImagePreviewsContext } from '../../context/useImagePreview';
 import KanbanBoard from './KanbanBoard';
@@ -160,11 +162,15 @@ async function renderBoard(
     initialProject = project,
     readOnly = false,
     canEdit = true,
+    parentIssues,
+    onOpenIssue = () => {},
     onSettingsChange,
   }: {
     initialProject?: ProjectDetail;
     readOnly?: boolean;
     canEdit?: boolean;
+    parentIssues?: ProjectDetail['issues'];
+    onOpenIssue?: (id: number) => void;
     onSettingsChange?: (settings: ViewSettings) => void;
   } = {},
 ) {
@@ -183,7 +189,7 @@ async function renderBoard(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider
           locale="en"
-          messages={{ common, display, workItems }}
+          messages={{ common, display, issue, workItems }}
           timeZone="UTC"
           onError={() => {}}
         >
@@ -199,7 +205,8 @@ async function renderBoard(
                   setSettings(next);
                   onSettingsChange?.(next);
                 }}
-                onOpenIssue={() => {}}
+                onOpenIssue={onOpenIssue}
+                parentIssues={parentIssues}
                 onAddIssue={() => {}}
                 newIssueDefaults={{}}
                 readOnly={readOnly}
@@ -354,6 +361,148 @@ it('keeps keyboard focus when a card gains or loses its cover', async () => {
   assert.equal(card.querySelector('img'), null);
   await act(async () => resize(120));
   assert.equal(height(), initialHeight);
+});
+
+describe('KanbanBoard parent swimlanes', () => {
+  const [story, code, task, qa] = project.issues.map((item) => ({
+    ...item,
+    projectId: project.project.id,
+    parentId: null,
+    links: [],
+  }));
+  const issues = [
+    { ...story, title: 'Checkout', estimatePoints: 5, estimateMinutes: 90 },
+    { ...code, title: 'API', parentId: story.id },
+    { ...qa, title: 'Test', parentId: code.id },
+    { ...task, title: 'Other' },
+  ];
+  const board = {
+    ...project,
+    project: {
+      ...project.project,
+      subtasksEnabled: true,
+      pointsEstimateEnabled: true,
+      timeEstimateEnabled: true,
+    },
+    issues,
+  };
+  const settings = { parentSwimlanes: true, properties: [] };
+  const cards = () =>
+    [...document.querySelectorAll('.kanban-card')].map((card) => card.textContent);
+
+  beforeEach(() => {
+    // The row virtualizer needs a nonzero viewport in jsdom.
+    Object.defineProperty(dom.window.HTMLElement.prototype, 'offsetHeight', { value: 640 });
+  });
+
+  it('shows the empty state when a read-only scope excludes all parent lanes', async () => {
+    await renderBoard(
+      { ...settings, showEmptyGroups: false },
+      { initialProject: { ...board, issues: [] }, parentIssues: issues, readOnly: true },
+    );
+    assert.ok(document.body.textContent?.includes(workItems.empty.title));
+    assert.deepEqual(cards(), []);
+  });
+
+  it('opens the parent and folds its descendants without hiding unrelated cards', async () => {
+    const opened: number[] = [];
+    const update = await renderBoard(settings, {
+      initialProject: board,
+      parentIssues: issues,
+      onOpenIssue: (id) => opened.push(id),
+    });
+    const title = document.querySelector<HTMLButtonElement>('button[title="Checkout"]');
+    assert.ok(title);
+    assert.match(title.textContent ?? '', /WEB-1/);
+    assert.ok(title.parentElement?.querySelector('[title="Backlog"]'));
+    assert.equal(document.querySelector('[title="Story points"]')?.textContent, '5');
+    assert.equal(document.querySelector('[title="Time estimate"]')?.textContent, '1h 30m');
+    assert.equal(document.querySelector('[title="1 of 2 subtasks done"]')?.textContent, '1/2');
+    assert.ok(document.querySelector('[aria-label="New subtask of WEB-1"]'));
+    assert.ok(document.body.textContent?.includes(issue.subtaskDisposal.tagNoParent));
+    assert.deepEqual(cards(), ['API', 'Test', 'Other']);
+
+    await act(async () => title.click());
+    assert.deepEqual(opened, [story.id]);
+    const toggle = document.querySelector<HTMLButtonElement>('[aria-label="Collapse Checkout"]')!;
+    await act(async () => toggle.click());
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(cards(), ['Other']);
+    await act(async () => toggle.click());
+    assert.deepEqual(cards(), ['API', 'Test', 'Other']);
+
+    await update({
+      ...board,
+      issues: issues.map((i) => (i.id === code.id ? { ...i, columnId: qa.columnId } : i)),
+    });
+    assert.ok(document.querySelector('[title="2 of 2 subtasks done"]'));
+  });
+
+  it('switches between parent lanes and ordinary cards without changing subtask preferences', async () => {
+    const { default: BoardLayout } = await import('../BoardLayout');
+    const client = new QueryClient();
+    const render = (parentSwimlanes: boolean) =>
+      act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <SyncProvider>
+              <NextIntlClientProvider
+                locale="en"
+                messages={{ common, display, issue, workItems }}
+                timeZone="UTC"
+                onError={() => {}}
+              >
+                <TooltipProvider>
+                  <BoardLayout
+                    view="kanban"
+                    widthScope="all"
+                    allIssues={issues}
+                    project={board}
+                    settings={{
+                      ...defaultViewSettings('kanban'),
+                      properties: [],
+                      parentSwimlanes,
+                      showSubtasks: false,
+                    }}
+                    filters={EMPTY_FILTER_SET}
+                    columnCounts={new Map()}
+                    customFields={[]}
+                    onSettingsChange={() => {}}
+                    onOpenIssue={() => {}}
+                    onAddIssue={() => {}}
+                    newIssueDefaults={{}}
+                    readOnly
+                  />
+                </TooltipProvider>
+              </NextIntlClientProvider>
+            </SyncProvider>
+          </QueryClientProvider>,
+        ),
+      );
+    await render(false);
+    assert.deepEqual(cards(), ['Checkout', 'Other']);
+    await render(true);
+    assert.deepEqual(cards(), ['API', 'Test', 'Other']);
+    await render(false);
+    assert.deepEqual(cards(), ['Checkout', 'Other']);
+  });
+
+  it('opens a parent outside the cycle on a read-only board without write controls', async () => {
+    const opened: number[] = [];
+    await renderBoard(settings, {
+      initialProject: { ...board, issues: issues.slice(1, 3) },
+      parentIssues: issues,
+      readOnly: true,
+      onOpenIssue: (id) => opened.push(id),
+    });
+    assert.deepEqual(cards(), ['API', 'Test']);
+    assert.equal(document.querySelector('[aria-label="New subtask of WEB-1"]'), null);
+    assert.equal(sortableHeaders().length, 0);
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('button[title="Checkout"]')!.click(),
+    );
+    assert.deepEqual(opened, [story.id]);
+  });
 });
 
 describe('KanbanBoard column drag-and-drop', () => {

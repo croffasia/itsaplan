@@ -139,6 +139,14 @@
     "moveColumnMatching": "Status yang sesuai",
     "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Cycle dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada."
   },
+  "shareTarget": {
+    "unavailable": "Konten yang dibagikan sudah kedaluwarsa atau tidak dapat dibuka. Bagikan lagi dari aplikasi asal.",
+    "tooLarge": "Bagikan hingga 10 file dengan ukuran total maksimal 50 MB sekaligus.",
+    "tooLong": "Teks yang dibagikan terlalu panjang. Bagikan bagian yang lebih pendek.",
+    "noProject": "Tidak ada proyek yang tersedia untuk konten ini.",
+    "denied": "Pilih proyek tempat Anda dapat membuat issue.",
+    "cannotAttach": "Pilih proyek tempat Anda dapat melampirkan file."
+  },
   "create": {
     "title": "Issue baru",
     "titlePlaceholder": "Judul issue",
@@ -321,7 +329,8 @@
     "label": "Cycle",
     "search": "Rencanakan ke dalam cycle…",
     "empty": "Tidak ada cycle.",
-    "none": "Tanpa cycle"
+    "none": "Tanpa cycle",
+    "open": "Buka cycle"
   },
   "cycleHistory": {
     "title": "Riwayat cycle"

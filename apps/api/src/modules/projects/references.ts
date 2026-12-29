@@ -47,6 +47,7 @@ function valueKind(field: unknown, refs: References): ReferenceKind | null {
       return 'column';
     case 'type':
       return 'type';
+    case 'initiativeLabels':
     case 'labels':
       return 'label';
     case 'assignee':

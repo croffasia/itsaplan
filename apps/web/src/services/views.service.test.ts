@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { View } from '@/lib/api/endpoints/views';
-import { movedInRow } from './views.service';
+import { movedInRow, withCreatedTab } from './views.service';
 
 function view(id: number, flags: Partial<View> = {}): View {
   return {
@@ -47,5 +47,17 @@ describe('movedInRow', () => {
     assert.equal(movedInRow(row, 1, null), null);
     assert.equal(movedInRow(row, 2, 2), null);
     assert.equal(movedInRow(row, 9, 1), null);
+  });
+});
+
+describe('withCreatedTab', () => {
+  it('can open a tab before the first list loads', () => {
+    const created = view(4);
+    assert.deepEqual(withCreatedTab(undefined, created), [created]);
+  });
+
+  it('keeps the live list if it already includes the tab', () => {
+    const current = [view(2), view(4, { name: 'Renamed' }), view(1)];
+    assert.equal(withCreatedTab(current, view(4)), current);
   });
 });

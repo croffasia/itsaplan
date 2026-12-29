@@ -21,6 +21,8 @@ export default function IssueChecklistEditableText({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const ref = useRef<HTMLInputElement>(null);
+  // Escape leaves the field through blur as well, and the blur must not save.
+  const canceled = useRef(false);
 
   useEffect(() => {
     if (editing) ref.current?.select();
@@ -28,7 +30,7 @@ export default function IssueChecklistEditableText({
 
   function commit() {
     const trimmed = draft.trim();
-    if (trimmed && trimmed !== value) onCommit(trimmed);
+    if (!canceled.current && trimmed && trimmed !== value) onCommit(trimmed);
     else setDraft(value);
     setEditing(false);
   }
@@ -41,6 +43,7 @@ export default function IssueChecklistEditableText({
         type="button"
         className={cn('flex-1 cursor-text truncate text-left', className)}
         onClick={() => {
+          canceled.current = false;
           setDraft(value);
           setEditing(true);
         }}
@@ -66,8 +69,8 @@ export default function IssueChecklistEditableText({
           commit();
         }
         if (e.key === 'Escape') {
-          setDraft(value);
-          setEditing(false);
+          canceled.current = true;
+          e.currentTarget.blur();
         }
       }}
     />

@@ -17,6 +17,7 @@ type FilterField =
   | 'priority'
   | 'type'
   | 'initiative'
+  | 'initiativeLabels'
   | 'cycle'
   | 'labels'
   | 'dueDate'
@@ -117,6 +118,8 @@ function builtinSetValues(
         : [null];
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
+    case 'initiativeLabels':
+      return issue.initiativeLabelIds ?? [null];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];
     default:

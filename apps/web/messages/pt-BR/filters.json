@@ -50,6 +50,7 @@
     "priority": "Prioridade",
     "type": "Tipo",
     "initiative": "Iniciativa",
+    "initiativeLabels": "Etiqueta da iniciativa",
     "cycle": "Ciclo",
     "labels": "Etiquetas",
     "dueDate": "Data de vencimento",

@@ -139,6 +139,14 @@
     "moveColumnMatching": "Statut correspondant",
     "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle et les liens vers des tickets de ce projet sont supprimés. L’initiative est conservée."
   },
+  "shareTarget": {
+    "unavailable": "Le contenu partagé a expiré ou n’a pas pu être ouvert. Partagez-le à nouveau depuis l’application d’origine.",
+    "tooLarge": "Vous pouvez partager jusqu’à 10 fichiers et 50 Mo au total à la fois.",
+    "tooLong": "Le texte partagé est trop long. Partagez un extrait plus court.",
+    "noProject": "Aucun projet n’est disponible pour ce contenu.",
+    "denied": "Choisissez un projet dans lequel vous pouvez créer des tickets.",
+    "cannotAttach": "Choisissez un projet dans lequel vous pouvez joindre des fichiers."
+  },
   "create": {
     "title": "Nouveau ticket",
     "titlePlaceholder": "Titre du ticket",
@@ -321,7 +329,8 @@
     "label": "Cycle",
     "search": "Planifier dans un cycle…",
     "empty": "Aucun cycle.",
-    "none": "Aucun cycle"
+    "none": "Aucun cycle",
+    "open": "Ouvrir le cycle"
   },
   "cycleHistory": {
     "title": "Historique des cycles"

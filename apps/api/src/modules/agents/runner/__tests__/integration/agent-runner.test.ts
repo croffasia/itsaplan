@@ -454,3 +454,272 @@ describe('agent runner sessions', () => {
     expect(next.systemPrompt).toContain('Run mode');
   });
 });
+
+describe('agent runner sessions on issues, pages and initiatives', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  const traceSession = '0199a213-81c0-7800-8aa1-bbab2a035a53';
+  const events = [
+    { type: 'TOOL_CALL_START' as const, toolCallId: 'tool-1', toolCallName: 'shell' },
+  ];
+
+  async function claim(asRunner: Awaited<ReturnType<typeof setup>>['asRunner']) {
+    return (await asRunner['agent-runs'].claim.post()).data!.run!;
+  }
+
+  async function mention(asOwner: Api, issueId: number, username: string, replyToId?: number) {
+    return (
+      await asOwner
+        .issues({ issueId })
+        .comments.post({ body: `please check @${username}`, replyToId })
+    ).data!;
+  }
+
+  it('resumes the session of the earlier run on an issue, whatever started it', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    const issue = await queueRun(asOwner, columnId, agent.username);
+    const first = await claim(asRunner);
+    expect(first.sessionId).toBeNull();
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+
+    await mention(asOwner, issue.id, agent.username);
+    const second = await claim(asRunner);
+    expect(second.sessionId).toBe('ses-1');
+    await asRunner['agent-runs']({ runId: second.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-2',
+    });
+
+    await asOwner
+      .teams({ teamId: await teamOf(asOwner, 'MKT') })
+      ['ai-agents']({ agentId: agent.id })
+      .patch({ triggerOnAssign: true, delegationDelaySec: 0 });
+    await asOwner.issues({ issueId: issue.id }).patch({ delegateUserId: agent.userId });
+    const delegated = await claim(asRunner);
+    expect(delegated).toMatchObject({ trigger: 'delegation', sessionId: 'ses-2' });
+  });
+
+  it('starts a new session on another issue', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    await queueRun(asOwner, columnId, agent.username);
+    const first = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+
+    await queueRun(asOwner, columnId, agent.username);
+    expect((await claim(asRunner)).sessionId).toBeNull();
+  });
+
+  it('keeps the comments above a reply when the run resumes a session', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    const issue = await queueRun(asOwner, columnId, agent.username);
+    const first = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+    const root = (
+      await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'Root remark' })
+    ).data!;
+
+    await mention(asOwner, issue.id, agent.username, root.id);
+    const resumed = await claim(asRunner);
+    expect(resumed.sessionId).toBe('ses-1');
+    expect(resumed.prompt).toContain('Root remark');
+  });
+
+  it('hands the session of a stopped run to the next run, from its events', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    const issue = await queueRun(asOwner, columnId, agent.username);
+    const first = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: first.id }).events.post({
+      attempt: first.attempts,
+      offset: 0,
+      events,
+      cliSessionId: 'ses-1',
+    });
+    await asOwner['agent-runs']({ runId: first.id }).cancel.post();
+
+    await mention(asOwner, issue.id, agent.username);
+    expect((await claim(asRunner)).sessionId).toBe('ses-1');
+  });
+
+  it('finds the session in the trace when the run did not keep it', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    const issue = await queueRun(asOwner, columnId, agent.username);
+    const first = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: first.id }).events.post({
+      attempt: first.attempts,
+      offset: 0,
+      events,
+      sessionId: traceSession,
+    });
+    await asOwner['agent-runs']({ runId: first.id }).cancel.post();
+    await db.update(agentRun).set({ sessionId: null }).where(eq(agentRun.id, first.id));
+
+    await mention(asOwner, issue.id, agent.username);
+    expect((await claim(asRunner)).sessionId).toBe(traceSession);
+  });
+
+  it('keeps the session its events recorded when the result names none', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    await queueRun(asOwner, columnId, agent.username);
+    const run = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: run.id }).events.post({
+      attempt: run.attempts,
+      offset: 0,
+      events,
+      cliSessionId: 'ses-1',
+    });
+    await asRunner['agent-runs']({ runId: run.id }).result.post({ status: 'success' });
+
+    const [stored] = await db.select().from(agentRun).where(eq(agentRun.id, run.id));
+    expect(stored.sessionId).toBe('ses-1');
+  });
+
+  it('resumes the session of the earlier run on an initiative', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    const initiative = (
+      await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!;
+    const comment = () =>
+      asOwner.initiatives({ initiativeId: initiative.id }).comments.post({
+        body: `look at this @${agent.username}`,
+      });
+    await comment();
+    const first = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+
+    await comment();
+    expect((await claim(asRunner)).sessionId).toBe('ses-1');
+  });
+
+  it('resumes the session of the earlier run on a page, keeping the comments above', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    const created = (
+      await asOwner.projects({ projectKey: 'MKT' }).documents.post({
+        title: 'Plan',
+        content: 'Hello world',
+        contentJson: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello world' }] }],
+        },
+      })
+    ).data!;
+    const doc = asOwner.documents({ documentId: created.id });
+    const root = (
+      await doc.comments.post({
+        body: 'Is this right?',
+        quote: 'Hello',
+        from: 1,
+        to: 6,
+        version: created.version,
+      })
+    ).data!;
+    const reply = () =>
+      doc.comments.post({ parentId: root.id, body: `check again @${agent.username}` });
+    await reply();
+    const first = await claim(asRunner);
+    expect(first.sessionId).toBeNull();
+    expect(first.prompt).toContain('Is this right?');
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+
+    await reply();
+    const second = await claim(asRunner);
+    expect(second.sessionId).toBe('ses-1');
+    expect(second.prompt).toContain('Hello');
+    expect(second.prompt).toContain('Is this right?');
+  });
+
+  it('starts a new session after a failed run that produced no session or output', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    const issue = await queueRun(asOwner, columnId, agent.username);
+    const first = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+
+    // Older runners echo back the session they tried to resume even on an empty failure.
+    await mention(asOwner, issue.id, agent.username);
+    const broken = await claim(asRunner);
+    expect(broken.sessionId).toBe('ses-1');
+    await asRunner['agent-runs']({ runId: broken.id }).result.post({
+      status: 'failed',
+      error: 'session not found',
+      sessionId: 'ses-1',
+    });
+
+    await mention(asOwner, issue.id, agent.username);
+    const fresh = await claim(asRunner);
+    expect(fresh.sessionId).toBeNull();
+    await asRunner['agent-runs']({ runId: fresh.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-3',
+    });
+
+    await mention(asOwner, issue.id, agent.username);
+    expect((await claim(asRunner)).sessionId).toBe('ses-3');
+  });
+
+  it('keeps resuming after a failure that recorded a session, or a run canceled before claim', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    const issue = await queueRun(asOwner, columnId, agent.username);
+    const first = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+
+    await mention(asOwner, issue.id, agent.username);
+    const failedWithSession = await claim(asRunner);
+    await asRunner['agent-runs']({ runId: failedWithSession.id }).events.post({
+      attempt: failedWithSession.attempts,
+      offset: 0,
+      events,
+      cliSessionId: 'ses-2',
+    });
+    await asRunner['agent-runs']({ runId: failedWithSession.id }).result.post({
+      status: 'failed',
+      error: 'tool failed',
+    });
+
+    await mention(asOwner, issue.id, agent.username);
+    const [canceled] = await db
+      .select()
+      .from(agentRun)
+      .where(eq(agentRun.issueId, issue.id))
+      .orderBy(agentRun.id)
+      .then((rows) => rows.slice(-1));
+    await asOwner['agent-runs']({ runId: canceled.id }).cancel.post();
+
+    await mention(asOwner, issue.id, agent.username);
+    expect((await claim(asRunner)).sessionId).toBe('ses-2');
+  });
+
+  it('refuses a session id the command would read as an option on the events', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    await queueRun(asOwner, columnId, agent.username);
+    const run = await claim(asRunner);
+    const refused = await asRunner['agent-runs']({ runId: run.id }).events.post({
+      attempt: run.attempts,
+      offset: 0,
+      events,
+      cliSessionId: '--dangerously-skip-permissions',
+    });
+    expect(refused.status).toBe(400);
+  });
+});

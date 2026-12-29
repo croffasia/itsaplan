@@ -261,6 +261,14 @@ describe('PlaneReader', () => {
     expect(await priorityOf('high')).toBe('high');
   });
 
+  it('makes the blocking work item the source of a link, whichever side lists it', async () => {
+    const reader = readerAnswering(Response.json({ blocking: ['w2'], blocked_by: ['w3'] }));
+    expect(await reader.listIssueRelations('w1')).toEqual([
+      { kind: 'blocks', sourceIssueSourceId: 'w1', targetIssueSourceId: 'w2' },
+      { kind: 'blocks', sourceIssueSourceId: 'w3', targetIssueSourceId: 'w1' },
+    ]);
+  });
+
   it('names the read Plane answered 404 to', async () => {
     const reader = readerAnswering(new Response('', { status: 404 }));
     await expect(reader.listIssueRelations('issue-1')).rejects.toThrow(
@@ -270,13 +278,14 @@ describe('PlaneReader', () => {
 
   it('logs what it leaves out: an undated cycle, a scheduling relation, extra assignees, a former member', async () => {
     const byPath: Record<string, unknown> = {
+      '/': { name: 'Rooms', timezone: 'Asia/Karachi' },
       '/cycles/': {
         results: [
           {
             id: 'c1',
             name: 'Sprint 1',
-            start_date: '2026-01-05T00:00:00Z',
-            end_date: '2026-01-18T00:00:00Z',
+            start_date: '2026-01-04T19:00:01Z',
+            end_date: '2026-01-18T18:59:00Z',
           },
           { id: 'c2', name: 'Someday', start_date: null, end_date: null },
         ],
@@ -351,7 +360,9 @@ describe('PlaneReader', () => {
       log,
     );
 
-    expect((await reader.listCycles()).map((c) => c.name)).toEqual(['Sprint 1']);
+    expect(await reader.listCycles()).toMatchObject([
+      { name: 'Sprint 1', startDate: '2026-01-05', endDate: '2026-01-18' },
+    ]);
     await reader.listCycles();
     expect((await reader.listIssues(null)).items.map((i) => i.assigneeEmail)).toEqual([
       'a@example.test',

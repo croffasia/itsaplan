@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react';
+import DocsLink from '@/components/common/docs/DocsLink';
 import { cn } from '@/lib/utils';
 
 // The title and description block at the top of a page body. Shared by the page
 // containers (SectionPageView, FullPageView). `icon` sits before the title (the Docs
 // button that shows the page tree). `actions` renders on the right of the header row
 // (e.g. a page-level primary button), and under it on a narrow screen. `toolbar` is a
-// PageToolbar instead, which places its own parts in the header.
+// PageToolbar instead, which places its own parts in the header. `docs` is the documentation
+// page a settings page has, linked at the end of the description.
 export default function PageHeader({
   title,
   description,
+  docs,
   icon,
   actions,
   toolbar,
@@ -16,6 +19,7 @@ export default function PageHeader({
 }: {
   title: string;
   description: ReactNode;
+  docs?: string;
   icon?: ReactNode;
   actions?: ReactNode;
   toolbar?: ReactNode;
@@ -36,7 +40,9 @@ export default function PageHeader({
           {icon}
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {description} {docs && <DocsLink page={docs} />}
+        </p>
       </div>
       {toolbar}
       {actions && (

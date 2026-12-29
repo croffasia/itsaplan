@@ -166,6 +166,7 @@
     "issueOpenMode": "Vorgänge öffnen in",
     "issueOpenModeOptions": {
       "panel": "Seitenpanel",
+      "dialog": "Dialogfenster",
       "page": "Ganze Seite"
     },
     "startPage": "Startseite",

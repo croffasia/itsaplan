@@ -78,6 +78,19 @@ describe('useIssuePanelSteps', () => {
     assert.deepEqual(opened, []);
   });
 
+  it('steps in the dialog that shows the issue and not under another one', async () => {
+    await render([4, 2, 9], 4);
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.dataset.state = 'open';
+    document.body.append(dialog);
+    await press('j');
+    assert.deepEqual(opened, []);
+    dialog.innerHTML = '<div data-issue-detail></div>';
+    await press('j');
+    assert.deepEqual(opened, [2]);
+  });
+
   it('leaves the keys to a text field and does nothing with the panel closed', async () => {
     await render([4, 2], 4);
     await press('j', document.querySelector('input')!);

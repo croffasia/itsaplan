@@ -97,6 +97,7 @@ const LABELS_QUERY = `query Labels($teamId: ID!, $after: String) {
 
 const CYCLES_QUERY = `query Cycles($teamId: String!, $after: String) {
   team(id: $teamId) {
+    timezone
     connection: cycles(first: ${PAGE_SIZE}, after: $after, includeArchived: true) {
       nodes { id number name startsAt endsAt description }
       pageInfo { hasNextPage endCursor }
@@ -284,12 +285,15 @@ export class LinearReader implements SourceReader {
   }
 
   async listCycles(): Promise<CanonicalCycle[]> {
-    const nodes = await this.paginate<LinearCycleNode, TeamConnectionData<LinearCycleNode>>(
-      CYCLES_QUERY,
-      { teamId: this.scope.teamId },
-      (data) => data.team.connection,
-    );
-    return mapLinearCycles(nodes);
+    let timezone = 'UTC';
+    const nodes = await this.paginate<
+      LinearCycleNode,
+      { team: ConnectionData<LinearCycleNode> & { timezone: string } }
+    >(CYCLES_QUERY, { teamId: this.scope.teamId }, ({ team }) => {
+      timezone = team.timezone;
+      return team.connection;
+    });
+    return mapLinearCycles(nodes, timezone);
   }
 
   async listCustomFields(): Promise<CanonicalCustomField[]> {

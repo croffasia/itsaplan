@@ -99,6 +99,7 @@ export default function ScopedBoard({
           widthScope={widthScope}
           allIssues={project.issues}
           scoped
+          completedCycle={field === 'cycle' && defaults.cycleId == null}
         />
       </div>
     </div>

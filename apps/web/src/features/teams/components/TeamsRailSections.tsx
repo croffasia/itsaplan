@@ -2,6 +2,7 @@
 
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
 import { SectionNav, type SectionNavItem } from '@/components/common/page/SectionNav';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -15,23 +16,23 @@ export interface TeamsRailGroup {
 
 // A section rail of the teams page: its title, then its sections under the labels of their
 // groups. A group with no section is left out. Collapsed, the rail shows the icons only,
-// with a gap between the groups.
+// with a gap between the groups. Without `onToggleCollapsed` it does not collapse.
 export default function TeamsRailSections({
   title,
   groups,
   activeId,
-  collapsed,
+  collapsed = false,
   onToggleCollapsed,
 }: {
   title: string;
   groups: TeamsRailGroup[];
   activeId: string | null;
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }) {
   const t = useTranslations('teams.sections');
   const toggleLabel = collapsed ? t('expand') : t('collapse');
-  const toggle = (
+  const toggle = onToggleCollapsed && (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
@@ -59,10 +60,18 @@ export default function TeamsRailSections({
         <div className="flex w-8 justify-center">{toggle}</div>
       ) : (
         <div className="flex items-center gap-2 px-2">
-          <h2 className="min-w-0 truncate text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <h2
+            dir="auto"
+            className={cn(
+              'min-w-0 truncate',
+              toggle
+                ? 'text-xs font-medium tracking-wide text-muted-foreground uppercase'
+                : 'text-[15px] font-semibold',
+            )}
+          >
             {title}
           </h2>
-          <div className="ms-auto">{toggle}</div>
+          {toggle && <div className="ms-auto">{toggle}</div>}
         </div>
       )}
       <div className={collapsed ? 'space-y-3' : 'space-y-4'}>

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   type AgentSkill,
+  type SkillLibrary,
   type SkillPatch,
   getSkillMarkdown,
   getSkillReferenceContent,
 } from '@/lib/api/endpoints/agentSkills';
 import { qk } from '@/services/queryKeys';
 import { cn } from '@/lib/utils';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +22,7 @@ import {
   useDeleteSkillReference,
 } from '@/services/agentSkills.service';
 import { SkillFileList, type SkillFileEntry } from './SkillFileList';
+import SkillWorkspaceName from './SkillWorkspaceName';
 import { useTranslations } from 'next-intl';
 
 // The key used for the SKILL.md file in the explorer and the drafts map. Reference
@@ -31,12 +34,12 @@ const SKILL_MD = 'SKILL.md';
 // for the selected file. Each file's content is loaded on demand from the object
 // store and cached; edits are held per file until Save writes them all.
 export function SkillEditDialog({
-  teamId,
+  library,
   skill: initialSkill,
   canEdit,
   onClose,
 }: {
-  teamId: number;
+  library: SkillLibrary;
   skill: AgentSkill;
   canEdit: boolean;
   onClose: () => void;
@@ -46,32 +49,35 @@ export function SkillEditDialog({
   const skillId = initialSkill.id;
   // Read the skill back so the file explorer reflects add/delete immediately; fall
   // back to the snapshot the row passed in until it lands.
-  const skill = useSkillQuery(teamId, skillId).data ?? initialSkill;
+  const skill = useSkillQuery(library, skillId).data ?? initialSkill;
 
-  const [name, setName] = useState(skill.name);
-  const [description, setDescription] = useState(skill.description);
+  // Untouched fields follow refetches so saving a file cannot undo another editor's rename.
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [descriptionDraft, setDescriptionDraft] = useState<string | null>(null);
+  const name = nameDraft ?? skill.name;
+  const description = descriptionDraft ?? skill.description;
   const [selected, setSelected] = useState<string>(SKILL_MD);
   // Edited content per file path; a key present here is unsaved.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  const update = useUpdateSkill(teamId);
-  const updateRef = useUpdateSkillReference(teamId);
-  const addRef = useAddSkillReference(teamId);
-  const deleteRef = useDeleteSkillReference(teamId);
+  const update = useUpdateSkill(library);
+  const updateRef = useUpdateSkillReference(library);
+  const addRef = useAddSkillReference(library);
+  const deleteRef = useDeleteSkillReference(library);
 
   // The selected file's saved content, cached per file by React Query.
   const contentQuery = useQuery({
-    queryKey: [...qk.agentSkills(teamId), skillId, 'file', selected],
+    queryKey: [...qk.agentSkills(library), skillId, 'file', selected],
     queryFn: () =>
       selected === SKILL_MD
-        ? getSkillMarkdown(teamId, skillId).then((r) => r.markdown)
-        : getSkillReferenceContent(teamId, skillId, selected).then((r) => r.content),
+        ? getSkillMarkdown(library, skillId).then((r) => r.markdown)
+        : getSkillReferenceContent(library, skillId, selected).then((r) => r.content),
   });
 
   const draft = drafts[selected];
   const content = draft ?? contentQuery.data ?? '';
-  const loading = draft === undefined && contentQuery.isLoading;
+  const loading = draft === undefined && contentQuery.isPending;
 
   const files: SkillFileEntry[] = [
     { path: SKILL_MD, label: SKILL_MD, size: null, deletable: false },
@@ -79,8 +85,13 @@ export function SkillEditDialog({
   ];
 
   const dirtyPaths = new Set(Object.keys(drafts));
-  const metaDirty = name.trim() !== skill.name || description.trim() !== skill.description;
-  const dirty = metaDirty || dirtyPaths.size > 0;
+  const patch: SkillPatch = {};
+  if (nameDraft !== null && name.trim() !== skill.name) patch.name = name.trim();
+  if (descriptionDraft !== null && description.trim() !== skill.description)
+    patch.description = description.trim();
+  if (SKILL_MD in drafts) patch.markdown = drafts[SKILL_MD];
+  const hasPatch = Object.keys(patch).length > 0;
+  const dirty = hasPatch || dirtyPaths.size > 0;
 
   function edit(value: string) {
     setDrafts((d) => ({ ...d, [selected]: value }));
@@ -105,11 +116,7 @@ export function SkillEditDialog({
   async function save() {
     setBusy(true);
     try {
-      const patch: SkillPatch = {};
-      if (name.trim() !== skill.name) patch.name = name.trim();
-      if (description.trim() !== skill.description) patch.description = description.trim();
-      if (SKILL_MD in drafts) patch.markdown = drafts[SKILL_MD];
-      if (Object.keys(patch).length > 0) await update.mutateAsync({ id: skillId, patch });
+      if (hasPatch) await update.mutateAsync({ id: skillId, patch });
       for (const [path, value] of Object.entries(drafts)) {
         if (path === SKILL_MD) continue;
         await updateRef.mutateAsync({ id: skillId, path, content: value });
@@ -123,12 +130,22 @@ export function SkillEditDialog({
   return (
     <Modal
       title={t('skill')}
+      scope={
+        skill.workspaceId != null ? (
+          <SkillWorkspaceName workspaceId={skill.workspaceId} />
+        ) : undefined
+      }
       onClose={onClose}
       fullscreen
       flush
       footer={
         canEdit && (
-          <Button onClick={save} disabled={busy || !dirty || name.trim() === ''}>
+          <Button
+            onClick={save}
+            disabled={
+              busy || addRef.isPending || deleteRef.isPending || !dirty || name.trim() === ''
+            }
+          >
             {busy ? tCommon('saving') : tCommon('save')}
           </Button>
         )
@@ -138,22 +155,42 @@ export function SkillEditDialog({
         <aside className="flex min-h-0 flex-col gap-5 overflow-y-auto border-e border-border/60 px-6 py-5">
           <div className="space-y-1.5">
             <Label>{tCommon('name')}</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
+            {canEdit ? (
+              <Input
+                value={name}
+                onChange={(e) =>
+                  setNameDraft(e.target.value === skill.name ? null : e.target.value)
+                }
+                disabled={busy}
+              />
+            ) : (
+              <p dir="auto" className="text-sm break-words">
+                {name}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>{t('description')}</Label>
-            <Input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('descriptionPlaceholder')}
-              disabled={!canEdit}
-            />
+            {canEdit ? (
+              <Input
+                value={description}
+                onChange={(e) =>
+                  setDescriptionDraft(e.target.value === skill.description ? null : e.target.value)
+                }
+                placeholder={t('descriptionPlaceholder')}
+                disabled={busy}
+              />
+            ) : (
+              <p dir="auto" className="text-sm break-words">
+                {description || t('noDescription')}
+              </p>
+            )}
           </div>
           <SkillFileList
             files={files}
             selected={selected}
             dirtyPaths={dirtyPaths}
-            canEdit={canEdit}
+            canEdit={canEdit && !busy}
             onSelect={setSelected}
             onDelete={onDeleteFile}
             onAddFile={onAddFile}
@@ -167,17 +204,22 @@ export function SkillEditDialog({
               <span className="text-[11px] text-muted-foreground">· {t('unsaved')}</span>
             )}
           </div>
-          <textarea
-            value={loading ? '' : content}
-            onChange={(e) => edit(e.target.value)}
-            disabled={!canEdit || loading}
-            spellCheck={false}
-            placeholder={loading ? tCommon('loading') : ''}
-            className={cn(
-              'h-full w-full resize-none bg-transparent px-6 py-4 focus-visible:ring-ring/40',
-              'font-mono text-xs leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-inset',
-            )}
-          />
+          {draft === undefined && contentQuery.isError ? (
+            <LoadFailed onRetry={() => void contentQuery.refetch()} />
+          ) : (
+            <textarea
+              value={content}
+              onChange={(e) => edit(e.target.value)}
+              readOnly={!canEdit}
+              disabled={busy || loading}
+              spellCheck={false}
+              placeholder={loading ? tCommon('loading') : ''}
+              className={cn(
+                'h-full w-full resize-none bg-transparent px-6 py-4 focus-visible:ring-ring/40',
+                'font-mono text-xs leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-inset',
+              )}
+            />
+          )}
         </section>
       </div>
     </Modal>

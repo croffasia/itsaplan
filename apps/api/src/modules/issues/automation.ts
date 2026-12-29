@@ -1,14 +1,14 @@
 import { db, issue, projectColumn } from '@repo/db';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { getSubtaskAutomationSettings } from '#modules/projects/service';
+import { getProjectById, getSubtaskAutomationSettings } from '#modules/projects/service';
 import { listSubtasks } from './subtasks';
 import { updateIssue, type IssueRow } from './service';
 import type { ActivityActor } from './activity';
 import type { AutomationMoveResponse } from './model';
 
 // The subtask automations a column change triggers, both off unless the project
-// turns them on (modules/projects/service.ts). A closed issue is one sitting in a
-// column whose stateType is 'completed' or 'canceled'.
+// turns them on (modules/projects/service.ts), and while its subtasks are off. A closed
+// issue is one sitting in a column whose stateType is 'completed' or 'canceled'.
 //
 // An issue in the middle of the hierarchy is both a subtask and a parent, so both
 // rules apply to it. Each rule writes through updateIssue, so the moved issues get
@@ -32,6 +32,7 @@ export async function applySubtaskAutomation(
   const settings = await getSubtaskAutomationSettings(after.projectId);
   if (!settings.completeParent && !settings.closeSubtasks) return;
   if (!(await isClosedColumn(after.columnId))) return;
+  if (!(await getProjectById(after.projectId))?.subtasksEnabled) return;
 
   if (settings.closeSubtasks) await closeSubtasks(after, actorUserId, moved);
   if (after.parentId !== null && settings.completeParent)

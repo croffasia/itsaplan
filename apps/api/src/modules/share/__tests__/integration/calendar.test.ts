@@ -183,6 +183,41 @@ describe('shared view calendar feed', () => {
     expect(feed.body).not.toContain(`issue-${hidden.data!.id}@itsaplan`);
   });
 
+  it('matches initiative labels alongside other conditions in a shared calendar', async () => {
+    const { asOwner, columnId, issueId } = await setup();
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const label = (await project.labels.post({ name: 'Operations' })).data!;
+    const initiative = await project.initiatives.post({
+      title: 'March Operations',
+      labelIds: [label.id],
+    });
+    const dueDate = '2027-03-01';
+    await asOwner.issues({ issueId }).patch({ initiativeId: initiative.data!.id, dueDate });
+    const urgent = await project.issues.post({
+      columnId,
+      title: 'Escalation',
+      priority: 'urgent',
+      dueDate,
+    });
+    const hidden = await project.issues.post({ columnId, title: 'Operations', dueDate });
+    const view = await project.views.post({
+      name: 'Review',
+      filters: {
+        match: 'any',
+        conditions: [
+          { id: 'c1', field: 'initiativeLabels', op: 'is', values: [label.id] },
+          { id: 'c2', field: 'priority', op: 'is', values: ['urgent'] },
+        ],
+      },
+    });
+    const token = (await shareView(asOwner, view.data!.id)).data!.token;
+    const feed = await getFeed(token);
+    expect(feed.body).toContain(`issue-${issueId}@itsaplan`);
+    expect(feed.body).toContain(`issue-${urgent.data!.id}@itsaplan`);
+    expect(feed.body).not.toContain(`issue-${hidden.data!.id}@itsaplan`);
+    expect(feed.body).not.toContain('March Operations');
+  });
+
   it('escapes the title and folds long lines', async () => {
     const { asOwner, issueId } = await setup();
     const title = `Ship, review; today ${'x'.repeat(90)}`;

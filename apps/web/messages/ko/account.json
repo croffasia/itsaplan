@@ -166,6 +166,7 @@
     "issueOpenMode": "이슈 열기 방식",
     "issueOpenModeOptions": {
       "panel": "사이드 패널",
+      "dialog": "대화 상자",
       "page": "전체 페이지"
     },
     "startPage": "시작 페이지",

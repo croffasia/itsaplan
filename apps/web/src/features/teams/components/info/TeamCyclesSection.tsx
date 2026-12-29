@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
-import { useWorkspacesQuery } from '@/services/workspaces.service';
 import OnOffStatus from '@/components/common/fields/OnOffStatus';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import { Switch } from '@/components/ui/switch';
+import { useManagesWorkspace } from '../../hooks/useManagesWorkspace';
 import TeamCyclesOffDialog from './TeamCyclesOffDialog';
 import TeamCyclesOnDialog from './TeamCyclesOnDialog';
 
@@ -17,8 +17,7 @@ import TeamCyclesOnDialog from './TeamCyclesOnDialog';
 export default function TeamCyclesSection({ team }: { team: Team }) {
   const t = useTranslations('teams.cycles');
   const [switching, setSwitching] = useState(false);
-  const managesWorkspace =
-    useWorkspacesQuery().data?.some((w) => w.id === team.workspaceId && w.role !== null) ?? false;
+  const managesWorkspace = useManagesWorkspace(team.workspaceId);
   const canManage = team.role !== 'member' || managesWorkspace;
   const on = team.teamCycles;
 

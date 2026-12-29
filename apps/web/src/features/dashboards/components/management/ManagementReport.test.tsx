@@ -5,6 +5,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SyncProvider } from '@/context/syncContext';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import dashboards from '../../../../../messages/en/dashboards.json';
 import { managementTotals } from '../../utils/management';
@@ -23,11 +24,15 @@ let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
 let requests: URL[];
+let boardRev: string;
+let pending: Promise<Response> | undefined;
 
 beforeEach(async () => {
   originals = keys.map((key) => Object.getOwnPropertyDescriptor(globalThis, key));
   dom = new JSDOM('<div id="root"></div>');
   requests = [];
+  boardRev = '1';
+  pending = undefined;
   Object.defineProperties(globalThis, {
     window: { configurable: true, value: dom.window },
     document: { configurable: true, value: dom.window.document },
@@ -36,7 +41,12 @@ beforeEach(async () => {
       configurable: true,
       value: async (url: string) => {
         const request = new URL(url);
+        if (request.pathname === '/sync/rev') {
+          assert.equal(request.searchParams.get('scopes'), 'board:7');
+          return Response.json({ revs: { 'board:7': boardRev } });
+        }
         requests.push(request);
+        if (pending) return pending;
         return Response.json({
           people: request.searchParams.has('from') ? people.slice(1) : people,
         });
@@ -60,14 +70,16 @@ afterEach(() => {
 
 async function render(timeLoggingEnabled = true, initiativesEnabled = false) {
   const project = {
-    project: { ref: 'ops.PLAN', timeLoggingEnabled, initiativesEnabled },
+    project: { id: 7, ref: 'ops.PLAN', timeLoggingEnabled, initiativesEnabled },
     issues: [{ initiative: { id: 42, title: 'Launch' } }],
   } as unknown as ProjectDetail;
   act(() =>
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" messages={{ dashboards }} timeZone="UTC">
-          <ManagementReport project={project} />
+          <SyncProvider>
+            <ManagementReport project={project} />
+          </SyncProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -157,4 +169,22 @@ it('requests the selected dates and initiative and blocks an inverted range', as
     dashboards.management.invalidRange,
   );
   assert.equal(document.querySelector('button')!.disabled, true);
+});
+
+it('refreshes on board changes and blocks stale CSV exports until the new totals arrive', async () => {
+  await render();
+  const refresh = Promise.withResolvers<Response>();
+  pending = refresh.promise;
+  boardRev = '2';
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ['sync', 'rev'] });
+  });
+  await waitFor('button:disabled');
+  assert.equal(requests.length, 2);
+  await act(async () => {
+    refresh.resolve(Response.json({ people: people.slice(1) }));
+  });
+  await waitFor('button:enabled');
+  assert.equal(document.querySelectorAll('tbody tr').length, 2);
+  assert.ok(!document.body.textContent?.includes('Ada'));
 });

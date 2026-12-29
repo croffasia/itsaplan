@@ -29,11 +29,11 @@ export default function ManagementReport({ project }: { project: ProjectDetail }
     [project, config.initiativesEnabled],
   );
   const invalid = Boolean(filters.from && filters.to && filters.from > filters.to);
-  const { data, isError, isLoading } = useManagementQuery(config.ref, filters, !invalid);
+  const { data, isError, isLoading, fetchStatus } = useManagementQuery(config, filters, !invalid);
   const people = (data?.people ?? []).filter((p) => p.assigned || config.timeLoggingEnabled);
   const totals = managementTotals(people);
   const rows = member ? people.filter((p) => (p.userId ?? '-') === member) : people;
-  const ready = !invalid && !isError && rows.length > 0;
+  const ready = !invalid && !isError && fetchStatus === 'idle' && rows.length > 0;
 
   function update(next: ManagementFilters) {
     setRange({ ...range, ...next });

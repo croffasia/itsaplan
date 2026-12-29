@@ -21,6 +21,9 @@ import {
   listActivity,
 } from '@/lib/api/endpoints/analytics';
 import type { BreakdownBy } from '@/utils/dashboardWidgets';
+import type { Project } from '@/lib/api/endpoints/projects';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
+import { revScope } from '@/utils/revScopes';
 import { qk } from '@/services/queryKeys';
 
 export function useBreakdownQuery(
@@ -103,13 +106,17 @@ export function useActivityFeedQuery(
   });
 }
 
-export function useManagementQuery(
-  projectKey: string,
-  filters: ManagementFilters,
-  enabled: boolean,
-) {
+export function useManagementQuery(project: Project, filters: ManagementFilters, enabled: boolean) {
+  const { ref: projectKey } = project;
+  const queryKey = qk.analytics({ projectKey }, 'management', filters);
+  // Both issue edits and logged time move the board revision. The initiative picker
+  // also uses the board's issues, but a report without it only needs fresh totals.
+  useLiveRefresh({
+    scope: revScope.board(project.id),
+    targets: project.initiativesEnabled ? [queryKey, qk.boardIssues(projectKey)] : [queryKey],
+  });
   return useQuery({
-    queryKey: qk.analytics({ projectKey }, 'management', filters),
+    queryKey,
     queryFn: () => getManagement(projectKey, filters),
     enabled,
     staleTime: 0,

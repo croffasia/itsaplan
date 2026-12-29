@@ -194,6 +194,36 @@ describe('team releases', () => {
     expect((await bound.candidates.get({ query: { q: 'Private' } })).data).toEqual([]);
   });
 
+  it('tracks history after removal until the issue moves out of view', async () => {
+    const { api, teamId, releaseId, release, version } = await setup();
+    const { api: reader } = await joinProject(api, 'WEB');
+    const view = releases(reader, teamId)({ releaseId });
+    const ops = (await createProject(api, { key: 'OPS', name: 'Operations' })).data!;
+    const { issueId } = await task(api, 'WEB', 'Checkout');
+    const linked = await release.patch({ action: 'add', issueId, components: [], version });
+    const removed = await release.patch({
+      action: 'remove',
+      issueId,
+      version: linked.data!.version,
+      reason: 'Deferred',
+    });
+    expect(removed.status).toBe(200);
+
+    const projectId = (await api.projects({ projectKey: 'WEB' }).get()).data!.project.id;
+    const scopes = `board:${projectId}`;
+    const read = async () => (await reader.sync.rev.get({ query: { scopes } })).data!.revs;
+    const before = await read();
+    const history = (await view.get()).data!;
+    expect(history.issues).toEqual([]);
+    expect(history.changes[0]).toMatchObject({ issueId, reason: 'Deferred' });
+    expect(history.boardRevs).toEqual(before);
+    expect((await api.issues({ issueId }).move.post({ projectId: ops.id })).status).toBe(200);
+    expect(await read()).not.toEqual(before);
+    const hidden = (await view.get()).data!;
+    expect(hidden.changes).toEqual([]);
+    expect(hidden.boardRevs).toEqual({});
+  });
+
   it('checks team ownership of templates, issues, leads and step owners', async () => {
     const { api, owner, teamId, releaseId, version, list, release } = await setup();
     const other = (

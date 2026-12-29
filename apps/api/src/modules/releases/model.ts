@@ -80,6 +80,7 @@ export const ReleaseIssues = t.Array(
 
 export const ReleaseDetail = t.Object({
   ...ReleaseSummary.properties,
+  boardRevs: t.Record(t.String(), t.String()),
   issues: ReleaseIssues,
   steps: t.Array(t.Object({ id, ...stepFields, done: t.Boolean() })),
   changes: t.Array(

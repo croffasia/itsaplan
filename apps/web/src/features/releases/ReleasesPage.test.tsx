@@ -87,7 +87,11 @@ async function waitFor(condition: () => boolean) {
   assert.ok(condition(), document.body.textContent ?? '');
 }
 
-async function render(canManage: boolean, stage: ReleaseDetail['stage'] = 'planning') {
+async function render(
+  canManage: boolean,
+  stage: ReleaseDetail['stage'] = 'planning',
+  editDuringLoad = false,
+) {
   const summary = {
     id: 5,
     name: 'May release',
@@ -98,6 +102,7 @@ async function render(canManage: boolean, stage: ReleaseDetail['stage'] = 'plann
   };
   const data: ReleaseDetail = {
     ...summary,
+    boardRevs: { 'board:1': '1' },
     issues: [
       {
         id: 9,
@@ -130,8 +135,13 @@ async function render(canManage: boolean, stage: ReleaseDetail['stage'] = 'plann
     configurable: true,
     value: async (url: string, init: RequestInit) => {
       const path = new URL(url).pathname;
-      if (path === '/sync/rev')
-        return Response.json({ revs: { 'releases:2': '1', 'board:1': '1' } });
+      if (path === '/sync/rev') {
+        const scopes = new URL(url).searchParams.get('scopes')!.split(',');
+        const revs = Object.fromEntries(
+          scopes.map((scope) => [scope, data.boardRevs[scope] ?? '1']),
+        );
+        return Response.json({ revs });
+      }
       if (path === '/teams/2/releases')
         return Response.json({ canManage, releases: [summary], members: [] });
       if (path === '/teams/2/releases/candidates') {
@@ -147,7 +157,14 @@ async function render(canManage: boolean, stage: ReleaseDetail['stage'] = 'plann
         data.version++;
         return Response.json({ ...summary, version: data.version });
       }
-      return Response.json(data);
+      const response = Response.json(data);
+      if (editDuringLoad) {
+        data.boardRevs['board:1'] = '2';
+        data.issues[0].title = 'Reopened';
+        data.issues[0].status = 'Todo';
+        data.issues[0].done = false;
+      }
+      return response;
     },
   });
   const { default: ReleasesPage } = await import('./ReleasesPage');
@@ -176,6 +193,12 @@ async function render(canManage: boolean, stage: ReleaseDetail['stage'] = 'plann
 
 const advance = () =>
   [...document.querySelectorAll('button')].find((b) => b.textContent === 'Move to QA');
+
+it('refreshes progress when an issue reopens during the first load', async () => {
+  await render(false, 'planning', true);
+  await waitFor(() => !!document.body.textContent?.includes('Reopened'));
+  assert.ok(document.querySelector('article section header')?.textContent?.includes('0/1'));
+});
 
 it('keeps the QA gate closed until the checklist change is saved and refetched', async () => {
   await render(true);

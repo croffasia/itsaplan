@@ -7,6 +7,7 @@ import {
   releaseChange,
   releaseIssue,
   releaseStep,
+  revision,
   team,
   teamMember,
   teamRelease,
@@ -214,6 +215,7 @@ export async function getRelease(member: TeamMembership, releaseId: number, head
       const changes = await tx
         .select({
           issueId: issue.id,
+          projectId: project.id,
           identifier,
           action: releaseChange.action,
           reason: releaseChange.reason,
@@ -224,11 +226,24 @@ export async function getRelease(member: TeamMembership, releaseId: number, head
         .innerJoin(project, eq(project.id, issue.projectId))
         .where(and(eq(releaseChange.releaseId, releaseId), scope.visible))
         .orderBy(desc(releaseChange.id));
+      // A removed issue can still move out of view while its change history is open.
+      const projects = new Set(issues.map((i) => i.projectId));
+      for (const change of changes) projects.add(change.projectId);
+      const scopes = Array.from(projects, (id) => `board:${id}`);
+      const markers = scopes.length
+        ? await tx
+            .select({ scope: revision.scope, rev: revision.rev })
+            .from(revision)
+            .where(inArray(revision.scope, scopes))
+        : [];
+      const boardRevs = Object.fromEntries(scopes.map((scope) => [scope, '0']));
+      for (const marker of markers) boardRevs[marker.scope] = String(marker.rev);
       return {
         ...release,
+        boardRevs,
         issues,
         steps,
-        changes: changes.map((c) => ({ ...c, createdAt: iso(c.createdAt) })),
+        changes: changes.map(({ projectId: _, ...c }) => ({ ...c, createdAt: iso(c.createdAt) })),
       };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },

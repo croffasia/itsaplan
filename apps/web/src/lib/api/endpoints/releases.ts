@@ -44,6 +44,7 @@ export interface ReleaseStepFields {
 }
 
 export interface ReleaseDetail extends Release {
+  boardRevs: Record<string, string>;
   issues: ReleaseIssue[];
   steps: (ReleaseStepFields & { id: number; done: boolean })[];
   changes: {

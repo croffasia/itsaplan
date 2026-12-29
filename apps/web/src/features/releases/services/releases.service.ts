@@ -35,16 +35,15 @@ export function useRelease(teamId: number, id: number) {
     gcTime: 0,
   });
   const subscribe = useSyncSubscribe();
-  const issues = query.data?.issues;
-  // Issue status and cycle changes move the project board, independently of release edits.
+  const boardRevs = query.data?.boardRevs;
   useEffect(() => {
-    const projects = new Set(issues?.map((issue) => issue.projectId));
+    if (!boardRevs) return;
     const targets = [[...releases(teamId), id]];
-    const stop = Array.from(projects, (projectId) =>
-      subscribe({ scope: revScope.board(projectId), targets }),
+    const stop = Object.entries(boardRevs).map(([scope, baseline]) =>
+      subscribe({ scope, baseline, targets }),
     );
     return () => stop.forEach((unsubscribe) => unsubscribe());
-  }, [teamId, id, subscribe, issues]);
+  }, [teamId, id, subscribe, boardRevs]);
   return query;
 }
 

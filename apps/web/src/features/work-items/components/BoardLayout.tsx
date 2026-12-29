@@ -5,6 +5,7 @@ import type { ViewIssueOpenMode } from '@/utils/viewSettings';
 import type { WorkItemsView } from '@/utils/viewTypes';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { withoutShownSubtasks } from '@/utils/subtasks';
+import { ImagePreviewsContext } from '../context/useImagePreview';
 import { IssueLinksProvider } from '../context/useIssueLinks';
 import { SubtasksProvider } from '../context/useSubtasks';
 import { MoveToProjectProvider } from '../context/useMoveToProject';
@@ -102,7 +103,11 @@ export default function BoardLayout({
           filter={settings.subtaskFilter}
         >
           <MoveToProjectProvider project={project} filters={filters}>
-            <DelegateWorkingProvider enabled={!readOnly}>{renderLayout()}</DelegateWorkingProvider>
+            <DelegateWorkingProvider enabled={!readOnly}>
+              <ImagePreviewsContext.Provider value={settings.showImagePreviews}>
+                {renderLayout()}
+              </ImagePreviewsContext.Provider>
+            </DelegateWorkingProvider>
           </MoveToProjectProvider>
         </SubtasksProvider>
       </IssueLinksProvider>

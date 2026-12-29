@@ -52,6 +52,26 @@ describe('normalizeSavedDisplay', () => {
     assert.equal(display.showEmptyGroups, false);
   });
 
+  it('shows image previews only when explicitly enabled on cards or table rows', () => {
+    for (const layout of ['kanban', 'table']) {
+      assert.equal(normalizeSavedDisplay({ layout }).showImagePreviews, false);
+      assert.equal(
+        normalizeSavedDisplay({ layout, showImagePreviews: 'true' }).showImagePreviews,
+        false,
+      );
+      assert.equal(
+        normalizeSavedDisplay({ layout, showImagePreviews: true }).showImagePreviews,
+        true,
+      );
+    }
+    for (const layout of ['calendar', 'timeline']) {
+      assert.equal(
+        normalizeSavedDisplay({ layout, showImagePreviews: true }).showImagePreviews,
+        false,
+      );
+    }
+  });
+
   it('keeps a grouping by source', () => {
     const display = normalizeSavedDisplay({
       layout: 'kanban',

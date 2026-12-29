@@ -19,6 +19,7 @@ import {
   issueLink,
   issueAttachment,
   issueWatcher,
+  userPreference,
   issueChecklist,
   issueChecklistItem,
   customField,
@@ -60,6 +61,7 @@ import type {
   CanonicalWorklog,
 } from './canonical';
 import { AttachmentRejectedError } from './attachment-download';
+import { fitDates } from './cycle-overlap';
 import { SourceNumberTakenError } from './import-retry';
 import { statusStretches, type ImportedStatusChange } from './status-history';
 import type { SourceProject } from './reader';
@@ -89,6 +91,8 @@ export interface ClaimedImportJob {
   credentialCiphertext: string | null;
   credentialIv: string | null;
   credentialAuthTag: string | null;
+  // The account time zone of the person who started the import.
+  timezone: string;
 }
 
 // Claims up to `limit` due import jobs (default 1: import-worker.ts processes
@@ -138,7 +142,10 @@ export async function claimDueImportJobs(
       j.attempts,
       j.credential_ciphertext AS "credentialCiphertext",
       j.credential_iv AS "credentialIv",
-      j.credential_auth_tag AS "credentialAuthTag"
+      j.credential_auth_tag AS "credentialAuthTag",
+      COALESCE(
+        (SELECT timezone FROM user_preference WHERE user_id = j.created_by_user_id), 'UTC'
+      ) AS timezone
   `);
   return rows as unknown as ClaimedImportJob[];
 }
@@ -384,11 +391,17 @@ async function upsertImportRecordWith(
 // mapped belongs to another source record, so it is never that record's duplicate:
 // two source issues may share a title, two comments a body and a timestamp. A row an
 // earlier job mapped stays reusable, which is what makes a re-run not duplicate.
-function notMappedByJob(jobId: number, entityType: ImportEntityType, localId: Column) {
+function notMappedByJob(
+  jobId: number,
+  entityType: ImportEntityType,
+  localId: Column,
+  localEntityType: string = entityType,
+) {
   return sql`NOT EXISTS (
     SELECT 1 FROM ${importRecord}
     WHERE ${importRecord.importJobId} = ${jobId}
       AND ${importRecord.sourceEntityType} = ${entityType}
+      AND ${importRecord.localEntityType} = ${localEntityType}
       AND ${importRecord.localId} = ${localId}
   )`;
 }
@@ -856,13 +869,14 @@ export async function createLocalInitiativeAndRecord(
 // same name is reused rather than duplicated. While the project's team runs team cycles,
 // an import creates none: a team cycle is planned in Home for every project of the team,
 // so a source cycle joins the team's unfinished cycle of the same name, or its issues
-// stay off any cycle. Returns null then.
+// stay off any cycle. Returns null then. A project has one cycle at a time, so a source cycle
+// parallel to another one joins it, and `parallelTo` is its name.
 export async function createLocalCycleAndRecord(
   jobId: number,
   sourceId: string,
   projectId: number,
   canonicalCycle: CanonicalCycle,
-): Promise<number | null> {
+): Promise<{ id: number; parallelTo: string | null } | null> {
   return db.transaction(async (tx) => {
     const [target] = await tx
       .select({ teamId: team.id, teamCycles: team.teamCycles })
@@ -886,21 +900,37 @@ export async function createLocalCycleAndRecord(
       );
     if (existing) {
       await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', existing.id);
-      return existing.id;
+      return { id: existing.id, parallelTo: null };
     }
     if (target!.teamCycles) return null;
+    // A cycle finished early gave up the rest of its days (apps/api modules/cycles/service.ts).
+    const taken = await tx
+      .select({
+        id: cycle.id,
+        name: cycle.name,
+        startDate: cycle.startDate,
+        endDate: sql<string>`coalesce((${cycle.completedAt} at time zone 'utc')::date - 1, ${cycle.endDate})::text`,
+      })
+      .from(cycle)
+      .where(eq(cycle.projectId, projectId))
+      .orderBy(cycle.startDate, cycle.id);
+    const fit = fitDates(canonicalCycle, taken);
+    if ('parallelTo' in fit) {
+      const { id, name } = fit.parallelTo;
+      await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', id);
+      return { id, parallelTo: name };
+    }
     const [row] = await tx
       .insert(cycle)
       .values({
         projectId,
         name: canonicalCycle.name,
         goal: canonicalCycle.goal ?? '',
-        startDate: canonicalCycle.startDate,
-        endDate: canonicalCycle.endDate,
+        ...fit.dates,
       })
       .returning({ id: cycle.id });
     await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', row!.id);
-    return row!.id;
+    return { id: row!.id, parallelTo: null };
   });
 }
 
@@ -1056,9 +1086,24 @@ export async function createLocalIssueAndRecord(
       input.cycleId,
       input.statusHistory ?? [],
     );
+    if (input.assigneeUserId) await watchAsAssignee(tx, row!.id, input.assigneeUserId);
     await upsertImportRecordWith(tx, jobId, 'issue', sourceId, 'issue', row!.id, sourceDisplayId);
     return row!.id;
   });
+}
+
+// An assignment in the app makes the person watch the issue, unless they turned that off.
+async function watchAsAssignee(
+  tx: ImportDbExecutor,
+  issueId: number,
+  userId: string,
+): Promise<void> {
+  const [preference] = await tx
+    .select({ autoWatch: userPreference.autoWatch })
+    .from(userPreference)
+    .where(eq(userPreference.userId, userId));
+  if (preference?.autoWatch === false) return;
+  await tx.insert(issueWatcher).values({ issueId, userId }).onConflictDoNothing();
 }
 
 async function sequenceNumberTaken(
@@ -1570,10 +1615,10 @@ export async function importedAttachmentPaths(
 }
 
 // Reuse-before-duplicate, the same shape as the other entities: an attachment
-// already on this issue with the same filename is reused rather than re-uploaded
-// on a second import run. Size, mime type, and storage quota are all checked
-// against the instance's own settings before the upload, so a file that cannot
-// be stored never reaches the object store at all; the quota is checked once
+// already on this issue with the same filename, not mapped by this job, is reused
+// rather than re-uploaded on a second import run. Size, mime type, and storage quota
+// are all checked against the instance's own settings before the upload, so a file that
+// cannot be stored never reaches the object store at all; the quota is checked once
 // more inside the lock, right before the insert, the same two-step api's own
 // upload route follows — the first check keeps a doomed-to-reject file off the
 // object store, the second is the one a concurrent write can't slip past.
@@ -1590,8 +1635,14 @@ export async function createLocalAttachmentAndRecord(
         .select({ id: issueAttachment.id })
         .from(issueAttachment)
         .where(
-          and(eq(issueAttachment.issueId, input.issueId), eq(issueAttachment.filename, filename)),
+          and(
+            eq(issueAttachment.issueId, input.issueId),
+            eq(issueAttachment.filename, filename),
+            notMappedByJob(jobId, 'attachment', issueAttachment.id, localType),
+          ),
         )
+        .orderBy(issueAttachment.id)
+        .limit(1)
     : await db
         .select({ id: initiativeAttachment.id })
         .from(initiativeAttachment)
@@ -1599,8 +1650,11 @@ export async function createLocalAttachmentAndRecord(
           and(
             eq(initiativeAttachment.initiativeId, input.initiativeId),
             eq(initiativeAttachment.filename, filename),
+            notMappedByJob(jobId, 'attachment', initiativeAttachment.id, localType),
           ),
-        );
+        )
+        .orderBy(initiativeAttachment.id)
+        .limit(1);
   if (existing) {
     await upsertImportRecordWith(db, jobId, 'attachment', sourceId, localType, existing.id);
     return existing.id;

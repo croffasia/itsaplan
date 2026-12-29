@@ -23,6 +23,7 @@ export interface Task {
 export interface Outcome {
   status: 'success' | 'failed';
   error?: string;
+  timedOut?: boolean;
 }
 
 // The longest error the server takes: a failure is reported as a RUN_ERROR event too.
@@ -168,7 +169,9 @@ export async function execute(
 
   if (code === 0) return { status: 'success' };
   // The timeout says more about the failure than whatever the command printed.
-  if (timedOut) return { status: 'failed', error: `Timed out after ${config.timeoutMs}ms` };
+  if (timedOut) {
+    return { status: 'failed', timedOut: true, error: `Timed out after ${config.timeoutMs}ms` };
+  }
   return {
     status: 'failed',
     error:

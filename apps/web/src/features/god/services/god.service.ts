@@ -345,7 +345,11 @@ export function useUpdateInstanceAgentSettings() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Partial<AgentSettings>) => updateInstanceAgentSettings(body),
-    onSuccess: (data) => qc.setQueryData(qk.instanceAgentSettings, data),
+    onSuccess: (data, patch) => {
+      qc.setQueryData(qk.instanceAgentSettings, data);
+      if (patch.maxModelWaitSeconds != null)
+        void qc.invalidateQueries({ queryKey: qk.integrations });
+    },
   });
 }
 

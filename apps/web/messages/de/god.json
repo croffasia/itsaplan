@@ -223,6 +223,8 @@
     "traceForever": "Für immer",
     "maxRunTime": "Laufzeitlimit",
     "maxRunTimeHint": "Eine Sitzung, die länger dauert, wird gestoppt und als fehlgeschlagen gespeichert. Das eigene Limit eines Agenten kann nur kürzer sein. Chats haben kein Limit.",
+    "modelWait": "Wartezeit auf das Modell pro Sitzung (Sekunden)",
+    "modelWaitHint": "Gilt nur für OpenAI-kompatible Zugangsdaten mit aktivierter Wartezeit auf das erste Token. Alle Aufrufe einer Sitzung teilen sich diese zusätzliche Zeit für Netzwerk, Warteschlange und Prompt-Verarbeitung. Bei 0 zählt die Wartezeit zur Laufzeit der Sitzung.",
     "runMinutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Gleichzeitige Sitzungen",

@@ -223,6 +223,8 @@
     "traceForever": "Forever",
     "maxRunTime": "Session time limit",
     "maxRunTimeHint": "A session that takes longer is stopped and saved as failed. An agent's own limit can only be shorter. Chats have no limit.",
+    "modelWait": "Model wait per run (seconds)",
+    "modelWaitHint": "Only for OpenAI-compatible credentials with first-token waiting enabled. All calls in a run share this extra time for network delays, queueing and prompt processing. At 0, waiting counts toward the run time limit.",
     "runMinutes": "{minutes, plural, one {# minute} other {# minutes}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sessions at once",

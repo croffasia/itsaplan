@@ -91,6 +91,34 @@ it('renders the local session link and truncation notice while sanitizing step t
   assert.doesNotMatch(html, /<script|alert\(1\)/);
 });
 
+it('shows the model wait live and keeps it out of the model call total', () => {
+  const wait = span({
+    type: 'generic',
+    name: 'model-wait',
+    status: 'running',
+    endedAt: null,
+    durationMs: null,
+  });
+  const live = markup({
+    run: { id: 1, kind: 'internal', status: 'pending', receivedAt: null },
+    spans: [root, wait],
+  });
+  assert.match(live, /Waiting for the first token/);
+  assert.match(live, /animate-spin/);
+
+  const done = markup({
+    spans: [
+      root,
+      span({ type: 'model_inference', spanId: 'call', durationMs: 8000 }),
+      span({ type: 'generic', name: 'model-wait', durationMs: 3500 }),
+      span({ type: 'generic', name: 'other', spanId: 'other', durationMs: 4000 }),
+    ],
+  });
+  assert.match(done, /model 8\.0s/);
+  assert.match(done, /3\.5s/);
+  assert.doesNotMatch(done, /4\.0s|animate-spin/);
+});
+
 it('renders reasoning as a step of its own', () => {
   const html = markup({
     spans: [

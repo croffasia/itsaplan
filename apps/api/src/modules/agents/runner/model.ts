@@ -70,6 +70,9 @@ export const runEventsBody = t.Object({
   offset: t.Integer({ minimum: 0 }),
   events: t.Array(AgUiEvent, { minItems: 1, maxItems: 200 }),
   sessionId: t.Optional(t.String({ format: 'uuid' })),
+  cliSessionId: reportedSessionId(
+    'The coding agent session the attempt started, stored on the run before it ends so a stopped run can still be resumed.',
+  ),
 });
 // `canceled` is how a stop reaches the runner: on the calls it already makes, so the server
 // needs no connection to the operator's machine.

@@ -53,10 +53,30 @@ export class RequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly retryAfterSeconds = 0,
   ) {
     super(message);
   }
 }
+
+function retryAfterSeconds(header: string | null): number {
+  if (!header) return 0;
+  if (/^\d+(?:\.\d+)?$/.test(header)) return Math.ceil(Number(header));
+  if (!/^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(header)) return 0;
+  return Math.ceil((Date.parse(header) - Date.now()) / 1000);
+}
+
+// The api counts requests in one-minute windows. Retrying inside the same window costs
+// the last chance to deliver the answer.
+export async function waitForKeyLimit(error: unknown): Promise<void> {
+  if (!(error instanceof RequestError) || error.status !== 429) return;
+  const seconds = error.retryAfterSeconds;
+  if (Number.isInteger(seconds) && seconds > 0 && seconds <= 60)
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+}
+
+// A failure to deliver a result must not replace it with a failed command.
+export class ResultUploadError extends Error {}
 
 // A 400 is a batch this instance cannot read, such as reasoning sent to an older replica
 // while an upgrade rolls out. Another replica may read it.
@@ -93,9 +113,27 @@ export class Client {
       throw new RequestError(
         res.status,
         `POST ${path} failed with ${res.status}: ${(await res.text()).slice(0, 200)}`,
+        retryAfterSeconds(res.headers.get('retry-after')),
       );
     }
     return res;
+  }
+
+  private async postResult(path: string, body: unknown): Promise<void> {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await this.post(path, body);
+        return;
+      } catch (error) {
+        // An invalid payload still needs a smaller failure report to close the task.
+        if (error instanceof RequestError && [400, 413, 422].includes(error.status)) throw error;
+        if (attempt === 1 && isTransientEventError(error)) {
+          await waitForKeyLimit(error);
+          continue;
+        }
+        throw new ResultUploadError(String(error), { cause: error });
+      }
+    }
   }
 
   async claim(): Promise<Run | null> {
@@ -125,15 +163,17 @@ export class Client {
       sessionId?: string;
     },
   ): Promise<void> {
-    await this.post(`/agent-runs/${runId}/result`, result);
+    await this.postResult(`/agent-runs/${runId}/result`, result);
   }
 
-  // True when someone stopped the run.
+  // True when someone stopped the run. `cliSessionId` is the session of a command that is
+  // not Codex, which the server keeps on the run so a stopped run can still be resumed.
   async runEvents(
     run: Run,
     offset: number,
     events: AgUiEvent[],
     sessionId?: string,
+    cliSessionId?: string,
   ): Promise<boolean> {
     return canceled(
       await this.post(`/agent-runs/${run.id}/events`, {
@@ -141,6 +181,7 @@ export class Client {
         offset,
         events,
         ...(sessionId && { sessionId }),
+        ...(cliSessionId && { cliSessionId }),
       }),
     );
   }
@@ -188,7 +229,7 @@ export class Client {
     message: ChatMessage,
     result: { status: 'success' | 'failed'; error?: string; usage?: ContextUsage | null },
   ): Promise<void> {
-    await this.post(`/agent-chats/${message.id}/result`, {
+    await this.postResult(`/agent-chats/${message.id}/result`, {
       attempt: message.attempts,
       ...result,
     });

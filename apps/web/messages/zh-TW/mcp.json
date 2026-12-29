@@ -1,6 +1,6 @@
 {
   "title": "MCP 伺服器",
-  "description": "將 {app} 連線到你的 AI 應用程式，直接在日常聊天中管理工作。",
+  "description": "在 Claude、ChatGPT 等 AI 應用程式中管理您的專案。",
   "disabled": "已停用",
   "offForTeam": "團隊 {team} 的 MCP 已關閉。",
   "offForProject": "團隊 {team} 已開啟 MCP，但本專案未開啟。",
@@ -9,12 +9,42 @@
   "keyHint": "在 <link>API 金鑰</link>頁面建立金鑰，然後替換程式碼片段中的 <code>{apiKey}</code>。",
   "endpoint": "伺服器 URL",
   "clientTabsAria": "用戶端",
-  "addToFile": "新增到 <code>{file}</code>",
+  "addTo": "將 {app} 新增到 {client}",
+  "addToOther": "將 {app} 新增到其他應用程式",
+  "addButton": "新增到 {client}",
+  "manual": "手動設定",
+  "needsHttps": "{client} 只能透過公開的 HTTPS 位址連線到 {app}。",
+  "urlCopied": "URL 已複製",
+  "intro": {
+    "claude": "Claude 開啟時，名稱和伺服器 URL 已填好。點擊 Add，再點擊 Connect，然後登入。",
+    "chatgpt": "ChatGPT 無法透過連結填寫表單。請依五個步驟新增伺服器。",
+    "terminal": "在終端機中執行這兩個指令。第二個會開啟瀏覽器供您登入。",
+    "grokBuild": "Grok Build 會開啟並詢問是否安裝伺服器。確認後登入。",
+    "vscode": "VS Code 會開啟伺服器頁面。點擊 Install，然後登入。"
+  },
+  "steps": {
+    "claudeOpen": "開啟 Customize › Connectors，選擇 Add custom connector。",
+    "pasteUrl": "貼上伺服器 URL。",
+    "claudeOAuth": "登入方式選擇 OAuth，然後點擊 Add。",
+    "claudeConnect": "點擊 Connect 並登入 {app}。",
+    "chatgptCopy": "複製 URL 並開啟 ChatGPT",
+    "chatgptAdd": "點擊 Add，再點擊 Add custom MCP server。",
+    "chatgptName": "將名稱填為 {app}，並貼上剛才複製的 URL。",
+    "chatgptCreate": "勾選核取方塊，然後點擊 Create as a plugin。",
+    "chatgptInstall": "安裝外掛。首次在聊天中使用時登入 {app}。",
+    "runInTerminal": "在終端中執行此命令。",
+    "addToFile": "新增到 <code>{file}</code>：",
+    "signInWhenAsked": "應用程式提示時登入 {app}。",
+    "vscodeSignIn": "在首次連線時開啟的瀏覽器中登入 {app}。",
+    "otherAdd": "在應用程式中新增自訂連接器或 MCP 伺服器。",
+    "otherOAuth": "如果應用程式詢問登入方式，選擇 OAuth。",
+    "otherSignIn": "登入 {app} 並允許存取。",
+    "sendHeader": "任何支援基於 Streamable HTTP 的 MCP 用戶端都可以使用。將用戶端指向此端點。傳送 Authorization: Bearer {apiKey} 請求標頭。"
+  },
   "notes": {
-    "claudeCode": "在終端中執行此命令。",
+    "claude": "Team 和 Enterprise 方案由擁有者在 Organization settings 中新增連接器。",
     "vscode": "需要 GitHub Copilot。",
-    "claudeDesktop": "Claude Desktop 透過 mcp-remote 橋接器連線遠端伺服器。需要 Node.js。",
-    "other": "任何支援基於 Streamable HTTP 的 MCP 用戶端都可以使用。將用戶端指向此端點。傳送 Authorization: Bearer {apiKey} 請求標頭。"
+    "claudeDesktop": "Claude Desktop 透過 mcp-remote 橋接器連線遠端伺服器。需要 Node.js。"
   },
   "clients": {
     "other": "其他"
@@ -24,30 +54,6 @@
     "methodTabsAria": "連線方式",
     "method": "OAuth",
     "personalKey": "API 金鑰",
-    "description": "適用於 Claude、ChatGPT 等支援 OAuth 登入的應用程式。",
-    "steps": {
-      "claudeOpen": "開啟 Customize › Connectors，選擇 Add custom connector。",
-      "pasteUrl": "貼上伺服器 URL。",
-      "claudeOAuth": "登入方式選擇 OAuth，然後點擊 Add。",
-      "claudeConnect": "點擊 Connect 並登入 {app}。",
-      "chatgptOpen": "開啟 Plugins，點擊 +，選擇 Add custom MCP server。",
-      "chatgptOAuth": "貼上伺服器 URL 並選擇 OAuth。",
-      "chatgptInstall": "建立並安裝外掛。",
-      "chatgptSignIn": "在聊天中使用它，首次使用時登入 {app}。",
-      "terminalAdd": "在終端機中新增伺服器：",
-      "terminalSignIn": "登入 {app}。此指令會開啟瀏覽器：",
-      "addToFile": "新增到 <code>{file}</code>：",
-      "signInWhenAsked": "應用程式提示時登入 {app}。",
-      "vscodeSignIn": "在首次連線時開啟的瀏覽器中登入 {app}。",
-      "otherAdd": "在應用程式中新增自訂連接器或 MCP 伺服器。",
-      "otherOAuth": "如果應用程式詢問登入方式，選擇 OAuth。",
-      "otherSignIn": "登入 {app} 並允許存取。"
-    },
-    "notes": {
-      "claude": "Team 和 Enterprise 方案由擁有者在 Organization settings 中新增連接器。",
-      "chatgpt": "僅適用於 Business、Enterprise 和 Edu 方案的網頁版。",
-      "vscode": "需要 GitHub Copilot。"
-    },
     "consent": {
       "title": "允許 {client} 存取你的帳號？",
       "titleUnnamed": "允許一個未命名的應用程式存取你的帳號？",

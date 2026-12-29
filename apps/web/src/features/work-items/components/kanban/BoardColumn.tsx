@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useContext, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useIconHover } from '@animateicons/react';
 import { PlusIcon } from '@animateicons/react/lucide/plus-icon';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { BoardCard } from './BoardCard';
 import { CardDropSlot } from './CardDropSlot';
+import { cardCoverHeight, ImagePreviewsContext } from '../../context/useImagePreview';
 import { useClosedToDrag } from '../../hooks/useClosedToDrag';
 import { useNearScreen } from '../../hooks/useNearScreen';
 import { BoardColumnDropArea } from './BoardColumnDropArea';
@@ -115,15 +116,18 @@ export const BoardColumn = memo(function BoardColumn({
     if (!ids.every((id) => issues.some((issue) => issue.id === id))) append(ids);
   };
 
+  const previews = useContext(ImagePreviewsContext);
+  const coverHeight = (index: number) => cardCoverHeight(issues[index], previews);
   const virtualizer = useVirtualizer({
     count: issues.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 130,
+    estimateSize: (index) => 130 + coverHeight(index),
     overscan: 8,
     // A scroll step renders in a normal React update, not in flushSync inside the
     // scroll event, which blocks every scroll event on a slow CPU.
     useFlushSync: false,
-    getItemKey: (index) => issues[index].id,
+    // Offscreen cards keep their measured size until their key changes.
+    getItemKey: (index) => (coverHeight(index) ? `cover:${issues[index].id}` : issues[index].id),
   });
   const cardsHeight = virtualizer.getTotalSize();
 
@@ -166,7 +170,7 @@ export const BoardColumn = memo(function BoardColumn({
             const issue = issues[vi.index];
             return (
               <div
-                key={vi.key}
+                key={issue.id}
                 data-index={vi.index}
                 ref={virtualizer.measureElement}
                 style={{

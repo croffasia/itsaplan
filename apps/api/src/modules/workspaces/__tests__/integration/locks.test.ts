@@ -58,6 +58,11 @@ describe('workspace locks', () => {
     const settings = await api.workspaces({ workspaceId: extra.workspaceId }).get();
     expect(settings.status).toBe(403);
     expect(codeOf(settings)).toBe(WORKSPACE_LOCKED);
+    const skills = api.workspaces({ workspaceId: extra.workspaceId })['agent-skills'];
+    expect(codeOf(await skills.get())).toBe(WORKSPACE_LOCKED);
+    expect(codeOf(await api.teams({ teamId: extra.teamId })['agent-skills'].options.get())).toBe(
+      WORKSPACE_LOCKED,
+    );
     expect(
       await runRefusal({ agentId: 0, teamId: extra.teamId, projectId: 0, userId: null }),
     ).toBeString();

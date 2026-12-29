@@ -44,14 +44,18 @@ describe('agent run timeout', () => {
     }
   });
 
-  async function queueRun(runTimeoutSec: number | null = null) {
+  async function queueRun(runTimeoutSec: number | null = null, waitForFirstToken = false) {
     const owner = await signUpTestUser({ name: 'Owner' });
     asOwner = authedApi(owner.cookie);
     await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
     const view = await asOwner.projects({ projectKey: 'MKT' }).get();
     const credentialId = await createCredential(asOwner, 'MKT', {
       integrationKey: 'openai-compatible',
-      credential: { apiKey: 'sk-test', baseUrl: `http://localhost:${endpoint.port}/v1` },
+      credential: {
+        apiKey: 'sk-test',
+        baseUrl: `http://localhost:${endpoint.port}/v1`,
+        ...(waitForFirstToken && { waitForFirstToken }),
+      },
     });
     const agent = (
       await createAgent(asOwner, 'MKT', {
@@ -60,6 +64,7 @@ describe('agent run timeout', () => {
         kind: 'internal',
         modelCredentialId: credentialId,
         model: 'any-model',
+        tools: ['update_issue'],
         runTimeoutSec,
       })
     ).data!.agent;
@@ -83,8 +88,124 @@ describe('agent run timeout', () => {
     return row;
   }
 
+  async function reply(
+    request: Request,
+    delta: object,
+    finish: 'tool_calls' | 'stop',
+    delayMs = 0,
+  ) {
+    const { stream, stream_options } = (await request.json()) as {
+      stream?: boolean;
+      stream_options?: { include_usage?: boolean };
+    };
+    if (!stream) {
+      if (delayMs) await Bun.sleep(delayMs);
+      return Response.json({
+        id: 'x',
+        object: 'chat.completion',
+        created: 0,
+        model: 'any-model',
+        choices: [{ index: 0, message: { role: 'assistant', ...delta }, finish_reason: finish }],
+      });
+    }
+    const usage = stream_options?.include_usage
+      ? { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15 }
+      : undefined;
+    const chunk = (choice: object, usageCounts?: typeof usage) =>
+      `data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 0, model: 'any-model', choices: [{ index: 0, ...choice }], usage: usageCounts })}\n\n`;
+    const body = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(chunk({ delta: { role: 'assistant', content: '' } }));
+        if (delayMs) await Bun.sleep(delayMs);
+        controller.enqueue(
+          chunk({ delta }) +
+            chunk({ delta: {}, finish_reason: finish }, usage) +
+            'data: [DONE]\n\n',
+        );
+        controller.close();
+      },
+    });
+    return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+  }
+
+  it('keeps the normal request when the instance has no wait allowance', async () => {
+    const issueId = await queueRun(null, true);
+    let streaming: boolean | undefined;
+    endpoint.reload({
+      async fetch(req) {
+        streaming = Boolean((await req.clone().json()).stream);
+        return reply(req, { content: 'Done.' }, 'stop');
+      },
+    });
+    await processAgentRuns();
+    expect(streaming).toBe(false);
+    expect(await runOf(issueId)).toMatchObject({ status: 'success', output: 'Done.' });
+  });
+
+  it('waits past the run limit for content after an empty model chunk and records the wait and token usage', async () => {
+    const issueId = await queueRun(2, true);
+    await setAgentSettings({ maxModelWaitSeconds: 5 });
+    endpoint.reload({ fetch: (req) => reply(req, { content: 'Done.' }, 'stop', 2300) });
+
+    await processAgentRuns();
+
+    const run = await runOf(issueId);
+    expect(run).toMatchObject({
+      status: 'success',
+      attempts: 1,
+      output: 'Done.',
+      inputTokens: 12,
+      outputTokens: 3,
+    });
+    await getMastra().observability.flush();
+    const trace = await asOwner['agent-runs']({ runId: run.id }).trace.get();
+    const wait = trace.data!.spans.find((span) => span.name === 'model-wait');
+    expect(wait?.type).toBe('generic');
+    expect(wait?.durationMs).toBeGreaterThanOrEqual(2000);
+  }, 15_000);
+
+  for (const failure of ['timeout', 'error']) {
+    it(`does not retry an issue change after a model ${failure} on the next step`, async () => {
+      const issueId = await queueRun(5, true);
+      await setAgentSettings({ maxModelWaitSeconds: 1 });
+      let calls = 0;
+      endpoint.reload({
+        fetch(req) {
+          if (++calls > 1) {
+            if (failure === 'timeout') return new Promise<Response>(() => {});
+            return new Response('Model unavailable', { status: 400 });
+          }
+          const tool = {
+            index: 0,
+            id: 'call_1',
+            type: 'function',
+            function: {
+              name: 'update_issue',
+              arguments: JSON.stringify({ issueId, title: 'Updated' }),
+            },
+          };
+          return reply(req, { tool_calls: [tool] }, 'tool_calls');
+        },
+      });
+
+      await processAgentRuns();
+
+      const run = await runOf(issueId);
+      expect(calls).toBe(2);
+      expect(run).toMatchObject({ status: 'failed', attempts: 1 });
+      expect(await claimDueRuns()).toEqual([]);
+      const issue = asOwner.issues({ issueId });
+      expect((await issue.get()).data?.title).toBe('Updated');
+      const feed = (await issue.feed.get({ query: {} })).data!.items;
+      expect(feed.filter((item) => item.action === 'title')).toHaveLength(1);
+      if (failure === 'timeout') expect(run.lastError).toContain('Timed out waiting for model');
+      else expect(run.lastError).toBeTruthy();
+    }, 15_000);
+  }
+
   it('ends a run that exhausts its time as failed and does not retry it', async () => {
-    const issueId = await queueRun();
+    const issueId = await queueRun(null, true);
+    await setAgentSettings({ maxModelWaitSeconds: 5 });
     setLimits({ maxRunSeconds: 1 });
 
     await processAgentRuns();
@@ -94,8 +215,9 @@ describe('agent run timeout', () => {
     expect((await claimDueRuns()).find((r) => r.id === row.id)).toBeUndefined();
   });
 
-  it("stops a run at the agent's own limit", async () => {
+  it("stops a run at the agent's own limit when its credential does not opt in", async () => {
     const issueId = await queueRun(1);
+    await setAgentSettings({ maxModelWaitSeconds: 5 });
 
     await processAgentRuns();
 
@@ -193,11 +315,16 @@ describe('agent run timeout', () => {
         return new Promise<Response>(() => {});
       },
     });
-    const issueId = await queueRun();
-
+    const issueId = await queueRun(null, true);
+    await setAgentSettings({ maxModelWaitSeconds: 30 });
     processing = processAgentRuns();
     await working;
     const runId = (await runOf(issueId)).id;
+    await getMastra().observability.flush();
+    const trace = await asOwner['agent-runs']({ runId }).trace.get();
+    expect(trace.data?.spans.some((s) => s.name === 'model-wait' && s.status === 'running')).toBe(
+      true,
+    );
     expect((await asOwner['agent-runs']({ runId }).cancel.post()).status).toBe(200);
     await processing;
 

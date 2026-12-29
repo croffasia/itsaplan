@@ -82,6 +82,7 @@ async function makeLinearJob(teamKey: string, phase = 'rewrite'): Promise<Linear
       credentialCiphertext: null,
       credentialIv: null,
       credentialAuthTag: null,
+      timezone: 'UTC',
     },
     columnId: columnRow!.id,
     projectKey,

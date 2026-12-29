@@ -28,7 +28,12 @@ export function CredentialRow({
 }) {
   const t = useTranslations('teams.integrations');
   const editable = canEdit && !integration.locked;
-  const fields = Object.entries(credential.redacted);
+  const fields = Object.entries(credential.redacted).filter(
+    ([key]) =>
+      key !== 'waitForFirstToken' ||
+      credential.integrationKey !== 'openai-compatible' ||
+      integration.credentialSchema?.some((field) => field.key === key),
+  );
   // The form's name for a field; a field the catalog no longer lists keeps its key.
   const fieldLabel = (key: string) =>
     integration.credentialSchema?.find((f) => f.key === key)?.label ?? key;

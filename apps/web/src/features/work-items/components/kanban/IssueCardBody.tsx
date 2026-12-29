@@ -29,6 +29,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import StateIcon from '@/components/common/StateIcon';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
+import { useImagePreview } from '../../context/useImagePreview';
+import { IssueImagePreview } from '../shared/IssueImagePreview';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
@@ -49,6 +51,7 @@ export const IssueCardBody = memo(function IssueCardBody({
   properties: PropertyKey[];
   onOpen?: (id: number) => void;
 }) {
+  const preview = useImagePreview(issue);
   const t = useTranslations('workItems');
   const tFields = useTranslations('issue.fields');
   const has = (p: DisplayProperty) => properties.includes(p);
@@ -84,6 +87,7 @@ export const IssueCardBody = memo(function IssueCardBody({
 
   return (
     <>
+      {preview && <IssueImagePreview key={preview} src={preview} />}
       {(leadShown || (has('priority') && issue.priority)) && (
         <div
           className={cn('mb-1.5 flex items-center', leadShown ? 'justify-between' : 'justify-end')}

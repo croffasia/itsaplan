@@ -765,6 +765,21 @@ describe('subtasks', () => {
       expect((await read(asOwner, parent.id)).columnId).toBe(columnId);
     });
 
+    it('moves nothing while the project has subtasks turned off', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      const other = await parentWithSubtask(asOwner, columnId);
+      await setAutomations(asOwner, { completeParent: true, closeSubtasks: true });
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .settings.patch({ features: { subtasks: false } });
+
+      await move(asOwner, subtask.id, doneColumnId);
+      await move(asOwner, other.parent.id, doneColumnId);
+      expect((await read(asOwner, parent.id)).columnId).toBe(columnId);
+      expect((await read(asOwner, other.subtask.id)).columnId).toBe(columnId);
+    });
+
     it('ignores an archived subtask when closing the parent', async () => {
       const { asOwner, columnId, doneColumnId } = await setupProject();
       const { parent, subtask } = await parentWithSubtask(asOwner, columnId);

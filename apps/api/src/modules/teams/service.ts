@@ -67,7 +67,7 @@ import {
   workspaceGrant,
   workspaceGrants,
   getWorkspaceRole,
-  workspaceAvatars,
+  deleteWorkspace,
   workspaceHoldsWork,
   withSlugConflict,
 } from '#modules/workspaces/service';
@@ -1384,9 +1384,7 @@ export async function releaseWorkspaces(userId: string): Promise<void> {
   const successor = instanceOwner?.id;
   for (const { workspaceId } of owned) {
     if (!(await workspaceHoldsWork(workspaceId))) {
-      const avatars = await workspaceAvatars(workspaceId);
-      await db.delete(workspace).where(eq(workspace.id, workspaceId));
-      await deleteUnusedAvatars(avatars);
+      await deleteWorkspace(workspaceId, userId);
       continue;
     }
     if (!successor || successor === userId) continue;

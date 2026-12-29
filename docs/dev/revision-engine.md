@@ -35,7 +35,7 @@ one extra read.
 
 | Scope                        | Watched by                    | Moves when                                                        |
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| `board:<projectId>`          | the work items board          | any issue, label, relation, checklist, worklog or cycle in the project changes, or an initiative that holds its issues |
+| `board:<projectId>`          | the work items board          | any issue, attachment, label, relation, checklist, worklog or cycle in the project changes, or an initiative that holds its issues |
 | `documents:<projectId>`      | the Docs pages                | a page of the project, its comments or files change               |
 | `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, worklogs, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |

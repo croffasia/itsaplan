@@ -83,9 +83,8 @@ export interface CycleCapacity {
 }
 
 export interface CycleScope {
-  at: Date;
-  start: Date;
-  end: Date;
+  at: string;
+  start: string;
   issueIds: number[];
 }
 
@@ -145,7 +144,7 @@ const SCOPE = (visible: number[]) => sql`
          coalesce(i.estimate_points, 0) AS points, coalesce(i.estimate_minutes, 0) AS minutes,
          i.assignee_user_id,
          i.cycle_id AS current_cycle_id, ic.entered_at,
-         ic.entered_at < m.start_at + interval '1 day' AS planned,
+         ic.entered_at < m.start_at + interval '24 hours' AS planned,
          s.state_type, s.column_id,
          s.state_type IS DISTINCT FROM 'completed'
            AND coalesce(i.cycle_id <> m.cycle_id, false) AS moved_on
@@ -502,24 +501,16 @@ export async function getCycleReport(cycleId: number, visible: number[]): Promis
   };
 }
 
-// The scope of one cycle by the report's definitions: its read moment, its start and
-// end moments, and the ids of the issues in its scope at the read moment. An
-// upcoming cycle is read now and has no scope yet.
+// Keep PostgreSQL timestamps as text. Historical offsets can include seconds,
+// which JavaScript dates cannot parse.
 async function cycleScope(cycleId: number, visible: number[]): Promise<CycleScope> {
-  const [row] = await rows<{ at: string; start_at: string; end_at: string; issue_ids: number[] }>(
-    sql`
-      WITH ${cycleWith(cycleId, visible)}
-      SELECT at, start_at, end_at,
-             (SELECT coalesce(json_agg(issue_id ORDER BY issue_id), '[]') FROM scope) AS issue_ids
-        FROM m`,
-  );
+  const [row] = await rows<CycleScope>(sql`
+    WITH ${cycleWith(cycleId, visible)}
+    SELECT at::text, start_at::text AS start,
+           (SELECT coalesce(json_agg(issue_id ORDER BY issue_id), '[]') FROM scope) AS "issueIds"
+      FROM m`);
   if (!row) throw new HttpError(404, 'Cycle not found');
-  return {
-    at: new Date(row.at),
-    start: new Date(row.start_at),
-    end: new Date(row.end_at),
-    issueIds: row.issue_ids,
-  };
+  return row;
 }
 
 // The last `count` finished cycles of `of` (ofProject or ownedBy), newest first.

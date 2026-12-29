@@ -258,6 +258,31 @@ describe('cycle report', () => {
     expect(report.workload.map((w) => w.points)).toEqual([1]);
   });
 
+  // New York changes its clocks on these dates. The planning window ends at UTC midnight.
+  for (const start of ['2024-03-10', '2024-11-03']) {
+    it(`counts only the first UTC day as planned on ${start}`, async () => {
+      const { asOwner, col } = await setup();
+      const sprint = await createCycle(asOwner, 'Sprint', start, day(1));
+      const base = { cycleId: sprint.id };
+      const planned = await createIssue(asOwner, col.unstarted, base);
+      const added = await createIssue(asOwner, col.unstarted, base);
+      const midnight = Date.parse(start) + 86_400_000;
+      for (const [issue, time] of [
+        [planned, midnight - 1],
+        [added, midnight],
+      ] as const) {
+        await db
+          .update(issueCycle)
+          .set({ enteredAt: new Date(time) })
+          .where(eq(issueCycle.issueId, issue.id));
+      }
+
+      const report = (await asOwner.cycles({ cycleId: sprint.id }).report.get()).data!;
+      expect(report.summary.planned).toEqual(count(1, 0));
+      expect(report.addedIssues.map((i) => i.id)).toEqual([added.id]);
+    });
+  }
+
   it('keeps the last 730 days of a very long cycle', async () => {
     const { asOwner } = await setup();
     const long = await createCycle(asOwner, 'Long', '0001-01-01', '1999-12-31');

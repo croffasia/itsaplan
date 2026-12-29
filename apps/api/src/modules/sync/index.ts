@@ -24,7 +24,9 @@ const PERSONAL_SCOPES = ['runnerQueue:1', 'inbox:all', 'joinRequests:1', 'approv
 // Live refresh: the change markers of everything one client is watching, in a
 // single request. A screen registers the scopes it depends on, the client polls
 // them together, and refetches its heavy queries only for the scopes that moved.
-// The markers themselves are written by database triggers (migration 0070).
+// The markers themselves are written by database triggers (migration 0070 and later ones);
+// the api also moves runner-queue:<projectId> itself (agents/runner/run-events.ts and
+// agents/core/runtime/trace-exporter.ts).
 export const syncRoutes = new Elysia({ name: 'sync', detail: { tags: ['Sync'] } })
   .use(authContext)
 
@@ -79,7 +81,7 @@ export const syncRoutes = new Elysia({ name: 'sync', detail: { tags: ['Sync'] } 
       detail: {
         summary: 'Get change markers',
         description:
-          'Read the change marker of every scope a client is watching. A marker moves whenever anything that scope covers is written; its value is opaque — compare it with the previous one and refetch when it differs. An unknown or inaccessible scope reads as "0".',
+          'Read the change marker of every scope a client is watching. A marker moves whenever anything that scope covers is written; its value is opaque — compare it with the previous one and refetch when it differs. An inaccessible scope reads as "0"; an unknown kind or a malformed id answers 400.',
       },
     },
   );

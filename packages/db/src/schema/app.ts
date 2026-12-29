@@ -49,8 +49,9 @@ export const appSecret = pgTable('app_secret', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// A workspace owns teams; its members are derived from them. Every person, the instance
-// owner included, gets one of their own at sign-up, and a team is always created in one.
+// A workspace owns teams; its members are derived from them. God always gets one of their own.
+// Anyone else gets one, at sign-up or on a later request, while the build and the auth settings
+// allow personal workspaces. A team is always created in one.
 export const workspace = pgTable(
   'workspace',
   {
@@ -464,15 +465,14 @@ export const teamRole = pgTable(
   ],
 );
 
-// Project membership: which users can access a project and their role in it.
-// A user reaches a project's columns, issues, labels, and every other
-// project-scoped entity only through a row here. The creator is inserted as
-// "owner"; a project can have several owners. Owners always have full access and
-// manage the member list. A "member" row carries role_id pointing at a
-// team_role of the project's team or a system role, whose permission matrix decides
-// what that member may do; a NULL role_id falls back to the built-in member matrix
-// (defaultMemberPermissions). Access checks resolve the owning project of any entity
-// and look for the current user here.
+// Project membership: which users can access a project and their role in it. A user reaches a
+// project's columns, issues, labels, and every other project-scoped entity through a row here,
+// their owner or manager rank in its team, or a workspace role. The creator is inserted as "owner";
+// a project can have several owners. Owners always have full access and manage the member list. A
+// "member" row carries role_id pointing at a team_role of the project's team or a system role,
+// whose permission matrix decides what that member may do; a NULL role_id falls back to the
+// built-in member matrix (defaultMemberPermissions). Access checks resolve the owning project of
+// any entity, then read the current user's row here, their team rank and their workspace role.
 export const projectMember = pgTable(
   'project_member',
   {
@@ -490,10 +490,9 @@ export const projectMember = pgTable(
     // members page and given to agents so they can pick who to tag on an unassigned
     // issue. Empty string when unset.
     description: text('description').notNull().default(''),
-    // How this membership came about. 'invite' is a person accepting an invite;
-    // 'scim' is a row the SCIM group reconciliation created and therefore owns —
-    // it only ever updates or removes its own rows, so a sync never undoes a
-    // membership someone set up by hand.
+    // How this membership came about. 'invite' is every row the SCIM reconciliation does not own;
+    // 'scim' is a row the SCIM group reconciliation created and therefore owns — it only ever
+    // updates or removes its own rows, so a sync never undoes a membership someone set up by hand.
     source: text('source').notNull().default('invite'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -743,14 +742,14 @@ export const aiAgent = pgTable(
     // trigger_on_assign is set.
     triggerOnMention: boolean('trigger_on_mention').notNull().default(true),
     triggerOnAssign: boolean('trigger_on_assign').notNull().default(false),
-    // Gates the test chat and the external-agent chat only; the triggers above and
-    // schedules still run an agent with chat off.
+    // Gates every chat and API task (403); mentions, delegations and schedules still
+    // run an agent with chat off.
     chatEnabled: boolean('chat_enabled').notNull().default(true),
     // How long a delegation run waits before it becomes claimable, which leaves time
     // to keep editing the issue after delegating it. Applies to delegation only: a
     // mention is a question already asked, and its author waits for the reply.
     delegationDelaySec: integer('delegation_delay_sec').notNull().default(120),
-    // The agent's own API key, encrypted at rest (AES-256-GCM, see shared/crypto).
+    // The agent's own API key, encrypted at rest (AES-256-GCM, see @repo/crypto).
     // An internal agent replays it on every tool call, so unlike better-auth's
     // hashed apikey row it has to stay recoverable. Set for internal agents only:
     // an external agent's key is held by whoever drives it and is never stored here.
@@ -799,7 +798,7 @@ export const aiAgent = pgTable(
   ],
 );
 
-// Recurring autonomous tasks for internal agents. The worker claims rows whose
+// Recurring autonomous tasks for an agent. The worker claims rows whose
 // next_run_at is due, advances the cadence, and inserts an agent_run snapshot.
 export const agentSchedule = pgTable(
   'agent_schedule',
@@ -883,7 +882,7 @@ export const modelPrice = pgTable(
   ],
 );
 
-// Queued autonomous runs of an internal agent. A run triggered on an issue carries it;
+// Queued autonomous runs of an agent, internal or external. A run triggered on an issue carries it;
 // a cron schedule's run and a manual one do not. The worker claims due rows with a lease,
 // runs the agent, and records the result for history and retries.
 export const agentRun = pgTable(
@@ -1349,7 +1348,7 @@ export const agentChatFavorite = pgTable(
 // bound to configured tools). integration_key names the integration in the catalog;
 // the credential's fields (and which are secret) come from that integration's
 // credentialSchema. The full credential object is stored encrypted (AES-256-GCM, see
-// apps/api/src/shared/crypto.ts): ciphertext + iv + auth_tag. `redacted` is the same
+// @repo/crypto): ciphertext + iv + auth_tag. `redacted` is the same
 // object with secret fields masked, kept in plaintext for a masked display. The
 // secret is never returned to the client. A team may hold several credentials per
 // integration (e.g. two Jina keys), told apart by `label`.
@@ -2900,8 +2899,8 @@ export const issueActivityReaction = pgTable(
 );
 
 // Saved views (the tabs above a project's work items view). filters and display are jsonb
-// blobs owned by the UI; the server stores and returns them without inspecting
-// them. position orders the tabs.
+// blobs owned by the UI. The server stores and returns them, and applies the filters for a
+// public view link and the issues opened from it. position orders the tabs.
 export const projectView = pgTable(
   'project_view',
   {
@@ -3093,12 +3092,11 @@ export const homeDashboardProject = pgTable(
   ],
 );
 
-// Shared Markdown pages arranged as a tree. Version rejects stale autosaves.
-// Private pages are visible only to their owner; the access to the page's space still
-// gates access before that page-level rule is applied.
-// A Docs page is in one space: a project (project_id set), a team (team_id set, no
-// project) or the workspace (neither). A trigger fills team_id and workspace_id from the
-// project and the team, so they always match.
+// Shared Markdown pages arranged as a tree. Version rejects stale autosaves. Private pages are
+// visible only to their owner and their page members; the access to the page's space still gates
+// access before that page-level rule is applied. A Docs page is in one space: a project (project_id
+// set), a team (team_id set, no project) or the workspace (neither). A trigger fills team_id and
+// workspace_id from the project and the team, so they always match.
 export const projectDocument = pgTable(
   'project_document',
   {
@@ -3346,7 +3344,9 @@ export const documentAsset = pgTable(
 // the UI (React Flow nodes + edges + viewport), stored and returned verbatim.
 // owner_user_id NULL means a public board visible to every project member; a set
 // owner_user_id means a private board, seen by its owner and by the members listed
-// in note_board_member. Only the creator (created_by_user_id) may change any of it.
+// in note_board_member. Anyone with the note_boards edit permission who can load a board may
+// change its name and canvas; only the creator (created_by_user_id) changes its visibility
+// and members.
 export const noteBoard = pgTable(
   'note_board',
   {
@@ -3582,7 +3582,7 @@ export const importJobLog = pgTable(
 // about an issue they are involved in (assigned to them, mentioned, or watching it
 // when it is commented on or moved), about a document that mentions them in its
 // text or in a comment, or about a request to join a workspace whose requests they
-// answer. A row points at one issue, document or join request. The actor's own actions
+// answer. A row points at one issue, document, initiative or join request. The actor's own actions
 // never notify the actor. project_id is denormalized from the issue or the
 // document so the inbox can filter and scope by project. source_activity_id points at
 // the issue_activity row that produced the notification, document_comment_id at the

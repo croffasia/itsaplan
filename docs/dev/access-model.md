@@ -13,7 +13,8 @@ or on the request body is checked in the handler or the service.
   `x-api-key` header or the MCP OAuth token of a tool call.
 - A request with no account gets 401. The GET routes in `PUBLIC_GET` run with `user: null`
   instead: raw attachments, avatars, `/invites/:token` and `/share/*`. A `/share/*` token reads a
-  shared issue or view with no membership.
+  shared issue, view or Docs page with no membership. A page link also reads the page's files,
+  and its subpages and linked issues when the link includes them.
 - `authContext` answers 401 for a deactivated account. `requestUser` leaves that check to its
   caller, so `/me`, which runs outside the planner, makes the check itself.
 - An API key cannot manage the account: `/api/auth/*` and `/account/connected-apps` refuse it.
@@ -105,12 +106,14 @@ or on the request body is checked in the handler or the service.
   its teams. An agent's bot user never creates one. Anyone else gets 403, god included.
 - A team is in the workspace named when it was created. Its creator is its team owner and need not
   own the workspace. Everyone in a workspace's teams shares that workspace.
-- **Public links** (`projectSharingEnabled` in `modules/workspaces/service.ts`): three settings
-  decide whether a project's links open and a new one can be made. God sets the instance's
+- **Public links** (`projectSharingEnabled` and `spaceSharingEnabled` in
+  `modules/workspaces/service.ts`): three settings decide whether the links of a project, or of a
+  team's or the workspace's Docs pages, open and a new one can be made. God sets the instance's
   (`/god/sharing-settings`). The workspace's owner and admins set `sharingEnabled`. Only its owner
   sets `sharingTeamsOnly` and the chosen teams. While any of them closes a project, its links
-  answer 404 and a new link gets 403. Revoking still works. The tokens stay, so the same links open
-  when sharing is on again.
+  answer 404 and a new link gets 403. Revoking still works. The tokens stay, so the same links
+  open when sharing is on again. While only chosen teams may share, the workspace's own Docs pages
+  cannot be shared.
 - **Personal workspaces:** no route creates a workspace. While a build allows them
   (`setPersonalWorkspaces`, off by default) and `personalWorkspaces` is on in the auth settings (the
   default), a person who owns none gets one at sign-up, or on the next request through
@@ -218,7 +221,7 @@ changes it.
 ### Answers
 
 - Accepting names an open project of the workspace and a role of its team. Without a role, the
-  person gets the team's default role.
+  person gets the default role.
 - The person joins the team as a `member` and the project on that role. An email tells them.
 - A responder accepts with the owner's rights, so an admin needs no grant of their own. The seat
   limit applies.
@@ -240,8 +243,8 @@ answers 400.
 ## Member lists
 
 - `memberAdmin: ["members_manage", "<action>"]` passes on the role matrix, or for an owner or
-  manager of the team without a `project_member` row. List, candidates, add and assign a role use
-  it. Nobody changes their own role (400).
+  manager of the team, with or without a `project_member` row and whatever its role. List,
+  candidates, add and assign a role use it. Nobody changes their own role (400).
 - **Add from the team:** a `project_member` row stands on a `team_member` row in the owning team.
   The add checks the team row again and inserts the project row under the row lock on `team` that
   removing a member, leaving, `dropWorkspaceMemberships` and SCIM's `dropUnusedTeamMembership`

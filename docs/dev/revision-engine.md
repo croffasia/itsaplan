@@ -37,45 +37,51 @@ one extra read.
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
 | `board:<projectId>`          | the work items board          | any issue, attachment, label, relation, checklist, worklog or cycle in the project changes, or an initiative that holds its issues |
 | `documents:<projectId>`      | the Docs pages                | a page of the project, its comments or files change               |
+| `teamDocuments:<teamId>`     | the Docs pages of a team      | a page of the team, its comments or files change                  |
+| `workspaceDocuments:<workspaceId>` | the Docs pages of a workspace | a page of the workspace, its comments or files change       |
 | `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, worklogs, attachments or field values change |
-| `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |
+| `initiative:<initiativeId>`  | the initiative screen         | the initiative, an issue in it, a comment on either, or a reaction to such a comment changes |
 | `agentRuns:<projectId>`      | the header's count of running runs | any agent run of the project is written, or the steps of such a run are recorded |
 | `runnerQueue:1`              | the run list, the issue's run panel, the agent's run history, the trace views, the header's count while a run works, a delegate's avatar on a board | a run of a project the user's run list covers is written or its steps are recorded, a lease runs out, or a runner goes online or offline |
 | `inbox:<projectId>:<userId>` | the inbox                     | that user gets a notification, reads one, or deletes one          |
-| `inbox:all`                  | the app icon badge, desktop notifications, the home page, the inbox of all projects | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost |
+| `inbox:all`                  | the app icon badge, desktop notifications, the home page, the inbox of all projects | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost, or the user's inbox of notifications without a project moves |
 | `joinRequests:1`             | the start screen of an account in no team | one of the user's requests to join a workspace is filed, answered or deleted |
 
 Comments deliberately do not move the board: the board does not show them, so refetching it
 would be wasted work.
 
-`agentRuns:12` reads the row `runner-queue:12`. `runnerQueue:1` belongs to the session user and has
-no row of its own: the API combines the `runner-queue:` rows of the projects the user's run list
-covers with the leases and runners that change by time alone. A run write does not move the issue
-scope, so the issue's run panel watches `runnerQueue:1` as well.
+`agentRuns:12` reads the row `runner-queue:12`, `teamDocuments:3` the row `team-documents:3` and
+`workspaceDocuments:2` the row `workspace-documents:2`. `runnerQueue:1` belongs to the session
+user and has no row of its own: the API combines the `runner-queue:` rows of the projects the
+user's run list covers with the leases and runners that change by time alone. A run write does
+not move the issue scope, so the issue's run panel watches `runnerQueue:1` as well.
 
 The inbox is the one scope that belongs to a person rather than an entity. Clients ask for
 `inbox:12` and the API fills in the session user, so one person can never watch another's inbox.
 `joinRequests:1` reads the session user's row `join-requests:<userId>` the same way.
 
 `inbox:all` has no row of its own. The API reads the session user's inbox row of every project
-they can read and answers with the list of `<projectId>=<rev>` pairs, so the badge watches one
-scope however many projects the user sees. A sum of the counters would be shorter, but it can
-come back to an earlier value when a project is lost while another inbox moves.
+they can read, and their `workspace-inbox:<workspaceId>:<userId>` rows. Those hold the
+notifications without a project: pages of teams and workspaces, initiatives and requests to
+join. It answers with the list of `<projectId>=<rev>` and `w<workspaceId>=<rev>` pairs, so the
+badge watches one scope however many projects the user sees. A sum of the counters would be
+shorter, but it can come back to an earlier value when a project is lost while another inbox
+moves.
 
 ## Where the code lives
 
 | File                                   | What it holds                                            |
 | -------------------------------------- | -------------------------------------------------------- |
-| `packages/db/drizzle/0070_*.sql`       | `bump_rev`, the trigger functions, and their triggers    |
+| `packages/db/drizzle/0070_*.sql` and later migrations | `bump_rev`, the trigger functions, and their triggers |
 | `apps/api/src/modules/sync/service.ts` | the scope names and the read queries                     |
 | `apps/api/src/modules/sync/index.ts`   | `GET /sync/rev`                                          |
 | `apps/web/src/context/syncContext.tsx` | the one poll every screen shares                         |
 | `apps/web/src/hooks/useLiveRefresh.ts` | what a screen calls                                      |
 | `apps/web/src/utils/revScopes.ts`      | the scope names on the client                            |
 
-Nothing in the application writes a counter. The triggers do, which means a write from the
-worker, the bot, an MCP tool or a hand-typed `UPDATE` in psql moves the marker as surely as a
-write from the API.
+The triggers write the counters, so a write from the worker, the bot, an MCP tool or a
+hand-typed `UPDATE` in psql moves the marker as surely as a write from the API. The API also
+moves `runner-queue:<projectId>` itself when it records a run's steps or writes its trace spans.
 
 ## Using it in a screen
 
@@ -96,22 +102,20 @@ are on, so a hidden tab still reads the inbox marker while its other screens sta
 
 ## Reading the counters
 
-```sql
-select r.scope, r.rev, m.role, pr.permissions
-from revision r
-join project_member m on m.project_id = r.project_id and m.user_id = $userId
-left join team_role pr on pr.id = m.role_id
-where r.scope = any($scopes)
-```
+The API reads, in one query, every requested scope whose row has a project. It keeps a row when
+the caller is a member of that project, owns or manages its team, or reaches it through a
+workspace role. Ask for any other project and no row comes back, so the answer is `"0"`, exactly
+what a scope that has never changed returns. The caller's access decides the rest: each scope
+kind names a resource (`work_items` for the board and an issue, `documents` for a project's Docs
+pages), and a caller whose access may not read it gets the same `"0"`. The inbox names no
+resource — it is the caller's own.
 
-The join is also the access check. Ask for a project you are not a member of and no row comes
-back, so the answer is `"0"`, exactly what a scope that has never changed returns. The role
-decides the rest: each scope kind names a resource (`work_items` for the board and an issue,
-`initiatives` for an initiative), and a member whose role may not read it gets the same `"0"`.
-The inbox names no resource — it is the caller's own.
+The rows of initiatives and of team and workspace Docs have no project, and each has a read of
+its own. An initiative's marker answers whoever sees the initiative. A Docs space's marker
+answers whoever reads that space.
 
-A new scope therefore needs a correct `project_id` on the row and the resource its watchers must
-be allowed to read.
+A new scope of a project therefore needs a correct `project_id` on the row and the resource its
+watchers must be allowed to read.
 
 ## Adding a table to an existing scope
 

@@ -1,6 +1,6 @@
 {
   "title": "خادم MCP",
-  "description": "اربط {app} بتطبيق الذكاء الاصطناعي لديك وأدِر عملك من المحادثة التي تستخدمها كل يوم.",
+  "description": "أدِر مشاريعك من Claude وChatGPT وتطبيقات الذكاء الاصطناعي الأخرى.",
   "disabled": "مُعطَّل",
   "offForTeam": "MCP مقفول لفريق {team}.",
   "offForProject": "فريق {team} مفعّل عنده MCP، بس المشروع ده مقفول.",
@@ -9,12 +9,42 @@
   "keyHint": "أنشئ مفتاحًا من صفحة <link>مفاتيح API</link>، ثم بدّل <code>{apiKey}</code> في المقتطف.",
   "endpoint": "عنوان URL للخادم",
   "clientTabsAria": "العميل",
-  "addToFile": "أضِف إلى <code>{file}</code>",
+  "addTo": "أضف {app} إلى {client}",
+  "addToOther": "أضف {app} إلى تطبيق آخر",
+  "addButton": "إضافة إلى {client}",
+  "manual": "الإعداد يدويًا",
+  "needsHttps": "لا يمكن لـ {client} الوصول إلى {app} إلا عبر عنوان HTTPS عام.",
+  "urlCopied": "تم نسخ عنوان URL",
+  "intro": {
+    "claude": "يُفتح Claude والاسم وعنوان URL للخادم مملوءان مسبقًا. انقر Add ثم Connect وسجّل الدخول.",
+    "chatgpt": "لا يستطيع ChatGPT ملء النموذج من رابط. أضف الخادم في خمس خطوات.",
+    "terminal": "نفّذ الأمرين في الطرفية. يفتح الأمر الثاني المتصفح لتسجيل الدخول.",
+    "grokBuild": "يُفتح Grok Build ويطلب تثبيت الخادم. أكّد ثم سجّل الدخول.",
+    "vscode": "يفتح VS Code صفحة الخادم. انقر Install ثم سجّل الدخول."
+  },
+  "steps": {
+    "claudeOpen": "افتح Customize › Connectors واختر Add custom connector.",
+    "pasteUrl": "الصق عنوان URL للخادم.",
+    "claudeOAuth": "اختر OAuth كطريقة لتسجيل الدخول وانقر Add.",
+    "claudeConnect": "انقر Connect وسجّل الدخول إلى {app}.",
+    "chatgptCopy": "نسخ عنوان URL وفتح ChatGPT",
+    "chatgptAdd": "انقر Add ثم Add custom MCP server.",
+    "chatgptName": "سمِّه {app} والصق عنوان URL الذي نسخته.",
+    "chatgptCreate": "ضع علامة في المربع وانقر Create as a plugin.",
+    "chatgptInstall": "ثبّت الإضافة. سجّل الدخول إلى {app} عند أول استخدام لها في محادثة.",
+    "runInTerminal": "نفّذ هذا في الطرفية.",
+    "addToFile": "أضف إلى <code>{file}</code>:",
+    "signInWhenAsked": "سجّل الدخول إلى {app} عندما يطلب التطبيق ذلك.",
+    "vscodeSignIn": "سجّل الدخول إلى {app} في المتصفح الذي يُفتح عند أول اتصال.",
+    "otherAdd": "في تطبيقك، أضف موصّلًا مخصّصًا أو خادم MCP.",
+    "otherOAuth": "إذا سألك التطبيق عن طريقة تسجيل الدخول، فاختر OAuth.",
+    "otherSignIn": "سجّل الدخول إلى {app} ووافق على الوصول.",
+    "sendHeader": "أي عميل يدعم MCP عبر Streamable HTTP يعمل. وجّهه إلى نقطة النهاية. أرسل ترويسة Authorization: Bearer {apiKey}."
+  },
   "notes": {
-    "claudeCode": "نفّذ هذا في الطرفية.",
+    "claude": "في خطط Team وEnterprise يضيف المالك الموصّل في Organization settings.",
     "vscode": "يتطلّب GitHub Copilot.",
-    "claudeDesktop": "يتصل Claude Desktop بالخوادم البعيدة عبر جسر mcp-remote. يتطلّب Node.js.",
-    "other": "أي عميل يدعم MCP عبر Streamable HTTP يعمل. وجّهه إلى نقطة النهاية. أرسل ترويسة Authorization: Bearer {apiKey}."
+    "claudeDesktop": "يتصل Claude Desktop بالخوادم البعيدة عبر جسر mcp-remote. يتطلّب Node.js."
   },
   "clients": {
     "other": "أخرى"
@@ -24,30 +54,6 @@
     "methodTabsAria": "طريقة الاتصال",
     "method": "OAuth",
     "personalKey": "مفتاح API",
-    "description": "لـ Claude وChatGPT والتطبيقات الأخرى التي تدعم تسجيل الدخول عبر OAuth.",
-    "steps": {
-      "claudeOpen": "افتح Customize › Connectors واختر Add custom connector.",
-      "pasteUrl": "الصق عنوان URL للخادم.",
-      "claudeOAuth": "اختر OAuth كطريقة لتسجيل الدخول وانقر Add.",
-      "claudeConnect": "انقر Connect وسجّل الدخول إلى {app}.",
-      "chatgptOpen": "افتح Plugins، واضغط + واختر Add custom MCP server.",
-      "chatgptOAuth": "الصق عنوان URL للخادم واختر OAuth.",
-      "chatgptInstall": "أنشئ الإضافة وثبّتها.",
-      "chatgptSignIn": "استخدمها في محادثة وسجّل الدخول إلى {app} في المرة الأولى.",
-      "terminalAdd": "أضف الخادم في الطرفية:",
-      "terminalSignIn": "سجّل الدخول إلى {app}. يفتح هذا الأمر المتصفح:",
-      "addToFile": "أضف إلى <code>{file}</code>:",
-      "signInWhenAsked": "سجّل الدخول إلى {app} عندما يطلب التطبيق ذلك.",
-      "vscodeSignIn": "سجّل الدخول إلى {app} في المتصفح الذي يُفتح عند أول اتصال.",
-      "otherAdd": "في تطبيقك، أضف موصّلًا مخصّصًا أو خادم MCP.",
-      "otherOAuth": "إذا سألك التطبيق عن طريقة تسجيل الدخول، فاختر OAuth.",
-      "otherSignIn": "سجّل الدخول إلى {app} ووافق على الوصول."
-    },
-    "notes": {
-      "claude": "في خطط Team وEnterprise يضيف المالك الموصّل في Organization settings.",
-      "chatgpt": "متاح فقط في خطط Business وEnterprise وEdu على الويب.",
-      "vscode": "يتطلب GitHub Copilot."
-    },
     "consent": {
       "title": "هل تسمح لـ {client} بالوصول إلى حسابك؟",
       "titleUnnamed": "هل تسمح لتطبيق بلا اسم بالوصول إلى حسابك؟",

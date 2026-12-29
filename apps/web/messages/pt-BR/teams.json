@@ -837,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "Abra o time para clientes MCP e escolha quais projetos eles alcançam. Um cliente vê o que sua chave de API permite.",
+    "description": "Abra o time para clientes MCP e escolha quais projetos eles alcançam. Um cliente não vê mais do que a pessoa que o conectou.",
     "access": "Acesso MCP",
     "accessHint": "Desligado fecha o time inteiro para MCP.",
     "managerOnly": "Só um dono ou gerente do time pode mudar isto.",

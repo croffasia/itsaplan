@@ -837,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "Takımı MCP istemcilerine açın ve hangi projelere erişebileceklerini belirleyin. Bir istemci yalnızca API anahtarının izin verdiği verileri görür.",
+    "description": "Takımı MCP istemcilerine açın ve hangi projelere erişebileceklerini belirleyin. Bir istemci, onu bağlayan kişinin gördüğünden fazlasını görmez.",
     "access": "MCP erişimi",
     "accessHint": "Kapalıyken tüm takımı MCP erişimine kapatır.",
     "managerOnly": "Bunu yalnızca bir takım sahibi veya yöneticisi değiştirebilir.",

@@ -837,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "Buka tim untuk klien MCP dan pilih proyek mana yang dapat mereka jangkau. Klien memiliki izin sesuai kunci API yang digunakannya.",
+    "description": "Buka tim untuk klien MCP dan pilih proyek mana yang dapat mereka jangkau. Klien tidak melihat lebih dari orang yang menghubungkannya.",
     "access": "Akses MCP",
     "accessHint": "Jika dinonaktifkan, seluruh tim tidak dapat diakses melalui MCP.",
     "managerOnly": "Hanya pemilik atau manajer tim yang dapat mengubah ini.",

@@ -13,7 +13,12 @@ import type { TrelloCard, TrelloScope } from '../../trello-mapping';
 
 const CREDENTIAL = { apiKey: 'trellokey1', token: 'ATTAtoken1' };
 const AUTH = { Authorization: 'OAuth oauth_consumer_key="trellokey1", oauth_token="ATTAtoken1"' };
-const SCOPE: TrelloScope = { boardId: 'board-1', archivedCards: 'skip', memberEmails: {} };
+const SCOPE: TrelloScope = {
+  boardId: 'board-1',
+  archivedCards: 'skip',
+  memberEmails: {},
+  timezone: 'UTC',
+};
 const UPLOAD = 'https://trello.com/1/cards/card-1/attachments/a1/download/shot.png';
 const SIGNED = 'https://storage.example.test/bucket/shot.png?signature=abc';
 

@@ -112,39 +112,42 @@ describe('mapLinearLabels', () => {
 });
 
 describe('mapLinearCycles', () => {
-  it('keeps the dates only and names an unnamed cycle by its number', () => {
+  it("keeps the days of the team's time zone and names an unnamed cycle by its number", () => {
     expect(
-      mapLinearCycles([
-        {
-          id: 'c1',
-          number: 3,
-          name: null,
-          startsAt: '2026-01-05T08:00:00.000Z',
-          endsAt: '2026-01-19T08:00:00.000Z',
-          description: null,
-        },
-        {
-          id: 'c2',
-          number: 4,
-          name: 'Launch',
-          startsAt: '2026-01-19T08:00:00.000Z',
-          endsAt: '2026-02-02T08:00:00.000Z',
-          description: 'Ship it',
-        },
-      ]),
+      mapLinearCycles(
+        [
+          {
+            id: 'c1',
+            number: 3,
+            name: null,
+            startsAt: '2026-01-04T22:00:00.000Z',
+            endsAt: '2026-01-18T22:00:00.000Z',
+            description: null,
+          },
+          {
+            id: 'c2',
+            number: 4,
+            name: 'Launch',
+            startsAt: '2026-01-18T22:00:00.000Z',
+            endsAt: '2026-02-01T22:00:00.000Z',
+            description: 'Ship it',
+          },
+        ],
+        'Europe/Helsinki',
+      ),
     ).toEqual([
       {
         sourceId: 'c1',
         name: 'Cycle 3',
         startDate: '2026-01-05',
-        endDate: '2026-01-19',
+        endDate: '2026-01-18',
         goal: undefined,
       },
       {
         sourceId: 'c2',
         name: 'Launch',
         startDate: '2026-01-19',
-        endDate: '2026-02-02',
+        endDate: '2026-02-01',
         goal: 'Ship it',
       },
     ]);
@@ -612,12 +615,15 @@ describe('fix round 1', () => {
 
   it('gives cycles with a repeated name distinct names', () => {
     const base = { startsAt: '2026-01-05T08:00:00.000Z', endsAt: '2026-01-19T08:00:00.000Z' };
-    const names = mapLinearCycles([
-      { id: 'a', number: 1, name: 'Sprint', description: null, ...base },
-      { id: 'b', number: 2, name: 'sprint', description: null, ...base },
-      { id: 'c', number: 3, name: null, description: null, ...base },
-      { id: 'd', number: 4, name: 'Cycle 3', description: null, ...base },
-    ]).map((c) => c.name);
+    const names = mapLinearCycles(
+      [
+        { id: 'a', number: 1, name: 'Sprint', description: null, ...base },
+        { id: 'b', number: 2, name: 'sprint', description: null, ...base },
+        { id: 'c', number: 3, name: null, description: null, ...base },
+        { id: 'd', number: 4, name: 'Cycle 3', description: null, ...base },
+      ],
+      'UTC',
+    ).map((c) => c.name);
     expect(names[0]).toBe('Sprint');
     expect(names[1]).toBe('sprint (Cycle 2)');
     expect(names[2]).toBe('Cycle 3');

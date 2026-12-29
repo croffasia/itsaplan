@@ -33,8 +33,15 @@ export function useResponsibilities(workspaceId: number) {
 export function useSaveResponsibilities(workspaceId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ ref, config }: { ref: string; config: MatrixConfig }) =>
-      saveResponsibilities(ref, config),
-    onSuccess: () => client.invalidateQueries({ queryKey: qk.responsibilities(workspaceId) }),
+    mutationFn: ({
+      ref,
+      config,
+      previous,
+    }: {
+      ref: string;
+      config: MatrixConfig;
+      previous: MatrixConfig;
+    }) => saveResponsibilities(ref, config, previous),
+    onSettled: () => client.invalidateQueries({ queryKey: qk.responsibilities(workspaceId) }),
   });
 }

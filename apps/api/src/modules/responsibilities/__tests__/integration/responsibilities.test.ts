@@ -90,6 +90,23 @@ describe('project responsibilities', () => {
     expect((await matrix().get()).data!.projects[0].issues[0].owner).toEqual([owner.userId]);
   });
 
+  it('prevents simultaneous first saves and stale changes to a mapped project', async () => {
+    const { api, config, matrix } = await setup();
+    const current = async () => (await matrix().get()).data!.projects[0].config;
+    const previous = await current();
+    const results = await Promise.all([
+      api.responsibilities.put({ ...config, previous }),
+      api.responsibilities.put({ ...config, framework: 'ROCI', previous }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+    const saved = results.find((result) => result.status === 200)!.data!;
+    expect(await current()).toEqual(saved);
+    const update = { ...saved, responsible: config.owner, owner: null };
+    expect((await api.responsibilities.put({ ...update, previous: saved })).data).toEqual(update);
+    expect((await api.responsibilities.put({ ...saved, previous: saved })).status).toBe(409);
+    expect(await current()).toEqual(update);
+  });
+
   it('refreshes open matrices when mappings change or the matrix is turned off', async () => {
     const { api, config } = await setup();
     const current = async () => (await api.issues.board.get()).data!.boardRev;
@@ -151,10 +168,10 @@ describe('project responsibilities', () => {
     await field({ fieldId: group.id }).delete();
     const projects = (await matrix().get()).data!.projects;
     expect(projects.find((p) => p.id === other.project.id)!.config.enabled).toBe(false);
-    expect(projects.find((p) => p.id !== other.project.id)!.config).toMatchObject({
-      responsible: null,
-      owner: null,
-    });
+    const previous = projects.find((p) => p.id !== other.project.id)!.config;
+    expect(previous).toMatchObject({ responsible: null, owner: null });
+    const repaired = { ...previous, responsible: config.owner };
+    expect((await api.responsibilities.put({ ...repaired, previous })).data).toEqual(repaired);
   });
 
   it("keeps projects, member lists, fields and initiatives within the viewer's permissions", async () => {

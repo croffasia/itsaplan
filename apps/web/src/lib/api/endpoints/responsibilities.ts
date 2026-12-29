@@ -42,8 +42,8 @@ export const getResponsibilities = (workspaceId: number, after: number | null) =
   request<MatrixPage>(
     `/workspaces/${workspaceId}/responsibilities${after === null ? '' : '?after=' + after}`,
   );
-export const saveResponsibilities = (ref: string, config: MatrixConfig) =>
+export const saveResponsibilities = (ref: string, config: MatrixConfig, previous: MatrixConfig) =>
   request<MatrixConfig>(`/projects/${ref}/responsibilities`, {
     method: 'PUT',
-    body: JSON.stringify(config),
+    body: JSON.stringify({ ...config, previous }),
   });

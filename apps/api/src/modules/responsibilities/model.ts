@@ -19,6 +19,11 @@ export const responsibilityConfig = t.Object({
   informed: fieldId,
 });
 
+export const responsibilityUpdate = t.Object({
+  ...responsibilityConfig.properties,
+  previous: t.Optional(responsibilityConfig),
+});
+
 const field = t.Object({
   id: t.Number(),
   name: t.String(),

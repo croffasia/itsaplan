@@ -204,7 +204,11 @@ it('reserves the owner for a single member and maps the team field once', async 
   ]);
   await save();
   assert.deepEqual(writes, [
-    ['PUT', '/projects/team.OPS/responsibilities', { ...project.config, framework: 'ROCI' }],
+    [
+      'PUT',
+      '/projects/team.OPS/responsibilities',
+      { ...project.config, framework: 'ROCI', previous: target.config },
+    ],
   ]);
 });
 

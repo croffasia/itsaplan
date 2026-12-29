@@ -2,8 +2,14 @@ import { Elysia } from 'elysia';
 import { assertPermission, requireUser } from '#shared/access';
 import { authContext } from '#shared/auth-context';
 import { guards, requiresPermission } from '#shared/guards';
-import { commonErrors } from '#shared/responses';
-import { MatrixResponse, matrixParams, matrixQuery, responsibilityConfig } from './model';
+import { commonErrors, errors } from '#shared/responses';
+import {
+  MatrixResponse,
+  matrixParams,
+  matrixQuery,
+  responsibilityConfig,
+  responsibilityUpdate,
+} from './model';
 import { readMatrix, saveConfig } from './service';
 
 export const responsibilityRoutes = new Elysia({
@@ -32,16 +38,17 @@ export const responsibilityRoutes = new Elysia({
     '/projects/:projectKey/responsibilities',
     async ({ project, user, body }) => {
       await assertPermission(project.id, user, 'work_items', 'read');
-      return saveConfig(project.id, body);
+      const { previous, ...config } = body;
+      return saveConfig(project.id, config, previous);
     },
     {
       permission: ['custom_fields', 'edit'],
-      body: responsibilityConfig,
-      response: { 200: responsibilityConfig, ...commonErrors },
+      body: responsibilityUpdate,
+      response: { 200: responsibilityConfig, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Configure project responsibilities',
         description:
-          'Map roles to project-wide member fields. Only a single-member field can hold the owner.',
+          'Map roles to project-wide member fields. Only a single-member field can hold the owner. Pass the previous configuration to reject concurrent edits.',
       },
     },
   );

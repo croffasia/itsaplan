@@ -131,7 +131,7 @@ export default function MatrixSettings({
             disabled={stale || !valid || save.isPending}
             onClick={() =>
               save.mutate(
-                { ref: project.ref, config },
+                { ref: project.ref, config, previous: source.config },
                 {
                   onSuccess: () => {
                     toast.success(t('saved'));

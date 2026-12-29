@@ -40,24 +40,53 @@ function memberFields(projectIds: number[]) {
   );
 }
 
-export async function saveConfig(projectId: number, config: Config) {
+// A field can change type after it was mapped.
+function mappedField(
+  role: (typeof roles)[number],
+  id: number | null,
+  fields: { id: number; fieldType: string }[],
+) {
+  return fields.some(
+    (field) => field.id === id && (role !== 'owner' || field.fieldType === 'member'),
+  )
+    ? id
+    : null;
+}
+
+export async function saveConfig(projectId: number, config: Config, previous?: Config) {
   const ids = roles.map((role) => config[role]).filter((id) => id != null);
   if (config.enabled && ids.length === 0) throw new HttpError(400, 'Map at least one role');
   if (new Set(ids).size !== ids.length)
     throw new HttpError(400, 'Use a different field for each role');
 
   await db.transaction(async (tx) => {
-    if (ids.length) {
-      const fields = await tx
-        .select({ id: customField.id, type: customField.fieldType })
-        .from(customField)
-        .where(and(memberFields([projectId]), inArray(customField.id, ids)))
-        .for('share');
-      if (fields.length !== ids.length)
-        throw new HttpError(400, 'Choose member fields shared by every issue in this project');
-      if (fields.some((field) => field.id === config.owner && field.type !== 'member'))
-        throw new HttpError(400, 'The owner field must hold one person');
-    }
+    // The first save has no mapping row to lock.
+    await tx
+      .select({ id: project.id })
+      .from(project)
+      .where(eq(project.id, projectId))
+      .for('no key update');
+    const [current = defaults] = await tx
+      .select()
+      .from(projectResponsibility)
+      .where(eq(projectResponsibility.projectId, projectId));
+    const check = [...ids, ...roles.map((role) => current[role]).filter((id) => id != null)];
+    const fields = await tx
+      .select({ id: customField.id, fieldType: customField.fieldType })
+      .from(customField)
+      .where(and(memberFields([projectId]), inArray(customField.id, check)))
+      .for('share');
+    if (
+      previous &&
+      (previous.enabled !== current.enabled ||
+        previous.framework !== current.framework ||
+        roles.some((role) => previous[role] !== mappedField(role, current[role], fields)))
+    )
+      throw new HttpError(409, 'The role mapping changed. Reopen the matrix.');
+    if (ids.some((id) => !fields.some((field) => field.id === id)))
+      throw new HttpError(400, 'Choose member fields shared by every issue in this project');
+    if (mappedField('owner', config.owner, fields) !== config.owner)
+      throw new HttpError(400, 'The owner field must hold one person');
     await tx
       .insert(projectResponsibility)
       .values({ ...config, projectId })
@@ -160,18 +189,16 @@ async function loadOptions(projects: Map<number, MatrixProject>, enabled: number
   ]);
   for (const { projectId, ...field } of fields) {
     const target = projects.get(projectId)!;
-    if (target.config.owner === field.id && field.fieldType !== 'member') {
-      target.config.owner = null;
-    }
-    if (target.canConfigure || roles.some((role) => target.config[role] === field.id)) {
+    if (
+      target.canConfigure ||
+      roles.some((role) => mappedField(role, target.config[role], [field]) !== null)
+    ) {
       target.fields.push(field as MatrixProject['fields'][number]);
     }
   }
-  // A field can change type after it was mapped.
   for (const target of projects.values()) {
     for (const role of roles) {
-      if (!target.fields.some((field) => field.id === target.config[role]))
-        target.config[role] = null;
+      target.config[role] = mappedField(role, target.config[role], target.fields);
     }
   }
   for (const { projectId, ...member } of members) projects.get(projectId)!.members.push(member);

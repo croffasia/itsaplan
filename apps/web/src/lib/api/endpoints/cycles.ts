@@ -206,10 +206,14 @@ const cycleSettingsPath = (target: CycleTarget) =>
 export const getCycleSettings = (target: CycleTarget) =>
   request<CycleSettings>(cycleSettingsPath(target));
 
-export const saveCycleSettings = (target: CycleTarget, settings: CycleSettings) =>
+export const saveCycleSettings = (
+  target: CycleTarget,
+  settings: CycleSettings,
+  expected: CycleSettings,
+) =>
   request<CycleSettings>(cycleSettingsPath(target), {
     method: 'PUT',
-    body: JSON.stringify(settings),
+    body: JSON.stringify({ ...settings, expected }),
   });
 
 export const getCycleMode = (teamId: number) =>

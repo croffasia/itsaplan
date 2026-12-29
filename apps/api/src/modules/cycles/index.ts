@@ -88,7 +88,12 @@ import {
   type CycleGroupWindow,
   type CycleStatus,
 } from './service';
-import { cycleSettings, readCycleSettings, saveCycleSettings } from './settings';
+import {
+  cycleSettings,
+  cycleSettingsInput,
+  readCycleSettings,
+  saveCycleSettings,
+} from './settings';
 import { previewModeChange, setTeamCycles } from './team-mode';
 
 function projectIds(value?: string): number[] | null {
@@ -154,7 +159,7 @@ export const cycleRoutes = new Elysia({
     {
       permission: ['cycles', 'read'],
       feature: 'cycles',
-      body: cycleSettings,
+      body: cycleSettingsInput,
       response: { 200: cycleSettings, ...commonErrors, ...errors(409) },
       detail: { summary: 'Set project cycle settings', ...requiresPermission(['cycles', 'edit']) },
     },
@@ -180,7 +185,7 @@ export const cycleRoutes = new Elysia({
     {
       params: teamParams,
       teamMember: true,
-      body: cycleSettings,
+      body: cycleSettingsInput,
       response: { 200: cycleSettings, ...commonErrors, ...errors(409) },
       detail: { summary: 'Set team cycle settings' },
     },

@@ -34,6 +34,28 @@ const parallel = {
 describe('parallel cycles', () => {
   beforeEach(resetDb);
 
+  for (const scope of ['project', 'team']) {
+    it(`rejects a stale ${scope} settings form without restoring automatic rollover`, async () => {
+      const { project, team } = await setup();
+      if (scope === 'team') {
+        const mode = await team['cycle-mode'].put({
+          teamCycles: true,
+          firstCycle: sprint('Team', 0, 7),
+        });
+        expect(mode.status).toBe(200);
+      }
+      const settings = (scope === 'team' ? team : project)['cycle-settings'];
+      const expected = (await settings.get()).data!;
+      const off = { ...expected, rollover: 'none' as const };
+      expect((await settings.put({ ...off, expected })).status).toBe(200);
+      expect((await settings.put({ ...parallel, expected })).status).toBe(409);
+      expect((await settings.get()).data).toEqual(off);
+      const changed = await settings.put({ ...off, parallel: true, expected: off });
+      expect(changed.status).toBe(200);
+      expect(changed.data).toEqual({ ...off, parallel: true });
+    });
+  }
+
   it('serializes concurrent creates when overlap is off', async () => {
     const { project } = await setup();
     const responses = await Promise.all([

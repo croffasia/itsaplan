@@ -47,7 +47,8 @@ it('saves project columns and team states separately and clears expired defaults
     states: [],
     rollover: 'selected',
   };
-  const render = (team: boolean) =>
+  const teamSettings: CycleSettings = { ...initial, columnIds: [], states: ['started'] };
+  const render = (team: boolean, projectSettings = initial) =>
     act(async () =>
       root.render(
         <QueryClientProvider client={client}>
@@ -63,7 +64,7 @@ it('saves project columns and team states separately and clears expired defaults
                       { id: 5, name: 'QA' },
                     ] as Column[])
               }
-              initial={team ? { ...initial, columnIds: [], states: ['started'] } : initial}
+              initial={team ? teamSettings : projectSettings}
               active={
                 team
                   ? []
@@ -86,11 +87,12 @@ it('saves project columns and team states separately and clears expired defaults
     act(() => checkboxes()[0]!.click());
     assert.equal(save().disabled, true);
     act(() => checkboxes()[1]!.click());
+    await render(false, { ...initial, rollover: 'none', columnIds: [] });
     await act(async () => save().click());
     assert.deepEqual(writes[0], [
       'PUT',
       '/projects/org.OPS/cycle-settings',
-      { ...initial, columnIds: [5] },
+      { ...initial, columnIds: [5], expected: initial },
     ]);
     await render(true);
     assert.equal(checkboxes().length, 3);
@@ -99,7 +101,12 @@ it('saves project columns and team states separately and clears expired defaults
     assert.deepEqual(writes[1], [
       'PUT',
       '/teams/1/cycle-settings',
-      { ...initial, defaultCycleId: null, columnIds: [], states: ['backlog', 'started'] },
+      {
+        ...teamSettings,
+        defaultCycleId: null,
+        states: ['backlog', 'started'],
+        expected: teamSettings,
+      },
     ]);
   } finally {
     await act(() => root.unmount());

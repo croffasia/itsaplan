@@ -35,7 +35,9 @@ export default function CycleSettingsForm({
   const t = useTranslations('cycles.settings');
   const common = useTranslations('common');
   const state = useTranslations('display.stateTypes');
-  const save = useSaveCycleSettings(target);
+  // A background refresh must not replace the snapshot behind this draft.
+  const [expected] = useState(initial);
+  const save = useSaveCycleSettings(target, expected);
   const [parallel, setParallel] = useState(initial.parallel);
   const [preferred, setPreferred] = useState(initial.defaultCycleId);
   const [rollover, setRollover] = useState(initial.rollover);

@@ -37,7 +37,11 @@ GET and PUT use `/projects/:projectKey/cycle-settings` or `/teams/:teamId/cycle-
 Reading requires cycle access. Project writes require cycle edit access and team writes
 require the same management rights as changing the team cycle mode.
 
-PUT replaces the settings. The initial value is
+PUT replaces the settings. To guard against concurrent edits, include the settings returned
+by GET in the optional `expected` field. A mismatch returns 409 and leaves the settings intact.
+The settings dialog always sends the snapshot it opened with.
+
+The initial value is
 
 ```json
 {

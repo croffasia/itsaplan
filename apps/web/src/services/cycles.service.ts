@@ -278,10 +278,10 @@ export function useCycleSettingsQuery(target: CycleTarget) {
   });
 }
 
-export function useSaveCycleSettings(target: CycleTarget) {
+export function useSaveCycleSettings(target: CycleTarget, expected: CycleSettings) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (settings: CycleSettings) => saveCycleSettings(target, settings),
+    mutationFn: (settings: CycleSettings) => saveCycleSettings(target, settings, expected),
     onSuccess: () => {
       invalidateCycles(qc);
       invalidateCycleIssues(qc);

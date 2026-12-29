@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   appSetting,
   cycle,
@@ -23,6 +24,10 @@ export const cycleSettings = t.Object({
     uniqueItems: true,
     maxItems: 3,
   }),
+});
+export const cycleSettingsInput = t.Object({
+  ...cycleSettings.properties,
+  expected: t.Optional(cycleSettings),
 });
 export type CycleSettings = typeof cycleSettings.static;
 
@@ -85,7 +90,10 @@ export async function readCycleSettings(
   return row ? (row.value as CycleSettings) : defaults;
 }
 
-export async function saveCycleSettings(owner: CycleOwner, settings: CycleSettings) {
+export async function saveCycleSettings(
+  owner: CycleOwner,
+  { expected, ...settings }: typeof cycleSettingsInput.static,
+) {
   const { parallel, defaultCycleId, rollover, columnIds, states } = settings;
   const isTeam = 'teamId' in owner;
   const selected = isTeam ? states : columnIds;
@@ -100,6 +108,8 @@ export async function saveCycleSettings(owner: CycleOwner, settings: CycleSettin
   return db.transaction(async (tx) => {
     const { teamCycles } = await lockCycleOwner(owner, tx);
     if (teamCycles !== isTeam) throw new HttpError(409, 'The cycle mode changed');
+    if (expected && !isDeepStrictEqual(expected, await readCycleSettings(owner, tx)))
+      throw new HttpError(409, 'Cycle settings changed. Reopen the settings and try again.');
     if ('projectId' in owner && columnIds.length) {
       const columns = await tx
         .select({ id: projectColumn.id })

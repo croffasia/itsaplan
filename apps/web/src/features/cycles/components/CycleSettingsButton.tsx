@@ -39,7 +39,7 @@ export default function CycleSettingsButton(props: Props) {
       </Tooltip>
       {open && target && (
         <CycleSettingsDialog
-          key={place?.id}
+          key={'projectKey' in target ? target.projectKey : target.teamId}
           target={target}
           source={
             'projectKey' in props

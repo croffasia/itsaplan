@@ -371,8 +371,8 @@ initiator.
 | An agent in any other case: a REST call, or an MCP call without its running run | None                                                                                        |
 
 The api finds the run or the chat answer of an external agent by the id in its MCP call. The
-runner gives its command the run id, or `chat-<message id>` in a chat answer, in
-`ITSAPLAN_RUN_ID`, and the agent's MCP config sends the id in the `X-Itsaplan-Run-Id` header. The
+runner gives its command the run id in `ITSAPLAN_RUN_ID`, or `chat-<message id>` in a chat
+answer. The agent's MCP config sends that id in the `X-Itsaplan-Run-Id` header. The
 api takes the run only when it is the agent's own run and is running, and the chat answer only
 while the agent writes it. See [Coding agent setup](../runner.md).
 

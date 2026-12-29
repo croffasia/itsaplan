@@ -22,9 +22,9 @@ This package runs such agents on your own machine — one, or several at once.
 of kind External. The key appears one time only, at creation.
 
 **2. Check that MCP reaches the project**, in the team's settings, under MCP. It is on for a new
-project by default (the instance owner sets that default in god mode, under Project defaults),
-and a team owner or manager turns it on or off. The agent reads the issue and
-writes its result through it.
+project by default. The instance owner sets that default in god mode, under Project defaults. A
+team owner or manager turns it on or off. The agent reads the issue and writes its result through
+it.
 
 **3. Give the coding agent the address of that server.** Claude Code, Oh My Pi, Mastra
 Code, and Pi (through `pi-mcp-adapter`) read `.mcp.json` from the folder they run in. For

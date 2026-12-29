@@ -21,9 +21,9 @@ runner's own settings are in its
 The instance can also send the tasks to an endpoint that you run. See
 [Agent endpoint](agent-endpoint.md).
 
-MCP must reach the project. It is on for a new project by default (the instance owner sets that default
-in god mode, under Project defaults), and a team owner or manager turns it on or off in the team's
-settings, under MCP.
+MCP must reach the project. It is on for a new project by default. The instance owner sets that
+default in god mode, under Project defaults. A team owner or manager turns it on or off for each
+project in the team's settings, under MCP.
 
 ## Tool list
 

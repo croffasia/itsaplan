@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { SHARED_DRAFTS_CACHE } from '@/utils/sharedDrafts';
 import { readStoredChat, writeStoredChat } from '@/utils/storedChat';
 import { markSignedIn, request } from './client';
 
 // A 401 means the session behind the cookie is gone. The browser signs out and leaves for
 // the expired screen. On the way it drops its push subscription, so the ended session's
-// notifications stop reaching it, and the stored chats, whose titles the next user would see.
+// notifications stop reaching it, and the stored chats and shares, which the next user would see.
 
 const replacedGlobals = ['window', 'document', 'navigator', 'localStorage', 'Event', 'fetch'];
 
@@ -67,7 +68,11 @@ afterEach(() => {
 });
 
 describe('an ended session', () => {
-  it('drops the push subscription of this browser, its flag and the chats on the way out', async () => {
+  it('drops the push subscription of this browser, its flag, the chats and the shares on the way out', async () => {
+    const dropped: string[] = [];
+    Object.defineProperty(dom.window, 'caches', {
+      value: { delete: async (name: string) => dropped.push(name) },
+    });
     await assert.rejects(request('/projects'));
     for (let i = 0; i < 20 && navigations === 0; i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
@@ -77,6 +82,7 @@ describe('an ended session', () => {
     assert.equal(unsubscribed, true);
     assert.equal(dom.window.localStorage.getItem('pushNotifications'), null);
     assert.equal(readStoredChat('MKT'), null);
+    assert.deepEqual(dropped, [SHARED_DRAFTS_CACHE]);
     assert.equal(navigations, 1);
   });
 

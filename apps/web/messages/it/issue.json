@@ -139,6 +139,14 @@
     "moveColumnMatching": "Stato corrispondente",
     "moveCarriedOver": "Tipo, etichette e campi personalizzati vengono mantenuti se il progetto di destinazione ne ha uno con lo stesso nome. Ciclo e link a issue di questo progetto vengono rimossi. L'iniziativa resta."
   },
+  "shareTarget": {
+    "unavailable": "Il contenuto condiviso è scaduto o non è stato possibile aprirlo. Condividilo di nuovo dall’app di origine.",
+    "tooLarge": "Puoi condividere fino a 10 file per un totale di 50 MB alla volta.",
+    "tooLong": "Il testo condiviso è troppo lungo. Condividi un estratto più breve.",
+    "noProject": "Nessun progetto disponibile per questo contenuto.",
+    "denied": "Scegli un progetto in cui puoi creare issue.",
+    "cannotAttach": "Scegli un progetto in cui puoi allegare file."
+  },
   "create": {
     "title": "Nuova issue",
     "titlePlaceholder": "Titolo issue",

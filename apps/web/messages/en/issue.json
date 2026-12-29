@@ -139,6 +139,14 @@
     "moveColumnMatching": "Matching status",
     "moveCarriedOver": "Type, labels and custom fields are kept where the target project has one of the same name. Cycle and links to issues in this project are removed. The initiative stays."
   },
+  "shareTarget": {
+    "unavailable": "This share has expired or could not be opened. Share it again from the original app.",
+    "tooLarge": "Share up to 10 files and 50 MB at a time.",
+    "tooLong": "The shared text is too long. Share a shorter selection.",
+    "noProject": "No project is available for this share.",
+    "denied": "Choose a project where you can create issues.",
+    "cannotAttach": "Choose a project where you can attach files."
+  },
   "create": {
     "title": "New issue",
     "titlePlaceholder": "Issue title",

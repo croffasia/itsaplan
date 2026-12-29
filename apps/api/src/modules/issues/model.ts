@@ -360,6 +360,7 @@ export const IssueWithFieldsResponse = t.Composite([
 export const BoardIssueResponse = t.Composite([
   t.Omit(IssueResponse, ['description']),
   t.Object({
+    initiativeLabelIds: t.Optional(t.Array(t.Number())),
     links: t.Array(BoardIssueLinkResponse),
     // How many subtasks the issue has, archived ones included — the board lists
     // only active issues, so it cannot count them from the payload itself.

@@ -420,19 +420,22 @@ describe('share', () => {
       },
     );
 
-    it('follows current initiative titles without exposing them on a shared view', async () => {
+    it('follows initiative labels through renames without publishing label IDs', async () => {
       const { asOwner, issueId, columnId } = await setup();
       const project = asOwner.projects({ projectKey: 'MKT' });
-      const january = await project.initiatives.post({ title: 'Январь · Операции' });
+      const label = (await project.labels.post({ name: 'Operations' })).data!;
+      const january = await project.initiatives.post({ title: 'January', labelIds: [label.id] });
       const initiativeId = january.data!.id;
       await asOwner.issues({ issueId }).patch({ initiativeId });
-      const unlinked = await project.issues.post({ columnId, title: 'Операции' });
+      const unlinked = await project.issues.post({
+        columnId,
+        title: 'Operations',
+        labelIds: [label.id],
+      });
       const view = await project.views.post({
         name: 'Monthly review',
         filters: {
-          conditions: [
-            { id: 'c1', field: 'initiativeTitle', op: 'contains', values: ['  оПеРаЦ  '] },
-          ],
+          conditions: [{ id: 'c1', field: 'initiativeLabels', op: 'is', values: [label.id] }],
         },
       });
       const token = (await asOwner.views({ viewId: view.data!.id }).share.post()).data!.token;
@@ -443,7 +446,14 @@ describe('share', () => {
       expect((await shared.issues({ issueId }).get()).data.issue.initiative).toBeNull();
       expect((await shared.issues({ issueId: unlinked.data!.id }).get()).status).toBe(404);
 
-      const march = await project.initiatives.post({ title: 'Операции · Март' });
+      expect((await shared.get()).data.issues[0]).not.toHaveProperty('initiativeLabelIds');
+      await asOwner.views({ viewId: view.data!.id }).share.post({ extended: true });
+      expect((await shared.get()).data.issues[0]).not.toHaveProperty('initiativeLabelIds');
+      expect((await shared.issues({ issueId }).get()).data.issue).not.toHaveProperty(
+        'initiativeLabelIds',
+      );
+
+      const march = await project.initiatives.post({ title: 'March', labelIds: [label.id] });
       const added = await project.issues.post({
         columnId,
         title: 'Review',
@@ -452,6 +462,8 @@ describe('share', () => {
       expect(await ids()).toEqual(expect.arrayContaining([issueId, added.data!.id]));
       const renamed = await asOwner.initiatives({ initiativeId }).patch({ title: 'Archive' });
       expect(renamed.status).toBe(200);
+      expect(await ids()).toEqual(expect.arrayContaining([issueId, added.data!.id]));
+      await asOwner.initiatives({ initiativeId }).patch({ labelIds: [] });
       expect(await ids()).toEqual([added.data!.id]);
       expect((await shared.issues({ issueId }).get()).status).toBe(404);
     });

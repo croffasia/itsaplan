@@ -141,7 +141,10 @@ async function buildScaffold(project: ProjectRow, extended: boolean): Promise<Sh
 // state, type, priority, dates, and its place among the other issues. The people on
 // it, its planning (initiative, cycle), its labels and its custom field values stay
 // private.
-function redactIssue<T extends IssueRow>(row: T): T {
+function redactIssue<T extends IssueRow>(issue: T, extended: boolean) {
+  // Initiative labels are only used to match filters, even on an extended link.
+  const { initiativeLabelIds: _, ...row } = issue;
+  if (extended) return row;
   return {
     ...row,
     initiative: null,
@@ -195,7 +198,7 @@ async function issueBundle(
   const visibleRef = (ref: IssueRef): IssueRef =>
     extended ? ref : { ...ref, assigneeUserId: null };
   const shownParent = parent && shown(parent.id) ? visibleRef(parent) : null;
-  const visible = extended ? issueRow : redactIssue(issueRow);
+  const visible = redactIssue(issueRow, extended);
   return {
     project: scaffold,
     issue: {
@@ -419,7 +422,7 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
     },
     // A shared board never leaks its issues' own individual share tokens.
     issues: cards.map((i) => ({
-      ...(view.shareExtended ? i : redactIssue(i)),
+      ...redactIssue(i, view.shareExtended),
       shareToken: null,
       // The repository may be private.
       source: null,

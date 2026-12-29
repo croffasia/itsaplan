@@ -46,7 +46,7 @@
     "priority": "Приоритет",
     "type": "Тип",
     "initiative": "Инициатива",
-    "initiativeTitle": "Название инициативы",
+    "initiativeLabels": "Метка инициативы",
     "cycle": "Цикл",
     "labels": "Метки",
     "dueDate": "Дедлайн",

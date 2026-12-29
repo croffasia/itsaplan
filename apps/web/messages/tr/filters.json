@@ -46,7 +46,7 @@
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
-    "initiativeTitle": "Girişim başlığı",
+    "initiativeLabels": "Girişim etiketi",
     "cycle": "Döngü",
     "labels": "Etiketler",
     "dueDate": "Bitiş tarihi",

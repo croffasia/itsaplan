@@ -149,26 +149,22 @@ describe('FilterBar', () => {
     assert.deepEqual(changes, [{ conditions: [] }]);
   });
 
-  it('keeps a title filter editable when initiatives are switched off', async () => {
+  it('keeps an initiative label filter editable when initiatives are switched off', async () => {
     await render({
-      conditions: [{ id: 'a', field: 'initiativeTitle', op: 'contains', values: ['Operations'] }],
+      conditions: [{ id: 'a', field: 'initiativeLabels', op: 'is', values: [7] }],
     });
-    assert.ok(document.body.textContent?.includes(filters.operators.contains));
-    assert.equal(document.querySelector('[role="combobox"]'), null);
-    const input = document.querySelector<HTMLInputElement>(
-      `input[aria-label="${filters.fields.initiativeTitle}"]`,
-    );
-    assert.equal(input?.value, 'Operations');
+    assert.ok(document.body.textContent?.includes(filters.fields.initiativeLabels));
+    assert.ok(document.querySelector('[role="combobox"]'));
     act(() =>
       document.querySelector<HTMLButtonElement>(`button[title="${filters.remove}"]`)!.click(),
     );
     assert.deepEqual(changes.at(-1), { conditions: [] });
   });
 
-  for (const op of ['contains', 'is_set'] as const) {
-    it(`can remove a title condition stored with ${op} and no values`, async () => {
+  for (const op of ['is', 'is_not'] as const) {
+    it(`can remove an initiative label condition stored with ${op} and no values`, async () => {
       await render({
-        conditions: [{ id: 'a', field: 'initiativeTitle', op }],
+        conditions: [{ id: 'a', field: 'initiativeLabels', op }],
       } as FilterSet);
       act(() =>
         document.querySelector<HTMLButtonElement>(`button[title="${filters.remove}"]`)!.click(),

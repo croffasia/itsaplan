@@ -118,10 +118,14 @@ describe('shared view calendar feed', () => {
     expect(feed.body).not.toContain(`issue-${hidden.data!.id}@itsaplan`);
   });
 
-  it('matches initiative titles alongside other conditions in a shared calendar', async () => {
+  it('matches initiative labels alongside other conditions in a shared calendar', async () => {
     const { asOwner, columnId, issueId } = await setup();
     const project = asOwner.projects({ projectKey: 'MKT' });
-    const initiative = await project.initiatives.post({ title: 'March Operations' });
+    const label = (await project.labels.post({ name: 'Operations' })).data!;
+    const initiative = await project.initiatives.post({
+      title: 'March Operations',
+      labelIds: [label.id],
+    });
     const dueDate = '2027-03-01';
     await asOwner.issues({ issueId }).patch({ initiativeId: initiative.data!.id, dueDate });
     const urgent = await project.issues.post({
@@ -136,7 +140,7 @@ describe('shared view calendar feed', () => {
       filters: {
         match: 'any',
         conditions: [
-          { id: 'c1', field: 'initiativeTitle', op: 'contains', values: ['operat'] },
+          { id: 'c1', field: 'initiativeLabels', op: 'is', values: [label.id] },
           { id: 'c2', field: 'priority', op: 'is', values: ['urgent'] },
         ],
       },

@@ -87,7 +87,7 @@ const project = {
     { id: 2, name: 'Done', stateType: 'completed', color: '#22aa55' },
   ],
   issueTypes: [],
-  labels: [],
+  labels: [{ id: 7, name: 'Operations', color: '#2288ff', groupId: null }],
   labelGroups: [],
   plannedCycles: [],
   assignees: [
@@ -305,18 +305,14 @@ describe('FilterCommandMenu', () => {
     assert.deepEqual(lastConditions(), [{ field: 'status', op: 'is', values: [1, 2] }]);
   });
 
-  it('offers a title search only with initiatives enabled', async () => {
+  it('offers initiative labels only with initiatives enabled', async () => {
     await render();
-    assert.ok(!texts().includes(filters.fields.initiativeTitle));
+    assert.ok(!texts().includes(filters.fields.initiativeLabels));
     await render({ conditions: [] }, [], true);
     assert.ok(texts().includes(filters.fields.initiative));
-    await act(async () => row(filters.fields.initiativeTitle).click());
-    await type(' Operations ');
-    await act(async () => rows()[0].click());
-    assert.deepEqual(lastConditions(), [
-      { field: 'initiativeTitle', op: 'contains', values: ['Operations'] },
-    ]);
-    assert.equal(closed, 1);
+    await act(async () => row(filters.fields.initiativeLabels).click());
+    await act(async () => row('Operations').click());
+    assert.deepEqual(lastConditions(), [{ field: 'initiativeLabels', op: 'is', values: [7] }]);
   });
 
   it('adds what is typed for a text field', async () => {

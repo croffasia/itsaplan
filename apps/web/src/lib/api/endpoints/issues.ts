@@ -41,6 +41,7 @@ export interface Issue {
   // The initiative this issue is linked to, expanded to id + title for rendering,
   // or null. Set through updateIssue by initiativeId.
   initiative: InitiativeRef | null;
+  initiativeLabelIds?: number[];
   // The cycle this issue is planned into, expanded to id + name for rendering, or
   // null. Set through updateIssue by cycleId.
   cycle: CycleRef | null;

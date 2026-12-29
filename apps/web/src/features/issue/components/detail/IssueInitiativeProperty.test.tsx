@@ -10,12 +10,13 @@ import common from '../../../../../messages/en/common.json';
 import discussions from '../../../../../messages/en/discussions.json';
 import initiatives from '../../../../../messages/en/initiatives.json';
 import issue from '../../../../../messages/en/issue.json';
+import IssueInitiativeProperty from '@/components/common/issue-properties/IssueInitiativeProperty';
 import IssuePanelProperties from './IssuePanelProperties';
 import IssueProperties from './IssueProperties';
 
 function render(
   panel: boolean,
-  { read = true, readOnly = false, linked = true, enabled = true } = {},
+  { read = true, readOnly = false, linked = true, enabled = true, direct = false } = {},
 ) {
   const props: IssuePropertyRowsInput = {
     project: {
@@ -58,7 +59,15 @@ function render(
       <ProjectAccessCtx.Provider
         value={{ ...props.project, viewer: { ...props.project.viewer, role: 'owner' } }}
       >
-        {panel ? (
+        {direct ? (
+          <IssueInitiativeProperty
+            project={props.project}
+            value={null}
+            onChange={() => {}}
+            readOnly
+            defaultOpen={false}
+          />
+        ) : panel ? (
           <IssuePanelProperties {...props} />
         ) : (
           <IssueProperties
@@ -73,6 +82,14 @@ function render(
   );
   return JSDOM.fragment(html);
 }
+
+it('renders an inactive, named pill for an empty read-only value', () => {
+  const root = render(false, { direct: true });
+  const pill = root.querySelector('[data-pill]');
+  assert.equal(pill?.textContent, initiatives.select.label);
+  assert.ok(pill?.classList.contains('text-muted-foreground'));
+  assert.equal(root.querySelector('a'), null);
+});
 
 for (const panel of [true, false]) {
   describe(panel ? 'issue panel' : 'issue page', () => {

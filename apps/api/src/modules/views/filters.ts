@@ -17,7 +17,7 @@ type FilterField =
   | 'priority'
   | 'type'
   | 'initiative'
-  | 'initiativeTitle'
+  | 'initiativeLabels'
   | 'cycle'
   | 'labels'
   | 'dueDate'
@@ -105,6 +105,8 @@ function builtinSetValues(
         : [null];
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
+    case 'initiativeLabels':
+      return issue.initiativeLabelIds ?? [null];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];
     default:
@@ -149,13 +151,6 @@ function matchCondition(
   cond: FilterCondition,
   columnStateType: Map<number, string>,
 ): boolean {
-  if (cond.field === 'initiativeTitle') {
-    const value = cond.values?.[0];
-    if (cond.op !== 'contains' || !issue.initiative || typeof value !== 'string') return false;
-    const needle = value.trim().toLowerCase();
-    return needle !== '' && issue.initiative.title.toLowerCase().includes(needle);
-  }
-
   const cfId = parseCustomFieldKey(cond.field);
   const isDate = cfId == null && DATE_FIELDS.includes(cond.field as FilterField);
 

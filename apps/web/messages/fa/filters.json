@@ -46,7 +46,7 @@
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",
-    "initiativeTitle": "عنوان ابتکار",
+    "initiativeLabels": "برچسب ابتکار",
     "cycle": "سیکل",
     "labels": "برچسب‌ها",
     "dueDate": "تاریخ سررسید",

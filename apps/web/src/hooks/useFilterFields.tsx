@@ -235,6 +235,16 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
     const columns = same ? firstsOfName(project.columns, same.columns) : project.columns;
     const issueTypes = same ? firstsOfName(project.issueTypes, same.types) : project.issueTypes;
     const labels = same ? firstsOfName(project.labels, same.labels) : project.labels;
+    // A label is also found by the name of its group.
+    const labelOptions = labels.map((l) => {
+      const group = l.groupId != null ? labelGroups.get(l.groupId) : undefined;
+      return {
+        value: l.id,
+        label: l.name,
+        icon: colorDot(l.color),
+        keywords: group ? [group] : undefined,
+      };
+    });
     const specs: FieldSpec[] = [
       {
         field: 'status',
@@ -338,10 +348,11 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
         ],
       },
       {
-        field: 'initiativeTitle',
-        label: t('fields.initiativeTitle'),
-        icon: <Navigation2 />,
-        kind: 'text',
+        field: 'initiativeLabels',
+        label: t('fields.initiativeLabels'),
+        icon: <Tag />,
+        kind: 'set',
+        options: labelOptions,
       },
       {
         field: 'cycle',
@@ -363,16 +374,7 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
         label: t('fields.labels'),
         icon: <Tag />,
         kind: 'set',
-        // A label is also found by the name of its group.
-        options: labels.map((l) => {
-          const group = l.groupId != null ? labelGroups.get(l.groupId) : undefined;
-          return {
-            value: l.id,
-            label: l.name,
-            icon: colorDot(l.color),
-            keywords: group ? [group] : undefined,
-          };
-        }),
+        options: labelOptions,
       },
       {
         field: 'project',
@@ -412,7 +414,7 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
     const features = projectFeatures(project.project, project.merged != null);
     const used = new Set((kept?.conditions ?? []).map((c) => c.field));
     return specs.filter((s) => {
-      const field = s.field === 'initiativeTitle' ? 'initiative' : s.field;
+      const field = s.field === 'initiativeLabels' ? 'initiative' : s.field;
       return isFieldEnabled(field as GroupField, features) || used.has(s.field);
     });
   };

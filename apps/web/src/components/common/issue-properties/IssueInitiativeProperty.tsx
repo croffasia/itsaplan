@@ -24,16 +24,16 @@ export default function IssueInitiativeProperty({
   defaultOpen: boolean;
 }) {
   const { can } = usePermissions(project);
-  const t = useTranslations('discussions.open');
+  const t = useTranslations();
   const { workspaceSlug, ref } = project.project;
   return (
     <div className="flex min-w-0 items-center">
       {readOnly ? (
         <ReadOnlyPill>
-          <Pill active>
+          <Pill active={!!value}>
             <Navigation2 />
             <span className="truncate" dir="auto">
-              {value?.title}
+              {value?.title ?? t('initiatives.select.label')}
             </span>
           </Pill>
         </ReadOnlyPill>
@@ -50,13 +50,13 @@ export default function IssueInitiativeProperty({
           <TooltipTrigger asChild>
             <Link
               href={initiativeLink(workspaceSlug, value.id, ref)}
-              aria-label={t('initiative')}
+              aria-label={t('discussions.open.initiative')}
               className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowUpRight className="size-4" />
             </Link>
           </TooltipTrigger>
-          <TooltipContent>{t('initiative')}</TooltipContent>
+          <TooltipContent>{t('discussions.open.initiative')}</TooltipContent>
         </Tooltip>
       )}
     </div>

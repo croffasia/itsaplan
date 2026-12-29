@@ -54,6 +54,7 @@ export default function TableView({
   newIssueDefaults,
   columnCounts,
   readOnly,
+  scoped,
   widthScope,
 }: TableViewProps) {
   const groupLabels = useGroupLabels();
@@ -209,7 +210,9 @@ export default function TableView({
   }
 
   // An ungrouped table with no issues holds only its add row.
-  if (items.every((it) => it.kind === 'add')) return <WorkItemsEmpty filters={filters} />;
+  if (items.every((it) => it.kind === 'add')) {
+    return <WorkItemsEmpty filters={filters} readOnly={readOnly} scoped={scoped} />;
+  }
 
   return (
     <BulkSelection project={project} issues={project.issues} readOnly={readOnly}>

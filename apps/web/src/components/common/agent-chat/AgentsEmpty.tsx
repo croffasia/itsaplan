@@ -8,7 +8,12 @@ import AgentsEmptyArt from './AgentsEmptyArt';
 export default function AgentsEmpty({ children }: { children: ReactNode }) {
   const t = useTranslations('teams.agents');
   return (
-    <EmptyState art={<AgentsEmptyArt />} title={t('empty')} description={t('emptyHint')}>
+    <EmptyState
+      art={<AgentsEmptyArt />}
+      title={t('empty')}
+      description={t('emptyHint')}
+      docs="ai-agents"
+    >
       {children}
     </EmptyState>
   );

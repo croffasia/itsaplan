@@ -24,6 +24,7 @@ export default function SettingsFormsPage() {
     <SectionPageView
       title={text.label}
       description={text.description}
+      docs="requests"
       toolbar={<PageToolbar create={<SettingsFormsCreateMenu onCreate={setLocked} />} />}
       wide
     >

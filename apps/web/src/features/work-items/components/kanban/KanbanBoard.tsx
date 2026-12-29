@@ -9,7 +9,9 @@ import SwimlaneBoard from './SwimlaneBoard';
 // Both share one multi-select.
 export default function KanbanBoard(props: WorkItemsViewProps) {
   if (props.project.issues.length === 0 && !props.settings.showEmptyGroups) {
-    return <WorkItemsEmpty filters={props.filters} />;
+    return (
+      <WorkItemsEmpty filters={props.filters} readOnly={props.readOnly} scoped={props.scoped} />
+    );
   }
 
   return (

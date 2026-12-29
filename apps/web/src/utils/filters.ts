@@ -1,7 +1,7 @@
 // Client-side filter model and matching engine for the project views. A view's
 // filters are stored in the DB (kanban_views.filters) as a FilterSet; the same
 // set is applied to every layout (Project, Table, Timeline, Calendar) before the
-// issues are handed to the view. The server never inspects this shape.
+// issues are handed to the view. Keep matching in sync with the API for public views.
 
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -24,6 +24,7 @@ export type BuiltinFilterField =
   | 'priority' // priority string, or null for "no priority"
   | 'type' // issue type id, or null for "no type"
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
+  | 'initiativeLabels'
   | 'cycle' // cycle id or `status:<status>`, or null for "no cycle"
   | 'labels' // label ids (a issue has any/none of the chosen ones)
   | 'project' // project id, on a board
@@ -197,7 +198,7 @@ function wantedValues(cond: FilterCondition, lookup: Lookup): FilterValue[] {
   let same: Map<number, number> | undefined;
   if (cond.field === 'status') same = lookup.same?.columns;
   else if (cond.field === 'type') same = lookup.same?.types;
-  else if (cond.field === 'labels') same = lookup.same?.labels;
+  else if (cond.field === 'labels' || cond.field === 'initiativeLabels') same = lookup.same?.labels;
   if (!same) return cond.values;
   return cond.values.map((value) => (typeof value === 'number' ? firstOf(same, value) : value));
 }
@@ -230,10 +231,11 @@ function builtinSetValues(issue: Issue, field: BuiltinFilterField, lookup: Looku
         : [null];
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
-    case 'labels':
-      return issue.labelIds.length
-        ? issue.labelIds.map((id) => firstOf(lookup.same?.labels, id))
-        : [null];
+    case 'initiativeLabels':
+    case 'labels': {
+      const ids = field === 'labels' ? issue.labelIds : issue.initiativeLabelIds;
+      return ids?.length ? ids.map((id) => firstOf(lookup.same?.labels, id)) : [null];
+    }
     case 'project':
       return [issue.projectId];
     default:

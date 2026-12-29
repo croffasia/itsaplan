@@ -14,6 +14,7 @@ export default function InitiativesEmpty({ onCreate }: { onCreate?: () => void }
       art={<InitiativesEmptyArt />}
       title={t('emptyTitle')}
       description={t('emptyDescription')}
+      docs="initiatives"
     >
       {onCreate && (
         <Button size="sm" onClick={onCreate}>

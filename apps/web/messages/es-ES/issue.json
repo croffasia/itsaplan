@@ -329,7 +329,8 @@
     "label": "Ciclo",
     "search": "Planificar en un ciclo…",
     "empty": "Sin ciclos.",
-    "none": "Sin ciclo"
+    "none": "Sin ciclo",
+    "open": "Abrir ciclo"
   },
   "cycleHistory": {
     "title": "Historial de ciclos"

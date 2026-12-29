@@ -34,8 +34,7 @@ export function activeNavItem<T extends SectionNavItem>(
 
 // A rail listing the sections of a page. It highlights the active one and reports
 // the section clicked. The caller places and sizes it through `className`. Collapsed,
-// it shows the icons only, each label in a tooltip; the icons run in a row below `lg`,
-// where the page stacks its rails.
+// it shows the icons only, each label in a tooltip.
 export function SectionNav({
   sections,
   activeId,
@@ -53,7 +52,7 @@ export function SectionNav({
 }) {
   return (
     <nav className={className} aria-label={label}>
-      <ul className={collapsed ? 'flex flex-wrap gap-0.5 lg:flex-col' : 'space-y-0.5'}>
+      <ul className="space-y-0.5">
         {sections.map((section) => {
           const active = section.id === activeId;
           const Icon = section.icon;

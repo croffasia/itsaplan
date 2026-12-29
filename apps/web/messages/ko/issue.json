@@ -329,7 +329,8 @@
     "label": "사이클",
     "search": "사이클에 계획…",
     "empty": "사이클이 없습니다.",
-    "none": "사이클 없음"
+    "none": "사이클 없음",
+    "open": "사이클 열기"
   },
   "cycleHistory": {
     "title": "사이클 기록"

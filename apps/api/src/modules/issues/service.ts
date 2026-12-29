@@ -4,6 +4,7 @@ import {
   issue,
   issueStatus,
   issueLabel,
+  initiativeLabel,
   label,
   projectColumn,
   issueType,
@@ -167,6 +168,7 @@ export interface IssueRow {
   // its expiry reads as not shared (shareToken null) even before the sweep clears it.
   shareExpiresAt: string | null;
   labelIds: number[];
+  initiativeLabelIds?: number[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
   // UI can filter by custom fields without a per-issue fetch. Only the lists fill
@@ -188,6 +190,7 @@ interface IssueRowParts {
     completedAt: Date | null;
   } | null;
   labelIds: number[];
+  initiativeLabelIds?: number[];
   statusSince: Date;
   loggedMinutes: number;
   source: string | null;
@@ -235,6 +238,7 @@ export function toIssueRow({
     shareExtended: shared && row.shareExtended,
     shareExpiresAt: shared && row.shareExpiresAt ? iso(row.shareExpiresAt) : null,
     labelIds: r.labelIds,
+    ...(r.initiativeLabelIds?.length && { initiativeLabelIds: r.initiativeLabelIds }),
     fieldValues: r.fieldValues ? toFieldValues(r.fieldValues) : [],
     source: r.source,
   };
@@ -269,7 +273,7 @@ export async function listIssues(project: ProjectRow): Promise<IssueRow[]> {
 // columns read in the same query.
 export function activeIssueRows<T extends SelectedFields>(projectIds: number[], extra: T) {
   return (
-    selectIssueRows(extra)
+    selectIssueRows({ ...extra, initiativeLabelIds })
       .where(and(inArray(issue.projectId, projectIds), isNull(issue.archivedAt)))
       // Cards share a position after a move between columns; id keeps them in one order,
       // the same one list_issues gives for sort=position.
@@ -342,6 +346,12 @@ const loggedMinutes = sql<number>`(
   SELECT coalesce(sum(w.minutes), 0)::float8 FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
 const labelIds = sql<number[]>`array(
   SELECT l.label_id FROM ${issueLabel} l WHERE l.issue_id = ${issue}.id)`;
+
+// A workspace initiative can hold labels of projects the issue reader cannot see.
+const initiativeLabelIds = sql<number[]>`array(
+  SELECT il.label_id FROM ${initiativeLabel} il
+  JOIN ${label} l ON l.id = il.label_id
+  WHERE il.initiative_id = ${issue}.initiative_id AND l.project_id = ${issue}.project_id)`;
 
 // The issue_field_* rows of the issue, one entry per field that has any; toFieldValues
 // shapes them.

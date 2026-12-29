@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MemberCandidate } from '@/lib/api/endpoints/members';
-import type { MemberOption } from '../components/members/MemberPicker';
 import { OWNER_VALUE, chosenRole, ownerOffered } from './addMemberRole';
+import type { MemberOption } from './memberOption';
 
 function candidate(isAgent: boolean): MemberOption {
   const c: MemberCandidate = {
@@ -17,14 +17,16 @@ function candidate(isAgent: boolean): MemberOption {
 }
 
 describe('add member role', () => {
-  it('offers Owner for a person or an invite, never for an agent', () => {
-    assert.equal(ownerOffered(true, candidate(false)), true);
-    assert.equal(ownerOffered(true, { kind: 'invite', email: 'x@example.com' }), true);
-    assert.equal(ownerOffered(true, candidate(true)), false);
-    assert.equal(ownerOffered(false, candidate(false)), false);
+  it('offers Owner while nobody picked is an agent', () => {
+    const person = candidate(false);
+    const invite: MemberOption = { kind: 'invite', email: 'x@example.com' };
+    assert.equal(ownerOffered(true, []), true);
+    assert.equal(ownerOffered(true, [person, invite]), true);
+    assert.equal(ownerOffered(true, [person, invite, candidate(true)]), false);
+    assert.equal(ownerOffered(false, [person]), false);
   });
 
-  it('falls back to the default role when Owner was picked before choosing an agent', () => {
+  it('falls back to the default role when Owner is not on offer', () => {
     assert.equal(chosenRole(OWNER_VALUE, 7, false), '7');
     assert.equal(chosenRole(OWNER_VALUE, 7, true), OWNER_VALUE);
     assert.equal(chosenRole('9', 7, false), '9');

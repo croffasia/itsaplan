@@ -9,15 +9,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 // A space, a place or a tool on the rail: its icon, named by its tooltip, a count when it has one,
 // a dot while something works in it, and a red or yellow dot while something there needs attention
-// (`alert`). With `href` it is a link; hovering it plays its icon. The
-// tools at the foot of the rail are `small`. A button passes the rest of its props on, so it can
-// open a popover; `hideTooltip` keeps the tooltip off while what it opened is showing. Each time
-// `play` turns on, the icon plays once, as on hover.
+// (`alert`). With `href` it is a link, opened in a new tab when `external`; hovering it plays its
+// icon. The tools at the foot of the rail are `small`. A button passes the rest of its props on, so
+// it can open a popover; `hideTooltip` keeps the tooltip off while what it opened is showing. Each
+// time `play` turns on, the icon plays once, as on hover.
 export default function SidebarRailButton({
   icon: Icon,
   label,
   active,
   href,
+  external = false,
   onClick,
   badge,
   live = false,
@@ -32,6 +33,7 @@ export default function SidebarRailButton({
   label: string;
   active: boolean;
   href?: string;
+  external?: boolean;
   onClick?: () => void;
   badge?: number;
   live?: boolean;
@@ -84,6 +86,7 @@ export default function SidebarRailButton({
         {href ? (
           <Link
             href={href}
+            {...(external && { target: '_blank', rel: 'noreferrer' })}
             onClick={onClick}
             aria-label={label}
             aria-current={active ? 'page' : undefined}

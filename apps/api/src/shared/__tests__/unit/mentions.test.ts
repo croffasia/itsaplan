@@ -44,6 +44,16 @@ describe('parseMentionHandles', () => {
     expect(parseMentionHandles('https://x.com/@ada is theirs')).toEqual([]);
   });
 
+  it('does not take an escaped backtick or bracket for markup', () => {
+    expect(parseMentionHandles('\\` `@ada`')).toEqual([]);
+    expect(parseMentionHandles('\\`@ada\\`')).toEqual(['ada']);
+    expect(parseMentionHandles('\\\\`@ada`')).toEqual([]);
+    expect(parseMentionHandles('\\[x\\](https://x.com/a)@ada')).toEqual([]);
+    expect(parseMentionHandles('[a \\](b) @ada](https://x.com/\\)@bob)')).toEqual([]);
+    expect(parseMentionHandles('HTTPS://x.com/@ada')).toEqual([]);
+    expect(parseMentionHandles('_https://x.com/@ada_ ftp://x.com/@bob')).toEqual([]);
+  });
+
   it('reads a mention next to markup that never closes', () => {
     expect(parseMentionHandles('[[[ @ada <<< @bob ![ @carol `')).toEqual(['ada', 'bob', 'carol']);
     expect(parseMentionHandles('[a]( [b]( @ada')).toEqual(['ada']);
@@ -53,7 +63,9 @@ describe('parseMentionHandles', () => {
   // The markup scan must stay linear: an unclosed opener repeated for the whole text
   // is the case where a scan that restarts at every opener goes quadratic.
   it('scans a text of unclosed markup openers in linear time', () => {
-    const openers = ['['.repeat(100_000), '<'.repeat(100_000), '[a]('.repeat(25_000)];
+    const openers = ['[', '<', '[a](', '[\\', '\\[', '[a](\\', '\\`'].map((opener) =>
+      opener.repeat(100_000 / opener.length),
+    );
     for (const text of openers) {
       const started = performance.now();
       expect(parseMentionHandles(`${text.slice(0, 99_990)} cc @ada`)).toEqual(['ada']);

@@ -11,3 +11,8 @@ export function pickGroupKey(item: AgentPickItem): string {
   if (!item.group) return '';
   return item.groupKey ?? pickGroupHeading(item);
 }
+
+// The items a "select all" may act on: those that are on or can be turned on.
+export function choosableIds(items: AgentPickItem[], selected: number[]): number[] {
+  return items.filter((item) => !item.blocked || selected.includes(item.id)).map((item) => item.id);
+}

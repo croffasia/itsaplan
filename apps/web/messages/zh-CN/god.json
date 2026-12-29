@@ -223,6 +223,8 @@
     "traceForever": "永久",
     "maxRunTime": "会话时长上限",
     "maxRunTimeHint": "超过此时间的会话会被停止并记为失败。代理自身的上限只能更短。聊天不受限制。",
+    "modelWait": "每次会话的模型等待时间（秒）",
+    "modelWaitHint": "仅适用于已启用首个令牌等待功能的 OpenAI 兼容凭据。会话中的所有调用共享这段额外时间，用于网络延迟、排队和提示词处理。设为 0 时，等待时间计入会话时限。",
     "runMinutes": "{minutes, plural, other {# 分钟}}",
     "runSeconds": "{seconds} 秒",
     "concurrentRuns": "同时会话数",

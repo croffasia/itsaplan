@@ -315,15 +315,23 @@ describe('agent skills', () => {
 
   // A skill library is managed over MCP, so every route here is tagged except the file
   // upload: an MCP call carries JSON, and uploading files is left to the UI.
-  it('exposes every skill route to MCP', () => {
+  it('exposes the team skill routes to MCP except file uploads', () => {
     const untagged = untaggedRoutes(
-      (route) => route.includes('agent-skills') || route.endsWith('/skills'),
+      (route) =>
+        route.includes('/teams/:teamId/') &&
+        (route.includes('agent-skills') || route.endsWith('/skills')),
     );
     expect(untagged).toEqual(['POST /teams/:teamId/agent-skills/:skillId/references']);
+    expect(
+      untaggedRoutes((route) => route.includes('/workspaces/:workspaceId/agent-skills')),
+    ).toHaveLength(12);
   });
 
   it('lets a team member read the library when their project role grants it', async () => {
-    const { asOwner, teamId } = await setup();
+    const { owner, asOwner, teamId } = await setup();
+    const shared = await asOwner
+      .workspaces({ workspaceId: owner.workspaceId! })
+      ['agent-skills'].post({ source: 'inline', markdown: SKILL_MD });
     await skills(asOwner, teamId).post({ source: 'inline', markdown: SKILL_MD });
     const role = await createRole(asOwner, 'MKT', {
       name: 'Skill reader',
@@ -334,6 +342,11 @@ describe('agent skills', () => {
     const list = await skills(asMember, teamId).get();
     expect(list.status).toBe(200);
     expect(list.data?.items).toHaveLength(1);
+    const options = await skills(asMember, teamId).options.get();
+    expect(options.data?.map((skill) => skill.id)).toContain(shared.data!.id);
+    const entry = skills(asMember, teamId)({ skillId: shared.data!.id });
+    expect((await entry.markdown.get()).data?.markdown).toBe(SKILL_MD);
+    expect((await entry.patch({ markdown: 'changed' })).status).toBe(403);
     // Reading is all that role grants.
     expect(
       (await skills(asMember, teamId).post({ source: 'inline', markdown: 'body' })).status,

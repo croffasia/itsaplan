@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { AgentPickItem } from './AgentPickList';
 import { AgentPickerGroup } from './AgentPickerGroup';
 
-// The last chip of a group: how many of its items are off, and a picker of those items. The
+// The last chip of a group: how many of its items can be turned on, and a picker of those. The
 // picker keeps the items that were off when it opened, so one turned on stays in it to be
 // cleared again, and an item that was already on is never turned off here without the
 // confirmation the chips ask for. The chip stays while its picker is open.
@@ -23,7 +23,9 @@ export function AgentPickMore({
 }) {
   const t = useTranslations('teams.agents');
   const [shown, setShown] = useState<number[] | null>(null);
-  const offIds = items.filter((item) => !selected.includes(item.id)).map((item) => item.id);
+  const offIds = items
+    .filter((item) => !item.blocked && !selected.includes(item.id))
+    .map((item) => item.id);
   if (offIds.length === 0 && !shown) return null;
 
   return (

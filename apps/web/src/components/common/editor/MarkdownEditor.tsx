@@ -267,7 +267,9 @@ export default function MarkdownEditor({
         return pasteMarkdown(editor, event.clipboardData);
       },
     },
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor, transaction }) => {
+      // Opening a text that ends in a list adds an empty paragraph under it: not an edit.
+      if (!transaction.docChanged) return;
       changedRef.current = true;
       onChange?.(editor.storage.markdown.getMarkdown());
     },

@@ -7,13 +7,14 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { teamParams } from '#modules/teams/model';
-import { MAX_SKILL_BYTES, importGithubSkill, discoverGithubSkills } from './skill-format';
+import { createLibrarySkill, uploadSkillReference, saveSkillReference } from './library';
+import { discoverGithubSkills } from './skill-format';
 import {
   DiscoveredSkillListResponse,
   RefContentResponse,
   SkillListResponse,
   SkillPageResponse,
-  skillListQuery,
+  teamSkillListQuery,
   SkillMarkdownResponse,
   SkillResponse,
   agentParams,
@@ -26,34 +27,24 @@ import {
   updateSkillBody,
   uploadReferenceBody,
 } from './model';
+import { withCopies } from './copies';
 import {
   listSkills,
+  listSharedSkills,
   listSkillOptions,
   getSkill,
   getSkillMarkdown,
   getSkillRefContent,
-  createSkill,
-  createSkillFromFiles,
   updateSkill,
   deleteSkill,
-  addReference,
-  updateReference,
   deleteReference,
   listAgentSkills,
   setAgentSkills,
 } from './service';
 import { agentInTeam, agentScopeOf, assertFullAgentAccess } from '../core/service';
 
-// Reference-file bytes are capped like the skill markdown.
-const MAX_REF_BYTES = MAX_SKILL_BYTES;
-
-// The skill library belongs to the team and serves every project it owns, so the
-// routes sit under :teamId, gated by the agent_skills resource on the team: its owner
-// and managers always, an owner of one of its projects always, another member when a
-// project role of theirs grants it.
-//
-// Which skills an agent has enabled sits under :teamId too — the agent belongs to the
-// team, and only that team's skills may be enabled on it.
+// The team's library stays private. The picker, individual reads and the list's workspace
+// scope also give shared skills of its workspace. Only workspace managers may change those.
 export const agentSkillRoutes = new Elysia({
   name: 'agent-skills',
   detail: { tags: ['Agent Skills'] },
@@ -63,23 +54,25 @@ export const agentSkillRoutes = new Elysia({
 
   .get(
     '/teams/:teamId/agent-skills',
-    ({ membership, query }) =>
-      paginate(query, (window) =>
-        listSkills(membership.teamId, window, {
-          search: query.search,
-          sources: query.source?.split(','),
-        }),
-      ),
+    ({ membership: { teamId, userId }, query }) =>
+      paginate(query, async (window) => {
+        const filter = { search: query.search, sources: query.source?.split(',') };
+        const page =
+          query.scope === 'workspace'
+            ? await listSharedSkills(teamId, window, filter)
+            : await listSkills({ teamId }, window, filter);
+        return withCopies(page, { teamId }, userId);
+      }),
     {
       params: teamParams,
-      query: skillListQuery,
+      query: teamSkillListQuery,
       teamPermission: ['agent_skills', 'read'],
       response: { 200: SkillPageResponse, ...accessErrors },
       detail: {
         summary: 'List agent skills',
         description:
-          "List the team's skill library, one page at a time, with each skill's reference files. " +
-          'For the full library at once, use list_agent_skill_options.',
+          "List the team's skill library, or the skills its workspace shares, one page at a time, " +
+          "with each skill's reference files. For both at once, use list_agent_skill_options.",
         ...mcpTool('list_agent_skills'),
       },
     },
@@ -87,14 +80,14 @@ export const agentSkillRoutes = new Elysia({
 
   .get(
     '/teams/:teamId/agent-skills/options',
-    ({ membership }) => listSkillOptions(membership.teamId),
+    ({ membership }) => listSkillOptions({ teamId: membership.teamId }),
     {
       params: teamParams,
       teamPermission: ['agent_skills', 'read'],
       response: { 200: SkillListResponse, ...accessErrors },
       detail: {
         summary: 'List every agent skill',
-        description: "List the team's full skill library at once. Use list_agent_skills for pages.",
+        description: 'List team and shared workspace skills available to this team.',
         ...mcpTool('list_agent_skill_options'),
       },
     },
@@ -102,11 +95,7 @@ export const agentSkillRoutes = new Elysia({
 
   .get(
     '/teams/:teamId/agent-skills/:skillId',
-    async ({ params, membership }) => {
-      const skill = await getSkill(params.skillId, membership.teamId);
-      if (!skill) throw new HttpError(404, 'Skill not found');
-      return skill;
-    },
+    ({ params, membership }) => getSkill(params.skillId, { teamId: membership.teamId }),
     {
       params: skillParams,
       teamPermission: ['agent_skills', 'read'],
@@ -125,7 +114,7 @@ export const agentSkillRoutes = new Elysia({
   .get(
     '/teams/:teamId/agent-skills/:skillId/markdown',
     async ({ params, membership }) => {
-      const markdown = await getSkillMarkdown(params.skillId, membership.teamId);
+      const markdown = await getSkillMarkdown(params.skillId, { teamId: membership.teamId });
       return { markdown };
     },
     {
@@ -144,7 +133,11 @@ export const agentSkillRoutes = new Elysia({
   .get(
     '/teams/:teamId/agent-skills/:skillId/references/content',
     async ({ params, membership, query }) => {
-      const content = await getSkillRefContent(params.skillId, membership.teamId, query.path);
+      const content = await getSkillRefContent(
+        params.skillId,
+        { teamId: membership.teamId },
+        query.path,
+      );
       return { content };
     },
     {
@@ -183,36 +176,8 @@ export const agentSkillRoutes = new Elysia({
   .post(
     '/teams/:teamId/agent-skills',
     async ({ membership, body, set }) => {
-      if (body.source === 'github') {
-        if (!body.sourceUrl)
-          throw new HttpError(400, 'A GitHub URL is required for a github skill');
-        const imported = await importGithubSkill(body.sourceUrl);
-        if (imported.markdown.length > MAX_SKILL_BYTES) {
-          throw new HttpError(413, 'Skill markdown is too large');
-        }
-        set.status = 201;
-        return createSkillFromFiles(membership.teamId, {
-          name: body.name ?? null,
-          description: body.description ?? null,
-          markdown: imported.markdown,
-          source: 'github',
-          sourceUrl: body.sourceUrl,
-          refs: imported.refs,
-        });
-      }
-
-      const markdown = body.markdown ?? '';
-      if (!markdown.trim()) throw new HttpError(400, 'Skill markdown is required');
-      if (markdown.length > MAX_SKILL_BYTES)
-        throw new HttpError(413, 'Skill markdown is too large');
       set.status = 201;
-      return createSkill(membership.teamId, {
-        name: body.name ?? null,
-        description: body.description ?? null,
-        markdown,
-        source: body.source,
-        sourceUrl: body.sourceUrl ?? null,
-      });
+      return createLibrarySkill({ teamId: membership.teamId }, body);
     },
     {
       params: teamParams,
@@ -231,14 +196,8 @@ export const agentSkillRoutes = new Elysia({
 
   .patch(
     '/teams/:teamId/agent-skills/:skillId',
-    async ({ params, membership, body }) => {
-      if (body.markdown !== undefined && body.markdown.length > MAX_SKILL_BYTES) {
-        throw new HttpError(413, 'Skill markdown is too large');
-      }
-      const skill = await updateSkill(params.skillId, membership.teamId, body);
-      if (!skill) throw new HttpError(404, 'Skill not found');
-      return skill;
-    },
+    ({ params, membership, body }) =>
+      updateSkill(params.skillId, { teamId: membership.teamId }, body),
     {
       body: updateSkillBody,
       params: skillParams,
@@ -255,7 +214,7 @@ export const agentSkillRoutes = new Elysia({
   .delete(
     '/teams/:teamId/agent-skills/:skillId',
     async ({ params, membership }) => {
-      const ok = await deleteSkill(params.skillId, membership.teamId);
+      const ok = await deleteSkill(params.skillId, { teamId: membership.teamId });
       if (!ok) throw new HttpError(404, 'Skill not found');
       return noContent();
     },
@@ -265,7 +224,9 @@ export const agentSkillRoutes = new Elysia({
       response: { 204: t.Void(), ...accessErrors },
       detail: {
         summary: 'Delete an agent skill',
-        description: 'Delete a skill, its reference files and its links to agents.',
+        description:
+          'Delete a skill and its reference files. Agents that use it move to the shared workspace ' +
+          'skill with the same text, else to the one of the same name, else they lose the skill.',
         ...mcpTool('delete_agent_skill'),
       },
     },
@@ -275,22 +236,8 @@ export const agentSkillRoutes = new Elysia({
   // rejected — a skill carries knowledge, not runnable scripts.
   .post(
     '/teams/:teamId/agent-skills/:skillId/references',
-    async ({ params, membership, body }) => {
-      const file = body.file;
-      if (!(file instanceof File)) throw new HttpError(400, 'No file uploaded (form field "file")');
-      if (file.size === 0) throw new HttpError(400, 'Uploaded file is empty');
-      if (file.size > MAX_REF_BYTES) throw new HttpError(413, 'Reference file is too large');
-      const bytes = Buffer.from(await file.arrayBuffer());
-      const skill = await addReference(
-        params.skillId,
-        membership.teamId,
-        file.name || 'file',
-        bytes,
-        file.type || 'application/octet-stream',
-      );
-      if (!skill) throw new HttpError(404, 'Skill not found');
-      return skill;
-    },
+    ({ params, membership, body }) =>
+      uploadSkillReference({ teamId: membership.teamId }, params.skillId, body.file),
     {
       body: uploadReferenceBody,
       params: skillParams,
@@ -306,19 +253,8 @@ export const agentSkillRoutes = new Elysia({
   // The editor's save of a reference file.
   .patch(
     '/teams/:teamId/agent-skills/:skillId/references/content',
-    async ({ params, membership, body }) => {
-      const bytes = Buffer.from(body.content, 'utf8');
-      if (bytes.length > MAX_REF_BYTES) throw new HttpError(413, 'Reference file is too large');
-      const skill = await updateReference(
-        params.skillId,
-        membership.teamId,
-        body.path,
-        bytes,
-        'text/markdown',
-      );
-      if (!skill) throw new HttpError(404, 'Skill not found');
-      return skill;
-    },
+    ({ params, membership, body }) =>
+      saveSkillReference({ teamId: membership.teamId }, params.skillId, body),
     {
       body: updateReferenceBody,
       params: skillParams,
@@ -335,9 +271,7 @@ export const agentSkillRoutes = new Elysia({
   .delete(
     '/teams/:teamId/agent-skills/:skillId/references',
     async ({ params, membership, query }) => {
-      const skill = await deleteReference(params.skillId, membership.teamId, query.path);
-      if (!skill) throw new HttpError(404, 'Skill not found');
-      return skill;
+      return deleteReference(params.skillId, { teamId: membership.teamId }, query.path);
     },
     {
       params: skillParams,
@@ -379,19 +313,21 @@ export const agentSkillRoutes = new Elysia({
         throw new HttpError(404, 'Agent not found');
       }
       await assertFullAgentAccess(membership, params.agentId);
-      await setAgentSkills(params.agentId, membership.teamId, body.skillIds);
+      await setAgentSkills(params.agentId, membership.teamId, body.skillIds, body.previousSkillIds);
       return listAgentSkills(params.agentId);
     },
     {
       body: setAgentSkillsBody,
       params: agentParams,
       teamPermission: ['agent_skills', 'edit'],
-      response: { 200: SkillListResponse, ...commonErrors },
+      response: { 200: SkillListResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: "Set an agent's enabled skills",
         description:
           'Set the skills enabled on an agent. Ids that ' +
-          "are not skills of the agent's team are ignored.",
+          "are outside the agent's team and shared workspace library are ignored. A team skill " +
+          'cannot be turned on when the workspace shares a skill of the same name. Turning on the ' +
+          "shared one turns off the team's.",
         ...mcpTool('set_ai_agent_skills'),
       },
     },

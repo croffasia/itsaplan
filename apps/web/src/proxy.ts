@@ -71,6 +71,10 @@ export async function proxy(request: NextRequest) {
 // `/login?expired=1`, where the cookie is cleared for good.
 function gate(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
+  // An older service worker may let the share through. A 307 would post the files to login.
+  if (pathname === '/issue/share-target' && request.method === 'POST') {
+    return NextResponse.redirect(new URL('/issue/share-target?draft=error', request.url), 303);
+  }
   // Over HTTPS the api names the session cookie with the __Host- prefix, which
   // getSessionCookie only finds when told the prefix.
   const hasSession =

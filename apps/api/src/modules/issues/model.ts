@@ -362,6 +362,7 @@ export const BoardIssueResponse = t.Composite([
   t.Object({
     initiativeLabelIds: t.Optional(t.Array(t.Number())),
     links: t.Array(BoardIssueLinkResponse),
+    imagePreviewUrl: t.Optional(t.String()),
     // How many subtasks the issue has, archived ones included — the board lists
     // only active issues, so it cannot count them from the payload itself.
     subtaskCount: t.Number(),

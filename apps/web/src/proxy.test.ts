@@ -176,3 +176,18 @@ describe('proxy frames', () => {
     assert.deepEqual(asked, []);
   });
 });
+
+it('keeps the local draft key through sign-in and never redirects a share body to login', async () => {
+  const url = '/issue/share-target?draft=' + crypto.randomUUID();
+  const redirect = await run(url);
+  assert.equal(new URL(redirect.headers.get('location')!).searchParams.get('next'), url);
+  assert.equal((await run(url, COOKIE)).headers.get('location'), null);
+  const fallback = await proxy(
+    new NextRequest('http://localhost/issue/share-target', {
+      method: 'POST',
+      body: new FormData(),
+    }),
+  );
+  assert.equal(fallback.status, 303);
+  assert.equal(fallback.headers.get('location'), 'http://localhost/issue/share-target?draft=error');
+});

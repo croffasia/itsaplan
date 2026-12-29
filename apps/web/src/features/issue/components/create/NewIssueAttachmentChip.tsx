@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { type PendingAttachment } from '../../hooks/useNewIssueAttachments';
-import { isImage, type Embeddable } from '@/components/common/editor/attachmentEmbed';
+import { canEmbed, isImage, type Embeddable } from '@/components/common/editor/attachmentEmbed';
 import { formatSize } from '@/utils/fileSize';
 import { baseName } from '../../utils/filename';
 import AttachmentThumb from '@/components/common/attachments/AttachmentThumb';
@@ -49,7 +49,7 @@ export default function NewIssueAttachmentChip({
             <p className="truncate text-sm font-medium">{item.filename}</p>
             <p className="text-xs text-muted-foreground">{formatSize(item.file.size)}</p>
           </div>
-          {onInsert && (
+          {onInsert && canEmbed(item) && (
             <Button
               size="sm"
               className="w-full"
@@ -95,7 +95,7 @@ export default function NewIssueAttachmentChip({
         onClick={() => onRemove(item.id)}
         aria-label={t('remove', { name: item.filename })}
         title={t('removeShort')}
-        className="absolute -end-2 -top-2 flex size-4 items-center justify-center rounded-full border bg-popover text-muted-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100"
+        className="absolute -end-2 -top-2 flex size-4 items-center justify-center rounded-full border bg-popover text-muted-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 pointer-coarse:size-6 pointer-coarse:opacity-100"
       >
         <X className="size-3" />
       </button>

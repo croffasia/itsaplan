@@ -4,7 +4,9 @@ import type { IssueAgentTraceSpan } from '@/lib/api/endpoints/issues';
 // One step of a run. A model part is one call to the model. `id` stays the same while a live
 // run adds steps before it. `durationMs` is absent when the trace does not say when the step
 // ended; `running` marks a step the trace records as still going.
-export type TracePart = (AiChatPart | { type: 'model' } | { type: 'thinking'; text: string }) & {
+export type TracePart = (
+  AiChatPart | { type: 'model' | 'model-wait' } | { type: 'thinking'; text: string }
+) & {
   id: string;
   receivedAt: string;
   durationMs?: number;
@@ -21,6 +23,8 @@ export function traceParts(spans: IssueAgentTraceSpan[]): TracePart[] {
   for (const span of spans) {
     if (span.type === 'model_inference') {
       parts.push({ type: 'model', ...stepOf(span) });
+    } else if (span.type === 'generic' && span.name === 'model-wait') {
+      parts.push({ type: 'model-wait', ...stepOf(span) });
     } else if (span.type === 'tool_call' || span.type === 'mcp_tool_call') {
       parts.push({
         type: 'tool',

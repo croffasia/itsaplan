@@ -1,6 +1,6 @@
 {
   "title": "Servidor MCP",
-  "description": "Conecta {app} a tu app de IA y gestiona tu trabajo desde el chat que ya usas.",
+  "description": "Gestiona tus proyectos desde Claude, ChatGPT y otras apps de IA.",
   "disabled": "Desactivado",
   "offForTeam": "MCP está apagado para el equipo {team}.",
   "offForProject": "El equipo {team} tiene MCP activado, pero este proyecto está apagado.",
@@ -9,12 +9,42 @@
   "keyHint": "Crea una clave en la página de <link>claves de API</link>, después sustituye <code>{apiKey}</code> en el fragmento.",
   "endpoint": "URL del servidor",
   "clientTabsAria": "Cliente",
-  "addToFile": "Añadir a <code>{file}</code>",
+  "addTo": "Añade {app} a {client}",
+  "addToOther": "Añade {app} a otra app",
+  "addButton": "Añadir a {client}",
+  "manual": "Configurar manualmente",
+  "needsHttps": "{client} solo puede conectarse a {app} en una dirección HTTPS pública.",
+  "urlCopied": "URL copiada",
+  "intro": {
+    "claude": "Claude se abre con el nombre y la URL del servidor ya rellenados. Haz clic en Add, luego en Connect, e inicia sesión.",
+    "chatgpt": "ChatGPT no puede rellenar el formulario desde un enlace. Añade el servidor en cinco pasos.",
+    "terminal": "Ejecuta los dos comandos en tu terminal. El segundo abre el navegador para iniciar sesión.",
+    "grokBuild": "Grok Build se abre y pregunta si quieres instalar el servidor. Confirma e inicia sesión.",
+    "vscode": "VS Code abre la página del servidor. Haz clic en Install e inicia sesión."
+  },
+  "steps": {
+    "claudeOpen": "Abre Customize › Connectors y elige Add custom connector.",
+    "pasteUrl": "Pega la URL del servidor.",
+    "claudeOAuth": "Elige OAuth como método de inicio de sesión y haz clic en Add.",
+    "claudeConnect": "Haz clic en Connect e inicia sesión en {app}.",
+    "chatgptCopy": "Copiar URL y abrir ChatGPT",
+    "chatgptAdd": "Haz clic en Add y luego en Add custom MCP server.",
+    "chatgptName": "Llámalo {app} y pega la URL que has copiado.",
+    "chatgptCreate": "Marca la casilla y haz clic en Create as a plugin.",
+    "chatgptInstall": "Instala el plugin. Inicia sesión en {app} la primera vez que lo uses en un chat.",
+    "runInTerminal": "Ejecuta esto en tu terminal.",
+    "addToFile": "Añade a <code>{file}</code>:",
+    "signInWhenAsked": "Inicia sesión en {app} cuando la app lo pida.",
+    "vscodeSignIn": "Inicia sesión en {app} en el navegador que se abre en la primera conexión.",
+    "otherAdd": "En tu app, añade un conector personalizado o un servidor MCP.",
+    "otherOAuth": "Si la app pregunta cómo iniciar sesión, elige OAuth.",
+    "otherSignIn": "Inicia sesión en {app} y permite el acceso.",
+    "sendHeader": "Cualquier cliente que soporte MCP sobre Streamable HTTP funciona. Apúntalo al endpoint. Envía una cabecera Authorization: Bearer {apiKey}."
+  },
   "notes": {
-    "claudeCode": "Ejecuta esto en tu terminal.",
+    "claude": "En los planes Team y Enterprise, un propietario añade el conector en Organization settings.",
     "vscode": "Necesita GitHub Copilot.",
-    "claudeDesktop": "Claude Desktop se conecta a servidores remotos a través del puente mcp-remote. Necesita Node.js.",
-    "other": "Cualquier cliente que soporte MCP sobre Streamable HTTP funciona. Apúntalo al endpoint. Envía una cabecera Authorization: Bearer {apiKey}."
+    "claudeDesktop": "Claude Desktop se conecta a servidores remotos a través del puente mcp-remote. Necesita Node.js."
   },
   "clients": {
     "other": "Otro"
@@ -24,30 +54,6 @@
     "methodTabsAria": "Método de conexión",
     "method": "OAuth",
     "personalKey": "Clave de API",
-    "description": "Para Claude, ChatGPT y otras apps con inicio de sesión OAuth.",
-    "steps": {
-      "claudeOpen": "Abre Customize › Connectors y elige Add custom connector.",
-      "pasteUrl": "Pega la URL del servidor.",
-      "claudeOAuth": "Elige OAuth como método de inicio de sesión y haz clic en Add.",
-      "claudeConnect": "Haz clic en Connect e inicia sesión en {app}.",
-      "chatgptOpen": "Abre Plugins, pulsa + y elige Add custom MCP server.",
-      "chatgptOAuth": "Pega la URL del servidor y elige OAuth.",
-      "chatgptInstall": "Crea e instala el plugin.",
-      "chatgptSignIn": "Úsalo en un chat e inicia sesión en {app} la primera vez.",
-      "terminalAdd": "Añade el servidor en tu terminal:",
-      "terminalSignIn": "Inicia sesión en {app}. El comando abre el navegador:",
-      "addToFile": "Añade a <code>{file}</code>:",
-      "signInWhenAsked": "Inicia sesión en {app} cuando la app lo pida.",
-      "vscodeSignIn": "Inicia sesión en {app} en el navegador que se abre en la primera conexión.",
-      "otherAdd": "En tu app, añade un conector personalizado o un servidor MCP.",
-      "otherOAuth": "Si la app pregunta cómo iniciar sesión, elige OAuth.",
-      "otherSignIn": "Inicia sesión en {app} y permite el acceso."
-    },
-    "notes": {
-      "claude": "En los planes Team y Enterprise, un propietario añade el conector en Organization settings.",
-      "chatgpt": "Solo en los planes Business, Enterprise y Edu, en la web.",
-      "vscode": "Requiere GitHub Copilot."
-    },
     "consent": {
       "title": "¿Permitir que {client} acceda a tu cuenta?",
       "titleUnnamed": "¿Permitir que una aplicación sin nombre acceda a tu cuenta?",

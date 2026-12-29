@@ -13,6 +13,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import common from '../../../../../messages/en/common.json';
 import display from '../../../../../messages/en/display.json';
 import workItems from '../../../../../messages/en/workItems.json';
+import { ImagePreviewsContext } from '../../context/useImagePreview';
 import KanbanBoard from './KanbanBoard';
 
 const replacedGlobals = [
@@ -153,13 +154,15 @@ afterEach(async () => {
 
 const tick = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
-function renderBoard(
+async function renderBoard(
   patch: Partial<ViewSettings> = {},
   {
+    initialProject = project,
     readOnly = false,
     canEdit = true,
     onSettingsChange,
   }: {
+    initialProject?: ProjectDetail;
     readOnly?: boolean;
     canEdit?: boolean;
     onSettingsChange?: (settings: ViewSettings) => void;
@@ -173,10 +176,11 @@ function renderBoard(
       views: { read: true, edit: false, create: false, delete: false },
     },
   } as unknown as Pick<ProjectDetail, 'viewer' | 'permissions'>;
-  function Harness() {
+  const client = new QueryClient();
+  function Harness({ data }: { data: ProjectDetail }) {
     const [settings, setSettings] = useState(initial);
     return (
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <NextIntlClientProvider
           locale="en"
           messages={{ common, display, workItems }}
@@ -186,7 +190,7 @@ function renderBoard(
           <ProjectAccessCtx.Provider value={access}>
             <TooltipProvider>
               <KanbanBoard
-                project={project}
+                project={{ ...data, ...access }}
                 filters={EMPTY_FILTER_SET}
                 columnCounts={new Map()}
                 customFields={[]}
@@ -206,9 +210,16 @@ function renderBoard(
       </QueryClientProvider>
     );
   }
-  return act(async () => {
-    root.render(<Harness />);
-  });
+  const render = (data: ProjectDetail) =>
+    act(async () => {
+      root.render(
+        <ImagePreviewsContext.Provider value={initial.showImagePreviews}>
+          <Harness data={data} />
+        </ImagePreviewsContext.Provider>,
+      );
+    });
+  await render(initialProject);
+  return render;
 }
 
 function sortableHeaders() {
@@ -298,6 +309,52 @@ async function keyboardDrag(handle: HTMLElement, key: 'ArrowRight' | 'ArrowLeft'
     );
   });
 }
+
+it('keeps keyboard focus when a card gains or loses its cover', async () => {
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'offsetHeight', { value: 120 });
+  let resize: (height: number) => void;
+  dom.window.ResizeObserver = class {
+    constructor(private callback: ResizeObserverCallback) {}
+    observe(target: Element) {
+      if (target.hasAttribute('data-index')) {
+        resize = (blockSize) => {
+          const size = [{ blockSize, inlineSize: 320 }];
+          const entry = {
+            target,
+            borderBoxSize: size,
+            contentBoxSize: size,
+            devicePixelContentBoxSize: size,
+            contentRect: target.getBoundingClientRect(),
+          };
+          this.callback([entry], this);
+        };
+      }
+    }
+    unobserve() {}
+    disconnect() {}
+  };
+  const issue = { ...project.issues[0], links: [] };
+  const initialProject = { ...project, issues: [issue] };
+  const update = await renderBoard({ showImagePreviews: true, properties: [] }, { initialProject });
+  const card = document.querySelector<HTMLElement>('.kanban-card')!;
+  const stack = card.closest<HTMLElement>('[data-index]')!.parentElement!;
+  const height = () => Number.parseFloat(stack.style.height);
+  const initialHeight = height();
+  card.focus();
+  assert.ok(document.activeElement === card);
+  const imagePreviewUrl =
+    '/attachments/71bcdcea-3680-45a9-9cf8-409b7dc7443d/raw?v=0123456789AaBbCcDdEe_-';
+  await update({ ...project, issues: [{ ...issue, imagePreviewUrl }] });
+  assert.ok(document.activeElement === card);
+  assert.ok(card.querySelector('img'));
+  await act(async () => resize(280));
+  assert.equal(height(), initialHeight + 160);
+  await update(initialProject);
+  assert.ok(document.activeElement === card);
+  assert.equal(card.querySelector('img'), null);
+  await act(async () => resize(120));
+  assert.equal(height(), initialHeight);
+});
 
 describe('KanbanBoard column drag-and-drop', () => {
   it('drags state columns on FlatBoard to update statusOrder and clears it on default order', async () => {

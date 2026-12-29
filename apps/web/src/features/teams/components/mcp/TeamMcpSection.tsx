@@ -51,6 +51,8 @@ export default function TeamMcpSection({ teamId }: { teamId: number }) {
 
         {enabled && (
           <>
+            <McpConnectionGuide />
+
             <section className="space-y-3">
               <div className="border-b pb-1">
                 <span className="text-xs font-medium text-muted-foreground">{t('projects')}</span>
@@ -91,8 +93,6 @@ export default function TeamMcpSection({ teamId }: { teamId: number }) {
                 </ul>
               )}
             </section>
-
-            <McpConnectionGuide method="apiKey" />
           </>
         )}
       </div>

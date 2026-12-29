@@ -14,6 +14,7 @@ import { createTargets, localDefaults } from '@/utils/mergedProjects';
 import type { NewIssueDefaults } from '@/utils/project';
 import { viewerCan } from '@/utils/permissions';
 import type { useOverlays } from '@/hooks/useOverlays';
+import type { NewIssueDraft } from '@/features/issue/components/create/NewIssueModal';
 import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { IssuePanelOpenerCtx } from '@/context/issuePanelContext';
 import ChecklistGateDialog from '@/components/common/checklist-gate/ChecklistGateDialog';
@@ -80,18 +81,18 @@ export default function ShellOverlays({
     ISSUE_PANEL_W.max,
   );
   // On a board a new issue goes to the project picked in its dialog, until then the one its
-  // group names, else the first of its choices.
-  const [pickedProjectId, setPickedProjectId] = useState<number | null>(null);
+  // group names, else the first of its choices. What is written so far goes along.
+  const [picked, setPicked] = useState<{ projectId: number; written: NewIssueDraft } | null>(null);
   const choices = project ? creatable(project, overlays.newIssue?.defaults) : [];
   const newIssueTarget = project?.merged
-    ? (choices.find((p) => p.project.id === pickedProjectId) ??
+    ? (choices.find((p) => p.project.id === picked?.projectId) ??
       choices.find((p) => p.project.id === overlays.newIssue?.defaults.projectId) ??
       choices[0] ??
       null)
     : project;
   const closeNewIssue = () => {
     overlays.setNewIssue(null);
-    setPickedProjectId(null);
+    setPicked(null);
   };
   // The project of the panel's issue: from its card on the board, else as its opener named it
   // (an archived issue has no card), else from the issue once it loads.
@@ -149,11 +150,18 @@ export default function ShellOverlays({
             project={newIssueTarget}
             defaults={
               project.merged
-                ? localDefaults(project, newIssueTarget, overlays.newIssue.defaults)
+                ? {
+                    ...localDefaults(project, newIssueTarget, overlays.newIssue.defaults),
+                    ...(picked && {
+                      title: picked.written.title,
+                      description: picked.written.description,
+                    }),
+                  }
                 : overlays.newIssue.defaults
             }
-            projectChoices={project.merged ? choices : undefined}
-            onProjectChange={setPickedProjectId}
+            initialFiles={picked?.written.files}
+            projectChoices={project.merged ? choices.map((p) => p.project) : undefined}
+            onProjectChange={(projectId, written) => setPicked({ projectId, written })}
             onClose={closeNewIssue}
             onCreated={(created) => {
               overlays.newIssue?.onCreated?.(created);

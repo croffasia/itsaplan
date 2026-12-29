@@ -17,12 +17,14 @@ export default function TeamsRail({
   activeId,
   onCreate,
   managesWorkspace,
+  onOpenTeam,
 }: {
   teams: Team[];
   isPending: boolean;
   activeId: number | null;
   onCreate?: () => void;
   managesWorkspace: boolean;
+  onOpenTeam?: (team: Team) => void;
 }) {
   const t = useTranslations('teams.manage');
   const mine = teams.filter((team) => team.via === 'member');
@@ -61,6 +63,7 @@ export default function TeamsRail({
             teams={mine}
             activeId={activeId}
             empty={t('empty')}
+            onOpenTeam={onOpenTeam}
           />
           {managesWorkspace && (
             <TeamsRailTeamGroup
@@ -69,6 +72,7 @@ export default function TeamsRail({
               teams={others}
               activeId={activeId}
               empty={t('noOtherTeams')}
+              onOpenTeam={onOpenTeam}
             />
           )}
         </div>

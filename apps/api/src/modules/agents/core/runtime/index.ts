@@ -23,6 +23,7 @@ import { buildMemory, ensureThread, DEFAULT_LAST_MESSAGES } from './memory';
 import { getMastra } from './observability';
 import { openProjects, runRefusal } from '../run-refusal';
 import { buildOnAgent } from '../agent-build';
+import type { RunBudget } from '../run-budget';
 import { toolArgsText, toolText } from '../../chat-parts';
 import { recordContextUsage, type ContextUsage } from '../../chat-usage';
 import { isChatThreadId, newChatThreadId } from './thread-ids';
@@ -53,7 +54,11 @@ const DEFAULT_MAX_STEPS = 12;
 // integration key is the provider id; its decrypted config carries the apiKey and an
 // optional base URL. The model id is stored on the agent. OpenCode Go rejects a request
 // without an x-opencode-session header, which has to stay the same across one conversation.
-async function resolveModel(row: AiAgentRow, sessionId: string): Promise<AgentConfig['model']> {
+async function resolveModel(
+  row: AiAgentRow,
+  sessionId: string,
+  budget?: RunBudget,
+): Promise<AgentConfig['model']> {
   if (row.modelCredentialId == null) {
     throw new HttpError(400, 'Agent has no model credential set');
   }
@@ -67,7 +72,12 @@ async function resolveModel(row: AiAgentRow, sessionId: string): Promise<AgentCo
   await assertModelAddress(provider, secret.config);
   const apiKey = String(secret.config.apiKey ?? '');
   if (secret.config.baseUrl) {
-    return modelAt({ providerId: provider, modelId, apiKey, url: String(secret.config.baseUrl) });
+    const address = { providerId: provider, modelId, apiKey, url: String(secret.config.baseUrl) };
+    if (budget && provider === 'openai-compatible' && secret.config.waitForFirstToken === true) {
+      await budget.enable();
+      return modelAt(address, budget);
+    }
+    return modelAt(address);
   }
   return {
     providerId: provider,
@@ -120,7 +130,7 @@ async function buildAgent(
     (project): project is ProjectRow => project != null,
   );
   if (projects.length !== projectIds.length) throw new HttpError(404, 'Project not found');
-  const model = await resolveModel(row, sessionId);
+  const model = await resolveModel(row, sessionId, opts.budget);
   const skills = await listAgentSkills(row.id);
   const customTools = await agentToolSet(row, { runId: opts.runId });
   const apiKey = await getInternalAgentApiKey(row);
@@ -203,7 +213,11 @@ export async function runAgent(
   stepLimit: boolean;
 }> {
   const { agent, row, options, threadId } = await prepareRun(agentId, projectIds, prompt, opts);
-  const result = await agent.generate(prompt, { ...options, abortSignal: opts.abortSignal });
+  const call = { ...options, abortSignal: opts.abortSignal };
+  const result = opts.budget?.enabled
+    ? await (await agent.stream(prompt, call)).getFullOutput()
+    : await agent.generate(prompt, call);
+  if (opts.budget?.enabled && result.error && !opts.abortSignal?.aborted) throw result.error;
   const usage = contextOf(result.usage);
   // A chat thread keeps one number, replaced by each answer. An autonomous run keeps
   // the counts of that run instead, on its own row, so its caller stores them.
@@ -417,6 +431,7 @@ export type RunOpts = {
   // Ends the model call and the tool loop when it fires, which is how a run is held to
   // the wall time its team allows.
   abortSignal?: AbortSignal;
+  budget?: RunBudget;
   threadId?: string | null;
   continuesThread?: boolean;
   issueId?: number | null;

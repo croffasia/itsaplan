@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { AgentItemInfo } from './AgentItemInfo';
+import { choosableIds } from '../../utils/agentPickGroup';
 import type { AgentPickItem } from './AgentPickList';
+import { AgentPickerItem } from './AgentPickerItem';
 
 // One group of the picker. Its Select all acts on the items it is given, which is what the
 // search leaves of the group.
@@ -20,7 +20,7 @@ export function AgentPickerGroup({
   className?: string;
 }) {
   const t = useTranslations('teams.agents');
-  const ids = items.map((item) => item.id);
+  const ids = choosableIds(items, selected);
   const allOn = ids.every((id) => selected.includes(id));
 
   return (
@@ -31,7 +31,7 @@ export function AgentPickerGroup({
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
             {heading}
           </span>
-          {items.length > 1 && (
+          {ids.length > 1 && (
             <Button
               type="button"
               variant="ghost"
@@ -46,22 +46,12 @@ export function AgentPickerGroup({
         </div>
       )}
       {items.map((item) => (
-        <div
+        <AgentPickerItem
           key={item.id}
-          className="flex items-center gap-2 rounded-sm pe-2 text-sm hover:bg-accent"
-        >
-          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1.5 ps-2">
-            <Checkbox
-              checked={selected.includes(item.id)}
-              onCheckedChange={(on) => onToggle([item.id], on === true)}
-            />
-            <span className="min-w-0 flex-1 truncate">{item.name}</span>
-            {item.warning && (
-              <span className="shrink-0 text-xs font-medium text-warning">{item.warning}</span>
-            )}
-          </label>
-          {item.description && <AgentItemInfo name={item.name} description={item.description} />}
-        </div>
+          item={item}
+          on={selected.includes(item.id)}
+          onToggle={(on) => onToggle([item.id], on)}
+        />
       ))}
     </div>
   );

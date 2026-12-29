@@ -2,23 +2,29 @@ import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { groupInOrder } from '@/utils/groupInOrder';
-import { pickGroupHeading, pickGroupKey } from '../../utils/agentPickGroup';
+import { choosableIds, pickGroupHeading, pickGroupKey } from '../../utils/agentPickGroup';
 import { AgentListSearch } from './AgentListSearch';
-import type { AgentPickItem } from './AgentPickList';
+import type { AgentPickEmptyGroup, AgentPickItem } from './AgentPickList';
+import { AgentPickerEmptyGroup } from './AgentPickerEmptyGroup';
 import { AgentPickerGroup } from './AgentPickerGroup';
+
+const DIVIDED = 'mt-1 border-t border-border/60 pt-1';
 
 // Every item a section offers, by group, each with a box that turns it on or off for the agent
 // and, when it has one, its description behind an "i". Select all and Clear all act on what
 // the search leaves, over the whole list and in each group of more than one item. `footer`
-// holds the ways to add an item the team does not have yet.
+// holds the ways to add an item the team does not have yet. `emptyGroups` are named after the
+// rest, until a search is typed.
 export function AgentPicker({
   items,
+  emptyGroups = [],
   selected,
   onToggle,
   searchPlaceholder,
   footer,
 }: {
   items: AgentPickItem[];
+  emptyGroups?: AgentPickEmptyGroup[];
   selected: number[];
   onToggle: (ids: number[], on: boolean) => void;
   searchPlaceholder: string;
@@ -35,13 +41,13 @@ export function AgentPicker({
       ),
   );
   const groups = groupInOrder(matches, pickGroupKey);
-  const ids = matches.map((item) => item.id);
+  const ids = choosableIds(matches, selected);
 
   return (
     <div className="flex flex-col">
       <div className="space-y-1 p-1">
         <AgentListSearch value={query} onChange={setQuery} placeholder={searchPlaceholder} />
-        {matches.length > 1 && (
+        {ids.length > 1 && (
           <div className="flex justify-end gap-1">
             <Button
               type="button"
@@ -79,9 +85,13 @@ export function AgentPicker({
             items={members}
             selected={selected}
             onToggle={onToggle}
-            className={index > 0 ? 'mt-1 border-t border-border/60 pt-1' : undefined}
+            className={index > 0 ? DIVIDED : undefined}
           />
         ))}
+        {!q &&
+          emptyGroups.map((group) => (
+            <AgentPickerEmptyGroup key={group.heading} {...group} className={DIVIDED} />
+          ))}
       </div>
       {footer}
     </div>

@@ -115,6 +115,16 @@ describe('signOut', () => {
     assert.equal(navigations, 1);
   });
 
+  it('drops the shares from the phone that no issue took', async () => {
+    const dropped: string[] = [];
+    Object.assign(dom.window, { caches: { delete: async (name: string) => dropped.push(name) } });
+
+    await signOut();
+
+    assert.deepEqual(dropped, ['itsaplan-share-target-v1']);
+    assert.equal(navigations, 1);
+  });
+
   it('turns push off in this browser while the session still lets the api forget it', async () => {
     const paths: string[] = [];
     let unsubscribed = false;

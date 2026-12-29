@@ -176,6 +176,8 @@ export interface CycleRef {
 // returns a plain Issue. The board payload leaves the description out: read it with
 // getIssue.
 export interface BoardIssue extends Issue {
+  // The first image attachment. Public boards omit it.
+  imagePreviewUrl?: string;
   links: IssueLinkRef[];
   // How many subtasks the issue has, archived ones included. The board carries
   // only active issues, so an archived subtask shows up nowhere else — and a

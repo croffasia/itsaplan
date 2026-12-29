@@ -12,6 +12,7 @@ import { getMastra } from '../../../core/runtime/observability';
 import {
   modelAt,
   modelCalledWith,
+  modelIdleTimeout,
   publicModelFetch,
   setPublicModelsOnly,
 } from '../../model-address';
@@ -150,6 +151,12 @@ describe('model address', () => {
     expect(await run()).toMatchObject({ output: null, error: REFUSAL });
     expect(model.requests).toHaveLength(sent);
     await getMastra().observability.flush();
+  });
+
+  it('allows a silent model to wait longer than five minutes only for an extended wait', () => {
+    expect(modelIdleTimeout(30_000)).toBe(300_000);
+    expect(modelIdleTimeout(300_000)).toBeGreaterThan(300_000);
+    expect(modelIdleTimeout(3_600_000)).toBeGreaterThan(3_600_000);
   });
 
   it('checks the address of each request, whatever was checked before', async () => {

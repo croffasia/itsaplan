@@ -223,6 +223,8 @@
     "traceForever": "Toujours",
     "maxRunTime": "Durée maximale de session",
     "maxRunTimeHint": "Une session qui dure plus longtemps est arrêtée et enregistrée comme échouée. La limite propre d'un agent ne peut être que plus courte. Les discussions n'ont pas de limite.",
+    "modelWait": "Attente du modèle par session (secondes)",
+    "modelWaitHint": "Uniquement pour les identifiants compatibles OpenAI avec attente du premier jeton activée. Tous les appels de la session se partagent ce délai supplémentaire pour le réseau, la file d’attente et le traitement de la demande. À 0, l’attente compte dans la durée maximale de la session.",
     "runMinutes": "{minutes, plural, one {# minute} other {# minutes}}",
     "runSeconds": "{seconds} s",
     "concurrentRuns": "Sessions simultanées",

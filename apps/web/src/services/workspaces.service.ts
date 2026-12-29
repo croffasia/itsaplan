@@ -38,6 +38,7 @@ import {
   type WorkspaceNotificationSettings,
 } from '@/lib/api/endpoints/notificationSettings';
 import { qk } from '@/services/queryKeys';
+import { invalidateRemovedTeamMember } from '@/services/teams.service';
 import { releaseCachedSlug } from '@/services/slugs.service';
 
 export function useWorkspacesQuery() {
@@ -136,7 +137,8 @@ export function useAddWorkspaceMemberTeam(workspaceId: number) {
     onSuccess: (_, { teamId, fromTeamId }) => {
       void qc.invalidateQueries({ queryKey: qk.teams });
       void qc.invalidateQueries({ queryKey: qk.team(teamId) });
-      if (fromTeamId != null) void qc.invalidateQueries({ queryKey: qk.team(fromTeamId) });
+      void qc.invalidateQueries({ queryKey: qk.teamInvites(teamId) });
+      if (fromTeamId != null) invalidateRemovedTeamMember(qc, fromTeamId);
       // Project pickers list people from their team, including newly added members.
       void qc.invalidateQueries({ queryKey: qk.anyMembers });
       void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) });

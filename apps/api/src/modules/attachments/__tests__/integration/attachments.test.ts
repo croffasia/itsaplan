@@ -525,18 +525,30 @@ describe('attachments', () => {
       expect((await asOwner.issues({ issueId }).attachments.get()).data![0].url).toBe(
         `/attachments/${publicId}/raw`,
       );
-      expect((await api.attachments({ publicId }).raw.get()).status).toBe(401);
+      const anonRes = await api.attachments({ publicId }).raw.get();
+      expect(anonRes.status).toBe(401);
+      expect(anonRes.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(anonRes.response.headers.get('vary')).toContain('Cookie');
+      expect(anonRes.response.headers.get('vary')).toContain('X-Api-Key');
+      expect(anonRes.response.headers.get('vary')).toContain('Authorization');
       expect(
         (await api.attachments({ publicId: '00000000-0000-0000-0000-000000000000' }).raw.get())
           .status,
       ).toBe(401);
 
-      // Outsider and non-member god get 403.
+      // Outsider and non-member god get 403; unknown id for signed-in caller gets 404.
       const outsider = await signUpTestUser({ name: 'Outsider' });
-      expect((await authedApi(outsider.cookie).attachments({ publicId }).raw.get()).status).toBe(
-        403,
-      );
+      const outsiderRes = await authedApi(outsider.cookie).attachments({ publicId }).raw.get();
+      expect(outsiderRes.status).toBe(403);
+      expect(outsiderRes.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(outsiderRes.response.headers.get('vary')).toContain('Cookie');
       expect((await asGod.attachments({ publicId }).raw.get()).status).toBe(403);
+      const missingRes = await asOwner
+        .attachments({ publicId: '00000000-0000-0000-0000-000000000000' })
+        .raw.get();
+      expect(missingRes.status).toBe(404);
+      expect(missingRes.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(missingRes.response.headers.get('vary')).toContain('Cookie');
 
       // Invite a member and verify session + API key access, private caching headers, and
       // immediate loss of access upon removal (including with a cached ETag).

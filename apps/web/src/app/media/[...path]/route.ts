@@ -76,9 +76,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   }
   if (upstream.forwardCookie) {
     if (!headers.has('cache-control')) headers.set('cache-control', 'private, no-store');
-    if (!headers.has('vary')) headers.set('vary', 'Cookie');
+    ensureVaryCookie(headers);
   }
   return new Response(response.body, { status: response.status, headers });
+}
+
+function ensureVaryCookie(headers: Headers): void {
+  const current = headers.get('vary');
+  const existing = current
+    ? current
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)
+    : [];
+  if (existing.some((part) => part === '*' || part.toLowerCase() === 'cookie')) return;
+  headers.set('vary', existing.length > 0 ? `${existing.join(', ')}, Cookie` : 'Cookie');
 }
 
 function forwardedHeaders(request: Request, forwardCookie: boolean): HeadersInit {

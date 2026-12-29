@@ -1,5 +1,9 @@
 import { Elysia } from 'elysia';
 import { HttpError, errorAnswer } from './shared/lib';
+import {
+  applyPrivateErrorHeaders,
+  isPrivateRawAttachmentPath,
+} from './modules/attachments/storage';
 import { authContext } from './shared/auth-context';
 import { projectRoutes } from './modules/projects';
 import { teamRoutes } from './modules/teams';
@@ -78,10 +82,16 @@ import { linkPreviewRoutes } from './modules/link-previews';
 // failures become 400; anything else is a 500 with the error logged.
 export const planner = new Elysia({ name: 'planner' })
   .use(authContext)
-  .onError({ as: 'global' }, ({ code, error, set }) => {
+  .onError({ as: 'global' }, ({ code, error, path, set }) => {
     const answer = errorAnswer(code, error);
     if (answer.status === 500) console.error('[planner] unhandled error:', error);
     if (error instanceof HttpError && error.headers) Object.assign(set.headers, error.headers);
+    if (
+      (answer.status === 401 || answer.status === 403 || answer.status === 404) &&
+      isPrivateRawAttachmentPath(path)
+    ) {
+      applyPrivateErrorHeaders(set.headers);
+    }
     set.status = answer.status;
     return answer.body;
   })

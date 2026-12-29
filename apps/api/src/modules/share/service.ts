@@ -52,6 +52,7 @@ import {
 } from '#modules/documents/space';
 import { getLimits } from '#shared/limits';
 import {
+  embedsIssueAttachment,
   issueAttachmentIdsByIssue,
   rewriteIssueAttachmentUrls,
   sharedAttachmentPrefix,
@@ -160,6 +161,55 @@ function redactIssue<T extends IssueRow>(row: T): T {
   };
 }
 
+const REWRITTEN_ACTIVITY_ACTIONS = new Set(['description', 'field']);
+
+function rewriteSide(
+  side: FeedItemRow['payload']['to'],
+  rewrite: (text: string) => string,
+): FeedItemRow['payload']['to'] {
+  if (!side || typeof side.value !== 'string') return side;
+  const next = rewrite(side.value);
+  return next === side.value ? side : { ...side, value: next };
+}
+
+function rewriteFeedItem(item: FeedItemRow, rewrite: (text: string) => string): FeedItemRow {
+  if (item.body) return { ...item, body: rewrite(item.body) };
+  if (!item.action || !REWRITTEN_ACTIVITY_ACTIONS.has(item.action)) return item;
+  const from = rewriteSide(item.payload.from, rewrite);
+  const to = rewriteSide(item.payload.to, rewrite);
+  if (from === item.payload.from && to === item.payload.to) return item;
+  const payload = { ...item.payload };
+  if (from !== item.payload.from) payload.from = from;
+  if (to !== item.payload.to) payload.to = to;
+  return { ...item, payload };
+}
+
+function feedItemEmbedsAttachment(item: FeedItemRow, publicId: string): boolean {
+  if (item.body && embedsIssueAttachment(item.body, publicId)) return true;
+  if (!item.action || !REWRITTEN_ACTIVITY_ACTIONS.has(item.action)) return false;
+  return (
+    (typeof item.payload.from?.value === 'string' &&
+      embedsIssueAttachment(item.payload.from.value, publicId)) ||
+    (typeof item.payload.to?.value === 'string' &&
+      embedsIssueAttachment(item.payload.to.value, publicId))
+  );
+}
+
+async function issueAttachmentShownInShare(
+  issueId: number,
+  description: string,
+  extended: boolean,
+  publicId: string,
+): Promise<boolean> {
+  if (embedsIssueAttachment(description, publicId)) return true;
+  if (!extended) return false;
+  const [fields, feed] = await Promise.all([getIssueFieldValues(issueId), issueFeed(issueId)]);
+  if (fields.some((f) => typeof f.value === 'string' && embedsIssueAttachment(f.value, publicId))) {
+    return true;
+  }
+  return feed.some((item) => feedItemEmbedsAttachment(item, publicId));
+}
+
 // The read-only feed shows the newest activity; a public share never paginates,
 // so it is capped at listFeed's max page (100). An issue with more than that
 // shows its latest 100 entries. Reactions are left out: they name members who wrote
@@ -213,7 +263,7 @@ async function issueBundle(
   const shownParent = parent && shown(parent.id) ? visibleRef(parent) : null;
   const visible = extended ? issueRow : redactIssue(issueRow);
   const rewrittenFeed = (withParent ? feed : feed.filter((item) => item.action !== 'parent')).map(
-    (item) => (item.body ? { ...item, body: rewrite(item.body) } : item),
+    (item) => rewriteFeedItem(item, rewrite),
   );
   return {
     project: scaffold,
@@ -916,14 +966,15 @@ export interface SharedFileObject {
   filename: string;
 }
 
-// An attachment of a shared issue, or null. Without `extended` only files embedded in the
-// issue description are served, since comments and custom fields are withheld.
+// An attachment shown on a shared issue, or null. Without `extended` only files embedded
+// in the description are served; with `extended`, custom fields and the returned feed count too.
 export async function getSharedIssueAttachment(
   token: string,
   publicId: string,
 ): Promise<SharedFileObject | null> {
   const [row] = await db
     .select({
+      issueId: issue.id,
       projectId: issue.projectId,
       extended: issue.shareExtended,
       description: issue.description,
@@ -941,11 +992,13 @@ export async function getSharedIssueAttachment(
       ),
     );
   if (!row || !(await projectSharingEnabled(row.projectId))) return null;
-  if (!row.extended && !row.description.toLowerCase().includes(publicId.toLowerCase())) return null;
+  if (!(await issueAttachmentShownInShare(row.issueId, row.description, row.extended, publicId))) {
+    return null;
+  }
   return { s3Key: row.s3Key, contentType: row.contentType, filename: row.filename };
 }
 
-// An attachment of an issue currently shown by a shared view, or null.
+// An attachment shown on an issue in a shared view, or null.
 export async function getSharedViewAttachment(
   token: string,
   publicId: string,
@@ -971,14 +1024,18 @@ export async function getSharedViewAttachment(
     .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
     .where(and(eq(issueAttachment.publicId, publicId), eq(issue.projectId, view.projectId)));
   if (!row) return null;
-  if (!view.extended && !row.description.toLowerCase().includes(publicId.toLowerCase())) {
-    return null;
-  }
+  if (!view.extended && !embedsIssueAttachment(row.description, publicId)) return null;
   const project = await getProjectById(view.projectId);
   if (!project) return null;
   const [columns, issues] = await Promise.all([listColumns(project.id), listIssues(project)]);
   const shown = applyFilters(issues, view.filters, columns);
   if (!shown.some((item) => item.id === row.issueId)) return null;
+  if (
+    view.extended &&
+    !(await issueAttachmentShownInShare(row.issueId, row.description, true, publicId))
+  ) {
+    return null;
+  }
   return { s3Key: row.s3Key, contentType: row.contentType, filename: row.filename };
 }
 
@@ -1001,7 +1058,7 @@ export async function getSharedDocumentAttachment(
     .from(issueAttachment)
     .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
     .where(and(eq(issueAttachment.publicId, publicId), eq(issue.projectId, project.id)));
-  if (!row || !row.description.toLowerCase().includes(publicId.toLowerCase())) return null;
+  if (!row || !embedsIssueAttachment(row.description, publicId)) return null;
   const sequences = await sequencesOfShare(
     project.key,
     shared.pages.map((page) => page.id),

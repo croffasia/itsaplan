@@ -135,5 +135,36 @@ describe('public media proxy', () => {
     assert.equal(denied.status, 401);
     assert.equal(denied.headers.get('cache-control'), 'private, no-store');
     assert.equal(denied.headers.get('vary'), 'Cookie');
+
+    // Upstream CORS responses already set Vary: Origin; Cookie must still be merged in.
+    globalThis.fetch = (async () =>
+      new Response(null, { status: 401, headers: { vary: 'Origin' } })) as typeof fetch;
+    const deniedWithCors = await GET(new Request('https://plan.test/media/example'), {
+      params: Promise.resolve({ path: ['attachments', PUBLIC_ID, 'raw'] }),
+    });
+    assert.equal(deniedWithCors.status, 401);
+    assert.equal(deniedWithCors.headers.get('cache-control'), 'private, no-store');
+    assert.equal(deniedWithCors.headers.get('vary'), 'Origin, Cookie');
+
+    globalThis.fetch = (async () =>
+      new Response(null, {
+        status: 403,
+        headers: { vary: 'Origin, Accept-Encoding' },
+      })) as typeof fetch;
+    const forbiddenWithVary = await GET(new Request('https://plan.test/media/example'), {
+      params: Promise.resolve({ path: ['initiative-attachments', PUBLIC_ID, 'raw'] }),
+    });
+    assert.equal(forbiddenWithVary.status, 403);
+    assert.equal(forbiddenWithVary.headers.get('vary'), 'Origin, Accept-Encoding, Cookie');
+
+    globalThis.fetch = (async () =>
+      new Response('image', {
+        status: 200,
+        headers: { 'content-type': 'image/png', vary: 'origin, cookie' },
+      })) as typeof fetch;
+    const alreadyVaried = await GET(new Request('https://plan.test/media/example'), {
+      params: Promise.resolve({ path: ['attachments', PUBLIC_ID, 'raw'] }),
+    });
+    assert.equal(alreadyVaried.headers.get('vary'), 'origin, cookie');
   });
 });

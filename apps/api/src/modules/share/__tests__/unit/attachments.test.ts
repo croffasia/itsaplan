@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { rewriteIssueAttachmentUrls, sharedAttachmentPrefix } from '../../attachments';
+import {
+  embedsIssueAttachment,
+  rewriteIssueAttachmentUrls,
+  sharedAttachmentPrefix,
+} from '../../attachments';
 
 const ID = '123e4567-e89b-42d3-a456-426614174000';
 const OTHER = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
@@ -53,5 +57,19 @@ describe('rewriteIssueAttachmentUrls', () => {
     const started = performance.now();
     expect(rewriteIssueAttachmentUrls(input, PREFIX, ALLOWED)).toBe(input);
     expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});
+
+describe('embedsIssueAttachment', () => {
+  it('detects local markdown/HTML embeds and ignores bare UUIDs or external URLs', () => {
+    expect(embedsIssueAttachment(`![shot](/media/attachments/${ID}/raw)`, ID)).toBe(true);
+    expect(embedsIssueAttachment(`<img src="/attachments/${ID}/raw">`, ID.toUpperCase())).toBe(
+      true,
+    );
+    expect(embedsIssueAttachment(`plain text mentioning ${ID}`, ID)).toBe(false);
+    expect(
+      embedsIssueAttachment(`![ext](https://other.example/media/attachments/${ID}/raw)`, ID),
+    ).toBe(false);
+    expect(embedsIssueAttachment(`![other](/media/attachments/${OTHER}/raw)`, ID)).toBe(false);
   });
 });

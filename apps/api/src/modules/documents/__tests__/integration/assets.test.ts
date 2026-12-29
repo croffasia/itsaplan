@@ -95,6 +95,8 @@ describe('document assets', () => {
       .assets({ publicId: uploaded.data!.id })
       .raw.get();
     expect(anonymous.status).toBe(401);
+    expect(anonymous.response.headers.get('cache-control')).toBe('private, no-store');
+    expect(anonymous.response.headers.get('vary')).toContain('Cookie');
 
     expect(
       (
@@ -104,14 +106,13 @@ describe('document assets', () => {
           .delete()
       ).status,
     ).toBe(204);
-    expect(
-      (
-        await asOwner
-          .documents({ documentId: page.id })
-          .assets({ publicId: uploaded.data!.id })
-          .raw.get()
-      ).status,
-    ).toBe(404);
+    const missing = await asOwner
+      .documents({ documentId: page.id })
+      .assets({ publicId: uploaded.data!.id })
+      .raw.get();
+    expect(missing.status).toBe(404);
+    expect(missing.response.headers.get('cache-control')).toBe('private, no-store');
+    expect(missing.response.headers.get('vary')).toContain('Cookie');
   });
 
   it('keeps private assets owner-only without leaking page or asset existence', async () => {

@@ -129,8 +129,17 @@ describe('initiative attachments', () => {
 
       await asGod.god['storage-settings'].put({ requireAttachmentAuth: true });
 
-      expect((await api['initiative-attachments']({ publicId }).raw.get()).status).toBe(401);
-      expect((await asGod['initiative-attachments']({ publicId }).raw.get()).status).toBe(404);
+      const anonRes = await api['initiative-attachments']({ publicId }).raw.get();
+      expect(anonRes.status).toBe(401);
+      expect(anonRes.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(anonRes.response.headers.get('vary')).toContain('Cookie');
+      expect(anonRes.response.headers.get('vary')).toContain('X-Api-Key');
+      expect(anonRes.response.headers.get('vary')).toContain('Authorization');
+
+      const godRes = await asGod['initiative-attachments']({ publicId }).raw.get();
+      expect(godRes.status).toBe(404);
+      expect(godRes.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(godRes.response.headers.get('vary')).toContain('Cookie');
 
       const member = await signUpTestUser({ name: 'Member' });
       const asMember = authedApi(member.cookie);

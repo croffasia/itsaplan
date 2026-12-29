@@ -100,3 +100,7 @@ export async function issueAttachmentIdsByIssue(
   }
   return map;
 }
+
+export function embedsIssueAttachment(text: string, publicId: string): boolean {
+  return rewriteIssueAttachmentUrls(text, '/share', new Set([publicId.toLowerCase()])) !== text;
+}

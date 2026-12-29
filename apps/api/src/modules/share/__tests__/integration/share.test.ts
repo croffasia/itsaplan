@@ -3,7 +3,7 @@ import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createRole } from '#tests/helpers/roles';
-import { db, issue as issueTable, projectDocument, projectView } from '@repo/db';
+import { db, issue as issueTable, issueActivity, projectDocument, projectView } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { sweepExpiredShares } from '#modules/share/service';
 
@@ -1435,6 +1435,138 @@ describe('share', () => {
 
       await asOwner.documents({ documentId: doc.id }).share.delete();
       expect((await getFile(linkedFile.id)).status).toBe(404);
+    });
+
+    it('refuses unembedded, edited-out, and out-of-window attachments on extended issue and view shares', async () => {
+      const { asOwner, issueId } = await setup();
+      await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+
+      const unembedded = (await upload(asOwner, issueId, 'secret.png', 'unembedded-bytes')).data!;
+      const editedOut = (await upload(asOwner, issueId, 'edited.png', 'edited-bytes')).data!;
+      const inOldComment = (await upload(asOwner, issueId, 'old-comment.png', 'old-comment-bytes'))
+        .data!;
+
+      // Embedded in a comment that is later edited to drop the embed.
+      const comment = (
+        await asOwner.issues({ issueId }).comments.post({ body: `![e](/media${editedOut.url})` })
+      ).data!;
+      await asOwner.comments({ commentId: comment.id }).patch({ body: 'Removed image' });
+
+      // Comment pushed outside the 100-item feed window.
+      await db.insert(issueActivity).values({
+        issueId,
+        kind: 'comment',
+        body: `![old](/media${inOldComment.url})`,
+        createdAt: new Date(Date.now() - 86_400_000),
+      });
+      await db.insert(issueActivity).values(
+        Array.from({ length: 100 }, (_, i) => ({
+          issueId,
+          kind: 'comment',
+          body: `filler ${i}`,
+          createdAt: new Date(Date.now() - (100 - i) * 1000),
+        })),
+      );
+
+      const { token: issueToken } = (
+        await asOwner.issues({ issueId }).share.post({ extended: true })
+      ).data!;
+      const getIssueFile = (publicId: string) =>
+        api.share.issue({ token: issueToken }).attachments({ publicId }).raw.get();
+      expect((await getIssueFile(unembedded.id)).status).toBe(404);
+      expect((await getIssueFile(editedOut.id)).status).toBe(404);
+      expect((await getIssueFile(inOldComment.id)).status).toBe(404);
+
+      const view = (await asOwner.projects({ projectKey: 'MKT' }).views.post({ name: 'All' }))
+        .data!;
+      const { token: viewToken } = (
+        await asOwner.views({ viewId: view.id }).share.post({ extended: true })
+      ).data!;
+      const getViewFile = (publicId: string) =>
+        api.share.view({ token: viewToken }).attachments({ publicId }).raw.get();
+      expect((await getViewFile(unembedded.id)).status).toBe(404);
+      expect((await getViewFile(editedOut.id)).status).toBe(404);
+      expect((await getViewFile(inOldComment.id)).status).toBe(404);
+    });
+
+    it('rewrites attachment URLs in description activity entries (to and from) on extended shares', async () => {
+      const { asOwner, issueId } = await setup();
+      await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+
+      const inHistoryTo = (await upload(asOwner, issueId, 'hist-to.png', 'hist-to-bytes')).data!;
+      const inHistoryFrom = (await upload(asOwner, issueId, 'hist-from.png', 'hist-from-bytes'))
+        .data!;
+
+      // Embedded in an older description version (kept in the description activity entry)
+      // and then removed from the current description.
+      await asOwner.issues({ issueId }).patch({ description: `![to](/media${inHistoryTo.url})` });
+      await asOwner.issues({ issueId }).patch({ description: 'Plain current description' });
+
+      // Activity entry carrying a `from` description snapshot (not written by logIssueUpdate).
+      await db.insert(issueActivity).values({
+        issueId,
+        kind: 'activity',
+        action: 'description',
+        payload: {
+          from: { value: `![from](/media${inHistoryFrom.url})` },
+          to: { value: 'Plain current description' },
+        },
+      });
+
+      const { token: issueToken } = (
+        await asOwner.issues({ issueId }).share.post({ extended: true })
+      ).data!;
+      const sharedIssue = await api.share.issue({ token: issueToken }).get();
+      expect(sharedIssue.status).toBe(200);
+      const descEntries = sharedIssue.data.feed.filter(
+        (item: { action: string | null }) => item.action === 'description',
+      );
+      expect(
+        descEntries.some((item: { payload: { to?: { value?: string | null } } }) =>
+          item.payload.to?.value?.includes(
+            `/media/share/issue/${issueToken}/attachments/${inHistoryTo.id}/raw`,
+          ),
+        ),
+      ).toBe(true);
+      expect(
+        descEntries.some((item: { payload: { from?: { value?: string | null } } }) =>
+          item.payload.from?.value?.includes(
+            `/media/share/issue/${issueToken}/attachments/${inHistoryFrom.id}/raw`,
+          ),
+        ),
+      ).toBe(true);
+
+      const getIssueFile = (publicId: string) =>
+        api.share.issue({ token: issueToken }).attachments({ publicId }).raw.get();
+      expect((await getIssueFile(inHistoryTo.id)).status).toBe(200);
+      expect((await getIssueFile(inHistoryFrom.id)).status).toBe(200);
+
+      // Turning extended off hides activity-only attachments.
+      await asOwner.issues({ issueId }).share.post({ extended: false });
+      expect((await getIssueFile(inHistoryTo.id)).status).toBe(404);
+      expect((await getIssueFile(inHistoryFrom.id)).status).toBe(404);
+
+      const view = (await asOwner.projects({ projectKey: 'MKT' }).views.post({ name: 'All' }))
+        .data!;
+      const { token: viewToken } = (
+        await asOwner.views({ viewId: view.id }).share.post({ extended: true })
+      ).data!;
+      const sharedViewIssue = await api.share.view({ token: viewToken }).issues({ issueId }).get();
+      expect(sharedViewIssue.status).toBe(200);
+      expect(
+        sharedViewIssue.data.feed.some(
+          (item: { action: string | null; payload: { to?: { value?: string | null } } }) =>
+            item.action === 'description' &&
+            item.payload.to?.value?.includes(
+              `/media/share/view/${viewToken}/attachments/${inHistoryTo.id}/raw`,
+            ),
+        ),
+      ).toBe(true);
+
+      const getViewFile = (publicId: string) =>
+        api.share.view({ token: viewToken }).attachments({ publicId }).raw.get();
+      expect((await getViewFile(inHistoryTo.id)).status).toBe(200);
+      expect((await getViewFile(inHistoryFrom.id)).status).toBe(200);
     });
   });
 });

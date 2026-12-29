@@ -26,6 +26,7 @@ interface BoardLayoutProps extends WorkItemsViewProps {
   // `project`: the link and subtask rows read it so a card shows every link and
   // subtask it has, wherever the other end sits.
   allIssues: BoardIssue[];
+  completedCycle?: boolean;
 }
 
 // The board in its selected layout, with what its cards and rows read: relations, subtasks and
@@ -37,6 +38,7 @@ export default function BoardLayout({
   widthScope,
   viewId = null,
   allIssues,
+  completedCycle,
   ...viewProps
 }: BoardLayoutProps) {
   const { project, filters, settings, readOnly } = viewProps;
@@ -45,7 +47,9 @@ export default function BoardLayout({
   // Subtasks are rendered under their parent, so they are left out of the layouts'
   // own rows — unless the display asks for them separately, or the Subtasks section
   // is off and nothing renders the hierarchy.
-  const hideSubtaskRows = subtasksEnabled && !settings.separateSubtasks;
+  const byParent =
+    view === 'kanban' && settings.group === 'status' && subtasksEnabled && settings.parentSwimlanes;
+  const hideSubtaskRows = subtasksEnabled && !byParent && !settings.separateSubtasks;
   // Memoized apart from the other props: every card takes the project, and a new object
   // renders every card again.
   const layoutProject = useMemo(
@@ -76,7 +80,13 @@ export default function BoardLayout({
       case 'calendar':
         return <CalendarView {...layoutProps} />;
       default:
-        return <KanbanBoard {...layoutProps} />;
+        return (
+          <KanbanBoard
+            {...layoutProps}
+            parentIssues={byParent ? allIssues : undefined}
+            completedCycle={completedCycle}
+          />
+        );
     }
   }
 
@@ -89,7 +99,7 @@ export default function BoardLayout({
       <IssueLinksProvider issues={allIssues} columns={project.columns} enabled={settings.showLinks}>
         <SubtasksProvider
           issues={allIssues}
-          enabled={subtasksEnabled && settings.showSubtasks}
+          enabled={subtasksEnabled && !byParent && settings.showSubtasks}
           collapsed={settings.collapseSubtasks}
           filter={settings.subtaskFilter}
         >

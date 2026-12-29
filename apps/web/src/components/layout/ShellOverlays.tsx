@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issuePath } from '@/utils/paths';
@@ -47,6 +48,8 @@ function pageProjectOf(
 // board's filters set (a column, a type, a project…), else every one the person may create in.
 function creatable(project: ProjectDetail, defaults: NewIssueDefaults | undefined) {
   const all = (project.merged?.projects ?? []).filter((p) => viewerCan(p, 'work_items', 'create'));
+  // A subtask must stay in its parent's project even if a board filter has no match there.
+  if (defaults?.parentId != null) return all.filter((p) => p.project.id === defaults.projectId);
   const fitting = defaults ? createTargets(project, defaults, all) : all;
   return fitting.length > 0 ? fitting : all;
 }
@@ -86,6 +89,9 @@ export default function ShellOverlays({
   // On a board a new issue goes to the project picked in its dialog, until then the one its
   // group names, else the first of its choices. What is written so far goes along.
   const [picked, setPicked] = useState<{ projectId: number; written: NewIssueDraft } | null>(null);
+  const t = useTranslations('issue.create');
+  const parentId = overlays.newIssue?.defaults.parentId;
+  const parent = parentId != null ? project?.issues.find((i) => i.id === parentId) : undefined;
   const choices = project ? creatable(project, overlays.newIssue?.defaults) : [];
   const newIssueTarget = project?.merged
     ? (choices.find((p) => p.project.id === picked?.projectId) ??
@@ -179,6 +185,7 @@ export default function ShellOverlays({
                   }
                 : overlays.newIssue.defaults
             }
+            heading={parent && t('subtaskTitle', { issue: parent.identifier })}
             initialFiles={picked?.written.files}
             projectChoices={project.merged ? choices.map((p) => p.project) : undefined}
             onProjectChange={(projectId, written) => setPicked({ projectId, written })}

@@ -4,10 +4,12 @@ import { act, useState } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import { ShellCtx, type ShellContext } from '@/context/shellContext';
 import type { Column } from '@/lib/api/endpoints/columns';
 import { defaultViewSettings, type ViewSettings } from '@/utils/viewSettings';
 import type { WorkItemsView } from '@/utils/viewTypes';
 import display from '../../../messages/en/display.json';
+import issue from '../../../messages/en/issue.json';
 
 const replacedGlobals = [
   'window',
@@ -282,6 +284,53 @@ async function renderBody(
 }
 
 describe('DisplaySettingsBody rows', () => {
+  it('selects parent lanes instead of grouping by a field and restores subtask controls on exit', async () => {
+    const { default: DisplaySettingsBody } = await import('./DisplaySettingsBody');
+    const shell = { project: { project: { subtasksEnabled: true } } } as ShellContext;
+    window.HTMLElement.prototype.scrollIntoView = () => {};
+    function Controlled() {
+      const [settings, setSettings] = useState<ViewSettings>({
+        ...defaultViewSettings('kanban'),
+        subgroup: 'priority',
+      });
+      return (
+        <DisplaySettingsBody
+          view="kanban"
+          onViewChange={() => {}}
+          settings={settings}
+          onSettingsChange={setSettings}
+          columns={columns}
+          customFields={[]}
+          issueTypes={[]}
+        />
+      );
+    }
+    await act(async () =>
+      root.render(
+        <NextIntlClientProvider locale="en" messages={{ display, issue }} timeZone="UTC">
+          <ShellCtx.Provider value={shell}>
+            <Controlled />
+          </ShellCtx.Provider>
+        </NextIntlClientProvider>,
+      ),
+    );
+    const pick = async (index: number, label: string) => {
+      const trigger = document.querySelectorAll<HTMLElement>('[role="combobox"]')[index];
+      await act(async () => trigger.click());
+      const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (item) => item.textContent === label,
+      );
+      assert.ok(option);
+      await act(async () => option.click());
+    };
+    await pick(1, issue.subtasks.parent);
+    assert.ok(document.body.textContent?.includes(display.rows.separateGroups));
+    assert.ok(!document.body.textContent?.includes(display.rows.separateCards));
+    await pick(0, display.groupFields.priority);
+    assert.ok(document.body.textContent?.includes(display.rows.separateCards));
+    assert.ok(!document.body.textContent?.includes(display.rows.separateGroups));
+  });
+
   it('shows State order only when status order affects the active view', async () => {
     const hasStateOrder = async (
       view: WorkItemsView,

@@ -163,6 +163,8 @@ export interface ViewSettings {
   // panel never offers the primary field here, and normalizeViewSettings forces
   // it back to 'none' if it ever equals `group`.
   subgroup: GroupField;
+  // Parent lanes group by ancestry across several levels, only on a Kanban with status columns.
+  parentSwimlanes?: boolean;
   showImagePreviews: boolean;
   showEmptyGroups: boolean;
   // Whether the sub-groups stand apart as blocks. It has no effect without a sub-group.
@@ -226,6 +228,7 @@ const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 
   separateGroups: false,
   showLinks: false,
   showSubtasks: true,
+  parentSwimlanes: false,
   separateSubtasks: false,
   collapseSubtasks: false,
   subtaskFilter: 'open',
@@ -359,11 +362,13 @@ export function normalizeViewSettings(
   const group = view === 'timeline' && storedGroup === 'none' ? d.group : storedGroup;
   // The sub-group is only kept when it names a different field than the primary
   // group; grouping twice by the same field would collapse to one level.
-  const rawSubgroup = isGroupField(s.subgroup) ? s.subgroup : 'none';
+  const parentSwimlanes = view === 'kanban' && group === 'status' && s.parentSwimlanes === true;
+  const rawSubgroup = !parentSwimlanes && isGroupField(s.subgroup) ? s.subgroup : 'none';
   return {
     sort: normalizeSort(s.sort) ?? d.sort,
     group,
     subgroup: rawSubgroup !== 'none' && rawSubgroup !== group ? rawSubgroup : 'none',
+    parentSwimlanes,
     showImagePreviews: (view === 'kanban' || view === 'table') && s.showImagePreviews === true,
     showEmptyGroups: typeof s.showEmptyGroups === 'boolean' ? s.showEmptyGroups : d.showEmptyGroups,
     separateGroups: typeof s.separateGroups === 'boolean' ? s.separateGroups : d.separateGroups,
@@ -435,6 +440,7 @@ export function withoutHiddenSections(
     group: isFieldEnabled(settings.group, features) ? settings.group : 'status',
     subgroup: isFieldEnabled(settings.subgroup, features) ? settings.subgroup : 'none',
     properties: settings.properties.filter((p) => isFieldEnabled(p, features)),
+    parentSwimlanes: features.subtasks && settings.parentSwimlanes,
     showSubtasks: features.subtasks && settings.showSubtasks,
   };
 }
@@ -466,11 +472,20 @@ export function restoreHiddenSections(
   stored.properties.forEach((p, index) => {
     if (hidden(p)) properties.splice(index, 0, p);
   });
+  const parentSwimlanes = features.subtasks
+    ? edited.parentSwimlanes
+    : stored.parentSwimlanes && edited.group === 'status' && edited.subgroup === 'none';
   return {
     ...edited,
-    group: hidden(stored.group) && edited.group === 'status' ? stored.group : edited.group,
+    parentSwimlanes,
+    group:
+      !parentSwimlanes && hidden(stored.group) && edited.group === 'status'
+        ? stored.group
+        : edited.group,
     subgroup:
-      hidden(stored.subgroup) && edited.subgroup === 'none' ? stored.subgroup : edited.subgroup,
+      !parentSwimlanes && hidden(stored.subgroup) && edited.subgroup === 'none'
+        ? stored.subgroup
+        : edited.subgroup,
     properties,
     showSubtasks: features.subtasks ? edited.showSubtasks : stored.showSubtasks,
   };

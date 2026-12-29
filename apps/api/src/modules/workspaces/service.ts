@@ -364,24 +364,16 @@ function docsPageOf(workspaceId: number) {
   return and(eq(projectDocument.workspaceId, workspaceId), isNull(projectDocument.projectId))!;
 }
 
-// When its owner deletes their account, keep the workspace for its remaining users
-// if it holds work, including shared instructions without an agent yet.
-export async function workspaceHoldsWork(workspaceId: number): Promise<boolean> {
-  if (await holdsTeamWork(workspaceId)) return true;
-  if (await db.$count(agentSkill, eq(agentSkill.workspaceId, workspaceId))) return true;
-  return (await db.$count(projectDocument, eq(projectDocument.workspaceId, workspaceId))) > 0;
-}
-
 // Whether the workspace has an initiative, or a team of it a project or an AI agent: the work
 // its owner deletes before the workspace. Its Docs pages go with it.
-async function holdsTeamWork(workspaceId: number): Promise<boolean> {
-  const [anyInitiative] = await db
+async function holdsTeamWork(workspaceId: number, executor: DbExecutor = db): Promise<boolean> {
+  const [anyInitiative] = await executor
     .select({ id: initiative.id })
     .from(initiative)
     .where(eq(initiative.workspaceId, workspaceId))
     .limit(1);
   if (anyInitiative) return true;
-  const [row] = await db
+  const [row] = await executor
     .select({ id: team.id })
     .from(team)
     .where(
@@ -389,13 +381,13 @@ async function holdsTeamWork(workspaceId: number): Promise<boolean> {
         eq(team.workspaceId, workspaceId),
         or(
           exists(
-            db
+            executor
               .select({ n: sql`1` })
               .from(project)
               .where(eq(project.teamId, team.id)),
           ),
           exists(
-            db
+            executor
               .select({ n: sql`1` })
               .from(aiAgent)
               .where(eq(aiAgent.teamId, team.id)),
@@ -419,15 +411,31 @@ export async function workspaceDeletion(workspaceId: number): Promise<WorkspaceD
 // left with no workspace gets a fresh personal one: the instance owner always, anyone
 // else while personal workspaces are on.
 export async function deleteWorkspace(workspaceId: number, ownerId: string): Promise<void> {
-  if ((await workspaceDeletion(workspaceId)) === 'work') {
+  if (!(await deleteWorkspaceIfEmpty(workspaceId, ownerId, 'owner'))) {
     throw new HttpError(
       409,
       'Delete the projects and AI agents of its teams and its initiatives first',
     );
   }
-  const { keys, avatars } = await db.transaction(async (tx) => {
-    // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
+}
+
+// Account deletion preserves a workspace with shared skills or Docs, which an explicit
+// deletion by its owner removes.
+export async function deleteWorkspaceIfEmpty(
+  workspaceId: number,
+  ownerId: string,
+  cause: 'owner' | 'account',
+): Promise<boolean> {
+  const removed = await db.transaction(async (tx) => {
+    // Take the same lock as page uploads before collecting the files to remove.
     await lockWorkspaceStorage(tx, workspaceId);
+    await lockWorkspaceForDeletion(workspaceId, tx);
+    if (await holdsTeamWork(workspaceId, tx)) return null;
+    if (cause === 'account') {
+      if (await tx.$count(agentSkill, eq(agentSkill.workspaceId, workspaceId))) return null;
+      if (await tx.$count(projectDocument, eq(projectDocument.workspaceId, workspaceId)))
+        return null;
+    }
     const assets = await tx
       .select({ s3Key: documentAsset.s3Key })
       .from(documentAsset)
@@ -438,10 +446,29 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
     await tx.delete(workspace).where(eq(workspace.id, workspaceId));
     return { keys: [...skillKeys, ...assets.map((asset) => asset.s3Key)], avatars };
   });
-  await deleteObjects(keys);
-  await deleteUnusedAvatars(avatars);
+  if (!removed) return false;
+  await deleteObjects(removed.keys);
+  await deleteUnusedAvatars(removed.avatars);
   forgetPersonalWorkspace(ownerId);
   forgetWorkspaceLocks();
+  return true;
+}
+
+// Foreign key checks take a key share lock on the workspace for new teams and initiatives,
+// and on a team for projects and agents. Lock both levels in order, then check for work in
+// a fresh statement so we also see inserts that committed while we waited.
+async function lockWorkspaceForDeletion(workspaceId: number, tx: DbExecutor): Promise<void> {
+  await tx
+    .select({ id: workspace.id })
+    .from(workspace)
+    .where(eq(workspace.id, workspaceId))
+    .for('update');
+  await tx
+    .select({ id: team.id })
+    .from(team)
+    .where(eq(team.workspaceId, workspaceId))
+    .orderBy(asc(team.id))
+    .for('update');
 }
 
 // The avatars of the workspace and of its teams, read before a delete removes their rows.

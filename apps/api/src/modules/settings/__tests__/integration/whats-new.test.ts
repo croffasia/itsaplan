@@ -4,6 +4,7 @@ import { auth } from '@repo/auth';
 import { db, setSetting, userPreference } from '@repo/db';
 import { authedApi } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { getAppVersion } from '../../updates';
 import { resetDb } from '#tests/helpers/db';
 
 // The screen shown once after an upgrade. The report, the backup and the record of
@@ -116,6 +117,44 @@ describe('whats-new', () => {
     // The suite never reads the release feed, so the notes come from CHANGELOG.md.
     expect(res.data?.releases.map((r) => r.version)).toEqual([running]);
     expect(res.data?.releases[0]?.notesFormat).toBe('markdown');
+  });
+
+  const backup = {
+    path: '/backups/itsaplan-test.dump',
+    sizeBytes: 1234,
+    migrations: ['0120_example'],
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  };
+  const run = { migrations: backup.migrations, version: getAppVersion(), backupPath: backup.path };
+
+  it('shows the matching dump only to the instance owner', async () => {
+    const owner = await signUpClient();
+    const other = await signUpClient();
+    await setSetting('backup.last', backup);
+    await setSetting('migration.last', run);
+    expect((await owner.api.settings['whats-new'].get()).data?.backup).toMatchObject({
+      path: backup.path,
+      migrations: backup.migrations,
+    });
+    expect((await other.api.settings['whats-new'].get()).data?.backup).toBeNull();
+  });
+
+  it('omits an earlier, skipped, mismatched or expired dump', async () => {
+    const { api } = await signUpClient();
+    await setSetting('backup.last', backup);
+    for (const record of [
+      { migrations: run.migrations },
+      { ...run, version: '0.0.0' },
+      { ...run, backupPath: null },
+      { ...run, backupPath: '/backups/another.dump' },
+    ]) {
+      await setSetting('migration.last', record);
+      expect((await api.settings['whats-new'].get()).data?.backup).toBeNull();
+    }
+    await setSetting('migration.last', run);
+    await setSetting('backup.last', { ...backup, expiresAt: new Date(0).toISOString() });
+    expect((await api.settings['whats-new'].get()).data?.backup).toBeNull();
   });
 
   it('gives the instance owner the migration report', async () => {

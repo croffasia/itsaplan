@@ -66,7 +66,7 @@ if (!locked) {
 // to the previous release has something to restore. Taken before anything is applied,
 // and a failure stops the startup: a migration that runs without one cannot be undone.
 // SKIP_PRE_MIGRATION_BACKUP=1 is for an operator who backs up by other means, and is
-// what `db:migrate:test` sets — BACKUP_DIR is a path only the api container has, and
+// what `db:migrate:test` sets — BACKUP_DIR is mounted on the migration service in Compose, and
 // a test database that is truncated between tests has nothing to go back to.
 const pending = [
   ...(await pendingMigrations(migrationClient, readJournal(migrationsFolder))),
@@ -94,9 +94,9 @@ if (pending.length > 0 && !skipBackup) {
 console.log('⏳ Running migrations...');
 await migrate(db, { migrationsFolder });
 if (buildFolder) await migrate(db, { migrationsFolder: buildFolder, migrationsTable: BUILD_TABLE });
-if (pending.length > 0) await recordMigrationRun(migrationClient, pending);
+if (pending.length > 0) await recordMigrationRun(migrationClient, pending, backup);
 if (backup) await recordBackup(migrationClient, backup);
-const removed = await pruneBackups();
+const removed = await pruneBackups(migrationClient);
 if (removed > 0) console.log(`🧹 Removed ${removed} backup(s) past the retention window`);
 await migrationClient.end();
 console.log('✅ Migrations applied');

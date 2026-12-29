@@ -10,6 +10,7 @@
 import { mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Sql } from 'postgres';
+import pkg from '../../../package.json';
 
 export const BACKUP_DIR = process.env.BACKUP_DIR || '/backups';
 
@@ -127,9 +128,9 @@ export async function writeBackup(migrations: string[]): Promise<BackupResult> {
 // Deletes dumps past the retention window. Runs on every startup, so a dump outlives
 // its window until the api restarts. Failures are reported and ignored: a backup that
 // cannot be cleaned up is not a reason to hold the release back.
-export async function pruneBackups(): Promise<number> {
+export async function pruneBackups(sql: Sql): Promise<number> {
   const cutoff = Date.now() - RETENTION_DAYS * 86_400_000;
-  let removed = 0;
+  const removed: string[] = [];
   const names = await readdir(BACKUP_DIR).catch(() => [] as string[]);
   for (const name of names) {
     if (!name.startsWith('itsaplan-') || !name.endsWith('.dump')) continue;
@@ -138,22 +139,36 @@ export async function pruneBackups(): Promise<number> {
       const { mtimeMs } = await stat(path);
       if (mtimeMs >= cutoff) continue;
       await unlink(path);
-      removed++;
+      removed.push(path);
     } catch (error) {
       console.warn(`⚠️  Could not remove the old backup ${path}: ${String(error)}`);
     }
   }
-  return removed;
+  // An operator may shorten retention before the recorded expiry date.
+  if (removed.length) {
+    try {
+      await sql`delete from app_setting where key = 'backup.last' and value->>'path' in ${sql(removed)}`;
+    } catch (error) {
+      console.warn(`Could not clear the pruned backup record: ${String(error)}`);
+    }
+  }
+  return removed.length;
 }
 
 // Records which migrations this startup applied, so the "what changed" screen can tell
 // a report of one upgrade from a report left by an earlier one. Written whether or not
 // a dump was taken, and only when something was applied: a plain restart applies
 // nothing and must not erase what the last upgrade did.
-export async function recordMigrationRun(sql: Sql, migrations: string[]): Promise<void> {
+export async function recordMigrationRun(
+  sql: Sql,
+  migrations: string[],
+  backup: BackupResult | null,
+): Promise<void> {
+  // A skipped dump leaves backup.last intact. Only this run can associate it with the release.
+  const run = { migrations, version: pkg.version, backupPath: backup?.path ?? null };
   await sql`
     insert into app_setting (key, value, updated_at)
-    values ('migration.last', ${JSON.stringify({ migrations })}::jsonb, now())
+    values ('migration.last', ${JSON.stringify(run)}::jsonb, now())
     on conflict (key) do update set value = excluded.value, updated_at = now()
   `;
 }

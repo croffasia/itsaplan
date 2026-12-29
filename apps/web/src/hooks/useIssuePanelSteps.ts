@@ -2,9 +2,12 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { isTypingTarget } from '@/utils/hotkeys';
 import { useHotkeyMatch } from '@/context/useHotkeys';
 
-// While the issue side panel is open, its hotkeys open the next and previous issue of the
-// layout behind it, in the order the layout shows them. Not while the person types or a
-// menu or dialog is open, the same rule useExitOnEscape follows.
+// An open dialog other than the one that shows the issue itself.
+const OTHER_DIALOG = '[role="dialog"][data-state="open"]:not(:has([data-issue-detail]))';
+
+// While the issue side panel or dialog is open, its hotkeys open the next and previous
+// issue of the layout behind it, in the order the layout shows them. Not while the person
+// types or a menu or another dialog is open.
 export function useIssuePanelSteps(
   order: RefObject<readonly number[]>,
   openIssueId: number | null,
@@ -22,7 +25,7 @@ export function useIssuePanelSteps(
       else if (matches(e, 'issue.prev')) step = -1;
       if (step === 0 || e.defaultPrevented || isTypingTarget(e.target)) return;
       if (document.querySelector('[data-radix-popper-content-wrapper]')) return;
-      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      if (document.querySelector(OTHER_DIALOG)) return;
       // A grouping by labels or people lists an issue once in each of its groups.
       const ids = [...new Set(order.current)];
       const at = ids.indexOf(openIssueId!);

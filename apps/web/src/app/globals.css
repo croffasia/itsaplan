@@ -24,6 +24,11 @@
   font-family: var(--font-sans);
 }
 
+/* A modal dialog turns pointer events off on the body. */
+body:has([data-issue-detail]) [data-sonner-toaster] {
+  pointer-events: auto;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

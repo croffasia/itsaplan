@@ -63,7 +63,7 @@ export const githubReviewPullRequest: CustomToolEntry = {
     const review = await githubRequest<{ id?: number; state?: string; html_url?: string }>(
       credential,
       'POST',
-      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull, 'pull request')}/reviews`,
+      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/reviews`,
       {
         event: EVENTS[event],
         ...(body ? { body } : {}),

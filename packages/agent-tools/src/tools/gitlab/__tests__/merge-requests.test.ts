@@ -6,7 +6,7 @@ const pinnedFetch = mock(async (_url: string, _init?: { method?: string; body?: 
 );
 mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
 
-const { mergeRequestRef, threadRef } = await import('../client');
+const { mergeRequestPath, threadRef } = await import('../client');
 const { gitlabReviewMergeRequest } = await import('../review-merge-request');
 const { gitlabAcceptMergeRequest } = await import('../accept-merge-request');
 const { gitlabListMergeRequestThreads } = await import('../list-merge-request-threads');
@@ -33,9 +33,40 @@ describe('gitlab merge request tools', () => {
   beforeEach(() => pinnedFetch.mockClear());
 
   it('takes a merge request number bare, with !, or from its URL', () => {
-    expect(mergeRequestRef('!4')).toBe(4);
-    expect(mergeRequestRef('https://gitlab.com/acme/widgets/-/merge_requests/4/diffs')).toBe(4);
+    const mergeRequestRef = (mergeRequest: unknown) =>
+      mergeRequestPath(credential, { project: target.project, mergeRequest });
+    expect(mergeRequestRef('!4')).toBe('projects/acme%2Fwidgets/merge_requests/4');
+    expect(mergeRequestRef('https://gitlab.com/acme/widgets/-/merge_requests/4/diffs')).toBe(
+      'projects/acme%2Fwidgets/merge_requests/4',
+    );
     expect(() => mergeRequestRef('#4')).toThrow('not a GitLab merge request number or URL');
+  });
+
+  it('refuses a merge request URL for another project before review or merge', async () => {
+    const input = {
+      project: 'fork/widgets',
+      mergeRequest: 'https://gitlab.com/acme/widgets/-/merge_requests/4',
+    };
+    await expect(
+      gitlabReviewMergeRequest.execute(credential, { ...input, event: 'approve' }),
+    ).rejects.toThrow('does not match');
+    await expect(gitlabAcceptMergeRequest.execute(credential, input)).rejects.toThrow(
+      'does not match',
+    );
+    expect(pinnedFetch).not.toHaveBeenCalled();
+  });
+
+  it('allows a project ID with an iid but cannot verify it against a merge request URL', async () => {
+    const mergeRequest = 'https://gitlab.com/acme/widgets/-/merge_requests/4';
+    await expect(
+      gitlabAcceptMergeRequest.execute(credential, { project: '42', mergeRequest }),
+    ).rejects.toThrow('project path');
+    expect(pinnedFetch).not.toHaveBeenCalled();
+    route(() => Response.json({ iid: 4, state: 'merged' }));
+    await gitlabAcceptMergeRequest.execute(credential, { project: 42, mergeRequest: '!4' });
+    expect(pinnedFetch.mock.calls[0]![0]).toBe(
+      'https://gitlab.com/api/v4/projects/42/merge_requests/4/merge',
+    );
   });
 
   it('takes a thread id only as a hash, so that it cannot change the path', () => {

@@ -33,7 +33,7 @@ export const githubUpdateDiscussion: CustomToolEntry = {
     if (input.title === undefined && input.body === undefined && input.state === undefined) {
       throw new Error('Give at least one of title, body or state to update.');
     }
-    const id = await discussionId(credential, input.owner, input.repo, input.discussion);
+    const id = await discussionId(credential, input);
     let discussion: Discussion | undefined;
     if (input.title !== undefined || input.body !== undefined) {
       const data = await githubGraphql<{ updateDiscussion: { discussion: Discussion } }>(

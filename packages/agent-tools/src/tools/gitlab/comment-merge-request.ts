@@ -4,9 +4,8 @@ import {
   escapeQuickActions,
   gitlabRequest,
   mergeRequestInput,
-  mergeRequestRef,
+  mergeRequestPath,
   projectInput,
-  projectPath,
   QUICK_ACTIONS_NOTE,
 } from './client';
 
@@ -25,7 +24,7 @@ export const gitlabCommentMergeRequest: CustomToolEntry = {
     const note = await gitlabRequest<{ id?: number }>(
       credential,
       'POST',
-      `${projectPath(input.project)}/merge_requests/${mergeRequestRef(input.mergeRequest)}/notes`,
+      `${mergeRequestPath(credential, input)}/notes`,
       { body: escapeQuickActions(input.body) },
     );
     return { id: note.id ?? null };

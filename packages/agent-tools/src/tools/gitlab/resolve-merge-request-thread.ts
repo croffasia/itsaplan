@@ -3,9 +3,8 @@ import type { CustomToolEntry } from '../../types';
 import {
   gitlabRequest,
   mergeRequestInput,
-  mergeRequestRef,
+  mergeRequestPath,
   projectInput,
-  projectPath,
   threadRef,
 } from './client';
 
@@ -27,7 +26,7 @@ export const gitlabResolveMergeRequestThread: CustomToolEntry = {
     await gitlabRequest(
       credential,
       'PUT',
-      `${projectPath(input.project)}/merge_requests/${mergeRequestRef(input.mergeRequest)}/discussions/${threadRef(input.thread)}`,
+      `${mergeRequestPath(credential, input)}/discussions/${threadRef(input.thread)}`,
       { resolved },
     );
     return { id: String(input.thread), resolved };

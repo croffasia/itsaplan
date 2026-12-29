@@ -1,5 +1,6 @@
 import { pinnedFetch, ResponseTooLargeError, UrlNotAllowedError } from '@repo/net';
 import { z } from 'zod';
+import { forgeNumber } from '../../forge-number';
 import type { ToolConfig } from '../../types';
 
 // Gitea REST API client, addressed at whatever instance the credential points at, so
@@ -89,14 +90,18 @@ export const pullInput = z
   .union([z.number(), z.string()])
   .describe('Pull request number, #number, or the pull request URL.');
 
-// The bare number of an issue or a pull request, which share one numbering. A model
-// passes the number bare, with a # prefix, or as the URL it was given, which can carry
-// a comment anchor with digits of its own; all three are accepted.
-export function numberRef(raw: unknown): number {
-  const value = String(raw ?? '').trim();
-  const match = value.match(/^#?(\d+)$/) ?? value.match(/\/(?:issues|pulls)\/(\d+)/);
-  if (!match) throw new Error(`"${value}" is not a Gitea issue or pull request number or URL.`);
-  return Number(match[1]);
+// Gitea also takes comments on a pull request through the issues endpoint.
+export function numberRef(
+  credential: ToolConfig,
+  input: Record<string, unknown>,
+  kind: 'issue' | 'pull',
+): number {
+  return forgeNumber(input[kind], {
+    label: kind === 'pull' ? 'Gitea pull request' : 'Gitea issue or pull request',
+    baseUrl: giteaCredential(credential).baseUrl,
+    path: [String(input.owner), String(input.repo)],
+    kinds: kind === 'pull' ? ['pulls'] : ['issues', 'pulls'],
+  });
 }
 
 // A failed call, with its status.

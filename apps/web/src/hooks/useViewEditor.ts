@@ -159,6 +159,11 @@ export function useViewEditor(
   // A draft may open from another tab's menu before the router selects its target.
   const selectionKey = `${projectKey}:${activeViewId}`;
   const [editKey, setEditKey] = useState<string | null>(null);
+  // A tab can reopen before its save finishes, even with a new edit in progress.
+  const browsing = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    browsing.current = editKey === null ? selectionKey : null;
+  }, [editKey, selectionKey]);
   const [saving, setSaving] = useState(false);
   // A save belongs to a single edit, even when another edit opens on the same tab.
   const session = useRef({ saving: false });
@@ -217,15 +222,12 @@ export function useViewEditor(
     );
   }, [editing, filters, activeView, customFields]);
 
-  // Whether the edit row holds the ad-hoc filters as well as the view's own: they fold
-  // into it when that keeps what is on screen (foldsExactly). Otherwise the row holds
-  // the view's own conditions, which is what Save stores, and the ad-hoc ones stay with
-  // the tab, out of the edit, to come back after it.
-  const adHocFolded = useRef(true);
+  // Only the ad-hoc filters folded into this edit may be cleared when its save finishes.
+  const foldedFilters = useRef<FilterSet | null>(null);
   function editRow(base: FilterSet | null | undefined, extra: FilterSet): FilterSet {
     const currentBase = base && customFields ? withExistingFields(base, customFields) : base;
-    adHocFolded.current = foldsExactly(currentBase, extra);
-    return mergeFilters(currentBase, adHocFolded.current ? extra : EMPTY_FILTER_SET);
+    foldedFilters.current = foldsExactly(currentBase, extra) ? extra : null;
+    return mergeFilters(currentBase, foldedFilters.current ?? EMPTY_FILTER_SET);
   }
 
   // Load the live layout/settings and the stored ad-hoc filters of a selection: the
@@ -255,7 +257,11 @@ export function useViewEditor(
   useEffect(() => {
     if (loadedRef.current === selectionKey) return;
     if (editKey !== selectionKey) setEditKey(null);
-    if (activeViewId != null && !activeView) return;
+    if (activeViewId != null && !activeView) {
+      // A deleted view redirects back to All, which must reload after dropping a draft.
+      loadedRef.current = null;
+      return;
+    }
     loadedRef.current = selectionKey;
     if (activeViewId != null || !editing) loadSelection(activeViewId, editing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -337,12 +343,21 @@ export function useViewEditor(
     setSaving(true);
     try {
       if (activeView) {
+        const folded = foldedFilters.current;
         const patch = { name: name || activeView.name, icon: draftIcon, filters, display };
         if (updateTab) await updateTab(activeView.id, patch);
         else await updateView.mutateAsync({ id: activeView.id, input: patch });
-        if (!isCurrent()) return;
-        if (adHocFolded.current) storeFilters(projectKey, activeView.id, EMPTY_FILTER_SET);
-        setFilters(adHocFolded.current ? EMPTY_FILTER_SET : loadFilters(projectKey, activeView.id));
+        const visible = (set: FilterSet) =>
+          customFields ? withExistingFields(set, customFields) : set;
+        const extra = visible(loadFilters(projectKey, activeView.id));
+        const clear =
+          folded && JSON.stringify(visible(toFilterSet(folded))) === JSON.stringify(extra);
+        if (clear) storeFilters(projectKey, activeView.id, EMPTY_FILTER_SET);
+        if (!isCurrent()) {
+          if (clear && browsing.current === selectionKey) setFilters(EMPTY_FILTER_SET);
+          return;
+        }
+        setFilters(clear ? EMPTY_FILTER_SET : extra);
       } else {
         const created = normalizeView(
           await createView.mutateAsync({
@@ -350,7 +365,7 @@ export function useViewEditor(
           }),
         );
         if (session.current !== edit) return;
-        setFilters(EMPTY_FILTER_SET);
+        loadSelection(null);
         if (isCurrent()) onSelectView(created.id);
       }
       setEditKey(null);

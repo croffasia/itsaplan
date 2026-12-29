@@ -531,6 +531,79 @@ describe('useViewEditor filters', () => {
     assert.deepEqual(editor.filters, { conditions: [mine] });
   });
 
+  it('clears filters folded into a save after leaving for a different draft', async () => {
+    const response = Promise.withResolvers<Response>();
+    globalThis.fetch = (async () => response.promise) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.changeFilters({ conditions: [urgent] }));
+    act(() => editor.beginEditView(view));
+    act(() => editor.changeFilters({ conditions: [bugs] }));
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = editor.saveEdits();
+    });
+
+    render({ projectKey: 'P', activeViewId: anyView.id });
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    act(() => editor.beginEditView(anyView));
+    await act(async () => {
+      response.resolve(Response.json(view));
+      await pending;
+    });
+
+    assert.equal(editor.editing, true);
+    assert.deepEqual(stored(), { P: { [anyView.id]: { conditions: [mine] } } });
+    render({ projectKey: 'P', activeViewId: view.id });
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+  });
+
+  for (const changed of [false, true]) {
+    it(`reopens a tab before Save completes with ${changed ? 'new' : 'no'} ad-hoc filters`, async () => {
+      const response = Promise.withResolvers<Response>();
+      globalThis.fetch = (async () => response.promise) as typeof fetch;
+      render({ projectKey: 'P', activeViewId: view.id });
+      act(() => editor.changeFilters({ conditions: [urgent] }));
+      act(() => editor.beginEditView(view));
+      let pending!: Promise<void>;
+      await act(async () => {
+        pending = editor.saveEdits();
+      });
+      render({ projectKey: 'P', activeViewId: null });
+      render({ projectKey: 'P', activeViewId: view.id });
+      if (changed) act(() => editor.changeFilters({ conditions: [mine] }));
+      await act(async () => {
+        response.resolve(Response.json(view));
+        await pending;
+      });
+      assert.deepEqual(editor.filters, changed ? { conditions: [mine] } : EMPTY_FILTER_SET);
+      assert.deepEqual(stored().P[view.id], changed ? { conditions: [mine] } : undefined);
+    });
+  }
+
+  it('clears folded filters even when a deleted field drops out during the edit', async () => {
+    globalThis.fetch = (async () => Response.json(view)) as typeof fetch;
+    render({ projectKey: 'P', activeViewId: view.id });
+    act(() => editor.changeFilters({ conditions: [urgent, onDeletedField] }));
+    act(() => editor.beginEditView(view));
+    render({ projectKey: 'P', activeViewId: view.id, fields: [] });
+    await act(() => editor.saveEdits());
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+    assert.deepEqual(stored(), { P: {} });
+  });
+
+  it('restores All when Back visits a deleted view during a draft', () => {
+    render({ projectKey: 'P', activeViewId: null });
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    act(() => editor.changeView('calendar'));
+    act(() => editor.beginDuplicate(view, 'Copy'));
+    assert.equal(editor.view, 'table');
+    render({ projectKey: 'P', activeViewId: 999 });
+    render({ projectKey: 'P', activeViewId: null });
+    assert.equal(editor.editing, false);
+    assert.deepEqual(editor.filters, { conditions: [mine] });
+    assert.equal(editor.view, 'calendar');
+  });
+
   it('does not close a different draft or erase its filters when the old save finishes', async () => {
     const response = Promise.withResolvers<Response>();
     globalThis.fetch = (async () => response.promise) as typeof fetch;
@@ -559,7 +632,11 @@ describe('useViewEditor filters', () => {
       globalThis.fetch = (async () => response.promise) as typeof fetch;
       for (const key of ['P', 'Q']) client.setQueryData(qk.views(key), []);
       render({ projectKey: 'P', activeViewId: null });
+      act(() => editor.changeFilters({ conditions: [mine] }));
+      act(() => editor.changeView('calendar'));
       act(() => editor.beginNewView());
+      act(() => editor.changeFilters({ conditions: [urgent] }));
+      act(() => editor.changeView('timeline'));
       act(() => editor.setDraftName('New view'));
       let pending!: Promise<void>;
       await act(async () => {
@@ -573,7 +650,11 @@ describe('useViewEditor filters', () => {
         await pending;
       });
       assert.deepEqual(selections, destination === 'another tab' ? [7] : []);
-      if (destination === 'project settings') assert.equal(editor.editing, false);
+      if (destination === 'project settings') {
+        assert.equal(editor.editing, false);
+        assert.deepEqual(editor.filters, { conditions: [mine] });
+        assert.equal(editor.view, 'calendar');
+      }
       assert.equal(client.getQueryState(qk.views('P'))?.isInvalidated, true);
       assert.equal(client.getQueryState(qk.views('Q'))?.isInvalidated, false);
     });

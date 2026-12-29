@@ -1,5 +1,7 @@
+import { teamCycleKey } from '#modules/cycles/settings';
 import {
   agentSkill,
+  appSetting,
   agentTool,
   aiAgent,
   db,
@@ -1086,6 +1088,7 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
         ),
       )
       .returning({ image: team.image });
+    if (row) await tx.delete(appSetting).where(eq(appSetting.key, teamCycleKey(teamId)));
     return row ? { pageKeys: assets.map((asset) => asset.s3Key), image: row.image } : null;
   });
   if (deleted === null) {

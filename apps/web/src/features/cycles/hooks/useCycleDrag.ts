@@ -20,9 +20,8 @@ const CLICK_SLOP = 3;
 // cycle's dates; a press that does not travel opens the cycle. Every pointer
 // gesture on a bar goes through here rather than through a click handler, so the
 // click the browser fires after a drag cannot also open the cycle. The dates are
-// held inside the gap the neighbouring cycles leave, so a drag never produces an
-// overlap the API would reject; only cycles of the same owner, the project or its
-// team, count as neighbours. `preview` is the in-progress range of the dragged cycle.
+// limited by the same owner's other cycles unless parallel cycles are enabled.
+// `preview` is the in-progress range of the dragged cycle.
 export function useCycleDrag({
   cycles,
   dayW,

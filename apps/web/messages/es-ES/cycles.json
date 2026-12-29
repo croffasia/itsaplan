@@ -2,6 +2,19 @@
   "title": "Ciclos",
   "noAccess": "No tienes acceso a los ciclos.",
   "newCycle": "Nuevo ciclo",
+  "settings": {
+    "title": "Ajustes de los ciclos",
+    "rollover": "Pasar automáticamente al siguiente ciclo",
+    "all": "Todos los tickets sin terminar",
+    "selected": "Solo los estados seleccionados",
+    "none": "No mover tickets",
+    "columns": "Elige columnas con tickets abiertos",
+    "states": "Elige tipos de estado abiertos",
+    "parallel": "Permitir que los ciclos se solapen",
+    "current": "Ciclo activo por defecto",
+    "auto": "Automático (inicio más reciente)",
+    "saved": "Ajustes de los ciclos guardados"
+  },
   "status": {
     "upcoming": "Próximo",
     "active": "Activo",
@@ -19,7 +32,7 @@
     "health": "Salud"
   },
   "emptyTitle": "Todavía no hay ciclos",
-  "emptyDescription": "Un ciclo es un periodo corto, como dos semanas, para el que planificas tickets. Los no terminados pasan al ciclo siguiente.",
+  "emptyDescription": "Un ciclo es un periodo corto, como dos semanas, para el que planificas tickets.",
   "options": "Opciones del ciclo",
   "transferIssues": "{count, plural, one {Mover # ticket sin terminar} other {Mover # tickets sin terminar}}",
   "finishedEarly": "Terminado antes de lo previsto, se esperaba que terminara el {date}",

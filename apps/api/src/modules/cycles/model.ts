@@ -52,6 +52,8 @@ export const homeCycleGroupsQuery = t.Object({
 // active / completed), unless completedAt marks the cycle as finished early; progress
 // is derived issue counts.
 export const CycleResponse = t.Object({
+  parallel: t.Optional(t.Boolean()),
+  current: t.Optional(t.Boolean()),
   id: t.Number(),
   projectId: t.Nullable(t.Number({ description: 'The project of a project cycle.' })),
   teamId: t.Nullable(
@@ -159,7 +161,12 @@ export const CycleModeResponse = t.Object({
 });
 
 export const CycleOptionListResponse = t.Array(
-  t.Object({ id: t.Number(), name: t.String(), status: t.String() }),
+  t.Object({
+    id: t.Number(),
+    name: t.String(),
+    status: t.String(),
+    current: t.Optional(t.Boolean()),
+  }),
 );
 
 export const createCycleBody = t.Object({

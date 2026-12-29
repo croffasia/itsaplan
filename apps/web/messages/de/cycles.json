@@ -2,6 +2,19 @@
   "title": "Zyklen",
   "noAccess": "Sie haben keinen Zugriff auf Zyklen.",
   "newCycle": "Neuer Zyklus",
+  "settings": {
+    "title": "Zykluseinstellungen",
+    "rollover": "Automatisch in den nächsten Zyklus verschieben",
+    "all": "Alle unerledigten Vorgänge",
+    "selected": "Nur ausgewählte Status",
+    "none": "Keine Vorgänge verschieben",
+    "columns": "Spalten mit offenen Vorgängen auswählen",
+    "states": "Offene Statustypen auswählen",
+    "parallel": "Überschneidungen von Zyklen zulassen",
+    "current": "Aktiver Standardzyklus",
+    "auto": "Automatisch (zuletzt gestartet)",
+    "saved": "Zykluseinstellungen gespeichert"
+  },
   "status": {
     "upcoming": "Kommend",
     "active": "Aktiv",
@@ -19,7 +32,7 @@
     "health": "Zustand"
   },
   "emptyTitle": "Noch keine Zyklen",
-  "emptyDescription": "Ein Zyklus ist ein kurzer Zeitraum, etwa zwei Wochen, für den Sie Vorgänge einplanen. Unerledigte wandern in den nächsten Zyklus.",
+  "emptyDescription": "Ein Zyklus ist ein kurzer Zeitraum, etwa zwei Wochen, für den Sie Vorgänge einplanen.",
   "options": "Zyklusoptionen",
   "transferIssues": "{count, plural, one {# unerledigten Vorgang verschieben} other {# unerledigte Vorgänge verschieben}}",
   "finishedEarly": "Früh beendet, geplant bis {date}",

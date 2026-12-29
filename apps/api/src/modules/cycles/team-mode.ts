@@ -18,7 +18,7 @@ import { DUE } from './rollover';
 // A cycle that ended on its dates but has not rolled over yet counts as running, so the
 // rollover never moves its issues into a cycle of the mode left.
 // Switching on opens the first team cycle and moves into it the open issues of the
-// running project cycles; switching off takes the open issues off the running team cycle.
+// running project cycles; switching off takes the open issues off all running team cycles.
 
 export interface ModeChange {
   teamCycles: boolean;
@@ -161,10 +161,4 @@ export async function setTeamCycles(
     moved += await transferCycleIssues(projectIds, finished.id, opened?.id ?? null, actorUserId);
   }
   return { teamCycles: on, cycle: opened, moved };
-}
-
-export async function createTeamCycle(teamId: number, input: NewCycleInput): Promise<CycleRow> {
-  if (!(await teamMode(teamId)))
-    throw new HttpError(409, 'The team plans in cycles of each project');
-  return createCycle({ teamId }, input);
 }

@@ -18,8 +18,7 @@ import CycleDateField from './CycleDateField';
 import CycleLengthPicker from './CycleLengthPicker';
 
 // The fields of a cycle: name, goal, and the range. A new cycle opens already filled
-// in from `defaults`, so creating one takes a single click. The API rejects dates
-// that overlap another cycle; that message is shown as it comes back. A new cycle goes
+// in from `defaults`, so creating one takes a single click. A new cycle goes
 // to `target`, unless `save` takes the fields instead: the switch to team cycles sends
 // its first cycle with the switch, under its own `title`, above the fields `children`
 // and with its own `submitLabel`.

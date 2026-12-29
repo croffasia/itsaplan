@@ -2,6 +2,19 @@
   "title": "週期",
   "noAccess": "你無權存取週期。",
   "newCycle": "新建週期",
+  "settings": {
+    "title": "週期設定",
+    "rollover": "自動移至下一個週期",
+    "all": "所有未完成的工作項目",
+    "selected": "僅限所選狀態",
+    "none": "不移動工作項目",
+    "columns": "選擇未完成工作項目所在的欄",
+    "states": "選擇未完成的狀態類型",
+    "parallel": "允許週期重疊",
+    "current": "預設進行中的週期",
+    "auto": "自動（開始日期最晚）",
+    "saved": "已儲存週期設定"
+  },
   "status": {
     "upcoming": "即將開始",
     "active": "進行中",
@@ -19,7 +32,7 @@
     "health": "進展狀態"
   },
   "emptyTitle": "暫無週期",
-  "emptyDescription": "週期是一段較短的時間，例如兩週，用來安排工作項目。未完成的工作項目會移至下一個週期。",
+  "emptyDescription": "週期是一段較短的時間，例如兩週，用來安排工作項目。",
   "options": "週期選項",
   "transferIssues": "轉移 {count} 個未完成的工作項目",
   "finishedEarly": "提前結束，原計畫至 {date}",

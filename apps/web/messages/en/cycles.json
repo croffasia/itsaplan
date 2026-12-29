@@ -2,6 +2,19 @@
   "title": "Cycles",
   "noAccess": "You do not have access to cycles.",
   "newCycle": "New cycle",
+  "settings": {
+    "title": "Cycle settings",
+    "rollover": "Move to the next cycle automatically",
+    "all": "All unfinished issues",
+    "selected": "Only selected statuses",
+    "none": "Do not move issues",
+    "columns": "Choose open columns",
+    "states": "Choose open state types",
+    "parallel": "Allow overlapping cycles",
+    "current": "Default active cycle",
+    "auto": "Automatic (latest start date)",
+    "saved": "Cycle settings saved"
+  },
   "status": {
     "upcoming": "Upcoming",
     "active": "Active",
@@ -19,7 +32,7 @@
     "health": "Health"
   },
   "emptyTitle": "No cycles yet",
-  "emptyDescription": "A cycle is a short period, like two weeks, that you fill with issues. Unfinished ones move to the next cycle.",
+  "emptyDescription": "A cycle is a short period, like two weeks, that you fill with issues.",
   "options": "Cycle options",
   "transferIssues": "{count, plural, one {Move # unfinished issue} other {Move # unfinished issues}}",
   "finishedEarly": "Finished early, planned to end {date}",

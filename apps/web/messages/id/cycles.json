@@ -2,6 +2,19 @@
   "title": "Cycle",
   "noAccess": "Anda tidak memiliki akses ke cycle.",
   "newCycle": "Cycle baru",
+  "settings": {
+    "title": "Pengaturan cycle",
+    "rollover": "Pindahkan otomatis ke cycle berikutnya",
+    "all": "Semua issue yang belum selesai",
+    "selected": "Hanya status yang dipilih",
+    "none": "Jangan pindahkan issue",
+    "columns": "Pilih kolom issue terbuka",
+    "states": "Pilih jenis status terbuka",
+    "parallel": "Izinkan cycle yang tumpang tindih",
+    "current": "Cycle aktif default",
+    "auto": "Otomatis (tanggal mulai terbaru)",
+    "saved": "Pengaturan cycle disimpan"
+  },
   "status": {
     "upcoming": "Mendatang",
     "active": "Aktif",
@@ -19,7 +32,7 @@
     "health": "Kesehatan"
   },
   "emptyTitle": "Belum ada cycle",
-  "emptyDescription": "Cycle adalah periode singkat, misalnya dua minggu, yang Anda isi dengan issue. Issue yang belum selesai pindah ke cycle berikutnya.",
+  "emptyDescription": "Cycle adalah periode singkat, misalnya dua minggu, yang Anda isi dengan issue.",
   "options": "Opsi cycle",
   "transferIssues": "{count, plural, one {Pindahkan # issue belum selesai} other {Pindahkan # issue belum selesai}}",
   "finishedEarly": "Selesai lebih awal, direncanakan berakhir pada {date}",

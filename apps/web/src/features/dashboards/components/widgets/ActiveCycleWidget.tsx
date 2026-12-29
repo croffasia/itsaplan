@@ -23,7 +23,9 @@ export default function ActiveCycleWidget({
     cyclesOn ? { projectKey: project.project.ref } : null,
   );
   if (isLoading) return <Skeleton className="h-[180px] w-full" />;
-  const cycle = cyclesOn ? data?.find((c) => c.status === 'active') : undefined;
+  const cycle = cyclesOn
+    ? data?.find((c) => c.status === 'active' && c.current !== false)
+    : undefined;
   if (!cycle) {
     return <WidgetEmpty>{t(cyclesOn ? 'noActiveCycle' : 'cyclesOff')}</WidgetEmpty>;
   }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { defaultsFromFilters } from './project';
 import {
   applyFilters,
   requiredConditions,
@@ -30,6 +31,27 @@ const toAda: FilterCondition = { id: 'c2', field: 'assignee', op: 'is', values: 
 const issues = [issue(1, 1, 'ada'), issue(2, 1), issue(3, 2, 'ada'), issue(4, 2, 'bob')];
 
 describe('filter sets', () => {
+  it('uses the current parallel cycle for relative filters and keeps explicit IDs selectable', () => {
+    const cycles = [
+      { id: 11, name: 'QA', status: 'active' as const, current: true },
+      { id: 12, name: 'Dev', status: 'active' as const, current: false },
+    ];
+    const rows = cycles.map((cycle) => ({ ...issue(cycle.id, 1), cycle }));
+    const filters = (value: string | number): FilterSet => ({
+      conditions: [{ id: 'sprint', field: 'cycle', op: 'is', values: [value] }],
+    });
+    const planned = { cycles, initiatives: [] };
+    expectCycle('status:active', 11);
+    expectCycle(12, 12);
+    function expectCycle(value: string | number, expected: number) {
+      assert.deepEqual(
+        applyFilters(rows, filters(value), project).map((i) => i.id),
+        [expected],
+      );
+      assert.equal(defaultsFromFilters(filters(value), planned).cycleId, expected);
+    }
+  });
+
   for (const { name, filters, shown } of [
     { name: 'all conditions', filters: { conditions: [inTodo, toAda] }, shown: [1] },
     {

@@ -39,15 +39,15 @@ function nextMonday(from: Date): Date {
   return addDays(from, untilMonday === 0 ? 7 : untilMonday);
 }
 
-// `cycles` comes oldest first, so the last one is the one to continue from. A cycle
-// still running or still ahead is followed the day after it ends — back to back, and
-// never overlapping, which the API rejects. With nothing ahead (the last cycle is
-// over, or there is none) the new cycle starts on the coming Monday rather than
-// mid-week.
+// A later start needn't mean a later finish, even after parallel mode is turned
+// off. Continue after the last occupied day, or next Monday if it has passed.
 export function cycleDefaults(cycles: Cycle[], fallbackName: (n: number) => string): CycleDefaults {
   const today = new Date();
-  const last = cycles[cycles.length - 1];
-  const previousEnd = last ? occupiedUntil(last) : null;
+  let previousEnd: Date | null = null;
+  for (const cycle of cycles) {
+    const end = occupiedUntil(cycle);
+    if (end && (!previousEnd || end > previousEnd)) previousEnd = end;
+  }
   const start =
     previousEnd && daysBetween(today, previousEnd) >= 0
       ? addDays(previousEnd, 1)

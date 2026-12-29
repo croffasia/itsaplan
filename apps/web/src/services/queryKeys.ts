@@ -1,3 +1,4 @@
+import type { CycleTarget } from '@/lib/api/endpoints/cycles';
 import type { SkillLibrary } from '@/lib/api/endpoints/agentSkills';
 import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { FeedFilter, FeedOrder } from '@/lib/api/endpoints/activity';
@@ -457,6 +458,7 @@ export const qk = {
   // A list in groups, of a project (its key) or of Home (`workspace:<id>:<ids>`).
   cycleGroups: (place: string, params: object) => ['cycles', 'groups', place, params] as const,
   cyclePermissions: (workspaceId: number) => ['cycles', 'permissions', workspaceId] as const,
+  cycleSettings: (target: CycleTarget) => ['cycles', 'settings', target] as const,
   cycleMode: (teamId: number) => ['cycles', 'mode', teamId] as const,
   cycle: (id: number) => ['cycle', id] as const,
   // Under the cycle's key, so what refreshes the cycle refreshes its report and capacity.

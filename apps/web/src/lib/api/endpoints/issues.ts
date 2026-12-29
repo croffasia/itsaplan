@@ -165,6 +165,7 @@ export interface IssueCycleEntry {
 }
 
 export interface CycleRef {
+  current?: boolean;
   id: number;
   name: string;
   status: CycleStatus;

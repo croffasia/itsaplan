@@ -103,6 +103,7 @@ function builtinSetValues(
         ? [issue.initiative.id, statusValue(issue.initiative.status)]
         : [null];
     case 'cycle':
+      if (issue.cycle?.current === false) return [issue.cycle.id];
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];

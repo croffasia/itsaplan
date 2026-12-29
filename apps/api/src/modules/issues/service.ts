@@ -24,6 +24,7 @@ import {
   parentLinkProblem,
   type DbExecutor,
 } from '@repo/db';
+import { currentCycle } from '#modules/cycles/settings';
 import { alias, type SelectedFields } from 'drizzle-orm/pg-core';
 import {
   and,
@@ -130,7 +131,7 @@ export interface IssueRow {
   initiative: { id: number; title: string; status: string } | null;
   // The cycle this issue is planned into, expanded to id + name for rendering and
   // status for filtering by the running or the upcoming ones, or null.
-  cycle: { id: number; name: string; status: CycleStatus } | null;
+  cycle: { id: number; name: string; status: CycleStatus; current?: boolean } | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
   createdByUserId: string | null;
@@ -181,6 +182,7 @@ interface IssueRowParts {
   projectKey: string;
   initiative: { id: number; title: string; status: string } | null;
   cycle: {
+    current?: boolean | null;
     id: number;
     name: string;
     startDate: string;
@@ -210,6 +212,7 @@ export function toIssueRow({
     initiative: r.initiative,
     cycle: planned && {
       id: planned.id,
+      ...(planned.current == null ? {} : { current: planned.current }),
       name: planned.name,
       status: cycleStatus(planned.startDate, planned.endDate, planned.completedAt),
     },
@@ -392,6 +395,7 @@ const issueRowColumns = {
   initiative: { id: initiative.id, title: initiative.title, status: initiative.status },
   cycle: {
     id: cycle.id,
+    current: currentCycle,
     name: cycle.name,
     startDate: cycle.startDate,
     endDate: cycle.endDate,
@@ -1392,6 +1396,7 @@ export async function updateIssue(
   opts?: {
     onlyIfColumnId?: number;
     onlyIfDescription?: string;
+    onlyIfSelected?: { cycleId: number; columnIds: number[]; states: string[] };
     skipIfMoveRefused?: boolean;
     skipAutoAssignee?: boolean;
     // Appended with every issue the subtask automations move because of this update.
@@ -1415,6 +1420,7 @@ export async function updateIssue(
   );
   await assertDelegate(before.projectId, patch.delegateUserId);
   await assertInitiative(before.projectId, patch.initiativeId, actor, opts?.headers);
+  if (opts?.onlyIfSelected && before.cycleId !== opts.onlyIfSelected.cycleId) return getIssue(id);
   await assertCycle(before.projectId, patch.cycleId, before.cycleId);
   await assertColumn(before.projectId, patch.columnId);
   const movedToColumnId =
@@ -1459,12 +1465,33 @@ export async function updateIssue(
   const changed = Object.keys(set).length > 0;
   if (changed) {
     set.updatedAt = sql`now()` as unknown as Date;
+    const selected = opts?.onlyIfSelected;
     const guard = and(
       eq(issue.id, id),
       opts?.onlyIfColumnId == null ? undefined : eq(issue.columnId, opts.onlyIfColumnId),
       opts?.onlyIfDescription === undefined
         ? undefined
         : eq(issue.description, opts.onlyIfDescription),
+      selected &&
+        and(
+          eq(issue.cycleId, selected.cycleId),
+          isNull(issue.archivedAt),
+          inArray(
+            issue.columnId,
+            db
+              .select({ id: projectColumn.id })
+              .from(projectColumn)
+              .where(
+                and(
+                  eq(projectColumn.projectId, before.projectId),
+                  notInArray(projectColumn.stateType, ['completed', 'canceled']),
+                  selected.columnIds.length
+                    ? inArray(projectColumn.id, selected.columnIds)
+                    : inArray(projectColumn.stateType, selected.states),
+                ),
+              ),
+          ),
+        ),
     );
     const updated = await db.transaction(async (tx) => {
       if (patch.parentId != null) {

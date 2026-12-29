@@ -107,7 +107,14 @@ export const IssueResponse = t.Object({
   // The cycle this issue is planned into, or null. It carries id + name for rendering,
   // and status to filter by the running or the upcoming ones. Create and update set it
   // through cycleId.
-  cycle: t.Nullable(t.Object({ id: t.Number(), name: t.String(), status: t.String() })),
+  cycle: t.Nullable(
+    t.Object({
+      id: t.Number(),
+      name: t.String(),
+      status: t.String(),
+      current: t.Optional(t.Boolean()),
+    }),
+  ),
   assigneeUserId: t.Nullable(t.String()),
   delegateUserId: t.Nullable(t.String()),
   // Who created the issue, or null when the author has no account here. Read-only.

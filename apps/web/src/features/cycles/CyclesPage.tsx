@@ -16,6 +16,7 @@ import CyclesEmpty from './components/CyclesEmpty';
 import CyclesList from './components/list/CyclesList';
 import CyclesViewTabs from './components/list/CyclesViewTabs';
 import CyclesVelocity from './components/list/CyclesVelocity';
+import CycleSettingsButton from './components/CycleSettingsButton';
 import CycleFormDialog from './components/CycleFormDialog';
 import { useCycleGroups } from './hooks/useCycleGroups';
 
@@ -40,6 +41,8 @@ export default function CyclesPage({ tab }: { tab: ProjectCyclesTab }) {
   const teamCycles = project.project.teamCycles;
   const canCreate = !teamCycles && !!permissions?.createProjects.includes(project.project.id);
 
+  const canEdit = !teamCycles && !!permissions?.editProjects.includes(project.project.id);
+
   return (
     <SectionPageView
       title={t('title')}
@@ -55,13 +58,22 @@ export default function CyclesPage({ tab }: { tab: ProjectCyclesTab }) {
           : t('projectSubtitle', { project: project.project.name })
       }
       toolbar={
-        canCreate &&
-        !isPending &&
-        !empty && (
-          <PageToolbar
-            create={<PageCreateButton label={t('newCycle')} onClick={() => setCreating(true)} />}
-          />
-        )
+        <PageToolbar
+          hidden={isPending}
+          more={
+            canEdit && (
+              <CycleSettingsButton
+                key={projectKey}
+                projectKey={projectKey}
+                columns={project.columns}
+              />
+            )
+          }
+          create={
+            canCreate &&
+            !empty && <PageCreateButton label={t('newCycle')} onClick={() => setCreating(true)} />
+          }
+        />
       }
       wide
       fill

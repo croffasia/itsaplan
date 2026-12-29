@@ -12,8 +12,8 @@ import type { CyclePlace } from '../utils/cyclePlaces';
 import CycleFormPlace from './home/CycleFormPlace';
 
 // Creating a cycle or editing one. Both need every cycle of its owner, the project or
-// the team: a new one is filled in from the last of them, and neither may take dates
-// another one holds. The list is its own request — the cycles page loads the planned
+// the team: a new one is filled in from the last of them, and those cycles can limit
+// the dates available. The list is its own request — the cycles page loads the planned
 // ones and pages the rest — so the dialog opens on a placeholder and mounts the form
 // once it is in. Under Home a new cycle goes to one of `home.places`, picked in the header and
 // starting at `home.initial`.

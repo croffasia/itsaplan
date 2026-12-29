@@ -346,6 +346,39 @@ describe('projects', () => {
       expect(dst.data?.issues).toHaveLength(0);
     });
 
+    it('resets cycle settings that refer to the source cycle and columns', async () => {
+      const { api } = await signUpClient();
+      await setupSource(api);
+      const source = api.projects({ projectKey: 'SRC' });
+      const today = new Date().toISOString().slice(0, 10);
+      const cycle = await source.cycles.post({ name: 'QA', startDate: today, endDate: today });
+      const column = (await source.get()).data!.columns.find((c) => c.stateType === 'started')!;
+      const settings = {
+        parallel: true,
+        defaultCycleId: cycle.data!.id,
+        rollover: 'selected' as const,
+        columnIds: [column.id],
+        states: [],
+      };
+      expect((await source['cycle-settings'].put(settings)).status).toBe(200);
+      const copied = await source.copy.post({
+        key: 'DST',
+        name: 'Destination',
+        include: { configuration: true, states: true },
+      });
+      expect(copied.status).toBe(201);
+      const destination = api.projects({ projectKey: 'DST' });
+      expect((await destination.cycles.get()).data).toEqual([]);
+      expect((await destination['cycle-settings'].get()).data).toEqual({
+        parallel: false,
+        defaultCycleId: null,
+        rollover: 'all',
+        columnIds: [],
+        states: [],
+      });
+      expect((await source['cycle-settings'].get()).data).toEqual(settings);
+    });
+
     it("copies the source project's issue types", async () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'SRC', name: 'Source' });

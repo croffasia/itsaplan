@@ -56,6 +56,7 @@ export async function projectWorkItems(held: Held[], userId: string) {
       id: c.id,
       name: c.name,
       status: c.status,
+      current: c.current,
     })),
   }));
 }

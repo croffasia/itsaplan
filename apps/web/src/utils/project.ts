@@ -131,8 +131,11 @@ function pinnedFilterValues(filters: FilterSet): Map<string, FilterValue | undef
 
 // The one entity of a status, for a condition that pins a whole status ("the
 // active cycle") instead of naming one. Several of them name nothing.
-function onlyWithStatus(entities: { id: number; status: string }[], status: string) {
-  const inStatus = entities.filter((e) => e.status === status);
+function onlyWithStatus(
+  entities: { id: number; status: string; current?: boolean }[],
+  status: string,
+) {
+  const inStatus = entities.filter((e) => e.status === status && e.current !== false);
   return inStatus.length === 1 ? inStatus[0].id : undefined;
 }
 

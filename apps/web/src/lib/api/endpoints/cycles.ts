@@ -8,6 +8,7 @@ export type CycleStatus = 'upcoming' | 'active' | 'completed';
 
 // A cycle as a picker option, for planning an issue into one.
 export interface CycleOption {
+  current?: boolean;
   id: number;
   name: string;
   status: CycleStatus;
@@ -24,6 +25,8 @@ export interface CycleProgress {
 
 // A cycle of one project, or of a team that runs team cycles: exactly one is set.
 export interface Cycle {
+  current?: boolean;
+  parallel?: boolean;
   id: number;
   projectId: number | null;
   teamId: number | null;
@@ -184,6 +187,30 @@ export const getCyclePermissions = (workspaceId: number) =>
 
 export const createTeamCycle = (teamId: number, input: NewCycleInput) =>
   request<Cycle>(`/teams/${teamId}/cycles`, { method: 'POST', body: JSON.stringify(input) });
+
+export type CycleTarget = { projectKey: string } | { teamId: number };
+
+export interface CycleSettings {
+  parallel: boolean;
+  defaultCycleId: number | null;
+  rollover: 'all' | 'selected' | 'none';
+  columnIds: number[];
+  states: ('backlog' | 'unstarted' | 'started')[];
+}
+
+const cycleSettingsPath = (target: CycleTarget) =>
+  'teamId' in target
+    ? `/teams/${target.teamId}/cycle-settings`
+    : `/projects/${encodeURIComponent(target.projectKey)}/cycle-settings`;
+
+export const getCycleSettings = (target: CycleTarget) =>
+  request<CycleSettings>(cycleSettingsPath(target));
+
+export const saveCycleSettings = (target: CycleTarget, settings: CycleSettings) =>
+  request<CycleSettings>(cycleSettingsPath(target), {
+    method: 'PUT',
+    body: JSON.stringify(settings),
+  });
 
 export const getCycleMode = (teamId: number) =>
   request<CycleModeChange>(`/teams/${teamId}/cycle-mode`);

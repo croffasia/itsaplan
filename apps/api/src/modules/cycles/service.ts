@@ -2,6 +2,7 @@ import { db, cycle, issue, project, projectColumn, team, type DbExecutor } from 
 import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from '#modules/teams/ref';
+import { lockCycleOwner, readCycleSettings, parallelCycles, currentCycle } from './settings';
 
 // Data access for cycles: a time-boxed period of work (a sprint) of one project, or of a
 // team that runs team cycles, which take issues of any of its projects. Issues link to a
@@ -37,6 +38,8 @@ export interface CycleProgress {
 }
 
 export interface CycleRow {
+  parallel?: boolean;
+  current?: boolean;
   id: number;
   // One of the two is set: the project, or the team of a team cycle.
   projectId: number | null;
@@ -91,14 +94,16 @@ function toCycle(row: typeof cycle.$inferSelect, progress: CycleProgress): Cycle
 // join row as one issue. `counted` keeps the counts to the issues of those projects, so
 // a team cycle shows each reader the progress of the projects they read; null counts
 // every one.
-function selectCycles(where: SQL | undefined, counted: number[] | null) {
+function selectCycles(where: SQL | undefined, counted: number[] | null, exec: DbExecutor = db) {
   const seen = counted == null ? sql`true` : inArray(issue.projectId, counted);
   // An archived issue left unfinished is off the board and is not carried over, so it is
   // not work the cycle still has to do; a finished one still counts.
   const held = sql`(${issue.archivedAt} is null or ${projectColumn.stateType} in ('completed', 'canceled'))`;
-  return db
+  return exec
     .select({
       row: cycle,
+      parallel: parallelCycles,
+      current: currentCycle,
       total: sql<number>`count(${issue.id}) filter (where ${held} and ${seen})`,
       completed: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'completed' and ${seen})`,
       canceled: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'canceled' and ${seen})`,
@@ -114,12 +119,15 @@ function selectCycles(where: SQL | undefined, counted: number[] | null) {
 type CycleAggregate = Awaited<ReturnType<typeof selectCycles>>[number];
 
 function mapCycle(r: CycleAggregate): CycleRow {
-  return toCycle(r.row, {
+  const result = toCycle(r.row, {
     total: Number(r.total),
     completed: Number(r.completed),
     canceled: Number(r.canceled),
     hidden: Number(r.hidden),
   });
+  if (r.parallel) result.parallel = true;
+  if (r.current != null) result.current = r.current;
+  return result;
 }
 
 // Today in UTC, the same boundary cycleStatus compares against.
@@ -277,7 +285,7 @@ export async function listReachedCycles(
 }
 
 // The cycles of `of` (ofProject, ownedBy or reachedBy) running today, soonest end first,
-// each with its owner. An owner runs one cycle at a time.
+// each with its owner.
 export async function listActiveCycles(of: SQL, counted: number[]): Promise<OwnedCycleRow[]> {
   const rows = await selectCycles(
     and(of, sql`not ${FINISHED} and ${cycle.startDate} <= ${TODAY}`),
@@ -462,23 +470,25 @@ export async function getCycleRef(id: number): Promise<CycleRef | null> {
     : null;
 }
 
-// Cycles of one owner may not overlap: that is what keeps at most one of them active,
-// so "the current cycle" is never ambiguous. excludeId skips the cycle being updated.
-// Throws 400 on an overlap, and on a range that ends before it starts (the DB check
-// would otherwise surface as a 500).
 async function assertRange(
+  exec: DbExecutor,
   owner: CycleOwner,
   startDate: string,
   endDate: string,
-  excludeId?: number,
-  exec: DbExecutor = db,
+  parallel: boolean,
+  before?: typeof cycle.$inferSelect,
 ): Promise<void> {
   if (endDate < startDate) throw new HttpError(400, 'Cycle end date must not precede its start');
+  if (parallel) return;
   const conds = [
     ownedBy(owner),
     sql`${cycle.startDate} <= ${endDate} and ${OCCUPIED_UNTIL} >= ${startDate}`,
   ];
-  if (excludeId !== undefined) conds.push(ne(cycle.id, excludeId));
+  if (before) {
+    conds.push(ne(cycle.id, before.id));
+    // Keeping the start cannot add an overlap with a finished parallel cycle.
+    if (before.startDate === startDate) conds.push(sql`not ${FINISHED}`);
+  }
   const rows = await exec
     .select({ id: cycle.id })
     .from(cycle)
@@ -497,9 +507,16 @@ export interface NewCycleInput {
 export async function createCycle(
   owner: CycleOwner,
   input: NewCycleInput,
-  exec: DbExecutor = db,
+  exec?: DbExecutor,
 ): Promise<CycleRow> {
-  await assertRange(owner, input.startDate, input.endDate, undefined, exec);
+  if (!exec) return db.transaction((tx) => createCycle(owner, input, tx));
+  const { teamCycles } = await lockCycleOwner(owner, exec);
+  if ('teamId' in owner && !teamCycles)
+    throw new HttpError(409, 'The team plans in cycles of each project');
+  if ('projectId' in owner && teamCycles)
+    throw new HttpError(409, "The project plans in its team's cycles: create a team cycle");
+  const { parallel } = await readCycleSettings(owner, exec);
+  await assertRange(exec, owner, input.startDate, input.endDate, parallel);
   const [row] = await exec
     .insert(cycle)
     .values({
@@ -510,7 +527,11 @@ export async function createCycle(
       endDate: input.endDate,
     })
     .returning();
-  // A cycle nothing can point at yet, so its progress needs no reading back.
+  // Determining the current cycle needs the inserted row to be visible.
+  if (parallel) {
+    const [created] = await selectCycles(eq(cycle.id, row.id), null, exec);
+    return mapCycle(created!);
+  }
   return toCycle(row, { completed: 0, canceled: 0, total: 0, hidden: 0 });
 }
 
@@ -532,41 +553,63 @@ function assertDatesMovable(status: CycleStatus, movesStart: boolean, movesEnd: 
     throw new HttpError(400, 'A running cycle keeps its start date');
 }
 
-// Addressed by its own id (the route's guard already resolved the owner and asserted
-// permission). Returns null if the cycle does not exist, which the route maps to a 404.
-export async function updateCycle(
+// Take the same owner lock as creation and settings before checking the dates.
+// Read the cycle again after waiting, since a mode switch can finish or delete it.
+async function changeCycle(
+  id: number,
+  counted: number[] | null,
+  change: (tx: DbExecutor, row: typeof cycle.$inferSelect) => Promise<number>,
+): Promise<CycleRow | null> {
+  const result = await db.transaction(async (tx) => {
+    const [owner] = await tx
+      .select({ projectId: cycle.projectId, teamId: cycle.teamId })
+      .from(cycle)
+      .where(eq(cycle.id, id));
+    if (!owner) return null;
+    await lockCycleOwner(ownerOf(owner), tx);
+    const [row] = await tx.select().from(cycle).where(eq(cycle.id, id)).for('no key update');
+    return row ? change(tx, row) : null;
+  });
+  return result == null ? null : getCycle(result, counted);
+}
+
+export function updateCycle(
   id: number,
   patch: CyclePatch,
   counted: number[] | null,
 ): Promise<CycleRow | null> {
-  const [before] = await db.select().from(cycle).where(eq(cycle.id, id));
-  if (!before) return null;
-  const movesStart = patch.startDate !== undefined && patch.startDate !== before.startDate;
-  const movesEnd = patch.endDate !== undefined && patch.endDate !== before.endDate;
-  assertDatesMovable(
-    cycleStatus(before.startDate, before.endDate, before.completedAt),
-    movesStart,
-    movesEnd,
-  );
-  if (movesStart || movesEnd) {
-    await assertRange(
-      ownerOf(before),
-      patch.startDate ?? before.startDate,
-      patch.endDate ?? before.endDate,
-      id,
+  return changeCycle(id, counted, async (tx, before) => {
+    const movesStart = patch.startDate !== undefined && patch.startDate !== before.startDate;
+    const movesEnd = patch.endDate !== undefined && patch.endDate !== before.endDate;
+    assertDatesMovable(
+      cycleStatus(before.startDate, before.endDate, before.completedAt),
+      movesStart,
+      movesEnd,
     );
-  }
+    if (movesStart || movesEnd) {
+      const owner = ownerOf(before);
+      const { parallel } = await readCycleSettings(owner, tx);
+      await assertRange(
+        tx,
+        owner,
+        patch.startDate ?? before.startDate,
+        patch.endDate ?? before.endDate,
+        parallel,
+        before,
+      );
+    }
 
-  const set: Partial<typeof cycle.$inferInsert> = {};
-  if (patch.name !== undefined) set.name = patch.name;
-  if (patch.goal !== undefined) set.goal = patch.goal;
-  if (patch.startDate !== undefined) set.startDate = patch.startDate;
-  if (patch.endDate !== undefined) set.endDate = patch.endDate;
-  if (Object.keys(set).length > 0) {
-    set.updatedAt = NOW;
-    await db.update(cycle).set(set).where(eq(cycle.id, id));
-  }
-  return getCycle(id, counted);
+    const set: Partial<typeof cycle.$inferInsert> = {};
+    if (patch.name !== undefined) set.name = patch.name;
+    if (patch.goal !== undefined) set.goal = patch.goal;
+    if (patch.startDate !== undefined) set.startDate = patch.startDate;
+    if (patch.endDate !== undefined) set.endDate = patch.endDate;
+    if (Object.keys(set).length > 0) {
+      set.updatedAt = NOW;
+      await tx.update(cycle).set(set).where(eq(cycle.id, id));
+    }
+    return id;
+  });
 }
 
 // Linked issues keep existing (issue.cycle_id is set null by the FK).
@@ -574,57 +617,41 @@ export async function deleteCycle(id: number): Promise<void> {
   await db.delete(cycle).where(eq(cycle.id, id));
 }
 
-// The cycle a finish acts on. Only a running one can be finished: an upcoming cycle
-// has nothing to close, and a finished one stays finished — there is no way to
-// reopen it.
-async function loadRunning(id: number): Promise<typeof cycle.$inferSelect | null> {
-  const [row] = await db.select().from(cycle).where(eq(cycle.id, id));
-  if (!row) return null;
+async function markFinished(tx: DbExecutor, row: typeof cycle.$inferSelect): Promise<void> {
   if (cycleStatus(row.startDate, row.endDate, row.completedAt) !== 'active')
     throw new HttpError(400, 'Only a running cycle can be finished');
-  return row;
+  await tx.update(cycle).set({ completedAt: NOW, updatedAt: NOW }).where(eq(cycle.id, row.id));
 }
 
-// Marks a cycle as finished from now on, leaving its dates and its issues alone.
-async function markFinished(id: number): Promise<void> {
-  await db.update(cycle).set({ completedAt: NOW, updatedAt: NOW }).where(eq(cycle.id, id));
+export function finishCycle(id: number, counted: number[] | null): Promise<CycleRow | null> {
+  return changeCycle(id, counted, async (tx, running) => {
+    await markFinished(tx, running);
+    return id;
+  });
 }
 
-// Finishes a running cycle before its planned end date. The issues keep their
-// cycle_id, so the cycle keeps recording what it held; the transfer route moves the
-// unfinished ones out afterwards. Returns null if the cycle does not exist, which
-// the route maps to a 404.
-export async function finishCycle(id: number, counted: number[] | null): Promise<CycleRow | null> {
-  const running = await loadRunning(id);
-  if (!running) return null;
-  await markFinished(id);
-  return getCycle(id, counted);
-}
-
-// Finishes the running cycle and moves its owner's next upcoming cycle to start today;
-// the caller carries the unfinished issues over. The started cycle keeps its planned
-// end date, so starting it early makes it longer. Returns null if the cycle does not
-// exist.
-export async function startNextCycle(
-  id: number,
-  counted: number[] | null,
-): Promise<CycleRow | null> {
-  const running = await loadRunning(id);
-  if (!running) return null;
-  const [next] = await db
-    .select({ id: cycle.id })
-    .from(cycle)
-    .where(
-      and(ownedBy(ownerOf(running)), isNull(cycle.completedAt), sql`${cycle.startDate} > ${TODAY}`),
-    )
-    .orderBy(asc(cycle.startDate), asc(cycle.id))
-    .limit(1);
-  if (!next) throw new HttpError(400, 'There is no upcoming cycle to start');
-
-  await markFinished(id);
-  await db
-    .update(cycle)
-    .set({ startDate: TODAY as unknown as string, updatedAt: NOW })
-    .where(eq(cycle.id, next.id));
-  return getCycle(next.id, counted);
+// Finish just the selected cycle. The caller transfers its issues after the commit.
+export function startNextCycle(id: number, counted: number[] | null): Promise<CycleRow | null> {
+  return changeCycle(id, counted, async (tx, running) => {
+    await markFinished(tx, running);
+    const [next] = await tx
+      .select({ id: cycle.id })
+      .from(cycle)
+      .where(
+        and(
+          ownedBy(ownerOf(running)),
+          isNull(cycle.completedAt),
+          sql`${cycle.startDate} > ${TODAY}`,
+        ),
+      )
+      .orderBy(asc(cycle.startDate), asc(cycle.id))
+      .limit(1)
+      .for('no key update');
+    if (!next) throw new HttpError(400, 'There is no upcoming cycle to start');
+    await tx
+      .update(cycle)
+      .set({ startDate: TODAY as unknown as string, updatedAt: NOW })
+      .where(eq(cycle.id, next.id));
+    return next.id;
+  });
 }

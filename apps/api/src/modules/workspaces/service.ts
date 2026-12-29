@@ -1,6 +1,8 @@
+import { teamCycleKey } from '#modules/cycles/settings';
 import { forgetPersonalWorkspace } from '@repo/auth';
 import {
   agentSkill,
+  appSetting,
   aiAgent,
   db,
   documentAsset,
@@ -435,7 +437,19 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
       .where(eq(projectDocument.workspaceId, workspaceId));
     const skillKeys = await workspaceSkillObjectKeys(workspaceId, tx);
     const avatars = await workspaceAvatars(workspaceId, tx);
+    const teams = await tx
+      .select({ id: team.id })
+      .from(team)
+      .where(eq(team.workspaceId, workspaceId))
+      .for('update');
     await tx.delete(workspace).where(eq(workspace.id, workspaceId));
+    if (teams.length)
+      await tx.delete(appSetting).where(
+        inArray(
+          appSetting.key,
+          teams.map((t) => teamCycleKey(t.id)),
+        ),
+      );
     return { keys: [...skillKeys, ...assets.map((asset) => asset.s3Key)], avatars };
   });
   await deleteObjects(keys);

@@ -2,6 +2,19 @@
   "title": "Ciclos",
   "noAccess": "Você não tem acesso aos ciclos.",
   "newCycle": "Novo ciclo",
+  "settings": {
+    "title": "Configurações dos ciclos",
+    "rollover": "Mover automaticamente para o próximo ciclo",
+    "all": "Todas as issues não concluídas",
+    "selected": "Somente os status selecionados",
+    "none": "Não mover issues",
+    "columns": "Escolha colunas com issues abertas",
+    "states": "Escolha os tipos de status abertos",
+    "parallel": "Permitir sobreposição de ciclos",
+    "current": "Ciclo ativo padrão",
+    "auto": "Automático (início mais recente)",
+    "saved": "Configurações dos ciclos salvas"
+  },
   "status": {
     "upcoming": "Próximo",
     "active": "Ativo",
@@ -19,7 +32,7 @@
     "health": "Saúde"
   },
   "emptyTitle": "Nenhum ciclo ainda",
-  "emptyDescription": "Um ciclo é um período curto, como duas semanas, para o qual você planeja issues. As não concluídas passam para o ciclo seguinte.",
+  "emptyDescription": "Um ciclo é um período curto, como duas semanas, para o qual você planeja issues.",
   "options": "Opções do ciclo",
   "transferIssues": "{count, plural, one {Mover # issue não concluída} other {Mover # issues não concluídas}}",
   "finishedEarly": "Concluído antes do previsto, planejado para terminar em {date}",

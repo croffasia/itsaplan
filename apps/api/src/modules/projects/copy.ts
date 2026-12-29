@@ -19,7 +19,7 @@ import {
   projectSetting,
   type DbExecutor,
 } from '@repo/db';
-import { and, eq, inArray, ne, or } from 'drizzle-orm';
+import { and, eq, inArray, notInArray, or } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import {
   DEFAULT_COLUMNS,
@@ -30,6 +30,7 @@ import {
   type ProjectRow,
   type TargetTeam,
 } from './service';
+import { projectCycleKey } from '#modules/cycles/settings';
 import { GIT_SETTING_KEY } from '#modules/git/service';
 import { getProjectDefaults } from '#modules/settings/service';
 import { listAgents, updateAgent } from '#modules/agents/core/service';
@@ -380,16 +381,17 @@ async function readProjectSnapshot(projectId: number, inc: Include): Promise<Pro
           .where(eq(projectAction.projectId, projectId))
           .orderBy(projectAction.position, projectAction.id)
       : [],
-    // The repository integration is left out: its value holds the webhook secret and
-    // routing id (the copy's owner must not receive the source's credential, and a
-    // duplicated id would make inbound routing ambiguous) plus column ids of the source
-    // project. The copy starts unconfigured instead.
+    // Git holds a webhook secret and routing id. Cycle settings refer to source
+    // columns and cycles, which a copy or template cannot reuse.
     inc.configuration
       ? db
           .select({ key: projectSetting.key, value: projectSetting.value })
           .from(projectSetting)
           .where(
-            and(eq(projectSetting.projectId, projectId), ne(projectSetting.key, GIT_SETTING_KEY)),
+            and(
+              eq(projectSetting.projectId, projectId),
+              notInArray(projectSetting.key, [GIT_SETTING_KEY, projectCycleKey]),
+            ),
           )
       : [],
   ]);

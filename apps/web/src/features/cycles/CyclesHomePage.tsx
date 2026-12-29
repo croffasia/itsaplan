@@ -23,6 +23,7 @@ import CyclesTimeline from './components/home/CyclesTimeline';
 import CyclesViewTabs from './components/list/CyclesViewTabs';
 import CycleVelocityOverview from './components/home/CycleVelocityOverview';
 import CycleTeamVelocity from './components/home/CycleTeamVelocity';
+import CycleSettingsButton from './components/CycleSettingsButton';
 import CycleFormDialog from './components/CycleFormDialog';
 import { useCycleGroups } from './hooks/useCycleGroups';
 import { cyclePlaces } from './utils/cyclePlaces';
@@ -71,20 +72,36 @@ export default function CyclesHomePage({ tab, teamRef }: { tab: CyclesTab; teamR
     return (projects ?? []).some((p) => p.teamId === one.id && picked.includes(p.id));
   });
   const initialPlace = shown[0] ?? places[0];
+  const settingsTeams = workspaceTeams?.filter(
+    (team) =>
+      permissions?.editTeams.includes(team.id) &&
+      (team.role !== 'member' || workspace?.role != null) &&
+      (oneTeam
+        ? team.ref === teamRef
+        : !narrowed || projects?.some((p) => p.teamId === team.id && picked.includes(p.id))),
+  );
 
   return (
     <SectionPageView
       title={t('title')}
       description={t('homeSubtitle', { workspace: workspace?.name ?? '' })}
       toolbar={
-        !empty && (
-          <PageToolbar
-            create={create && <PageCreateButton label={t('newCycle')} onClick={create} />}
-            hidden={cycles.isPending}
-          >
-            {!oneTeam && <HomeScopeFilter state={homeScope} />}
-          </PageToolbar>
-        )
+        <PageToolbar
+          create={!empty && create && <PageCreateButton label={t('newCycle')} onClick={create} />}
+          hidden={cycles.isPending}
+          more={
+            workspaceId != null &&
+            !!settingsTeams?.length && (
+              <CycleSettingsButton
+                key={workspaceId}
+                workspaceId={workspaceId}
+                teams={settingsTeams}
+              />
+            )
+          }
+        >
+          {!empty && !oneTeam && <HomeScopeFilter state={homeScope} />}
+        </PageToolbar>
       }
       wide
       fill

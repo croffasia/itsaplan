@@ -88,7 +88,8 @@ import {
   type CycleGroupWindow,
   type CycleStatus,
 } from './service';
-import { createTeamCycle, previewModeChange, setTeamCycles } from './team-mode';
+import { cycleSettings, readCycleSettings, saveCycleSettings } from './settings';
+import { previewModeChange, setTeamCycles } from './team-mode';
 
 function projectIds(value?: string): number[] | null {
   if (value == null || value === '') return null;
@@ -134,6 +135,57 @@ export const cycleRoutes = new Elysia({
   // path). Set `cycle: "<action>"` in the route options.
   .macro({ cycle: cycleGuard })
 
+  .get(
+    '/projects/:projectKey/cycle-settings',
+    ({ project }) => readCycleSettings({ projectId: project.id }),
+    {
+      permission: ['cycles', 'read'],
+      feature: 'cycles',
+      response: { 200: cycleSettings, ...accessErrors },
+      detail: { summary: 'Read project cycle settings' },
+    },
+  )
+  .put(
+    '/projects/:projectKey/cycle-settings',
+    async ({ project, user, request, body }) => {
+      await assertProjectCycles(project, user, 'edit', request.headers);
+      return saveCycleSettings({ projectId: project.id }, body);
+    },
+    {
+      permission: ['cycles', 'read'],
+      feature: 'cycles',
+      body: cycleSettings,
+      response: { 200: cycleSettings, ...commonErrors, ...errors(409) },
+      detail: { summary: 'Set project cycle settings', ...requiresPermission(['cycles', 'edit']) },
+    },
+  )
+  .get(
+    '/teams/:teamId/cycle-settings',
+    async ({ params, user, request }) => {
+      await assertTeamCycles(params.teamId, user, 'read', request, 'Team not found');
+      return readCycleSettings({ teamId: params.teamId });
+    },
+    {
+      params: teamParams,
+      response: { 200: cycleSettings, ...accessErrors },
+      detail: { summary: 'Read team cycle settings' },
+    },
+  )
+  .put(
+    '/teams/:teamId/cycle-settings',
+    async ({ params, user, request, body }) => {
+      await assertRunsTeamCycles(params.teamId, user, request.headers);
+      return saveCycleSettings({ teamId: params.teamId }, body);
+    },
+    {
+      params: teamParams,
+      teamMember: true,
+      body: cycleSettings,
+      response: { 200: cycleSettings, ...commonErrors, ...errors(409) },
+      detail: { summary: 'Set team cycle settings' },
+    },
+  )
+
   // A project lists its own cycles and its team's: it plans into one kind at a time, and
   // its history keeps both. A team cycle counts the issues of every team project the
   // person reads cycles in.
@@ -169,7 +221,7 @@ export const cycleRoutes = new Elysia({
     '/projects/:projectKey/cycles/options',
     async ({ project }) => {
       const cycles = await listPlannedCycles(ofProject(project), [project.id]);
-      return cycles.map((c) => ({ id: c.id, name: c.name, status: c.status }));
+      return cycles.map((c) => ({ id: c.id, name: c.name, status: c.status, current: c.current }));
     },
     {
       permission: ['work_items', 'read'],
@@ -292,8 +344,6 @@ export const cycleRoutes = new Elysia({
     '/projects/:projectKey/cycles',
     async ({ project, body, user, request, set }) => {
       await assertProjectCycles(project, user, 'create', request.headers);
-      if (project.teamCycles)
-        throw new HttpError(409, "The project plans in its team's cycles: create a team cycle");
       set.status = 201;
       return createCycle({ projectId: project.id }, body);
     },
@@ -305,8 +355,7 @@ export const cycleRoutes = new Elysia({
       detail: {
         summary: 'Create a cycle',
         description:
-          'Create a cycle in a project. Its dates must not overlap another cycle of the ' +
-          'project. Refused while its team runs team cycles: use create_team_cycle.',
+          'Create a cycle in a project. Dates may overlap when parallel cycles are enabled. Refused while its team runs team cycles: use create_team_cycle.',
         ...requiresPermission(['cycles', 'create']),
         ...mcpTool('create_cycle'),
       },
@@ -318,7 +367,7 @@ export const cycleRoutes = new Elysia({
     async ({ params, body, user, request, set }) => {
       await assertTeamCycles(params.teamId, user, 'create', request, 'Team not found');
       set.status = 201;
-      return createTeamCycle(params.teamId, body);
+      return createCycle({ teamId: params.teamId }, body);
     },
     {
       params: teamParams,
@@ -328,7 +377,7 @@ export const cycleRoutes = new Elysia({
         summary: 'Create a team cycle',
         description:
           'Create a cycle of a team that runs team cycles. Any issue of its projects with ' +
-          'cycles on can join it. Its dates must not overlap another cycle of the team. Open ' +
+          'cycles on can join it. Dates may overlap when the team enables parallel cycles. Open ' +
           'to owners and managers of the team, owners and admins of the workspace, and a role ' +
           'that grants creating team cycles.',
         ...requiresPermission(['team_cycles', 'create']),
@@ -700,7 +749,7 @@ export const cycleRoutes = new Elysia({
       detail: {
         summary: 'Update a cycle',
         description:
-          'Update a cycle. New dates must not overlap another cycle of its project or team.',
+          'Update a cycle. Dates may overlap if the project or team enables parallel cycles.',
         ...mcpTool('update_cycle'),
       },
     },

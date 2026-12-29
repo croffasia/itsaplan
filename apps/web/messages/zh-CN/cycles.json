@@ -2,6 +2,19 @@
   "title": "周期",
   "noAccess": "你无权访问周期。",
   "newCycle": "新建周期",
+  "settings": {
+    "title": "周期设置",
+    "rollover": "自动移至下一个周期",
+    "all": "所有未完成的工作项",
+    "selected": "仅限所选状态",
+    "none": "不移动工作项",
+    "columns": "选择未完成工作项所在的列",
+    "states": "选择未完成的状态类型",
+    "parallel": "允许周期重叠",
+    "current": "默认活跃周期",
+    "auto": "自动（开始日期最晚）",
+    "saved": "已保存周期设置"
+  },
   "status": {
     "upcoming": "即将开始",
     "active": "进行中",
@@ -19,7 +32,7 @@
     "health": "进展状态"
   },
   "emptyTitle": "暂无周期",
-  "emptyDescription": "周期是一段较短的时间，例如两周，用来安排工作项。未完成的工作项会移至下一个周期。",
+  "emptyDescription": "周期是一段较短的时间，例如两周，用来安排工作项。",
   "options": "周期选项",
   "transferIssues": "转移 {count} 个未完成的工作项",
   "finishedEarly": "提前结束，原计划至 {date}",

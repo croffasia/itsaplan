@@ -10,6 +10,10 @@ import {
   type CyclesPlace,
   type ListedCycle,
   type CyclePatch,
+  type CycleSettings,
+  type CycleTarget,
+  getCycleSettings,
+  saveCycleSettings,
   type NewCycleInput,
   listCycles,
   listPlannedCycles,
@@ -264,8 +268,27 @@ export function useActiveLoadQuery(source: CyclesSource | null) {
   });
 }
 
-// A cycle of a project, or of a team that runs team cycles.
-export type CycleTarget = { projectKey: string } | { teamId: number };
+export type { CycleTarget };
+
+export function useCycleSettingsQuery(target: CycleTarget) {
+  return useQuery({
+    queryKey: qk.cycleSettings(target),
+    queryFn: () => getCycleSettings(target),
+    staleTime: 0,
+  });
+}
+
+export function useSaveCycleSettings(target: CycleTarget) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: CycleSettings) => saveCycleSettings(target, settings),
+    onSuccess: () => {
+      invalidateCycles(qc);
+      invalidateCycleIssues(qc);
+      void qc.invalidateQueries({ queryKey: qk.anyProject });
+    },
+  });
+}
 
 export function useCreateCycle() {
   const qc = useQueryClient();

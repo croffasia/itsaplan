@@ -292,7 +292,7 @@ export function attachmentEtag(s3Key: string): string {
 const PRIVATE_VARY_TOKENS = ['Cookie', 'X-Api-Key', 'Authorization'] as const;
 const PRIVATE_VARY = PRIVATE_VARY_TOKENS.join(', ');
 const PRIVATE_RAW_ATTACHMENT_PATH =
-  /^\/(?:attachments|initiative-attachments|chat-attachments)\/[^/]+\/raw$|^\/documents\/[^/]+\/assets\/[^/]+\/raw$/;
+  /^\/(?:attachments|initiative-attachments|chat-attachments)\/[^/]+\/raw\/?$|^\/documents\/[^/]+\/assets\/[^/]+\/raw\/?$/;
 
 export function isPrivateRawAttachmentPath(path: string): boolean {
   return PRIVATE_RAW_ATTACHMENT_PATH.test(path);

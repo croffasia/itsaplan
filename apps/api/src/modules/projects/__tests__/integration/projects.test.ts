@@ -640,6 +640,49 @@ describe('projects', () => {
       });
     });
 
+    it('refuses the schedule of an owner-only agent before it creates the copy', async () => {
+      const owner = await signUpClient();
+      await createProject(owner.api, { key: 'SRC', name: 'Source' });
+      const teamId = await teamOf(owner.api, 'SRC');
+      const agent = (
+        await createAgent(owner.api, 'SRC', {
+          name: 'Runner',
+          username: 'runner',
+          kind: 'external',
+          runnerScope: 'owner',
+        })
+      ).data!.agent;
+      await owner.api.projects({ projectKey: 'SRC' })['agent-schedules'].post({
+        agentId: agent.id,
+        name: 'Daily triage',
+        prompt: 'Triage the new issues.',
+        cron: '0 9 * * *',
+      });
+      const manager = await signUpTestUser({ team: false });
+      const invite = await owner.api
+        .teams({ teamId })
+        .invites.post({ email: manager.email, role: 'manager' });
+      const asManager = authedApi(manager.cookie);
+      await asManager.invites({ token: invite.data!.token }).accept.post();
+
+      const copied = await asManager.projects({ projectKey: 'SRC' }).copy.post({
+        key: 'DST',
+        name: 'Destination',
+        include: { schedules: true },
+      });
+      expect(copied.status).toBe(403);
+      expect(copied.error?.value).toMatchObject({
+        error: 'This agent only takes tasks from its owner',
+      });
+      expect((await asManager.projects.get()).data?.map((p) => p.key)).not.toContain('DST');
+
+      const withoutSchedules = await asManager.projects({ projectKey: 'SRC' }).copy.post({
+        key: 'DST',
+        name: 'Destination',
+      });
+      expect(withoutSchedules.status).toBe(201);
+    });
+
     it("draws on the target team's roles, which the source team's do not reach", async () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'SRC', name: 'Source' });

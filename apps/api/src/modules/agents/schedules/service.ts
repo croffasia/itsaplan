@@ -209,7 +209,7 @@ export async function getAgentSchedule(
 // A schedule is a trigger like a mention, so it obeys the same rule: an agent scoped
 // to its owner takes tasks from that member only, otherwise anyone in the project
 // could send a task to someone else's runner.
-async function assertTriggerable(agentId: number, actorUserId: string): Promise<void> {
+export async function assertTriggerable(agentId: number, actorUserId: string): Promise<void> {
   if (!(await canTriggerAgent(agentId, actorUserId))) {
     throw new HttpError(403, 'This agent only takes tasks from its owner');
   }

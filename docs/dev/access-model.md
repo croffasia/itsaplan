@@ -175,6 +175,9 @@ or on the request body is checked in the handler or the service.
   invite with a new one under a new link. A link is never rewritten. An expired invite is not
   accepted, and the email routes refuse it. A project invite email already in the outbox can still
   go out after expiry.
+- An accepted or rejected invite keeps the invitee's address and stays in the invite lists until it
+  is deleted. Leaving the team or deleting the account does not delete it. A project invite is
+  deleted with `members_invite` `delete`, a team invite by a team manager.
 - **Address policy** (`modules/invites/email-policy.ts`, 400 `EMAIL_DOMAIN_NOT_ALLOWED`) runs on
   create and renew. By default an address with an account passes, and one without passes when its
   domain is in `allowedEmailDomains` (an empty list allows all). It does not read `registration`,

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { auth } from '@repo/auth';
-import { db, team } from '@repo/db';
+import { apikey, db, team } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { apiKeyApi, authedApi, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -319,6 +319,21 @@ describe('god users', () => {
       expect(res.status).toBe(204);
       expect((await god.api.god.users({ userId: alice.id }).get()).status).toBe(404);
       expect((await god.api.god.users.get({ query: ALL })).data?.total).toBe(1);
+    });
+
+    it('deletes the API keys of the account', async () => {
+      const { god } = await setup();
+      const alice = await addUser({ email: 'alice@example.com' });
+      await auth.api.createApiKey({ body: { userId: alice.id, name: 'ci' } });
+
+      expect((await god.api.god.users({ userId: alice.id }).delete()).status).toBe(204);
+
+      // No route lists the keys of another account.
+      const keys = await db
+        .select({ id: apikey.id })
+        .from(apikey)
+        .where(eq(apikey.referenceId, alice.id));
+      expect(keys).toEqual([]);
     });
 
     it('removes an account whose projects still have another owner', async () => {

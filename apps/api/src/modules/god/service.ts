@@ -278,10 +278,10 @@ async function countOwnersByProject(projectIds: number[]): Promise<Map<number, n
   return new Map(rows.map((r) => [r.projectId, r.count]));
 }
 
-// Removes the account. Every table that points at a user either cascades (its
+// Removes the account. Every table with a foreign key to a user either cascades (its
 // sessions, accounts, memberships, notifications, preferences) or sets the
-// reference to null (assignee, activity actor, invites), so this is a single
-// delete.
+// reference to null (assignee, activity actor, invites). API keys have none, so
+// deleteAccount deletes them.
 export async function deleteInstanceUser(userId: string): Promise<void> {
   await deleteAccount(userId);
 }

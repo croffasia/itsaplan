@@ -278,7 +278,7 @@
     "turnedOff": "Benachrichtigungen in {count, plural, one {# Projekt} other {# Projekten}} ausgeschaltet",
     "projectsSaved": "Einstellungen in {count, plural, one {# Projekt} other {# Projekten}} gespeichert",
     "undo": "Rückgängig",
-    "autoWatch": "Vorgänge automatisch beobachten",
-    "autoWatchDescription": "Vorgänge, die Sie erstellen oder kommentieren, die Ihnen zugewiesen sind oder in denen Sie erwähnt werden."
+    "autoWatch": "Automatisch beobachten",
+    "autoWatchDescription": "Vorgänge, die Sie erstellen oder kommentieren, die Ihnen zugewiesen sind oder in denen Sie erwähnt werden. Seiten und Initiativen, die Ihnen gehören, die Sie kommentieren oder in denen Sie erwähnt werden."
   }
 }

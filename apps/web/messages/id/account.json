@@ -278,7 +278,7 @@
     "turnedOff": "Notifikasi dinonaktifkan di {count, plural, other {# proyek}}",
     "projectsSaved": "Pengaturan disimpan di {count, plural, other {# proyek}}",
     "undo": "Urungkan",
-    "autoWatch": "Ikuti issue secara otomatis",
-    "autoWatchDescription": "Issue yang Anda buat, Anda komentari, ditugaskan kepada Anda, atau yang menyebut Anda."
+    "autoWatch": "Ikuti secara otomatis",
+    "autoWatchDescription": "Issue yang Anda buat, Anda komentari, ditugaskan kepada Anda, atau yang menyebut Anda. Halaman dan inisiatif milik Anda, yang Anda komentari, atau yang menyebut Anda."
   }
 }

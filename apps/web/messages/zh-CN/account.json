@@ -278,7 +278,7 @@
     "turnedOff": "{count, plural, other {已关闭 # 个项目的通知}}",
     "projectsSaved": "{count, plural, other {已保存 # 个项目的设置}}",
     "undo": "撤销",
-    "autoWatch": "自动关注工作项",
-    "autoWatchDescription": "你创建、评论、被指派或被提及的工作项。"
+    "autoWatch": "自动关注",
+    "autoWatchDescription": "你创建、评论、被指派或被提及的工作项，以及你拥有、评论或被提及的页面和计划。"
   }
 }

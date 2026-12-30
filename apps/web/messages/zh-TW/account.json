@@ -278,7 +278,7 @@
     "turnedOff": "{count, plural, other {已關閉 # 個專案的通知}}",
     "projectsSaved": "{count, plural, other {已儲存 # 個專案的設定}}",
     "undo": "復原",
-    "autoWatch": "自動關注工作項目",
-    "autoWatchDescription": "你建立、留言、獲指派或被提及的工作項目。"
+    "autoWatch": "自動關注",
+    "autoWatchDescription": "你建立、留言、獲指派或被提及的工作項目，以及你擁有、留言或被提及的頁面和計畫。"
   }
 }

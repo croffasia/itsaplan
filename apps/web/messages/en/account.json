@@ -278,7 +278,7 @@
     "turnedOff": "Notifications turned off in {count, plural, one {# project} other {# projects}}",
     "projectsSaved": "Settings saved in {count, plural, one {# project} other {# projects}}",
     "undo": "Undo",
-    "autoWatch": "Watch issues automatically",
-    "autoWatchDescription": "Issues you create, comment on, are assigned to, or are mentioned in."
+    "autoWatch": "Watch automatically",
+    "autoWatchDescription": "Issues you create, comment on, are assigned to, or are mentioned in. Pages and initiatives you own, comment on, or are mentioned in."
   }
 }

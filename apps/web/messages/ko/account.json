@@ -278,7 +278,7 @@
     "turnedOff": "{count, plural, other {프로젝트 #개의 알림을 껐습니다}}",
     "projectsSaved": "{count, plural, other {프로젝트 #개의 설정을 저장했습니다}}",
     "undo": "실행 취소",
-    "autoWatch": "이슈 자동 구독",
-    "autoWatchDescription": "내가 만들거나 댓글을 달거나 담당자로 지정되거나 멘션된 이슈입니다."
+    "autoWatch": "자동 구독",
+    "autoWatchDescription": "내가 만들거나 댓글을 달거나 담당자로 지정되거나 멘션된 이슈, 그리고 내가 소유하거나 댓글을 달거나 멘션된 페이지와 이니셔티브입니다."
   }
 }

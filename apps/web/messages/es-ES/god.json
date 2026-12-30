@@ -445,7 +445,7 @@
     "provider": "Proveedor de correo",
     "providerHint": "Elige un proveedor. Las credenciales se guardan cifradas.",
     "from": "Dirección de remitente",
-    "fromHint": "Obligatoria para Resend. Con SMTP toma por defecto el nombre de usuario.",
+    "fromHint": "Si se deja vacía, el correo sale desde la variable EMAIL_FROM o, si no existe, desde el usuario SMTP. Resend necesita este campo o EMAIL_FROM.",
     "host": "Host",
     "port": "Puerto",
     "encryption": "Cifrado",

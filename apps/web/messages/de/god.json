@@ -445,7 +445,7 @@
     "provider": "E-Mail-Anbieter",
     "providerHint": "Wählen Sie einen Anbieter. Zugangsdaten werden verschlüsselt gespeichert.",
     "from": "Absenderadresse",
-    "fromHint": "Für Resend erforderlich. Mit SMTP wird standardmäßig der Benutzername verwendet.",
+    "fromHint": "Leer wird die Variable EMAIL_FROM verwendet, sonst der SMTP-Benutzername. Resend braucht dieses Feld oder EMAIL_FROM.",
     "host": "Host",
     "port": "Port",
     "encryption": "Verschlüsselung",

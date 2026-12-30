@@ -445,7 +445,7 @@
     "provider": "郵件服務供應商",
     "providerHint": "選擇一個服務供應商，認證資訊會加密儲存。",
     "from": "寄件者地址",
-    "fromHint": "Resend 必填；SMTP 預設使用使用者名稱。",
+    "fromHint": "留空時使用 EMAIL_FROM 變數中的地址，未設定則使用 SMTP 使用者名稱。Resend 需要填寫此欄或設定 EMAIL_FROM。",
     "host": "主機",
     "port": "埠",
     "encryption": "加密方式",

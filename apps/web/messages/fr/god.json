@@ -445,7 +445,7 @@
     "provider": "Fournisseur d'e-mail",
     "providerHint": "Choisissez un seul fournisseur. Les identifiants sont stockés chiffrés.",
     "from": "Adresse d'expédition",
-    "fromHint": "Obligatoire pour Resend. Avec SMTP, elle reprend le nom d'utilisateur par défaut.",
+    "fromHint": "Vide, l'e-mail part de la variable EMAIL_FROM, sinon du nom d'utilisateur SMTP. Resend a besoin de ce champ ou d'EMAIL_FROM.",
     "host": "Hôte",
     "port": "Port",
     "encryption": "Chiffrement",

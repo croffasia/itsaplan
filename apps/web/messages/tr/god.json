@@ -445,7 +445,7 @@
     "provider": "E-posta sağlayıcısı",
     "providerHint": "Bir sağlayıcı seçin. Kimlik bilgileri şifrelenmiş olarak saklanır.",
     "from": "Gönderen adresi",
-    "fromHint": "Resend için zorunludur. SMTP ile varsayılan olarak kullanıcı adını kullanır.",
+    "fromHint": "Boş bırakılırsa e-posta EMAIL_FROM değişkenindeki adresten, o yoksa SMTP kullanıcı adından gönderilir. Resend için bu alan ya da EMAIL_FROM gerekir.",
     "host": "Sunucu (Host)",
     "port": "Bağlantı Noktası (Port)",
     "encryption": "Şifreleme",

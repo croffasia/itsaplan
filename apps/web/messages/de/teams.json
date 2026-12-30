@@ -324,7 +324,7 @@
     "optional": "Optional",
     "apiKey": "API-Schlüssel",
     "from": "Absenderadresse",
-    "fromHint": "Für Resend erforderlich. Mit SMTP wird standardmäßig der Benutzername verwendet.",
+    "fromHint": "Leer wird die Variable EMAIL_FROM der Instanz verwendet, sonst der SMTP-Benutzername. Resend braucht dieses Feld oder EMAIL_FROM.",
     "telegramBot": "Telegram-Bot",
     "telegramBotHint": "Der Bot, der Benachrichtigungen für jedes Projekt des Teams zustellt. Mitglieder wählen ihren eigenen Chat in ihren Benachrichtigungseinstellungen. Das Token wird verschlüsselt gespeichert.",
     "botToken": "Bot-API-Token (optional)",

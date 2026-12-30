@@ -445,7 +445,7 @@
     "provider": "Penyedia email",
     "providerHint": "Pilih satu penyedia. Kredensial disimpan terenkripsi.",
     "from": "Alamat pengirim (From)",
-    "fromHint": "Wajib untuk Resend. Dengan SMTP, nilai bawaannya adalah nama pengguna.",
+    "fromHint": "Jika kosong, email dikirim dari variabel EMAIL_FROM, atau jika tidak ada, dari nama pengguna SMTP. Resend memerlukan kolom ini atau EMAIL_FROM.",
     "host": "Host",
     "port": "Port",
     "encryption": "Enkripsi",

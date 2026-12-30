@@ -324,7 +324,7 @@
     "optional": "İsteğe bağlı",
     "apiKey": "API anahtarı",
     "from": "Gönderen adresi",
-    "fromHint": "Resend için zorunludur. SMTP ile varsayılan olarak kullanıcı adını kullanır.",
+    "fromHint": "Boş bırakılırsa e-posta bu örneklemin EMAIL_FROM değişkenindeki adresten, o yoksa SMTP kullanıcı adından gönderilir. Resend için bu alan ya da EMAIL_FROM gerekir.",
     "telegramBot": "Telegram botu",
     "telegramBotHint": "Takımın her projesi için bildirimleri ileten bot. Üyeler kendi sohbetlerini bildirim ayarlarından seçerler. Jeton şifrelenmiş olarak saklanır.",
     "botToken": "Bot API jetonu (isteğe bağlı)",

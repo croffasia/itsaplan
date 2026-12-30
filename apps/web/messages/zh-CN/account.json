@@ -203,7 +203,7 @@
     "applyToAll": "应用到所有项目",
     "applyToAllTitle": "将默认设置应用到所有项目？",
     "applyToAllText": "{count, plural, other {# 个项目将失去单独的设置。}}",
-    "applyToAllHidden": "已归档的项目、你已退出的项目和已锁定工作区中的项目也会恢复为默认设置。",
+    "applyToAllHidden": "已归档的项目、你不再是其成员的项目和已锁定工作区中的项目也会恢复为默认设置。",
     "applyToAllConfirm": "全部应用",
     "appliedToAll": "所有项目现已使用默认设置",
     "events": {

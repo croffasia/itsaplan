@@ -435,7 +435,7 @@ describe('AccountNotificationsPage', () => {
     assert.ok(text().includes('2 projects lose their own settings.'));
     assert.ok(
       text().includes(
-        'Archived projects, projects you left and projects in locked workspaces return to the defaults too.',
+        'Archived projects, projects you are no longer a member of and projects in locked workspaces return to the defaults too.',
       ),
     );
     assert.deepEqual(patches, []);

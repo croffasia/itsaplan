@@ -203,7 +203,7 @@
     "applyToAll": "Aplicar a todos los proyectos",
     "applyToAllTitle": "¿Aplicar los ajustes por defecto a todos los proyectos?",
     "applyToAllText": "{count, plural, one {# proyecto pierde sus propios ajustes.} other {# proyectos pierden sus propios ajustes.}}",
-    "applyToAllHidden": "Los proyectos archivados, los que has abandonado y los de espacios de trabajo bloqueados también vuelven a los ajustes predeterminados.",
+    "applyToAllHidden": "Los proyectos archivados, los proyectos de los que ya no eres miembro y los de espacios de trabajo bloqueados también vuelven a los ajustes predeterminados.",
     "applyToAllConfirm": "Aplicar a todos",
     "appliedToAll": "Todos los proyectos usan ahora los ajustes por defecto",
     "events": {

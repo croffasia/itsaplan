@@ -203,7 +203,7 @@
     "applyToAll": "Terapkan ke semua proyek",
     "applyToAllTitle": "Terapkan pengaturan bawaan ke semua proyek?",
     "applyToAllText": "{count, plural, other {# proyek kehilangan pengaturannya sendiri.}}",
-    "applyToAllHidden": "Proyek yang diarsipkan, proyek yang sudah Anda tinggalkan, dan proyek di ruang kerja yang terkunci juga kembali ke pengaturan default.",
+    "applyToAllHidden": "Proyek yang diarsipkan, proyek tempat Anda tidak lagi menjadi anggota, dan proyek di ruang kerja yang terkunci juga kembali ke pengaturan default.",
     "applyToAllConfirm": "Terapkan ke semua",
     "appliedToAll": "Semua proyek kini memakai pengaturan bawaan",
     "events": {

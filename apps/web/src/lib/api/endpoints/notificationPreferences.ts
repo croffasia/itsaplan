@@ -45,8 +45,8 @@ export interface AccountNotificationPreferences {
 }
 
 // What is left out keeps its value; a project with null preferences returns to the
-// defaults. `resetProjects` returns every project to them, archived ones, those the user left
-// and those in locked workspaces included, which the list does not show.
+// defaults. `resetProjects` returns every project to them, archived ones, those the user is no
+// longer a member of and those in locked workspaces included, which the list does not show.
 export interface AccountNotificationPreferencesPatch {
   defaults?: NotificationPreferences;
   resetProjects?: boolean;

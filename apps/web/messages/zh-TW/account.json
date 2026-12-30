@@ -203,7 +203,7 @@
     "applyToAll": "套用到所有專案",
     "applyToAllTitle": "將預設設定套用到所有專案？",
     "applyToAllText": "{count, plural, other {# 個專案將失去個別的設定。}}",
-    "applyToAllHidden": "已封存的專案、你已退出的專案和已鎖定工作區中的專案也會恢復為預設設定。",
+    "applyToAllHidden": "已封存的專案、你不再是其成員的專案和已鎖定工作區中的專案也會恢復為預設設定。",
     "applyToAllConfirm": "全部套用",
     "appliedToAll": "所有專案現已使用預設設定",
     "events": {

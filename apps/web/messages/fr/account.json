@@ -203,7 +203,7 @@
     "applyToAll": "Appliquer à tous les projets",
     "applyToAllTitle": "Appliquer les paramètres par défaut à tous les projets ?",
     "applyToAllText": "{count, plural, one {# projet perd ses propres paramètres.} other {# projets perdent leurs propres paramètres.}}",
-    "applyToAllHidden": "Les projets archivés, ceux que vous avez quittés et ceux des espaces de travail verrouillés reviennent aussi aux paramètres par défaut.",
+    "applyToAllHidden": "Les projets archivés, ceux dont vous n'êtes plus membre et ceux des espaces de travail verrouillés reviennent aussi aux paramètres par défaut.",
     "applyToAllConfirm": "Appliquer à tous",
     "appliedToAll": "Tous les projets utilisent maintenant les paramètres par défaut",
     "events": {

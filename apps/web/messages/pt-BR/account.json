@@ -203,7 +203,7 @@
     "applyToAll": "Aplicar a todos os projetos",
     "applyToAllTitle": "Aplicar o padrão a todos os projetos?",
     "applyToAllText": "{count, plural, one {# projeto perde as próprias configurações.} other {# projetos perdem as próprias configurações.}}",
-    "applyToAllHidden": "Projetos arquivados, projetos dos quais você saiu e projetos em espaços de trabalho bloqueados também voltam ao padrão.",
+    "applyToAllHidden": "Projetos arquivados, projetos dos quais você não é mais membro e projetos em espaços de trabalho bloqueados também voltam ao padrão.",
     "applyToAllConfirm": "Aplicar a todos",
     "appliedToAll": "Todos os projetos agora usam o padrão",
     "events": {

@@ -203,7 +203,7 @@
     "applyToAll": "Tüm projelere uygula",
     "applyToAllTitle": "Varsayılanlar tüm projelere uygulansın mı?",
     "applyToAllText": "{count, plural, one {# proje kendi ayarlarını kaybeder.} other {# proje kendi ayarlarını kaybeder.}}",
-    "applyToAllHidden": "Arşivlenen projeler, ayrıldığınız projeler ve kilitli çalışma alanlarındaki projeler de varsayılanlara döner.",
+    "applyToAllHidden": "Arşivlenen projeler, artık üyesi olmadığınız projeler ve kilitli çalışma alanlarındaki projeler de varsayılanlara döner.",
     "applyToAllConfirm": "Tümüne uygula",
     "appliedToAll": "Tüm projeler artık varsayılanları kullanıyor",
     "events": {

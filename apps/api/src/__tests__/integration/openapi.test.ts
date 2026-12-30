@@ -116,6 +116,7 @@ describe('OpenAPI document', () => {
     expect(doc.paths['/teams/{teamId}/projects/{projectId}/copy']!.post!.responses).toHaveProperty(
       '413',
     );
+    expect(doc.paths['/imports/{importId}/confirm']!.post!.responses).toHaveProperty('413');
   });
 
   it('groups SCIM and gives every operation a description', async () => {

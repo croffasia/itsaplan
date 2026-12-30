@@ -724,12 +724,18 @@ export async function copyProject(
           .returning({ id: projectDocument.id });
         documentMap.set(d.id, created.id);
       }
+      // archivedByAncestorId keeps an archived subpage with its archived page, so restoring
+      // that page in the copy restores the subpage too.
       for (const d of documentRows) {
-        if (d.parentId == null) continue;
         const id = documentMap.get(d.id);
-        const parentId = documentMap.get(d.parentId);
-        if (id == null || parentId == null) continue;
-        await tx.update(projectDocument).set({ parentId }).where(eq(projectDocument.id, id));
+        const parentId = d.parentId == null ? undefined : documentMap.get(d.parentId);
+        const archivedByAncestorId =
+          d.archivedByAncestorId == null ? undefined : documentMap.get(d.archivedByAncestorId);
+        if (id == null || (parentId == null && archivedByAncestorId == null)) continue;
+        await tx
+          .update(projectDocument)
+          .set({ parentId, archivedByAncestorId })
+          .where(eq(projectDocument.id, id));
       }
       const sourceDocumentIds = documentRows.map((document) => document.id);
       if (sourceDocumentIds.length > 0) {

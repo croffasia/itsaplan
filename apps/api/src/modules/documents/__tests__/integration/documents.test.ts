@@ -748,6 +748,27 @@ describe('documents', () => {
     ).toBe(copiedRoot.id);
   });
 
+  it('restores the subpages of an archived page in a copy of the project', async () => {
+    const { api } = await setupOwnerProject();
+    const root = (await documents(api).post({ title: 'Runbook' })).data!;
+    await documents(api).post({ title: 'Deploy', parentId: root.id });
+    await api.documents({ documentId: root.id }).archive.post({ version: root.version });
+
+    await api.projects({ projectKey: 'MKT' }).copy.post({ key: 'CPY', name: 'Copy' });
+
+    const archived = (await documents(api, 'CPY').get({ query: { archived: 'true' } })).data!;
+    const copiedRoot = archived.find((document) => document.title === 'Runbook')!;
+    const copiedChild = archived.find((document) => document.title === 'Deploy')!;
+    const restored = await api
+      .documents({ documentId: copiedRoot.id })
+      .restore.post({ version: copiedRoot.version });
+    expect(restored.status).toBe(200);
+    expect((await api.documents({ documentId: copiedChild.id }).get()).data).toMatchObject({
+      parentId: copiedRoot.id,
+      archivedAt: null,
+    });
+  });
+
   it('stores every revision and restores history as a new optimistic version', async () => {
     const { api } = await setupOwnerProject();
     const created = (

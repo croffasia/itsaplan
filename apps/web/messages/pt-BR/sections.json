@@ -74,6 +74,10 @@
       "label": "Provedor de e-mail",
       "description": "O provedor de e-mail que a instância usa: redefinições de senha, confirmação de endereço e links de login."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Provedor de autenticação",
       "description": "As contas externas com que as pessoas podem entrar."

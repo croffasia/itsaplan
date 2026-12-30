@@ -109,6 +109,8 @@ import {
   InstanceDiscordSettingsBody,
   InstanceDiscordSettingsResponse,
 } from '#modules/discord/model';
+import { getOnlyOfficeSettings, setOnlyOfficeSettings } from '#modules/onlyoffice/service';
+import { OnlyOfficeSettingsBody, OnlyOfficeSettingsResponse } from '#modules/onlyoffice/model';
 import {
   setStorageSettings,
   getHotkeySettings,
@@ -798,6 +800,24 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       summary: 'Update Discord application settings',
       description:
         'Update the instance Discord application and whether it is in use. A new bot token is verified with Discord before it is stored.',
+    },
+  })
+
+  .get('/god/onlyoffice-settings', () => getOnlyOfficeSettings(), {
+    response: { 200: OnlyOfficeSettingsResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'Get OnlyOffice settings',
+      description: 'Get the instance OnlyOffice Document Server settings (JWT secret redacted).',
+    },
+  })
+
+  .put('/god/onlyoffice-settings', ({ body }) => setOnlyOfficeSettings(body), {
+    body: OnlyOfficeSettingsBody,
+    response: { 200: OnlyOfficeSettingsResponse, ...errors(400, 401, 403) },
+    detail: {
+      summary: 'Update OnlyOffice settings',
+      description:
+        'Update the Document Server URL, JWT secret and header, and whether OnlyOffice editing is on.',
     },
   })
 

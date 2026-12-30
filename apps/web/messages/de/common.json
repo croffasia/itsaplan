@@ -310,6 +310,11 @@
     "empty": "Diese Datei ist leer.",
     "download": "Herunterladen"
   },
+  "onlyOffice": {
+    "edit": "Edit in OnlyOffice",
+    "loading": "Opening OnlyOffice…",
+    "failed": "OnlyOffice could not open this file. Check that Document Server is configured in god mode."
+  },
   "documentViewer": {
     "thumbnails": "Miniaturansichten",
     "pages": "Seiten",

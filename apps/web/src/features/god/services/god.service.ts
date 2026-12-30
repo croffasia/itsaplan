@@ -18,6 +18,7 @@ import {
   type InstanceGoogleSettingsPatch,
   type InstanceOidcSettingsPatch,
   type InstanceTelegramSettingsPatch,
+  type InstanceOnlyOfficeSettingsPatch,
   type InstanceUserKind,
   type EmailDraft,
   type EmailTemplatesBody,
@@ -36,6 +37,8 @@ import {
   getInstanceOidcSettings,
   updateInstanceOidcSettings,
   getInstanceTelegramSettings,
+  getInstanceOnlyOfficeSettings,
+  updateInstanceOnlyOfficeSettings,
   getInstanceSlackSettings,
   updateInstanceSlackSettings,
   type InstanceSlackSettingsPatch,
@@ -234,6 +237,24 @@ export function useUpdateInstanceTelegramSettings() {
   return useMutation({
     mutationFn: (patch: InstanceTelegramSettingsPatch) => updateInstanceTelegramSettings(patch),
     onSuccess: (data) => qc.setQueryData(qk.instanceTelegramSettings, data),
+  });
+}
+
+export function useInstanceOnlyOfficeSettingsQuery() {
+  return useQuery({
+    queryKey: qk.instanceOnlyOfficeSettings,
+    queryFn: () => getInstanceOnlyOfficeSettings(),
+  });
+}
+
+export function useUpdateInstanceOnlyOfficeSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: InstanceOnlyOfficeSettingsPatch) => updateInstanceOnlyOfficeSettings(patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.instanceOnlyOfficeSettings, data);
+      void qc.invalidateQueries({ queryKey: qk.onlyOfficeOrigins });
+    },
   });
 }
 

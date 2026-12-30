@@ -74,6 +74,10 @@
       "label": "郵件服務供應商",
       "description": "設定執行個體用於傳送密碼重設、電子郵件驗證和登入連結的郵件服務供應商。"
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "驗證提供者",
       "description": "設定使用者可以用於登入的外部帳號。"

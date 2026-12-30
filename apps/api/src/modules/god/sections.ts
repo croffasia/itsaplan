@@ -24,6 +24,7 @@ const ROUTE_SECTIONS: Record<string, string[]> = {
   'slack-settings': ['slack'],
   'discord-settings': ['discord'],
   'email-settings': ['email'],
+  'onlyoffice-settings': ['onlyoffice'],
   'google-settings': ['auth-provider'],
   'oidc-settings': ['auth-provider'],
   scim: ['scim'],

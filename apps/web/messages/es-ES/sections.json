@@ -74,6 +74,10 @@
       "label": "Proveedor de correo",
       "description": "El proveedor de correo por el que la instancia envía: reinicios de contraseña, confirmación de direcciones, y enlaces de inicio de sesión."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Proveedor de autenticación",
       "description": "Las cuentas externas con las que las personas pueden iniciar sesión."

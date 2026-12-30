@@ -7,6 +7,7 @@ import {
   uploadAttachment,
   replaceAttachment,
   deleteAttachment,
+  getOnlyOfficeOrigins,
 } from '@/lib/api/endpoints/attachments';
 import { qk } from '@/services/queryKeys';
 import { useMediaVersions } from '@/context/mediaVersions';
@@ -14,6 +15,16 @@ import { useMediaVersions } from '@/context/mediaVersions';
 // With `enabled` false it only reads what another reader loaded, and follows its updates.
 export function useAttachmentsQuery(id: number, enabled = true) {
   return useQuery({ queryKey: qk.attachments(id), queryFn: () => listAttachments(id), enabled });
+}
+
+// Whether god mode has a usable Document Server. Empty origins means preview only.
+export function useOnlyOfficeAvailableQuery() {
+  return useQuery({
+    queryKey: qk.onlyOfficeOrigins,
+    queryFn: getOnlyOfficeOrigins,
+    staleTime: 60_000,
+    select: (data) => data.origins.length > 0,
+  });
 }
 
 export function useUploadAttachment() {

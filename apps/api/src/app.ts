@@ -22,6 +22,9 @@ import { mountMcp } from './mcp/mount';
 import { setMcpApp } from './mcp/app-ref';
 import { gitWebhookRoutes } from './modules/git/webhook';
 import { attachmentUploadReceiverRoutes } from './modules/attachments/upload-receiver';
+import { onlyOfficeCallbackRoutes } from './modules/onlyoffice';
+import { OnlyOfficeOriginsResponse } from './modules/onlyoffice/model';
+import { getOnlyOfficeOrigins } from './modules/onlyoffice/service';
 import { scimRoutes } from './modules/scim';
 import { currentUserRoutes } from './modules/current-user';
 import { EmbedSitesSchema } from './modules/settings/model';
@@ -208,6 +211,11 @@ export const app = new Elysia()
                 description: 'Cycles (time-boxed periods of work) and their issues',
               },
               { name: 'Attachments', description: 'Issue attachments and raw bytes' },
+              {
+                name: 'OnlyOffice',
+                description:
+                  'Edit issue attachments in an OnlyOffice Document Server and save them back',
+              },
               {
                 name: 'Chat attachments',
                 description: 'Files uploaded in an agent chat and their raw bytes',
@@ -424,6 +432,17 @@ export const app = new Elysia()
         'pages, in a frame. Public.',
     },
   })
+  // Document Server origins the web proxy puts in script-src / frame-src / connect-src.
+  // Public on purpose: the proxy reads it with no session, same as /embed-sites.
+  .get('/onlyoffice-origins', () => getOnlyOfficeOrigins(), {
+    response: { 200: OnlyOfficeOriginsResponse },
+    detail: {
+      tags: ['System'],
+      summary: 'Get OnlyOffice Document Server origins',
+      description:
+        'Report the Document Server origins the browser may load when OnlyOffice is enabled. Public.',
+    },
+  })
   // Root doubles as the liveness/health endpoint.
   .get('/', () => ({ name: "It's a Plan api", status: 'ok' }), {
     detail: {
@@ -436,6 +455,8 @@ export const app = new Elysia()
   .use(gitWebhookRoutes)
   // Short-lived, single-use signed attachment upload receiver (no session needed).
   .use(attachmentUploadReceiverRoutes)
+  // OnlyOffice Document Server save callback (authenticated by JWT, no session).
+  .use(onlyOfficeCallbackRoutes)
   // SCIM 2.0 provisioning (authenticated by the instance SCIM bearer token). Mounted
   // here rather than under the planner: the planner's session guard would answer 401
   // before the bearer check runs, and its error handler emits a body SCIM does not

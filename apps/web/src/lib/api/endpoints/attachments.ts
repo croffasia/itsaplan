@@ -37,6 +37,25 @@ export const replaceAttachment = (publicId: string, file: File) =>
 export const deleteAttachment = (publicId: string) =>
   request<void>(`/attachments/${publicId}`, { method: 'DELETE' });
 
+export interface OnlyOfficeSession {
+  documentServerUrl: string;
+  apiScriptUrl: string;
+  config: Record<string, unknown>;
+}
+
+// Public: empty when OnlyOffice is off or not configured. Used to show the edit control.
+export const getOnlyOfficeOrigins = () =>
+  request<{ origins: string[] }>('/onlyoffice-origins');
+
+export const openAttachmentOnlyOffice = (
+  publicId: string,
+  options: { mode?: 'edit' | 'view'; lang?: string } = {},
+) =>
+  request<OnlyOfficeSession>(`/attachments/${publicId}/onlyoffice`, {
+    method: 'POST',
+    body: JSON.stringify({ mode: options.mode, lang: options.lang }),
+  });
+
 export const listInitiativeAttachments = (initiativeId: number) =>
   request<Attachment[]>(`/initiatives/${initiativeId}/attachments`).then((rows) =>
     rows.map(withMediaUrl),

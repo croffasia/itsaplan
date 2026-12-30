@@ -74,6 +74,10 @@
       "label": "E-Mail-Anbieter",
       "description": "Der Mail-Anbieter, über den die Instanz sendet: Passwortzurücksetzungen, Adressbestätigungen und Anmeldelinks."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Authentifizierungsanbieter",
       "description": "Die externen Konten, mit denen sich Personen anmelden dürfen."

@@ -74,6 +74,10 @@
       "label": "ارائه‌دهنده ایمیل",
       "description": "ارائه‌دهنده ایمیلی که سامانه از طریق آن ارسال می‌کند: بازنشانی رمز عبور، تأیید نشانی، و پیوندهای ورود."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "ارائه‌دهنده احراز هویت",
       "description": "حساب‌های خارجی که کاربران می‌توانند با آن‌ها وارد شوند."

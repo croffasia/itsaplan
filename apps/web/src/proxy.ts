@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 import { contentSecurityPolicy } from '@/utils/contentSecurityPolicy';
 import { readEmbedSites } from '@/utils/embedSites';
+import { readOnlyOfficeOrigins } from '@/utils/onlyOfficeOrigins';
 import { signInLanding, signInPath } from '@/utils/signInReturn';
 
 // Routes reachable without a session, and that bounce a signed-in user back to
@@ -51,12 +52,16 @@ export async function proxy(request: NextRequest) {
   const response = gate(request);
   const matches = matcher(request.nextUrl.pathname);
   if (MEDIA_PATHS.some(matches)) return response;
+  const onlyOfficeOrigins = await readOnlyOfficeOrigins();
   if (!EMBEDDABLE_PATHS.some(matches)) {
-    response.headers.set('Content-Security-Policy', contentSecurityPolicy());
+    response.headers.set('Content-Security-Policy', contentSecurityPolicy([], onlyOfficeOrigins));
     return response;
   }
   const sites = await readEmbedSites();
-  response.headers.set('Content-Security-Policy', contentSecurityPolicy(["'self'", ...sites]));
+  response.headers.set(
+    'Content-Security-Policy',
+    contentSecurityPolicy(["'self'", ...sites], onlyOfficeOrigins),
+  );
   // X-Frame-Options names one origin at most; with other sites the policy above decides.
   if (sites.length === 0) response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   return response;

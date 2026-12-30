@@ -12,17 +12,21 @@ import { attachmentPreviewKind } from './attachmentPreviewKind';
 export default function AttachmentViewer({
   attachment,
   onEdit,
+  editLabel,
   onStep,
   onClose,
 }: {
   attachment: Attachment;
   onEdit?: () => void;
+  // Screen-reader / tooltip text for the edit control. Defaults to common.edit.
+  editLabel?: string;
   onStep?: (direction: 1 | -1) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('common');
   const kind = attachmentPreviewKind(attachment);
   if (!kind) return null;
+  const label = editLabel ?? t('edit');
 
   return (
     <PreviewModal
@@ -36,8 +40,8 @@ export default function AttachmentViewer({
             variant="ghost"
             size="icon"
             className="size-7 text-muted-foreground hover:text-foreground"
-            aria-label={t('edit')}
-            title={t('edit')}
+            aria-label={label}
+            title={label}
             onClick={onEdit}
           >
             <PenLine />

@@ -74,6 +74,10 @@
       "label": "Fournisseur d'e-mail",
       "description": "Le fournisseur de messagerie utilisé par l'instance : réinitialisations de mot de passe, confirmations d'adresse et liens de connexion."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Fournisseur d'authentification",
       "description": "Les comptes externes avec lesquels les utilisateurs peuvent se connecter."

@@ -74,6 +74,10 @@
       "label": "邮件服务商",
       "description": "设置实例用于发送密码重置、邮箱验证和登录链接的邮件服务商。"
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "在 OnlyOffice Docs Document Server 中编辑 Word、Excel、PowerPoint 附件并保存回去。"
+    },
     "auth-provider": {
       "label": "身份验证提供商",
       "description": "设置用户可以用于登录的外部账户。"

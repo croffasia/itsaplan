@@ -76,7 +76,7 @@ export async function readAnswer<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const reason = body.error?.errors?.[0]?.reason;
     // YouTube puts links into some messages.
-    const message = (body.error?.message || raw.slice(0, 300)).replace(/<[^<>]+>/g, '');
+    const message = (body.error?.message || raw.slice(0, 300)).replace(/<\/?a\b[^<>]*>/g, '');
     const hint = HINTS[reason ?? ''] ?? '';
     throw new YouTubeError(
       `YouTube API error (${[res.status, reason].filter(Boolean).join(' ')})${message ? `: ${message}` : ''}${hint}`,

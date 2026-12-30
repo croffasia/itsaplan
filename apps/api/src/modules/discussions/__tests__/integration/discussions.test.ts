@@ -518,4 +518,45 @@ describe('discussions', () => {
       `initiative:${initiative.id}`,
     ]);
   });
+
+  it('lists a followed initiative whose only comments are on the issues its reader sees', async () => {
+    const { owner, member, workspaceId, columnId } = await setup();
+    await createProject(owner.api, { key: 'OPS', name: 'Operations' });
+    const opsColumn = (await owner.api.projects({ projectKey: 'OPS' }).get()).data!.columns[0]!.id;
+    const initiative = (
+      await owner.api.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!;
+    const hidden = (
+      await owner.api.projects({ projectKey: 'OPS' }).issues.post({
+        columnId: opsColumn,
+        title: 'Hidden',
+        initiativeId: initiative.id,
+      })
+    ).data!;
+    await owner.api.issues({ issueId: hidden.id }).comments.post({ body: 'Secret' });
+    for (const api of [owner.api, member.api]) {
+      const res = await discussion(api, 'initiative', initiative.id).following.put({
+        following: true,
+      });
+      expect(res.status).toBe(204);
+    }
+    const row = async (api: Api) =>
+      (await listOf(api, workspaceId)).items.find((item) => item.kind === 'initiative');
+
+    expect(await row(owner.api)).toMatchObject({
+      id: initiative.id,
+      lastMessage: { authorName: 'Owner', body: 'Secret' },
+    });
+    expect(await row(member.api)).toBeUndefined();
+
+    const visible = await createIssue(owner.api, columnId, 'Visible');
+    await owner.api.issues({ issueId: visible.id }).patch({ initiativeId: initiative.id });
+    await owner.api.issues({ issueId: visible.id }).comments.post({ body: 'Started' });
+    expect(await row(member.api)).toMatchObject({
+      id: initiative.id,
+      lastMessage: { body: 'Started' },
+    });
+    const header = (await discussion(member.api, 'initiative', initiative.id).get()).data!;
+    expect(header.comments).toBe(1);
+  });
 });

@@ -1331,9 +1331,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
 
   // Sets one custom field's value on one issue. For a select or multi_select field,
   // body.optionIds replaces the full selection; a select takes at most one option. For
-  // every other field type, body.value must match the field's type
-  // (text/number/boolean/date/datetime, and the user id of a project member for a
-  // member field). A datetime_range takes its end in body.valueEnd.
+  // a multi_member field, body.userIds replaces everyone it holds. For every other
+  // field type, body.value must match the field's type (the user id of a project
+  // member for a member field). A datetime_range takes its end in body.valueEnd.
   .put(
     '/issues/:issueId/fields/:fieldId',
     async ({ params, body, user, projectId }) => {

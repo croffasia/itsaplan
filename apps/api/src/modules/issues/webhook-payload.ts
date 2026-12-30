@@ -96,7 +96,7 @@ export async function issuePayloads(issues: IssueRow[]) {
 
   return issues.map((i) => ({
     ...i,
-    // A deleted issue has no rows left to read; its payload keeps what it was loaded with.
+    // An issue whose row is already deleted has nothing to read; it keeps what it was loaded with.
     fieldValues: fieldValues.get(i.id) ?? i.fieldValues,
     url: urls.get(i.projectId)?.(i.sequenceNumber) ?? null,
     state: columnById.get(i.columnId) ?? null,

@@ -36,8 +36,7 @@ async function receive({
   if (await isProjectLocked(found.projectId)) return { ok: true, handled: 'locked' };
   const project = await getProjectById(found.projectId);
   if (!project) throw new HttpError(404, 'Unknown webhook');
-  // An archived project is read-only. It is acknowledged like a locked workspace, so the host
-  // does not count the delivery as failed or retry it.
+  // Read-only: acknowledged like a locked workspace, so the host neither fails nor retries it.
   if (project.archivedAt) return { ok: true, handled: 'archived' };
 
   let payload: unknown;

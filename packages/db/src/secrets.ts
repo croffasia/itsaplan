@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { decryptSecret, encryptSecret } from '@repo/crypto';
-import { db } from './client';
+import { db, type DbExecutor } from './client';
 import { appSecret } from './schema/app';
 
 // Encrypted instance configuration (app_secret): one JSON blob per key, encrypted as
@@ -19,9 +19,14 @@ export async function readSecret<T>(key: string): Promise<T | null> {
   return row ? (JSON.parse(decryptSecret(row)) as T) : null;
 }
 
-export async function writeSecret(key: string, value: unknown, redacted: object): Promise<void> {
+export async function writeSecret(
+  key: string,
+  value: unknown,
+  redacted: object,
+  executor: DbExecutor = db,
+): Promise<void> {
   const enc = encryptSecret(JSON.stringify(value));
-  await db
+  await executor
     .insert(appSecret)
     .values({
       key,

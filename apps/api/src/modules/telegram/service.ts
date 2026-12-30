@@ -103,13 +103,16 @@ export async function setInstanceBotSettings(patch: InstanceBotPatch): Promise<I
     botUsername: needsLookup ? await fetchBotUsername(botToken) : current.botUsername,
   };
   const redacted = toBotDto(next);
-  await writeSecret(TELEGRAM_BOT_SECRET_KEY, next, redacted);
   // A different bot can write only to people who press Start in it, so the links made with
   // the old one would show as connected while every delivery fails. A new token of the same
   // bot keeps them.
-  if (current.botToken && telegramBotId(botToken) !== telegramBotId(current.botToken)) {
-    await db.delete(userTelegramAccount).where(eq(userTelegramAccount.bot, INSTANCE_BOT));
-  }
+  const otherBot =
+    current.botToken.length > 0 && telegramBotId(botToken) !== telegramBotId(current.botToken);
+  await db.transaction(async (tx) => {
+    await writeSecret(TELEGRAM_BOT_SECRET_KEY, next, redacted, tx);
+    if (otherBot)
+      await tx.delete(userTelegramAccount).where(eq(userTelegramAccount.bot, INSTANCE_BOT));
+  });
   return redacted;
 }
 

@@ -50,9 +50,12 @@ export default function AccountNotificationEditDialog({
         <Button variant="ghost" onClick={onClose} disabled={busy}>
           {tCommon('cancel')}
         </Button>
-        <Button onClick={() => void save()} disabled={busy}>
-          {tCommon('save')}
-        </Button>
+        {/* With no channel, a save would only copy the defaults into each project. */}
+        {channels.length > 0 && (
+          <Button onClick={() => void save()} disabled={busy}>
+            {tCommon('save')}
+          </Button>
+        )}
       </div>
     </Modal>
   );

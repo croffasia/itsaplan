@@ -5,6 +5,7 @@ import {
   project,
   projectMember,
   team,
+  teamMember,
   userNotificationDefault,
   userNotificationPreference,
 } from '@repo/db';
@@ -49,6 +50,7 @@ export interface ProjectPreferenceDto {
 
 export interface AccountNotificationPreferencesDto {
   defaults: NotificationPreferenceDto;
+  defaultsEmail: boolean;
   projects: ProjectPreferenceDto[];
 }
 
@@ -180,11 +182,17 @@ export async function getAccountPreferences(
   userId: string,
 ): Promise<AccountNotificationPreferencesDto> {
   const open = await outsideLockedWorkspaces(project.id);
-  const [[defaults], rows] = await Promise.all([
+  const [[defaults], memberTeams, rows] = await Promise.all([
     db
       .select(defaultColumns)
       .from(userNotificationDefault)
       .where(eq(userNotificationDefault.userId, userId)),
+    // A request of no project goes out through any project of its team, by the defaults.
+    db
+      .selectDistinct({ teamId: teamMember.teamId })
+      .from(teamMember)
+      .innerJoin(project, eq(project.teamId, teamMember.teamId))
+      .where(eq(teamMember.userId, userId)),
     db
       .select({
         id: project.id,
@@ -213,10 +221,11 @@ export async function getAccountPreferences(
     telegramSendersByTeam(teamIds),
     slackAppsByWorkspace(workspaceIds),
     discordWorkspaces(workspaceIds),
-    emailTeams(teamIds),
+    emailTeams([...new Set([...teamIds, ...memberTeams.map((r) => r.teamId)])]),
   ]);
   return {
     defaults: toDto(defaults),
+    defaultsEmail: email.size > 0,
     projects: rows.map((row) => ({
       id: row.id,
       name: row.name,

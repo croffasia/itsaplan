@@ -94,6 +94,28 @@ describe('account notification preferences', () => {
     expect(await sendsEmail()).toEqual({ Marketing: true, Website: true });
   });
 
+  it('send email by the defaults to a team member in none of its projects', async () => {
+    const { api, teamId } = await setup();
+    const member = await signUpTestUser();
+    const memberApi = authedApi(member.cookie);
+    const invite = await api.teams({ teamId }).invites.post({ email: member.email, role: 'member' });
+    await memberApi.invites({ token: invite.data!.token }).accept.post();
+    expect((await account(memberApi).get()).data).toMatchObject({
+      defaultsEmail: false,
+      projects: [],
+    });
+
+    await api.workspaces({ workspaceId: await ownWorkspaceId(api) })['notification-settings'].put({
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.com',
+    });
+
+    expect((await account(memberApi).get()).data).toMatchObject({
+      defaultsEmail: true,
+      projects: [],
+    });
+  });
+
   it('list a hidden project, and leave out an archived one and those of other people', async () => {
     const { api, teamId, websiteId } = await setup();
     const other = authedApi((await signUpTestUser()).cookie);

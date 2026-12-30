@@ -43,6 +43,8 @@ export interface ProjectNotificationPreferences {
 
 export interface AccountNotificationPreferences {
   defaults: NotificationPreferences;
+  // Whether the defaults send email: a team the user is in has a provider for it.
+  defaultsEmail: boolean;
   projects: ProjectNotificationPreferences[];
 }
 

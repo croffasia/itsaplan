@@ -53,6 +53,10 @@ export const ProjectNotificationPreferenceBody = t.Object({
 
 export const AccountNotificationPreferencesResponse = t.Object({
   defaults: NotificationPreferences,
+  defaultsEmail: t.Boolean({
+    description:
+      'Whether the defaults send email: a team the user is in has a provider for it. A request of no project goes out by the defaults.',
+  }),
   projects: t.Array(
     t.Object({
       id: t.Number(),

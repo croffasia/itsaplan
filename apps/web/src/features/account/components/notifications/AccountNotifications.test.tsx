@@ -100,6 +100,7 @@ const project = (
 
 function store(patch: AccountNotificationPreferencesPatch) {
   stored = {
+    ...stored,
     defaults: patch.defaults ?? stored.defaults,
     projects: stored.projects.map((p) => {
       const change = patch.projects?.find((c) => c.projectId === p.id);
@@ -191,6 +192,7 @@ beforeEach(async () => {
     Object.defineProperty(globalThis, key, { configurable: true, value });
   stored = {
     defaults: assignedByEmail,
+    defaultsEmail: true,
     projects: [
       project(1, 'Billing', null),
       project(2, 'Mobile', { ...none, emailEvents: { ...off, mentioned: true } }),
@@ -297,13 +299,22 @@ describe('AccountNotificationsPage', () => {
     assert.ok(box('Mobile', labels.events.assigned, labels.email));
   });
 
-  it('leaves email out of the defaults and the channels while no project sends it', async () => {
-    stored.projects = stored.projects.map((p) => ({ ...p, email: false }));
+  it('leaves email out of the defaults and the channels while no team of the user sends it', async () => {
+    stored = { ...stored, defaultsEmail: false };
     await render();
     await click(button(labels.defaults));
 
     assert.equal(box(labels.defaults, labels.events.assigned, labels.email), null);
     assert.ok(!text().includes('ann@example.test'));
+  });
+
+  it('keeps email in the defaults for a team that sends it while no project does', async () => {
+    stored.projects = stored.projects.map((p) => ({ ...p, email: false }));
+    await render();
+    await click(button(labels.defaults));
+
+    assert.ok(box(labels.defaults, labels.events.assigned, labels.email));
+    assert.ok(text().includes('ann@example.test'));
   });
 
   it('keeps Telegram for a connected account while the instance has no bot', async () => {
@@ -535,6 +546,17 @@ describe('AccountNotificationsPage', () => {
     const reacted = box('Edit 3 projects', labels.events.reacted, labels.email);
     assert.equal(reacted!.getAttribute('aria-checked'), 'true');
     assert.ok(text().includes('3 projects selected'));
+  });
+
+  it('offers no save in the edit of projects that no channel reaches', async () => {
+    stored.projects = stored.projects.map((p) => ({ ...p, email: false }));
+    await render();
+    await click(button(labels.selectProjects));
+    await click(button(labels.selectTeam.replace('{team}', 'Product')));
+    await click(button(labels.edit));
+
+    assert.ok(text().includes('Edit 3 projects'));
+    assert.equal(button(common.save), null);
   });
 
   it('selects a whole team from its folded row, and clears it again', async () => {

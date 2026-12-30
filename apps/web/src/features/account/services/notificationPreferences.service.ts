@@ -20,6 +20,7 @@ function patched(
 ): AccountNotificationPreferences {
   const next = new Map(patch.projects?.map((p) => [p.projectId, p.preferences]));
   return {
+    ...current,
     defaults: patch.defaults ?? current.defaults,
     projects: current.projects.map((p) =>
       next.has(p.id) || patch.resetProjects ? { ...p, preferences: next.get(p.id) ?? null } : p,

@@ -10,7 +10,7 @@ import type { GodEmailForm } from './useGodEmailForm';
 // A Microsoft 365 mailbox with MFA is reached with an app registration, not a password:
 // choosing that mode points an empty server at Microsoft, asks for the app's ids and
 // secret instead of the password, and sends them with the provider. An empty From falls back
-// to EMAIL_FROM, so a test needs no typed From while that variable is set.
+// to EMAIL_FROM or NOTIFICATIONS_EMAIL_FROM, so a test needs no typed From while one is set.
 let saved: InstanceEmailSettingsPatch[] = [];
 
 const settings: InstanceEmailSettings = {

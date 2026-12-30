@@ -1202,6 +1202,7 @@ export async function createDocument(input: {
   parentId?: number | null;
 }): Promise<DocumentRow> {
   assertValidDocumentContentJson(input.contentJson);
+  assertContentWithJson(input);
   assertValidMetadata(input.metadata);
   const content = input.content ?? '';
   const contentJson = withStoredJson(content, input.contentJson);
@@ -1596,6 +1597,17 @@ function documentJsonOf(content: string): Record<string, unknown> {
   return json;
 }
 
+// Search, sharing, export and agents read the Markdown, and the editor reads the JSON. No server
+// code turns JSON into Markdown, so the JSON comes only with the Markdown of the same text.
+function assertContentWithJson(input: {
+  content?: string;
+  contentJson?: Record<string, unknown> | null;
+}): void {
+  if (input.contentJson != null && input.content === undefined) {
+    throw new HttpError(400, 'Send content, the Markdown of the same text, with contentJson.');
+  }
+}
+
 function assertValidMetadata(value: Record<string, unknown> | undefined): void {
   if (value === undefined) return;
   if (!isRecord(value)) throw new HttpError(400, 'metadata must be an object.');
@@ -1670,6 +1682,7 @@ export async function updateDocument(
   },
 ): Promise<DocumentRow | null> {
   assertValidDocumentContentJson(input.contentJson);
+  assertContentWithJson(input);
   assertValidMetadata(input.metadata);
   const contentJson = withStoredJson(input.content, input.contentJson);
   const cover = coverOf(input.cover);

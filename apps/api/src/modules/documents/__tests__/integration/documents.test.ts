@@ -1714,6 +1714,7 @@ describe('documents', () => {
       (
         await documents(owner.api).post({
           title: 'Invalid JSON',
+          content: 'Bad',
           contentJson: { type: 'doc', content: [{ type: 'unknownWidget' }] },
         })
       ).status,
@@ -1722,6 +1723,7 @@ describe('documents', () => {
       (
         await documents(owner.api).post({
           title: 'Invalid mark',
+          content: 'Bad',
           contentJson: {
             type: 'doc',
             content: [{ type: 'text', text: 'Bad', marks: [{ type: 'unknownMark' }] }],
@@ -1733,6 +1735,7 @@ describe('documents', () => {
       (
         await documents(owner.api).post({
           title: 'Invalid highlight',
+          content: 'Bad',
           contentJson: {
             type: 'doc',
             content: [
@@ -1746,6 +1749,36 @@ describe('documents', () => {
         })
       ).status,
     ).toBe(400);
+  });
+
+  it('refuses editor JSON sent without the Markdown of the same text', async () => {
+    const { api } = await setupOwnerProject();
+    const json = (text: string) => ({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+    });
+    expect(
+      (await documents(api).post({ title: 'Only JSON', contentJson: json('New') })).status,
+    ).toBe(400);
+    const page = (
+      await documents(api).post({ title: 'Plan', content: 'Old', contentJson: json('Old') })
+    ).data!;
+
+    const onlyJson = await api
+      .documents({ documentId: page.id })
+      .patch({ version: page.version, contentJson: json('New') });
+    expect(onlyJson.status).toBe(400);
+    expect((await api.documents({ documentId: page.id }).get()).data).toMatchObject({
+      content: 'Old',
+      contentJson: json('Old'),
+      version: page.version,
+    });
+
+    const both = await api
+      .documents({ documentId: page.id })
+      .patch({ version: page.version, content: 'New', contentJson: json('New') });
+    expect(both.status).toBe(200);
+    expect(both.data).toMatchObject({ content: 'New', contentJson: json('New') });
   });
 
   it('accepts safe rich-content attrs and rejects executable or malformed attrs', async () => {
@@ -1862,9 +1895,10 @@ describe('documents', () => {
         },
       ],
     };
-    expect((await documents(api).post({ title: 'Safe attrs', contentJson: safeJson })).status).toBe(
-      201,
-    );
+    expect(
+      (await documents(api).post({ title: 'Safe attrs', content: 'Safe', contentJson: safeJson }))
+        .status,
+    ).toBe(201);
 
     const withMark = (mark: Record<string, unknown>) => ({
       type: 'doc',
@@ -1923,7 +1957,10 @@ describe('documents', () => {
       withMark({ type: 'highlight', attrs: { color: '#12345' } }),
     ];
     for (const contentJson of invalidJson) {
-      expect((await documents(api).post({ title: 'Unsafe attrs', contentJson })).status).toBe(400);
+      expect(
+        (await documents(api).post({ title: 'Unsafe attrs', content: 'Unsafe', contentJson }))
+          .status,
+      ).toBe(400);
     }
   });
 

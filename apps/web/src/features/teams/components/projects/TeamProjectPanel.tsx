@@ -43,13 +43,15 @@ export default function TeamProjectPanel({
   // An owner or manager of the team manages the members of every project it owns, and
   // so does an owner of the project itself; anyone else acts through the member
   // permission of their own membership, as the project's members page does. The API
-  // enforces the same pair.
+  // enforces the same pair, and refuses every member change while the project is archived.
   const viewer = detail?.viewer ?? null;
+  const writable = project.archivedAt == null;
   const runsProject = teamRole === 'owner' || teamRole === 'manager' || viewer?.role === 'owner';
-  const canEdit = runsProject || viewer?.permissions.members_manage.edit === true;
-  const canDelete = runsProject || viewer?.permissions.members_manage.delete === true;
-  const canAdd = runsProject || viewer?.permissions.members_manage.create === true;
-  const canInvite = runsProject || viewer?.permissions.members_invite.create === true;
+  const manages = writable && runsProject;
+  const canEdit = writable && (runsProject || viewer?.permissions.members_manage.edit === true);
+  const canDelete = writable && (runsProject || viewer?.permissions.members_manage.delete === true);
+  const canAdd = writable && (runsProject || viewer?.permissions.members_manage.create === true);
+  const canInvite = writable && (runsProject || viewer?.permissions.members_invite.create === true);
   const canReadInvites = runsProject || viewer?.permissions.members_invite.read === true;
 
   return (
@@ -124,7 +126,7 @@ export default function TeamProjectPanel({
                   canDelete={canDelete}
                   canAdd={canAdd}
                   canInvite={canInvite}
-                  canGrantOwner={runsProject}
+                  canGrantOwner={manages}
                   canReadInvites={canReadInvites}
                 />
               </>

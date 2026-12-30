@@ -22,7 +22,8 @@ import WorkspaceTemplateSaveModal from '../WorkspaceTemplateSaveModal';
 // all three, an owner also deletes — and saving as a template their role in the
 // workspace, whose owner and admins keep its templates. Leaving follows their membership
 // in the project, which its last owner, and anyone a provisioned group put there, cannot
-// give up.
+// give up. The API refuses every change to an archived project but restoring, copying and
+// deleting it, so editing and leaving are not offered.
 export default function TeamProjectActions({
   teamId,
   teamRole,
@@ -48,10 +49,11 @@ export default function TeamProjectActions({
   const userId = session?.user.id;
   const isLastOwner = project.owners.length === 1 && project.owners[0].userId === userId;
   // A provisioned membership ends at the identity provider, so it is not given up here.
-  const canLeave = viewer?.via === 'member' && !isLastOwner && viewer.source !== 'scim';
+  const archived = project.archivedAt != null;
+  const canLeave =
+    !archived && viewer?.via === 'member' && !isLastOwner && viewer.source !== 'scim';
   const canEdit = teamRole !== 'member';
   const canDelete = teamRole === 'owner';
-  const archived = project.archivedAt != null;
 
   function toggleArchived() {
     setArchived.mutate(
@@ -67,7 +69,9 @@ export default function TeamProjectActions({
     <div className="flex items-center gap-1">
       {canEdit && (
         <>
-          <RowAction icon={Pencil} label={t('editAction')} onClick={() => setEditing(true)} />
+          {!archived && (
+            <RowAction icon={Pencil} label={t('editAction')} onClick={() => setEditing(true)} />
+          )}
           <RowAction icon={Copy} label={t('copyAction')} onClick={() => setCopying(true)} />
           <RowAction
             icon={archived ? ArchiveRestore : Archive}

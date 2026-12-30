@@ -29,6 +29,7 @@ import {
   reconcileWorkspaceGrants,
   setGroupMappings,
 } from '#modules/scim/mappings';
+import { unpublishWorkspaceTemplates } from '#modules/project-templates/publish';
 import {
   WorkspaceCandidateListResponse,
   WorkspaceListResponse,
@@ -53,6 +54,7 @@ import {
   removeAdmin,
   replaceWorkspaceAvatar,
   updateWorkspace,
+  workspaceDeletion,
 } from './service';
 
 // A workspace owns teams. Only its owner and admins manage it; everyone else sees it
@@ -142,19 +144,26 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     '/workspaces/:workspaceId',
     async ({ standing }) => {
       assertWorkspaceDeletionOn();
+      // Its templates go with it, and with them the only ids that could take their gallery
+      // pages down. A workspace refused for its work keeps its pages.
+      if ((await workspaceDeletion(standing.workspaceId)) === 'allowed') {
+        await unpublishWorkspaceTemplates(standing.workspaceId);
+      }
       await deleteWorkspace(standing.workspaceId, standing.userId);
       return noContent();
     },
     {
       workspaceOwner: true,
       params: workspaceParams,
-      response: { 204: t.Void(), ...errors(401, 403, 404, 409) },
+      response: { 204: t.Void(), ...errors(400, 401, 403, 404, 409, 429, 502) },
       detail: {
         summary: 'Delete a workspace',
         description:
           'Delete a workspace you own, with its teams, skills and Docs pages, private ones ' +
           'included. One with an initiative, or whose teams hold a project or an AI agent, is ' +
-          'refused until those are gone.',
+          'refused until those are gone. The gallery pages of its published project templates ' +
+          'are taken down first, so a workspace with one can be deleted only while it is ' +
+          'linked to the gallery and the gallery responds.',
       },
     },
   )

@@ -45,7 +45,7 @@ export default function TeamLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <TeamsPageRail className={sections.open ? 'lg:w-60' : 'lg:w-14'}>
+      <TeamsPageRail className={sections.open ? 'w-60' : 'w-14'}>
         {team && (
           <TeamSectionNav
             team={team}

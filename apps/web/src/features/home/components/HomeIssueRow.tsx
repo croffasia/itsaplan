@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { StateType } from '@/lib/api/endpoints/columns';
+import { useAccountPreferences } from '@/services/preferences.service';
 import { cn } from '@/lib/utils';
 import StateIcon from '@/components/common/StateIcon';
 
 // One issue of a home list: its state, key and title, and what the list says of it, in a
-// column `wide` enough for a sentence on the "For you" tab. A click opens it in the side
-// panel; a modified click keeps the link's own new tab or window.
+// column `wide` enough for a sentence on the "For you" tab. A click follows the account's
+// issue open mode; a modified click keeps the link's own new tab or window.
 export default function HomeIssueRow({
   href,
   stateType,
@@ -30,12 +31,13 @@ export default function HomeIssueRow({
   onOpen?: () => void;
   onOpenPanel: () => void;
 }) {
+  const { issueOpenMode } = useAccountPreferences();
   return (
     <Link
       href={href}
       onClick={(e) => {
         onOpen?.();
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || issueOpenMode === 'page') return;
         // Handled here, so the open panel reads it as a switch, not a click outside.
         e.preventDefault();
         onOpenPanel();

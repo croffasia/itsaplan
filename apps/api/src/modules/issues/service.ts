@@ -4,6 +4,7 @@ import {
   issue,
   issueStatus,
   issueLabel,
+  initiativeLabel,
   label,
   projectColumn,
   issueType,
@@ -167,6 +168,7 @@ export interface IssueRow {
   // its expiry reads as not shared (shareToken null) even before the sweep clears it.
   shareExpiresAt: string | null;
   labelIds: number[];
+  initiativeLabelIds?: number[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
   // UI can filter by custom fields without a per-issue fetch. Only the lists fill
@@ -186,8 +188,10 @@ interface IssueRowParts {
     startDate: string;
     endDate: string;
     completedAt: Date | null;
+    timezone: string;
   } | null;
   labelIds: number[];
+  initiativeLabelIds?: number[];
   statusSince: Date;
   loggedMinutes: number;
   source: string | null;
@@ -211,7 +215,7 @@ export function toIssueRow({
     cycle: planned && {
       id: planned.id,
       name: planned.name,
-      status: cycleStatus(planned.startDate, planned.endDate, planned.completedAt),
+      status: cycleStatus(planned),
     },
     assigneeUserId: row.assigneeUserId,
     delegateUserId: row.delegateUserId,
@@ -235,6 +239,7 @@ export function toIssueRow({
     shareExtended: shared && row.shareExtended,
     shareExpiresAt: shared && row.shareExpiresAt ? iso(row.shareExpiresAt) : null,
     labelIds: r.labelIds,
+    ...(r.initiativeLabelIds?.length && { initiativeLabelIds: r.initiativeLabelIds }),
     fieldValues: r.fieldValues ? toFieldValues(r.fieldValues) : [],
     source: r.source,
   };
@@ -269,7 +274,7 @@ export async function listIssues(project: ProjectRow): Promise<IssueRow[]> {
 // columns read in the same query.
 export function activeIssueRows<T extends SelectedFields>(projectIds: number[], extra: T) {
   return (
-    selectIssueRows(extra)
+    selectIssueRows({ ...extra, initiativeLabelIds })
       .where(and(inArray(issue.projectId, projectIds), isNull(issue.archivedAt)))
       // Cards share a position after a move between columns; id keeps them in one order,
       // the same one list_issues gives for sort=position.
@@ -343,6 +348,12 @@ const loggedMinutes = sql<number>`(
 const labelIds = sql<number[]>`array(
   SELECT l.label_id FROM ${issueLabel} l WHERE l.issue_id = ${issue}.id)`;
 
+// A workspace initiative can hold labels of projects the issue reader cannot see.
+const initiativeLabelIds = sql<number[]>`array(
+  SELECT il.label_id FROM ${initiativeLabel} il
+  JOIN ${label} l ON l.id = il.label_id
+  WHERE il.initiative_id = ${issue}.initiative_id AND l.project_id = ${issue}.project_id)`;
+
 // The issue_field_* rows of the issue, one entry per field that has any; toFieldValues
 // shapes them.
 interface StoredFieldValue {
@@ -396,6 +407,7 @@ const issueRowColumns = {
     startDate: cycle.startDate,
     endDate: cycle.endDate,
     completedAt: cycle.completedAt,
+    timezone: cycle.timezone,
   },
   labelIds,
   statusSince,
@@ -1027,11 +1039,11 @@ async function assertInitiative(
   }
 }
 
-// Enforces that a linked cycle belongs to the project or to its team and has not
-// finished: a completed cycle is the record of what it delivered, so no issue is planned
-// into it after the fact. Only checks when the link changes to a non-null value —
-// clearing it, and keeping the cycle an issue is already on, stay allowed. Throws 400
-// otherwise.
+// Enforces that a linked cycle belongs to the project or to its team and takes issues: a
+// completed cycle is the record of what it delivered, so no issue is planned into it after
+// the fact, unless the cycle itself was created after its end. Only checks when the link
+// changes to a non-null value — clearing it, and keeping the cycle an issue is already on,
+// stay allowed. Throws 400 otherwise.
 async function assertCycle(
   projectId: number,
   cycleId: number | null | undefined,
@@ -1049,7 +1061,7 @@ async function assertCycle(
           and(eq(projectTable.id, projectId), eq(projectTable.teamId, ref.teamId)),
         )) > 0));
   if (!ref || !owned) throw new HttpError(400, 'Cycle must belong to this project or its team');
-  if (ref.status === 'completed') throw new HttpError(400, 'A completed cycle takes no new issues');
+  if (!ref.takesIssues) throw new HttpError(400, 'A completed cycle takes no new issues');
 }
 
 // Enforces that a column belongs to the issue's project — issue.column_id only
@@ -1375,6 +1387,23 @@ export interface IssuePatch {
   dueDate?: string | null;
 }
 
+function openInCycle(projectId: number, cycleId: number) {
+  const columns = db
+    .select({ id: projectColumn.id })
+    .from(projectColumn)
+    .where(
+      and(
+        eq(projectColumn.projectId, projectId),
+        notInArray(projectColumn.stateType, ['completed', 'canceled']),
+      ),
+    );
+  return and(
+    eq(issue.cycleId, cycleId),
+    isNull(issue.archivedAt),
+    inArray(issue.columnId, columns),
+  );
+}
+
 // opts.onlyIfColumnId makes the write conditional: it applies only while the
 // issue still sits in that column, so an automation acting on a state it read
 // earlier cannot overwrite a concurrent move. A failed guard writes nothing and
@@ -1391,6 +1420,8 @@ export async function updateIssue(
   actor?: ActivityActor,
   opts?: {
     onlyIfColumnId?: number;
+    // Return null when skipped so transfers count only issues they moved.
+    onlyIfOpenInCycle?: number;
     onlyIfDescription?: string;
     skipIfMoveRefused?: boolean;
     skipAutoAssignee?: boolean;
@@ -1401,6 +1432,9 @@ export async function updateIssue(
 ): Promise<IssueRow | null> {
   const before = await loadSnapshot(id);
   if (!before) return null;
+
+  // A move to another project can make the transfer target invalid before assertCycle.
+  if (opts?.onlyIfOpenInCycle != null && before.cycleId !== opts.onlyIfOpenInCycle) return null;
 
   // Each date is checked against the effective other one: a patch sets one date
   // and leaves the stored value of the other in force.
@@ -1462,6 +1496,9 @@ export async function updateIssue(
     const guard = and(
       eq(issue.id, id),
       opts?.onlyIfColumnId == null ? undefined : eq(issue.columnId, opts.onlyIfColumnId),
+      opts?.onlyIfOpenInCycle == null
+        ? undefined
+        : openInCycle(before.projectId, opts.onlyIfOpenInCycle),
       opts?.onlyIfDescription === undefined
         ? undefined
         : eq(issue.description, opts.onlyIfDescription),
@@ -1472,7 +1509,7 @@ export async function updateIssue(
       }
       return tx.update(issue).set(set).where(guard).returning({ id: issue.id });
     });
-    if (updated.length === 0) return getIssue(id);
+    if (updated.length === 0) return opts?.onlyIfOpenInCycle == null ? getIssue(id) : null;
   }
   const after = await getIssue(id);
   if (after) {
@@ -1700,8 +1737,14 @@ export async function transferCycleIssues(
         notInArray(projectColumn.stateType, ['completed', 'canceled']),
       ),
     );
-  for (const row of rows) await updateIssue(row.id, { cycleId: targetCycleId }, actorUserId);
-  return rows.length;
+  let moved = 0;
+  for (const row of rows) {
+    const updated = await updateIssue(row.id, { cycleId: targetCycleId }, actorUserId, {
+      onlyIfOpenInCycle: cycleId,
+    });
+    if (updated) moved++;
+  }
+  return moved;
 }
 
 // Applies the same patch to every listed issue. Returns how many were updated.

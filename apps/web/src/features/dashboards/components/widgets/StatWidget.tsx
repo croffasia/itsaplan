@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useFilterDay } from '@/hooks/useFilterDay';
 import { useFormatter } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { EMPTY_FILTER_SET, applyFilters, type FilterSet } from '@/utils/filters';
@@ -13,10 +14,11 @@ export default function StatWidget({ config }: { config: WidgetConfig }) {
   const { project } = useShell();
   const format = useFormatter();
   const filters: FilterSet = config.filters ?? EMPTY_FILTER_SET;
+  const today = useFilterDay(filters);
 
   const count = useMemo(
-    () => (project ? applyFilters(project.issues, filters, project).length : 0),
-    [project, filters],
+    () => (project ? applyFilters(project.issues, filters, project, today?.day).length : 0),
+    [project, filters, today],
   );
 
   if (!project) return <Skeleton className="h-10 w-16" />;

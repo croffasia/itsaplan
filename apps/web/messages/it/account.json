@@ -142,20 +142,6 @@
     "whatsNewDescription": "Mostra le note di rilascio una volta, la prima volta che apri l'app dopo un aggiornamento.",
     "timezone": "Fuso orario",
     "timezoneDescription": "Date e orari in tutta l'app sono mostrati in questo fuso.",
-    "timezonePlaceholder": "Seleziona un fuso orario",
-    "timezoneEmpty": "Nessun fuso orario trovato.",
-    "timezoneGroups": {
-      "America": "Americhe",
-      "Europe": "Europa",
-      "Africa": "Africa",
-      "Asia": "Asia",
-      "Australia": "Australia",
-      "Pacific": "Pacifico",
-      "Atlantic": "Atlantico",
-      "Indian": "Oceano Indiano",
-      "Antarctica": "Antartide",
-      "Other": "Altri"
-    },
     "timeFormat": "Formato dell'ora",
     "timeFormatDescription": "Come il sistema segue la lingua e la regione del tuo browser.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "Apri le issue in",
     "issueOpenModeOptions": {
       "panel": "Pannello laterale",
+      "dialog": "Finestra di dialogo",
       "page": "Pagina intera"
     },
     "startPage": "Pagina iniziale",

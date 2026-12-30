@@ -25,6 +25,7 @@ export default function SettingsIssueTemplatesPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
+      docs="issue-templates"
       wide
       toolbar={
         <PageToolbar

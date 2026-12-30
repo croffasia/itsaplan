@@ -15,7 +15,7 @@ export default function WorkspaceScimPreview() {
   const t = useTranslations('teams.workspace.scim');
 
   return (
-    <SectionPageView title={t('title')} description={t('description')}>
+    <SectionPageView title={t('title')} description={t('description')} docs="scim">
       <SectionPreview feature="scim">
         <div className="space-y-10">
           <SettingsSection

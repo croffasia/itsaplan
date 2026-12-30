@@ -122,7 +122,7 @@
     },
     "schedules": {
       "label": "Tareas programadas",
-      "description": "Ejecutar tareas programadas con agentes"
+      "description": "Ejecutar tareas programadas con agentes."
     },
     "workflows": {
       "label": "Flujos",
@@ -290,7 +290,7 @@
     },
     "documentTemplates": {
       "title": "Plantillas",
-      "description": "Páginas y bloques listos para tus documentos",
+      "description": "Páginas y bloques listos para tus documentos.",
       "pages": "Plantillas de página",
       "pagesText": "Las plantillas son páginas ya preparadas para empezar, como unas notas de reunión o un resumen del proyecto.",
       "pagesPlans": "En It's a Plan Pro con los planes Team y Pro, y en cualquier plan de It's a Plan Cloud.",

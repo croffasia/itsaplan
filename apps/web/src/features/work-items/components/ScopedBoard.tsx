@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import { useFilterDay } from '@/hooks/useFilterDay';
 import { useShell } from '@/context/shellContext';
 import { applyFilters } from '@/utils/filters';
 import { defaultsFromFilters, statusColumns, type NewIssueDefaults } from '@/utils/project';
@@ -38,11 +39,12 @@ export default function ScopedBoard({
     useInitiativeOptionsQuery(project && !project.merged ? project.project.ref : null).data ?? [];
 
   const { field, id } = scope;
+  const today = useFilterDay(board.filters);
   const viewProject = useMemo(() => {
     if (!project) return null;
     const issues = project.issues.filter((issue) => issue[field]?.id === id);
-    return { ...project, issues: applyFilters(issues, board.filters, project) };
-  }, [project, field, id, board.filters]);
+    return { ...project, issues: applyFilters(issues, board.filters, project, today?.day) };
+  }, [project, field, id, board.filters, today]);
   // Across the board's projects: a column's limit counts the issues outside this scope too.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
   const displayColumns = useMemo(
@@ -97,6 +99,7 @@ export default function ScopedBoard({
           widthScope={widthScope}
           allIssues={project.issues}
           scoped
+          completedCycle={field === 'cycle' && defaults.cycleId == null}
         />
       </div>
     </div>

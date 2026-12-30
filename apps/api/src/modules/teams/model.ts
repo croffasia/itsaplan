@@ -59,6 +59,11 @@ export const TeamResponse = t.Object({
       'Whether the team plans in team cycles, which take issues of any of its projects, ' +
       'instead of cycles of each project.',
   }),
+  timezone: t.String({
+    description:
+      "The team cycles and the cycles of the team's projects start and end at midnight in " +
+      'this timezone.',
+  }),
   ownNotificationSettings: t.Boolean({
     description:
       'Whether the team sends notifications through settings of its own instead of those of ' +

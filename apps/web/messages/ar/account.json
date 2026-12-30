@@ -142,20 +142,6 @@
     "whatsNewDescription": "عرض ملاحظات الإصدار مرة واحدة، عند أول فتح للتطبيق بعد التحديث.",
     "timezone": "المنطقة الزمنية",
     "timezoneDescription": "تظهر كل التواريخ والأوقات في التطبيق بهذه المنطقة الزمنية.",
-    "timezonePlaceholder": "اختر منطقة زمنية",
-    "timezoneEmpty": "لم يتم العثور على مناطق زمنية.",
-    "timezoneGroups": {
-      "America": "الأمريكتان",
-      "Europe": "أوروبا",
-      "Africa": "أفريقيا",
-      "Asia": "آسيا",
-      "Australia": "أستراليا",
-      "Pacific": "المحيط الهادئ",
-      "Atlantic": "المحيط الأطلسي",
-      "Indian": "المحيط الهندي",
-      "Antarctica": "القارة القطبية الجنوبية",
-      "Other": "أخرى"
-    },
     "timeFormat": "تنسيق الوقت",
     "timeFormatDescription": "مطابقة النظام يتبع لغة المتصفح ومنطقته.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "فتح المهام في",
     "issueOpenModeOptions": {
       "panel": "لوحة جانبية",
+      "dialog": "مربع حوار",
       "page": "صفحة كاملة"
     },
     "startPage": "صفحة البداية",

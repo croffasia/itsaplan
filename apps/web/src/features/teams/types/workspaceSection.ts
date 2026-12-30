@@ -14,6 +14,14 @@ export function isWorkspaceSettingsGroup(
   return (WORKSPACE_SETTINGS_GROUPS as readonly string[]).includes(group);
 }
 
+// The entries of the menu that open a rail of sections of their own.
+export type WorkspaceMenuGroup = 'ai' | 'settings';
+
+export function workspaceMenuGroup(section?: WorkspaceSection): WorkspaceMenuGroup | null {
+  if (!section || section.group === 'overview') return null;
+  return section.group === 'ai' ? 'ai' : 'settings';
+}
+
 // An entry in a workspace's menu, opened at workspacePath(workspaceId, id). The core's
 // entries have routes of their own; one the hosted build adds carries its page in
 // `Component`. The menu lists the overview entries in their order, AI Team where its

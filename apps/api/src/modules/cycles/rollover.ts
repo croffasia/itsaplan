@@ -7,26 +7,39 @@ import {
   projectWorkspaceId,
   team,
   teamWorkspaceId,
+  type DbExecutor,
 } from '@repo/db';
-import { and, asc, eq, inArray, isNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { lockedProjectIds, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { updateIssue } from '#modules/issues/service';
 import { cyclesBlocked } from './access';
-import { FINISHED, TODAY, createCycle, ownedBy, ownerOf } from './service';
+import {
+  ENDS_AT,
+  FINISHED,
+  MADE_AFTER_END,
+  createCycle,
+  ownedBy,
+  ownerOf,
+  ownerTimezone,
+  todayIn,
+} from './service';
 
 // When a cycle ends on its dates, its unfinished issues move on to its owner's next cycle
 // that has not finished, the earliest. With none, a cycle of the same length is created
-// from today to take them. A cycle finished early is left alone: whoever finished it chose
+// from today to take them, or from the day after its end while the team's time zone, changed
+// since, is not there yet. A cycle finished early is left alone: whoever finished it chose
 // where its issues go. A cycle created after its end, as an import creates past ones, is a
 // record and is not rolled over either.
 
 const actor = { system: 'Auto-rollover' };
 
+// By the moment and not the date: where the clocks go back at midnight, the next day begins
+// an hour before the cycle's report is read.
 export const DUE = and(
   isNull(cycle.rolledOverAt),
   isNull(cycle.completedAt),
-  lt(cycle.endDate, TODAY),
-  sql`${cycle.createdAt} < (${cycle.endDate} + 1)::timestamp at time zone 'utc'`,
+  sql`now() >= ${ENDS_AT}`,
+  sql`not ${MADE_AFTER_END}`,
 );
 
 // A locked workspace changes nothing by itself: its cycles roll over once it opens again.
@@ -99,12 +112,14 @@ async function nextCycle(ended: Ended): Promise<number> {
     .orderBy(asc(cycle.startDate), asc(cycle.id))
     .limit(1);
   if (next) return next.id;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn(await ownerTimezone(owner));
+  const dayAfter = addDays(ended.endDate, 1);
+  const startDate = today > dayAfter ? today : dayAfter;
   const length = Math.round((Date.parse(ended.endDate) - Date.parse(ended.startDate)) / DAY_MS);
   const created = await createCycle(owner, {
     name: nextCycleName(ended.name),
-    startDate: today,
-    endDate: addDays(today, length),
+    startDate,
+    endDate: addDays(startDate, length),
   });
   return created.id;
 }
@@ -113,15 +128,27 @@ async function rollOver(ended: Ended): Promise<void> {
   const open = await openIssues(ended);
   if (open.length === 0) return;
   const targetId = await nextCycle(ended);
-  for (const row of open) await updateIssue(row.id, { cycleId: targetId }, actor);
+  for (const row of open) {
+    await updateIssue(row.id, { cycleId: targetId }, actor, { onlyIfOpenInCycle: ended.id });
+  }
 }
 
-// Rolls over every cycle that is due, one at a time. A cycle is held with FOR NO KEY
-// UPDATE SKIP LOCKED until it is done, so another replica skips it, and an issue moved
-// into the next cycle still passes its foreign key check on the cycle row. A cycle that
-// fails is retried on the next run: the issues it moved are no longer open, and the next
-// cycle it created is the one found. A cycle of a workspace whose limits block cycles waits,
-// as one of a locked workspace does.
+const ROLLOVER_LOCK_NAMESPACE = 8244;
+
+// Whether `tx` alone may roll the cycle over or close it, until `tx` ends. An advisory lock and
+// not a row lock: the rollover works on other connections of the pool, and requests waiting for
+// the row could take them all.
+export async function claimRollover(tx: DbExecutor, cycleId: number): Promise<boolean> {
+  const [row] = await tx.execute<{ claimed: boolean }>(
+    sql`select pg_try_advisory_xact_lock(${ROLLOVER_LOCK_NAMESPACE}, ${cycleId}) as claimed`,
+  );
+  return row!.claimed;
+}
+
+// Rolls over every cycle that is due, one at a time. One that another replica or a change of
+// the team's mode has claimed is left to it. A cycle that fails is retried on the next run: the
+// issues it moved are no longer open, and the next cycle it created is the one found. A cycle
+// of a workspace whose limits block cycles waits, as one of a locked workspace does.
 export async function rollOverCycles(): Promise<number> {
   const unlocked = await outsideLocked();
   const skipped: number[] = [];
@@ -130,6 +157,16 @@ export async function rollOverCycles(): Promise<number> {
     let current: number | null = null;
     try {
       const outcome = await db.transaction(async (tx) => {
+        const [due] = await tx
+          .select({ id: cycle.id })
+          .from(cycle)
+          .where(and(DUE, unlocked, notInArray(cycle.id, skipped)))
+          .orderBy(asc(cycle.endDate), asc(cycle.id))
+          .limit(1);
+        if (!due) return null;
+        current = due.id;
+        if (!(await claimRollover(tx, due.id))) return { id: due.id, rolled: false };
+        // Read once claimed: whoever held it may have just rolled it over.
         const [ended] = await tx
           .select({
             id: cycle.id,
@@ -140,12 +177,8 @@ export async function rollOverCycles(): Promise<number> {
             endDate: cycle.endDate,
           })
           .from(cycle)
-          .where(and(DUE, unlocked, notInArray(cycle.id, skipped)))
-          .orderBy(asc(cycle.endDate), asc(cycle.id))
-          .limit(1)
-          .for('no key update', { skipLocked: true });
-        if (!ended) return null;
-        current = ended.id;
+          .where(and(eq(cycle.id, due.id), DUE));
+        if (!ended) return { id: due.id, rolled: false };
         const workspaceId =
           ended.teamId != null
             ? await teamWorkspaceId(ended.teamId, tx)

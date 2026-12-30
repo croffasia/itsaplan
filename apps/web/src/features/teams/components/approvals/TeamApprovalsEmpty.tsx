@@ -7,7 +7,12 @@ import { EmptyState } from '@/components/common/page/EmptyState';
 export default function TeamApprovalsEmpty({ children }: { children: ReactNode }) {
   const t = useTranslations('approvals.actions');
   return (
-    <EmptyState art={<ApprovalQueueEmptyArt />} title={t('empty')} description={t('emptyHint')}>
+    <EmptyState
+      art={<ApprovalQueueEmptyArt />}
+      title={t('empty')}
+      description={t('emptyHint')}
+      docs="agent-actions"
+    >
       {children}
     </EmptyState>
   );

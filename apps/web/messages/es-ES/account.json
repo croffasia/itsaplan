@@ -142,20 +142,6 @@
     "whatsNewDescription": "Muestra las notas de la versión una vez, la primera vez que abres la app tras una actualización.",
     "timezone": "Zona horaria",
     "timezoneDescription": "Todas las fechas y horas de la app se muestran en esta zona.",
-    "timezonePlaceholder": "Seleccionar una zona horaria",
-    "timezoneEmpty": "No se han encontrado zonas horarias.",
-    "timezoneGroups": {
-      "America": "Américas",
-      "Europe": "Europa",
-      "Africa": "África",
-      "Asia": "Asia",
-      "Australia": "Australia",
-      "Pacific": "Pacífico",
-      "Atlantic": "Atlántico",
-      "Indian": "Océano Índico",
-      "Antarctica": "Antártida",
-      "Other": "Otra"
-    },
     "timeFormat": "Formato de hora",
     "timeFormatDescription": "Igualar al sistema sigue el idioma y la región de tu navegador.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "Abrir tickets en",
     "issueOpenModeOptions": {
       "panel": "Panel lateral",
+      "dialog": "Cuadro de diálogo",
       "page": "Página completa"
     },
     "startPage": "Página de inicio",

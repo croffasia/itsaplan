@@ -1884,6 +1884,20 @@
       "when": 1798554316338,
       "tag": "0268_agent_skill_content_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1798564676503,
+      "tag": "0269_issue_open_mode_dialog",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1798627460189,
+      "tag": "0270_team_timezone",
+      "breakpoints": true
     }
   ]
 }

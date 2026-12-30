@@ -123,6 +123,7 @@ export default function TeamIntegrationsSection({ teamId }: { teamId: number }) 
     <SectionPageView
       title={t('sections.integrations.title')}
       description={t('sections.integrations.description')}
+      docs="integrations"
       wide
       toolbar={
         <PageToolbar

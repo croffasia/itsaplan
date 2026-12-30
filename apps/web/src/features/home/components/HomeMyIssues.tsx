@@ -1,11 +1,10 @@
 import { useTranslations } from 'next-intl';
-import { toDateStr } from '@/utils/dates';
 import { daysLeft } from '@/utils/cycleDates';
 import { coversProjects } from '@/utils/homeScope';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useDueText } from '../hooks/useDueText';
 import { useMyOpenIssuesQuery } from '../services/home.service';
-import { homeDue, weekEndOf, type HomeDue } from '../utils/homeDue';
+import { homeDates, homeDue, type HomeDates, type HomeDue } from '../utils/homeDue';
 import { useRunningCycles } from '../hooks/useRunningCycles';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import HomeEmpty from './HomeEmpty';
@@ -18,10 +17,12 @@ const GROUPS: HomeDue[] = ['overdue', 'today', 'thisWeek', 'later', 'none'];
 // The user's open issues: first those in a running cycle, a group per cycle that ends soonest
 // first, then the rest grouped by when they are due, soonest first.
 export default function HomeMyIssues({
+  dates = homeDates(),
   userId,
   projectIds,
   onOpenIssue,
 }: {
+  dates?: HomeDates;
   userId: string;
   projectIds: number[] | null;
   onOpenIssue: (projectRef: string, issueId: number) => void;
@@ -37,9 +38,7 @@ export default function HomeMyIssues({
     if (!coversProjects(projectIds)) return <HomeEmpty text={t('empty')} />;
     return <ListSkeleton rows={5} />;
   }
-  const now = new Date();
-  const today = toDateStr(now);
-  const weekEnd = weekEndOf(now);
+  const { today, weekEnd } = dates;
   const issues = (query.data ?? [])
     .map((issue) => ({ issue, due: homeDue(issue.dueDate, today, weekEnd) }))
     .sort((a, b) => (a.issue.dueDate ?? '').localeCompare(b.issue.dueDate ?? ''));
@@ -64,7 +63,7 @@ export default function HomeMyIssues({
       key: `cycle:${cycle.id}`,
       title: t('cycle', {
         cycle: [cycle.projectName ?? cycle.teamName, cycle.name].join(' › '),
-        left: tCycles('daysLeft', { days: daysLeft(cycle, now) }),
+        left: tCycles('daysLeft', { days: daysLeft(cycle) }),
       }),
       rows: issues.filter((one) => cycleOf(one) === cycle).map(row),
     })),

@@ -17,6 +17,7 @@ type FilterField =
   | 'priority'
   | 'type'
   | 'initiative'
+  | 'initiativeLabels'
   | 'cycle'
   | 'labels'
   | 'dueDate'
@@ -24,8 +25,18 @@ type FilterField =
   | 'created'
   | 'updated';
 
+const ROLLING_DUE_OPERATORS = ['overdue', 'today', 'next_3_days', 'next_7_days'] as const;
+
 type FilterOperator =
-  'is' | 'is_not' | 'before' | 'after' | 'is_set' | 'is_not_set' | 'contains' | 'not_contains';
+  | 'is'
+  | 'is_not'
+  | 'before'
+  | 'after'
+  | 'is_set'
+  | 'is_not_set'
+  | 'contains'
+  | 'not_contains'
+  | (typeof ROLLING_DUE_OPERATORS)[number];
 
 type FilterValue = string | number | boolean | null;
 
@@ -54,10 +65,13 @@ function parseCustomFieldKey(field: string): number | null {
   return field.startsWith('cf:') ? Number(field.slice(3)) : null;
 }
 
-// A condition constrains the result only when it has a value (presence operators
-// need none), so a half-built condition does not hide everything.
+function isRollingDueOperator(op: FilterOperator): boolean {
+  return ROLLING_DUE_OPERATORS.some((candidate) => candidate === op);
+}
+
 function isEffectiveCondition(cond: FilterCondition): boolean {
-  if (cond.op === 'is_set' || cond.op === 'is_not_set') return true;
+  if (cond.op === 'is_set' || cond.op === 'is_not_set' || isRollingDueOperator(cond.op))
+    return true;
   return Array.isArray(cond.values) && cond.values.length > 0;
 }
 
@@ -104,6 +118,8 @@ function builtinSetValues(
         : [null];
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
+    case 'initiativeLabels':
+      return issue.initiativeLabelIds ?? [null];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];
     default:
@@ -147,9 +163,21 @@ function matchCondition(
   issue: IssueRow,
   cond: FilterCondition,
   columnStateType: Map<number, string>,
+  today: number,
 ): boolean {
   const cfId = parseCustomFieldKey(cond.field);
   const isDate = cfId == null && DATE_FIELDS.includes(cond.field as FilterField);
+
+  if (isRollingDueOperator(cond.op)) {
+    if (cond.field !== 'dueDate' || !issue.dueDate) return false;
+    const days = (Date.parse(issue.dueDate) - today) / 86_400_000;
+    if (cond.op === 'overdue') {
+      const stateType = columnStateType.get(issue.columnId);
+      return days < 0 && stateType !== 'completed' && stateType !== 'canceled';
+    }
+    if (cond.op === 'today') return days === 0;
+    return days > 0 && days <= (cond.op === 'next_3_days' ? 3 : 7);
+  }
 
   if (cond.op === 'before' || cond.op === 'after') {
     const raw =
@@ -194,9 +222,11 @@ export function applyFilters(
   const filters = toFilterSet(rawFilters);
   const active = filters.conditions.filter(isEffectiveCondition);
   if (active.length === 0) return issues;
+  // Public boards, issue links and calendar feeds share one UTC day regardless of the reader.
+  const today = new Date().setUTCHours(0, 0, 0, 0);
   const columnStateType = new Map(columns.map((c) => [c.id, c.stateType]));
   return issues.filter((issue) => {
-    const matches = (cond: FilterCondition) => matchCondition(issue, cond, columnStateType);
+    const matches = (cond: FilterCondition) => matchCondition(issue, cond, columnStateType, today);
     return filters.match === 'any' ? active.some(matches) : active.every(matches);
   });
 }

@@ -375,6 +375,8 @@
     "range": "{first}-{last} von {total}"
   },
   "upgradeToPro": "Auf Pro upgraden",
+  "documentation": "Dokumentation",
+  "learnMore": "Mehr erfahren",
   "signingOut": "Abmeldung läuft…",
   "slackApp": {
     "setup": "Erstellen Sie unter api.slack.com/apps eine App mit dem Bot-Scope chat:write und der Weiterleitungs-URL. Installieren Sie sie in Ihrem Slack-Workspace und kopieren Sie dann Client-ID und Client-Secret aus „Basic Information“.",
@@ -421,5 +423,21 @@
     "title": "Die Daten konnten nicht geladen werden",
     "hint": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "retry": "Erneut versuchen"
+  },
+  "timezonePicker": {
+    "placeholder": "Zeitzone auswählen",
+    "empty": "Keine Zeitzonen gefunden.",
+    "groups": {
+      "America": "Amerika",
+      "Europe": "Europa",
+      "Africa": "Afrika",
+      "Asia": "Asien",
+      "Australia": "Australien",
+      "Pacific": "Pazifik",
+      "Atlantic": "Atlantik",
+      "Indian": "Indischer Ozean",
+      "Antarctica": "Antarktis",
+      "Other": "Sonstige"
+    }
   }
 }

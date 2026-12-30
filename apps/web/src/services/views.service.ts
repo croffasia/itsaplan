@@ -55,13 +55,22 @@ export function useViewsQuery(projectKey: string | null) {
   });
 }
 
+// The editor opens the new tab before the refreshed list arrives. A live refresh
+// may already have put it in the user's tab order.
+export function withCreatedTab<T extends { id: number }>(rows: T[] | undefined, created: T): T[] {
+  return rows?.some((row) => row.id === created.id) ? rows : [...(rows ?? []), created];
+}
+
 export function useCreateView(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['createView', projectKey],
     mutationFn: ({ input }: { input: Parameters<typeof createView>[1] }) =>
       createView(projectKey!, input),
-    onSuccess: () => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
+    onSuccess: (created) => {
+      if (!projectKey) return;
+      qc.setQueryData<View[]>(qk.views(projectKey), (rows) => withCreatedTab(rows, created));
+      void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
     },
   });
 }
@@ -69,10 +78,16 @@ export function useCreateView(projectKey: string | null) {
 export function useUpdateView(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['updateView', projectKey],
     mutationFn: ({ id, input }: { id: number; input: Parameters<typeof updateView>[1] }) =>
       updateView(id, input),
-    onSuccess: () => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
+    onSuccess: (saved) => {
+      if (!projectKey) return;
+      // Reopening the editor before the list refreshes must start from the saved filters.
+      qc.setQueryData<View[]>(qk.views(projectKey), (rows) =>
+        rows?.map((row) => (row.id === saved.id ? saved : row)),
+      );
+      void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
     },
   });
 }
@@ -80,6 +95,7 @@ export function useUpdateView(projectKey: string | null) {
 export function useDeleteView(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['deleteView', projectKey],
     mutationFn: (id: number) => deleteView(id),
     onSuccess: () => {
       if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
@@ -114,6 +130,7 @@ export function usePublishView(projectKey: string | null) {
 export function useSetViewHidden(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ['setViewHidden', projectKey],
     mutationFn: ({ id, hidden }: { id: number; hidden: boolean }) => setViewHidden(id, hidden),
     onSuccess: () => {
       if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });

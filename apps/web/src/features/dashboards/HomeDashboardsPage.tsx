@@ -35,6 +35,7 @@ export default function HomeDashboardsPage() {
         art={<HomeDashboardsEmptyArt />}
         title={t('home.emptyTitle')}
         description={t('home.emptyDescription')}
+        docs="dashboards"
       >
         <Button size="sm" onClick={() => setCreating(true)}>
           <Plus />

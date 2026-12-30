@@ -1,6 +1,6 @@
 import type { Cycle, CycleStatus } from '@/lib/api/endpoints/cycles';
 import { addDays, daysBetween, parseDate } from '@/utils/dates';
-import { cycleSpan } from '@/utils/cycleDates';
+import { cycleSpan, cycleToday } from '@/utils/cycleDates';
 
 // The cycle's length in days, both ends counted. 0 when a date does not parse.
 export function cycleLength(cycle: Cycle): number {
@@ -11,7 +11,7 @@ export function cycleLength(cycle: Cycle): number {
 // Days from today to the first day; 1 on the day before it starts.
 export function daysUntil(cycle: Cycle): number {
   const span = cycleSpan(cycle);
-  return span ? daysBetween(new Date(), span.start) : 0;
+  return span ? daysBetween(cycleToday(cycle), span.start) : 0;
 }
 
 // Which ends of a cycle may still move, mirroring what the API accepts: an upcoming

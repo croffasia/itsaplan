@@ -4,7 +4,7 @@ export * from './permissions';
 export { getSetting, getOrCreateSetting, setSetting } from './settings';
 export { readSecret, writeSecret } from './secrets';
 export { createWorkspace, projectWorkspaceId, teamWorkspaceId } from './workspace';
-export { insertOwnedTeam } from './team';
+export { databaseKnowsTimezone, insertOwnedTeam } from './team';
 export {
   SLUG_PATTERN,
   freeSlug,

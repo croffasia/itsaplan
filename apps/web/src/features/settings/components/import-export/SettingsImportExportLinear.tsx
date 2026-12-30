@@ -64,7 +64,11 @@ export default function SettingsImportExportLinear({ project }: { project: Proje
   const projectName = choiceName();
 
   return (
-    <SettingsSection title={t('title', { source: 'Linear' })} description={t('linear.connectHint')}>
+    <SettingsSection
+      title={t('title', { source: 'Linear' })}
+      description={t('linear.connectHint')}
+      docs="import-from-linear"
+    >
       <SettingsCard className="p-6">
         <ol>
           <SettingsImportExportStep

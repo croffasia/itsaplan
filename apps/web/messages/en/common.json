@@ -375,6 +375,8 @@
     "range": "{first}-{last} of {total}"
   },
   "upgradeToPro": "Upgrade to Pro",
+  "documentation": "Documentation",
+  "learnMore": "Learn more",
   "signingOut": "Signing out…",
   "slackApp": {
     "setup": "Create an app at api.slack.com/apps with the chat:write bot scope and the redirect URL. Install it to your Slack workspace, then copy the client ID and secret from Basic Information.",
@@ -421,5 +423,21 @@
     "title": "Could not load the data",
     "hint": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "timezonePicker": {
+    "placeholder": "Select a timezone",
+    "empty": "No timezones found.",
+    "groups": {
+      "America": "Americas",
+      "Europe": "Europe",
+      "Africa": "Africa",
+      "Asia": "Asia",
+      "Australia": "Australia",
+      "Pacific": "Pacific",
+      "Atlantic": "Atlantic",
+      "Indian": "Indian Ocean",
+      "Antarctica": "Antarctica",
+      "Other": "Other"
+    }
   }
 }

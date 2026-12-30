@@ -149,6 +149,9 @@ export const team = pgTable(
     // Whether the team plans in team cycles, which span its projects, instead of each
     // project keeping cycles of its own. The two kinds never run in one team at once.
     teamCycles: boolean('team_cycles').notNull().default(false),
+    // The IANA time zone the days of its cycles, and of its projects' cycles, are counted
+    // in. Null reads as UTC until its owner's account has a time zone, which it then takes.
+    timezone: text('timezone'),
     defaultAgentIds: jsonb('default_agent_ids').$type<number[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -324,7 +327,7 @@ export const projectSetting = pgTable(
 // locale is the interface language, also used for the emails and the Telegram bot
 // messages this user receives; it has no CHECK, unlike the columns below, so adding a
 // language costs no migration.
-// theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'page' (how a
+// theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'dialog' | 'page' (how a
 // clicked issue opens), start_page is where the app root lands: 'home', or a section of
 // the project the user was in last. Absent row means the user has not changed anything
 // and the defaults below apply.
@@ -410,7 +413,10 @@ export const userPreference = pgTable(
   (t) => [
     check('user_preference_theme_check', sql`${t.theme} IN ('light', 'dark', 'system')`),
     check('user_preference_time_format_check', sql`${t.timeFormat} IN ('system', '12h', '24h')`),
-    check('user_preference_issue_open_mode_check', sql`${t.issueOpenMode} IN ('panel', 'page')`),
+    check(
+      'user_preference_issue_open_mode_check',
+      sql`${t.issueOpenMode} IN ('panel', 'dialog', 'page')`,
+    ),
     check(
       'user_preference_start_page_check',
       sql`${t.startPage} IN ('home', 'inbox', 'work-items', 'cycles', 'initiatives', 'documents', 'notes', 'dashboard')`,
@@ -2131,6 +2137,9 @@ export const cycle = pgTable(
     goal: text('goal').notNull().default(''),
     startDate: date('start_date').notNull(),
     endDate: date('end_date').notNull(),
+    // The time zone its days are counted in: its team's, until it finishes. A finished cycle
+    // keeps the one it ended in, so its report never changes.
+    timezone: text('timezone').notNull().default('UTC'),
     // When the cycle was finished before its planned end date. NULL while it still
     // runs on its dates; once set it is never cleared, and end_date keeps the date
     // the cycle was planned to run until.

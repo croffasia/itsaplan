@@ -375,6 +375,8 @@
     "range": "전체 {total}개 중 {first}-{last}"
   },
   "upgradeToPro": "Pro로 업그레이드",
+  "documentation": "도움말",
+  "learnMore": "자세히 알아보기",
   "signingOut": "로그아웃하는 중…",
   "slackApp": {
     "setup": "api.slack.com/apps에서 chat:write 봇 scope와 Redirect URL로 앱을 만드세요. 앱을 Slack 워크스페이스에 설치한 뒤 Basic Information에서 Client ID와 시크릿을 복사하세요.",
@@ -421,5 +423,21 @@
     "title": "데이터를 불러올 수 없습니다",
     "hint": "연결 상태를 확인하고 다시 시도해 주세요.",
     "retry": "다시 시도"
+  },
+  "timezonePicker": {
+    "placeholder": "시간대 선택",
+    "empty": "시간대를 찾을 수 없습니다.",
+    "groups": {
+      "America": "아메리카",
+      "Europe": "유럽",
+      "Africa": "아프리카",
+      "Asia": "아시아",
+      "Australia": "호주",
+      "Pacific": "태평양",
+      "Atlantic": "대서양",
+      "Indian": "인도양",
+      "Antarctica": "남극",
+      "Other": "기타"
+    }
   }
 }

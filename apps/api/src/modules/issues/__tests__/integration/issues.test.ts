@@ -1200,6 +1200,33 @@ describe('issues', () => {
       expect((await fieldValue(asOwner, defect.id, field.id))?.value).toBe('shown');
     });
 
+    it("clears a type's own field kept after the issue changed type", async () => {
+      const { asOwner, columnId } = await setupProject();
+      const bug = (
+        await asOwner.projects({ projectKey: 'MKT' })['issue-types'].post({ name: 'Bug' })
+      ).data!;
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Steps',
+          fieldType: 'text',
+          issueTypeId: bug.id,
+        })
+      ).data!;
+      const task = (await createIssue(asOwner, columnId)).data!;
+      const defect = (await createIssue(asOwner, columnId, { typeId: bug.id })).data!;
+      const fields = asOwner.issues({ issueId: defect.id }).fields({ fieldId: field.id });
+      const search = () =>
+        asOwner.projects({ projectKey: 'MKT' }).issues.search.get({ query: { q: 'wombat' } });
+
+      expect((await fields.put({ value: 'wombat' })).status).toBe(200);
+      await asOwner.issues({ issueId: defect.id }).patch({ typeId: task.typeId });
+      expect((await search()).data!.map((i) => i.id)).toEqual([defect.id]);
+
+      const cleared = await fields.put({ value: null });
+      expect(cleared.status).toBe(200);
+      expect((await search()).data!.map((i) => i.id)).toEqual([]);
+    });
+
     it("omits another project's field from the issue", async () => {
       const { asOwner, columnId } = await setupProject();
       const foreign = await foreignField(asOwner);

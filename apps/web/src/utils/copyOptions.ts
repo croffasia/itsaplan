@@ -1,6 +1,6 @@
 // A part of a project a copy can carry over, and what it needs carried with it: a view,
-// an action or an issue template points at states, types, labels and fields, and a
-// schedule belongs to an agent and a state. Mirrors the API's normalizeInclude.
+// a dashboard, an action or an issue template points at states, types, labels and fields,
+// and a schedule belongs to an agent and a state. Mirrors the API's normalizeInclude.
 export interface CopyOption {
   key: string;
   label: string;

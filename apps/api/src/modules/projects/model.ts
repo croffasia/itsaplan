@@ -18,13 +18,17 @@ import { COPY_INCLUDE_KEYS } from './copy';
 // input tokens each time, so it is capped on the way in and cut again in the prompt.
 export const PROJECT_DESCRIPTION_LIMIT = 2000;
 
+// The name is in the same prompt, once per project the agent reaches. Teams and
+// workspaces cap their names at the same length.
+const projectName = t.String({ minLength: 1, maxLength: 60 });
+
 const projectKey = t.String({
   pattern: PROJECT_KEY_PATTERN,
 });
 
 const projectBody = t.Object({
   key: projectKey,
-  name: t.String({ minLength: 1 }),
+  name: projectName,
   description: t.Optional(t.String({ maxLength: PROJECT_DESCRIPTION_LIMIT })),
 });
 
@@ -62,7 +66,7 @@ export const copyProjectBody = t.Composite([projectBody, t.Object({ include: cop
 
 export const updateProjectBody = t.Object({
   key: t.Optional(projectKey),
-  name: t.Optional(t.String({ minLength: 1 })),
+  name: t.Optional(projectName),
   description: t.Optional(t.String({ maxLength: PROJECT_DESCRIPTION_LIMIT })),
 });
 

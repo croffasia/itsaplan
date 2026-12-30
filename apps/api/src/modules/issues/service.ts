@@ -2090,6 +2090,10 @@ export async function setIssueFieldValue(
   if (field.fieldType === 'number' && input.value != null && input.value !== '') {
     if (!Number.isFinite(Number(input.value))) throw new HttpError(400, 'Invalid number');
   }
+  // Only a JSON boolean: any non-empty string, "false" included, is truthy.
+  if (field.fieldType === 'boolean' && input.value != null && typeof input.value !== 'boolean') {
+    throw new HttpError(400, 'Invalid boolean');
+  }
   const memberUserId =
     field.fieldType === 'member' && typeof input.value === 'string' && input.value !== ''
       ? input.value

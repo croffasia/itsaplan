@@ -1,4 +1,5 @@
 import { HttpError } from '#shared/lib';
+import { cancelChatApprovals } from '../approvals/decide';
 import type { ChatMessagePage } from '../model';
 import { addFavorite, removeFavorite } from '../chat-favorites';
 import {
@@ -80,11 +81,12 @@ export async function renameThread(
   if (!(await threadStore(agent.kind).rename(threadId, callerId, title))) throw notFound();
 }
 
-// Deletes a thread with its messages.
+// Deletes a thread with its messages, and cancels the requests for approval it waits for.
 export async function deleteThread(
   agent: ChatAgent,
   callerId: string,
   threadId: string,
 ): Promise<void> {
   if (!(await threadStore(agent.kind).remove(threadId, callerId))) throw notFound();
+  await cancelChatApprovals(threadId, callerId);
 }

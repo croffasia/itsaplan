@@ -4,9 +4,10 @@ import { request } from '@/lib/api/core/client';
 
 export type ImportField = 'title' | 'description' | 'priority' | 'dueDate' | 'labels' | 'assignee';
 
-// Why the confirm passes a row over. `value` is the text of the cell it is about.
+// Why the confirm passes a row over. `value` is the text of the cell it is about; for
+// `rejected`, which only confirm returns, why the API refused the issue.
 export interface ImportSkipReason {
-  code: 'emptyTitle' | 'duplicateTitle' | 'invalidDate';
+  code: 'emptyTitle' | 'duplicateTitle' | 'invalidDate' | 'rejected';
   value: string;
 }
 

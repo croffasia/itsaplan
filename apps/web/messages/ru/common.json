@@ -148,7 +148,8 @@
     "importSkipReasons": {
       "emptyTitle": "Название пустое",
       "duplicateTitle": "Задача с таким названием уже есть",
-      "invalidDate": "«{value}» не похоже на дату"
+      "invalidDate": "«{value}» не похоже на дату",
+      "rejected": "{value}"
     },
     "contextSize": "Контекст диалога: {count, plural, one {# токен} few {# токена} many {# токенов} other {# токена}}",
     "contextUnavailable": "Размер контекста для этого агента недоступен"

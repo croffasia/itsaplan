@@ -148,7 +148,8 @@
     "importSkipReasons": {
       "emptyTitle": "标题为空",
       "duplicateTitle": "已存在同名工作项",
-      "invalidDate": "“{value}”不是有效日期"
+      "invalidDate": "“{value}”不是有效日期",
+      "rejected": "{value}"
     },
     "contextSize": "对话上下文：{count, plural, other {# 个 token}}",
     "contextUnavailable": "该智能体不提供上下文大小"

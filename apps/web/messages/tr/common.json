@@ -148,7 +148,8 @@
     "importSkipReasons": {
       "emptyTitle": "Başlık boş",
       "duplicateTitle": "Bu başlıkta bir iş zaten var",
-      "invalidDate": "“{value}” geçerli bir tarih değil"
+      "invalidDate": "“{value}” geçerli bir tarih değil",
+      "rejected": "{value}"
     },
     "contextSize": "Sohbet bağlamı: {count, plural, one {# token} other {# token}}",
     "contextUnavailable": "Bu ajan için bağlam boyutu mevcut değil"

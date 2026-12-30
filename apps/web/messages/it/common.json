@@ -148,7 +148,8 @@
     "importSkipReasons": {
       "emptyTitle": "Il titolo è vuoto",
       "duplicateTitle": "Esiste già un'issue con questo titolo",
-      "invalidDate": "“{value}” non è una data valida"
+      "invalidDate": "“{value}” non è una data valida",
+      "rejected": "{value}"
     },
     "contextSize": "Contesto della conversazione: {count, plural, one {# token} other {# token}}",
     "contextUnavailable": "La dimensione del contesto non è disponibile per questo agente"

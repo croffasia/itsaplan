@@ -150,6 +150,19 @@ export async function confirmImport(
   if (row.issue_import.status !== 'mapped' || !row.issue_import.mapping) {
     throw new HttpError(409, 'This import has no mapping to confirm');
   }
+
+  // Everything that can fail before a row is created runs before the claim, so such a
+  // failure leaves the draft open to confirm again or cancel.
+  const mapping = row.issue_import.mapping as ImportMapping;
+  const [parsed, ctx] = await Promise.all([
+    readStoredFile(row.chat_attachment.s3Key, row.chat_attachment.filename),
+    mappingContext(project.id),
+  ]);
+  if (!ctx.defaultColumnId)
+    throw new HttpError(400, 'The project has no workflow column to create issues in');
+  const applied = applyMapping(parsed, mapping, ctx);
+  const taken = await existingTitles(project.id, titleKeys(parsed, mapping));
+
   // Claim the draft atomically: a second concurrent confirm finds nothing to
   // update and stops here instead of running the creation loop twice.
   const claimed = await db
@@ -158,16 +171,6 @@ export async function confirmImport(
     .where(and(eq(issueImport.publicId, publicId), eq(issueImport.status, 'mapped')))
     .returning({ id: issueImport.id });
   if (!claimed[0]) throw new HttpError(409, 'This import was already confirmed');
-
-  const mapping = row.issue_import.mapping as ImportMapping;
-  const [parsed, ctx] = await Promise.all([
-    readStoredFile(row.chat_attachment.s3Key, row.chat_attachment.filename),
-    mappingContext(project.id),
-  ]);
-  const applied = applyMapping(parsed, mapping, ctx);
-  const taken = await existingTitles(project.id, titleKeys(parsed, mapping));
-  if (!ctx.defaultColumnId)
-    throw new HttpError(400, 'The project has no workflow column to create issues in');
 
   const result: ConfirmResult = { imported: [], skipped: [] };
   try {
@@ -182,12 +185,23 @@ export async function confirmImport(
         result.skipped.push({ row: item.rowNumber, reason: duplicate });
         continue;
       }
-      const created = await createIssue(
-        project,
-        { ...item.draft, columnId: ctx.defaultColumnId },
-        actorUserId,
-        { skipUnavailableAssignee: true },
-      );
+      let created;
+      try {
+        created = await createIssue(
+          project,
+          { ...item.draft, columnId: ctx.defaultColumnId },
+          actorUserId,
+          { skipUnavailableAssignee: true },
+        );
+      } catch (err) {
+        // A 4xx is about this row, such as a hard WIP limit; anything else stops the run.
+        if (!(err instanceof HttpError) || err.status >= 500) throw err;
+        result.skipped.push({
+          row: item.rowNumber,
+          reason: { code: 'rejected', value: err.message },
+        });
+        continue;
+      }
       result.imported.push({
         key: `${project.key}-${created.sequenceNumber}`,
         title: created.title,

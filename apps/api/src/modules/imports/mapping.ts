@@ -36,9 +36,10 @@ export interface ImportDraft {
 }
 
 // Why a row is passed over, worded by the web in the reader's language. `value` is the text
-// of the cell it is about.
+// of the cell it is about; for `rejected`, which only confirm finds, the API's reason for
+// refusing the issue.
 export interface SkipReason {
-  code: 'emptyTitle' | 'duplicateTitle' | 'invalidDate';
+  code: 'emptyTitle' | 'duplicateTitle' | 'invalidDate' | 'rejected';
   value: string;
 }
 

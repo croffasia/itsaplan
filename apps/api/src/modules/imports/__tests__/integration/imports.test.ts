@@ -4,7 +4,9 @@ import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { addProjectMember } from '#tests/helpers/members';
 import { resetDb } from '#tests/helpers/db';
+import { deleteObject } from '@repo/storage';
 import { getProjectByRef } from '#modules/projects/service';
+import { getChatAttachmentByPublicId } from '#modules/chat-attachments/service';
 import { createMappedImport } from '../../service';
 
 // The import flow: the file is uploaded through the chat-attachments route, an
@@ -219,6 +221,44 @@ describe('imports', () => {
 
     const issues = await asOwner.projects({ projectKey: 'MKT' }).issues.get();
     expect(issues.data!.map((i) => i.title).sort()).toEqual(['First', 'Second']);
+  });
+
+  // The preview cannot know a WIP limit will be reached part way, so confirm reports
+  // the refused rows and goes on with the rest.
+  it('skips a row the issue service refuses and creates the others', async () => {
+    const { asOwner } = await setup();
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const { columns } = (await project.get()).data!;
+    const limited = await project
+      .columns({ columnId: columns[0].id })
+      .patch({ wipLimit: 1, wipMode: 'hard' });
+    expect(limited.status).toBe(200);
+    const uploaded = await uploadWorkbook(asOwner, [['Task'], ['First'], ['Second'], ['Third']]);
+    const draft = await mapImport(uploaded.data!.id, { title: 'Task' });
+
+    const confirm = await asOwner.imports({ importId: draft.id }).confirm.post();
+    expect(confirm.status).toBe(200);
+    expect(confirm.data!.imported.map((i) => i.title)).toEqual(['First']);
+    const wip = `Column "${columns[0].name}" is at its WIP limit of 1`;
+    expect(confirm.data!.skipped).toEqual([
+      { row: 3, reason: { code: 'rejected', value: wip } },
+      { row: 4, reason: { code: 'rejected', value: wip } },
+    ]);
+    expect((await asOwner.imports({ importId: draft.id }).get()).data!.status).toBe('confirmed');
+  });
+
+  // Nothing was created, so the draft can still be confirmed once the file is back, or
+  // canceled.
+  it('leaves the draft open when confirm cannot read the file', async () => {
+    const { asOwner } = await setup();
+    const uploaded = await uploadWorkbook(asOwner, [['Task'], ['Only']]);
+    const draft = await mapImport(uploaded.data!.id, { title: 'Task' });
+    await deleteObject((await getChatAttachmentByPublicId(uploaded.data!.id))!.s3Key);
+
+    const confirm = await asOwner.imports({ importId: draft.id }).confirm.post();
+    expect(confirm.status).toBe(404);
+    expect((await asOwner.imports({ importId: draft.id }).get()).data!.status).toBe('mapped');
+    expect((await asOwner.imports({ importId: draft.id }).cancel.post()).status).toBe(204);
   });
 
   it('refuses a mapping that names a column the file does not have', async () => {

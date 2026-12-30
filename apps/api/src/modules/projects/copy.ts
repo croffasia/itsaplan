@@ -22,6 +22,8 @@ import {
 import { and, eq, inArray, ne, or } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import {
+  AUTO_ARCHIVE_KEY,
+  DEFAULT_AUTO_ARCHIVE,
   DEFAULT_COLUMNS,
   getProjectById,
   joinTeamAsCreator,
@@ -458,8 +460,9 @@ export function readTemplateSnapshot(
 
 // Writes what the snapshot holds into the project and returns the old id -> new id maps.
 // Without states the project starts on the default columns, so it has somewhere to put an
-// issue. Each insert sets the new project's ids after the snapshot's fields, so a field an
-// imported snapshot carries never points a row at another project.
+// issue, and without the auto-archive setting on the default thresholds, as a created
+// project does. Each insert sets the new project's ids after the snapshot's fields, so a
+// field an imported snapshot carries never points a row at another project.
 async function applyProjectSnapshot(
   tx: DbExecutor,
   projectId: number,
@@ -563,11 +566,10 @@ async function applyProjectSnapshot(
       .values({ ...dashboard, projectId, layout: mapLayout(dashboard.layout, refs) });
   }
 
-  if (snapshot.settings.length > 0) {
-    await tx
-      .insert(projectSetting)
-      .values(snapshot.settings.map((setting) => ({ ...setting, projectId })));
-  }
+  const settings = snapshot.settings.some((setting) => setting.key === AUTO_ARCHIVE_KEY)
+    ? snapshot.settings
+    : [...snapshot.settings, { key: AUTO_ARCHIVE_KEY, value: DEFAULT_AUTO_ARCHIVE }];
+  await tx.insert(projectSetting).values(settings.map((setting) => ({ ...setting, projectId })));
 
   for (const section of copySections()) {
     if (!(section.key in snapshot.sections)) continue;

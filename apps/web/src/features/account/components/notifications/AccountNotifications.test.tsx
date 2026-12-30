@@ -470,6 +470,30 @@ describe('AccountNotificationsPage', () => {
     assert.ok(button(labels.selectProjects));
   });
 
+  it('turns off the events an extension adds too', async () => {
+    stored.defaults = {
+      ...assignedByEmail,
+      emailEvents: { ...assignedByEmail.emailEvents, budget_alert: true },
+    };
+    const emailEvents = { ...off, mentioned: true, budget_alert: true };
+    stored.projects = [project(1, 'Billing', null), project(2, 'Mobile', { ...none, emailEvents })];
+    await render();
+    await click(button(labels.selectProjects));
+    await click(button(labels.selectTeam.replace('{team}', 'Product')));
+
+    await click(button(labels.turnOff));
+
+    const allOff = { ...none, emailEvents: { ...off, budget_alert: false } };
+    assert.deepEqual(patches, [
+      {
+        projects: [
+          { projectId: 1, preferences: allOff },
+          { projectId: 2, preferences: allOff },
+        ],
+      },
+    ]);
+  });
+
   it('edits only the channels of the selected projects, and keeps their others', async () => {
     slack = [slackTeam({ name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' })];
     const telegramEvents = { ...off, mentioned: true };

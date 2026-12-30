@@ -9,7 +9,7 @@ import type {
   AccountNotificationUpdate,
   PreferencesOf,
 } from '../../hooks/useAccountNotificationUpdate';
-import { NO_NOTIFICATIONS, type NotificationChannel } from '../../utils/notificationEvents';
+import { turnedOff, type NotificationChannel } from '../../utils/notificationEvents';
 import AccountNotificationEditDialog from './AccountNotificationEditDialog';
 import AccountNotificationProject from './AccountNotificationProject';
 import AccountNotificationProjectActions from './AccountNotificationProjectActions';
@@ -68,7 +68,10 @@ export default function AccountNotificationProjects({
               void replaceSelected(() => null, t('projectsUseDefaults', { count }))
             }
             onTurnOff={() =>
-              void replaceSelected(() => NO_NOTIFICATIONS, t('turnedOff', { count }))
+              void replaceSelected(
+                (p) => turnedOff(p.preferences ?? defaults),
+                t('turnedOff', { count }),
+              )
             }
             onCancel={() => setPicked(null)}
           />

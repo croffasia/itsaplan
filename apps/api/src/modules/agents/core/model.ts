@@ -118,8 +118,9 @@ const configFields = {
   projectIds: t.Optional(
     t.Array(t.Integer(), {
       description:
-        'Team projects the agent works in, from list_projects. Replaces the whole set. Projects ' +
-        'of another team are refused. The agent joins with the ' +
+        'Team projects the agent works in, from list_projects. Replaces the whole set, or for ' +
+        'someone who is not a team owner or manager the projects they are a member of. ' +
+        'Projects of another team are refused. The agent joins with the ' +
         'default role. Change it per project with set_member_role.',
     }),
   ),
@@ -416,7 +417,8 @@ export const AgentProviderOptionsResponse = t.Array(
 export const setAgentProjectsBody = t.Object({
   projectIds: t.Array(t.Integer(), {
     description:
-      'Team projects the agent works in. Replaces the whole set. The agent joins with the ' +
+      'Team projects the agent works in. Replaces the whole set, or for someone who is not a ' +
+      'team owner or manager the projects they are a member of. The agent joins with the ' +
       'default role. Change it per project with set_member_role.',
   }),
 });

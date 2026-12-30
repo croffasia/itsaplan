@@ -133,6 +133,33 @@ describe('agent owner visibility', () => {
     expect(whole.data!.projects.map((p) => p.id).sort()).toEqual([project.id, ops.id].sort());
   });
 
+  it('takes back the projects a member reads, and detaches only those they are a member of', async () => {
+    const { admin, member, person, project, ops, teamId } = await setup();
+    const workspaceId = await ownWorkspaceId(admin);
+    // A workspace admin reaches OPS without being a member of it.
+    await admin.workspaces({ workspaceId }).managers.post({ userId: person.userId });
+    const created = await admin.teams({ teamId })['ai-agents'].post({
+      name: 'Shared',
+      username: 'shared',
+      kind: 'external',
+      projectIds: [project.id, ops.id],
+    });
+    const id = created.data!.agent.id;
+    const agent = member.teams({ teamId })['ai-agents']({ agentId: id });
+    const attached = async () =>
+      (await admin.teams({ teamId })['ai-agents']({ agentId: id }).get())
+        .data!.projects.map((p) => p.id)
+        .sort();
+
+    const read = (await agent.get()).data!.projects.map((p) => p.id);
+    expect(read.sort()).toEqual([project.id, ops.id].sort());
+    expect((await agent.projects.put({ projectIds: read })).status).toBe(200);
+    expect(await attached()).toEqual([project.id, ops.id].sort());
+
+    expect((await agent.projects.put({ projectIds: [] })).status).toBe(200);
+    expect(await attached()).toEqual([ops.id]);
+  });
+
   it('shows a member only the projects and field triggers they reach', async () => {
     const { admin, member, project, ops, teamId } = await setup();
     const workspaceId = await ownWorkspaceId(admin);

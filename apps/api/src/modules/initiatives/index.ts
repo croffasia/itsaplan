@@ -5,7 +5,7 @@ import { guards, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { assertPermission, readableProjectIds, requireUser } from '#shared/access';
 import { projectWorkspaceId } from '@repo/db';
-import { HttpError } from '#shared/lib';
+import { HttpError, PG_INT_MAX } from '#shared/lib';
 import { isMcpRequest } from '#shared/mcp-request';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { addFavorite, removeFavorite } from '#modules/favorites/service';
@@ -117,7 +117,7 @@ import {
   type InitiativeAttachmentRow,
 } from './attachments';
 import { internalCommentProjects } from '#modules/issues/internal-comments';
-import { listFeed } from './activity';
+import { listFeed, type FeedCursor } from './activity';
 import { getInitiativeProgress, getInitiativeReport } from './report';
 
 // Public shape returned to the UI, identical to an issue attachment's: never the
@@ -173,6 +173,22 @@ function filterOf(query: FilterQuery) {
     sort: query.sort,
     dir: query.dir,
   };
+}
+
+// A cursor that does not parse, or parses to something other than a nextCursor, is
+// ignored and the first page is served.
+function feedCursor(raw?: string): FeedCursor | null {
+  if (!raw) return null;
+  let cursor: Partial<FeedCursor> | null;
+  try {
+    cursor = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof cursor !== 'object' || cursor === null) return null;
+  const { ts, id } = cursor;
+  if (typeof ts !== 'string' || typeof id !== 'number') return null;
+  return Number.isInteger(id) && id > 0 && id <= PG_INT_MAX ? { ts, id } : null;
 }
 
 const GROUP_PAGE_SIZE = 25;
@@ -669,23 +685,14 @@ export const initiativeRoutes = new Elysia({
   .get(
     '/initiatives/:initiativeId/feed',
     async ({ params, query, user, initiativeOwner, request }) => {
-      const limit = query.limit != null ? Number(query.limit) : undefined;
-      let before = null;
-      if (query.cursor) {
-        try {
-          before = JSON.parse(query.cursor);
-        } catch {
-          // Ignore a malformed cursor and serve the first page.
-        }
-      }
       const projectIds = await initiativeIssueProjects(
         initiativeOwner.workspaceId,
         requireUser(user).id,
         request.headers,
       );
       return listFeed(params.initiativeId, {
-        before,
-        limit,
+        before: feedCursor(query.cursor),
+        limit: query.limit,
         projectIds,
         internalProjects: await internalCommentProjects(requireUser(user).id, projectIds),
         changesOnly: query.changes === 'true',

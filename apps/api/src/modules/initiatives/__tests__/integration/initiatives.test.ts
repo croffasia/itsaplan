@@ -445,6 +445,31 @@ describe('initiatives', () => {
       expect(issueRow?.issueId).toBe(issue.id);
       expect(issueRow?.issueIdentifier).toMatch(/^MKT-\d+$/);
     });
+
+    it('refuses a limit that is not a number', async () => {
+      const { asOwner } = await setup();
+      const initiative = (await createInitiative(asOwner, { title: 'Q3' })).data!;
+      const feed = asOwner.initiatives({ initiativeId: initiative.id }).feed;
+
+      const res = await feed.get({ query: { limit: 'abc' as unknown as number } });
+      expect(res.status).toBe(400);
+    });
+
+    it('serves the first page for a cursor that is not a nextCursor', async () => {
+      const { asOwner } = await setup();
+      const initiative = (await createInitiative(asOwner, { title: 'Q3' })).data!;
+      await asOwner.initiatives({ initiativeId: initiative.id }).patch({ status: 'active' });
+      const feed = asOwner.initiatives({ initiativeId: initiative.id }).feed;
+
+      const first = await feed.get({ query: { limit: 1 } });
+      expect(first.data!.items).toHaveLength(1);
+      expect(first.data!.nextCursor).not.toBeNull();
+      for (const cursor of ['5', '"x"', '[]', '{"ts":"x"}', 'not json']) {
+        const res = await feed.get({ query: { limit: 1, cursor } });
+        expect({ cursor, status: res.status }).toEqual({ cursor, status: 200 });
+        expect(res.data!.items.map((i) => i.id)).toEqual(first.data!.items.map((i) => i.id));
+      }
+    });
   });
 
   describe('options', () => {

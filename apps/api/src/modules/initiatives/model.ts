@@ -184,7 +184,7 @@ export const InitiativeSearchHitListResponse = t.Array(
 );
 
 export const initiativeFeedQuery = t.Object({
-  limit: t.Optional(t.String({ description: '1-100. Default 25.' })),
+  limit: t.Optional(t.Numeric({ description: '1-100. Default 25.' })),
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
   changes: t.Optional(
     t.Union([t.Literal('true'), t.Literal('false')], {

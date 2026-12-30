@@ -186,6 +186,8 @@ export interface InitiativeOwnerOption {
   userId: string;
   name: string;
   image: string | null;
+  // A deactivated account is listed for the filters, never offered as a new owner.
+  active: boolean;
 }
 
 export interface NewInitiativeInput {

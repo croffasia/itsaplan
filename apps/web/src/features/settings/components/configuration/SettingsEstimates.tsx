@@ -3,6 +3,7 @@ import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import SettingsRow from '@/components/common/page/SettingsRow';
 import AutosaveInput from '@/components/common/fields/AutosaveInput';
+import OnOffStatus from '@/components/common/fields/OnOffStatus';
 import type { EstimatesForm } from '../../hooks/useEstimatesForm';
 import { parseLimitHours } from '../../utils/dailyLimit';
 import SettingsConfigurationToggle from './SettingsConfigurationToggle';
@@ -68,11 +69,11 @@ export default function SettingsEstimates({ form }: { form: EstimatesForm }) {
                   <span className="text-xs text-muted-foreground">{t('hours')}</span>
                 </div>
               ) : (
-                <span className="shrink-0 text-sm text-muted-foreground">
+                <OnOffStatus on={!!form.dailyLimit}>
                   {form.dailyLimit
                     ? t('hourCount', { count: Number(form.dailyLimit) })
                     : t('noLimit')}
-                </span>
+                </OnOffStatus>
               )
             }
           />

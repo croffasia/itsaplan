@@ -11,7 +11,7 @@ import sections from '../../../messages/en/sections.json';
 import settings from '../../../messages/en/settings.json';
 import SettingsConfigurationPage from './SettingsConfigurationPage';
 
-function render(edit: boolean) {
+function render(edit: boolean, dailyLogLimitMinutes: number | null = 480) {
   const project = {
     project: {
       ref: 'ops.MKT',
@@ -20,7 +20,7 @@ function render(edit: boolean) {
       pointsEstimateEnabled: true,
       timeEstimateEnabled: false,
       timeLoggingEnabled: true,
-      dailyLogLimitMinutes: 480,
+      dailyLogLimitMinutes,
       requireClosedChecklists: true,
     },
     viewer: { role: 'member', teamRole: null, via: 'member' },
@@ -40,14 +40,23 @@ function render(edit: boolean) {
   return JSDOM.fragment(html);
 }
 
+function hasStatus(page: DocumentFragment, text: string) {
+  return [...page.querySelectorAll('span')].some(
+    (span) => span.querySelector('svg') && span.textContent === text,
+  );
+}
+
 it('shows a reader the values and who can change them, with no controls', () => {
   const page = render(false);
   assert.equal(page.querySelector('button[role="switch"]'), null);
   assert.equal(page.querySelector('input'), null);
-  const text = page.textContent ?? '';
-  assert.ok(text.includes(settings.configuration.readOnly));
-  assert.ok(text.includes('8 hours'));
-  assert.ok(text.includes(settings.configuration.statusOn));
+  assert.ok(page.textContent?.includes(settings.configuration.readOnly));
+  assert.ok(hasStatus(page, '8 hours'));
+  assert.ok(hasStatus(page, settings.configuration.statusOn));
+});
+
+it('shows a reader a daily limit that is not set as No limit', () => {
+  assert.ok(hasStatus(render(false, null), settings.configuration.noLimit));
 });
 
 it('gives someone who may edit the controls and no read-only line', () => {

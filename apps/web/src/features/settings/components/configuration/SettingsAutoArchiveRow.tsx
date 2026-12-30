@@ -5,9 +5,9 @@ import OnOffStatus from '@/components/common/fields/OnOffStatus';
 import { Switch } from '@/components/ui/switch';
 
 // One state group's auto-archive threshold: the switch that turns archiving on for
-// the group and the day count it waits, saved when its field loses focus. The day count
-// stays visible while the group is off, disabled, so the stored value is still readable. A
-// reader gets the state and the day count as text (apps/web/AGENTS.md).
+// the group and the day count it waits, saved when its field loses focus. An editor still
+// sees the day count while the group is off, disabled, so the stored value is readable. A
+// reader gets "N days" when the group is on and Off when it is off (apps/web/AGENTS.md).
 export default function SettingsAutoArchiveRow({
   title,
   description,

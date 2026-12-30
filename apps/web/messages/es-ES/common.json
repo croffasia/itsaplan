@@ -141,6 +141,7 @@
     "importRowNew": "Se creará",
     "importSkipHint": "Las filas marcadas con ✕ se saltan al confirmar.",
     "importAdjustHint": "Pide al agente que ajuste la correspondencia si algo parece mal.",
+    "importNoAccess": "Solo quien puede crear tickets en este proyecto puede confirmar esta importación.",
     "importCanceled": "Esta importación se ha cancelado. No se ha creado nada.",
     "importFailed": "La importación ha fallado.",
     "importConfirmed": "Se {count, plural, one {ha creado # ticket} other {han creado # tickets}}",

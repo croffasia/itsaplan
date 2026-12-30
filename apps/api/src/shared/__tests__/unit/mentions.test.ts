@@ -77,7 +77,7 @@ describe('parseMentionHandles', () => {
     expect(parseMentionHandles(`${'x '.repeat(124_990)} @ada`)).toEqual(['ada']);
   });
 
-  it('reads nothing from a text longer than any the api accepts', () => {
+  it('reads nothing from a text longer than any page the api accepts', () => {
     const started = performance.now();
     expect(parseMentionHandles('['.repeat(500_000))).toEqual([]);
     expect(parseMentionHandles(`${'x'.repeat(250_000)} @ada`)).toEqual([]);

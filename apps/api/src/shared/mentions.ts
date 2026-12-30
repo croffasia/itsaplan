@@ -17,7 +17,8 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 const NOT_A_MENTION_RE =
   /\\[\\`[\]]|```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`]*`|!?\[(?:\\[\s\S]|[^[\]\\])*\]\((?:\\[\s\S]|[^)[\\])*\)|<[^<>\s]+>|(?<![a-z\d])(?:https?|ftp):\/\/\S+/gi;
 
-// Longer than any text the API accepts; a text past it is not scanned at all.
+// The longest page content the API accepts. A longer text, such as a very long agent prompt, is
+// not scanned at all.
 const MAX_MENTION_TEXT_LENGTH = 250_000;
 
 // The distinct handles mentioned in the text, lowercased, in first-seen order.

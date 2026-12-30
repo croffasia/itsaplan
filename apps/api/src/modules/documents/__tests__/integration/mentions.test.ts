@@ -376,11 +376,12 @@ describe('document mentions', () => {
     expect(created.content.length).toBeGreaterThan(150_000);
     expect(await mentions(member)).toHaveLength(1);
 
-    await owner.api.documents({ documentId: created.id }).patch({
+    const shortened = await owner.api.documents({ documentId: created.id }).patch({
       version: created.version,
       content: `@${member.username} review`,
     });
 
+    expect(shortened.status).toBe(200);
     expect(await mentions(member)).toHaveLength(1);
   });
 

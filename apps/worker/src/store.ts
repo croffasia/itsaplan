@@ -133,12 +133,12 @@ async function bumpWebhookFailure(webhookId: number): Promise<void> {
     .where(eq(webhook.id, webhookId));
 }
 
-// Deletes succeeded deliveries older than the retention window. Best-effort; returns
-// the number removed.
+// Failed deliveries age out like successful ones: their payload can hold issues and
+// comments deleted since. Pending ones stay for the worker to send.
 export async function cleanupOldDeliveries(retentionDays: number): Promise<number> {
   const res = await db.execute(sql`
     DELETE FROM webhook_delivery
-    WHERE status = 'success' AND created_at < now() - make_interval(days => ${retentionDays})
+    WHERE status <> 'pending' AND created_at < now() - make_interval(days => ${retentionDays})
   `);
   return (res as unknown as { count?: number }).count ?? 0;
 }

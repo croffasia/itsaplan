@@ -348,7 +348,7 @@
       "leaseSeconds": "Durasi lease (dtk)",
       "leaseSecondsHint": "Pengiriman yang terputus dikirim lagi setelah waktu ini.",
       "retentionDays": "Simpan log pengiriman (hari)",
-      "retentionDaysHint": "Pengiriman yang berhasil dihapus dari log setelah waktu ini. Yang gagal tetap disimpan.",
+      "retentionDaysHint": "Pengiriman yang berhasil maupun yang gagal dihapus dari log setelah waktu ini.",
       "cleanupIntervalMinutes": "Interval pembersihan (menit)",
       "cleanupIntervalMinutesHint": "Seberapa sering entri lama dihapus dari log pengiriman."
     },

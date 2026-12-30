@@ -348,7 +348,7 @@
       "leaseSeconds": "Durée de réservation (s)",
       "leaseSecondsHint": "Un envoi interrompu repart après ce délai.",
       "retentionDays": "Conserver le journal des envois (jours)",
-      "retentionDaysHint": "Passé ce délai, les envois réussis sont supprimés du journal. Les envois en échec restent.",
+      "retentionDaysHint": "Passé ce délai, les envois réussis et les envois en échec sont supprimés du journal.",
       "cleanupIntervalMinutes": "Intervalle de nettoyage (min)",
       "cleanupIntervalMinutesHint": "La fréquence à laquelle les anciennes entrées sont supprimées du journal des envois."
     },

@@ -348,7 +348,7 @@
       "leaseSeconds": "Lease (sec)",
       "leaseSecondsHint": "Una consegna interrotta viene inviata di nuovo dopo questo tempo.",
       "retentionDays": "Conserva log consegne (giorni)",
-      "retentionDaysHint": "Le consegne riuscite vengono eliminate dal log dopo questo tempo. Quelle fallite restano.",
+      "retentionDaysHint": "Le consegne riuscite e quelle fallite vengono eliminate dal log dopo questo tempo.",
       "cleanupIntervalMinutes": "Intervallo di pulizia (min)",
       "cleanupIntervalMinutesHint": "Con quale frequenza le voci vecchie vengono eliminate dal log delle consegne."
     },

@@ -348,7 +348,7 @@
       "leaseSeconds": "Lease (sec)",
       "leaseSecondsHint": "An interrupted delivery is sent again after this time.",
       "retentionDays": "Keep delivery log (days)",
-      "retentionDaysHint": "Successful deliveries are deleted from the log after this time. Failed ones stay.",
+      "retentionDaysHint": "Successful and failed deliveries are deleted from the log after this time.",
       "cleanupIntervalMinutes": "Cleanup interval (min)",
       "cleanupIntervalMinutesHint": "How often old entries are deleted from the delivery log."
     },

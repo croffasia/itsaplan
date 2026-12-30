@@ -348,7 +348,7 @@
       "leaseSeconds": "租約時長（秒）",
       "leaseSecondsHint": "中斷的傳送會在此時長後重新發送。",
       "retentionDays": "保留傳送記錄（天）",
-      "retentionDaysHint": "成功的傳送在此時長後從記錄中刪除。失敗的傳送會保留。",
+      "retentionDaysHint": "成功和失敗的傳送在此時長後從記錄中刪除。",
       "cleanupIntervalMinutes": "清理間隔（分鐘）",
       "cleanupIntervalMinutesHint": "從傳送記錄中刪除舊項目的頻率。"
     },

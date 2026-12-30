@@ -179,6 +179,19 @@ describe('notifications', () => {
     expect((await member.api.notifications.get({ query: {} })).data!.items).toHaveLength(1);
   });
 
+  it('rejects an unknown inbox filter type', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+
+    const unknown = await member.api.notifications.get({ query: { types: 'unknown' } });
+    expect(unknown.status).toBe(400);
+    const mixed = await member.api.notifications.get({ query: { types: 'assigned,unknown' } });
+    expect(mixed.status).toBe(400);
+    const known = await member.api.notifications.get({ query: { types: 'assigned' } });
+    expect(known.data!.items).toHaveLength(1);
+  });
+
   beforeEach(async () => {
     await resetDb();
   });

@@ -42,9 +42,9 @@ export type PendingMessage = { id: string; text: string };
 // is currently using (for the status marker).
 //
 // An internal agent answers in the API process (streamAiAgentRun); an external one is
-// answered by its runner on the operator's machine (streamAiAgentChat), which is why
-// its answer starts only once that runner picks the message up. Both produce the same
-// events, so everything below is the same for either.
+// answered by its runner on the operator's machine or by its endpoint (streamAiAgentChat),
+// which is why its answer starts only once the runner picks the message up or the endpoint
+// starts answering. Both produce the same events, so everything below is the same for either.
 //
 // When the agent has memory enabled, the run belongs to a conversation thread: the
 // thread id the first message starts is kept so follow-up messages continue it, and it

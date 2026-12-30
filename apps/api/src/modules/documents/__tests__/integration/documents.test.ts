@@ -1294,6 +1294,41 @@ describe('documents', () => {
     });
   });
 
+  it('restores a subpage under its private parent after its owner leaves that parent', async () => {
+    const owner = await setupOwnerProject();
+    const member = await addMember(owner.api);
+    const plan = (await documents(owner.api).post({ title: 'Plan', isPrivate: true })).data!;
+    const shared = await owner.api.documents({ documentId: plan.id }).access.post({
+      version: 1,
+      isPrivate: true,
+      memberIds: [member.userId],
+    });
+    const notes = (await documents(member.api).post({ title: 'Notes', parentId: plan.id })).data!;
+    await owner.api.documents({ documentId: plan.id }).access.post({
+      version: shared.data!.version,
+      isPrivate: true,
+      memberIds: [],
+    });
+    const kept = await member.api.documents({ documentId: notes.id }).get();
+    const archived = await member.api
+      .documents({ documentId: notes.id })
+      .archive.post({ version: kept.data!.version });
+
+    const restored = await member.api
+      .documents({ documentId: notes.id })
+      .restore.post({ version: archived.data!.version });
+    expect(restored.status).toBe(200);
+    expect((await owner.api.documents({ documentId: notes.id }).get()).data).toMatchObject({
+      parentId: plan.id,
+      archivedAt: null,
+    });
+    const reopened = await member.api.documents({ documentId: notes.id }).access.post({
+      version: restored.data!.version,
+      isPrivate: false,
+    });
+    expect(reopened.status).toBe(409);
+  });
+
   it('enforces locks and keeps favorites personal', async () => {
     const owner = await setupOwnerProject();
     const member = await addMember(owner.api);

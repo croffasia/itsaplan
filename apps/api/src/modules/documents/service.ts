@@ -2186,10 +2186,12 @@ export async function restoreDocument(
     const ids = await documentSubtreeIds(tx, space, documentId, userId, true);
     let detachFromParent = false;
     if (current.parentId !== null) {
+      // A parent the caller cannot see still holds the page, as it does an active subpage of
+      // theirs: at the top level the page would leave the access the parent gives it.
       const [parent] = await tx
         .select({ archivedAt: projectDocument.archivedAt })
         .from(projectDocument)
-        .where(and(eq(projectDocument.id, current.parentId), documentVisibleTo(userId)));
+        .where(eq(projectDocument.id, current.parentId));
       detachFromParent = !parent || parent.archivedAt !== null;
     }
     const [row] = await tx

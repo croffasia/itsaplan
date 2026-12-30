@@ -632,6 +632,42 @@ describe('agent approvals', () => {
     ]);
   });
 
+  it('names whose internal comment a call is about only to a person who reads those', async () => {
+    const { asOwner, teamId, issueId } = await setup();
+    await askFirst(asOwner, teamId, ['add_comment_reaction']);
+    const { apiKey } = await externalAgent(asOwner);
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Client',
+      permissions: { work_items: { read: true }, comments: { create: true } },
+    });
+    const client = await joinProject(asOwner, 'MKT', { roleId: role.data!.id });
+    const mate = await joinProject(asOwner, 'MKT', { name: 'Mate' });
+    const secret = await asOwner
+      .issues({ issueId })
+      .comments.post({ body: 'Secret', internal: true });
+    await mcpRpc(apiKey, 'tools/call', {
+      name: 'add_comment_reaction',
+      arguments: { commentId: secret.data!.id, emoji: '👀' },
+    });
+    const [request] = await openRequests(asOwner);
+    await turnMailOn(asOwner);
+    for (const api of [asOwner, client.api, mate.api]) await emailRequests(api);
+    await db.delete(notificationDelivery);
+
+    // Whom the letter goes to counts, not whom the agent that caused it works for.
+    for (const { userId } of [client, mate]) {
+      await actFor({ initiator: client.userId, runId: null }, () =>
+        asOwner['agent-approvals']({ approvalId: request.id }).assignee.put({ userId }),
+      );
+    }
+    const sent = new Map(
+      (await outbox()).map(({ recipient, payload }) => [recipient, payload.subject]),
+    );
+    expect(sent.get(mate.email)).toContain(' - Owner');
+    expect(sent.get(client.email)).toBeString();
+    expect(sent.get(client.email)).not.toContain(' - ');
+  });
+
   it('is not left with a deactivated person', async () => {
     const { owner, asOwner, issueId } = await setup();
     const { apiKey } = await externalAgent(asOwner);
@@ -916,6 +952,41 @@ describe('agent approvals', () => {
     expect((await stranger['agent-approvals'].get({ query: { issueId } })).status).toBe(403);
   });
 
+  it('names the internal comment that tells of it only to who reads those', async () => {
+    const { asOwner, issueId } = await setup();
+    const { agent, apiKey } = await externalAgent(asOwner);
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Client',
+      permissions: { work_items: { read: true }, comments: { create: true } },
+    });
+    const client = await joinProject(asOwner, 'MKT', { roleId: role.data!.id });
+    const runId = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      issueId,
+      sourceActivityId: null,
+      prompt: 'Clean up',
+    });
+    await apiKeyApi(apiKey)['agent-runs'].claim.post();
+    const call = (name: string, args: object) =>
+      mcpRpc(
+        apiKey,
+        'tools/call',
+        { name, arguments: args },
+        { 'x-itsaplan-run-id': String(runId) },
+      );
+    await call('delete_issue', { issueId });
+    await call('add_comment', { issueId, body: 'I asked to delete it', internal: true });
+    const [{ id: approvalId }] = await openRequests(asOwner);
+    await asOwner['agent-approvals']({ approvalId }).assignee.put({ userId: client.userId });
+
+    const [asked] = await openRequests(client.api);
+    expect(asked).toMatchObject({ args: { issueId }, runId, commentId: null });
+    const { items } = (await asOwner.issues({ issueId }).feed.get()).data!;
+    const comment = items.find(({ kind }) => kind === 'comment')!;
+    expect((await openRequests(asOwner))[0].commentId).toBe(String(comment.id));
+  });
+
   it("is outlined under an issue's comment in its initiative's discussion", async () => {
     const { owner, asOwner, issueId } = await setup();
     const { agent, apiKey } = await externalAgent(asOwner);
@@ -1152,6 +1223,21 @@ describe('agent approvals', () => {
         { id: runId },
         { parentRunId: runId, trigger: 'approval', startedByUserId: owner.userId },
       ]);
+    });
+
+    it('takes what a run steered from outside the team asked for with it when it is deleted', async () => {
+      const { asOwner, issueId } = await setup();
+      const { agent, apiKey } = await externalAgent(asOwner);
+      for (const openOnly of [true, false]) {
+        const runId = await externalRun(agent);
+        await db.update(agentRun).set({ openOnly }).where(eq(agentRun.id, runId));
+        await askInRun(apiKey, runId, issueId);
+        await db.delete(agentRun).where(eq(agentRun.id, runId));
+        const again = await askInRun(apiKey, runId, issueId);
+        expect(again.content[0].text).toContain('This run was stopped');
+      }
+      const { items } = (await asOwner['agent-approvals'].get({ query: {} })).data!;
+      expect(items.map(({ status }) => status)).toEqual(['pending', 'canceled']);
     });
 
     it('is one for each run that asks for the same', async () => {

@@ -2,6 +2,7 @@ import { type RefObject, useState } from 'react';
 import { Download } from 'lucide-react';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
+import { usePermissions } from '@/hooks/usePermissions';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import {
   useAttachmentsQuery,
@@ -29,14 +30,12 @@ export default function IssueAttachmentsPanel({
   issueId,
   fileInput,
   onInsert,
-  readOnly,
 }: {
   issueId: number;
   // The section's file picker, which the issue's add bar opens as well.
   fileInput: RefObject<HTMLInputElement | null>;
-  onInsert: (attachment: Attachment) => void;
-  // When true the files can only be viewed and downloaded.
-  readOnly?: boolean;
+  // Left out for a person who may not edit the description.
+  onInsert?: (attachment: Attachment) => void;
 }) {
   const t = useTranslations('issue.attachments');
   const tCommon = useTranslations('common');
@@ -45,6 +44,9 @@ export default function IssueAttachmentsPanel({
   const uploadAttachment = useUploadAttachment();
   const deleteAttachment = useDeleteAttachment(issueId);
   const limits = useStorageSettingsQuery().data;
+  const { can } = usePermissions();
+  const canAdd = can('attachments', 'create');
+  const canEdit = can('attachments', 'edit');
   const [error, setError] = useState<string | null>(null);
   const [opened, setOpened] = useState<{ attachment: Attachment; editing: boolean } | null>(null);
   const [deleting, setDeleting] = useState<Attachment | null>(null);
@@ -91,14 +93,14 @@ export default function IssueAttachmentsPanel({
   if (items.length === 0 && !uploading && !error) return picker;
 
   return (
-    <IssueSection collapsed={!open} className="relative" {...(readOnly ? {} : dragHandlers)}>
+    <IssueSection collapsed={!open} className="relative" {...(canAdd ? dragHandlers : {})}>
       <IssueSectionHeading
         label={t('title')}
         open={open}
         onToggle={toggle}
         actions={
           <>
-            {open && !readOnly && (
+            {open && canAdd && (
               <IssueSectionAddButton
                 label={uploading ? t('uploading') : t('add')}
                 busy={uploading}
@@ -122,10 +124,9 @@ export default function IssueAttachmentsPanel({
               attachment={a}
               thumbnailUrl={versioned(a.url)}
               onOpen={() => setOpened({ attachment: a, editing: false })}
-              onInsert={() => onInsert(a)}
-              onAnnotate={() => setOpened({ attachment: a, editing: true })}
-              onDelete={() => setDeleting(a)}
-              readOnly={readOnly}
+              onInsert={onInsert && (() => onInsert(a))}
+              onAnnotate={canEdit ? () => setOpened({ attachment: a, editing: true }) : undefined}
+              onDelete={can('attachments', 'delete') ? () => setDeleting(a) : undefined}
             />
           ))}
         </div>
@@ -135,7 +136,7 @@ export default function IssueAttachmentsPanel({
         <IssueAttachmentViewer
           issueId={issueId}
           attachment={opened.attachment}
-          editable={!readOnly}
+          editable={canEdit}
           editing={opened.editing}
           onClose={() => setOpened(null)}
         />

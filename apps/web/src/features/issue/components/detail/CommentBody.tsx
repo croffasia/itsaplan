@@ -1,24 +1,32 @@
+import { cn } from '@/lib/utils';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import { useIssueImages } from '../../hooks/useIssueImages';
 import IssueAttachmentViewer from './IssueAttachmentViewer';
 
 // The text of a comment, rendered as markdown. An image of the issue's files opens in the
-// viewer on a click. A reader who may edit the comment also gets an edit button on it,
+// viewer on a click. A reader who may edit the images also gets an edit button on it,
 // and in the viewer, which open the image editor.
 export default function CommentBody({
   issueId,
   body,
-  canEdit,
+  internal,
+  canEditImages,
 }: {
   issueId: number;
   body: string;
-  canEdit: boolean;
+  internal: boolean;
+  canEditImages: boolean;
 }) {
-  const images = useIssueImages(issueId, canEdit);
+  const images = useIssueImages(issueId, canEditImages);
 
   return (
     <div className="mt-1 ps-8.5">
-      <div className="w-fit max-w-full rounded-xl rounded-ss-sm bg-muted/60 px-3 py-2">
+      <div
+        className={cn(
+          'w-fit max-w-full',
+          !internal && 'rounded-xl rounded-ss-sm bg-muted/60 px-3 py-2',
+        )}
+      >
         <MarkdownEditor
           // The editor reads its content once, at mount: an edit has to remount it.
           key={body}
@@ -32,7 +40,7 @@ export default function CommentBody({
         <IssueAttachmentViewer
           issueId={issueId}
           attachment={images.opened.attachment}
-          editable={canEdit}
+          editable={canEditImages}
           editing={images.opened.editing}
           onClose={images.close}
         />

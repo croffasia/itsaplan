@@ -1,10 +1,16 @@
-// Unsent comment text, kept in this browser so that closing the issue, opening another
-// one or reloading the page does not lose it. A draft belongs to one user, one issue
+// Unsent comments, kept in this browser so that closing the issue, opening another
+// one or reloading the page does not lose them. A draft belongs to one user, one issue
 // and one box: the new-comment box, the reply box under a comment, or the edit box of
 // a comment. A draft not changed for 30 days is dropped; signing out drops them all.
 
 const PREFIX = 'itsaplan:comment-draft:';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface CommentDraft {
+  body: string;
+  // Whether the author chose an internal comment.
+  internal: boolean;
+}
 
 export type CommentDraftBox = 'new' | `reply:${number}` | `edit:${number}`;
 
@@ -13,17 +19,17 @@ let pruned = false;
 const draftKey = (userId: string, issueId: number, box: CommentDraftBox) =>
   `${PREFIX}${userId}:${issueId}:${box}`;
 
-function readOrDrop(key: string): string | null {
+function readOrDrop(key: string): CommentDraft | null {
   const raw = localStorage.getItem(key);
   if (raw == null) return null;
   try {
-    const draft = JSON.parse(raw) as { body?: unknown; savedAt?: unknown };
+    const draft = JSON.parse(raw) as { body?: unknown; internal?: unknown; savedAt?: unknown };
     if (
       typeof draft.body === 'string' &&
       typeof draft.savedAt === 'number' &&
       Date.now() - draft.savedAt < MAX_AGE_MS
     )
-      return draft.body;
+      return { body: draft.body, internal: draft.internal === true };
   } catch {
     // An unreadable entry is dropped like an expired one.
   }
@@ -55,12 +61,12 @@ export function writeCommentDraft(
   userId: string,
   issueId: number,
   box: CommentDraftBox,
-  body: string | null,
+  draft: CommentDraft | null,
 ) {
   try {
     const key = draftKey(userId, issueId, box);
-    if (body == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify({ body, savedAt: Date.now() }));
+    if (draft == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify({ ...draft, savedAt: Date.now() }));
   } catch {
     // A full or disabled storage keeps no draft; the box still works.
   }

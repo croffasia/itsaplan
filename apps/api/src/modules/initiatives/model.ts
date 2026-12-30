@@ -305,6 +305,7 @@ const FeedItemResponse = t.Object({
   body: t.Nullable(t.String()),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
+  internal: t.Boolean(),
   createdAt: t.String(),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),

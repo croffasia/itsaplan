@@ -209,7 +209,7 @@ export const qk = {
       ] as const;
     if (source.on === 'initiative')
       return ['mentionCandidates', 'initiative', source.initiativeId] as const;
-    return ['mentionCandidates', source.projectKey, source.place] as const;
+    return ['mentionCandidates', source.projectKey, source.place, !!source.internal] as const;
   },
   issueDocumentLinks: (projectKey: string, issueId: number) =>
     ['documents', projectKey, 'issue', issueId] as const,

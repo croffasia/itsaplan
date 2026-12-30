@@ -152,9 +152,10 @@ async function pushing(target: PushTarget, what: string, push: () => Promise<voi
   }
 }
 
-// A comment by a member, written here. One that came from the repository is already there.
+// A comment by a member, written here. One that came from the repository is already there, and
+// an internal one stays here.
 export async function pushCreatedComment(comment: FeedItemRow): Promise<void> {
-  if (!comment.actorUserId || comment.actorSource || !comment.body) return;
+  if (!comment.actorUserId || comment.actorSource || !comment.body || comment.internal) return;
   const target = await pushTarget(comment.issueId);
   if (!target) return;
   const account = await memberAccountInput(comment.actorUserId, target.baseUrl);

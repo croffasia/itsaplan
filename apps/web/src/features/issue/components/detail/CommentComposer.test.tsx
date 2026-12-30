@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import type { Editor } from '@tiptap/core';
+import type { PermissionResource } from '@/lib/api/endpoints/roles';
 import { JSDOM } from 'jsdom';
 import common from '../../../../../messages/en/common.json';
 import discussions from '../../../../../messages/en/discussions.json';
@@ -43,6 +44,8 @@ const candidates = [
   { userId: 'u-triage', name: 'Triage', username: 'triage', kind: 'agent' },
 ];
 let requested: string[];
+// The bodies of the comments posted, in order.
+let sentComments: { body: string; internal: boolean; replyToId?: number }[];
 // Answers the upload of a comment's file; replaced by a test that holds the upload open.
 let uploadResponse: () => Promise<Response>;
 let commentResponse: () => Promise<Response>;
@@ -62,6 +65,7 @@ let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
 beforeEach(async () => {
   requested = [];
+  sentComments = [];
   commentResponse = async () => Response.json(null);
   uploadResponse = async () => Response.json(uploaded, { status: 201 });
   originalGlobalDescriptors = new Map(
@@ -88,7 +92,10 @@ beforeEach(async () => {
       value: async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         requested.push(init?.method === 'POST' ? `POST ${url}` : url);
-        if (init?.method === 'POST' && url.endsWith('/comments')) return commentResponse();
+        if (init?.method === 'POST' && url.endsWith('/comments')) {
+          sentComments.push(JSON.parse(init.body as string));
+          return commentResponse();
+        }
         if (url.includes('/account/git-accounts')) return Response.json([]);
         if (init?.method === 'POST' && url.endsWith('/attachments')) return uploadResponse();
         return Response.json(url.includes('/mention-candidates') ? candidates : null);
@@ -118,7 +125,13 @@ afterEach(async () => {
 
 type ComposerProps = Partial<ComponentProps<(typeof import('./CommentComposer'))['default']>>;
 
-async function renderComposer(composer: ReactNode) {
+// What the person may create in the project; unset is everything, as for its owner.
+async function renderComposer(composer: ReactNode, creates?: PermissionResource[]) {
+  const { ProjectAccessCtx } = await import('@/context/shellContext');
+  const access = {
+    viewer: { role: creates ? 'member' : 'owner' },
+    permissions: Object.fromEntries((creates ?? []).map((key) => [key, { create: true }])),
+  } as never;
   await act(async () => {
     root.render(
       <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
@@ -128,7 +141,7 @@ async function renderComposer(composer: ReactNode) {
             messages={{ common, issue, discussions, settings }}
             timeZone="UTC"
           >
-            {composer}
+            <ProjectAccessCtx.Provider value={access}>{composer}</ProjectAccessCtx.Provider>
           </NextIntlClientProvider>
         </QueryClientProvider>
       </AppRouterContext.Provider>,
@@ -137,7 +150,7 @@ async function renderComposer(composer: ReactNode) {
 }
 
 // Renders the box, or nothing for null, which unmounts it as closing the panel does.
-async function show(props: ComposerProps | null) {
+async function show(props: ComposerProps | null, creates?: PermissionResource[]) {
   const { default: CommentComposer } = await import('./CommentComposer');
   await renderComposer(
     props && (
@@ -151,6 +164,7 @@ async function show(props: ComposerProps | null) {
         {...props}
       />
     ),
+    creates,
   );
 }
 
@@ -177,6 +191,19 @@ const boxText = () => box().storage.markdown.getMarkdown() as string;
 const buttonNamed = (label: string) =>
   [...document.querySelectorAll('button')].find((b) => b.textContent === label);
 
+const visibilityButton = () =>
+  document.querySelector<HTMLButtonElement>('button[title="Who sees the comment"]') ?? undefined;
+
+// Picks who sees the comment in its menu.
+async function choose(label: string) {
+  await act(async () => {
+    const press = { key: 'Enter', bubbles: true, cancelable: true };
+    visibilityButton()!.dispatchEvent(new dom.window.KeyboardEvent('keydown', press));
+  });
+  const items = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')];
+  await act(async () => items.find((item) => item.textContent!.startsWith(label))!.click());
+}
+
 describe('CommentComposer', () => {
   it('asks the api who a comment on the project reaches, for the @ menu', async () => {
     await show({});
@@ -188,15 +215,22 @@ describe('CommentComposer', () => {
 });
 
 describe('DiscussionComposer', () => {
-  async function showDiscussion(onSend: (body: string) => Promise<void>, onCloseEdit?: () => void) {
+  type DiscussionProps = ComponentProps<
+    (typeof import('@/components/common/discussion/DiscussionComposer'))['default']
+  >;
+
+  async function showDiscussion(
+    onSend: DiscussionProps['onSend'],
+    props: Partial<DiscussionProps> = {},
+  ) {
     const { default: DiscussionComposer } =
       await import('@/components/common/discussion/DiscussionComposer');
     await renderComposer(
       <DiscussionComposer
         placeholder="Comment"
-        mentions={null}
+        mentionsFor={() => null}
         onSend={onSend}
-        onCloseEdit={onCloseEdit}
+        {...props}
       />,
     );
   }
@@ -204,7 +238,7 @@ describe('DiscussionComposer', () => {
   it('keeps the next draft typed while sending and clears it once sent', async () => {
     const sent: string[] = [];
     let finish!: () => void;
-    await showDiscussion((body) => {
+    await showDiscussion(({ body }) => {
       sent.push(body);
       return new Promise<void>((resolve) => {
         finish = resolve;
@@ -233,7 +267,7 @@ describe('DiscussionComposer', () => {
         new Promise<void>((resolve) => {
           finish = resolve;
         }),
-      () => closed++,
+      { onCloseEdit: () => closed++ },
     );
     await type('First');
     await click('Save');
@@ -243,6 +277,84 @@ describe('DiscussionComposer', () => {
     await click('Save');
     await act(async () => finish());
     assert.equal(closed, 1);
+  });
+
+  it('sends an answer to an internal message as internal, also once the answer is dropped', async () => {
+    const sent: boolean[] = [];
+    const onSend = async ({ internal }: { internal: boolean }) => void sent.push(internal);
+    const rights = { everyone: true, internal: true };
+    const send = () =>
+      act(async () =>
+        document.querySelector<HTMLButtonElement>('button[aria-label="Send"]')!.click(),
+      );
+    await showDiscussion(onSend, { rights, onInternal: true });
+    assert.equal(visibilityButton(), undefined);
+    await type('Answer');
+    await showDiscussion(onSend, { rights });
+    assert.equal(visibilityButton()?.textContent, 'Internal');
+    await send();
+    assert.equal(visibilityButton()?.textContent, 'Everyone');
+    await type('News');
+    await send();
+    assert.deepEqual(sent, [true, false]);
+  });
+});
+
+describe('CommentComposer visibility', () => {
+  const both: PermissionResource[] = ['comments', 'internal_comments'];
+
+  it('posts for everyone and offers no choice without access to internal comments', async () => {
+    await show({}, ['comments']);
+    await type('From a client');
+    assert.equal(visibilityButton(), undefined);
+    await click('Comment');
+    assert.deepEqual(sentComments, [{ body: 'From a client', internal: false }]);
+  });
+
+  it('posts an internal comment once chosen, then goes back to everyone', async () => {
+    await show({}, both);
+    await choose('Internal');
+    assert.equal(
+      box().view.dom.querySelector('[data-placeholder]')?.getAttribute('data-placeholder'),
+      issue.comments.internalPlaceholder,
+    );
+    await type('For the team');
+    await click('Comment');
+    assert.deepEqual(sentComments, [{ body: 'For the team', internal: true }]);
+    assert.equal(visibilityButton()?.textContent, 'Everyone');
+  });
+
+  it('brings a draft back as internal, so it is not posted for everyone', async () => {
+    await show({}, both);
+    await type('Half a note');
+    await choose('Internal');
+    await show(null);
+    await show({}, both);
+    await click('Comment');
+    assert.deepEqual(sentComments, [{ body: 'Half a note', internal: true }]);
+  });
+
+  it('answers an internal comment only with an internal one', async () => {
+    await show({ replyToId: 7, onInternal: true, onClose: () => {} }, both);
+    assert.equal(visibilityButton(), undefined);
+    await type('Answer');
+    await click('Reply');
+    assert.deepEqual(sentComments, [{ body: 'Answer', internal: true, replyToId: 7 }]);
+  });
+
+  it('writes only internal comments with the right to those alone', async () => {
+    await show({}, ['internal_comments']);
+    assert.equal(visibilityButton(), undefined);
+    await type('Note');
+    await click('Comment');
+    assert.deepEqual(sentComments, [{ body: 'Note', internal: true }]);
+  });
+
+  it('takes files only with the right to add them', async () => {
+    await show({}, ['comments']);
+    assert.equal(document.querySelector('input[type="file"]'), null);
+    await show({}, ['comments', 'attachments']);
+    assert.ok(document.querySelector('input[type="file"]'));
   });
 });
 
@@ -410,7 +522,7 @@ describe('CommentComposer drafts', () => {
     await type('First');
     await click('Comment');
     const { writeCommentDraft } = await import('@/utils/commentDrafts');
-    writeCommentDraft('u-ana', 1, 'new', 'Other tab');
+    writeCommentDraft('u-ana', 1, 'new', { body: 'Other tab', internal: false });
     await act(async () => finish());
     assert.equal(boxText(), '');
 

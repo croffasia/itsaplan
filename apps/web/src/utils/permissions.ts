@@ -53,9 +53,31 @@ export function missingWorkItems(
     .map((resource) => resource.key);
 }
 
-// A resource that lacks the level's action takes the highest it supports below it. Taking the
-// work items away takes what needs them too, and granting something that needs them lets the
-// role read work items.
+// What a role holds of a resource held together with work items once those change. An action
+// follows the work items one it comes from, or with `keep` only when that one changes, and is held
+// only together with those before it.
+function followWorkItems(
+  { key, fromWorkItems = {} }: PermissionCatalogResource,
+  permissions: Permissions,
+  workItems: ResourcePermissions,
+  keep: boolean,
+): ResourcePermissions {
+  const row: ResourcePermissions = { read: false, create: false, edit: false, delete: false };
+  let isHeld = true;
+  for (const [action, source] of Object.entries(fromWorkItems) as [
+    PermissionAction,
+    PermissionAction,
+  ][]) {
+    const isKept = keep && workItems[source] === permissions.work_items[source];
+    isHeld &&= isKept ? permissions[key][action] : workItems[source];
+    row[action] = isHeld;
+  }
+  return row;
+}
+
+// A resource that lacks the level's action takes the highest it supports below it. What is held
+// together with work items follows them. Taking the work items away takes what needs them too, and
+// granting something that needs them lets the role read work items.
 export function withLevel(
   catalog: PermissionCatalog,
   permissions: Permissions,
@@ -69,6 +91,12 @@ export function withLevel(
     next[resource] = Object.fromEntries(
       catalog.actions.map((action, i) => [action, i < granted && supported.includes(action)]),
     ) as ResourcePermissions;
+  }
+  if (resources.includes('work_items')) {
+    for (const resource of catalog.resources.filter((one) => one.fromWorkItems)) {
+      const keep = !resources.includes(resource.key);
+      next[resource.key] = followWorkItems(resource, permissions, next.work_items, keep);
+    }
   }
   const missing = missingWorkItems(catalog, next);
   if (missing.length > 0 && resources.includes('work_items')) {
@@ -133,6 +161,8 @@ export function permissionGaps(
 
 // A role only grants changing these: whoever reads the resource named here reads them too.
 const READ_WITH: Partial<Record<PermissionResource, PermissionResource>> = {
+  comments: 'work_items',
+  attachments: 'work_items',
   global_initiatives: 'initiatives',
   team_cycles: 'cycles',
 };
@@ -177,11 +207,18 @@ export function matrixFromCatalog(catalog: PermissionCatalog, source: unknown): 
   return out;
 }
 
-// What a role that holds nothing of a resource a build added yet holds of it.
+// What a role saved before the resource existed holds of it.
 function heldBefore(
   resource: PermissionCatalogResource,
   src: Record<string, Record<string, unknown> | undefined>,
 ): Record<string, unknown> | undefined {
+  if (resource.fromWorkItems)
+    return Object.fromEntries(
+      Object.entries(resource.fromWorkItems).map(([action, held]) => [
+        action,
+        src.work_items?.[held],
+      ]),
+    );
   if (resource.from) return src[resource.from];
   return resource.grants && Object.fromEntries(resource.grants.map((action) => [action, true]));
 }
@@ -256,6 +293,9 @@ const GROUP_DEFS: PermissionGroup[] = [
     key: 'workItems',
     resources: [
       'work_items',
+      'comments',
+      'internal_comments',
+      'attachments',
       'initiatives',
       'global_initiatives',
       'cycles',

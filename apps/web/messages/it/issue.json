@@ -144,8 +144,7 @@
     "tooLarge": "Puoi condividere fino a 10 file per un totale di 50 MB alla volta.",
     "tooLong": "Il testo condiviso è troppo lungo. Condividi un estratto più breve.",
     "noProject": "Nessun progetto disponibile per questo contenuto.",
-    "denied": "Scegli un progetto in cui puoi creare issue.",
-    "cannotAttach": "Scegli un progetto in cui puoi allegare file."
+    "denied": "Scegli un progetto in cui puoi creare issue."
   },
   "create": {
     "title": "Nuova issue",
@@ -160,7 +159,8 @@
     "noTemplates": "Nessun modello.",
     "pickProject": "Scegli un progetto",
     "subtaskTitle": "Nuovo sotto-task di {issue}",
-    "submitShort": "Crea"
+    "submitShort": "Crea",
+    "cannotAttach": "Scegli un progetto in cui puoi allegare file."
   },
   "addBar": {
     "subtask": "Sotto-task",
@@ -199,7 +199,8 @@
     "dropCount": "{count, plural, one {Rilascia il file} other {Rilascia # file}}",
     "dropHint": "Aggiunto alla descrizione e allegato all'issue",
     "insertShort": "Inserisci",
-    "attachedCount": "{count, plural, one {# file allegato} other {# file allegati}}"
+    "attachedCount": "{count, plural, one {# file allegato} other {# file allegati}}",
+    "internal": "File interno. Lo vedono solo le persone con accesso."
   },
   "checklists": {
     "title": "Checklist",
@@ -271,6 +272,8 @@
     "you": "Tu",
     "commentAs": "Commenta come {name}",
     "placeholder": "Scrivi un commento… usa @ per menzionare",
+    "internalPlaceholder": "Commento interno… usa @ per menzionare",
+    "internalDiscussion": "Discussione interna",
     "replyPlaceholder": "Scrivi una risposta… usa @ per menzionare",
     "replyTo": "Rispondi a {name}… usa @ per menzionare",
     "posting": "Invio…",
@@ -295,7 +298,14 @@
     "unsentHide": "Non mostrare più",
     "unsentPostHere": "Pubblica solo qui",
     "unsentConnect": "Collega {provider}",
-    "openOnHost": "Apri in {provider}"
+    "openOnHost": "Apri in {provider}",
+    "visibility": {
+      "label": "Chi vede il commento",
+      "everyone": "Per tutti",
+      "everyoneHint": "Chiunque veda l'elemento",
+      "internal": "Interno",
+      "internalHint": "Solo le persone con accesso"
+    }
   },
   "stats": {
     "title": "Statistiche",

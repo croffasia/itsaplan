@@ -494,6 +494,33 @@ describe('document assets', () => {
     );
   });
 
+  it("points an image one page shows from another page's assets at the copied page", async () => {
+    const { asOwner } = await setupProject();
+    const holder = (await documents(asOwner).post({ title: 'Holder' })).data!;
+    const asset = await upload(asOwner, holder.id);
+    const mediaUrl = `/protected-media${asset.data!.url}`;
+    const viewer = (await documents(asOwner).post({ title: 'Viewer' })).data!;
+    await asOwner.documents({ documentId: viewer.id }).patch({
+      version: 1,
+      content: `![diagram](${mediaUrl})`,
+      contentJson: { type: 'doc', content: [{ type: 'image', attrs: { src: mediaUrl } }] },
+    });
+
+    await asOwner.projects({ projectKey: 'MKT' }).copy.post({ key: 'CPY', name: 'Copy' });
+
+    const pages = (await documents(asOwner, 'CPY').get({ query: {} })).data!;
+    const copiedHolder = pages.find((page) => page.title === 'Holder')!;
+    const copiedViewer = pages.find((page) => page.title === 'Viewer')!;
+    const copiedAssets = await asOwner.documents({ documentId: copiedHolder.id }).assets.get();
+    const copiedUrl = `/protected-media${copiedAssets.data![0].url}`;
+    const copied = (await asOwner.documents({ documentId: copiedViewer.id }).get()).data!;
+    expect(copied.content).toBe(`![diagram](${copiedUrl})`);
+    expect(copied.contentJson).toEqual({
+      type: 'doc',
+      content: [{ type: 'image', attrs: { src: copiedUrl } }],
+    });
+  });
+
   it('removes asset access when an archived page is permanently deleted', async () => {
     const { asOwner } = await setupProject();
     const page = (await documents(asOwner).post({ title: 'Disposable' })).data!;

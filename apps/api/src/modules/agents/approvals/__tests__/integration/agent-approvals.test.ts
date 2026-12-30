@@ -987,6 +987,41 @@ describe('agent approvals', () => {
     expect((await openRequests(asOwner))[0].commentId).toBe(String(comment.id));
   });
 
+  it("is outlined under an issue's comment in its initiative's discussion", async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { agent, apiKey } = await externalAgent(asOwner);
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const initiativeId = (await project.initiatives.post({ title: 'Launch' })).data!.id;
+    await asOwner.issues({ issueId }).patch({ initiativeId });
+    const runId = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      issueId,
+      sourceActivityId: null,
+      requestedByUserId: owner.userId,
+      prompt: 'Clean up',
+    });
+    await apiKeyApi(apiKey)['agent-runs'].claim.post();
+    const headers = { 'x-itsaplan-run-id': String(runId) };
+    const call = (name: string, args: object) =>
+      mcpRpc(apiKey, 'tools/call', { name, arguments: args }, headers);
+    await call('delete_issue', { issueId: await addIssue(asOwner, 'Secret plan') });
+    await call('add_comment', { issueId, body: 'I sent a request' });
+    const onInitiative = (api: Api) => api['agent-approvals'].get({ query: { initiativeId } });
+
+    const { api: asReader } = await joinProject(asOwner, 'MKT', { name: 'Reader' });
+    const [outlined] = (await onInitiative(asReader)).data!.items;
+    expect(outlined).toMatchObject({ canOpen: false, args: {}, subject: null });
+    expect(outlined.commentId).toBeString();
+    expect(JSON.stringify(outlined)).not.toContain('Secret plan');
+
+    await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+    const { api: asOther } = await joinProject(asOwner, 'OPS', { name: 'Other' });
+    const other = await onInitiative(asOther);
+    expect(other.status).toBe(200);
+    expect(other.data!.items).toEqual([]);
+  });
+
   it('of a run on a private page offers no decision to who cannot open it', async () => {
     const { asOwner, issueId } = await setup();
     const { agent, apiKey } = await externalAgent(asOwner);

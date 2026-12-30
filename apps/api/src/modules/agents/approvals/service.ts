@@ -60,6 +60,8 @@ export interface ApprovalFilter {
   issueId?: number;
   documentId?: number;
   initiativeId?: number;
+  // The projects whose issues' comments the initiative's discussion shows the caller.
+  initiativeProjectIds?: number[];
   noteBoardId?: number;
   runId?: number;
   agentId?: number;
@@ -252,9 +254,20 @@ const toldIn = (owner: SQL) =>
   );
 
 // The requests the comments of a page tell of.
-function toldOnPage({ issueId, documentId, initiativeId }: ApprovalFilter): SQL | undefined {
+function toldOnPage(filter: ApprovalFilter): SQL | undefined {
+  const { issueId, documentId, initiativeId, initiativeProjectIds = [] } = filter;
   if (issueId != null) return toldIn(eq(issueActivity.issueId, issueId));
-  if (initiativeId != null) return toldIn(eq(issueActivity.initiativeId, initiativeId));
+  if (initiativeId != null) {
+    const own = toldIn(eq(issueActivity.initiativeId, initiativeId));
+    if (initiativeProjectIds.length === 0) return own;
+    const issues = db
+      .select({ id: issue.id })
+      .from(issue)
+      .where(
+        and(eq(issue.initiativeId, initiativeId), inArray(issue.projectId, initiativeProjectIds)),
+      );
+    return or(own, toldIn(inArray(issueActivity.issueId, issues)));
+  }
   if (documentId == null) return undefined;
   return inArray(
     agentApproval.commentId,

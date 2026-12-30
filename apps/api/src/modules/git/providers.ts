@@ -7,6 +7,12 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 export const GIT_PROVIDER_KEYS = ['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'] as const;
 export type GitProviderKey = (typeof GIT_PROVIDER_KEYS)[number];
 
+// The connection providers a delivery's key matches. A Forgejo server labels its
+// deliveries 'forgejo' even on a connection saved as Gitea.
+export function providerKeys(key: GitProviderKey): string[] {
+  return key === 'gitea' || key === 'forgejo' ? ['gitea', 'forgejo'] : [key];
+}
+
 export const PROVIDER_LABEL: Record<GitProviderKey, string> = {
   github: 'GitHub',
   gitlab: 'GitLab',

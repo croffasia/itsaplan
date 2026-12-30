@@ -36,6 +36,7 @@ import {
   type ProviderRepositoryPage,
 } from './connections-provider';
 import { assertProjectColumn, getOrCreateGitSettings, type GitSettings } from './service';
+import { providerKeys } from './providers';
 import { assertIssueLabels, assertIssueType } from '#modules/issues/service';
 
 export interface GitProviderConnectionDto {
@@ -770,7 +771,7 @@ export async function postPullRequestLinkback(
     .where(
       and(
         eq(gitManagedRepository.projectId, projectId),
-        eq(gitProviderConnection.provider, provider),
+        inArray(gitProviderConnection.provider, providerKeys(provider)),
         eq(gitManagedRepository.fullName, repository),
       ),
     )

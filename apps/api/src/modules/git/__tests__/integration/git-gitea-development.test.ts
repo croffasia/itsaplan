@@ -58,6 +58,7 @@ function onePerPage(url: URL, items: unknown[]): Response {
 function fakeServer(server: Server, { versionStatus }: { versionStatus?: number } = {}) {
   const pulls = [pull(7, 'Open change'), pull(8, 'Old change', 'closed')];
   const createdBodies: Record<string, unknown>[] = [];
+  const comments: { number: number; body: string }[] = [];
   const repoPath = server === 'gitlab' ? '/projects/1' : '/repos/acme/site';
   const instance = Bun.serve({
     port: 0,
@@ -92,6 +93,12 @@ function fakeServer(server: Server, { versionStatus }: { versionStatus?: number 
         );
       }
       if (path === `${repoPath}/pulls/7`) return Response.json(pulls[0]);
+      const comment = path.match(/^\/repos\/acme\/site\/issues\/(\d+)\/comments$/);
+      if (comment && req.method === 'POST') {
+        const { body } = (await req.json()) as { body: string };
+        comments.push({ number: Number(comment[1]), body });
+        return Response.json({ id: 1, body }, { status: 201 });
+      }
       if (path === `${repoPath}/branches`) {
         return onePerPage(url, [{ name: 'main' }, { name: 'feature/9' }]);
       }
@@ -115,6 +122,7 @@ function fakeServer(server: Server, { versionStatus }: { versionStatus?: number 
   return {
     baseUrl: `http://127.0.0.1:${instance.port}`,
     createdBodies,
+    comments,
     stop: () => instance.stop(true),
   };
 }
@@ -146,14 +154,19 @@ async function setup(connectionProvider: Server, fake: ReturnType<typeof fakeSer
   return { asOwner, issueId, repositories, repositoryId: repositories.data![0]!.id };
 }
 
-// Merges pull request #7 the way a Gitea or Forgejo server reports it: GitHub-shaped,
+// Sends a pull request event the way a Gitea or Forgejo server reports it: GitHub-shaped,
 // under its own event and signature headers. Forgejo sends the Gitea headers as well.
-async function deliverMerge(asOwner: Api, server: 'gitea' | 'forgejo') {
+async function deliverPullRequest(
+  asOwner: Api,
+  server: 'gitea' | 'forgejo',
+  action: string,
+  pullRequest: Pull & { merged?: boolean },
+) {
   const { webhookId, secret } = (await asOwner.projects({ projectKey: 'MKT' }).settings.git.get())
     .data!;
   const body = JSON.stringify({
-    action: 'closed',
-    pull_request: { ...pull(7, 'Open change', 'closed'), merged: true },
+    action,
+    pull_request: pullRequest,
     repository: { full_name: 'acme/site', default_branch: 'main' },
   });
   const signature = createHmac('sha256', secret!).update(body).digest('hex');
@@ -170,6 +183,14 @@ async function deliverMerge(asOwner: Api, server: 'gitea' | 'forgejo') {
   return app.handle(
     new Request(`http://localhost/webhooks/git/${webhookId}`, { method: 'POST', headers, body }),
   );
+}
+
+// Merges pull request #7.
+function deliverMerge(asOwner: Api, server: 'gitea' | 'forgejo') {
+  return deliverPullRequest(asOwner, server, 'closed', {
+    ...pull(7, 'Open change', 'closed'),
+    merged: true,
+  });
 }
 
 async function developmentLinks(asOwner: Api, issueId: number) {
@@ -311,6 +332,22 @@ describe('Gitea and Forgejo development links', () => {
     expect((await deliverMerge(asOwner, 'forgejo')).status).toBe(200);
     expect(await developmentLinks(asOwner, issueId)).toMatchObject([
       { provider: 'forgejo', number: 7, state: 'merged' },
+    ]);
+  });
+
+  it('posts the linkback comment on a Forgejo server connected as Gitea', async () => {
+    fake = fakeServer('forgejo');
+    const { asOwner, issueId } = await setup('gitea', fake);
+    const { identifier } = (await asOwner.issues({ issueId }).get()).data!;
+
+    const res = await deliverPullRequest(asOwner, 'forgejo', 'opened', {
+      ...pull(7, 'Open change'),
+      body: `Refs ${identifier}`,
+    });
+
+    expect(res.status).toBe(200);
+    expect(fake.comments).toEqual([
+      { number: 7, body: expect.stringContaining(`[${identifier}](`) },
     ]);
   });
 

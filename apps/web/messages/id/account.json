@@ -261,6 +261,7 @@
     "off": "Nonaktif",
     "projects": "Proyek",
     "noProjects": "Proyek yang Anda ikuti muncul di sini.",
+    "noChannels": "Belum ada saluran yang menjangkau Anda di sini. Hubungkan satu di Saluran.",
     "projectCount": "{count, plural, other {# proyek}}",
     "custom": "Khusus",
     "select": "Pilih",

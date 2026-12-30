@@ -1,5 +1,7 @@
 import {
   db,
+  deliveryEmailConfig,
+  getDeliveryConfigs,
   project,
   projectMember,
   team,
@@ -40,6 +42,7 @@ export interface ProjectPreferenceDto {
   telegramBot: string | null;
   slackTeamId: string | null;
   discord: boolean;
+  email: boolean;
   // Null while the project follows the defaults.
   preferences: NotificationPreferenceDto | null;
 }
@@ -160,6 +163,17 @@ async function startFromDefaults(tx: Tx, userId: string, projectIds: number[]): 
     .onConflictDoNothing();
 }
 
+// The teams whose projects have an email provider to send through.
+async function emailTeams(teamIds: number[]): Promise<Set<number>> {
+  const configs = await getDeliveryConfigs(teamIds);
+  const sends = await Promise.all(
+    [...configs].map(
+      async ([id, config]) => [id, (await deliveryEmailConfig(config)) !== null] as const,
+    ),
+  );
+  return new Set(sends.flatMap(([id, on]) => (on ? [id] : [])));
+}
+
 // The defaults and every project the user is a member of, hidden ones included: those
 // notify too. An archived project, or one in a locked workspace, sends nothing.
 export async function getAccountPreferences(
@@ -194,10 +208,12 @@ export async function getAccountPreferences(
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
   ]);
   const workspaceIds = [...new Set(rows.map((r) => r.workspaceId))];
-  const [telegram, slackApps, discord] = await Promise.all([
-    telegramSendersByTeam([...new Set(rows.map((r) => r.teamId))]),
+  const teamIds = [...new Set(rows.map((r) => r.teamId))];
+  const [telegram, slackApps, discord, email] = await Promise.all([
+    telegramSendersByTeam(teamIds),
     slackAppsByWorkspace(workspaceIds),
     discordWorkspaces(workspaceIds),
+    emailTeams(teamIds),
   ]);
   return {
     defaults: toDto(defaults),
@@ -208,6 +224,7 @@ export async function getAccountPreferences(
       telegramBot: telegram.get(row.teamId)?.bot ?? null,
       slackTeamId: slackApps.get(row.workspaceId)?.slackTeamId ?? null,
       discord: discord.has(row.workspaceId),
+      email: email.has(row.teamId),
       preferences: row.preferences && toDto(row.preferences),
     })),
   };

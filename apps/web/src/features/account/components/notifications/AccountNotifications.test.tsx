@@ -86,6 +86,7 @@ const project = (
   slackTeamId: string | null = null,
   discord = false,
   telegramBot: string | null = null,
+  email = true,
 ) => ({
   id,
   name,
@@ -93,6 +94,7 @@ const project = (
   telegramBot,
   slackTeamId,
   discord,
+  email,
   preferences,
 });
 
@@ -279,6 +281,29 @@ describe('AccountNotificationsPage', () => {
     assert.ok(box(labels.defaults, labels.events.assigned, labels.email));
     for (const channel of [labels.telegram, labels.slack, labels.discord, labels.push])
       assert.equal(box(labels.defaults, labels.events.assigned, channel), null);
+  });
+
+  it('has an Email column only in a project that sends email', async () => {
+    stored.projects = [
+      project(1, 'Billing', null, null, false, null, false),
+      project(2, 'Mobile', null),
+    ];
+    await render();
+    await click(button('Billing'));
+    await click(button('Mobile'));
+
+    assert.equal(box('Billing', labels.events.assigned, labels.email), null);
+    assert.ok(text().includes(labels.noChannels));
+    assert.ok(box('Mobile', labels.events.assigned, labels.email));
+  });
+
+  it('leaves email out of the defaults and the channels while no project sends it', async () => {
+    stored.projects = stored.projects.map((p) => ({ ...p, email: false }));
+    await render();
+    await click(button(labels.defaults));
+
+    assert.equal(box(labels.defaults, labels.events.assigned, labels.email), null);
+    assert.ok(!text().includes('ann@example.test'));
   });
 
   it('keeps Telegram for a connected account while the instance has no bot', async () => {

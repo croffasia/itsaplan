@@ -261,6 +261,7 @@
     "off": "Desligado",
     "projects": "Projetos",
     "noProjects": "Os projetos em que você entra aparecem aqui.",
+    "noChannels": "Nenhum canal chega até você aqui ainda. Conecte um em Canais.",
     "projectCount": "{count, plural, one {# projeto} other {# projetos}}",
     "custom": "Personalizado",
     "select": "Selecionar",

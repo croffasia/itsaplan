@@ -70,6 +70,10 @@ export const AccountNotificationPreferencesResponse = t.Object({
         }),
       ),
       discord: t.Boolean({ description: 'Whether it sends to Discord.' }),
+      email: t.Boolean({
+        description:
+          'Whether it sends email: its team, its workspace or the instance has a provider for it.',
+      }),
       preferences: t.Nullable(NotificationPreferences, {
         description: 'Null while the project follows the defaults.',
       }),

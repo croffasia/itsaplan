@@ -261,6 +261,7 @@
     "off": "Kapalı",
     "projects": "Projeler",
     "noProjects": "Katıldığınız projeler burada görünür.",
+    "noChannels": "Burada size henüz hiçbir kanal ulaşmıyor. Kanallar bölümünden birini bağlayın.",
     "projectCount": "{count, plural, one {# proje} other {# proje}}",
     "custom": "Özel",
     "select": "Seç",

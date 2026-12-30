@@ -261,6 +261,7 @@
     "off": "사용 안 함",
     "projects": "프로젝트",
     "noProjects": "참여한 프로젝트가 여기에 표시됩니다.",
+    "noChannels": "아직 여기서 알림을 받을 채널이 없습니다. 채널에서 하나를 연결하세요.",
     "projectCount": "{count, plural, other {프로젝트 #개}}",
     "custom": "개별 설정",
     "select": "선택",

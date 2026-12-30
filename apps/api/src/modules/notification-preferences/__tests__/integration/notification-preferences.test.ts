@@ -74,9 +74,24 @@ describe('account notification preferences', () => {
       telegramBot: null,
       slackTeamId: null,
       discord: false,
+      email: false,
       preferences: null,
     });
     expect((await ofProject(api, 'MKT').get()).data).toEqual(off);
+  });
+
+  it('mark the projects that send email once their workspace has a provider', async () => {
+    const { api } = await setup();
+    const sendsEmail = async () =>
+      Object.fromEntries((await account(api).get()).data!.projects.map((p) => [p.name, p.email]));
+    expect(await sendsEmail()).toEqual({ Marketing: false, Website: false });
+
+    await api.workspaces({ workspaceId: await ownWorkspaceId(api) })['notification-settings'].put({
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.com',
+    });
+
+    expect(await sendsEmail()).toEqual({ Marketing: true, Website: true });
   });
 
   it('list a hidden project, and leave out an archived one and those of other people', async () => {

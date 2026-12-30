@@ -141,6 +141,7 @@
     "importRowNew": "Oluşturulacak",
     "importSkipHint": "✕ ile işaretlenen satırlar onay sırasında atlanır.",
     "importAdjustHint": "Bir şey yanlış görünüyorsa ajandan eşlemeyi düzeltmesini isteyin.",
+    "importDone": "Bu içe aktarma onaylandı.",
     "importCanceled": "Bu içe aktarma işlemi iptal edildi. Hiçbir iş oluşturulmadı.",
     "importFailed": "İçe aktarma başarısız oldu.",
     "importConfirmed": "{count, plural, one {# iş oluşturuldu} other {# iş oluşturuldu}}",

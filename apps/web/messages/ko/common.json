@@ -141,6 +141,7 @@
     "importRowNew": "생성 예정",
     "importSkipHint": "✕ 표시된 행은 가져올 때 제외됩니다.",
     "importAdjustHint": "잘못된 부분이 있다면 AI 에이전트에게 매핑을 수정해 달라고 요청하세요.",
+    "importDone": "이 가져오기가 확인되었습니다.",
     "importCanceled": "가져오기가 취소되었습니다. 생성된 이슈는 없습니다.",
     "importFailed": "가져오기에 실패했습니다.",
     "importConfirmed": "{count, plural, one {이슈 #개 생성됨} other {이슈 #개 생성됨}}",

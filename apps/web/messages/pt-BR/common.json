@@ -141,6 +141,7 @@
     "importRowNew": "Será criado",
     "importSkipHint": "Linhas marcadas com ✕ são ignoradas ao confirmar.",
     "importAdjustHint": "Peça ao agente para ajustar o mapeamento se algo parecer errado.",
+    "importDone": "Esta importação foi confirmada.",
     "importCanceled": "Esta importação foi cancelada. Nada foi criado.",
     "importFailed": "A importação falhou.",
     "importConfirmed": "{count, plural, one {Criada # issue} other {Criadas # issues}}",

@@ -141,6 +141,7 @@
     "importRowNew": "Wird erstellt",
     "importSkipHint": "Zeilen mit ✕ werden beim Bestätigen übersprungen.",
     "importAdjustHint": "Bitten Sie den Agenten, die Zuordnung anzupassen, wenn etwas nicht stimmt.",
+    "importDone": "Dieser Import wurde bestätigt.",
     "importCanceled": "Dieser Import wurde abgebrochen. Es wurde nichts erstellt.",
     "importFailed": "Import fehlgeschlagen.",
     "importConfirmed": "{count, plural, one {# Vorgang erstellt} other {# Vorgänge erstellt}}",

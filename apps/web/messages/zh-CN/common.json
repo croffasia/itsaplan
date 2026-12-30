@@ -141,6 +141,7 @@
     "importRowNew": "将会创建",
     "importSkipHint": "确认时会跳过标记 ✕ 的行。",
     "importAdjustHint": "如有不妥，请让智能体调整映射。",
+    "importDone": "该导入已确认。",
     "importCanceled": "该导入已取消，未创建任何内容。",
     "importFailed": "导入失败。",
     "importConfirmed": "已创建 {count} 个工作项",

@@ -77,6 +77,10 @@ export default function AgentChatImportCard({ importId }: { importId: string }) 
                 )}
               </div>
             </>
+          ) : draft.status === 'confirmed' ? (
+            // The created issues are listed only to whoever pressed Confirm: the draft does
+            // not keep them.
+            <p className="text-xs text-muted-foreground">{t('importDone')}</p>
           ) : draft.status === 'canceled' ? (
             <p className="text-xs text-muted-foreground">{t('importCanceled')}</p>
           ) : draft.status === 'failed' ? (

@@ -766,6 +766,38 @@ describe('webhooks', () => {
       expect(read.description).not.toContain(shot.id);
       expect(sent[0].data).toMatchObject({ id: issue.id, description: read.description });
     });
+
+    it('fires issue.updated when a file kept for an internal comment leaves the description', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+      const shot = (
+        await asOwner
+          .issues({ issueId: issue.id })
+          .attachments.post({ file: new File(['x'], 'shot.png', { type: 'image/png' }) })
+      ).data!;
+      const embed = `![shot.png](/media${shot.url})`;
+      await asOwner.issues({ issueId: issue.id }).patch({ description: `Intro\n\n${embed}` });
+      await asOwner.issues({ issueId: issue.id }).comments.post({ body: embed, internal: true });
+      const role = await createRole(asOwner, 'MKT', {
+        name: 'File keeper',
+        permissions: {
+          work_items: { read: true },
+          attachments: { create: true, edit: true, delete: true },
+        },
+      });
+      const asKeeper = await addProjectMember(asOwner, 'MKT', role.data!.id);
+      const id = await createWebhook(asOwner, ['issue.updated']);
+
+      expect((await asKeeper.attachments({ publicId: shot.id }).delete()).status).toBe(204);
+
+      const sent = await payloads(asOwner, id);
+      expect(sent).toHaveLength(1);
+      const read = (await asOwner.issues({ issueId: issue.id }).get()).data!;
+      expect(read.description).not.toContain(shot.id);
+      expect(sent[0].data).toMatchObject({ id: issue.id, description: read.description });
+    });
   });
 
   describe('events without a field edit', () => {

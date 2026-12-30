@@ -910,6 +910,47 @@ describe('issues', () => {
       expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([optionId]);
     });
 
+    it('rejects several options on a select field and keeps the current one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Priority',
+          fieldType: 'select',
+          options: ['Low', 'High'],
+        })
+      ).data!;
+      const [low, high] = field.options;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+      await value.put({ optionIds: [low.id] });
+
+      expect((await value.put({ optionIds: [low.id, high.id] })).status).toBe(400);
+
+      expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([low.id]);
+    });
+
+    it('stores several options on a multi_select field', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Areas',
+          fieldType: 'multi_select',
+          options: ['Web', 'Api'],
+        })
+      ).data!;
+      const optionIds = field.options.map((option) => option.id);
+      const issue = (await createIssue(asOwner, columnId)).data!;
+
+      const put = await asOwner
+        .issues({ issueId: issue.id })
+        .fields({ fieldId: field.id })
+        .put({ optionIds });
+      expect(put.status).toBe(200);
+
+      const stored = (await fieldValue(asOwner, issue.id, field.id))?.optionIds;
+      expect(new Set(stored)).toEqual(new Set(optionIds));
+    });
+
     it('stores and reads back a number field value', async () => {
       const { asOwner, columnId } = await setupProject();
       const field = (

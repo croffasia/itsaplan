@@ -1330,10 +1330,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   )
 
   // Sets one custom field's value on one issue. For a select or multi_select field,
-  // body.optionIds replaces the full selection. For every other field type, body.value
-  // must match the field's type (text/number/boolean/date/datetime, and the user id of
-  // a project member for a member field). A datetime_range takes its end in
-  // body.valueEnd.
+  // body.optionIds replaces the full selection; a select takes at most one option. For
+  // every other field type, body.value must match the field's type
+  // (text/number/boolean/date/datetime, and the user id of a project member for a
+  // member field). A datetime_range takes its end in body.valueEnd.
   .put(
     '/issues/:issueId/fields/:fieldId',
     async ({ params, body, user, projectId }) => {
@@ -1354,9 +1354,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Set a custom field value',
         description:
-          'Set a custom field value on an issue. A member field takes the user id of a project ' +
-          "member that the field's scope allows; a multi_member field takes userIds, which " +
-          'replaces everyone it holds.',
+          'Set a custom field value on an issue. A select field takes at most one option id ' +
+          'in optionIds; a multi_select field takes several. A member field takes the user id ' +
+          "of a project member that the field's scope allows; a multi_member field takes " +
+          'userIds, which replaces everyone it holds.',
         ...mcpTool('set_issue_field_value'),
       },
     },

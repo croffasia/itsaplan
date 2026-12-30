@@ -2102,10 +2102,10 @@ async function fieldMarkdown(issueId: number, fieldId: number): Promise<string> 
 
 // Sets one field's value on one issue. projectId is the issue's project: the field
 // is resolved inside it, so a field id belonging to another project does not match.
-// For select/multi_select fields, pass optionIds (replaces the full selection); for a
-// multi_member field, userIds (replaces everyone it holds); for every other field
-// type, pass value matching the field's type. A datetime_range takes its end in
-// valueEnd.
+// For select/multi_select fields, pass optionIds (replaces the full selection; a select
+// takes at most one); for a multi_member field, userIds (replaces everyone it holds);
+// for every other field type, pass value matching the field's type. A datetime_range
+// takes its end in valueEnd.
 export async function setIssueFieldValue(
   projectId: number,
   issueId: number,
@@ -2181,6 +2181,9 @@ export async function setIssueFieldValue(
     loggedId = next.length === 1 ? next[0] : null;
   } else if (field.fieldType === 'select' || field.fieldType === 'multi_select') {
     const optionIds = input.optionIds ?? [];
+    if (field.fieldType === 'select' && optionIds.length > 1) {
+      throw new HttpError(400, 'A select field takes one option');
+    }
     // An option must be one of this field's own: the issue_field_option foreign key
     // only requires it to exist somewhere. Resolved before the delete so a rejected
     // request leaves the current selection untouched.

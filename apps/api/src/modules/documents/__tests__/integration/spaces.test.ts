@@ -174,6 +174,29 @@ describe('Docs editors', () => {
     expect((await teamDocs(second, teamA).post({ title: 'Closed again' })).status).toBe(403);
   });
 
+  it("move the space's marker when they change, so open screens reload the rights", async () => {
+    const { owner, workspaceId, teamA, member } = await setup();
+    const marker = async (scope: string) =>
+      (await member.api.sync.rev.get({ query: { scopes: scope } })).data!.revs[scope];
+    const team = `teamDocuments:${teamA}`;
+    const workspace = `workspaceDocuments:${workspaceId}`;
+
+    let before = await marker(team);
+    await teamDocs(owner, teamA).settings.patch({ editors: 'selected', editorIds: [] });
+    expect(await marker(team)).not.toBe(before);
+
+    before = await marker(team);
+    await teamDocs(owner, teamA).settings.patch({
+      editors: 'selected',
+      editorIds: [member.userId],
+    });
+    expect(await marker(team)).not.toBe(before);
+
+    before = await marker(workspace);
+    await ownDocs(owner, workspaceId).settings.patch({ editors: 'selected', editorIds: [] });
+    expect(await marker(workspace)).not.toBe(before);
+  });
+
   it('are changed only by the admins, and only to the members of the Docs', async () => {
     const { owner, workspaceId, teamA, member, admin, designer, outsider } = await setup();
     const team = (who: Person) => teamDocs(who, teamA).settings;

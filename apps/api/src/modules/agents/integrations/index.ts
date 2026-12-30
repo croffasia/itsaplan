@@ -3,7 +3,7 @@ import { noContent } from '#shared/http';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
-import { accessErrors, commonErrors } from '#shared/responses';
+import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { getAgentSettings } from '#modules/settings/service';
@@ -216,11 +216,11 @@ export const integrationRoutes = new Elysia({
       body: updateCredentialBody,
       params: credentialParams,
       teamPermission: ['integrations', 'edit'],
-      response: { 200: CredentialResponse, ...commonErrors },
+      response: { 200: CredentialResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Update a credential',
         description:
-          "Update a credential's label or secret. The integration is fixed. A changed credential is checked with its service like a new one.",
+          "Update a credential's label or secret. The integration is fixed. A changed credential is checked with its service like a new one. A change that overlaps another save of the same credential answers 409.",
       },
     },
   )

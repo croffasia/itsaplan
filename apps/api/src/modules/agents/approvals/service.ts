@@ -354,7 +354,10 @@ export async function listApprovals(
 // those the caller reads.
 export async function countApprovals(
   userId: string,
-  filter: Pick<ApprovalFilter, 'workspaceId' | 'projectIds' | 'teamIds' | 'channelId'>,
+  filter: Pick<
+    ApprovalFilter,
+    'workspaceId' | 'projectIds' | 'teamIds' | 'issueId' | 'documentId' | 'channelId'
+  >,
 ): Promise<{ mine: number; all: number; total: number }> {
   const open = eq(agentApproval.status, 'pending');
   const [row] = await db

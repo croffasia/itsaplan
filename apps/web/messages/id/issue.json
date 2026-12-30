@@ -137,7 +137,7 @@
     "moveChooseProject": "Pilih proyek",
     "moveColumn": "Status",
     "moveColumnMatching": "Status yang sesuai",
-    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Cycle dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada."
+    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Tautan ke isu di proyek ini dan semua tautan ke halaman Dokumen dihapus. Cycle tim tetap ada jika proyek tujuan memakai cycle; cycle proyek dihapus. Inisiatif tetap ada jika Anda dapat menautkannya di proyek tujuan. Orang yang bukan anggota proyek tujuan dihapus sebagai penerima tugas, delegasi, dan pemantau, serta dari bidang kustom."
   },
   "shareTarget": {
     "unavailable": "Konten yang dibagikan sudah kedaluwarsa atau tidak dapat dibuka. Bagikan lagi dari aplikasi asal.",

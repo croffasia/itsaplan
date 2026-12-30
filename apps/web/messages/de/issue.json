@@ -137,7 +137,7 @@
     "moveChooseProject": "Projekt wählen",
     "moveColumn": "Status",
     "moveColumnMatching": "Passender Status",
-    "moveCarriedOver": "Typ, Labels und benutzerdefinierte Felder bleiben erhalten, wenn das Zielprojekt welche mit demselben Namen hat. Zyklus und Verknüpfungen mit Vorgängen in diesem Projekt werden entfernt. Die Initiative bleibt."
+    "moveCarriedOver": "Typ, Labels und benutzerdefinierte Felder bleiben erhalten, wenn das Zielprojekt welche mit demselben Namen hat. Verknüpfungen mit Vorgängen in diesem Projekt und alle Verknüpfungen mit Dokumentseiten werden entfernt. Ein Teamzyklus bleibt, wenn das Zielprojekt Zyklen nutzt; ein Projektzyklus wird entfernt. Die Initiative bleibt, wenn du sie im Zielprojekt verknüpfen kannst. Personen, die nicht Mitglied des Zielprojekts sind, werden als Zugewiesene, Delegierte und Beobachter sowie aus benutzerdefinierten Feldern entfernt."
   },
   "shareTarget": {
     "unavailable": "Die geteilten Inhalte sind abgelaufen oder konnten nicht geöffnet werden. Teile sie erneut aus der ursprünglichen App.",

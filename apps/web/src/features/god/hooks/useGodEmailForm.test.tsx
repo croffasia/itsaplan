@@ -9,7 +9,8 @@ import type { GodEmailForm } from './useGodEmailForm';
 
 // A Microsoft 365 mailbox with MFA is reached with an app registration, not a password:
 // choosing that mode points an empty server at Microsoft, asks for the app's ids and
-// secret instead of the password, and sends them with the provider.
+// secret instead of the password, and sends them with the provider. An empty From falls back
+// to EMAIL_FROM, so a test needs no typed From while that variable is set.
 let saved: InstanceEmailSettingsPatch[] = [];
 
 const settings: InstanceEmailSettings = {
@@ -26,13 +27,16 @@ const settings: InstanceEmailSettings = {
   },
   resend: { enabled: false, hasApiKey: false },
   from: '',
+  defaultFrom: '',
   allowProjects: false,
 };
+let current = settings;
 
 let dom: JSDOM;
 let root: Root;
 let form: GodEmailForm;
 let client: QueryClient;
+let mount: (key: string) => Promise<void>;
 const replaced = ['window', 'document', 'fetch', 'IS_REACT_ACT_ENVIRONMENT'] as const;
 let originals: Map<string, PropertyDescriptor | undefined>;
 
@@ -61,19 +65,22 @@ beforeEach(async () => {
   root = createRoot(dom.window.document.querySelector('#root')!);
   const { useGodEmailForm } = await import('./useGodEmailForm');
   function Probe() {
-    form = useGodEmailForm(settings);
+    form = useGodEmailForm(current);
     return null;
   }
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={client}>
-        <Probe />
-      </QueryClientProvider>,
-    ),
-  );
+  mount = (key: string) =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <Probe key={key} />
+        </QueryClientProvider>,
+      ),
+    );
+  await mount('default');
 });
 
 afterEach(async () => {
+  current = settings;
   await act(async () => root.unmount());
   client.clear();
   dom.window.close();
@@ -132,5 +139,25 @@ describe('useGodEmailForm with Microsoft 365', () => {
       auth: 'microsoft365',
       oauth: { tenantId: 'tenant-1', clientId: 'client-1', clientSecret: 'app-secret' },
     });
+  });
+});
+
+describe('useGodEmailForm From address', () => {
+  it('tests Resend without a typed From only while EMAIL_FROM is set', async () => {
+    await step(() => {
+      form.setEnabled(true);
+      form.setProvider('resend');
+      form.setApiKey('re_test');
+    });
+    assert.equal(form.testable, false);
+
+    current = { ...settings, defaultFrom: 'Plan <noreply@example.com>' };
+    await mount('with EMAIL_FROM');
+    await step(() => {
+      form.setEnabled(true);
+      form.setProvider('resend');
+      form.setApiKey('re_test');
+    });
+    assert.equal(form.testable, true);
   });
 });

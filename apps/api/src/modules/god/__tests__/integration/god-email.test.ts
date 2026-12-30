@@ -47,6 +47,23 @@ describe('god email settings', () => {
     expect(await getInstanceEmailConfig()).toBeNull();
   });
 
+  it('names the EMAIL_FROM address an empty From falls back to', async () => {
+    const { god } = await setup();
+    const env = process.env.EMAIL_FROM;
+    try {
+      process.env.EMAIL_FROM = 'Plan <noreply@example.com>';
+      const set = await god.api.god['email-settings'].get();
+      delete process.env.EMAIL_FROM;
+      const unset = await god.api.god['email-settings'].get();
+
+      expect(set.data).toMatchObject({ from: '', defaultFrom: 'Plan <noreply@example.com>' });
+      expect(unset.data).toMatchObject({ from: '', defaultFrom: '' });
+    } finally {
+      if (env === undefined) delete process.env.EMAIL_FROM;
+      else process.env.EMAIL_FROM = env;
+    }
+  });
+
   it('reuses a saved secret while resolving a draft without changing storage', async () => {
     await setup();
     await setEmailSettings({

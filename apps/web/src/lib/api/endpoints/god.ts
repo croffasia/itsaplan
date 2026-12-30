@@ -104,6 +104,7 @@ export interface InstanceEmailSettings {
   };
   resend: { enabled: boolean; hasApiKey: boolean };
   from: string;
+  defaultFrom: string;
   // Whether projects may deliver their notifications through this provider.
   allowProjects: boolean;
 }

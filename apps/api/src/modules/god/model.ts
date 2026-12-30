@@ -131,6 +131,9 @@ export const EmailSettingsResponse = t.Object({
   }),
   resend: t.Object({ enabled: t.Boolean(), hasApiKey: t.Boolean() }),
   from: t.String(),
+  defaultFrom: t.String({
+    description: 'The EMAIL_FROM variable, used while from is empty. Empty when it is not set.',
+  }),
   // Whether projects may deliver their notifications through this provider instead
   // of configuring one of their own.
   allowProjects: t.Boolean(),

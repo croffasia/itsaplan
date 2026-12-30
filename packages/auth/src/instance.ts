@@ -14,6 +14,7 @@ import {
 } from '@repo/db';
 import { and, eq, gte, like, lt, sql } from 'drizzle-orm';
 import {
+  envFromAddress,
   hasEmailProvider,
   sameSmtpAccount,
   sameSmtpServer,
@@ -234,6 +235,8 @@ export interface InstanceEmailDto {
   };
   resend: { enabled: boolean; hasApiKey: boolean };
   from: string;
+  // The env From that an empty `from` falls back to, so the owner can test without typing it.
+  defaultFrom: string;
   allowProjects: boolean;
 }
 
@@ -277,6 +280,7 @@ function toEmailDto(config: InstanceEmailConfig): InstanceEmailDto {
     },
     resend: { enabled: config.resend.enabled, hasApiKey: config.resend.apiKey.length > 0 },
     from: config.from,
+    defaultFrom: envFromAddress() ?? '',
     allowProjects: config.allowProjects,
   };
 }

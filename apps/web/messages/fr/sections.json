@@ -60,7 +60,7 @@
     },
     "telegram": {
       "label": "Telegram",
-      "description": "Le bot auquel les utilisateurs relient leur compte Telegram, et celui qui envoie les notifications Telegram des projets sans bot dédié."
+      "description": "Le bot auquel les utilisateurs relient leur compte Telegram, et celui qui envoie les notifications Telegram des espaces de travail et des équipes sans bot dédié."
     },
     "slack": {
       "label": "Slack",

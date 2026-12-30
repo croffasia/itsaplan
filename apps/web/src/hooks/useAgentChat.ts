@@ -60,8 +60,8 @@ export type PendingMessage = { id: string; text: string };
 //
 // stop() ends the reply being produced. What the agent wrote before it stays in the
 // transcript, marked stopped. An internal agent's run is bound to the stream, so
-// dropping it is the stop; an external one is answered on the operator's machine and is
-// stopped through the API, which its runner reads on its next report.
+// dropping it is the stop; an external one is stopped through the API, which its runner or
+// its endpoint reads on its next report.
 export function useAgentChat(projectKey: string | null, agentId: number, external: boolean) {
   const t = useTranslations('common.agentChat');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -118,8 +118,9 @@ export function useAgentChat(projectKey: string | null, agentId: number, externa
         )) {
           switch (event.type) {
             case 'text':
-              // The first thing the agent produces is what says a runner took the
-              // message, so the wait ends here rather than on a status of its own.
+              // The first thing the agent produces is what says a runner took the message
+              // or the endpoint started answering, so the wait ends here rather than on a
+              // status of its own.
               setStatus('streaming');
               // Writing the answer means the tool it was using is behind it, which is
               // the only end some CLIs report at all.

@@ -350,6 +350,23 @@ describe('Repository issue sync', () => {
     );
   });
 
+  it('puts a new issue in the first column of the board when no column is chosen', async () => {
+    const s = await setup(fake);
+    const project = s.asOwner.projects({ projectKey: 'MKT' });
+    const inbox = (await project.columns.post({ name: 'Inbox', stateType: 'backlog' })).data!;
+    const backlog = s.columns.find((c) => c.name === 'Backlog')!;
+    await project.columns({ columnId: backlog.id }).delete({ mode: 'delete' });
+    await repository(s).patch({ issueSync: 'one_way' });
+    const [first] = (await project.get()).data!.columns;
+    expect(first!.id).toBe(inbox.id);
+
+    await deliver(s, 'issues', issueEvent('opened', opened));
+
+    const [created] = await boardIssues(s.asOwner);
+    const detail = (await s.asOwner.issues({ issueId: created!.id }).get()).data!;
+    expect(detail.columnId).toBe(inbox.id);
+  });
+
   it('names the host of a linked issue on the board and on the issue, not on a public link', async () => {
     const s = await setup(fake);
     await repository(s).patch({ issueSync: 'one_way' });

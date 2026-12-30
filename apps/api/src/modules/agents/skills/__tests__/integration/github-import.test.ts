@@ -101,4 +101,15 @@ describe('GitHub skill import', () => {
     expect(created.status).toBe(404);
     expect(github.feeds).toEqual(['nope', 'nope/skills', 'nope/skills/foo']);
   });
+
+  it('asks GitHub for refs of at most five segments', async () => {
+    const { api, teamId } = await setup();
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/nope/a/b/c/d/e/f/g',
+    });
+    expect(created.status).toBe(404);
+    expect(github.feeds).toEqual(['nope', 'nope/a', 'nope/a/b', 'nope/a/b/c', 'nope/a/b/c/d']);
+  });
 });

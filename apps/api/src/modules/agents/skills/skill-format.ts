@@ -97,12 +97,15 @@ export const MAX_SKILL_BYTES = 1024 * 1024; // 1 MiB
 const MAX_SKILL_REFS = 25;
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MiB total across SKILL.md + references
 const MAX_DISCOVER_SKILLS = 50;
+// Branch names rarely have more than a few slashes (user/topic/x). The cap bounds the
+// github.com requests one URL can cause; a ref with more segments is not found.
+const MAX_REF_SEGMENTS = 5;
 
 // Repository content is read through jsDelivr, not the GitHub API: the flat listing
 // endpoint returns the whole file tree in one request, and the CDN serves file
 // content. This avoids the GitHub unauthenticated rate limit (60/hour per IP)
 // entirely, with no token. The ref is pinned to a commit sha first (see
-// resolveCommitSha) so both the listing and the content are fresh. Only public
+// resolveCommit) so both the listing and the content are fresh. Only public
 // repositories are served; a repository too large for jsDelivr to index returns 403.
 const JSDELIVR_DATA = 'https://data.jsdelivr.com/v1/packages/gh';
 const JSDELIVR_CDN = 'https://cdn.jsdelivr.net/gh';
@@ -186,7 +189,7 @@ async function resolveCommit(loc: GithubSkillLocation): Promise<{ sha: string; s
   if (/^[0-9a-f]{40}$/i.test(loc.ref)) return { sha: loc.ref, subpath: loc.subpath };
   const segments = loc.subpath ? loc.subpath.split('/') : [];
   const candidates = loc.ref
-    ? Array.from({ length: segments.length + 1 }, (_, i) => ({
+    ? Array.from({ length: Math.min(segments.length, MAX_REF_SEGMENTS - 1) + 1 }, (_, i) => ({
         ref: [loc.ref, ...segments.slice(0, i)].join('/'),
         subpath: segments.slice(i).join('/'),
       }))

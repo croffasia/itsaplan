@@ -210,6 +210,26 @@ describe('project notification preferences', () => {
     expect(res.data).toEqual({ ...defaults, emailEvents: { ...none, assigned: true } });
     expect((await own(api)).Marketing).toEqual(res.data!);
   });
+
+  it('are refused to a team owner who reaches the project without being a member', async () => {
+    const { api, teamId, marketingId } = await setup();
+    const owner = await signUpTestUser({ team: false });
+    const invite = await api.teams({ teamId }).invites.post({ email: owner.email, role: 'owner' });
+    const ownerApi = authedApi(owner.cookie);
+    await ownerApi.invites({ token: invite.data!.token }).accept.post();
+    expect((await ownerApi.projects({ projectKey: 'MKT' }).get()).data!.viewer).toMatchObject({
+      via: 'team',
+    });
+
+    expect((await ofProject(ownerApi, 'MKT').get()).status).toBe(403);
+    const put = await ofProject(ownerApi, 'MKT').put({ emailEvents: none, telegramEvents: none });
+    expect(put.status).toBe(403);
+    const patch = await account(ownerApi).patch({
+      projects: [{ projectId: marketingId, preferences: off }],
+    });
+    expect(patch.status).toBe(403);
+    expect((await account(ownerApi).get()).data!.projects).toEqual([]);
+  });
 });
 
 describe('delivery', () => {

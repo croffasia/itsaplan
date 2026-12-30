@@ -41,10 +41,10 @@ or on the request body is checked in the handler or the service.
   take the reached teams the same way. `listProjects` and `listTeams` answer `via: 'workspace'`
   for what the caller reaches only through the workspace, and `listProjects` answers `via: 'team'`
   for what they reach through their rank in the team, with a workspace role or without one.
-- Two caller checks use the rows. `agentScopeOf` gives every agent of a team only to someone who
+- Three caller checks use the rows. `agentScopeOf` gives every agent of a team only to someone who
   runs the team; anyone else, a workspace admin included, reaches agents they own and those that share a
-  `project_member` row with them. A private view takes a project membership of their own
-  (`via: 'member'`).
+  `project_member` row with them. A private view and the caller's notification preferences for a
+  project take a project membership of their own (`via: 'member'`).
 - **Whether someone else is a member:** assignees, mentions, watchers, notification recipients,
   seats, the last-owner check and SCIM read the rows. A team owner or manager with no
   `project_member` row is in no member list of the project and gets no notifications from it. A

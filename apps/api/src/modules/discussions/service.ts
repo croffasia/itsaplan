@@ -46,8 +46,8 @@ import {
   assertInitiativeAction,
   commentsOnInitiatives,
   getInitiativeOwner,
-  initiativeIssueProjects,
   initiativeReach,
+  initiativeReadAccess,
   reachesTeam,
   visibleInitiatives,
   type InitiativeOwner,
@@ -156,15 +156,13 @@ async function readScope(workspaceId: number, userId: string) {
           .filter((access) => access.rights.read)
           .map((access) => access.space),
       ];
+  const initiativeAccess = await initiativeReadAccess(workspaceId, userId);
   return {
     issueProjects: reads('work_items').map((row) => row.id),
     internalProjects: reads('internal_comments').map((row) => row.id),
     spaces,
-    initiatives: visibleInitiatives(
-      workspaceId,
-      await initiativeReach(workspaceId, userId, 'read'),
-    ),
-    initiativeIssueProjects: await initiativeIssueProjects(workspaceId, userId),
+    initiatives: visibleInitiatives(workspaceId, initiativeAccess.reach),
+    initiativeIssueProjects: initiativeAccess.issueProjects,
   };
 }
 

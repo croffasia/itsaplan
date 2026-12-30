@@ -63,7 +63,10 @@ export async function initiativeIssueProjects(
   userId: string,
   headers?: Headers,
 ): Promise<number[]> {
-  const accesses = await workspaceInitiativeAccesses(workspaceId, userId, headers);
+  return issueProjectsOf(await workspaceInitiativeAccesses(workspaceId, userId, headers));
+}
+
+function issueProjectsOf(accesses: Map<number, ProjectAccess>): number[] {
   return [...accesses]
     .filter(([, access]) => hasPermission(access.permissions, 'work_items', 'read'))
     .map(([id]) => id)
@@ -91,6 +94,30 @@ export async function initiativeReach(
   headers?: Headers,
 ): Promise<InitiativeReach> {
   const accesses = await workspaceInitiativeAccesses(workspaceId, userId, headers);
+  return reachOf(workspaceId, userId, action, accesses, headers);
+}
+
+// initiativeReach for 'read' and initiativeIssueProjects, with the person's projects resolved
+// once.
+export async function initiativeReadAccess(
+  workspaceId: number,
+  userId: string,
+  headers?: Headers,
+): Promise<{ reach: InitiativeReach; issueProjects: number[] }> {
+  const accesses = await workspaceInitiativeAccesses(workspaceId, userId, headers);
+  return {
+    reach: await reachOf(workspaceId, userId, 'read', accesses, headers),
+    issueProjects: issueProjectsOf(accesses),
+  };
+}
+
+async function reachOf(
+  workspaceId: number,
+  userId: string,
+  action: PermissionAction,
+  accesses: Map<number, ProjectAccess>,
+  headers?: Headers,
+): Promise<InitiativeReach> {
   const allowed = [...accesses]
     .filter(([, access]) => hasPermission(access.permissions, 'initiatives', action))
     .map(([id]) => id);

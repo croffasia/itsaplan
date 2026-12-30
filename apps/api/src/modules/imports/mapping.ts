@@ -117,7 +117,7 @@ function cellFor(header: string, parsed: ParsedSheet): string[] {
   return parsed.rows.map((row) => row[index] ?? '');
 }
 
-// A date is accepted as YYYY-MM-DD, DD/MM/YYYY or anything Date.parse reads as a day;
+// A date is accepted as YYYY-MM-DD, DD/MM/YYYY, DD.MM.YYYY or anything Date.parse reads as a day;
 // stored as the bare date the issue's date columns carry. Every result is checked as a
 // calendar day, because the database refuses 2026-02-30 or year 10000 on confirm.
 function parseDateCell(value: string): string | null {

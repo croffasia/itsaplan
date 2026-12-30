@@ -112,7 +112,7 @@ describe('imports', () => {
           'February,2026-02-30',
           'Day first,30/02/2026',
           'Month first,12/31/2026',
-          'Far future,"Jan 1, 10000"',
+          'Far future,+010000-01-01',
         ].join('\n'),
       ).toString('base64'),
       contentType: 'text/csv',

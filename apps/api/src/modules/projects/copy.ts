@@ -460,7 +460,7 @@ export function readTemplateSnapshot(
 
 // Writes what the snapshot holds into the project and returns the old id -> new id maps.
 // Without states the project starts on the default columns, so it has somewhere to put an
-// issue, and without the auto-archive setting on the default thresholds, as a created
+// issue. Without the auto-archive setting it starts on the default thresholds, as a created
 // project does. Each insert sets the new project's ids after the snapshot's fields, so a
 // field an imported snapshot carries never points a row at another project.
 async function applyProjectSnapshot(

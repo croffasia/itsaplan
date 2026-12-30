@@ -150,9 +150,17 @@ export const pulseQuery = t.Object({
 export const throughputQuery = t.Object({ weeks: t.Optional(t.Numeric()) });
 
 export const burnupQuery = t.Object({
-  days: t.Optional(t.Numeric()),
+  days: t.Optional(
+    t.Numeric({ description: 'Days in the series, ending today in UTC: 7-730. Default 90.' }),
+  ),
   initiativeId: t.Optional(t.Numeric()),
-  forecastWeeks: t.Optional(t.Numeric()),
+  forecastWeeks: t.Optional(
+    t.Numeric({
+      description:
+        'Weeks of recent history the forecast reads its rates from, at most the days ' +
+        'returned: 1-12. Default 4.',
+    }),
+  ),
 });
 
 export const activityQuery = t.Object({

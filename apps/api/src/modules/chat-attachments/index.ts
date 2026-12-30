@@ -48,10 +48,6 @@ const EXTENSION_TYPES: Record<string, string> = {
   txt: 'text/plain',
 };
 
-// Object keys are grouped by project so a project's bytes sit under one prefix in
-// the bucket, which is what makes per-project listing, cleanup, and policies
-// possible. The original filename stays the last key segment so the extension is
-// visible in the bucket.
 // Public shape: never exposes the internal serial id or the object key.
 function chatAttachmentDto(a: ChatAttachmentRow) {
   return {

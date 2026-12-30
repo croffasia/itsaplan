@@ -37,7 +37,8 @@ export const customFieldRoutes = new Elysia({
       response: { 200: CustomFieldListResponse, ...commonErrors },
       detail: {
         summary: "List a project's custom fields",
-        description: "List a project's custom fields.",
+        description:
+          'List the project-wide custom fields, plus the fields of issueTypeId when it is sent.',
         ...mcpTool('list_custom_fields'),
       },
     },

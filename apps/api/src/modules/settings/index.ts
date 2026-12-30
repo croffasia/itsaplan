@@ -92,7 +92,7 @@ export const settingsRoutes = new Elysia({
     detail: {
       summary: "Get the release's what's-new screen",
       description:
-        "Get the running release's notes and, for an administrator, the backup taken before its migrations and the report of what they changed. `pending` is false once this user has closed the screen for this version.",
+        "Get the running release's notes and, for the instance owner, the backup taken before its migrations and the report of what they changed. `pending` is false once this user has closed the screen for this version, and for a person who turned the screen off, except the instance owner.",
     },
   })
 

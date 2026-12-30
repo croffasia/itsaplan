@@ -278,10 +278,8 @@ async function countOwnersByProject(projectIds: number[]): Promise<Map<number, n
   return new Map(rows.map((r) => [r.projectId, r.count]));
 }
 
-// Removes the account. Every table that points at a user either cascades (its
-// sessions, accounts, memberships, notifications, preferences) or sets the
-// reference to null (assignee, activity actor, invites), so this is a single
-// delete.
+// Removes the account with deleteAccount, which releases the workspaces it owns and
+// handles its Docs pages before the user row is deleted.
 export async function deleteInstanceUser(userId: string): Promise<void> {
   await deleteAccount(userId);
 }

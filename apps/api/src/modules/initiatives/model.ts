@@ -23,7 +23,9 @@ export const workspaceInitiativesParams = t.Object({ workspaceId: t.Numeric() })
 const filterQueryFields = {
   status: t.Optional(
     t.String({
-      description: 'Comma-separated: proposed, planned, active, completed, canceled. Omit for all.',
+      description:
+        'Comma-separated: proposed, planned, active, completed, canceled. Omit for all; the ' +
+        'groups routes then list only proposed, planned and active.',
     }),
   ),
   search: t.Optional(t.String({ description: 'Matches the title.' })),

@@ -41,7 +41,7 @@ const DocumentSummaryResponse = t.Object({
   visibility: t.Union([t.Literal('public'), t.Literal('private'), t.Literal('restricted')]),
   isLocked: t.Boolean(),
   isPinned: t.Boolean({
-    description: 'Shown on the Docs home to everyone in the project.',
+    description: 'Shown on the Docs home to everyone who reads these Docs.',
   }),
   pinPosition: t.Nullable(
     t.Number({ description: 'The place of a pinned page on the Docs home, lowest first.' }),
@@ -481,7 +481,8 @@ export const documentCommentBody = t.Object({
   body: t.String({
     minLength: 1,
     maxLength: 10_000,
-    description: 'Tag someone who reads the document, or an AI agent, with @username.',
+    description:
+      "Tag someone who reads the document, or an AI agent on a project's page, with @username.",
   }),
   parentId: t.Optional(
     t.String({
@@ -495,7 +496,8 @@ export const documentCommentBody = t.Object({
   version: t.Optional(
     t.Integer({
       minimum: 1,
-      description: 'Document version of the selected text. Required to start a thread.',
+      description:
+        'Document version of the selected text. Required to start a thread on selected text.',
     }),
   ),
 });

@@ -42,8 +42,9 @@ export const boardRoutes = new Elysia({ name: 'boards', detail: { tags: ['Boards
     detail: {
       summary: 'List boards',
       description:
-        "The boards you see: your private ones and the workspace's shared ones that hold a " +
-        'project whose work items you read.',
+        "The boards you see: your private ones, the workspace's shared ones that hold a " +
+        'project whose work items you read, and every shared one of a workspace you own or ' +
+        "administer. A locked workspace's boards are left out.",
     },
   })
 

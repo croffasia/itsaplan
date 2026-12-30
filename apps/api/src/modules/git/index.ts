@@ -150,8 +150,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'List repositories connected to a project',
         description:
-          'List the repositories connected to the project in its settings, with the provider ' +
-          'and the address of the instance each one is on.',
+          'List the GitHub, GitLab, Gitea and Forgejo repositories connected to the project in ' +
+          'its settings, except one whose webhook could not be set up, with the provider and ' +
+          'the address of the instance each one is on.',
         ...mcpTool('list_project_repositories'),
       },
     },

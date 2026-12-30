@@ -68,7 +68,8 @@ export interface MemberRow {
   // roleId is always null.
   roleId: number | null;
   roleName: string | null;
-  // What this member does in the project, free text set by an owner. Empty when unset.
+  // What this member does in the project, free text set by the member or by someone with
+  // members_manage edit. Empty when unset.
   description: string;
   // True when this member is an AI agent's bot user (has an ai_agent row). An agent
   // joins by agent creation or from this list rather than by an invite, and its role

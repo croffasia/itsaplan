@@ -23,9 +23,8 @@ import type { ActorSource } from '#modules/issues/activity';
 // Read-only metrics for the dashboards feature, each counted over a list of projects: one for
 // a project's dashboard, several for one under Home. Every figure is derived from the
 // existing issue / project_column / issue_activity / issue_status tables — there is no
-// analytics storage. This module is the only place in the API that uses GROUP BY and
-// date_trunc; counts are cast to int (Postgres count() returns bigint, which would otherwise
-// arrive as a string).
+// analytics storage. Counts are cast to int (Postgres count() returns bigint, which would
+// otherwise arrive as a string).
 
 // One row per issue closed at or after `since`: when it entered the completed state it
 // is still in. A move between two completed columns falls inside that stretch of the
@@ -257,7 +256,7 @@ export interface PulseBucket {
 // Per-unit heatmap geometry. `rows` cells stack in each column. `aligned` units
 // snap each column to a calendar boundary so the rows carry meaning — an hour
 // column is a day (rows = hours 0..23, `super` = day), a day column is a week
-// (rows = Sun..Sat, `super` = week). Weeks have no such boundary, so they are
+// (rows = Mon..Sun, `super` = week). Weeks have no such boundary, so they are
 // unaligned: each column just packs `rows` consecutive weeks ending at now. fmt
 // is the tooltip label (Postgres to_char pattern).
 const PULSE_UNIT: Record<

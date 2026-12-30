@@ -20,7 +20,11 @@ export const memberScope = t.Union([t.Literal('all'), t.Literal('humans'), t.Lit
 
 export const fieldParams = t.Object({ projectKey: t.String(), fieldId: t.Numeric() });
 
-export const listFieldsQuery = t.Object({ issueTypeId: t.Optional(t.Numeric()) });
+export const listFieldsQuery = t.Object({
+  issueTypeId: t.Optional(
+    t.Numeric({ description: "Adds that issue type's own fields to the project-wide ones." }),
+  ),
+});
 
 // A field option DTO (CustomFieldOptionRow from the service).
 const CustomFieldOptionResponse = t.Object({

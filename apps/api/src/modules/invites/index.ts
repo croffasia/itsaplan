@@ -300,7 +300,8 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         summary: "List a project's invites",
         description:
           "List a project's invites. token is null on an invite you could not send: you cannot " +
-          'create invites, or it is an owner invite you cannot grant.',
+          'create invites, it is an owner invite you cannot grant, or it is a member invite ' +
+          'whose role you cannot grant.',
         ...mcpTool('list_invites'),
       },
     },

@@ -78,8 +78,7 @@ export async function getChatAttachmentProjectId(publicId: string): Promise<numb
   return rows[0]?.projectId ?? null;
 }
 
-// Bytes currently stored for a project as chat attachments. Read before an upload
-// to enforce the instance project quota.
+// Bytes currently stored for a project as chat attachments.
 export async function getProjectChatAttachmentBytes(projectId: number): Promise<number> {
   const rows = await db
     .select({ total: sql<string>`coalesce(sum(${chatAttachment.sizeBytes}), 0)` })

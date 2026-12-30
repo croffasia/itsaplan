@@ -286,20 +286,11 @@ export function parseDate(value: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-// True when a due date ("YYYY-MM-DD") is before today (local) — i.e. overdue. A
-// date of today is not overdue; a null/unparseable value is never overdue.
-export function isOverdue(value: string | null): boolean {
-  const date = parseDate(value);
-  if (!date) return false;
-  const now = new Date();
-  return date.getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-}
-
-// Like isOverdue, but a closed issue (completed or canceled state) is never
-// overdue: its due date passing no longer matters.
+// Whether a due date ("YYYY-MM-DD") is before today in the account's time zone. A closed
+// issue (completed or canceled state) is never overdue: its due date passing no longer matters.
 export function isDueOverdue(value: string | null, stateType?: StateType): boolean {
-  if (stateType === 'completed' || stateType === 'canceled') return false;
-  return isOverdue(value);
+  if (!value || stateType === 'completed' || stateType === 'canceled') return false;
+  return value < displayDay();
 }
 
 // A local Date back to "YYYY-MM-DD" (the wire format the API stores dates in).

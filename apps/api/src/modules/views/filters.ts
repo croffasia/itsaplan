@@ -171,7 +171,10 @@ function matchCondition(
   if (isRollingDueOperator(cond.op)) {
     if (cond.field !== 'dueDate' || !issue.dueDate) return false;
     const days = (Date.parse(issue.dueDate) - today) / 86_400_000;
-    if (cond.op === 'overdue') return days < 0;
+    if (cond.op === 'overdue') {
+      const stateType = columnStateType.get(issue.columnId);
+      return days < 0 && stateType !== 'completed' && stateType !== 'canceled';
+    }
     if (cond.op === 'today') return days === 0;
     return days > 0 && days <= (cond.op === 'next_3_days' ? 3 : 7);
   }

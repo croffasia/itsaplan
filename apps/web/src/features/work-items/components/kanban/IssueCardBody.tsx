@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
-import { formatDurationShort, formatShortDate, isDueOverdue } from '@/utils/dates';
+import { formatDurationShort, formatShortDate } from '@/utils/dates';
 import { formatMinutes } from '@/utils/estimate';
 import type { DisplayProperty, PropertyKey } from '@/utils/viewSettings';
 import {
@@ -35,6 +35,7 @@ import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
 import { useDelegateWorking } from '../../context/useDelegateWorking';
+import { useDueOverdue } from '../../hooks/useDueOverdue';
 
 // One board card's content. Which properties render is driven by `properties`.
 // onOpen opens an issue the card links to; the drag preview passes none.
@@ -64,6 +65,7 @@ export const IssueCardBody = memo(function IssueCardBody({
   const initiative = issue.initiative ?? undefined;
   const cycle = issue.cycle ?? undefined;
   const column = maps.columnById.get(issue.columnId);
+  const overdue = useDueOverdue(issue.dueDate, column?.stateType);
   const project = has('project') ? maps.projectById.get(issue.projectId) : undefined;
   const source = has('source') ? issue.source : null;
   const leadShown = source !== null || has('id');
@@ -163,7 +165,7 @@ export const IssueCardBody = memo(function IssueCardBody({
               icon={<CalendarClock className="size-2.5" />}
               date={issue.dueDate}
               label={t('columns.dueDate')}
-              overdue={isDueOverdue(issue.dueDate, column?.stateType)}
+              overdue={overdue}
             />
           )}
           {has('type') && type && (

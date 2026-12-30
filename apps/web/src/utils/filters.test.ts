@@ -17,6 +17,7 @@ const project = {
   columns: [
     { id: 1, stateType: 'unstarted' },
     { id: 2, stateType: 'completed' },
+    { id: 3, stateType: 'canceled' },
   ],
 } as ProjectDetail;
 
@@ -185,6 +186,17 @@ describe('rolling due dates', () => {
       assert.deepEqual(saved, set);
       assert.deepEqual(ids(saved), shown);
     }
+  });
+
+  it('leaves closed issues out of overdue, and keeps them in the other ranges', () => {
+    const closed = [1, 2, 3].flatMap((columnId) => [
+      { ...issue(columnId, columnId), dueDate: '2028-02-26' },
+      { ...issue(columnId + 10, columnId), dueDate: '2028-02-27' },
+    ]);
+    const shown = (op: FilterCondition['op']) =>
+      applyFilters(closed, { conditions: [due(op)] }, project, '2028-02-27').map((row) => row.id);
+    assert.deepEqual(shown('overdue'), [1]);
+    assert.deepEqual(shown('today'), [11, 12, 13]);
   });
 
   it('reevaluates the same saved conditions on another day, including any and nested sets', () => {

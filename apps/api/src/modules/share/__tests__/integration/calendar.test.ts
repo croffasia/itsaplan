@@ -68,8 +68,17 @@ describe('shared view calendar feed', () => {
     { field: 'dueDate', op: 'next_7_days', shown: ['Tomorrow', 'Third', 'Fourth', 'Seventh'] },
     { field: 'startDate', op: 'today', shown: [] },
   ])('checks $field $op on the public board, issue and feed', async ({ op, field, shown }) => {
-    const { asOwner, columnId, issueId } = await setup();
+    const { asOwner, columnId, issueId, board: projectBoard } = await setup();
     const project = asOwner.projects({ projectKey: 'MKT' });
+    for (const stateType of ['completed', 'canceled']) {
+      const closed = projectBoard.columns.find((c) => c.stateType === stateType)!;
+      const issue = await project.issues.post({
+        columnId: closed.id,
+        title: `Past ${stateType}`,
+        dueDate: '2028-02-27',
+      });
+      expect(issue.status).toBe(201);
+    }
     const dates = {
       Past: '2028-02-27',
       Today: '2028-02-28',

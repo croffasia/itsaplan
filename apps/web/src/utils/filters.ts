@@ -313,7 +313,10 @@ function matchCondition(issue: Issue, cond: FilterCondition, lookup: Lookup): bo
     if (cond.field !== 'dueDate' || !issue.dueDate || lookup.today == null) return false;
     // Both date-only keys parse at UTC midnight, even across a local clock change.
     const days = (Date.parse(issue.dueDate) - lookup.today) / 86_400_000;
-    if (cond.op === 'overdue') return days < 0;
+    if (cond.op === 'overdue') {
+      const stateType = lookup.stateType.get(issue.columnId);
+      return days < 0 && stateType !== 'completed' && stateType !== 'canceled';
+    }
     if (cond.op === 'today') return days === 0;
     return days > 0 && days <= (cond.op === 'next_3_days' ? 3 : 7);
   }

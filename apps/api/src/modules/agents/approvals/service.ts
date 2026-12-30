@@ -40,6 +40,7 @@ import {
   readsItemsOf,
   type DeciderReach,
 } from './access';
+import { isSettled } from './continue';
 import { approvalExtension } from './extension';
 import type { ApprovalSubject, SubjectContent } from './subjects';
 
@@ -199,6 +200,7 @@ function toDto(
     comment: row.comment,
     result: reach === null ? row.result : resultForPeople(row),
     failed: row.failed,
+    isCutOff: row.status === 'approved' && row.result === null && isSettled(row),
     canDecide: row.status === 'pending' && reach !== null && decidesOn(reach, row),
     canOpen: true,
     createdAt: iso(row.createdAt),

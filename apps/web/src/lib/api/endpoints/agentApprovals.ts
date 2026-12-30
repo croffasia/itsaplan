@@ -105,6 +105,8 @@ export interface AgentApproval {
   // Why the approved action failed. Null while it is being done, empty once it succeeded.
   result: string | null;
   failed: boolean;
+  // Approved, and its call never answered: the api stopped while it ran.
+  isCutOff: boolean;
   canDecide: boolean;
   // False for one seen only by a comment that tells of it: what the agent sent is left out.
   canOpen: boolean;

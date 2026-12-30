@@ -148,6 +148,11 @@ export const ApprovalResponse = t.Object({
     }),
   ),
   failed: t.Boolean(),
+  isCutOff: t.Boolean({
+    description:
+      'True for an approved action that never answered, as when the api restarted while it ran. ' +
+      'Whether it was done is unknown.',
+  }),
   canDecide: t.Boolean(),
   canOpen: t.Boolean({
     description:

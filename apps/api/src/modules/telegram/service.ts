@@ -8,6 +8,7 @@ import {
   getDeliveryConfigs,
   getInstanceBotConfig,
   isInstanceBotUsable,
+  telegramBotId,
   telegramSender,
   TELEGRAM_BOT_SECRET_KEY,
   type InstanceBotConfig,
@@ -103,6 +104,12 @@ export async function setInstanceBotSettings(patch: InstanceBotPatch): Promise<I
   };
   const redacted = toBotDto(next);
   await writeSecret(TELEGRAM_BOT_SECRET_KEY, next, redacted);
+  // A different bot can write only to people who press Start in it, so the links made with
+  // the old one would show as connected while every delivery fails. A new token of the same
+  // bot keeps them.
+  if (current.botToken && telegramBotId(botToken) !== telegramBotId(current.botToken)) {
+    await db.delete(userTelegramAccount).where(eq(userTelegramAccount.bot, INSTANCE_BOT));
+  }
   return redacted;
 }
 

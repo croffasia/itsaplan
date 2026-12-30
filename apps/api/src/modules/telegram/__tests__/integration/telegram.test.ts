@@ -56,11 +56,19 @@ describe('telegram', () => {
   describe('accounts', () => {
     const realFetch = globalThis.fetch;
 
+    const bots: Record<string, string> = {
+      '777:own': 'acme_bot',
+      '123:rotated': 'itsaplan_bot',
+      '999:other': 'other_bot',
+    };
+
     beforeEach(() => {
-      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
-        String(input) === 'https://api.telegram.org/bot777:own/getMe'
-          ? Response.json({ ok: true, result: { username: 'acme_bot' } })
-          : realFetch(input, init)) as typeof fetch;
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const token = /^https:\/\/api\.telegram\.org\/bot(.+)\/getMe$/.exec(String(input))?.[1];
+        return token && bots[token]
+          ? Response.json({ ok: true, result: { username: bots[token] } })
+          : realFetch(input, init);
+      }) as typeof fetch;
     });
 
     afterEach(() => {
@@ -136,6 +144,24 @@ describe('telegram', () => {
 
       expect(await accounts(api)).toEqual([{ ...instanceAccount, link: null }]);
       expect(await projectBot(api)).toBe('instance');
+    });
+
+    it('keeps the links to the instance bot for a new token of the same bot only', async () => {
+      const { api, userId } = await setup();
+      await storeBot('123:secret');
+      await db
+        .insert(userTelegramAccount)
+        .values({ userId, chatId: '42', username: 'ann', linkedAt: new Date() });
+
+      const rotated = await api.god['telegram-settings'].put({ botToken: '123:rotated' });
+      expect(rotated.status).toBe(200);
+      expect(await accounts(api)).toMatchObject([{ bot: 'instance', link: { username: 'ann' } }]);
+
+      const replaced = await api.god['telegram-settings'].put({ botToken: '999:other' });
+      expect(replaced.status).toBe(200);
+      expect(await accounts(api)).toEqual([
+        { bot: 'instance', botUsername: 'other_bot', available: true, link: null },
+      ]);
     });
 
     it('polls the instance bot and the own bots of workspaces, one token once', async () => {

@@ -425,7 +425,7 @@
     "botConfigured": "As pessoas conectam sua conta do Telegram abrindo um chat com este bot nas configurações de notificação.",
     "botMissing": "Crie um bot com @BotFather no Telegram e cole seu token aqui.",
     "botToken": "Token do bot",
-    "botTokenHint": "O token é verificado com o Telegram ao salvar, então um errado é recusado aqui em vez de falhar silenciosamente depois.",
+    "botTokenHint": "O token é verificado com o Telegram ao salvar, então um errado é recusado aqui em vez de falhar silenciosamente depois. O token de outro bot desconecta todas as pessoas conectadas ao atual.",
     "resolvedHint": "Resolvido a partir do token. Este é o bot que as pessoas verão ao conectar."
   },
   "slack": {

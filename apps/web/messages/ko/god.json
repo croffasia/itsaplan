@@ -425,7 +425,7 @@
     "botConfigured": "사용자는 알림 설정에서 이 봇과의 채팅을 열어 Telegram 계정을 연결할 수 있습니다.",
     "botMissing": "Telegram에서 @BotFather를 사용해 봇을 생성한 후 토큰을 여기에 붙여넣으세요.",
     "botToken": "봇 토큰",
-    "botTokenHint": "저장할 때 Telegram에서 토큰이 유효한지 확인합니다. 잘못된 토큰은 이 화면에서 거부됩니다.",
+    "botTokenHint": "저장할 때 Telegram에서 토큰이 유효한지 확인합니다. 잘못된 토큰은 이 화면에서 거부됩니다. 다른 봇의 토큰을 저장하면 현재 봇에 연결된 모든 사람의 연결이 끊어집니다.",
     "resolvedHint": "토큰에서 확인된 정보입니다. 계정을 연결할 때 사용자에게 표시되는 봇입니다."
   },
   "slack": {

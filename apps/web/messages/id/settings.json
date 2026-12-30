@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "Perubahan disimpan",
+    "readOnly": "Hanya pemilik proyek atau peran yang bisa mengedit konfigurasi alur kerja yang mengubah pengaturan ini.",
     "subtasks": "Subtugas",
     "subtasksHint": "Hanya penutupan yang disinkronkan. Memindahkan issue antar-status terbuka tidak mengubah hal lain.",
     "completeParent": "Tutup induk saat semua subtugasnya selesai",
@@ -180,6 +181,8 @@
     "dailyLimit": "Batas harian",
     "dailyLimitHint": "Jumlah jam maksimum yang bisa dicatat satu anggota untuk suatu issue per hari. Kosongkan jika tanpa batas.",
     "hours": "jam",
+    "hourCount": "{count, plural, other {# jam}}",
+    "noLimit": "Tanpa batas",
     "checklists": "Checklist",
     "checklistsHint": "Kapan issue bisa diselesaikan.",
     "requireClosedChecklists": "Selesaikan issue hanya jika checklist-nya sudah tuntas",
@@ -191,7 +194,8 @@
     "completedIssues": "Issue selesai",
     "canceledIssues": "Issue dibatalkan",
     "staleHint": "Arsipkan setelah sekian hari tanpa aktivitas.",
-    "days": "hari"
+    "days": "hari",
+    "dayCount": "{count, plural, other {# hari}}"
   },
   "states": {
     "addState": "Tambah status {type}",

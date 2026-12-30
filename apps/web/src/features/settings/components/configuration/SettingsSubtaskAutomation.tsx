@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import SettingsRow from '@/components/common/page/SettingsRow';
-import { Switch } from '@/components/ui/switch';
+import SettingsConfigurationToggle from './SettingsConfigurationToggle';
 import type { SubtaskAutomationForm } from '../../hooks/useSubtaskAutomationForm';
 
 // The Subtasks block of the Configuration page: the two automations that keep a
@@ -17,9 +17,10 @@ export default function SettingsSubtaskAutomation({ form }: { form: SubtaskAutom
           title={t('completeParent')}
           description={t('completeParentHint')}
           control={
-            <Switch
+            <SettingsConfigurationToggle
               checked={form.completeParent}
-              disabled={!form.editable}
+              editable={form.editable}
+              disabled={!form.ready}
               onCheckedChange={form.setCompleteParent}
             />
           }
@@ -28,9 +29,10 @@ export default function SettingsSubtaskAutomation({ form }: { form: SubtaskAutom
           title={t('closeSubtasks')}
           description={t('closeSubtasksHint')}
           control={
-            <Switch
+            <SettingsConfigurationToggle
               checked={form.closeSubtasks}
-              disabled={!form.editable}
+              editable={form.editable}
+              disabled={!form.ready}
               onCheckedChange={form.setCloseSubtasks}
             />
           }

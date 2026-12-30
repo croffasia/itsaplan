@@ -1,17 +1,20 @@
 import { useTranslations } from 'next-intl';
 import SettingsRow from '@/components/common/page/SettingsRow';
 import AutosaveInput from '@/components/common/fields/AutosaveInput';
+import OnOffStatus from '@/components/common/fields/OnOffStatus';
 import { Switch } from '@/components/ui/switch';
 
 // One state group's auto-archive threshold: the switch that turns archiving on for
 // the group and the day count it waits, saved when its field loses focus. The day count
-// stays visible while the group is off, disabled, so the stored value is still readable.
+// stays visible while the group is off, disabled, so the stored value is still readable. A
+// reader gets the state and the day count as text (apps/web/AGENTS.md).
 export default function SettingsAutoArchiveRow({
   title,
   description,
   on,
   days,
   editable,
+  ready,
   onToggle,
   onDays,
 }: {
@@ -20,6 +23,7 @@ export default function SettingsAutoArchiveRow({
   on: boolean;
   days: string;
   editable: boolean;
+  ready: boolean;
   onToggle: (v: boolean) => void;
   onDays: (v: string) => Promise<void>;
 }) {
@@ -30,19 +34,25 @@ export default function SettingsAutoArchiveRow({
       title={title}
       description={description}
       control={
-        <div className="flex shrink-0 items-center gap-3">
-          <AutosaveInput
-            type="number"
-            min={1}
-            value={days}
-            valid={(draft) => /^\d+$/.test(draft.trim()) && Number(draft) >= 1}
-            onSave={onDays}
-            disabled={!editable || !on}
-            className="h-8 w-20"
-          />
-          <span className="text-xs text-muted-foreground">{t('days')}</span>
-          <Switch checked={on} onCheckedChange={onToggle} disabled={!editable} />
-        </div>
+        editable ? (
+          <div className="flex shrink-0 items-center gap-3">
+            <AutosaveInput
+              type="number"
+              min={1}
+              value={days}
+              valid={(draft) => /^\d+$/.test(draft.trim()) && Number(draft) >= 1}
+              onSave={onDays}
+              disabled={!ready || !on}
+              className="h-8 w-20"
+            />
+            <span className="text-xs text-muted-foreground">{t('days')}</span>
+            <Switch checked={on} onCheckedChange={onToggle} disabled={!ready} />
+          </div>
+        ) : (
+          <OnOffStatus on={on}>
+            {on ? t('dayCount', { count: Number(days) }) : t('statusOff')}
+          </OnOffStatus>
+        )
       }
     />
   );

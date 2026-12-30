@@ -12,6 +12,7 @@ import {
 // never sends a default over a value not read yet.
 export interface SubtaskAutomationForm {
   editable: boolean;
+  ready: boolean;
   completeParent: boolean;
   setCompleteParent: (v: boolean) => void;
   closeSubtasks: boolean;
@@ -46,7 +47,8 @@ export function useSubtaskAutomationForm(projectKey: string): SubtaskAutomationF
   }
 
   return {
-    editable: can('workflow_config', 'edit') && settingsQuery.isSuccess,
+    editable: can('workflow_config', 'edit'),
+    ready: settingsQuery.isSuccess,
     completeParent,
     setCompleteParent: (v) => void change({ completeParent: v, closeSubtasks }),
     closeSubtasks,

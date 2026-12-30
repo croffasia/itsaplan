@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "Modifiche salvate",
+    "readOnly": "Solo un proprietario del progetto o un ruolo che può modificare la configurazione del workflow cambia queste impostazioni.",
     "subtasks": "Sotto-task",
     "subtasksHint": "Solo la chiusura è sincronizzata. Spostare un'issue tra stati aperti non cambia altro.",
     "completeParent": "Chiudi la genitore quando i suoi sotto-task sono completati",
@@ -180,6 +181,8 @@
     "dailyLimit": "Limite giornaliero",
     "dailyLimitHint": "Il massimo di ore che un membro può registrare su un'issue in un giorno. Lascia vuoto per nessun limite.",
     "hours": "ore",
+    "hourCount": "{count, plural, one {# ora} other {# ore}}",
+    "noLimit": "Nessun limite",
     "checklists": "Checklist",
     "checklistsHint": "Quando un'issue può essere completata.",
     "requireClosedChecklists": "Completa un'issue solo quando le sue checklist sono finite",
@@ -191,7 +194,8 @@
     "completedIssues": "Issue completate",
     "canceledIssues": "Issue annullate",
     "staleHint": "Archivia dopo questo numero di giorni senza attività.",
-    "days": "giorni"
+    "days": "giorni",
+    "dayCount": "{count, plural, one {# giorno} other {# giorni}}"
   },
   "states": {
     "addState": "Aggiungi stato {type}",

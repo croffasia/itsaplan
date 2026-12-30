@@ -30,6 +30,7 @@ function thresholdsOf(data: AutoArchiveSettings | undefined): Thresholds {
 // a save never sends a default over a value not read yet.
 export interface AutoArchiveForm extends Thresholds {
   editable: boolean;
+  ready: boolean;
   setCompletedOn: (v: boolean) => void;
   saveCompletedDays: (v: string) => Promise<void>;
   setCanceledOn: (v: boolean) => void;
@@ -68,7 +69,8 @@ export function useAutoArchiveForm(projectKey: string): AutoArchiveForm {
   const toggle = (patch: Partial<Thresholds>) => void change(patch).catch(() => undefined);
   return {
     ...shown,
-    editable: can('workflow_config', 'edit') && settingsQuery.isSuccess,
+    editable: can('workflow_config', 'edit'),
+    ready: settingsQuery.isSuccess,
     setCompletedOn: (v) => toggle({ completedOn: v }),
     saveCompletedDays: (v) => change({ completedDays: v }),
     setCanceledOn: (v) => toggle({ canceledOn: v }),

@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "Changes saved",
+    "readOnly": "Only a project owner or a role that can edit the workflow configuration changes these settings.",
     "subtasks": "Subtasks",
     "subtasksHint": "Only closing is synced. Moving an issue between open states changes nothing else.",
     "completeParent": "Close the parent when its subtasks are done",
@@ -180,6 +181,8 @@
     "dailyLimit": "Daily limit",
     "dailyLimitHint": "The most hours one member can log on an issue in a day. Leave empty for no limit.",
     "hours": "hours",
+    "hourCount": "{count, plural, one {# hour} other {# hours}}",
+    "noLimit": "No limit",
     "checklists": "Checklists",
     "checklistsHint": "When an issue can be completed.",
     "requireClosedChecklists": "Complete an issue only when its checklists are done",
@@ -191,7 +194,8 @@
     "completedIssues": "Completed issues",
     "canceledIssues": "Canceled issues",
     "staleHint": "Archive after this many days without activity.",
-    "days": "days"
+    "days": "days",
+    "dayCount": "{count, plural, one {# day} other {# days}}"
   },
   "states": {
     "addState": "Add {type} state",

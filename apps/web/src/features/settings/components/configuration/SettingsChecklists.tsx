@@ -2,9 +2,8 @@ import { useTranslations } from 'next-intl';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import SettingsRow from '@/components/common/page/SettingsRow';
-import OnOffStatus from '@/components/common/fields/OnOffStatus';
-import { Switch } from '@/components/ui/switch';
 import type { ChecklistSettingsForm } from '../../hooks/useChecklistSettingsForm';
+import SettingsConfigurationToggle from './SettingsConfigurationToggle';
 
 export default function SettingsChecklists({ form }: { form: ChecklistSettingsForm }) {
   const t = useTranslations('settings.configuration');
@@ -16,13 +15,11 @@ export default function SettingsChecklists({ form }: { form: ChecklistSettingsFo
           title={t('requireClosedChecklists')}
           description={t('requireClosedChecklistsHint')}
           control={
-            form.editable ? (
-              <Switch checked={form.requireClosed} onCheckedChange={form.setRequireClosed} />
-            ) : (
-              <OnOffStatus on={form.requireClosed}>
-                {t(form.requireClosed ? 'statusOn' : 'statusOff')}
-              </OnOffStatus>
-            )
+            <SettingsConfigurationToggle
+              checked={form.requireClosed}
+              editable={form.editable}
+              onCheckedChange={form.setRequireClosed}
+            />
           }
         />
       </SettingsCard>

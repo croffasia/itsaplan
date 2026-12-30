@@ -423,5 +423,21 @@
     "title": "無法載入資料",
     "hint": "請檢查連線後重試。",
     "retry": "再試一次"
+  },
+  "timezonePicker": {
+    "placeholder": "選擇時區",
+    "empty": "未找到時區。",
+    "groups": {
+      "America": "美洲",
+      "Europe": "歐洲",
+      "Africa": "非洲",
+      "Asia": "亞洲",
+      "Australia": "澳洲",
+      "Pacific": "太平洋",
+      "Atlantic": "大西洋",
+      "Indian": "印度洋",
+      "Antarctica": "南極洲",
+      "Other": "其他"
+    }
   }
 }

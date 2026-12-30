@@ -188,6 +188,7 @@ interface IssueRowParts {
     startDate: string;
     endDate: string;
     completedAt: Date | null;
+    timezone: string;
   } | null;
   labelIds: number[];
   initiativeLabelIds?: number[];
@@ -214,7 +215,7 @@ export function toIssueRow({
     cycle: planned && {
       id: planned.id,
       name: planned.name,
-      status: cycleStatus(planned.startDate, planned.endDate, planned.completedAt),
+      status: cycleStatus(planned),
     },
     assigneeUserId: row.assigneeUserId,
     delegateUserId: row.delegateUserId,
@@ -406,6 +407,7 @@ const issueRowColumns = {
     startDate: cycle.startDate,
     endDate: cycle.endDate,
     completedAt: cycle.completedAt,
+    timezone: cycle.timezone,
   },
   labelIds,
   statusSince,
@@ -1037,11 +1039,11 @@ async function assertInitiative(
   }
 }
 
-// Enforces that a linked cycle belongs to the project or to its team and has not
-// finished: a completed cycle is the record of what it delivered, so no issue is planned
-// into it after the fact. Only checks when the link changes to a non-null value —
-// clearing it, and keeping the cycle an issue is already on, stay allowed. Throws 400
-// otherwise.
+// Enforces that a linked cycle belongs to the project or to its team and takes issues: a
+// completed cycle is the record of what it delivered, so no issue is planned into it after
+// the fact, unless the cycle itself was created after its end. Only checks when the link
+// changes to a non-null value — clearing it, and keeping the cycle an issue is already on,
+// stay allowed. Throws 400 otherwise.
 async function assertCycle(
   projectId: number,
   cycleId: number | null | undefined,
@@ -1059,7 +1061,7 @@ async function assertCycle(
           and(eq(projectTable.id, projectId), eq(projectTable.teamId, ref.teamId)),
         )) > 0));
   if (!ref || !owned) throw new HttpError(400, 'Cycle must belong to this project or its team');
-  if (ref.status === 'completed') throw new HttpError(400, 'A completed cycle takes no new issues');
+  if (!ref.takesIssues) throw new HttpError(400, 'A completed cycle takes no new issues');
 }
 
 // Enforces that a column belongs to the issue's project — issue.column_id only

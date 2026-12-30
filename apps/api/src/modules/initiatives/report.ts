@@ -65,7 +65,7 @@ function issueIds(scope: Scope): Promise<{ issue_id: number }[]> {
 async function timeParts(projectId: number | null, scope: Scope): Promise<CycleTimes> {
   const at = new Date().toISOString();
   const ids = (await issueIds(scope)).map((r) => r.issue_id);
-  const range = { at, start: new Date(0).toISOString(), issueIds: ids };
+  const range = { at, start: new Date(0).toISOString(), timezone: 'UTC', issueIds: ids };
   return cycleTimes(projectId, range, new Map(), projectId != null);
 }
 

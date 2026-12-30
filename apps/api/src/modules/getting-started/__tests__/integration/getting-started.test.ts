@@ -50,6 +50,14 @@ describe('the guide project', () => {
       ownerUserId: userId,
     });
     expect(cycle).toMatchObject({ name: texts.cycle.name, status: 'active' });
+    for (const timezone of ['Pacific/Pago_Pago', 'Pacific/Kiritimati']) {
+      await client.teams({ teamId: projects[0]!.teamId }).timezone.put({ timezone });
+      const [moved] = (await project.cycles.get({ query: {} })).data!;
+      expect(moved).toMatchObject({ timezone, status: 'active' });
+      const { summary } = (await client.cycles({ cycleId: moved!.id }).report.get()).data!;
+      expect(summary.planned.issues).toBeGreaterThan(0);
+      expect(summary.added.issues).toBe(0);
+    }
 
     const teamPath = `/${workspaceSlug}/${teamRef}`;
     const links = {

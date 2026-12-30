@@ -149,6 +149,9 @@ export const team = pgTable(
     // Whether the team plans in team cycles, which span its projects, instead of each
     // project keeping cycles of its own. The two kinds never run in one team at once.
     teamCycles: boolean('team_cycles').notNull().default(false),
+    // The IANA time zone the days of its cycles, and of its projects' cycles, are counted
+    // in. Null reads as UTC until its owner's account has a time zone, which it then takes.
+    timezone: text('timezone'),
     defaultAgentIds: jsonb('default_agent_ids').$type<number[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2134,6 +2137,9 @@ export const cycle = pgTable(
     goal: text('goal').notNull().default(''),
     startDate: date('start_date').notNull(),
     endDate: date('end_date').notNull(),
+    // The time zone its days are counted in: its team's, until it finishes. A finished cycle
+    // keeps the one it ended in, so its report never changes.
+    timezone: text('timezone').notNull().default('UTC'),
     // When the cycle was finished before its planned end date. NULL while it still
     // runs on its dates; once set it is never cleared, and end_date keeps the date
     // the cycle was planned to run until.

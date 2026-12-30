@@ -1109,6 +1109,9 @@
     "managerOnly": "Pemilik dan manajer tim serta pengelola workspace yang mengubah ini.",
     "on": "Aktif",
     "off": "Nonaktif",
+    "timezone": "Zona waktu",
+    "timezoneHint": "Cycle dimulai dan berakhir pada tengah malam di zona waktu ini.",
+    "timezoneSaved": "Zona waktu disimpan",
     "pastKept": "Cycle yang sudah selesai tetap seperti semula.",
     "switchOn": {
       "title": "Beralih ke cycle tim",

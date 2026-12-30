@@ -6,7 +6,8 @@ import { HttpError } from '#shared/lib';
 // A user's own interface preferences, held per account so the same choices apply on
 // every device. One row per user; absent means nothing was changed yet and the
 // request's browser-localized defaults apply, so a read never fails. Timestamps stay
-// UTC everywhere in the API — `timezone` and `timeFormat` only tell the web app how to render them.
+// UTC everywhere in the API — `timezone` and `timeFormat` tell the web app how to render them,
+// and a team its owner creates starts in `timezone`.
 
 // The zone a user reads timestamps in until they choose one.
 export const DEFAULT_TIMEZONE = 'UTC';

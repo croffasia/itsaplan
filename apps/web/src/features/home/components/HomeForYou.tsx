@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { coversProjects } from '@/utils/homeScope';
+import { daysLeft } from '@/utils/cycleDates';
 import { issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useNotificationsQuery, useSetNotificationRead } from '@/services/notifications.service';
@@ -68,11 +69,12 @@ export default function HomeForYou({
     unread.data?.pages.flatMap((page) => page.items) ?? [],
     new Set([...issues.map(({ issue }) => issue.id), ...endingIds]),
   ).filter(({ latest }) => latest.projectId !== null && refs.has(latest.projectId));
-  // When the cycle ends, by its end date; one the running list does not hold ends soon.
+  // One the running list does not hold ends soon.
   const cycleEnds = (cycleId: number | null) => {
-    const endDate = cycleId == null ? undefined : running.cycles.get(cycleId)?.endDate;
-    if (endDate === cycleEnd.from) return 'today';
-    if (endDate === cycleEnd.to) return 'tomorrow';
+    const cycle = cycleId == null ? undefined : running.cycles.get(cycleId);
+    const left = cycle && daysLeft(cycle);
+    if (left === 1) return 'today';
+    if (left === 2) return 'tomorrow';
     return 'other';
   };
   const dueRows = (group: 'overdue' | 'today' | 'thisWeek') =>

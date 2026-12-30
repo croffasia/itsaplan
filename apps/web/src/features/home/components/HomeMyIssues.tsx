@@ -63,7 +63,7 @@ export default function HomeMyIssues({
       key: `cycle:${cycle.id}`,
       title: t('cycle', {
         cycle: [cycle.projectName ?? cycle.teamName, cycle.name].join(' › '),
-        left: tCycles('daysLeft', { days: daysLeft(cycle, dates.date) }),
+        left: tCycles('daysLeft', { days: daysLeft(cycle) }),
       }),
       rows: issues.filter((one) => cycleOf(one) === cycle).map(row),
     })),

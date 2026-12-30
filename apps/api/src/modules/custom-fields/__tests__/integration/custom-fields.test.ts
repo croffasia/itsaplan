@@ -173,6 +173,20 @@ describe('custom-fields', () => {
       expect(created.data).toMatchObject({ fieldType: 'text', memberScope: null });
     });
 
+    it('stores no options on a field that does not hold them', async () => {
+      const { asOwner } = await setupProject();
+      for (const fieldType of ['text', 'number', 'member'] as const) {
+        const created = await fields(asOwner).post({
+          name: `Plain ${fieldType}`,
+          fieldType,
+          options: ['Low', 'High'],
+        });
+        expect(created.status).toBe(201);
+        expect(created.data).toMatchObject({ fieldType, options: [] });
+      }
+      expect((await listFields(asOwner)).flatMap((field) => field.options)).toEqual([]);
+    });
+
     it('rejects a member scope outside the three it offers', async () => {
       const { asOwner } = await setupProject();
       const res = await fields(asOwner).post({

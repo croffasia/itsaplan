@@ -54,7 +54,13 @@ export const createCustomFieldBody = t.Object({
   // Only read for a member field, where it defaults to 'all'.
   memberScope: t.Optional(memberScope),
   showInBody: t.Optional(t.Boolean()),
-  options: t.Optional(t.Array(t.String({ minLength: 1 }), { maxItems: MAX_OPTIONS })),
+  options: t.Optional(
+    t.Array(t.String({ minLength: 1 }), {
+      maxItems: MAX_OPTIONS,
+      description:
+        'The options of a select or multi_select field, in display order. Ignored for other types.',
+    }),
+  ),
 });
 
 // One option on the way in: with an id it renames the option that carries it and

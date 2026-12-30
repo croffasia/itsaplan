@@ -78,7 +78,7 @@
     "leads": "Sahipler ve yöneticiler",
     "leadsHint": "Bu takımı ve projelerini yönetebilen kişiler.",
     "saved": "Takım kaydedildi",
-    "leaveHint": "Takımın tüm projelerinden de ayrılırsınız. Geri dönmek için bir sahibin sizi davet etmesi gerekir.",
+    "leaveHint": "Takımın tüm projelerinden de ayrılırsınız. Geri dönmek için bir sahibin veya yöneticinin sizi davet etmesi gerekir.",
     "delete": {
       "action": "Takımı sil",
       "hint": "Takım, ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Takımdan ayrıl",
-    "description": "<strong>{name}</strong> takımından ve tüm projelerinden ayrılacaksınız. Projeler takımda kalır. Geri dönmek için bir takımdan davet almanız gerekir."
+    "description": "<strong>{name}</strong> takımından ve tüm projelerinden ayrılacaksınız. Projeler takımda kalır. Geri dönmek için bir sahipten veya yöneticiden sizi davet etmesini isteyin."
   },
   "notifications": {
     "ownerOnly": "Bildirim sağlayıcılarını yalnızca takım sahibi yönetebilir.",
@@ -935,7 +935,7 @@
       "saved": "SCIM ayarları kaydedildi",
       "provisioning": "Sağlama (Provisioning)",
       "provisioningConfigured": "Kimlik sağlayıcınız bu çalışma alanına kişileri ekler ve çıkarır.",
-      "provisioningInstance": "Kimlik sağlayıcınız bu örneklemde hesap oluşturur, günceller ve devre dışı bırakır.",
+      "provisioningInstance": "Kimlik sağlayıcınız bu örneklemde hesap oluşturur, günceller, devre dışı bırakır ve siler.",
       "provisioningMissing": "Önce bir belirteç oluşturun.",
       "token": "Belirteç (Token)",
       "noToken": "Henüz belirteç oluşturulmadı",

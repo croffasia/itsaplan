@@ -78,7 +78,7 @@
     "leads": "Owners and managers",
     "leadsHint": "People who can manage this team and its projects.",
     "saved": "Team saved",
-    "leaveHint": "You also leave all projects of the team. To come back, an owner has to invite you.",
+    "leaveHint": "You also leave all projects of the team. To come back, an owner or a manager has to invite you.",
     "delete": {
       "action": "Delete team",
       "hint": "The team and its settings are deleted. Members keep their accounts and other teams.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Leave team",
-    "description": "You leave <strong>{name}</strong> and all its projects. The projects stay with the team. To come back, ask an owner to invite you."
+    "description": "You leave <strong>{name}</strong> and all its projects. The projects stay with the team. To come back, ask an owner or a manager to invite you."
   },
   "notifications": {
     "ownerOnly": "Only the team owner can manage notification providers.",
@@ -935,7 +935,7 @@
       "saved": "SCIM settings saved",
       "provisioning": "Provisioning",
       "provisioningConfigured": "Your identity provider adds people to this workspace and removes them.",
-      "provisioningInstance": "Your identity provider creates, updates and deactivates accounts on this instance.",
+      "provisioningInstance": "Your identity provider creates, updates, deactivates and deletes accounts on this instance.",
       "provisioningMissing": "Generate a token first.",
       "token": "Token",
       "noToken": "No token generated yet",

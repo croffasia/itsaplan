@@ -78,7 +78,7 @@
     "leads": "Propietarios y administradores",
     "leadsHint": "Personas que pueden gestionar este equipo y sus proyectos.",
     "saved": "Equipo guardado",
-    "leaveHint": "También dejas todos los proyectos del equipo. Para volver, un propietario tiene que invitarte.",
+    "leaveHint": "También dejas todos los proyectos del equipo. Para volver, un propietario o un administrador tiene que invitarte.",
     "delete": {
       "action": "Eliminar equipo",
       "hint": "El equipo se elimina con su configuración. Los miembros conservan sus cuentas y sus otros equipos.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Abandonar el equipo",
-    "description": "Dejas <strong>{name}</strong> y todos sus proyectos. Los proyectos se quedan con el equipo. Para volver, pide a un propietario que te invite."
+    "description": "Dejas <strong>{name}</strong> y todos sus proyectos. Los proyectos se quedan con el equipo. Para volver, pide a un propietario o a un administrador que te invite."
   },
   "notifications": {
     "ownerOnly": "Solo el propietario del equipo puede gestionar los proveedores de notificaciones.",
@@ -935,7 +935,7 @@
       "saved": "Los ajustes de SCIM se han guardado",
       "provisioning": "Preparación",
       "provisioningConfigured": "Tu proveedor de identidades añade personas a este espacio de trabajo y las quita.",
-      "provisioningInstance": "Tu proveedor de identidades crea, actualiza y desactive cuentas en esta instancia.",
+      "provisioningInstance": "Tu proveedor de identidades crea, actualiza, desactiva y elimina cuentas en esta instancia.",
       "provisioningMissing": "Genera primero un token.",
       "token": "Token",
       "noToken": "Todavía no se ha generado un token",

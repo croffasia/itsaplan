@@ -24,7 +24,7 @@ export const IssueAttachmentListResponse = t.Array(
 );
 
 // What a readable file holds: a parsed table for a spreadsheet or document, the full
-// text for a text file or a PDF.
+// text for a text file, a PDF or a document without a table.
 export const AttachmentContent = t.Object({
   table: t.Optional(
     t.Object({

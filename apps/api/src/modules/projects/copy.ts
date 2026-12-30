@@ -716,6 +716,7 @@ export async function copyProject(
             isPinned: d.isPinned,
             pinPosition: d.pinPosition,
             archivedAt: d.archivedAt,
+            archivedByUserId: d.archivedAt ? ownerId : null,
             position: d.position,
             ownerUserId: ownerId,
             createdByUserId: ownerId,

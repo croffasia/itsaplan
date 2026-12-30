@@ -919,6 +919,31 @@ describe('documents', () => {
     ).not.toBeNull();
   });
 
+  it('keeps who archived a page when someone else deletes its archived parent', async () => {
+    const owner = await setupOwnerProject();
+    const member = await addMember(owner.api);
+    const root = (await documents(member.api).post({ title: 'Root' })).data!;
+    const child = (await documents(member.api).post({ title: 'Child', parentId: root.id })).data!;
+    const archived = await member.api.documents({ documentId: root.id }).archive.post({
+      version: root.version,
+    });
+    expect(archived.data).toMatchObject({ archivedByUserId: member.userId });
+
+    const deleted = await owner.api
+      .documents({ documentId: root.id })
+      .delete({}, { query: { version: archived.data!.version } });
+    expect(deleted.status).toBe(204);
+    const list = await documents(owner.api).get({ query: { archived: 'true' } });
+    expect(list.data).toMatchObject([
+      { id: child.id, archivedByUserId: member.userId, updatedByUserId: owner.userId },
+    ]);
+
+    const restored = await member.api
+      .documents({ documentId: child.id })
+      .restore.post({ version: list.data![0]!.version });
+    expect(restored.data).toMatchObject({ archivedAt: null, archivedByUserId: null });
+  });
+
   it('uses optimistic versions for archive, restore, and permanent delete', async () => {
     const { api } = await setupOwnerProject();
     const page = (await documents(api).post({ title: 'Lifecycle' })).data!;

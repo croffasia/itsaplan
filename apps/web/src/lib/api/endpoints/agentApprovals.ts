@@ -102,7 +102,8 @@ export interface AgentApproval {
   decidedBy: ApprovalPerson | null;
   decidedAt: string | null;
   comment: string | null;
-  // Why the approved action failed. Null while it is being done, empty once it succeeded.
+  // Why the approved action failed. Null while it is being done or once it was cut off, empty
+  // once it succeeded.
   result: string | null;
   failed: boolean;
   // Approved, and its call never answered: the api stopped while it ran.

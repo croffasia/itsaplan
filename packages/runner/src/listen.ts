@@ -59,14 +59,14 @@ export interface Listener {
 // One feed of one agent: at most `limit` tasks at a time, the rest in the order they came.
 // The instance sends a task again when its lease runs out, so a task already held here is
 // not started a second time.
-function feed<T extends { id: number }>(
+function feed<T extends { id: number; attempts?: number }>(
   limit: number,
   work: (item: T) => Promise<void>,
   inFlight: Set<Promise<void>>,
 ): (item: T) => void {
   let active = 0;
   const waiting: (() => void)[] = [];
-  const held = new Set<number>();
+  const held = new Map<number, { item: T; started: boolean }>();
   const acquire = () => {
     if (active < limit) {
       active++;
@@ -82,10 +82,21 @@ function feed<T extends { id: number }>(
     else active--;
   };
   return (item) => {
-    if (held.has(item.id)) return;
-    held.add(item.id);
+    const existing = held.get(item.id);
+    if (existing) {
+      // A waiting task cannot heartbeat yet. Keep its place but use the latest lease.
+      if (!existing.started && (item.attempts ?? 0) > (existing.item.attempts ?? 0)) {
+        existing.item = item;
+      }
+      return;
+    }
+    const entry = { item, started: false };
+    held.set(item.id, entry);
     const task = acquire()
-      .then(() => work(item))
+      .then(() => {
+        entry.started = true;
+        return work(entry.item);
+      })
       .finally(() => {
         held.delete(item.id);
         release();

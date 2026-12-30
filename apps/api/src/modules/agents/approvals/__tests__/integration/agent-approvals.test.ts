@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { agentApproval, agentRun, db, notificationDelivery, user } from '@repo/db';
 import { asc, eq, sql } from 'drizzle-orm';
+import { setWorkspaceLocks } from '#shared/workspace-locks';
 import { createAgent, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
 import {
   apiKeyApi,
@@ -1143,7 +1144,7 @@ describe('agent approvals', () => {
       expect((await runs())[1]).toMatchObject({ parentRunId: runId, issueId: null });
     });
 
-    async function runThatAsks() {
+    async function setupInternalAgent() {
       const { owner, asOwner, issueId } = await setup();
       issueToDelete = await addIssue(asOwner, 'Old one');
       const created = await createAgent(asOwner, 'MKT', {
@@ -1157,7 +1158,11 @@ describe('agent approvals', () => {
         }),
         model: 'any-model',
       });
-      const agent = created.data!.agent;
+      return { owner, asOwner, issueId, agent: created.data!.agent };
+    }
+
+    async function runThatAsks() {
+      const { owner, asOwner, issueId, agent } = await setupInternalAgent();
       const runId = await enqueueAgentRun({
         agentId: agent.id,
         projectId: agent.projects[0].id,
@@ -1191,6 +1196,50 @@ describe('agent approvals', () => {
       expect(await runDecisions(next[0].id)).toContain(
         'Approved by Owner, but it was cut off. Check whether it was done.',
       );
+    });
+
+    it('does not requeue an internal schedule follow-up after a workspace lock refuses it', async () => {
+      const { owner, asOwner, agent } = await setupInternalAgent();
+      const schedules = asOwner.projects({ projectKey: 'MKT' })['agent-schedules'];
+      const scheduleId = (
+        await schedules.post({
+          agentId: agent.id,
+          name: 'Triage',
+          prompt: 'Clean up the old issues',
+          cron: '0 9 * * *',
+        })
+      ).data!.id;
+      const runId = (await schedules({ scheduleId }).run.post()).data!.runId;
+      await processAgentRuns();
+      const [request] = await openRequests(asOwner);
+      const decision = await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+        approve: false,
+      });
+      expect(decision.status).toBe(200);
+      const [, next] = await runs();
+      expect(next).toMatchObject({
+        parentRunId: runId,
+        scheduleId,
+        trigger: 'approval',
+        status: 'pending',
+      });
+
+      // If the poller deletes the follow-up, the old decision is due for recovery.
+      await db
+        .update(agentApproval)
+        .set({ decidedAt: new Date(Date.now() - 20 * 60_000) })
+        .where(eq(agentApproval.id, request.id));
+      setWorkspaceLocks({ locked: () => new Set([owner.workspaceId!]), message: 'Locked' });
+      try {
+        await processAgentRuns();
+        await continueInterruptedRuns();
+        const [, ...followUps] = await runs();
+        expect(followUps).toEqual([
+          expect.objectContaining({ id: next.id, status: 'failed', lastError: 'Locked' }),
+        ]);
+      } finally {
+        setWorkspaceLocks();
+      }
     });
 
     it('goes on in a run that is told the decision', async () => {

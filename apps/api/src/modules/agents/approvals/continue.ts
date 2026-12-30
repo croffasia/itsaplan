@@ -57,6 +57,7 @@ export async function continueRun(runId: number): Promise<void> {
         requestedByUserId: run.requestedByUserId,
         startedByUserId: decided.at(-1)!.decidedByUserId,
         parentRunId: run.id,
+        scheduleId: run.scheduleId,
         prompt: run.prompt,
         trigger: 'approval',
         conversation: { id: run.threadId, continues: true },

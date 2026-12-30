@@ -260,6 +260,8 @@ export interface RunnableTool {
   description: string;
   inputSchema: z.ZodType;
   images?: boolean;
+  // What a call changes; absent for a tool that only reads.
+  effect?: ToolEffect;
   run: (input: Record<string, unknown>) => Promise<unknown>;
   runApproved: (input: Record<string, unknown>) => Promise<unknown>;
 }
@@ -277,7 +279,6 @@ export async function agentToolSet(
   type Runnable = Omit<RunnableTool, 'run'> & {
     action: string;
     title: string;
-    effect?: ToolEffect;
   };
   const tools: Runnable[] = [];
   for (const row of rows) {
@@ -323,7 +324,7 @@ export async function agentToolSet(
   for (const tool of tools) counts.set(tool.name, (counts.get(tool.name) ?? 0) + 1);
   // A suffixed name can be one another tool has: the later of the two is left out.
   const used = new Set<string>();
-  return tools.flatMap(({ action, title, effect, ...tool }) => {
+  return tools.flatMap(({ action, title, ...tool }) => {
     const name = counts.get(tool.name)! > 1 ? `${tool.name}_${tool.id}` : tool.name;
     if (used.has(name)) return [];
     used.add(name);
@@ -332,7 +333,7 @@ export async function agentToolSet(
         agent,
         action,
         title,
-        effect,
+        effect: tool.effect,
         tool: name,
         agentToolId: tool.id,
         args: input,

@@ -20,6 +20,8 @@ export interface AgentWork {
   runId: number | null;
   threadId?: string | null;
   projectIds?: number[];
+  // Called before a tool that changes something runs: its change can stay even when the call fails.
+  onWrite?: () => void;
 }
 
 const working = new AsyncLocalStorage<AgentWork>();

@@ -8,7 +8,6 @@ export class RunBudget {
   private waited = 0;
   private timer?: ReturnType<typeof setTimeout>;
   enabled = false;
-  usedTool = false;
 
   constructor(
     private readonly executionMs: number,
@@ -22,10 +21,6 @@ export class RunBudget {
   async enable() {
     if (!(await this.reserve())) throw new Error('Agent run claim expired');
     this.enabled = true;
-  }
-
-  toolStarted() {
-    this.usedTool = true;
   }
 
   beginWait(): () => void {

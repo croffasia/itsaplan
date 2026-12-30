@@ -23,6 +23,7 @@ export function buildCustomTools(
       inputSchema: item.inputSchema,
       toModelOutput: item.images ? imageModelOutput : undefined,
       execute: async (input) => {
+        if (item.effect) work.onWrite?.();
         try {
           return await actFor(work, () => item.run(input as Record<string, unknown>));
         } catch (err) {

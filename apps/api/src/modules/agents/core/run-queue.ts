@@ -45,13 +45,14 @@ export function runRetryDelayMs(attempts: number): number {
 // one at a time, oldest first: a run waits while another of them holds a slot (claimed and
 // inside its lease, or waiting out a retry), and while an older one is due, which the same
 // claim takes instead. So do the runs an extension queues in one conversation of its own. The
-// runs of a schedule on no issue share a thread as well, but do not wait for each other.
+// independent starts of a schedule on no issue can run together. A follow-up after an
+// approval resumes the conversation, so it still waits its turn.
 export const runTurn = sql`NOT EXISTS (
   SELECT 1 FROM agent_run o
   WHERE o.agent_id = q.agent_id AND o.id <> q.id
     AND (o.issue_id = q.issue_id OR o.document_id = q.document_id
       OR o.initiative_id = q.initiative_id
-      OR (q.schedule_id IS NULL AND o.thread_id = q.thread_id))
+      OR ((q.schedule_id IS NULL OR q.trigger = 'approval') AND o.thread_id = q.thread_id))
     AND o.status = 'pending'
     AND ((o.started_at IS NOT NULL AND o.next_attempt_at > now())
       OR (o.next_attempt_at <= now() AND o.id < q.id))
@@ -148,6 +149,7 @@ export async function enqueueAgentRun(
     requestedByUserId?: string | null;
     startedByUserId?: string | null;
     parentRunId?: number | null;
+    scheduleId?: number | null;
     // A mention in a document comment: the document and the comment, with no issue.
     documentId?: number;
     sourceDocumentCommentId?: string;
@@ -175,6 +177,7 @@ export async function enqueueAgentRun(
       requestedByUserId: input.requestedByUserId,
       startedByUserId: input.startedByUserId,
       parentRunId: input.parentRunId,
+      scheduleId: input.scheduleId,
       rootRunId: rootRunOf(input.parentRunId),
       documentId: input.documentId,
       sourceDocumentCommentId: input.sourceDocumentCommentId,

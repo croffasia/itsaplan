@@ -122,6 +122,7 @@ export default function TeamProjectPanel({
                   ownerCount={project.owners.length}
                   viewerId={session?.user.id}
                   teamName={teamName}
+                  writable={writable}
                   canEdit={canEdit}
                   canDelete={canDelete}
                   canAdd={canAdd}

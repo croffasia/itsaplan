@@ -22,8 +22,8 @@ import WorkspaceTemplateSaveModal from '../WorkspaceTemplateSaveModal';
 // all three, an owner also deletes — and saving as a template their role in the
 // workspace, whose owner and admins keep its templates. Leaving follows their membership
 // in the project, which its last owner, and anyone a provisioned group put there, cannot
-// give up. The API refuses every change to an archived project but restoring, copying and
-// deleting it, so editing and leaving are not offered.
+// give up. The API refuses every change to an archived project but restoring, copying,
+// deleting and saving it as a template, so editing and leaving are not offered.
 export default function TeamProjectActions({
   teamId,
   teamRole,

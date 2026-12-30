@@ -31,6 +31,7 @@ export default function TeamProjectMembers({
   teamName,
   ownerCount,
   viewerId,
+  writable,
   canEdit,
   canDelete,
   canAdd,
@@ -44,6 +45,7 @@ export default function TeamProjectMembers({
   teamName: string;
   ownerCount: number;
   viewerId: string | undefined;
+  writable: boolean;
   canEdit: boolean;
   canDelete: boolean;
   canAdd: boolean;
@@ -117,6 +119,7 @@ export default function TeamProjectMembers({
                 catalog={catalogQuery.data}
                 self={member.userId === viewerId}
                 isLastOwner={member.role === 'owner' && ownerCount === 1}
+                writable={writable}
                 canEdit={canEdit}
                 canDelete={canDelete}
                 canGrantOwner={canGrantOwner}

@@ -27,6 +27,7 @@ export default function TeamProjectMemberCard({
   catalog,
   self,
   isLastOwner,
+  writable,
   canEdit,
   canGrantOwner,
   canDelete,
@@ -37,6 +38,7 @@ export default function TeamProjectMemberCard({
   catalog: PermissionCatalog | undefined;
   self: boolean;
   isLastOwner: boolean;
+  writable: boolean;
   canEdit: boolean;
   canGrantOwner: boolean;
   canDelete: boolean;
@@ -53,7 +55,8 @@ export default function TeamProjectMemberCard({
   // The last owner cannot be demoted, so their role has nothing left to change.
   const canReassign = canEdit && !self && !provisioned && !isLastOwner;
   const canRevoke = canDelete && !self && !member.isAgent && !provisioned && !isLastOwner;
-  const canDescribe = !member.isAgent && (self || canEdit);
+  // An archived project refuses even a member's own description.
+  const canDescribe = writable && !member.isAgent && (self || canEdit);
   const displayName = member.name || member.email;
 
   return (

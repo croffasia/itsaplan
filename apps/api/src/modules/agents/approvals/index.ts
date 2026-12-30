@@ -10,6 +10,7 @@ import { paginate } from '#shared/pagination';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { idList } from '#shared/schemas';
 import { resolveDiscussion } from '#modules/discussions/service';
+import { initiativeIssueProjects } from '#modules/initiatives/access';
 import { isAgentUser } from '../core/service';
 import { isOnWorkItems } from './access';
 import { listApprovalActionOptions, listApprovalActions } from './actions';
@@ -66,13 +67,23 @@ export const agentApprovalRoutes = new Elysia({
     async ({ query, user, request }) => {
       const { channel, limit, cursor, projectIds, teamIds, ...filter } = query;
       const { issueId, documentId, initiativeId } = filter;
+      const userId = requireUser(user).id;
       if (issueId != null) await resolveDiscussion('issue', issueId, user, request);
       if (documentId != null) await resolveDiscussion('document', documentId, user, request);
-      if (initiativeId != null) await resolveDiscussion('initiative', initiativeId, user, request);
+      let initiativeProjectIds: number[] | undefined;
+      if (initiativeId != null) {
+        const target = await resolveDiscussion('initiative', initiativeId, user, request);
+        if (target.kind === 'initiative') {
+          const { workspaceId } = target.owner;
+          const { headers } = request;
+          initiativeProjectIds = await initiativeIssueProjects(workspaceId, userId, headers);
+        }
+      }
       return listApprovals(
-        requireUser(user).id,
+        userId,
         {
           ...filter,
+          initiativeProjectIds,
           projectIds: idList(projectIds),
           teamIds: idList(teamIds),
           channelId: channelOf(channel),

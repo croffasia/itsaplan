@@ -113,8 +113,8 @@ function mergeSecret(current: string, next: string | undefined): string {
 
 type TelegramConfig = NotificationConfig['telegram'];
 
-// A token is checked with Telegram before it is turned on, which also gives the name for the
-// link people connect through.
+// A token is checked with Telegram when it is new, and before it is turned on while its name was
+// never resolved. The check also gives the name for the link people connect through.
 async function applyTelegramPatch(
   current: TelegramConfig,
   patch: NonNullable<NotificationSettingsPatch['telegram']>,
@@ -123,8 +123,12 @@ async function applyTelegramPatch(
   // Without a choice of bot a new token turns its own bot on, and anything else keeps the bot.
   const own = patch.own ?? (patch.botToken?.trim() ? true : current.own);
   if (patch.enabled && own && !botToken) throw new HttpError(400, 'Add the bot token first');
-  const known = botToken === current.botToken ? current.botUsername : '';
-  const botUsername = patch.enabled && own && !known ? await fetchBotUsername(botToken) : known;
+  const isNew = botToken !== current.botToken;
+  const known = isNew ? '' : current.botUsername;
+  const botUsername =
+    botToken && !known && (isNew || (patch.enabled && own))
+      ? await fetchBotUsername(botToken)
+      : known;
   return { enabled: patch.enabled, own, botToken, botUsername };
 }
 

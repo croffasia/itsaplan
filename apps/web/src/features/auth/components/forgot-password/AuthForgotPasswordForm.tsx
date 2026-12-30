@@ -28,7 +28,7 @@ export default function AuthForgotPasswordForm() {
   // holds the password then.
   const authConfig = useAuthConfig();
   const passwordEnabled = authConfig?.emailPassword !== false;
-  // Without a mail provider the api drops the reset mail, so a "sent" answer would be false.
+  // Without a mail provider the api drops the reset mail, so the "sent" panel would be false.
   const canSendMail = authConfig?.emailEnabled !== false;
 
   function onSubmit(event: FormEvent) {

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
-import { cycleEndWindow, homeDue, homeInitiativeGroup, weekEndOf } from './homeDue';
+import { displayDaySnapshot, setDisplayTimezone } from '@/utils/dates';
+import { cycleEndWindow, homeDates, homeDue, homeInitiativeGroup, weekEndOf } from './homeDue';
 
 describe('homeDue', () => {
   const today = '2026-12-09';
@@ -48,4 +50,33 @@ describe('cycleEndWindow', () => {
       to: '2026-12-14',
     });
   });
+});
+
+it('uses the account week and cycle dates across Sunday midnight', () => {
+  const setSystemTime = createRequire(import.meta.url)('bun:test').setSystemTime as (
+    now?: Date,
+  ) => void;
+  try {
+    setSystemTime(new Date('2026-12-27T19:00:00Z'));
+    setDisplayTimezone('Asia/Bangkok');
+    const monday = homeDates(displayDaySnapshot().day);
+    assert.deepEqual(homeDates(), monday);
+    assert.equal(monday.today, '2026-12-28');
+    assert.equal(monday.weekEnd, '2027-01-03');
+    assert.deepEqual(monday.cycleEnd, { from: '2026-12-28', to: '2026-12-29' });
+    assert.equal(homeDue('2026-12-28', monday.today, monday.weekEnd), 'today');
+    assert.equal(
+      homeInitiativeGroup({ targetDate: '2027-01-01', health: null }, monday.today, monday.weekEnd),
+      'thisWeek',
+    );
+
+    setDisplayTimezone('UTC');
+    const sunday = homeDates();
+    assert.equal(sunday.weekEnd, '2026-12-27');
+    assert.deepEqual(sunday.cycleEnd, { from: '2026-12-27', to: '2026-12-28' });
+    assert.equal(homeDue('2026-12-28', sunday.today, sunday.weekEnd), 'later');
+  } finally {
+    setSystemTime();
+    setDisplayTimezone('');
+  }
 });

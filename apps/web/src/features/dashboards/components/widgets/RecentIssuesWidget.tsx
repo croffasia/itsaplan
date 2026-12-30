@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useFilterDay } from '@/hooks/useFilterDay';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
@@ -28,15 +29,16 @@ export default function RecentIssuesWidget({ config }: { config: WidgetConfig })
   const sort = config.sort ?? 'created';
   const limit = config.limit ?? 10;
   const filters: FilterSet = config.filters ?? EMPTY_FILTER_SET;
+  const today = useFilterDay(filters);
 
   const matched = useMemo(() => {
     if (!project) return [];
-    return [...applyFilters(project.issues, filters, project)].sort((a, b) =>
+    return [...applyFilters(project.issues, filters, project, today?.day)].sort((a, b) =>
       sort === 'updated'
         ? b.updatedAt.localeCompare(a.updatedAt)
         : b.createdAt.localeCompare(a.createdAt),
     );
-  }, [project, filters, sort]);
+  }, [project, filters, sort, today]);
   const issues = matched.slice(0, limit);
 
   const columnById = useMemo(

@@ -1,14 +1,39 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { afterEach, describe, it } from 'node:test';
 import {
   addPersianMonths,
   formatDateTime,
   formatDateTimeRange,
   formatTime,
+  isDueOverdue,
   setDisplayTimeFormat,
   setDisplayTimezone,
   toDateStr,
 } from './dates';
+
+const setSystemTime = createRequire(import.meta.url)('bun:test').setSystemTime as (
+  now?: Date,
+) => void;
+
+describe('isDueOverdue', () => {
+  afterEach(() => {
+    setSystemTime();
+    setDisplayTimezone('');
+  });
+
+  it('compares the due date of an open issue with the day in the account time zone', () => {
+    setSystemTime(new Date('2026-12-30T00:30:00Z'));
+    setDisplayTimezone('America/New_York');
+    assert.equal(isDueOverdue('2026-12-29', 'started'), false);
+    assert.equal(isDueOverdue('2026-12-28', 'started'), true);
+    setDisplayTimezone('Europe/Kyiv');
+    assert.equal(isDueOverdue('2026-12-29', 'started'), true);
+    assert.equal(isDueOverdue('2026-12-29', 'completed'), false);
+    assert.equal(isDueOverdue('2026-12-29', 'canceled'), false);
+    assert.equal(isDueOverdue(null, 'started'), false);
+  });
+});
 
 describe('addPersianMonths', () => {
   it('steps to day 1 of the next or previous solar Hijri month', () => {

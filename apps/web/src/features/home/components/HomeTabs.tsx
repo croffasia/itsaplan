@@ -7,7 +7,7 @@ import TabCount from '@/components/common/TabCount';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAwaitingInitiativesQuery, useHomeCountsQuery } from '../services/home.service';
-import { cycleEndWindow, weekEndOf } from '../utils/homeDue';
+import type { HomeDates } from '../utils/homeDue';
 import HomeForYou from './HomeForYou';
 import HomeInitiatives from './HomeInitiatives';
 import HomeInvites from './HomeInvites';
@@ -17,10 +17,12 @@ import HomeMyIssues from './HomeMyIssues';
 // reads its list when it opens; the counts come at once. The page opens on the first tab that
 // holds something, and stays on it when that tab empties.
 export default function HomeTabs({
+  dates,
   user,
   projectIds,
   refs,
 }: {
+  dates: HomeDates;
   user: { id: string; email: string; emailVerified: boolean };
   projectIds: number[] | null;
   refs: Map<number, string>;
@@ -28,9 +30,8 @@ export default function HomeTabs({
   const t = useTranslations('home.tabs');
   const tNav = useTranslations('nav');
   const [tab, setTab] = useState<string>();
-  const now = new Date();
-  const weekEnd = weekEndOf(now);
-  const countsQuery = useHomeCountsQuery(projectIds, weekEnd, cycleEndWindow(now));
+  const { weekEnd, cycleEnd } = dates;
+  const countsQuery = useHomeCountsQuery(projectIds, weekEnd, cycleEnd);
   const initiativesQuery = useAwaitingInitiativesQuery(useCurrentWorkspace()?.id, weekEnd);
   const openIssue = useShell().onOpenHomeIssue;
   const readsWorkItems = useHomeReadsWorkItems();
@@ -67,13 +68,24 @@ export default function HomeTabs({
       </div>
       {!tab && <ListSkeleton rows={5} />}
       <TabsContent value="forYou">
-        <HomeForYou userId={user.id} projectIds={projectIds} refs={refs} onOpenIssue={openIssue} />
+        <HomeForYou
+          dates={dates}
+          userId={user.id}
+          projectIds={projectIds}
+          refs={refs}
+          onOpenIssue={openIssue}
+        />
       </TabsContent>
       <TabsContent value="myIssues">
-        <HomeMyIssues userId={user.id} projectIds={projectIds} onOpenIssue={openIssue} />
+        <HomeMyIssues
+          dates={dates}
+          userId={user.id}
+          projectIds={projectIds}
+          onOpenIssue={openIssue}
+        />
       </TabsContent>
       <TabsContent value="initiatives">
-        <HomeInitiatives />
+        <HomeInitiatives dates={dates} />
       </TabsContent>
       <TabsContent value="invites">
         <HomeInvites user={user} />

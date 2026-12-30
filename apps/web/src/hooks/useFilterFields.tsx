@@ -45,6 +45,8 @@ import {
   type FilterValue,
 } from '@/utils/filters';
 import {
+  isRollingDueOperator,
+  needsFilterValue,
   OPERATORS_BY_KIND,
   type FieldKind,
   type FieldOption,
@@ -386,7 +388,7 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
           label: projectLabel(p),
         })),
       },
-      { field: 'dueDate', label: t('fields.dueDate'), icon: <CalendarClock />, kind: 'date' },
+      { field: 'dueDate', label: t('fields.dueDate'), icon: <CalendarClock />, kind: 'dueDate' },
       { field: 'startDate', label: t('fields.startDate'), icon: <Calendar />, kind: 'date' },
       { field: 'created', label: t('fields.created'), icon: <CalendarPlus />, kind: 'date' },
       { field: 'updated', label: t('fields.updated'), icon: <CalendarSync />, kind: 'date' },
@@ -421,14 +423,14 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
 
   // Short display of a condition's chosen values for the pill.
   const valuesLabel = (spec: FieldSpec, cond: FilterCondition): string => {
-    if (cond.op === 'is_set' || cond.op === 'is_not_set') return '';
+    if (!needsFilterValue(cond.op)) return '';
     if (spec.kind === 'set' || spec.kind === 'boolean') {
       const labels = cond.values.map(
         (v: FilterValue) => spec.options?.find((o) => o.value === v)?.label ?? String(v),
       );
       return labels.length <= 2 ? labels.join(', ') : t('selected', { count: labels.length });
     }
-    if (spec.kind === 'date' && typeof cond.values[0] === 'string') {
+    if ((spec.kind === 'date' || spec.kind === 'dueDate') && typeof cond.values[0] === 'string') {
       return formatDate(cond.values[0]);
     }
     return String(cond.values[0] ?? '');
@@ -448,6 +450,10 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
     for (const cond of filters.conditions) {
       const spec = byField.get(cond.field);
       if (!spec) continue;
+      if (isRollingDueOperator(cond.op)) {
+        if (spec.kind === 'dueDate') out.push(`${spec.label} ${operatorLabel(cond.op)}`);
+        continue;
+      }
       const presence = cond.op === 'is_set' || cond.op === 'is_not_set';
       const count = Array.isArray(cond.values) ? cond.values.length : 0;
       if (!presence && !count) continue;

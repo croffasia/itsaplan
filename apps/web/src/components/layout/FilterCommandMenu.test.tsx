@@ -251,6 +251,31 @@ describe('FilterCommandMenu', () => {
     assert.equal(closed, 1);
   });
 
+  for (const op of ['overdue', 'today', 'next_3_days', 'next_7_days'] as const) {
+    it(`adds ${op} without storing a calendar date`, async () => {
+      await render();
+      await act(async () => row(filters.fields.dueDate).click());
+      const preset = [...document.querySelectorAll('button')].find(
+        (button) => button.textContent === filters.operators[op],
+      );
+      assert.ok(preset);
+      await act(async () => preset.click());
+      assert.deepEqual(lastConditions(), [{ field: 'dueDate', op, values: [] }]);
+      assert.equal(closed, 1);
+    });
+  }
+
+  it('keeps the start date menu on fixed dates', async () => {
+    await render();
+    await act(async () => row(filters.fields.startDate).click());
+    assert.ok(!document.body.textContent?.includes(filters.operators.next_7_days));
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[role="gridcell"] button')!.click(),
+    );
+    assert.equal(lastConditions()[0].op, 'before');
+    assert.match(String(lastConditions()[0].values[0]), /^\d{4}-\d{2}-\d{2}$/);
+  });
+
   it('leaves out the fields it omits, from the list and the search', async () => {
     await render({ conditions: [] }, ['status', 'statusType']);
     assert.ok(texts().includes(filters.fields.assignee));

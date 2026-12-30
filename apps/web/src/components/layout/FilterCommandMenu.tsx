@@ -5,6 +5,7 @@ import {
   fieldCondition,
   toggleConditionValue,
   withFieldValue,
+  type FilterCondition,
   type FilterSet,
   type FilterValue,
 } from '@/utils/filters';
@@ -50,11 +51,8 @@ export default function FilterCommandMenu({
     onChange(next);
     onClose();
   };
-  const addValue = (field: FieldSpec, value: FilterValue) =>
-    add({
-      ...filters,
-      conditions: [...filters.conditions, { ...newCondition(field), values: [value] }],
-    });
+  const addCondition = (condition: FilterCondition) =>
+    add({ ...filters, conditions: [...filters.conditions, condition] });
 
   const toggle = (field: FieldSpec, value: FilterValue) => {
     if (target) {
@@ -90,8 +88,14 @@ export default function FilterCommandMenu({
       />
     );
   }
-  if (spec.kind === 'date') {
-    return <FilterMenuDate spec={spec} onAdd={(day) => addValue(spec, day)} onBack={back} />;
+  if (spec.kind === 'date' || spec.kind === 'dueDate') {
+    return <FilterMenuDate spec={spec} onAdd={addCondition} onBack={back} />;
   }
-  return <FilterMenuTyped spec={spec} onAdd={(value) => addValue(spec, value)} onBack={back} />;
+  return (
+    <FilterMenuTyped
+      spec={spec}
+      onAdd={(value) => addCondition({ ...newCondition(spec), values: [value] })}
+      onBack={back}
+    />
+  );
 }

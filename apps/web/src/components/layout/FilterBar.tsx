@@ -9,6 +9,7 @@ import {
   type FilterCondition,
   type FilterSet,
 } from '@/utils/filters';
+import { isRollingDueOperator } from '@/utils/filterFields';
 import { useFilterFields } from '@/hooks/useFilterFields';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -100,9 +101,11 @@ export default function FilterBar({
           <FilterConditionPill
             key={cond.id}
             spec={spec}
-            cond={cond}
+            cond={Array.isArray(cond.values) ? cond : { ...cond, values: [] }}
             project={project}
-            onOperatorChange={(op) => update(cond.id, { op })}
+            onOperatorChange={(op) =>
+              update(cond.id, isRollingDueOperator(op) ? { op, values: [] } : { op })
+            }
             onValuesChange={(values) => update(cond.id, { values })}
             onRemove={() => remove(cond.id)}
           />

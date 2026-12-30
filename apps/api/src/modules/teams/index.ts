@@ -419,7 +419,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamManager: true,
       params: teamProjectParams,
       body: copyProjectBody,
-      response: { 201: ProjectResponse, ...errors(400, 401, 403, 404, 409) },
+      response: { 201: ProjectResponse, ...errors(400, 401, 403, 404, 409, 413) },
       detail: {
         summary: 'Copy a project of the team',
         description:

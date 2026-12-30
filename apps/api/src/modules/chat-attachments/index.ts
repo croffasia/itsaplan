@@ -188,7 +188,7 @@ export const chatAttachmentRoutes = new Elysia({
     {
       params: publicIdParams,
       chatAttachment: 'read',
-      response: { 200: ChatAttachmentContentResponse, ...accessErrors, ...errors(400) },
+      response: { 200: ChatAttachmentContentResponse, ...accessErrors, ...errors(400, 413) },
       detail: {
         summary: 'Read a chat attachment',
         description:

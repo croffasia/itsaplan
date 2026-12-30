@@ -364,6 +364,26 @@ describe('document mentions', () => {
     expect(await mentions(member)).toHaveLength(1);
   });
 
+  it('reads a long markdown page, and notifies no one again when it is shortened', async () => {
+    const { owner, documents } = await setup();
+    const member = await addMember(owner);
+    const created = (
+      await documents.post({
+        title: 'Long notes',
+        content: `${'word '.repeat(30_000)}@${member.username} review`,
+      })
+    ).data!;
+    expect(created.content.length).toBeGreaterThan(150_000);
+    expect(await mentions(member)).toHaveLength(1);
+
+    await owner.api.documents({ documentId: created.id }).patch({
+      version: created.version,
+      content: `@${member.username} review`,
+    });
+
+    expect(await mentions(member)).toHaveLength(1);
+  });
+
   it('reaches nobody from a private document', async () => {
     const { owner, documents } = await setup();
     const member = await addMember(owner);

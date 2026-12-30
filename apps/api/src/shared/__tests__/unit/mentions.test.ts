@@ -73,10 +73,14 @@ describe('parseMentionHandles', () => {
     }
   });
 
+  it('reads a Docs page as long as the api accepts', () => {
+    expect(parseMentionHandles(`${'x '.repeat(124_990)} @ada`)).toEqual(['ada']);
+  });
+
   it('reads nothing from a text longer than any the api accepts', () => {
     const started = performance.now();
-    expect(parseMentionHandles('['.repeat(200_000))).toEqual([]);
-    expect(parseMentionHandles(`${'x'.repeat(100_000)} @ada`)).toEqual([]);
+    expect(parseMentionHandles('['.repeat(500_000))).toEqual([]);
+    expect(parseMentionHandles(`${'x'.repeat(250_000)} @ada`)).toEqual([]);
     expect(performance.now() - started).toBeLessThan(50);
   });
 });

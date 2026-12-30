@@ -95,8 +95,8 @@ export const ApprovalResponse = t.Object({
   id: t.Number(),
   status: t.UnionEnum(['pending', 'approved', 'rejected', 'canceled'], {
     description:
-      "canceled: before anyone decided, the agent's run was stopped, its chat was deleted or the " +
-      'object moved to another project.',
+      "canceled: before anyone decided, the agent's run was stopped, its chat was deleted, the " +
+      'object moved to another project or the agent stopped waiting for it.',
   }),
   title: t.String(),
   action: t.String(),

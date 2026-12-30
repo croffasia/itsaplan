@@ -18,16 +18,18 @@ export default function TelegramSettings({ form }: { form: TelegramForm }) {
       description={t('telegramBotHint')}
       action={<EnabledSwitch checked={form.enabled} onChange={form.setEnabled} />}
     >
-      <div className="space-y-1.5 sm:max-w-md">
-        <Label htmlFor="telegram-token">{t('botToken')}</Label>
-        <SecretInput
-          id="telegram-token"
-          value={form.botToken}
-          onChange={form.setBotToken}
-          hasStored={settings.telegram.hasBotToken}
-          placeholder="123456:ABC-DEF…"
-        />
-      </div>
+      {form.enabled && (
+        <div className="space-y-1.5 sm:max-w-md">
+          <Label htmlFor="telegram-token">{t('botToken')}</Label>
+          <SecretInput
+            id="telegram-token"
+            value={form.botToken}
+            onChange={form.setBotToken}
+            hasStored={settings.telegram.hasBotToken}
+            placeholder="123456:ABC-DEF…"
+          />
+        </div>
+      )}
     </SettingsSection>
   );
 }

@@ -17,6 +17,12 @@ export interface TelegramForm {
   save: () => Promise<void>;
 }
 
+// The token field is hidden while Telegram is off, so a token typed before turning it off is
+// not sent.
+export function telegramPatch(enabled: boolean, botToken: string) {
+  return { enabled, ...(enabled && botToken.length > 0 ? { botToken } : {}) };
+}
+
 // Form state for the Telegram notification provider tab. Shared between the tab's
 // Save button and the body fields, so it lives in a hook. The token is sent only when
 // changed.
@@ -26,16 +32,11 @@ export function useTelegramForm(teamId: number, settings: NotificationSettings):
   const [enabled, setEnabled] = useState(settings.telegram.enabled);
   const [botToken, setBotToken] = useState('');
 
-  const dirty = enabled !== settings.telegram.enabled || botToken.length > 0;
+  const dirty = enabled !== settings.telegram.enabled || (enabled && botToken.length > 0);
 
   async function save() {
     try {
-      await update.mutateAsync({
-        telegram: {
-          enabled,
-          ...(botToken.length > 0 ? { botToken } : {}),
-        },
-      });
+      await update.mutateAsync({ telegram: telegramPatch(enabled, botToken) });
     } catch {
       // The failure already surfaced through the global mutation error toast.
       return;

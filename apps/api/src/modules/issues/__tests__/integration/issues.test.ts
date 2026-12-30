@@ -1166,6 +1166,40 @@ describe('issues', () => {
       ]);
     });
 
+    it("sets a type's own field only on issues of that type", async () => {
+      const { asOwner, columnId } = await setupProject();
+      const bug = (
+        await asOwner.projects({ projectKey: 'MKT' })['issue-types'].post({ name: 'Bug' })
+      ).data!;
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Steps',
+          fieldType: 'text',
+          issueTypeId: bug.id,
+        })
+      ).data!;
+      const task = (await createIssue(asOwner, columnId)).data!;
+      const defect = (await createIssue(asOwner, columnId, { typeId: bug.id })).data!;
+
+      const elsewhere = await asOwner
+        .issues({ issueId: task.id })
+        .fields({ fieldId: field.id })
+        .put({ value: 'quokka' });
+      expect(elsewhere.status).toBe(400);
+      // The issue page hides the field on this issue; search still reads every value.
+      const found = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.search.get({ query: { q: 'quokka' } });
+      expect(found.data!.map((i) => i.id)).toEqual([]);
+
+      const own = await asOwner
+        .issues({ issueId: defect.id })
+        .fields({ fieldId: field.id })
+        .put({ value: 'shown' });
+      expect(own.status).toBe(200);
+      expect((await fieldValue(asOwner, defect.id, field.id))?.value).toBe('shown');
+    });
+
     it("omits another project's field from the issue", async () => {
       const { asOwner, columnId } = await setupProject();
       const foreign = await foreignField(asOwner);

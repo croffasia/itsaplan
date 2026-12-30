@@ -2121,6 +2121,17 @@ export async function setIssueFieldValue(
   const actorUserId = actorId(actor);
   const field = await getCustomFieldById(projectId, fieldId);
   if (!field) throw new HttpError(404, 'Custom field not found');
+  // The issue page lists a type's own field only on issues of that type, so a value set
+  // elsewhere would be hidden there and still match board filters.
+  if (field.issueTypeId != null) {
+    const [row] = await db
+      .select({ typeId: issue.typeId })
+      .from(issue)
+      .where(eq(issue.id, issueId));
+    if (row?.typeId !== field.issueTypeId) {
+      throw new HttpError(400, "This field does not apply to the issue's type");
+    }
+  }
 
   // A url field stores its value as text but must hold a valid http(s) URL.
   if (field.fieldType === 'url' && typeof input.value === 'string' && input.value !== '') {

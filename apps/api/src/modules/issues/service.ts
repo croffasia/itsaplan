@@ -71,7 +71,11 @@ import { autoWatchIssue } from './watchers';
 import { checklistGateBreach, tickChecklistItems } from './checklists';
 import { recordCycleChange } from './cycle-history';
 import { recordStatusChange } from './status-history';
-import { mapAttachment, type AttachmentRow } from '#modules/attachments/service';
+import {
+  mapAttachment,
+  openEmbeddedAttachments,
+  type AttachmentRow,
+} from '#modules/attachments/service';
 import { notifyIssueChange, notifyTextMentions } from '#modules/notifications/service';
 import { emitIssueEvent } from './webhook-payload';
 import {
@@ -99,7 +103,7 @@ import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { applySubtaskAutomation, type AutomationMove } from './automation';
 import { pushLinkedIssueState } from '#modules/git/issue-sync';
 import { attachExtensionSources, repositorySource } from './sources';
-import { findIssueHits, matchContext, snippetOf } from './search';
+import { findIssueHits, matchContext, snippetOf, type IssueHitOptions } from './search';
 import { assertWipLimit, columnAutoAssignee, wipLimitBreach } from '#modules/columns/service';
 
 // Data access for issues and their per-issue data: labels, custom field values,
@@ -602,13 +606,13 @@ function inOrderOf<T extends { id: number }>(ids: number[], rows: T[]): T[] {
 export async function searchIssues(
   project: ProjectRow,
   query: string,
-  { limit, scope }: { limit: number; scope?: number[] },
+  opts: Omit<IssueHitOptions, 'perProjectLimit'>,
 ): Promise<IssueSearchHit[]> {
   const raw = storable(query.trim());
-  const { ids, mode } = await findIssueHits([project.id], raw, { limit, scope });
+  const { ids, mode } = await findIssueHits([project.id], raw, opts);
   if (!ids.length) return [];
   const rows = await db
-    .select({ ...hitColumns, matchContext: matchContext(raw, mode) })
+    .select({ ...hitColumns, matchContext: matchContext(raw, mode, opts.internalProjects) })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
@@ -762,13 +766,16 @@ function toCrossProjectHit({
 export async function searchIssuesInProjects(
   projectIds: number[],
   query: string,
-  { limit, perProjectLimit, scope }: { limit: number; perProjectLimit: number; scope?: number[] },
+  opts: IssueHitOptions & { perProjectLimit: number },
 ): Promise<CrossProjectIssueHit[]> {
   const raw = storable(query.trim());
-  const { ids, mode } = await findIssueHits(projectIds, raw, { limit, perProjectLimit, scope });
+  const { ids, mode } = await findIssueHits(projectIds, raw, opts);
   if (!ids.length) return [];
   const rows = await db
-    .select({ ...crossProjectHitColumns, matchContext: matchContext(raw, mode) })
+    .select({
+      ...crossProjectHitColumns,
+      matchContext: matchContext(raw, mode, opts.internalProjects),
+    })
     .from(issue)
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
     .innerJoin(team, eq(team.id, projectTable.teamId))
@@ -2266,16 +2273,19 @@ export async function setIssueFieldValue(
     await notifyFieldMember(projectId, issueId, userId, entry?.id ?? null, actorUserId);
   }
 
-  // A markdown field is written in the same editor as the description and reaches
-  // the people it mentions the same way.
-  if (field.fieldType === 'markdown' && !isOutsideAuthor(actor)) {
+  // A markdown field is written in the same editor as the description: it opens the files it
+  // embeds and reaches the people it mentions the same way.
+  if (field.fieldType !== 'markdown') return;
+  const markdown = typeof input.value === 'string' ? input.value : '';
+  await openEmbeddedAttachments(issueId, markdown);
+  if (!isOutsideAuthor(actor)) {
     await notifyTextMentions({
       projectId,
       issueId,
       actorUserId,
       sourceActivityId: entry?.id ?? null,
       before: previousMarkdown,
-      after: typeof input.value === 'string' ? input.value : '',
+      after: markdown,
     });
   }
 }

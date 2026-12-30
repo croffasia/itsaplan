@@ -18,7 +18,6 @@ type Share = {
   submit: () => HTMLButtonElement;
   title: () => HTMLInputElement;
   type: (value: string) => void;
-  attach: (file: File) => void;
   removeButtons: () => number;
   remove: (name: string) => void;
   pick: (name: string) => Promise<void>;
@@ -194,11 +193,6 @@ async function withShare(failFirstClaim: boolean, run: (share: Share) => Promise
           setValue.call(title(), value);
           title().dispatchEvent(new win.Event('input', { bubbles: true }));
         }),
-      attach: (file) => {
-        const input = document.querySelector<HTMLInputElement>('input[type=file][multiple]')!;
-        Object.defineProperty(input, 'files', { configurable: true, value: [file] });
-        act(() => input.dispatchEvent(new win.Event('change', { bubbles: true })));
-      },
       removeButtons: () => document.querySelectorAll('[aria-label^="Remove "]').length,
       remove: (name) =>
         act(() =>
@@ -324,17 +318,14 @@ it('blocks a mobile share while it holds files the person may not attach', async
     for (const name of ['notes.txt', 'empty.jpg', 'logo.svg']) share.remove(name);
     share.type('Shared page');
     await share.pick('Support');
-    assert.ok(text().includes(issue.shareTarget.cannotAttach));
+    assert.ok(text().includes(issue.create.cannotAttach));
     assert.equal(share.submit().disabled, true);
     share.remove('photo.jpg');
     assert.equal(share.submit().disabled, false);
 
-    // A file added in the form counts like a shared one.
-    share.attach(new File(['d'], 'added.png', { type: 'image/png' }));
-    assert.ok(text().includes(issue.shareTarget.cannotAttach));
-    assert.equal(share.submit().disabled, true);
+    // The form offers no way to add another one.
+    assert.equal(document.querySelector('input[type=file][multiple]'), null);
     assert.equal(share.claims(), 0);
-    share.remove('added.png');
 
     await act(async () => share.submit().click());
     assert.deepEqual(share.writes, ['/projects/help.HLP/issues']);

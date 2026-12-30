@@ -1,14 +1,20 @@
+import type { SQL } from 'drizzle-orm';
 import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
 import { assertMcpAllowed, entityGuard } from '#shared/guards';
 import { assertInitiativeAction } from '#modules/initiatives/access';
-import { assertPermission, requireUser } from '#shared/access';
+import { assertPermission, requireUser, type AuthUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { isMcpRequest } from '#shared/mcp-request';
 import { inLockedWorkspace } from '#shared/workspace-locks';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
+import {
+  isInternalWork,
+  readsInternalComments,
+  shownEntries,
+} from '#modules/issues/internal-comments';
 import { getIssueProjectId } from '#modules/issues/service';
 import { viewFile } from '#modules/chat-attachments/service';
 import {
@@ -25,6 +31,7 @@ import {
   publicIdParams,
   rawAttachmentQuery,
   uploadAttachmentBody,
+  uploadIssueAttachmentBody,
   viewAttachmentQuery,
   ViewAttachmentsResponse,
 } from './model';
@@ -35,6 +42,7 @@ import {
   replaceAttachmentContent,
   deleteAttachmentByPublicId,
   commentEmbedCounts,
+  hideAttachment,
   removeAttachmentEmbeds,
   type AttachmentRow,
 } from './service';
@@ -56,7 +64,7 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 // Public shape returned to the UI: never exposes the internal serial id or the
 // object key. `url` is the public, no-auth download route — it can be embedded in
 // an issue description and fetched by external services.
-function attachmentDto(a: Omit<AttachmentRow, 'id' | 'issueId'>) {
+function attachmentDto(a: Omit<AttachmentRow, 'id' | 'issueId' | 'internal'>) {
   return {
     id: a.publicId,
     filename: a.filename,
@@ -67,36 +75,59 @@ function attachmentDto(a: Omit<AttachmentRow, 'id' | 'issueId'>) {
   };
 }
 
+// Whether an uploaded file is internal. One an agent adds in a run of an internal comment is, unless
+// the agent says otherwise: a text for everyone that embeds it opens it anyway.
+async function storedInternally(
+  projectId: number,
+  user: AuthUser | null,
+  asked: boolean | undefined,
+): Promise<boolean> {
+  const internal = asked ?? (await isInternalWork());
+  if (internal) await assertPermission(projectId, user, 'internal_comments', 'create');
+  return internal;
+}
+
+// The attachment for a caller, who is told nothing of an internal one they may not see.
+async function visibleAttachment(publicId: string, user: AuthUser | null | undefined) {
+  const row = await getAttachmentByPublicId(publicId);
+  if (!row) return null;
+  const projectId = await getIssueProjectId(row.issueId);
+  if (projectId == null) return null;
+  if (row.internal && !(await readsInternalComments(projectId, user))) return null;
+  return { row, projectId };
+}
+
 export const attachmentRoutes = new Elysia({
   name: 'attachments',
   detail: { tags: ['Attachments'] },
 })
   .use(authContext)
   // Guards for the attachment routes, keyed by how they address the work item:
-  // `issueAttachment` for /issues/:issueId/attachments, `attachment` for
-  // /attachments/:publicId. Both assert a work_items action on the owning project.
+  // `workItem` and `issueAttachment` for /issues/:issueId/attachments, `attachment` for
+  // /attachments/:publicId. Whoever reads the issue reads its files.
   .macro({
-    issueAttachment: entityGuard('work_items', 'Issue not found', (p) =>
+    workItem: entityGuard('work_items', 'Issue not found', (p) =>
       getIssueProjectId(Number(p.issueId)),
     ),
-    attachment: entityGuard('work_items', 'Attachment not found', async (p) => {
-      const existing = await getAttachmentByPublicId(p.publicId);
-      if (!existing) return null;
-      return getIssueProjectId(existing.issueId);
-    }),
+    issueAttachment: entityGuard('attachments', 'Issue not found', (p) =>
+      getIssueProjectId(Number(p.issueId)),
+    ),
+    attachment: entityGuard(
+      'attachments',
+      'Attachment not found',
+      async (p, user) => (await visibleAttachment(p.publicId, user))?.projectId ?? null,
+    ),
     // For /attachments/view, which takes the attachment of an issue or an initiative:
     // the checks entityGuard makes, for whichever of the two it is.
     viewableAttachment: {
       async resolve({ query, user, request }) {
         const id = String(query.attachment ?? '').match(UUID)?.[0];
         if (!id) throw new HttpError(404, 'Attachment not found');
-        const issueRow = await getAttachmentByPublicId(id);
-        if (issueRow) {
-          const projectId = await getIssueProjectId(issueRow.issueId);
-          if (projectId == null) throw new HttpError(404, 'Attachment not found');
-          await assertPermission(projectId, user, 'work_items', 'read');
-          await assertMcpAllowed(projectId, request.headers);
-          return { viewed: { row: issueRow, dto: attachmentDto(issueRow) } };
+        const found = await visibleAttachment(id, user);
+        if (found) {
+          await assertPermission(found.projectId, user, 'work_items', 'read');
+          await assertMcpAllowed(found.projectId, request.headers);
+          return { viewed: { row: found.row, dto: attachmentDto(found.row) } };
         }
         const row = await getInitiativeAttachment(id);
         const owner = await getInitiativeAttachmentOwner(id);
@@ -109,20 +140,23 @@ export const attachmentRoutes = new Elysia({
   })
   .get(
     '/issues/:issueId/attachments',
-    async ({ params }) => {
-      const rows = await listAttachments(params.issueId);
+    async ({ params, projectId, user }) => {
+      const readsInternal = await readsInternalComments(projectId, user);
+      const rows = await listAttachments(params.issueId, readsInternal);
       const counts = await commentEmbedCounts(
         params.issueId,
         rows.map((row) => row.publicId),
+        shownEntries(readsInternal),
       );
       return rows.map((row) => ({
         ...attachmentDto(row),
         commentCount: counts.get(row.publicId) ?? 0,
+        internal: row.internal,
       }));
     },
     {
       params: issueParams,
-      issueAttachment: 'read',
+      workItem: 'read',
       response: { 200: IssueAttachmentListResponse, ...commonErrors },
       detail: {
         summary: 'List attachments',
@@ -138,8 +172,9 @@ export const attachmentRoutes = new Elysia({
   // object store, and records the metadata. Returns the attachment DTO.
   .post(
     '/issues/:issueId/attachments',
-    async ({ params, body, set, projectId }) => {
+    async ({ params, body, set, projectId, user }) => {
       const issueId = params.issueId;
+      const internal = await storedInternally(projectId, user, body.internal);
       const file = body.file;
       if (!(file instanceof File)) throw new HttpError(400, 'No file uploaded (form field "file")');
       if (file.size === 0) throw new HttpError(400, 'Uploaded file is empty');
@@ -160,6 +195,7 @@ export const attachmentRoutes = new Elysia({
           filename,
           contentType,
           sizeBytes: file.size,
+          internal,
         });
       } catch (error) {
         await deleteAttachmentObject(key);
@@ -169,9 +205,9 @@ export const attachmentRoutes = new Elysia({
       return attachmentDto(row);
     },
     {
-      body: uploadAttachmentBody,
+      body: uploadIssueAttachmentBody,
       params: issueParams,
-      issueAttachment: 'edit',
+      issueAttachment: 'create',
       response: { 201: AttachmentResponse, ...commonErrors, ...errors(413, 502) },
       detail: { summary: 'Upload an attachment' },
     },
@@ -179,8 +215,9 @@ export const attachmentRoutes = new Elysia({
 
   .post(
     '/issues/:issueId/attachments/import',
-    async ({ params, body, set, projectId }) => {
+    async ({ params, body, set, projectId, user }) => {
       const issueId = params.issueId;
+      const internal = await storedInternally(projectId, user, body.internal);
       const filename = safeAttachmentFilename(body.filename);
       const { bytes, contentType } = await readImportedFile(body);
       await assertAttachmentUploadAllowed(projectId, bytes.length, contentType);
@@ -197,6 +234,7 @@ export const attachmentRoutes = new Elysia({
           filename,
           contentType,
           sizeBytes: bytes.length,
+          internal,
         });
       } catch (error) {
         await deleteAttachmentObject(key);
@@ -208,7 +246,7 @@ export const attachmentRoutes = new Elysia({
     {
       params: issueParams,
       body: importAttachmentBody,
-      issueAttachment: 'edit',
+      issueAttachment: 'create',
       response: { 201: AttachmentResponse, ...commonErrors, ...errors(413, 502) },
       detail: {
         summary: 'Add an attachment from a URL or base64',
@@ -223,11 +261,12 @@ export const attachmentRoutes = new Elysia({
   .post(
     '/issues/:issueId/attachments/upload-url',
     async ({ params, body, set, projectId, user, request }) => {
+      const internal = await storedInternally(projectId, user, body.internal);
       const filename = safeAttachmentFilename(body.filename);
       const contentType = inferAttachmentContentType(filename, body.contentType);
       await assertAttachmentUploadAllowed(projectId, body.sizeBytes ?? 1, contentType);
       const upload = await mintAttachmentUpload({
-        target: { kind: 'issue', projectId, issueId: params.issueId },
+        target: { kind: 'issue', projectId, issueId: params.issueId, internal },
         userId: requireUser(user).id,
         filename,
         contentType,
@@ -241,7 +280,7 @@ export const attachmentRoutes = new Elysia({
     {
       params: issueParams,
       body: createAttachmentUploadBody,
-      issueAttachment: 'edit',
+      issueAttachment: 'create',
       response: { 201: AttachmentUploadUrlResponse, ...commonErrors, ...errors(413) },
       detail: {
         summary: 'Create a signed upload URL for an issue attachment',
@@ -306,16 +345,27 @@ export const attachmentRoutes = new Elysia({
 
   .delete(
     '/attachments/:publicId',
-    async ({ params }) => {
+    async ({ params, projectId, user }) => {
       // A comment is its author's text: deleting the file would leave a broken image in it,
       // and in its copy on a synced repository issue. Editing the comment removes the file
       // there and on the host.
       const existing = await getAttachmentByPublicId(params.publicId);
-      if (existing && (await commentEmbedCounts(existing.issueId, [existing.publicId])).size > 0)
+      if (!existing) throw new HttpError(404, 'Attachment not found');
+      const inComments = async (shown?: SQL) =>
+        (await commentEmbedCounts(existing.issueId, [existing.publicId], shown)).size > 0;
+      const shown = shownEntries(await readsInternalComments(projectId, user));
+      if (await inComments(shown))
         throw new HttpError(
           409,
           'The file is in a comment. Remove it from the comment before deleting it.',
         );
+      // Only an internal comment holds it, which the person must not learn: the file is gone for
+      // them and stays for the readers of that comment.
+      if (await inComments()) {
+        await hideAttachment(existing);
+        await removeAttachmentEmbeds(existing.issueId, existing.publicId);
+        return noContent();
+      }
       const row = await deleteAttachmentByPublicId(params.publicId);
       if (!row) throw new HttpError(404, 'Attachment not found');
       // Strip any embed of this attachment from the issue description and its
@@ -356,10 +406,14 @@ export const attachmentRoutes = new Elysia({
 
   .get(
     '/issues/:issueId/images',
-    async ({ params }) => viewAttachments(await listAttachments(params.issueId), attachmentDto),
+    async ({ params, projectId, user }) =>
+      viewAttachments(
+        await listAttachments(params.issueId, await readsInternalComments(projectId, user)),
+        attachmentDto,
+      ),
     {
       params: issueParams,
-      issueAttachment: 'read',
+      workItem: 'read',
       response: { 200: ViewAttachmentsResponse, ...commonErrors },
       detail: {
         summary: 'View the images of an issue',

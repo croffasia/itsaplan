@@ -92,6 +92,7 @@ const comment = {
   actorName: 'Maya Chen',
   actorSource: null,
   body: 'Reproduced on 17.2.',
+  internal: false,
   action: null,
   payload: null,
   createdAt: '2026-01-15T10:24:07.512Z',

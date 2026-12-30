@@ -27,10 +27,11 @@ import {
   or,
   sql,
   isNull,
+  notExists,
   type SQL,
 } from 'drizzle-orm';
 import { projectAccesses } from '#shared/access';
-import { hasPermission } from '#shared/permissions';
+import { hasPermission, type PermissionResource } from '#shared/permissions';
 import { answersJoinRequestsOf } from '#shared/join-request-responders';
 import { addedMentionHandles, resolveMentionHandles, type MentionedUsers } from '#shared/mentions';
 import { autoWatchIssue, isEligibleIssueWatcher, watcherUserIds } from '#modules/issues/watchers';
@@ -46,6 +47,7 @@ import {
   visibleInitiatives,
   type InitiativeOwner,
 } from '#modules/initiatives/access';
+import { internalCommentReaders, readByInitiator } from '#modules/issues/internal-comments';
 import { mentionReach } from '#modules/mentions/service';
 import { isAgentUser } from '#modules/agents/core/service';
 import { iso } from '#shared/lib';
@@ -172,19 +174,35 @@ async function insertNotifications(
   }
 }
 
+// Those of the people who may be told of the comment: an internal one, only its readers.
+async function commentReaders(
+  projectId: number,
+  comment: { internal: boolean },
+  userIds: string[],
+): Promise<string[]> {
+  return comment.internal ? internalCommentReaders(projectId, userIds) : userIds;
+}
+
 // Fan out a new comment. Mentioned members get a 'mentioned' notification; the
 // watchers get 'commented'. A mentioned user gets only the 'mentioned' one. The
 // comment author is never notified. Commenting and being mentioned both subscribe
 // to the issue, so the watchers are resolved after that.
 export async function notifyComment(
   projectId: number,
-  comment: { issueId: number; id: number; actorUserId: string | null; body: string | null },
+  comment: { issueId: number; id: number; actorUserId: string | null; internal: boolean },
   mentionedUsers: MentionedUsers,
 ): Promise<void> {
   const actor = comment.actorUserId;
-  const mentioned = new Set([...mentionedUsers.memberIds, ...mentionedUsers.agentUserIds]);
+  const mentioned = new Set(
+    await commentReaders(projectId, comment, [
+      ...mentionedUsers.memberIds,
+      ...mentionedUsers.agentUserIds,
+    ]),
+  );
   await autoWatchIssue(projectId, comment.issueId, [actor, ...mentioned]);
-  const watchers = await watcherUserIds(projectId, comment.issueId);
+  const watchers = await commentReaders(projectId, comment, [
+    ...(await watcherUserIds(projectId, comment.issueId)),
+  ]);
 
   const rows: NewNotificationRow[] = [];
   for (const userId of mentioned) {
@@ -221,13 +239,14 @@ export async function notifyComment(
 // again by the next new reaction.
 export async function notifyReaction(
   projectId: number,
-  comment: { issueId: number; id: number; actorUserId: string | null },
+  comment: { issueId: number; id: number; actorUserId: string | null; internal: boolean },
   reactorUserId: string,
   emoji: string,
 ): Promise<void> {
   const author = comment.actorUserId;
   if (author == null || author === reactorUserId) return;
   if (!(await isEligibleIssueWatcher(projectId, author))) return;
+  if ((await commentReaders(projectId, comment, [author])).length === 0) return;
   if (await toldReaction(author, reactorUserId, eq(notification.sourceActivityId, comment.id)))
     return;
   await insertNotifications(
@@ -331,11 +350,15 @@ async function toldReaction(author: string, reactorUserId: string, comment: SQL)
 // Being mentioned subscribes to the issue, the same as in a new comment.
 export async function notifyEditedCommentMentions(
   projectId: number,
-  comment: { issueId: number; id: number; actorUserId: string | null },
+  comment: { issueId: number; id: number; actorUserId: string | null; internal: boolean },
   mentionedUsers: MentionedUsers,
 ): Promise<void> {
-  const mentioned = [...mentionedUsers.memberIds, ...mentionedUsers.agentUserIds].filter(
-    (userId) => userId !== comment.actorUserId,
+  const mentioned = await commentReaders(
+    projectId,
+    comment,
+    [...mentionedUsers.memberIds, ...mentionedUsers.agentUserIds].filter(
+      (userId) => userId !== comment.actorUserId,
+    ),
   );
   if (mentioned.length === 0) return;
   await autoWatchIssue(projectId, comment.issueId, mentioned);
@@ -765,17 +788,32 @@ async function notificationConditions(userId: string, f: NotificationFilters) {
   const accesses = await projectAccesses(userId, {
     projectIds: f.projectId != null ? [f.projectId] : f.projectIds,
   });
-  const readable = [...accesses]
-    .filter(
-      ([, access]) =>
-        access.via === 'member' && hasPermission(access.permissions, 'work_items', 'read'),
-    )
-    .map(([id]) => id);
+  const reading = (resource: PermissionResource) =>
+    [...accesses]
+      .filter(
+        ([, access]) =>
+          access.via === 'member' && hasPermission(access.permissions, resource, 'read'),
+      )
+      .map(([id]) => id);
   const conds = [
     eq(notification.userId, userId),
     ne(notification.type, 'commented'),
     inOpenProject(),
-    or(isNull(notification.issueId), inArray(notification.projectId, readable))!,
+    or(isNull(notification.issueId), inArray(notification.projectId, reading('work_items')))!,
+    or(
+      inArray(notification.projectId, await readByInitiator(reading('internal_comments'))),
+      notExists(
+        db
+          .select({ one: sql`1` })
+          .from(issueActivity)
+          .where(
+            and(
+              eq(issueActivity.id, notification.sourceActivityId),
+              eq(issueActivity.internal, true),
+            ),
+          ),
+      ),
+    )!,
   ];
   if (f.types && f.types.length) conds.push(inArray(notification.type, f.types));
   if (f.fromUserId) conds.push(eq(notification.actorUserId, f.fromUserId));

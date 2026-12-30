@@ -3,6 +3,9 @@
   "canView": "Може переглядати",
   "resources": {
     "work_items": "Задачі",
+    "comments": "Коментарі",
+    "internal_comments": "Внутрішні коментарі",
+    "attachments": "Вкладення",
     "initiatives": "Ініціативи",
     "global_initiatives": "Глобальні ініціативи",
     "cycles": "Цикли",

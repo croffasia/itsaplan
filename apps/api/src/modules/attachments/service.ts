@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { db, issue, issueActivity, issueAttachment, issueFieldValue } from '@repo/db';
-import { and, eq, like, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, sql, type SQL } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import {
   assertAttachmentStorageCapacity,
@@ -19,6 +20,7 @@ export interface AttachmentRow {
   filename: string;
   contentType: string;
   sizeBytes: number;
+  internal: boolean;
   createdAt: string;
 }
 
@@ -31,6 +33,7 @@ export function mapAttachment(row: typeof issueAttachment.$inferSelect): Attachm
     filename: row.filename,
     contentType: row.contentType,
     sizeBytes: num(row.sizeBytes),
+    internal: row.internal,
     createdAt: iso(row.createdAt),
   };
 }
@@ -44,6 +47,7 @@ export async function createAttachment(input: {
   contentType: string;
   sizeBytes: number;
   sourceUrl?: string;
+  internal?: boolean;
 }): Promise<AttachmentRow> {
   return db.transaction(async (tx) => {
     await lockAttachmentStorage(tx, input.projectId);
@@ -58,19 +62,47 @@ export async function createAttachment(input: {
         contentType: input.contentType,
         sizeBytes: input.sizeBytes,
         sourceUrl: input.sourceUrl ?? null,
+        internal: input.internal,
       })
       .returning();
     return mapAttachment(row);
   });
 }
 
-export async function listAttachments(issueId: number): Promise<AttachmentRow[]> {
+export async function listAttachments(
+  issueId: number,
+  readsInternal: boolean,
+): Promise<AttachmentRow[]> {
   const rows = await db
     .select()
     .from(issueAttachment)
-    .where(eq(issueAttachment.issueId, issueId))
+    .where(
+      and(
+        eq(issueAttachment.issueId, issueId),
+        readsInternal ? undefined : eq(issueAttachment.internal, false),
+      ),
+    )
     .orderBy(issueAttachment.createdAt);
   return rows.map(mapAttachment);
+}
+
+const EMBEDDED = /\/attachments\/([0-9a-f-]{36})/g;
+
+// Opens to everyone the internal files that `text` embeds. Called for a text everyone who reads
+// the issue sees: its description, a markdown field or a comment that is not internal.
+export async function openEmbeddedAttachments(issueId: number, text: string): Promise<void> {
+  const publicIds = Array.from(text.matchAll(EMBEDDED), (match) => match[1]!);
+  if (publicIds.length === 0) return;
+  await db
+    .update(issueAttachment)
+    .set({ internal: false })
+    .where(
+      and(
+        eq(issueAttachment.issueId, issueId),
+        eq(issueAttachment.internal, true),
+        inArray(sql`${issueAttachment.publicId}::text`, publicIds),
+      ),
+    );
 }
 
 // Bytes currently stored for a project, across every issue in it. Read before an
@@ -132,6 +164,7 @@ export async function replaceAttachmentContent(
 export async function commentEmbedCounts(
   issueId: number,
   publicIds: string[],
+  shown?: SQL,
 ): Promise<Map<string, number>> {
   if (publicIds.length === 0) return new Map();
   const comments = await db
@@ -142,6 +175,7 @@ export async function commentEmbedCounts(
         eq(issueActivity.issueId, issueId),
         eq(issueActivity.kind, 'comment'),
         like(issueActivity.body, '%/attachments/%'),
+        shown,
       ),
     );
   const counts = new Map<string, number>();
@@ -150,6 +184,28 @@ export async function commentEmbedCounts(
     if (count > 0) counts.set(id, count);
   }
   return counts;
+}
+
+// Leaves the file to the readers of the internal comments that embed it. It gets a new address there,
+// so the one everybody else knows no longer opens it.
+export async function hideAttachment({ issueId, publicId }: AttachmentRow): Promise<void> {
+  const next = randomUUID();
+  await db.transaction(async (tx) => {
+    await tx
+      .update(issueAttachment)
+      .set({ internal: true, publicId: next })
+      .where(eq(issueAttachment.publicId, publicId));
+    await tx
+      .update(issueActivity)
+      .set({ body: sql`replace(${issueActivity.body}, ${publicId}, ${next})` })
+      .where(
+        and(
+          eq(issueActivity.issueId, issueId),
+          eq(issueActivity.internal, true),
+          like(issueActivity.body, `%${publicId}%`),
+        ),
+      );
+  });
 }
 
 // Deletes the row and returns it (with its s3Key) so the caller can remove the

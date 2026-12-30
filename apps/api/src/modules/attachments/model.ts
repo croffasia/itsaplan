@@ -14,7 +14,13 @@ export const AttachmentListResponse = t.Array(AttachmentResponse);
 
 // `commentCount`: the comments that embed the file. It cannot be deleted while it is above 0.
 export const IssueAttachmentListResponse = t.Array(
-  t.Composite([AttachmentResponse, t.Object({ commentCount: t.Number() })]),
+  t.Composite([
+    AttachmentResponse,
+    t.Object({
+      commentCount: t.Number(),
+      internal: t.Boolean({ description: 'Only the readers of internal comments see the file.' }),
+    }),
+  ]),
 );
 
 // What a readable file holds: a parsed table for a spreadsheet or document, the full
@@ -56,11 +62,24 @@ export const publicIdParams = t.Object({ publicId: t.String({ format: 'uuid' }) 
 
 export const uploadAttachmentBody = t.Object({ file: t.File() });
 
+const internalOptions = {
+  description:
+    'Show the file only to the people who read internal comments, for a file of an internal ' +
+    'comment. A comment for everyone or a description that embeds it opens it to everyone. ' +
+    'Left out, it is true in a run an internal comment started and false otherwise.',
+};
+
+export const uploadIssueAttachmentBody = t.Object({
+  file: t.File(),
+  internal: t.Optional(t.BooleanString(internalOptions)),
+});
+
 export const importAttachmentBody = t.Object({
   filename: t.String({ minLength: 1 }),
   url: t.Optional(t.String()),
   contentBase64: t.Optional(t.String()),
   contentType: t.Optional(t.String()),
+  internal: t.Optional(t.Boolean(internalOptions)),
 });
 
 export const rawAttachmentQuery = t.Object({ download: t.Optional(t.String()) });
@@ -84,6 +103,7 @@ export const createAttachmentUploadBody = t.Object({
         'Exact file size in bytes. Validated upfront against instance limits and quotas, and enforced on upload.',
     }),
   ),
+  internal: t.Optional(t.Boolean(internalOptions)),
 });
 
 export const AttachmentUploadUrlResponse = t.Object({

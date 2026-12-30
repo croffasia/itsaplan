@@ -67,7 +67,9 @@ export function useDiscussionThread(discussion: Discussion, workspaceId: number)
             toast.error(reason);
             return Promise.reject(new Error(reason));
           }
-          return upload.mutateAsync({ file, to });
+          // Internal until the message is sent: one for everyone opens the files it embeds.
+          const internal = discussion.canCommentInternally || !!to?.internal;
+          return upload.mutateAsync({ file, internal, to });
         }
       : undefined;
 

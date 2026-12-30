@@ -130,6 +130,7 @@
     "attachFile": "Joindre un tableur, un document, un PDF ou un fichier texte à faire lire à l'agent",
     "removeAttachment": "Supprimer la pièce jointe",
     "uploadFailed": "Impossible d'envoyer le fichier.",
+    "uploadingAttachment": "Envoi en cours…",
     "tooManyAttachments": "Vous pouvez joindre jusqu'à {max} fichiers à un même message.",
     "importRows": "{count, plural, one {# ligne} other {# lignes}}",
     "confirmImport": "Confirmer l'import",

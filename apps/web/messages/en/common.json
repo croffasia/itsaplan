@@ -130,6 +130,7 @@
     "attachFile": "Attach a spreadsheet, document, PDF, or text file for the agent to read",
     "removeAttachment": "Remove attachment",
     "uploadFailed": "Could not upload the file.",
+    "uploadingAttachment": "Uploading…",
     "tooManyAttachments": "You can attach up to {max} files to one message.",
     "importRows": "{count, plural, one {# row} other {# rows}}",
     "confirmImport": "Confirm import",

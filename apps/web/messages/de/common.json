@@ -130,6 +130,7 @@
     "attachFile": "Tabellenblatt, Dokument, PDF oder Textdatei anhängen, damit der Agent sie lesen kann",
     "removeAttachment": "Anhang entfernen",
     "uploadFailed": "Datei konnte nicht hochgeladen werden.",
+    "uploadingAttachment": "Wird hochgeladen…",
     "tooManyAttachments": "Sie können bis zu {max} Dateien an eine Nachricht anhängen.",
     "importRows": "{count, plural, one {# Zeile} other {# Zeilen}}",
     "confirmImport": "Import bestätigen",

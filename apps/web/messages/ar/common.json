@@ -130,6 +130,7 @@
     "attachFile": "إرفاق جدول بيانات أو مستند أو ملف PDF أو ملف نصي ليقرأه الوكيل",
     "removeAttachment": "إزالة المرفق",
     "uploadFailed": "تعذّر رفع الملف.",
+    "uploadingAttachment": "جارٍ الرفع…",
     "tooManyAttachments": "يمكنك إرفاق ما يصل إلى {max} ملفات برسالة واحدة.",
     "importRows": "{count, plural, one {صف واحد} other {# صفوف}}",
     "confirmImport": "تأكيد الاستيراد",

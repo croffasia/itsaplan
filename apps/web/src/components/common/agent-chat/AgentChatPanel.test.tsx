@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { NextIntlClientProvider } from 'next-intl';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAttachment } from '@/lib/api/endpoints/agentChat';
 import type { ChatStatus } from '@/hooks/useAgentChat';
 import common from '../../../../messages/en/common.json';
 
@@ -13,7 +14,9 @@ const replacedGlobals = [
   'document',
   'navigator',
   'HTMLElement',
+  'FileReader',
   'IS_REACT_ACT_ENVIRONMENT',
+  'fetch',
 ] as const;
 
 let dom: JSDOM;
@@ -29,6 +32,7 @@ beforeEach(async () => {
     window: { configurable: true, value: dom.window },
     document: { configurable: true, value: dom.window.document },
     HTMLElement: { configurable: true, value: dom.window.HTMLElement },
+    FileReader: { configurable: true, value: dom.window.FileReader },
     navigator: { configurable: true, value: { userAgent: '' } },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
@@ -61,7 +65,8 @@ async function renderPanel(
   {
     onSend = () => {},
     onStop = () => {},
-  }: { onSend?: (text: string) => void; onStop?: () => void } = {},
+    projectKey,
+  }: { onSend?: (text: string) => void; onStop?: () => void; projectKey?: string } = {},
 ) {
   const { AgentChatPanel } = await import('./AgentChatPanel');
   await act(async () =>
@@ -77,6 +82,7 @@ async function renderPanel(
           onStop={onStop}
           onRemovePending={() => {}}
           empty={<div />}
+          projectKey={projectKey}
         />
       </NextIntlClientProvider>,
     ),
@@ -87,6 +93,17 @@ const { send: SEND, stop: STOP } = common.agentChat;
 const labels = () => Array.from(document.querySelectorAll('button'), (b) => b.textContent);
 const button = (label: string) =>
   Array.from(document.querySelectorAll('button')).find((b) => b.textContent === label);
+
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+async function pressEnter() {
+  const event = new dom.window.KeyboardEvent('keydown', {
+    key: 'Enter',
+    bubbles: true,
+    cancelable: true,
+  });
+  await act(async () => document.querySelector('textarea')!.dispatchEvent(event));
+}
 
 async function type(text: string) {
   const textarea = document.querySelector('textarea')!;
@@ -145,5 +162,42 @@ describe('AgentChatPanel', () => {
     assert.equal(labels().at(-1), STOP);
     assert.equal(button(SEND), undefined);
     assert.equal(document.activeElement, document.querySelector('textarea'));
+  });
+
+  // A message sent during an upload would leave without the file it was written about.
+  it('holds the message until the attached file has uploaded', async () => {
+    const uploaded: ChatAttachment = {
+      id: 'att-1',
+      filename: 'tasks.csv',
+      contentType: 'text/csv',
+      sizeBytes: 11,
+      createdAt: '2026-12-30T00:00:00.000Z',
+      url: '/chat-attachments/att-1/raw',
+    };
+    let finishUpload = () => {};
+    globalThis.fetch = (() =>
+      new Promise<Response>((resolve) => {
+        finishUpload = () => resolve(Response.json(uploaded));
+      })) as unknown as typeof fetch;
+    const sent: string[] = [];
+    await renderPanel('ready', { onSend: (text) => void sent.push(text), projectKey: 'MKT' });
+
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new dom.window.File(['Task\nFirst'], 'tasks.csv', { type: 'text/csv' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    await act(async () => input.dispatchEvent(new dom.window.Event('change', { bubbles: true })));
+    await settle();
+    await type('Import these');
+    await pressEnter();
+    assert.deepEqual(sent, []);
+    assert.equal(document.querySelector('textarea')!.value, 'Import these');
+    assert.ok(document.body.textContent!.includes(common.agentChat.uploadingAttachment));
+    assert.equal(button(SEND)!.disabled, true);
+
+    finishUpload();
+    await settle();
+    assert.ok(!document.body.textContent!.includes(common.agentChat.uploadingAttachment));
+    await pressEnter();
+    assert.deepEqual(sent, ['Import these\n\n[file: "tasks.csv" (attachment id: att-1)]']);
   });
 });

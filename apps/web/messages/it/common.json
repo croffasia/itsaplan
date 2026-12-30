@@ -130,6 +130,7 @@
     "attachFile": "Allega un foglio di calcolo, un documento, un PDF o un file di testo perché l'agente lo legga",
     "removeAttachment": "Rimuovi allegato",
     "uploadFailed": "Impossibile caricare il file.",
+    "uploadingAttachment": "Caricamento…",
     "tooManyAttachments": "Puoi allegare al massimo {max} file a un messaggio.",
     "importRows": "{count, plural, one {# riga} other {# righe}}",
     "confirmImport": "Conferma importazione",

@@ -25,7 +25,7 @@ export function telegramPatch(enabled: boolean, botToken: string) {
 
 // Form state for the Telegram notification provider tab. Shared between the tab's
 // Save button and the body fields, so it lives in a hook. The token is sent only when
-// changed.
+// changed and Telegram is on.
 export function useTelegramForm(teamId: number, settings: NotificationSettings): TelegramForm {
   const t = useTranslations('teams.notifications');
   const update = useUpdateNotificationSettings(teamId);

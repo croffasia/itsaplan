@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 // The bot the team delivers through. The token is optional: left empty, the team
 // sends through the instance bot that members connect their Telegram account to.
 // Members do not enter a chat anywhere, it comes from that connected account. The
-// token is sent only when changed.
+// token is sent only when changed and Telegram is on.
 export default function TelegramSettings({ form }: { form: TelegramForm }) {
   const t = useTranslations('teams.notifications');
   const { settings } = form;

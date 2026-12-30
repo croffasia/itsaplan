@@ -1,4 +1,4 @@
-import { forgetPersonalWorkspace } from '@repo/auth';
+import { deleteWorkspaceScim, forgetPersonalWorkspace } from '@repo/auth';
 import {
   agentSkill,
   aiAgent,
@@ -443,6 +443,7 @@ export async function deleteWorkspaceIfEmpty(
       .where(eq(projectDocument.workspaceId, workspaceId));
     const skillKeys = await workspaceSkillObjectKeys(workspaceId, tx);
     const avatars = await workspaceAvatars(workspaceId, tx);
+    await deleteWorkspaceScim(workspaceId, tx);
     await tx.delete(workspace).where(eq(workspace.id, workspaceId));
     return { keys: [...skillKeys, ...assets.map((asset) => asset.s3Key)], avatars };
   });

@@ -6,7 +6,7 @@ import { getObjectText } from '@repo/storage';
 import { workspaceSkillObjectKeys } from '#modules/agents/skills/service';
 import { setWorkspaceDeletionRefusal } from '#modules/workspaces/deletion';
 import { deleteAccount } from '#shared/account-deletion';
-import { apiKeyApi, app, authedApi, createProject } from '#tests/helpers/app';
+import { apiKeyApi, app, authedApi, createProject, scimApi } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -681,6 +681,25 @@ describe('workspaces', () => {
       expect((await personApi.teams.get()).data).toEqual([
         expect.objectContaining({ workspaceId: fresh!.id }),
       ]);
+    });
+
+    it("deletes the workspace's SCIM token", async () => {
+      const { personApi, workspaceId } = await ownWorkspace();
+      const ws = personApi.workspaces({ workspaceId });
+      let token: string;
+      setWorkspaceScim();
+      try {
+        token = (await ws.scim.token.post()).data!.token;
+        expect((await ws.scim.patch({ enabled: true })).status).toBe(200);
+      } finally {
+        setWorkspaceScim(false);
+      }
+      const config = scimApi(token).scim.v2.ServiceProviderConfig;
+      // With the switch off a workspace token still takes reads (removalsOnly).
+      expect((await config.get()).status).toBe(200);
+
+      expect((await ws.delete()).status).toBe(204);
+      expect((await config.get()).status).toBe(401);
     });
 
     it('answers an account with no workspace that sends many requests at once', async () => {

@@ -86,6 +86,25 @@ describe('notifications', () => {
     expect(remaining.every((item) => item.readAt != null)).toBe(true);
   });
 
+  it('read deletes read notifications while the inbox hides read ones', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    const issue = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
+    await owner.api
+      .issues({ issueId: issue.id })
+      .comments.post({ body: `@${member.username} look` } as never);
+    await member.api.notifications['read-all'].post({ types: ['assigned'] });
+
+    const deleted = await member.api.notifications.delete(undefined, {
+      query: { scope: 'read', includeRead: 'false', includeSnoozed: 'false' },
+    });
+    expect(deleted.status).toBe(200);
+    expect(deleted.data!.count).toBe(1);
+    const remaining = (await member.api.notifications.get({ query: {} })).data!.items;
+    expect(remaining.map((item) => item.type)).toEqual(['mentioned']);
+    expect(remaining[0].readAt).toBeNull();
+  });
+
   it('completed deletes unread and read notifications, and leaves active issues alone', async () => {
     const { owner, columnId, doneColumnId } = await setup();
     const member = await addMember(owner);

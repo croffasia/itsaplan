@@ -1082,9 +1082,9 @@ export async function deleteNotifications(
   projectId?: number,
   filters: NotificationFilters = { includeSnoozed: true },
 ): Promise<number> {
-  // Completed deletes read and unread by design, so the inbox's show-read
-  // toggle must not narrow it.
-  const bulkFilters = scope === 'completed' ? { ...filters, includeRead: true } : filters;
+  // The inbox's show-read toggle narrows only scope all: completed deletes read and unread by
+  // design, and with the read scopes it would leave nothing to delete.
+  const bulkFilters = scope === 'all' ? filters : { ...filters, includeRead: true };
   const conds = await notificationConditions(userId, { ...bulkFilters, projectId });
   if (scope === 'read' || scope === 'read-completed')
     conds.push(sql`${notification.readAt} is not null`);

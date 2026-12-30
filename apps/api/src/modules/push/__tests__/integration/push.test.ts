@@ -124,6 +124,22 @@ describe('push subscriptions', () => {
     expect(list.map((s) => s.endpoint).sort()).toEqual(endpoints.slice(1).sort());
   });
 
+  it('lists only the subscriptions made with the current keys, and none while push is off', async () => {
+    const { api } = await member();
+    await api.push.subscriptions.post(await browserSubscription());
+    const old = (await api.push.subscriptions.get()).data!;
+    // The test does not sign with the keys, so any other base64url value stands for a new pair.
+    process.env.WEB_PUSH_VAPID_PUBLIC_KEY = PUBLIC_KEY.replace(/^BP4/, 'BQ4');
+
+    expect((await api.push.subscriptions.get()).data).toEqual([]);
+    const renewed = (await api.push.subscriptions.post(await browserSubscription())).data!;
+    expect((await api.push.subscriptions.get()).data).toEqual([renewed]);
+    process.env.WEB_PUSH_VAPID_PUBLIC_KEY = PUBLIC_KEY;
+    expect((await api.push.subscriptions.get()).data).toEqual(old);
+    delete process.env.WEB_PUSH_SUBJECT;
+    expect((await api.push.subscriptions.get()).data).toEqual([]);
+  });
+
   it('removes a subscription by its endpoint', async () => {
     const { api } = await member();
     const subscription = await browserSubscription();

@@ -37,13 +37,22 @@ export const pushRoutes = new Elysia({ name: 'push', detail: { tags: ['Push'] } 
     },
   )
 
-  .get('/push/subscriptions', ({ user }) => listPushSubscriptions(requireUser(user).id), {
-    response: { 200: t.Array(PushSubscriptionResponse), ...errors(401) },
-    detail: {
-      summary: 'List push subscriptions',
-      description: 'The browsers the session user turned push notifications on in, newest first.',
+  .get(
+    '/push/subscriptions',
+    async ({ user }) => {
+      const me = requireUser(user);
+      const config = getWebPushConfig();
+      return config ? listPushSubscriptions(me.id, config.publicKey) : [];
     },
-  })
+    {
+      response: { 200: t.Array(PushSubscriptionResponse), ...errors(401) },
+      detail: {
+        summary: 'List push subscriptions',
+        description:
+          "The browsers the session user turned push notifications on in with the instance's current VAPID key, newest first. Empty while push is off.",
+      },
+    },
+  )
 
   .post(
     '/push/subscriptions',

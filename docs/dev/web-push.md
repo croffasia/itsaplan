@@ -73,9 +73,10 @@ the user turned push on in any browser.
 A browser subscription is bound to the public key it was made with, and the api stores that key
 with the row. A new pair ends every existing subscription: `enqueueOutbound` queues nothing for
 a row made with another key, the worker fails a delivery queued for one before the change
-without sending, and the switch shows push off in those browsers until members turn it on
-again. The worker leaves such rows alone, since during a deploy it can still hold the old keys
-while the api already stores rows made with the new ones.
+without sending, `GET /push/subscriptions` leaves the row out, and the switch shows push off in
+those browsers until members turn it on again. The Push column shows again once they do. The
+worker leaves such rows alone, since during a deploy it can still hold the old keys while the
+api already stores rows made with the new ones.
 
 ## Trying it locally
 

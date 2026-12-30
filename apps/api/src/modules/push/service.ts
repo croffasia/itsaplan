@@ -56,7 +56,11 @@ async function assertKeys(keys: PushSubscriptionInput['keys']): Promise<void> {
   }
 }
 
-export async function listPushSubscriptions(userId: string): Promise<PushSubscriptionDto[]> {
+// Only those made with the instance's current VAPID public key: no push reaches the others.
+export async function listPushSubscriptions(
+  userId: string,
+  vapidPublicKey: string,
+): Promise<PushSubscriptionDto[]> {
   const rows = await db
     .select({
       id: pushSubscription.id,
@@ -64,7 +68,9 @@ export async function listPushSubscriptions(userId: string): Promise<PushSubscri
       createdAt: pushSubscription.createdAt,
     })
     .from(pushSubscription)
-    .where(eq(pushSubscription.userId, userId))
+    .where(
+      and(eq(pushSubscription.userId, userId), eq(pushSubscription.vapidPublicKey, vapidPublicKey)),
+    )
     .orderBy(desc(pushSubscription.createdAt), desc(pushSubscription.id));
   return rows.map(toDto);
 }

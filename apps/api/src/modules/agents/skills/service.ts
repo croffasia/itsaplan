@@ -229,8 +229,9 @@ export async function createSkillFromFiles(
 
     for (const ref of input.refs) {
       const rel = sanitizeRefPath(ref.path);
-      // Two names can become one safe path; the first file keeps it.
-      if (!rel || files.some((f) => f.path === rel)) continue;
+      // Two names can become one safe path; the first file keeps it. SKILL.md is taken
+      // first, so a name such as SKÍLL.md does not replace it.
+      if (!rel || rel === 'SKILL.md' || files.some((f) => f.path === rel)) continue;
       const s3Key = `${prefix}/${rel}`;
       await putObject(s3Key, ref.bytes, ref.contentType);
       written.push(s3Key);

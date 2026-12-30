@@ -102,4 +102,22 @@ describe('GitHub skill import', () => {
     const content = await refs.content.get({ query: { path: 'a_b.md' } });
     expect(content.data?.content).toBe('# First');
   });
+
+  it('keeps SKILL.md when a reference name becomes SKILL.md', async () => {
+    const { api, teamId } = await setup();
+    github.files = {
+      'skills/foo/SKILL.md': skillMd('Foo'),
+      'skills/foo/SKÍLL.md': '# Other',
+    };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/main/skills/foo',
+    });
+    expect(created.status).toBe(201);
+    expect(created.data!.files).toEqual([]);
+
+    const skill = skills(api, teamId)({ skillId: created.data!.id });
+    expect((await skill.markdown.get()).data?.markdown).toBe(skillMd('Foo'));
+  });
 });

@@ -398,8 +398,8 @@ export const attachmentRoutes = new Elysia({
       description:
         'Open one attachment of an issue or initiative, by url or id. An image comes back as ' +
         `the image (${VIEWABLE_IMAGES}). Other files come back in \`others\` with their url, ` +
-        'plus the full text of a PDF or text file, or the column headers and first rows of a ' +
-        '.xlsx, .csv or .docx file. A scanned PDF has no text.',
+        'plus the full text of a PDF, a text file or a .docx without a table, or the column ' +
+        'headers and first rows of a .xlsx, .csv or .docx file. A scanned PDF has no text.',
       ...mcpImageTool('view_attachment'),
     },
   })

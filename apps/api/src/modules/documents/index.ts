@@ -979,8 +979,9 @@ export const documentRoutes = new Elysia({
         summary: 'View a document asset',
         description:
           `Open one file of a document. An image comes back as the image (${VIEWABLE_IMAGES}). ` +
-          'Other files come back in `others`, plus the full text of a PDF or text file, or the ' +
-          'column headers and first rows of a .xlsx, .csv or .docx file.',
+          'Other files come back in `others`, plus the full text of a PDF, a text file or a ' +
+          '.docx without a table, or the column headers and first rows of a .xlsx, .csv or ' +
+          '.docx file.',
         ...mcpImageTool('view_document_asset'),
       },
     },

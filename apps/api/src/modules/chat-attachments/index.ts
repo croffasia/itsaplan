@@ -195,8 +195,9 @@ export const chatAttachmentRoutes = new Elysia({
           'Read a file attached in the chat. Its id is in the [file: "name" (attachment id: …)] ' +
           'marker. The file is not on your filesystem: do not look for it on disk. Returns the ' +
           'metadata, plus the full text of a text file (.md, .txt, or a PDF converted on ' +
-          'upload), or the column headers and first rows of a .xlsx, .csv or .docx file. To turn ' +
-          'a table into issues, map its columns with prepare_issue_import.',
+          'upload, or a .docx without a table), or the column headers and first rows of a .xlsx, ' +
+          '.csv or .docx file. To turn a table into issues, map its columns with ' +
+          'prepare_issue_import.',
         ...mcpTool('read_chat_attachment'),
       },
     },

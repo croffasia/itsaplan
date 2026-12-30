@@ -1597,8 +1597,8 @@ function documentJsonOf(content: string): Record<string, unknown> {
   return json;
 }
 
-// Search, sharing, export and agents read the Markdown, and the editor reads the JSON. No server
-// code turns JSON into Markdown, so the JSON comes only with the Markdown of the same text.
+// Search, export and agents read the Markdown, and the editor and shared pages read the JSON. No
+// server code turns JSON into Markdown, so the JSON comes only with the Markdown of the same text.
 function assertContentWithJson(input: {
   content?: string;
   contentJson?: Record<string, unknown> | null;

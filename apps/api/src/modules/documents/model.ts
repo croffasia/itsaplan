@@ -122,8 +122,9 @@ const documentFields = {
     t.Nullable(
       t.Record(t.String(), t.Any(), {
         description:
-          'The editor JSON of the same text as content, sent only together with content (400 ' +
-          'otherwise). Content sent without it clears it, and the editor then reads the Markdown.',
+          'The editor JSON of the same text as content. An object is accepted only together ' +
+          'with content (400 otherwise). Without an object the api stores the JSON of content, ' +
+          'or of the stored Markdown when null is sent alone.',
       }),
     ),
   ),

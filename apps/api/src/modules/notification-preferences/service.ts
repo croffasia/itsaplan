@@ -9,12 +9,13 @@ import {
   userNotificationDefault,
   userNotificationPreference,
 } from '@repo/db';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 import { discordWorkspaces } from '#modules/discord/service';
 import { telegramSendersByTeam } from '#modules/telegram/service';
+import { workspaceGrants } from '#modules/workspaces/service';
 import { extraRequestEvents, type CoreRequestEvent } from '#modules/notifications/request-events';
 
 // A user's own notification preferences: for each event type, whether they want it
@@ -182,17 +183,12 @@ export async function getAccountPreferences(
   userId: string,
 ): Promise<AccountNotificationPreferencesDto> {
   const open = await outsideLockedWorkspaces(project.id);
-  const [[defaults], memberTeams, rows] = await Promise.all([
+  const [[defaults], granted, rows] = await Promise.all([
     db
       .select(defaultColumns)
       .from(userNotificationDefault)
       .where(eq(userNotificationDefault.userId, userId)),
-    // A request of no project goes out through any project of its team, by the defaults.
-    db
-      .selectDistinct({ teamId: teamMember.teamId })
-      .from(teamMember)
-      .innerJoin(project, eq(project.teamId, teamMember.teamId))
-      .where(eq(teamMember.userId, userId)),
+    workspaceGrants(userId),
     db
       .select({
         id: project.id,
@@ -215,13 +211,33 @@ export async function getAccountPreferences(
       .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt), open))
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
   ]);
+  // A request of no project goes out through any project of its team, by the defaults, to a
+  // member of the team or to someone whose workspace role reaches it.
+  const requestTeams = await db
+    .selectDistinct({ teamId: project.teamId })
+    .from(project)
+    .where(
+      and(
+        or(
+          inArray(
+            project.teamId,
+            db
+              .select({ teamId: teamMember.teamId })
+              .from(teamMember)
+              .where(eq(teamMember.userId, userId)),
+          ),
+          inArray(project.teamId, [...granted.keys()]),
+        ),
+        open,
+      ),
+    );
   const workspaceIds = [...new Set(rows.map((r) => r.workspaceId))];
   const teamIds = [...new Set(rows.map((r) => r.teamId))];
   const [telegram, slackApps, discord, email] = await Promise.all([
     telegramSendersByTeam(teamIds),
     slackAppsByWorkspace(workspaceIds),
     discordWorkspaces(workspaceIds),
-    emailTeams([...new Set([...teamIds, ...memberTeams.map((r) => r.teamId)])]),
+    emailTeams([...new Set([...teamIds, ...requestTeams.map((r) => r.teamId)])]),
   ]);
   return {
     defaults: toDto(defaults),

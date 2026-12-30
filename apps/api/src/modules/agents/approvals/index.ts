@@ -100,7 +100,8 @@ export const agentApprovalRoutes = new Elysia({
           'List the actions agents asked a person to approve, newest first: the ones that wait ' +
           'for you, that an agent asked for while it worked for you, and every one of the teams ' +
           'you run and the projects you own. By an issue, a page or an initiative it also lists ' +
-          'those its comments tell of, without what the agent sent if you cannot open the request.',
+          'those its comments tell of, for an initiative also the comments of its issues in the ' +
+          'projects you can read, without what the agent sent if you cannot open the request.',
       },
     },
   )

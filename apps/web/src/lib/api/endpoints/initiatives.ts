@@ -264,7 +264,7 @@ export const initiativePermissions = (workspaceId: number) =>
 export const listAwaitingInitiatives = (workspaceId: number, dueTo: string) =>
   request<Initiative[]>(`/workspaces/${workspaceId}/initiatives/awaiting?dueTo=${dueTo}`);
 
-// The people of a workspace who may own its initiatives.
+// The people of a workspace, marked with whether each may own an initiative.
 export const listInitiativeOwnerOptions = (workspaceId: number) =>
   request<InitiativeOwnerOption[]>(`/workspaces/${workspaceId}/initiatives/owners/options`);
 

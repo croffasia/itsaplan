@@ -251,6 +251,28 @@ function acceptsPullRequestState(event: PullRequestEvent) {
   return event.state === 'merged' ? undefined : ne(issueDevelopmentLink.state, 'merged');
 }
 
+// Whether a link of the pull request in the project still holds it as a draft.
+export async function hasDraftPullRequestLink(
+  projectId: number,
+  provider: GitProviderKey,
+  event: PullRequestEvent,
+): Promise<boolean> {
+  const [link] = await db
+    .select({ id: issueDevelopmentLink.id })
+    .from(issueDevelopmentLink)
+    .where(
+      and(
+        eq(issueDevelopmentLink.provider, provider),
+        eq(issueDevelopmentLink.repository, event.repo),
+        eq(issueDevelopmentLink.externalKey, `pull_request:${event.number}`),
+        eq(issueDevelopmentLink.draft, true),
+        projectIssue(projectId),
+      ),
+    )
+    .limit(1);
+  return link != null;
+}
+
 export async function updatePullRequestLinks(
   projectId: number,
   provider: GitProviderKey,

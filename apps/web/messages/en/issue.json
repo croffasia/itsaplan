@@ -137,7 +137,7 @@
     "moveChooseProject": "Choose a project",
     "moveColumn": "Status",
     "moveColumnMatching": "Matching status",
-    "moveCarriedOver": "Type, labels and custom fields are kept where the target project has one of the same name. Cycle and links to issues in this project are removed. The initiative stays."
+    "moveCarriedOver": "Type, labels and custom fields are kept where the target project has one of the same name. Links to issues in this project and all links to Docs pages are removed. A team cycle stays if the target project uses cycles; a project cycle is removed. The initiative stays if you can link it in the target project. People who are not members of the target project are removed as assignee, delegate, watcher and from custom fields."
   },
   "shareTarget": {
     "unavailable": "This share has expired or could not be opened. Share it again from the original app.",

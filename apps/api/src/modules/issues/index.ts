@@ -1077,8 +1077,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Move an issue and its subtasks to another project in the same team. Each moved issue ' +
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
-          'fields are matched by name. The initiative stays. Cycle and links to issues that ' +
-          'stay behind are dropped.',
+          'fields are matched by name. Links to issues that stay behind and all links to ' +
+          'documents are dropped. A team cycle stays while the target has cycles on; a project ' +
+          'cycle is dropped. The initiative stays when the caller could link it in the target. ' +
+          'An assignee, delegate, watcher or person in a custom field who is not a member of ' +
+          'the target is dropped.',
         ...mcpCompactTool('move_issue', issueWriteCompact, { additive: false }),
       },
     },

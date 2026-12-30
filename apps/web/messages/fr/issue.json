@@ -137,7 +137,7 @@
     "moveChooseProject": "Choisir un projet",
     "moveColumn": "Statut",
     "moveColumnMatching": "Statut correspondant",
-    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle et les liens vers des tickets de ce projet sont supprimés. L’initiative est conservée."
+    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Les liens vers des tickets de ce projet et tous les liens vers des documents sont supprimés. Un cycle d’équipe est conservé si le projet cible utilise les cycles ; un cycle de projet est supprimé. L’initiative est conservée si vous pouvez la lier dans le projet cible. Les personnes qui ne sont pas membres du projet cible sont retirées comme responsable, délégué et observateur, ainsi que des champs personnalisés."
   },
   "shareTarget": {
     "unavailable": "Le contenu partagé a expiré ou n’a pas pu être ouvert. Partagez-le à nouveau depuis l’application d’origine.",

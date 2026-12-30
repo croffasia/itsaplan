@@ -137,7 +137,7 @@
     "moveChooseProject": "Escolha um projeto",
     "moveColumn": "Status",
     "moveColumnMatching": "Status correspondente",
-    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Ciclo e links para issues deste projeto são removidos. A iniciativa é mantida."
+    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Links para issues deste projeto e todos os vínculos com documentos são removidos. Um ciclo da equipe é mantido se o projeto de destino usa ciclos; um ciclo do projeto é removido. A iniciativa é mantida se você puder vinculá-la no projeto de destino. Pessoas que não são membros do projeto de destino são removidas como responsável, delegado e observador, e dos campos personalizados."
   },
   "shareTarget": {
     "unavailable": "O conteúdo compartilhado expirou ou não pôde ser aberto. Compartilhe-o novamente pelo aplicativo de origem.",

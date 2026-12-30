@@ -137,7 +137,7 @@
     "moveChooseProject": "Bir proje seçin",
     "moveColumn": "Durum",
     "moveColumnMatching": "Eşleşen durum",
-    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü ve bu projedeki işlerle olan bağlantılar kaldırılır. Girişim korunur."
+    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Bu projedeki işlerle olan bağlantılar ve tüm belge bağlantıları kaldırılır. Hedef proje döngü kullanıyorsa ekip döngüsü korunur; proje döngüsü kaldırılır. Girişimi hedef projede bağlayabiliyorsanız girişim korunur. Hedef projenin üyesi olmayan kişiler sorumlu, temsilci ve izleyici olarak ve özel alanlardan kaldırılır."
   },
   "shareTarget": {
     "unavailable": "Paylaşımın süresi doldu veya içerik açılamadı. İlk paylaştığınız uygulamadan tekrar paylaşın.",

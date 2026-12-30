@@ -457,7 +457,7 @@
     "username": "Nama pengguna",
     "password": "Kata sandi",
     "passwordPlaceholder": "Kata sandi SMTP",
-    "timeout": "Batas waktu (d)",
+    "timeout": "Batas waktu (d, maks. 60)",
     "optional": "Opsional",
     "apiKey": "Kunci API",
     "workspaceNotifications": "Notifikasi workspace",

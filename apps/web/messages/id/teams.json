@@ -320,7 +320,7 @@
     "username": "Nama pengguna",
     "password": "Kata sandi",
     "passwordPlaceholder": "Kata sandi SMTP",
-    "timeout": "Batas waktu (dtk)",
+    "timeout": "Batas waktu (dtk, maks. 60)",
     "optional": "Opsional",
     "apiKey": "Kunci API",
     "from": "Alamat pengirim (From)",

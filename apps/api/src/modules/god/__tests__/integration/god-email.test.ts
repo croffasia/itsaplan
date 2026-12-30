@@ -47,6 +47,34 @@ describe('god email settings', () => {
     expect(await getInstanceEmailConfig()).toBeNull();
   });
 
+  it('refuses an SMTP timeout longer than a send may last', async () => {
+    const { god } = await setup();
+    // Unreachable, so without the cap the test send fails at once instead of waiting.
+    const smtp = {
+      enabled: true,
+      host: '127.0.0.1',
+      port: 1,
+      encryption: 'none' as const,
+      username: '',
+      timeout: 61,
+    };
+
+    const saved = await god.api.god['email-settings'].put({
+      smtp,
+      resend: { enabled: false },
+      from: 'noreply@example.com',
+    });
+    const tested = await god.api.god['email-settings'].test.post({
+      smtp,
+      resend: { enabled: false },
+      from: 'noreply@example.com',
+    });
+
+    expect(saved.status).toBe(400);
+    expect(tested.status).toBe(400);
+    expect(await getInstanceEmailConfig()).toBeNull();
+  });
+
   it('reuses a saved secret while resolving a draft without changing storage', async () => {
     await setup();
     await setEmailSettings({

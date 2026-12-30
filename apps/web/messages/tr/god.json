@@ -457,7 +457,7 @@
     "username": "Kullanıcı adı",
     "password": "Şifre",
     "passwordPlaceholder": "SMTP şifresi",
-    "timeout": "Zaman aşımı (sn)",
+    "timeout": "Zaman aşımı (sn, en fazla 60)",
     "optional": "İsteğe bağlı",
     "apiKey": "API anahtarı",
     "workspaceNotifications": "Çalışma alanı bildirimleri",

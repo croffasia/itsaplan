@@ -457,7 +457,7 @@
     "username": "用户名",
     "password": "密码",
     "passwordPlaceholder": "SMTP 密码",
-    "timeout": "超时（秒）",
+    "timeout": "超时（秒，最多 60）",
     "optional": "可选",
     "apiKey": "API 密钥",
     "workspaceNotifications": "工作区通知",

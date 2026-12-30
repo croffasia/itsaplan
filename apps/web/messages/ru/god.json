@@ -457,7 +457,7 @@
     "username": "Имя пользователя",
     "password": "Пароль",
     "passwordPlaceholder": "Пароль SMTP",
-    "timeout": "Таймаут (с)",
+    "timeout": "Таймаут (с, до 60)",
     "optional": "Необязательно",
     "apiKey": "API-ключ",
     "workspaceNotifications": "Уведомления воркспейсов",

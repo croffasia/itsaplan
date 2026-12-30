@@ -320,7 +320,7 @@
     "username": "Nome utente",
     "password": "Password",
     "passwordPlaceholder": "Password SMTP",
-    "timeout": "Timeout (s)",
+    "timeout": "Timeout (s, fino a 60)",
     "optional": "Facoltativo",
     "apiKey": "API key",
     "from": "Indirizzo mittente",

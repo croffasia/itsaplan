@@ -320,7 +320,7 @@
     "username": "使用者名稱",
     "password": "密碼",
     "passwordPlaceholder": "SMTP 密碼",
-    "timeout": "逾時（秒）",
+    "timeout": "逾時（秒，最多 60）",
     "optional": "可選",
     "apiKey": "API 金鑰",
     "from": "寄件者地址",

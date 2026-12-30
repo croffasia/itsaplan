@@ -93,6 +93,20 @@ describe('workspace notification settings', () => {
     expect((await settings.get()).data!.saved).toBe(false);
   });
 
+  it('refuse an SMTP timeout longer than a send may last', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    const from = 'noreply@example.com';
+
+    const longer = await settings.put({ smtp: { ...smtp, timeout: 61 }, from });
+    expect(longer.status).toBe(400);
+    expect((await settings.get()).data!.saved).toBe(false);
+
+    const longest = await settings.put({ smtp: { ...smtp, timeout: 60 }, from });
+    expect(longest.status).toBe(200);
+    expect((await settings.get()).data!.smtp.timeout).toBe(60);
+  });
+
   it('keep the stored password and From address a later save leaves out', async () => {
     const { api, workspaceId } = await setup();
     const settings = ofWorkspace(api, workspaceId);

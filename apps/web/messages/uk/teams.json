@@ -320,7 +320,7 @@
     "username": "Ім'я користувача",
     "password": "Пароль",
     "passwordPlaceholder": "Пароль SMTP",
-    "timeout": "Таймаут (с)",
+    "timeout": "Таймаут (с, до 60)",
     "optional": "Необов'язково",
     "apiKey": "API-ключ",
     "from": "Адреса відправника",

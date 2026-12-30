@@ -457,7 +457,7 @@
     "username": "Nome de usuário",
     "password": "Senha",
     "passwordPlaceholder": "Senha SMTP",
-    "timeout": "Timeout (s)",
+    "timeout": "Timeout (s, até 60)",
     "optional": "Opcional",
     "apiKey": "Chave de API",
     "workspaceNotifications": "Notificações dos workspaces",

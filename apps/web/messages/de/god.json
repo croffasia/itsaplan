@@ -457,7 +457,7 @@
     "username": "Benutzername",
     "password": "Passwort",
     "passwordPlaceholder": "SMTP-Passwort",
-    "timeout": "Zeitüberschreitung (s)",
+    "timeout": "Zeitüberschreitung (s, bis 60)",
     "optional": "Optional",
     "apiKey": "API-Schlüssel",
     "workspaceNotifications": "Workspace-Benachrichtigungen",

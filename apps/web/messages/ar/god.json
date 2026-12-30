@@ -457,7 +457,7 @@
     "username": "اسم المستخدم",
     "password": "كلمة المرور",
     "passwordPlaceholder": "كلمة مرور SMTP",
-    "timeout": "المهلة (ث)",
+    "timeout": "المهلة (ث، حتى 60)",
     "optional": "اختياري",
     "apiKey": "مفتاح واجهة برمجة",
     "workspaceNotifications": "إشعارات مساحات العمل",

@@ -220,7 +220,7 @@ export const integrationRoutes = new Elysia({
       detail: {
         summary: 'Update a credential',
         description:
-          "Update a credential's label or secret. The integration is fixed. A changed credential is checked with its service like a new one. A change that overlaps another save of the same credential answers 409.",
+          "Update a credential's label or secret. The integration is fixed. A changed credential is checked with its service like a new one, and answers 409 if another change of the credential was saved since it was read. A change of the label alone is never refused, and does not count as a change of the credential.",
       },
     },
   )

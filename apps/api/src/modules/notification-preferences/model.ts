@@ -55,7 +55,7 @@ export const AccountNotificationPreferencesResponse = t.Object({
   defaults: NotificationPreferences,
   defaultsEmail: t.Boolean({
     description:
-      'Whether the defaults send email: a team the user is in, or one their workspace role reaches, has a mail provider turned on for it. A request of no project goes out by the defaults.',
+      'Whether the defaults send email: a team with at least one project, that the user is in or their workspace role reaches, has a mail provider turned on for it. A request of no project goes out by the defaults.',
   }),
   projects: t.Array(
     t.Object({

@@ -3,6 +3,7 @@ import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
 import { apiKeyApi, app, authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { joinProject } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 import { routeTools } from '#mcp/generate';
 import { ACTION_RULES, routeEffect, SIDE_ROUTES } from '../../rules';
@@ -389,6 +390,26 @@ describe('what a request is about', () => {
     });
     const listed = await asOwner['agent-approvals'].get({ query: { documentId: page.id } });
     expect(listed.data!.items).toHaveLength(1);
+  });
+
+  it('counts only the subpages an archive takes along', async () => {
+    const { asOwner, asAgent } = await setup('archive_document');
+    const docs = asOwner.projects({ projectKey }).documents;
+    const page = (await docs.post({ title: 'Handbook' })).data!;
+    await docs.post({ title: 'Onboarding', parentId: page.id });
+    const old = (await docs.post({ title: 'Old', parentId: page.id })).data!;
+    await asOwner.documents({ documentId: old.id }).archive.post({ version: old.version });
+    const ann = await joinProject(asOwner, projectKey, { name: 'Ann' });
+    const mine = await ann.api
+      .projects({ projectKey })
+      .documents.post({ title: 'Mine', parentId: page.id, isPrivate: true });
+    expect(mine.status).toBe(201);
+
+    const subject = await subjectOf(
+      asOwner,
+      asAgent.documents({ documentId: page.id }).archive.post({ version: page.version }),
+    );
+    expect(subject.cards[0].contents).toEqual([{ of: 'pages', count: 1 }]);
   });
 
   it('asks to delete a page only once it is archived', async () => {

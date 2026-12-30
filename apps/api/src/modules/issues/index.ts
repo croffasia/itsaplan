@@ -1883,7 +1883,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Deletes a comment, together with its replies (they cascade on reply_to_id).
+  // Deletes a comment. Its replies cascade on reply_to_id, except on a repository issue.
   .delete(
     '/comments/:commentId',
     async ({ params, user, projectId }) => {
@@ -1898,8 +1898,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Delete a comment',
         description:
-          'Delete a comment and its replies. Your own comment needs work_items edit. Only a ' +
-          "project owner can delete another member's comment.",
+          'Delete a comment and its replies. On an issue linked to a repository issue the replies ' +
+          'stay, one level up. Your own comment needs work_items edit. Only a project owner can ' +
+          "delete another member's comment.",
         ...mcpTool('delete_comment'),
         ...requiresPermission(['work_items', 'edit']),
       },

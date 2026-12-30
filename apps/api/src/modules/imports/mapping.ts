@@ -85,7 +85,8 @@ function skipReason(item: AppliedRow | undefined, taken: Set<string>): SkipReaso
 
 // Cells are cut short: a preview line is one row of a table, not the whole
 // description. `skip` is the reason confirmImport will pass the row over, from the
-// same checks it runs, so the review shows what the confirm will do.
+// same checks it runs. Confirm can also skip a row the issue service refuses, such as
+// one over a hard WIP limit, which the preview cannot know.
 export function previewTable(
   parsed: ParsedSheet,
   mapping: Partial<Record<ImportField, string>>,

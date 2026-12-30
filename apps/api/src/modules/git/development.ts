@@ -1,4 +1,4 @@
-import { db, issue, issueDevelopmentCheck, issueDevelopmentLink } from '@repo/db';
+import { db, issue, issueDevelopmentCheck, issueDevelopmentLink, issueKeyAlias } from '@repo/db';
 import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
@@ -59,10 +59,21 @@ export interface LinkablePullRequestPage {
   nextPage: number | null;
 }
 
+// The issues of the project, and those moved out of it: a moved issue keeps its pull
+// requests and branches, and the repository that linked them still reports on them.
 function projectIssue(projectId: number) {
-  return inArray(
-    issueDevelopmentLink.issueId,
-    db.select({ id: issue.id }).from(issue).where(eq(issue.projectId, projectId)),
+  return or(
+    inArray(
+      issueDevelopmentLink.issueId,
+      db.select({ id: issue.id }).from(issue).where(eq(issue.projectId, projectId)),
+    ),
+    inArray(
+      issueDevelopmentLink.issueId,
+      db
+        .select({ id: issueKeyAlias.issueId })
+        .from(issueKeyAlias)
+        .where(eq(issueKeyAlias.projectId, projectId)),
+    ),
   );
 }
 

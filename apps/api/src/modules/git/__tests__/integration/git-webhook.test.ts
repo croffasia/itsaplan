@@ -386,6 +386,24 @@ describe('Repository webhook', () => {
     expect(feed.data!.items.filter((item) => item.action === 'git_pr')).toHaveLength(1);
   });
 
+  it('updates the pull request of a moved issue after the pull request stops naming it', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const other = (await createProject(asOwner, { key: 'OPS', name: 'Operations' })).data!;
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'opened', merged: false, body: `Refs MKT-${issue.sequenceNumber}` }),
+    );
+    await asOwner.issues({ issueId: issue.id }).move.post({ projectId: other.id });
+
+    await deliver(webhookId, secret, prPayload({ merged: false, body: 'Unrelated' }));
+
+    expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+      { number: 42, state: 'closed' },
+    ]);
+  });
+
   it('rejects a delivery with a bad signature', async () => {
     const { asOwner, webhookId, secret, columns } = await setupProject();
     const issue = (await createIssue(asOwner, columns[0].id)).data!;

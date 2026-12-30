@@ -553,7 +553,9 @@ export const createIssueBody = t.Object({
   cycleId: t.Optional(
     t.Nullable(
       t.Integer({
-        description: 'Cycle id from list_cycles. A completed cycle is refused.',
+        description:
+          'Cycle id from list_cycles. A completed cycle is refused, unless it was created ' +
+          'after its end date: it then records the issue from its start, in this column.',
       }),
     ),
   ),
@@ -849,7 +851,10 @@ export const updateIssueBody = t.Object({
   cycleId: t.Optional(
     t.Nullable(
       t.Integer({
-        description: 'Cycle id from list_cycles, or null to remove. A completed cycle is refused.',
+        description:
+          'Cycle id from list_cycles, or null to remove. A completed cycle is refused, unless ' +
+          'it was created after its end date: it then records the issue from its start, in the ' +
+          'column the issue is in after this update.',
       }),
     ),
   ),

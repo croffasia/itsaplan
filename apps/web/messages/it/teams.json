@@ -1109,6 +1109,9 @@
     "managerOnly": "Lo modificano i proprietari e i manager della squadra e i manager del workspace.",
     "on": "Attivo",
     "off": "Disattivo",
+    "timezone": "Fuso orario",
+    "timezoneHint": "I cicli iniziano e finiscono a mezzanotte in questo fuso orario.",
+    "timezoneSaved": "Fuso orario salvato",
     "pastKept": "I cicli completati restano come sono.",
     "switchOn": {
       "title": "Passa ai cicli di squadra",

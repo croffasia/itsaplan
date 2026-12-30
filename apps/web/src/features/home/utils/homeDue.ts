@@ -10,15 +10,15 @@ export function weekEndOf(today: Date): string {
 }
 
 // The days a running cycle has to end in for its open issues to wait for the user: today or
-// tomorrow, "YYYY-MM-DD".
+// tomorrow, "YYYY-MM-DD". Yesterday too: the cycle's time zone can still be on it.
 export function cycleEndWindow(today: Date): { from: string; to: string } {
-  return { from: toDateStr(today), to: toDateStr(addDays(today, 1)) };
+  return { from: toDateStr(addDays(today, -1)), to: toDateStr(addDays(today, 1)) };
 }
 
 // All Home tabs and counts use the same calendar day in the account's time zone.
 export function homeDates(today = displayDay()) {
   const date = parseDate(today)!;
-  return { today, date, weekEnd: weekEndOf(date), cycleEnd: cycleEndWindow(date) };
+  return { today, weekEnd: weekEndOf(date), cycleEnd: cycleEndWindow(date) };
 }
 
 export type HomeDates = ReturnType<typeof homeDates>;

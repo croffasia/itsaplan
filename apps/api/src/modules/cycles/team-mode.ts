@@ -6,11 +6,12 @@ import {
   FINISHED,
   TODAY,
   createCycle,
-  cycleStatus,
+  ownerTimezone,
+  todayIn,
   type CycleRow,
   type NewCycleInput,
 } from './service';
-import { DUE } from './rollover';
+import { DUE, claimRollover } from './rollover';
 
 // A team plans either in team cycles or in cycles of each project, never both at once:
 // a switch closes the cycles of the kind it leaves. The finished ones stay as the record
@@ -115,8 +116,7 @@ export async function setTeamCycles(
   actorUserId: string,
 ): Promise<ModeSwitched> {
   if (on && !firstCycle) throw new HttpError(400, 'Set up the first team cycle to switch');
-  // Its issues move in after the commit, and a finished cycle takes no new issues.
-  if (on && cycleStatus(firstCycle!.startDate, firstCycle!.endDate, null) === 'completed')
+  if (on && firstCycle!.endDate < todayIn(await ownerTimezone({ teamId })))
     throw new HttpError(400, 'The first team cycle must not have ended');
   const switched = await db.transaction(async (tx) => {
     const [locked] = await tx
@@ -126,6 +126,11 @@ export async function setTeamCycles(
       .for('update');
     if (!locked) throw new HttpError(404, 'Team not found');
     if (locked.teamCycles === on) return null;
+    for (const { id } of (await closing(teamId, on, tx)).running) {
+      if (!(await claimRollover(tx, id)))
+        throw new HttpError(409, 'A cycle is moving its open issues on. Try again in a minute');
+    }
+    // Read again: a rollover that ended meanwhile has created the next cycle.
     const { running, upcoming } = await closing(teamId, on, tx);
     if (running.length > 0) {
       await tx

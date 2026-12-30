@@ -136,7 +136,7 @@ type AssigneeSums = LoggedTime & { points: number };
 // minutes logged on them during the cycle by anyone. Days are dates, so a day counts when
 // it begins before the read moment. The sums are float8, since a total can pass the int range.
 function byAssignee(scope: CycleScope): Promise<AssigneeSums[]> {
-  const day = sql`(spent_on::timestamp AT TIME ZONE 'utc')`;
+  const day = sql`(spent_on::timestamp AT TIME ZONE ${scope.timezone})`;
   return rows<AssigneeSums>(sql`
     SELECT i.assignee_user_id AS "userId",
            coalesce(sum(i.estimate_points), 0)::float8 AS points,

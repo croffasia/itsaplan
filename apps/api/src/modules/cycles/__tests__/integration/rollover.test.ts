@@ -137,6 +137,33 @@ describe('cycle rollover', () => {
     }
   });
 
+  it('keeps no request waiting, and refuses a change of the mode, while it runs', async () => {
+    const { api, teamId, mkt } = await setup();
+    const ended = await projectCycle(api, 'Sprint 1', -10, 3);
+    const open = await issue(api, 'MKT', mkt.todo, ended.id);
+    await endYesterday(api, ended.id);
+    const toTeamCycles = () =>
+      api.teams({ teamId })['cycle-mode'].put({
+        teamCycles: true,
+        firstCycle: { name: 'Team 1', startDate: day(0), endDate: day(6) },
+      });
+
+    let rollover!: Promise<number>;
+    await db.transaction(async (tx) => {
+      await tx.select({ id: issues.id }).from(issues).where(eq(issues.id, open.id)).for('update');
+      rollover = rollOverCycles();
+      expect(await blockedBy(tx, null)).not.toBeNull();
+
+      const renamed = await api.cycles({ cycleId: ended.id }).patch({ name: 'Renamed' });
+      expect(renamed.status).toBe(200);
+      expect((await toTeamCycles()).status).toBe(409);
+      expect(await rollOverCycles()).toBe(0);
+    });
+
+    expect(await rollover).toBe(1);
+    expect((await toTeamCycles()).data).toMatchObject({ teamCycles: true, moved: 1 });
+  });
+
   it('transfers and counts only issues still open in the source cycle after a concurrent edit', async () => {
     const { api, mkt } = await setup();
     const source = await projectCycle(api, 'Sprint 1', -4, 3);

@@ -340,7 +340,7 @@ async function prepareRun(
       ? {
           initiator: opts.initiatorUserId ?? null,
           runId: opts.runId,
-          onToolStart: opts.onToolStart,
+          onWrite: opts.onWrite,
         }
       : { initiator: (await runOrigin(opts.callerUserId)).requestedByUserId, runId: null };
   // A queued run was asked about in the poller, before it was recorded as started. A chat
@@ -436,7 +436,7 @@ export type RunOpts = {
   // the wall time its team allows.
   abortSignal?: AbortSignal;
   budget?: RunBudget;
-  onToolStart?: () => void;
+  onWrite?: () => void;
   threadId?: string | null;
   continuesThread?: boolean;
   issueId?: number | null;

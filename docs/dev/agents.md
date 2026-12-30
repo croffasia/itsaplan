@@ -246,10 +246,10 @@ usage from the streaming endpoint. The provider may omit usage counts.
 - The api saves the run as failed, with the error `Timed out after <N>s` and the text the agent
   wrote before the stop.
 - Exhausting the separate allowance fails the run with `Timed out waiting for model output`.
-- The api does not retry a timed out run. It can retry a provider error before any tool runs.
-  If a route tool, a custom tool or `prepare_issue_import` has started, a provider error
-  ends the run even with separate timing off. Check the tool results before starting another
-  run by hand.
+- The api does not retry a timed out run.
+- The api retries a run after a provider error while the agent has only read data. After a call of
+  a tool that changes something, also a failed call, a provider error ends the run. Check the
+  results of its tools before starting another run by hand.
 - A tool call in progress is not interrupted. The run stops when the call returns.
 
 ### Lease

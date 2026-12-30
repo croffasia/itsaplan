@@ -1,7 +1,7 @@
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { createMappedImport } from '#modules/imports/service';
-import { actFor, type AgentWork } from '../../run-initiator';
+import type { AgentWork } from '../../run-initiator';
 
 // The agent tools with no route behind them. Everything an agent does to a project
 // goes through the real API (see route-tools.ts); this is what is left over.
@@ -61,7 +61,8 @@ function prepareIssueImport(projectId: number, work: AgentWork) {
         .describe('Issue field -> column header, e.g. {"title": "Task", "dueDate": "Deadline"}.'),
     }),
     execute: async ({ attachmentId, mapping }) => {
-      const draft = await actFor(work, () => createMappedImport(projectId, attachmentId, mapping));
+      work.onWrite?.();
+      const draft = await createMappedImport(projectId, attachmentId, mapping);
       return {
         ok: true,
         importId: draft.id,

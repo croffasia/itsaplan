@@ -82,7 +82,7 @@ async function processRun(run: ClaimedRun): Promise<void> {
   if (run.executionDeadline <= performance.now()) return;
   const canceled = whenCanceled(run.id, run.attempts);
   let budget: RunBudget | undefined;
-  let toolStarted = false;
+  let wrote = false;
   let timeout: AbortSignal | undefined;
   let timeoutMs = 0;
   async function fail(message: string, output?: string) {
@@ -122,8 +122,8 @@ async function processRun(run: ClaimedRun): Promise<void> {
       initiatorUserId: run.requesterUserId,
       contextPreamble: runModePreamble(run) + peopleContext(run),
       budget,
-      onToolStart: () => {
-        toolStarted = true;
+      onWrite: () => {
+        wrote = true;
       },
       abortSignal: AbortSignal.any([timeout, canceled.signal]),
     });
@@ -139,11 +139,7 @@ async function processRun(run: ClaimedRun): Promise<void> {
     // A streaming provider can throw on abort. Replaying the prompt can repeat a tool action.
     if (timeout?.aborted) return await timedOut();
     const message = error instanceof Error ? error.message : String(error);
-    if (
-      !toolStarted &&
-      !budget?.usedTool &&
-      run.attempts < (await getJobSettings()).agentRuns.maxAttempts
-    ) {
+    if (!wrote && run.attempts < (await getJobSettings()).agentRuns.maxAttempts) {
       await scheduleRunRetry(run.id, runRetryDelayMs(run.attempts), message, run.attempts);
       return;
     }

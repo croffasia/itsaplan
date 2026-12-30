@@ -46,7 +46,8 @@ export function search(markdown: string, query: string, offset: number) {
 }
 
 // Each hop goes through the SSRF guard again, so a redirect cannot lead to an address
-// the first check never saw.
+// the first check never saw. An error names only the given URL: the agent reads it, and the
+// file server chooses where it redirects.
 async function download(url: string): Promise<Buffer> {
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -54,22 +55,23 @@ async function download(url: string): Promise<Buffer> {
     try {
       res = await pinnedFetch(current, {
         publicOnly: true,
+        ownFiles: true,
         timeoutMs: 30_000,
         maxBytes: MAX_MB * 1024 * 1024,
       });
     } catch (err) {
       if (err instanceof UrlNotAllowedError)
-        throw new Error(`Cannot fetch ${current}: ${err.message}.`);
+        throw new Error(`Cannot fetch ${url}: ${err.message}.`);
       if (err instanceof ResponseTooLargeError)
         throw new Error(`The PDF is larger than ${MAX_MB} MB.`);
-      throw new Error(`Could not fetch ${current}.`);
+      throw new Error(`Could not fetch ${url}.`);
     }
     const location = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && location) {
-      current = new URL(location, current).toString();
+      current = URL.parse(location, current)?.href ?? '';
       continue;
     }
-    if (!res.ok) throw new Error(`Could not fetch ${current} (status ${res.status}).`);
+    if (!res.ok) throw new Error(`Could not fetch ${url} (status ${res.status}).`);
     return Buffer.from(await res.arrayBuffer());
   }
   throw new Error(`${url} redirects more than ${MAX_REDIRECTS} times.`);
@@ -79,9 +81,12 @@ export const pdfRead: CustomToolEntry = {
   key: 'pdf_read',
   label: 'Read PDF',
   description:
-    'Download a PDF from a public URL and return its text as Markdown, with its title and page count. A long PDF comes back in parts: while nextOffset is not null, call again with it as offset to read the next part. With a query, returns only the passages around each match, each with its offset; to read on from a passage, call again with its offset and no query. A scanned PDF has no text layer and cannot be read.',
+    'Download a PDF from a URL and return its text as Markdown, with its title and page count. A long PDF comes back in parts: while nextOffset is not null, call again with it as offset to read the next part. With a query, returns only the passages around each match, each with its offset; to read on from a passage, call again with its offset and no query. A scanned PDF has no text layer and cannot be read.',
   inputSchema: z.object({
-    url: z.string().url().describe('The http(s) URL of the PDF.'),
+    url: z
+      .string()
+      .url()
+      .describe('URL of the PDF: a public one, or that of a file attached to a work item.'),
     query: z
       .string()
       .min(1)

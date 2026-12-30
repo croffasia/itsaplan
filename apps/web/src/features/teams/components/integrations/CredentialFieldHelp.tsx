@@ -23,7 +23,7 @@ export function CredentialFieldHelp({ field, help }: { field: string; help: stri
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80">
         <div
-          className="space-y-2 text-xs leading-relaxed text-muted-foreground [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-2 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-foreground [&_li+li]:mt-0.5 [&_ol]:list-decimal [&_ol]:ps-4 [&_ul]:list-disc [&_ul]:ps-4"
+          className="space-y-2 text-xs leading-relaxed wrap-anywhere text-muted-foreground [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-2 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-foreground [&_li+li]:mt-0.5 [&_ol]:list-decimal [&_ol]:ps-4 [&_ul]:list-disc [&_ul]:ps-4"
           dangerouslySetInnerHTML={{ __html: renderMarkdown(help, { newTabLinks: true }) }}
         />
       </PopoverContent>

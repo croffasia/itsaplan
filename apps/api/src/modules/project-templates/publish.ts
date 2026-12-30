@@ -1,6 +1,6 @@
 import { db, projectTemplate, templatePublisher } from '@repo/db';
 import { decryptSecret, encryptSecret } from '@repo/crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { requireWorkspaceTemplate } from './service';
 import { sharedTemplate } from './share';
@@ -195,26 +195,46 @@ export async function publishTemplate(
   const published =
     update ?? (await gallery<Published>('POST', '/v1/templates', { body, key }).catch(answer));
   const publishedAt = new Date();
-  await db
+  const [stored] = await db
     .update(projectTemplate)
     .set({ publicationId: published.id, publicationUrl: published.url, publishedAt })
-    .where(eq(projectTemplate.id, templateId));
+    .where(and(eq(projectTemplate.id, templateId), samePage(row.publicationId)))
+    .returning({ id: projectTemplate.id });
+  if (!stored) {
+    // Another publish, an unpublish or a delete changed the template meanwhile. Nothing
+    // would store the id of a page this call created, and nobody could take it down.
+    if (!update) await takeDown(published.id, key);
+    throw new HttpError(409, 'The template changed while it was being published. Try again.');
+  }
   return { url: published.url, publishedAt: iso(publishedAt) };
 }
 
-// Takes the template's page down. A page the gallery no longer holds counts as taken down.
-export async function unpublishTemplate(workspaceId: number, templateId: number): Promise<void> {
-  const row = await requireWorkspaceTemplate(workspaceId, templateId);
-  if (!row.publicationId) return;
-  const { key } = await requireKey(workspaceId);
-  await gallery<void>('DELETE', `/v1/templates/${row.publicationId}`, { key }).catch(
+// Matches the template only while it still names the page it was read with.
+function samePage(publicationId: string | null) {
+  return publicationId
+    ? eq(projectTemplate.publicationId, publicationId)
+    : isNull(projectTemplate.publicationId);
+}
+
+// A page the gallery no longer holds counts as taken down.
+async function takeDown(publicationId: string, key: string): Promise<void> {
+  await gallery<void>('DELETE', `/v1/templates/${publicationId}`, { key }).catch(
     (refusal: unknown) => {
       if (refusal instanceof GalleryRefusal && refusal.status === 404) return;
       answer(refusal);
     },
   );
+}
+
+// Takes the template's page down. A page a concurrent publish stored meanwhile stays
+// stored, so it can still be taken down.
+export async function unpublishTemplate(workspaceId: number, templateId: number): Promise<void> {
+  const row = await requireWorkspaceTemplate(workspaceId, templateId);
+  if (!row.publicationId) return;
+  const { key } = await requireKey(workspaceId);
+  await takeDown(row.publicationId, key);
   await db
     .update(projectTemplate)
     .set({ publicationId: null, publicationUrl: null, publishedAt: null })
-    .where(eq(projectTemplate.id, templateId));
+    .where(and(eq(projectTemplate.id, templateId), samePage(row.publicationId)));
 }

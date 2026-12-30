@@ -33,7 +33,8 @@ export const issueTypeRoutes = new Elysia({
       response: { 201: IssueTypeResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Create an issue type',
-        description: 'Create an issue type. isDefault makes it the default type for new issues.',
+        description:
+          'Create an issue type. isDefault makes it the default type for new issues in place of the current default.',
         ...mcpTool('create_issue_type'),
       },
     },
@@ -58,7 +59,8 @@ export const issueTypeRoutes = new Elysia({
       response: { 200: IssueTypeResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Update an issue type',
-        description: "Update an issue type's name, color or default flag.",
+        description:
+          "Update an issue type's name, color or default flag. Setting isDefault clears it on the project's other types.",
         ...mcpTool('update_issue_type'),
       },
     },

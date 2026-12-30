@@ -274,6 +274,38 @@ describe('discord', () => {
       );
     });
 
+    it('tells a replaced or used request apart from one started by someone else', async () => {
+      const { api } = await setup();
+      await instance(api).put({ enabled: true, ...app });
+      discord.codes.ok = { id: '42', username: 'ann' };
+      const stranger = authedApi((await signUpTestUser()).cookie);
+      const replaced = (await startLink(api)).searchParams.get('state')!;
+      const current = (await startLink(api)).searchParams.get('state')!;
+
+      const fromStranger = await stranger.discord.account.complete.post({
+        code: 'ok',
+        state: current,
+      });
+      const old = await api.discord.account.complete.post({ code: 'ok', state: replaced });
+      expect((await api.discord.account.complete.post({ code: 'ok', state: current })).status).toBe(
+        204,
+      );
+      const again = await api.discord.account.complete.post({ code: 'ok', state: current });
+
+      expect(fromStranger.status).toBe(404);
+      expect(fromStranger.error?.value).toMatchObject({
+        error:
+          'This Discord connection was started from another account. Connect again from your notification settings',
+      });
+      for (const res of [old, again]) {
+        expect(res.status).toBe(404);
+        expect(res.error?.value).toMatchObject({
+          error:
+            'This Discord connection was replaced by a newer one or already used. Connect again from your notification settings',
+        });
+      }
+    });
+
     it('refuses an empty or oversized code and state before asking Discord', async () => {
       const { api } = await setup();
       const complete = api.discord.account.complete;

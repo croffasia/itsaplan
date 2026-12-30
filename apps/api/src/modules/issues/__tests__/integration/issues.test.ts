@@ -910,6 +910,31 @@ describe('issues', () => {
       expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([optionId]);
     });
 
+    it('stores a repeated option id once and logs the change', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Areas',
+          fieldType: 'multi_select',
+          options: ['Web', 'Api'],
+        })
+      ).data!;
+      const [web, api] = field.options;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+      await value.put({ optionIds: [web.id] });
+
+      const put = await value.put({ optionIds: [api.id, api.id] });
+      expect(put.status).toBe(200);
+
+      expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([api.id]);
+      const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: { limit: 100 } });
+      const logged = feed.data!.items.filter(
+        (item) => item.kind === 'activity' && item.action === 'field',
+      );
+      expect(logged).toHaveLength(2);
+    });
+
     it('stores and reads back a number field value', async () => {
       const { asOwner, columnId } = await setupProject();
       const field = (

@@ -85,6 +85,21 @@ describe('instagram', () => {
   afterEach(() => fetchSpy.mockReset());
   afterAll(() => fetchSpy.mockRestore());
 
+  it('keeps the token of a paging link out of the answer', async () => {
+    const link = (token: string) =>
+      `https://graph.facebook.com/v25.0/${ID}/comments?access_token=${token}&after=c1`;
+    fetchSpy.mockResolvedValue(
+      Response.json({
+        data: [{ replies: { paging: { next: link('ig-token') } } }],
+        paging: { cursors: { after: 'c1' }, next: link('ig-token') },
+      }),
+    );
+    expect(await instagramListComments.execute(credential, { mediaId: ID })).toEqual({
+      data: [{ replies: { paging: { next: link('hidden') } } }],
+      paging: { cursors: { after: 'c1' }, next: link('hidden') },
+    });
+  });
+
   it('refuses an id that is not a numeric Graph id', () => {
     for (const [tool, field, rest] of idTools) {
       for (const value of notIds) {

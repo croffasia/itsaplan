@@ -7,6 +7,7 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import {
   PERMISSION_RESOURCES,
   PERMISSION_ACTIONS,
+  fromWorkItems,
   needsWorkItems,
   permissionExtension,
   resourceActions,
@@ -55,6 +56,7 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
           key,
           actions: [...resourceActions(key)],
           needsWorkItems: needsWorkItems(key),
+          fromWorkItems: fromWorkItems(key),
           after: extension?.after,
           before: extension?.before,
           from: extension?.from,

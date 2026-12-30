@@ -1,9 +1,14 @@
 import { t } from 'elysia';
 
-export const mentionCandidatesQuery = t.Object({
-  place: t.Union([t.Literal('comment'), t.Literal('text')], {
-    description: 'Where the mention is written: a comment, or the text itself.',
-  }),
+const place = t.Union([t.Literal('comment'), t.Literal('text')], {
+  description: 'Where the mention is written: a comment, or the text itself.',
+});
+
+export const mentionCandidatesQuery = t.Object({ place });
+
+export const issueMentionCandidatesQuery = t.Object({
+  place,
+  internal: t.Optional(t.BooleanString({ description: 'The comment is internal.' })),
 });
 
 export const issueMentionParams = t.Object({ projectKey: t.String() });

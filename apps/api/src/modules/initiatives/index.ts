@@ -116,6 +116,7 @@ import {
   removeInitiativeAttachmentEmbeds,
   type InitiativeAttachmentRow,
 } from './attachments';
+import { internalCommentProjects } from '#modules/issues/internal-comments';
 import { listFeed } from './activity';
 import { getInitiativeProgress, getInitiativeReport } from './report';
 
@@ -684,6 +685,7 @@ export const initiativeRoutes = new Elysia({
         before,
         limit,
         projectIds,
+        internalProjects: await internalCommentProjects(requireUser(user).id, projectIds),
         changesOnly: query.changes === 'true',
       });
     },

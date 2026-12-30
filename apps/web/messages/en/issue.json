@@ -144,8 +144,7 @@
     "tooLarge": "Share up to 10 files and 50 MB at a time.",
     "tooLong": "The shared text is too long. Share a shorter selection.",
     "noProject": "No project is available for this share.",
-    "denied": "Choose a project where you can create issues.",
-    "cannotAttach": "Choose a project where you can attach files."
+    "denied": "Choose a project where you can create issues."
   },
   "create": {
     "title": "New issue",
@@ -160,7 +159,8 @@
     "noTemplates": "No templates.",
     "pickProject": "Pick a project",
     "subtaskTitle": "New subtask of {issue}",
-    "submitShort": "Create"
+    "submitShort": "Create",
+    "cannotAttach": "Choose a project where you can attach files."
   },
   "addBar": {
     "subtask": "Subtask",
@@ -199,7 +199,8 @@
     "dropCount": "{count, plural, one {Drop the file} other {Drop # files}}",
     "dropHint": "Added to the description and attached to the issue",
     "insertShort": "Insert",
-    "attachedCount": "{count, plural, one {# file attached} other {# files attached}}"
+    "attachedCount": "{count, plural, one {# file attached} other {# files attached}}",
+    "internal": "Internal file. Only people with access see it."
   },
   "checklists": {
     "title": "Checklists",
@@ -271,6 +272,8 @@
     "you": "You",
     "commentAs": "Comment as {name}",
     "placeholder": "Write a comment… use @ to mention",
+    "internalPlaceholder": "Internal comment… use @ to mention",
+    "internalDiscussion": "Internal discussion",
     "replyPlaceholder": "Write a reply… use @ to mention",
     "replyTo": "Reply to {name}… use @ to mention",
     "posting": "Posting…",
@@ -295,7 +298,14 @@
     "unsentHide": "Don't show again",
     "unsentPostHere": "Post here only",
     "unsentConnect": "Connect {provider}",
-    "openOnHost": "Open in {provider}"
+    "openOnHost": "Open in {provider}",
+    "visibility": {
+      "label": "Who sees the comment",
+      "everyone": "Everyone",
+      "everyoneHint": "Anyone who can see the issue",
+      "internal": "Internal",
+      "internalHint": "Only people with access"
+    }
   },
   "stats": {
     "title": "Stats",

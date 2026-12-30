@@ -1,6 +1,7 @@
 import { agentApproval, aiAgent, db, user } from '@repo/db';
 import { emailPhrase, type Locale } from '@repo/mailer';
 import { eq } from 'drizzle-orm';
+import { checkPermission } from '#shared/access';
 import { excerptOf, quoteOf } from '#modules/notifications/messages';
 import type { CoreRequestEvent } from '#modules/notifications/request-events';
 import { notifyRequest } from '#modules/notifications/requests';
@@ -47,8 +48,14 @@ export async function tellOf(
       .innerJoin(user, eq(user.id, aiAgent.userId))
       .where(eq(agentApproval.id, id));
     if (!row) return;
-    const { teamId, projectId, title, subject, comment } = row.request;
+    const { teamId, projectId, title, comment, internal } = row.request;
     if (!(await mayBeAssigned(userId, teamId, projectId, isOnWorkItems(row.request)))) return;
+    // readsInternalComments would also ask whom the agent acting now works for.
+    const isTold =
+      !internal ||
+      (projectId != null &&
+        (await checkPermission(projectId, { id: userId }, 'internal_comments', 'read')));
+    const subject = isTold ? (row.request.subject as ApprovalSubject | null) : null;
     await notifyRequest({
       event,
       template,
@@ -56,7 +63,7 @@ export async function tellOf(
       of: projectId === null ? { teamId } : { projectId },
       vars: (locale) => ({
         agent: row.agentName,
-        title: titleOf(title, subject as ApprovalSubject | null, locale),
+        title: titleOf(title, subject, locale),
         comment: quoteOf(comment),
         ...vars,
       }),

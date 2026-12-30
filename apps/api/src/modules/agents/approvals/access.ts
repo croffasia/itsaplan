@@ -13,6 +13,7 @@ import { getMcpApp } from '#mcp/app-ref';
 import { routeTools } from '#mcp/generate';
 import { getProjectAccess, getTeamAccess, projectAccesses } from '#shared/access';
 import { hasPermission, needsWorkItems } from '#shared/permissions';
+import { internalCommentProjects } from '#modules/issues/internal-comments';
 import { runsTeam, type TeamStanding } from '#modules/teams/service';
 import { projectGrants } from '#modules/workspaces/service';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
@@ -110,16 +111,18 @@ export interface DeciderReach {
   // The projects where they read work items, and the teams of those.
   workItemProjectIds: Set<number>;
   workItemTeamIds: Set<number>;
+  internalCommentProjectIds: Set<number>;
 }
 
 export async function deciderReach(userId: string): Promise<DeciderReach> {
   const grants = await projectGrants(userId);
-  const [memberships, accesses] = await Promise.all([
+  const [memberships, accesses, internalProjectIds] = await Promise.all([
     db
       .select({ id: teamMember.teamId, role: teamMember.role })
       .from(teamMember)
       .where(eq(teamMember.userId, userId)),
     projectAccesses(userId, { includeArchived: true, grants }),
+    internalCommentProjects(userId),
   ]);
   const run = memberships.filter(({ role }) => runsTeam(role as TeamStanding));
   const workItemProjectIds = [...accesses]
@@ -140,6 +143,7 @@ export async function deciderReach(userId: string): Promise<DeciderReach> {
     reachedProjectIds: new Set(accesses.keys()),
     workItemProjectIds: new Set(workItemProjectIds),
     workItemTeamIds: new Set(workItemTeams.map(({ id }) => id)),
+    internalCommentProjectIds: new Set(internalProjectIds),
   };
 }
 
@@ -152,6 +156,15 @@ export function readsItemsOf(
   return projectId == null
     ? reach.workItemTeamIds.has(teamId)
     : reach.workItemProjectIds.has(projectId);
+}
+
+// Whether the person reads the internal comments and files where the request is.
+export function readsInternalOf(
+  reach: DeciderReach,
+  { teamId, projectId }: { teamId: number; projectId: number | null },
+): boolean {
+  if (reach.teamIds.has(teamId)) return true;
+  return projectId != null && reach.internalCommentProjectIds.has(projectId);
 }
 
 export function decidesOn(

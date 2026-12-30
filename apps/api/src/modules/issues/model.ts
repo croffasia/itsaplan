@@ -460,6 +460,9 @@ export const FeedItemResponse = t.Object({
   actorName: t.Nullable(t.String()),
   actorSource: ActorSourceResponse,
   body: t.Nullable(t.String()),
+  internal: t.Boolean({
+    description: 'An internal comment, or a change-log entry about one: clients do not see it.',
+  }),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
   createdAt: t.String(),
@@ -955,6 +958,13 @@ const commentText = t.String({
 export const createCommentBody = t.Object({
   body: commentText,
   replyToId: t.Optional(t.Number({ description: 'Reply to this comment of the same issue.' })),
+  internal: t.Optional(
+    t.Boolean({
+      description:
+        'Show the comment only to the people and agents who read internal comments. It cannot ' +
+        'be changed later. A reply to an internal comment is always internal.',
+    }),
+  ),
 });
 
 export const updateCommentBody = t.Object({

@@ -1,5 +1,13 @@
-import { agentApproval, agentRun, aiAgent, db, type DbExecutor } from '@repo/db';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import {
+  agentApproval,
+  agentRun,
+  aiAgent,
+  db,
+  issueActivity,
+  issueAttachment,
+  type DbExecutor,
+} from '@repo/db';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { Elysia } from 'elysia';
 import type { ToolEffect } from '@repo/agent-tools';
 import { getMcpApp } from '#mcp/app-ref';
@@ -14,7 +22,7 @@ import { isOnWorkItems, pickAssignee } from './access';
 import { approvalExtension, type ChannelChoice } from './extension';
 import { issuesOfCall, type CalledIssue } from './issues';
 import { tellOf } from './notices';
-import { argumentNames, reachedProjects } from './refs';
+import { argumentNames, isRowId, reachedProjects } from './refs';
 import { asksFirst, CHOOSE_CHANNEL, routeEffect, ruleActionFor, SIDE_ROUTES } from './rules';
 import { subjectOf, type Caller } from './subjects';
 
@@ -99,6 +107,26 @@ const callerOf = (agent: { userId: string; teamId: number }, work: AgentWork | n
   boundProjectIds: work?.projectIds ?? null,
 });
 
+// Whether the call writes an internal comment or file, answers an internal comment or changes one.
+async function isInternalCall(args: Record<string, unknown>): Promise<boolean> {
+  if (args.internal === true) return true;
+  // A comment of a page has a uuid.
+  const commentIds = [args.commentId, args.replyToId].filter(isRowId);
+  const [comments, files] = await Promise.all([
+    db.$count(issueActivity, and(inArray(issueActivity.id, commentIds), issueActivity.internal)),
+    typeof args.publicId === 'string'
+      ? db.$count(
+          issueAttachment,
+          and(
+            sql`${issueAttachment.publicId}::text = ${args.publicId.toLowerCase()}`,
+            issueAttachment.internal,
+          ),
+        )
+      : 0,
+  ]);
+  return comments + files > 0;
+}
+
 async function hold(call: HeldCall): Promise<HttpError> {
   const { agent, work, action, title, tool, agentToolId } = call;
   // Without undefined values and with dates as text, as jsonb keeps them.
@@ -114,7 +142,11 @@ async function hold(call: HeldCall): Promise<HttpError> {
     work?.runId == null
       ? []
       : db
-          .select({ projectId: agentRun.projectId, issueId: agentRun.issueId })
+          .select({
+            projectId: agentRun.projectId,
+            issueId: agentRun.issueId,
+            internal: agentRun.internal,
+          })
           .from(agentRun)
           .where(eq(agentRun.id, work.runId)),
   ]);
@@ -146,7 +178,12 @@ async function hold(call: HeldCall): Promise<HttpError> {
         return null;
       })
     : null;
-  const refs = await argumentNames(args, caller, subject?.kind);
+  // What an agent passes on in an internal run can quote the comment that started it. In another
+  // project whoever asked may read nothing internal, and still decides on the call.
+  const [refs, internal] = await Promise.all([
+    argumentNames(args, caller, subject?.kind),
+    (run?.internal && run.projectId === projectId) || isInternalCall(args),
+  ]);
   const created = await db.transaction(async (tx) => {
     // Concurrent repeats can both pass the first lookup. Serialize the final check and insert.
     await tx
@@ -163,7 +200,7 @@ async function hold(call: HeldCall): Promise<HttpError> {
         .from(agentRun)
         .where(eq(agentRun.id, work.runId))
         .for('share');
-      if (now?.status === 'canceled') throw new HttpError(409, 'This run was stopped');
+      if (!now || now.status === 'canceled') throw new HttpError(409, 'This run was stopped');
     }
     const [row] = await tx
       .insert(agentApproval)
@@ -184,6 +221,7 @@ async function hold(call: HeldCall): Promise<HttpError> {
         tool,
         agentToolId,
         args,
+        internal,
         boundProjectIds: caller.boundProjectIds,
       })
       .returning({ id: agentApproval.id });

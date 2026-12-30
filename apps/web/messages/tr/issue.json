@@ -144,8 +144,7 @@
     "tooLarge": "Tek seferde toplam boyutu 50 MB’ı aşmayan en fazla 10 dosya paylaşabilirsiniz.",
     "tooLong": "Paylaşılan metin çok uzun. Daha kısa bir bölüm seçip paylaşın.",
     "noProject": "Bu paylaşım için kullanılabilir proje yok.",
-    "denied": "İş oluşturabileceğiniz bir proje seçin.",
-    "cannotAttach": "Dosya ekleyebileceğiniz bir proje seçin."
+    "denied": "İş oluşturabileceğiniz bir proje seçin."
   },
   "create": {
     "title": "Yeni iş",
@@ -160,7 +159,8 @@
     "noTemplates": "Şablon yok.",
     "pickProject": "Bir proje seçin",
     "subtaskTitle": "{issue} için yeni alt iş",
-    "submitShort": "Oluştur"
+    "submitShort": "Oluştur",
+    "cannotAttach": "Dosya ekleyebileceğiniz bir proje seçin."
   },
   "addBar": {
     "subtask": "Alt iş",
@@ -199,7 +199,8 @@
     "dropCount": "{count, plural, one {Dosyayı bırakın} other {# dosyayı bırakın}}",
     "dropHint": "Açıklamaya eklendi ve işe iliştirildi",
     "insertShort": "Ekle",
-    "attachedCount": "{count, plural, one {# dosya eklendi} other {# dosya eklendi}}"
+    "attachedCount": "{count, plural, one {# dosya eklendi} other {# dosya eklendi}}",
+    "internal": "Dahili dosya. Yalnızca erişimi olan kişiler görür."
   },
   "checklists": {
     "title": "Kontrol Listeleri",
@@ -271,6 +272,8 @@
     "you": "Siz",
     "commentAs": "{name} olarak yorum yap",
     "placeholder": "Bir yorum yazın… bahsetmek için @ kullanın",
+    "internalPlaceholder": "Dahili yorum… bahsetmek için @ kullanın",
+    "internalDiscussion": "Dahili tartışma",
     "replyPlaceholder": "Bir yanıt yazın… bahsetmek için @ kullanın",
     "replyTo": "{name} kişisine yanıt verin… bahsetmek için @ kullanın",
     "posting": "Gönderiliyor…",
@@ -295,7 +298,14 @@
     "unsentHide": "Bir daha gösterme",
     "unsentPostHere": "Yalnızca burada gönder",
     "unsentConnect": "{provider} bağla",
-    "openOnHost": "{provider} üzerinde aç"
+    "openOnHost": "{provider} üzerinde aç",
+    "visibility": {
+      "label": "Yorumu kim görür",
+      "everyone": "Herkes",
+      "everyoneHint": "İş maddesini görebilen herkes",
+      "internal": "Dahili",
+      "internalHint": "Yalnızca erişimi olan kişiler"
+    }
   },
   "stats": {
     "title": "İstatistikler",

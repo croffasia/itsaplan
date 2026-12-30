@@ -118,6 +118,7 @@
     "toolOutput": "Ответ",
     "thinking": "Думает…",
     "waitingForRunner": "Ждём раннер…",
+    "waitingForAgent": "Ждём агента…",
     "waitingToSend": "Ждёт отправки",
     "removePending": "Удалить сообщение",
     "title": "Чат с {agent}",

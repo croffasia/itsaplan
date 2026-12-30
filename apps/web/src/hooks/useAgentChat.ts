@@ -30,8 +30,8 @@ function updateToolPart(
   );
 }
 
-// 'queued' is the wait an external agent's message goes through: it is on the feed and
-// no runner has taken it yet, so nothing is being written.
+// 'queued' is the wait an external agent's message goes through: no runner has taken it
+// from the feed yet, or its endpoint has not started answering, so nothing is being written.
 export type ChatStatus = 'ready' | 'queued' | 'streaming';
 
 // A message typed while the agent was answering, waiting for its turn.

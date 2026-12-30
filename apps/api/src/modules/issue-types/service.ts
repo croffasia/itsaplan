@@ -30,8 +30,8 @@ export function mapIssueType(row: typeof issueType.$inferSelect): IssueTypeRow {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Taken before any issue_type write, so two requests that each set a different default run one
-// after the other and neither waits on a row the other holds.
+// Taken before a write that sets isDefault, so two requests that each set a different default run
+// one after the other instead of each holding an issue_type row the other needs.
 async function lockProjectTypes(tx: Tx, projectId: number): Promise<void> {
   await tx
     .select({ id: project.id })

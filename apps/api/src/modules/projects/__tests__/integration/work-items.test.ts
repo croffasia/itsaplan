@@ -33,7 +33,7 @@ function attachCopy(projectId: number, issueId: number, contentType: string) {
     s3Key: crypto.randomUUID(),
     filename: 'photo.png',
     sizeBytes: 12,
-    sourceUrl: 'https://example.org/photo.png',
+    sourceUrl: `https://example.org/${crypto.randomUUID()}.png`,
   });
 }
 

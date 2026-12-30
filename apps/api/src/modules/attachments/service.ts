@@ -51,6 +51,21 @@ export async function createAttachment(input: {
 }): Promise<AttachmentRow> {
   return db.transaction(async (tx) => {
     await lockAttachmentStorage(tx, input.projectId);
+    // Two syncs of one text can copy the same file at once. Under the lock, the second
+    // gets the first copy, and the caller deletes the object it stored.
+    if (input.sourceUrl) {
+      const [copied] = await tx
+        .select()
+        .from(issueAttachment)
+        .where(
+          and(
+            eq(issueAttachment.issueId, input.issueId),
+            eq(issueAttachment.sourceUrl, input.sourceUrl),
+          ),
+        )
+        .limit(1);
+      if (copied) return mapAttachment(copied);
+    }
     await assertAttachmentStorageCapacity(input.projectId, input.sizeBytes, 0, tx);
     const [row] = await tx
       .insert(issueAttachment)

@@ -203,6 +203,7 @@
     "applyToAll": "Apply to all projects",
     "applyToAllTitle": "Apply defaults to all projects?",
     "applyToAllText": "{count, plural, one {# project loses its own settings.} other {# projects lose their own settings.}}",
+    "applyToAllHidden": "Archived projects, projects you left and projects in locked workspaces return to the defaults too.",
     "applyToAllConfirm": "Apply to all",
     "appliedToAll": "All projects now use the defaults",
     "events": {

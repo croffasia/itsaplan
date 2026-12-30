@@ -203,6 +203,7 @@
     "applyToAll": "모든 프로젝트에 적용",
     "applyToAllTitle": "기본값을 모든 프로젝트에 적용할까요?",
     "applyToAllText": "{count, plural, other {프로젝트 #개의 개별 설정이 사라집니다.}}",
+    "applyToAllHidden": "보관된 프로젝트, 나간 프로젝트, 잠긴 워크스페이스의 프로젝트도 기본 설정으로 돌아갑니다.",
     "applyToAllConfirm": "모두 적용",
     "appliedToAll": "이제 모든 프로젝트가 기본값을 사용합니다",
     "events": {

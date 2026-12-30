@@ -59,6 +59,7 @@ export default function AccountNotificationDefaults({
           <p className="text-sm text-muted-foreground">
             {t('applyToAllText', { count: confirming })}
           </p>
+          <p className="text-sm text-muted-foreground">{t('applyToAllHidden')}</p>
         </ConfirmDialog>
       )}
     </section>

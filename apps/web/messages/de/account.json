@@ -203,6 +203,7 @@
     "applyToAll": "Auf alle Projekte anwenden",
     "applyToAllTitle": "Standards auf alle Projekte anwenden?",
     "applyToAllText": "{count, plural, one {# Projekt verliert seine eigenen Einstellungen.} other {# Projekte verlieren ihre eigenen Einstellungen.}}",
+    "applyToAllHidden": "Archivierte Projekte, Projekte, die Sie verlassen haben, und Projekte in gesperrten Workspaces kehren ebenfalls zu den Standardeinstellungen zurück.",
     "applyToAllConfirm": "Auf alle anwenden",
     "appliedToAll": "Alle Projekte verwenden jetzt die Standards",
     "events": {

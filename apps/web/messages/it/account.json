@@ -203,6 +203,7 @@
     "applyToAll": "Applica a tutti i progetti",
     "applyToAllTitle": "Applicare le impostazioni predefinite a tutti i progetti?",
     "applyToAllText": "{count, plural, one {# progetto perde le proprie impostazioni.} other {# progetti perdono le proprie impostazioni.}}",
+    "applyToAllHidden": "Anche i progetti archiviati, quelli che hai lasciato e quelli nei workspace bloccati tornano alle impostazioni predefinite.",
     "applyToAllConfirm": "Applica a tutti",
     "appliedToAll": "Tutti i progetti ora usano le impostazioni predefinite",
     "events": {

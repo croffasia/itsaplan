@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Etichette cambiate",
-          "hint": "Vengono aggiunte o rimosse etichette. labelChange le elenca."
+          "hint": "Vengono aggiunte o rimosse etichette. labelChange le elenca. Viene inviato anche issue.updated."
         },
         "link_changed": {
           "label": "Collegamenti cambiati",

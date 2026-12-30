@@ -1086,6 +1086,32 @@ describe('Repository issue sync', () => {
     expect(feed.data!.items).toMatchObject([{ body: `Fixed, see ![after](/media${after.url})` }]);
   });
 
+  it('sends issue.updated with the copied files after issue.created', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'one_way' });
+    const hook = (
+      await s.asOwner.projects({ projectKey: 'MKT' }).webhooks.post({
+        url: 'https://example.com/hook',
+        events: ['issue.created', 'issue.updated'],
+      })
+    ).data!;
+    const file = 'aaaaaaaa-1111-4111-8111-111111111111';
+    const body = `![shot](${fake.baseUrl}/user-attachments/assets/${file})`;
+
+    await deliver(s, 'issues', issueEvent('opened', { ...opened, body }));
+
+    const [created] = await boardIssues(s.asOwner);
+    const { description } = (await s.asOwner.issues({ issueId: created!.id }).get()).data!;
+    expect(description).not.toBe(body);
+    const sent = (await s.asOwner.webhooks({ webhookId: hook.id }).deliveries.get()).data!.items;
+    const sentText = (d: (typeof sent)[number]) =>
+      (d.payload as { data: { description: string } }).data.description;
+    expect(sent.map((d) => [d.eventType, sentText(d)])).toEqual([
+      ['issue.updated', description],
+      ['issue.created', body],
+    ]);
+  });
+
   it('refuses an import while the sync is off', async () => {
     const s = await setup(fake);
 

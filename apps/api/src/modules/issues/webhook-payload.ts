@@ -14,7 +14,7 @@ import { emitWebhookEvents } from '#modules/webhooks/emit';
 import type { WebhookEventType } from '#modules/webhooks/service';
 import { commentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
 import type { ActivityActor, FeedItemRow } from './activity';
-import type { IssueRow } from './service';
+import { getFieldValueEntries, type IssueRow } from './service';
 
 // Webhook payloads carry names next to ids: a receiver has no API session to resolve
 // a column, user, type, or label id, and a message built from the payload needs the
@@ -56,7 +56,7 @@ async function projectUrls(projectIds: number[]): Promise<Map<number, (seq: numb
 }
 
 export async function issuePayloads(issues: IssueRow[]) {
-  const [columns, users, types, labels, urls] = await Promise.all([
+  const [columns, users, types, labels, urls, fieldValues] = await Promise.all([
     byIds(
       issues.map((i) => i.columnId),
       (ids) =>
@@ -86,6 +86,7 @@ export async function issuePayloads(issues: IssueRow[]) {
           .where(inArray(label.id, ids)),
     ),
     projectUrls(issues.map((i) => i.projectId)),
+    getFieldValueEntries(issues.map((i) => i.id)),
   ]);
   const columnById = new Map(columns.map((c) => [c.id, c]));
   const userById = new Map(users.map((u) => [u.id, u]));
@@ -95,6 +96,8 @@ export async function issuePayloads(issues: IssueRow[]) {
 
   return issues.map((i) => ({
     ...i,
+    // A deleted issue has no rows left to read; its payload keeps what it was loaded with.
+    fieldValues: fieldValues.get(i.id) ?? i.fieldValues,
     url: urls.get(i.projectId)?.(i.sequenceNumber) ?? null,
     state: columnById.get(i.columnId) ?? null,
     assignee: person(i.assigneeUserId),

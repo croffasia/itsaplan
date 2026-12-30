@@ -220,8 +220,8 @@ export async function deleteAttachmentByPublicId(publicId: string): Promise<Atta
 
 // Remove embeds of one attachment from the issue description and its markdown
 // custom field values. Called on delete so a removed attachment leaves no broken
-// image behind.
-export async function removeAttachmentEmbeds(issueId: number, publicId: string): Promise<void> {
+// image behind. Returns whether the issue changed.
+export async function removeAttachmentEmbeds(issueId: number, publicId: string): Promise<boolean> {
   let changed = false;
 
   const [row] = await db
@@ -257,4 +257,5 @@ export async function removeAttachmentEmbeds(issueId: number, publicId: string):
       .set({ updatedAt: sql`now()` })
       .where(eq(issue.id, issueId));
   }
+  return changed;
 }

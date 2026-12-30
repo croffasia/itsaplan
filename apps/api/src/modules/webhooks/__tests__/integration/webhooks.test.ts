@@ -698,6 +698,76 @@ describe('webhooks', () => {
     });
   });
 
+  describe('issue.updated for edits outside the issue row', () => {
+    it('fires issue.updated with the value and moves updatedAt when a custom field is set', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const field = (await scope['custom-fields'].post({ name: 'Customer', fieldType: 'text' }))
+        .data!;
+      const id = await createWebhook(asOwner, ['issue.updated']);
+      const issue = (await scope.issues.post({ columnId, title: 'Task' })).data!;
+
+      const res = await asOwner
+        .issues({ issueId: issue.id })
+        .fields({ fieldId: field.id })
+        .put({ value: 'ACME' });
+
+      expect(res.status).toBe(200);
+      const sent = await payloads(asOwner, id);
+      expect(sent).toHaveLength(1);
+      expect(sent[0].data).toMatchObject({
+        id: issue.id,
+        fieldValues: [{ fieldId: field.id, value: 'ACME' }],
+      });
+      const read = (await asOwner.issues({ issueId: issue.id }).get()).data!;
+      expect(read.updatedAt).not.toEqual(issue.updatedAt);
+    });
+
+    it('fires issue.updated with the new labels alongside issue.label_changed', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const bug = (await scope.labels.post({ name: 'bug' })).data!;
+      const id = await createWebhook(asOwner, ['issue.updated', 'issue.label_changed']);
+      const issue = (await scope.issues.post({ columnId, title: 'Task' })).data!;
+
+      await asOwner.issues({ issueId: issue.id }).patch({ labelIds: [bug.id] });
+
+      const sent = (await asOwner.webhooks({ webhookId: id }).deliveries.get()).data!.items;
+      expect(sent.map((d) => d.eventType).sort()).toEqual(['issue.label_changed', 'issue.updated']);
+      const updated = sent.find((d) => d.eventType === 'issue.updated')!.payload as {
+        data: Record<string, unknown>;
+      };
+      expect(updated.data).toMatchObject({ id: issue.id, labels: [{ id: bug.id, name: 'bug' }] });
+    });
+
+    it('fires issue.updated when deleting a file strips its embed from the description', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+      const upload = (name: string) =>
+        asOwner
+          .issues({ issueId: issue.id })
+          .attachments.post({ file: new File(['x'], name, { type: 'image/png' }) });
+      const shot = (await upload('shot.png')).data!;
+      const loose = (await upload('loose.png')).data!;
+      await asOwner
+        .issues({ issueId: issue.id })
+        .patch({ description: `Intro\n\n![shot.png](/media${shot.url})` });
+      const id = await createWebhook(asOwner, ['issue.updated']);
+
+      await asOwner.attachments({ publicId: loose.id }).delete();
+      expect(await payloads(asOwner, id)).toEqual([]);
+      await asOwner.attachments({ publicId: shot.id }).delete();
+
+      const sent = await payloads(asOwner, id);
+      expect(sent).toHaveLength(1);
+      const read = (await asOwner.issues({ issueId: issue.id }).get()).data!;
+      expect(read.description).not.toContain(shot.id);
+      expect(sent[0].data).toMatchObject({ id: issue.id, description: read.description });
+    });
+  });
+
   describe('events without a field edit', () => {
     it('fires issue.updated on archive and restore', async () => {
       const { asOwner, columnId } = await setupOwnerProject();

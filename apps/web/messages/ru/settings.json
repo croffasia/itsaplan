@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Изменились метки",
-          "hint": "Метки добавлены или сняты. Их список — в labelChange."
+          "hint": "Метки добавлены или сняты. Их список — в labelChange. issue.updated тоже отправляется."
         },
         "link_changed": {
           "label": "Изменились связи",

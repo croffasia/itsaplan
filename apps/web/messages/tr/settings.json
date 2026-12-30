@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Etiketler değişti",
-          "hint": "Etiket eklenir veya kaldırılır. labelChange bunları listeler."
+          "hint": "Etiket eklenir veya kaldırılır. labelChange bunları listeler. issue.updated da gönderilir."
         },
         "link_changed": {
           "label": "Bağlantılar değişti",

@@ -13,12 +13,14 @@ import { HttpError } from '#shared/lib';
 import {
   createIssue,
   getIssue,
+  getIssues,
   setIssueLabels,
   updateIssue,
   type IssuePatch,
   type IssueRow,
 } from '#modules/issues/service';
 import { createComment, updateComment, type ActivityActor } from '#modules/issues/activity';
+import { emitIssueEvents } from '#modules/issues/webhook-payload';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import {
   listProviderIssueComments,
@@ -260,15 +262,23 @@ async function createLinkedIssue(
     throw error;
   }
   // The files belong to the issue, so they are copied once it exists. The text is the
-  // repository's, so the change is part of creating the issue and logs nothing.
+  // repository's, so the change is part of creating the issue and logs nothing. Webhooks
+  // got the host's file links in issue.created, so issue.updated sends the copies.
   const description = await copyRepositoryFiles(snapshot.body, {
     repositoryId: repository.id,
     projectId: repository.projectId,
     issueId,
     where: { number: snapshot.number },
   });
-  if (description !== snapshot.body)
+  if (description !== snapshot.body) {
     await db.update(issue).set({ description }).where(eq(issue.id, issueId));
+    await emitIssueEvents(
+      repository.projectId,
+      'issue.updated',
+      () => getIssues([issueId]),
+      hostActor(snapshot.author, origin),
+    );
+  }
   for (const comment of comments) await copyComment(repository, issueId, comment, origin);
   return true;
 }

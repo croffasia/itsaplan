@@ -279,6 +279,34 @@ describe('team notification settings', () => {
     expect((await api.teams.get()).data![0]!.ownNotificationSettings).toBe(false);
   });
 
+  it('refuse an SMTP timeout longer than a send may last', async () => {
+    const { api, teamId } = await setup();
+    await ownTeamSettings(teamId);
+    const from = 'team@example.com';
+
+    const longer = await ofTeam(api, teamId).put({ smtp: { ...smtp, timeout: 61 }, from });
+    expect(longer.status).toBe(400);
+    expect((await ofTeam(api, teamId).get()).data!.smtp.enabled).toBe(false);
+
+    const longest = await ofTeam(api, teamId).put({ smtp: { ...smtp, timeout: 60 }, from });
+    expect(longest.status).toBe(200);
+    expect((await ofTeam(api, teamId).get()).data!.smtp.timeout).toBe(60);
+  });
+
+  it('show a timeout saved above the limit at the limit, so the form can still be saved', async () => {
+    const { api, teamId } = await setup();
+    await ownTeamSettings(teamId, { smtp: { ...smtp, timeout: 120 } });
+
+    const shown = (await ofTeam(api, teamId).get()).data!.smtp.timeout;
+    const saved = await ofTeam(api, teamId).put({
+      smtp: { ...smtp, enabled: false, timeout: shown },
+      from: 'team@example.com',
+    });
+
+    expect(saved.status).toBe(200);
+    expect(shown).toBe(60);
+  });
+
   it('can be edited and given up by a team that still has them', async () => {
     const { api, workspaceId, teamId } = await setup();
     await ownTeamSettings(teamId);

@@ -73,6 +73,44 @@ describe('god email settings', () => {
     expect(saved.status).toBe(400);
     expect(tested.status).toBe(400);
     expect(await getInstanceEmailConfig()).toBeNull();
+
+    const longest = { ...smtp, timeout: 60 };
+    const testedLongest = await god.api.god['email-settings'].test.post({
+      smtp: longest,
+      resend: { enabled: false },
+      from: 'noreply@example.com',
+    });
+    const savedLongest = await god.api.god['email-settings'].put({
+      smtp: longest,
+      resend: { enabled: false },
+      from: 'noreply@example.com',
+    });
+
+    expect(testedLongest.status).toBe(502);
+    expect(savedLongest.status).toBe(200);
+    expect(savedLongest.data!.smtp.timeout).toBe(60);
+  });
+
+  it('shows a timeout saved above the limit at the limit, so the form can still be saved', async () => {
+    const { god } = await setup();
+    const smtp = {
+      enabled: true,
+      host: '127.0.0.1',
+      port: 1,
+      encryption: 'none' as const,
+      username: '',
+    };
+    await setEmailSettings({ smtp: { ...smtp, timeout: 120 }, from: 'noreply@example.com' });
+
+    const shown = (await god.api.god['email-settings'].get()).data!.smtp.timeout;
+    const saved = await god.api.god['email-settings'].put({
+      smtp: { ...smtp, timeout: shown },
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.com',
+    });
+
+    expect(saved.status).toBe(200);
+    expect(shown).toBe(60);
   });
 
   it('reuses a saved secret while resolving a draft without changing storage', async () => {

@@ -2,6 +2,8 @@ import { Elysia, t } from 'elysia';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
+import { HttpError } from '#shared/lib';
+import type { ProjectAccess } from '#shared/workspace-roles';
 import { noContent } from '#shared/http';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import {
@@ -17,14 +19,22 @@ import {
   updateAccountPreferences,
 } from './service';
 
+function assertNotifiedMember(access: ProjectAccess): void {
+  if (access.via !== 'member') {
+    throw new HttpError(403, 'Only a member of the project gets its notifications');
+  }
+}
+
 // A user's own notification preferences: which issue events they want by email, Telegram,
 // Slack, Discord and/or Web Push, as defaults for all their projects and per project. Every
 // route is self-scoped to the session user, so bare project membership is enough (no admin
-// gate). The project's provider credentials are a separate, owner-only concern
-// (notification-settings), and where the member is reached comes from their linked
-// Telegram accounts (/telegram/accounts), their Slack accounts (/slack/accounts), their
-// Discord account (/discord/account) and their browsers (/push/subscriptions), not from
-// here.
+// gate). Notifications go to the project's member rows only, so someone who reaches the
+// project through a team rank or a workspace role alone is refused here, as the account
+// routes leave such a project out. The project's provider credentials are a separate,
+// owner-only concern (notification-settings), and where the member is reached comes from
+// their linked Telegram accounts (/telegram/accounts), their Slack accounts
+// (/slack/accounts), their Discord account (/discord/account) and their browsers
+// (/push/subscriptions), not from here.
 export const notificationPreferenceRoutes = new Elysia({
   name: 'notification-preferences',
   detail: { tags: ['Settings'] },
@@ -64,21 +74,28 @@ export const notificationPreferenceRoutes = new Elysia({
 
   .get(
     '/projects/:projectKey/notification-preferences',
-    ({ project, user }) => getProjectPreferences(requireUser(user).id, project.id),
+    ({ project, held, user }) => {
+      assertNotifiedMember(held.access);
+      return getProjectPreferences(requireUser(user).id, project.id);
+    },
     {
       projectMember: true,
       response: { 200: NotificationPreferences, ...accessErrors },
       detail: {
         summary: 'Get notification preferences',
         description:
-          "Get the current user's notification preferences for a project: its own, or the defaults it follows.",
+          "Get the current user's notification preferences for a project: its own, or the defaults it follows. " +
+          'Returns 403 to someone who is not a member of the project.',
       },
     },
   )
 
   .put(
     '/projects/:projectKey/notification-preferences',
-    ({ project, user, body }) => setProjectPreferences(requireUser(user).id, project.id, body),
+    ({ project, held, user, body }) => {
+      assertNotifiedMember(held.access);
+      return setProjectPreferences(requireUser(user).id, project.id, body);
+    },
     {
       body: ProjectNotificationPreferenceBody,
       projectMember: true,
@@ -86,7 +103,8 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Update notification preferences',
         description:
-          "Update the current user's notification preferences for a project, which then stops following the defaults.",
+          "Update the current user's notification preferences for a project, which then stops following the defaults. " +
+          'Returns 403 to someone who is not a member of the project.',
       },
     },
   );

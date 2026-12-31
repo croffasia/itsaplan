@@ -433,12 +433,14 @@ export const renameThreadBody = t.Object({
 });
 
 // Both the thread list and a thread's transcript are read a page at a time.
-export const threadPageQuery = t.Object({ page: t.Optional(t.Numeric({ minimum: 0 })) });
+export const threadPageQuery = t.Object({
+  page: t.Optional(t.Numeric({ minimum: 0, multipleOf: 1 })),
+});
 
 // The history list also searches and shows the starred conversations. `favorites` is a
 // group of its own: it is not paginated and ignores the page.
 export const threadListQuery = t.Object({
-  page: t.Optional(t.Numeric({ minimum: 0 })),
+  page: t.Optional(t.Numeric({ minimum: 0, multipleOf: 1 })),
   q: t.Optional(
     t.String({
       description:

@@ -274,6 +274,13 @@ describe('agent chat history', () => {
     expect(res.status).toBe(400);
   });
 
+  it('400s a fractional page of the thread list', async () => {
+    const { asOwner } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+    const res = await agents(asOwner)({ agentId: agent.id }).threads.get({ query: { page: 1.5 } });
+    expect(res.status).toBe(400);
+  });
+
   it('denies a non-member the thread list with 403', async () => {
     const { asOwner } = await setup();
     const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
@@ -506,6 +513,16 @@ describe('agent chat history', () => {
       .threads({ threadId: 'nope' })
       .messages.get();
     expect(res.status).toBe(404);
+  });
+
+  it('400s a fractional page of a thread transcript', async () => {
+    const { asOwner } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+
+    const res = await agents(asOwner)({ agentId: agent.id })
+      .threads({ threadId: 'nope' })
+      .messages.get({ query: { page: 1.5 } });
+    expect(res.status).toBe(400);
   });
 
   it('404s a thread owned by another user (no cross-user read)', async () => {

@@ -85,6 +85,7 @@ describe('Repositories a token reaches', () => {
       ],
       nextPage: null,
     });
+    expect((await repositories(connectionId).get({ query: { page: 1.5 } })).status).toBe(400);
     expect((await repositories(connectionId + 1).get({ query: {} })).status).toBe(404);
     const outsider = await ben
       .teams({ teamId })

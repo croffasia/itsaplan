@@ -240,8 +240,8 @@ export const projectTemplateRoutes = new Elysia({
         summary: 'Unlink a workspace from the gallery',
         description:
           'The published templates stay in the gallery. Linking the same address again ' +
-          'manages them. Until then they cannot be unpublished, and the templates they ' +
-          'came from cannot be deleted.',
+          'manages them. Until then they cannot be unpublished, and neither the templates ' +
+          'they came from nor the workspace can be deleted.',
       },
     },
   )

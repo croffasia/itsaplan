@@ -476,6 +476,13 @@ describe('initiatives', () => {
       expect(second.status).toBe(200);
       expect(second.data!.items).toHaveLength(1);
       expect(second.data!.items[0]!.id).not.toBe(first.data!.items[0]!.id);
+
+      for (const id of [0, 1.5, 2_147_483_648]) {
+        const cursor = JSON.stringify({ ...first.data!.nextCursor!, id });
+        const res = await feed.get({ query: { limit: 1, cursor } });
+        expect({ id, status: res.status }).toEqual({ id, status: 200 });
+        expect(res.data!.items.map((i) => i.id)).toEqual(first.data!.items.map((i) => i.id));
+      }
     });
   });
 

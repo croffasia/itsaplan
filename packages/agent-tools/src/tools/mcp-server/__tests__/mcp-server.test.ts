@@ -332,6 +332,39 @@ describe('McpClient Streamable HTTP', () => {
     });
   });
 
+  it('leaves out a tool whose input schema an MCP client rejects', async () => {
+    const accepted = [
+      undefined,
+      {},
+      { type: 'object' },
+      { $schema: 'https://json-schema.org/draft/2020-12/schema', properties: {}, required: ['a'] },
+    ];
+    const rejected = [
+      { type: 'string' },
+      { type: null },
+      { type: ['object', 'null'] },
+      { properties: 'x' },
+      { properties: null },
+      { properties: [] },
+      { required: 'a' },
+      { required: null },
+      { required: ['a', 1] },
+      { $schema: 1 },
+    ];
+    const url = startServer(async (req) => {
+      const { id } = (await req.json()) as { id?: number };
+      const tools = [
+        ...rejected.map((inputSchema, i) => ({ name: `rejected_${i}`, inputSchema })),
+        ...accepted.map((inputSchema, i) => ({ name: `accepted_${i}`, inputSchema })),
+      ];
+      return Response.json({ jsonrpc: '2.0', id, result: { tools } });
+    });
+    await withEnv({ NODE_ENV: 'development' }, async () => {
+      const listed = await new McpClient({ url, headers: {} }).listTools();
+      expect(listed.map((tool) => tool.name)).toEqual(accepted.map((_, i) => `accepted_${i}`));
+    });
+  });
+
   it('verifyMcpServer distinguishes valid, rejected (401/403), and unavailable (500)', async () => {
     let mode: 'ok' | 'unauth' | 'down' = 'ok';
     const url = startServer(async (req) => {

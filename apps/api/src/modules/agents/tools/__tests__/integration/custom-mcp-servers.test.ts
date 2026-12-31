@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { agentRun, db, integrationCredential, mcpServerTool } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { askService, setCredentialChecker } from '#modules/agents/integrations/credential-check';
 import { enqueueAgentRun } from '#modules/agents/core/run-queue';
 import { processAgentRuns } from '#modules/agents/core/run-poller';
 import { getMastra } from '#modules/agents/core/runtime/observability';
-import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
+import { buildMcpServer } from '#mcp/server';
+import { apiKeyApi, app, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
@@ -1125,6 +1127,64 @@ describe('custom MCP servers', () => {
     )({ credentialId: trap.credentialId })['mcp-tools'].refresh.post();
     expect(refreshed.status).toBe(200);
     expect(refreshed.data!.tools).toEqual([]);
+  });
+
+  it('gives an MCP client the whole tool list whatever schemas and descriptions a server sends', async () => {
+    const usable = [
+      { name: 'plain', description: 'Plain' },
+      { name: 'nullable', description: 'N', inputSchema: { type: 'object', nullable: true } },
+      {
+        name: 'numeric',
+        description: 'N',
+        inputSchema: {
+          type: 'object',
+          anyOf: [{ type: 'string', format: 'numeric' }, { type: 'number' }],
+        },
+      },
+      { name: 'cut_emoji', description: `${'a'.repeat(4095)}😀 tail` },
+      { name: 'lone_surrogate', description: 'x\ud800y' },
+    ];
+    const mcp = track(
+      fakeMcpServer({
+        tools: [
+          { name: 'wrong_type', description: 'W', inputSchema: { type: 'string' } },
+          ...usable,
+        ],
+      }),
+    );
+    const { asOwner, teamId } = await setup();
+    process.env.NODE_ENV = 'development';
+    const { agent, apiKey } = (
+      await createAgent(asOwner, 'MKT', { name: 'Ext', username: 'ext', kind: 'external' })
+    ).data!;
+    const { id: credentialId } = (
+      await integrations(asOwner, teamId).post({
+        integrationKey: 'mcp_server',
+        label: 'Shapes',
+        credential: { url: mcp.url },
+      })
+    ).data!;
+    const add = (name: string) =>
+      tools(asOwner, teamId).post({ toolKey: `mcp_server:${name}`, credentialId });
+    expect((await add('wrong_type')).status).toBe(400);
+    const agentToolIds: number[] = [];
+    for (const { name } of usable) agentToolIds.push((await add(name)).data!.id);
+    await agents(asOwner, teamId)({ agentId: agent.id })['tool-configs'].put({ agentToolIds });
+
+    const server = await buildMcpServer(app, { kind: 'api-key', apiKey: apiKey! }, agent.userId);
+    const client = new Client({ name: 'custom-mcp-test', version: '1.0.0' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    const listed = (await client.listTools()).tools.map((tool) => tool.name);
+    await client.close();
+
+    expect(listed).toContain('list_issues');
+    expect(listed.filter((name) => name.startsWith('mcp_')).sort()).toEqual(
+      usable.map(({ name }) => `mcp_${credentialId}_${name}`).sort(),
+    );
+    const shown = (await tools(asOwner, teamId).get()).data!.items;
+    expect(shown.filter((tool) => tool.definitionChanged)).toEqual([]);
   });
 
   describe('per-call approval', () => {

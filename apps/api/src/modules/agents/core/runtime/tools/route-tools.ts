@@ -14,6 +14,8 @@ import { getMcpApp } from '#mcp/app-ref';
 import { compactProjectActivity } from './activity-result';
 import { allActions, grantedActions, toolMeta, type ToolMeta } from './catalog';
 import { jsonSchemaInput } from './json-schema';
+import { restoreNullableTypes } from './nullable-schema';
+import { collapseNumericSchema } from './numeric-schema';
 import { actFor, type AgentWork } from '../../run-initiator';
 
 // The tools an internal agent uses to work in its projects, built from the routes
@@ -138,7 +140,9 @@ function buildOne(
   return createTool({
     id: route.name,
     description: overrides?.description ?? route.description,
-    inputSchema: jsonSchemaInput(schema as unknown as Record<string, unknown>),
+    inputSchema: jsonSchemaInput(
+      collapseNumericSchema(restoreNullableTypes(schema)) as Record<string, unknown>,
+    ),
     // Otherwise Mastra drops each null an OpenAI model sends, so it cannot clear a field.
     strict: false,
     toModelOutput: route.images ? imageModelOutput : undefined,

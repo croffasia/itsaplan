@@ -134,11 +134,23 @@ export function mcpToolDefinitionHash(url: string, tool: McpToolDefinition): str
     .digest('hex');
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function normalizeSchema(raw: unknown): Record<string, unknown> {
-  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    return { type: 'object', ...(raw as Record<string, unknown>) };
-  }
-  return { type: 'object', properties: {} };
+  return isObject(raw) ? { type: 'object', ...raw } : { type: 'object', properties: {} };
+}
+
+// The shape MCP requires. The official client rejects a whole tool list for one schema without it.
+function isToolSchema({ $schema, type, properties, required }: Record<string, unknown>): boolean {
+  return (
+    type === 'object' &&
+    ($schema === undefined || typeof $schema === 'string') &&
+    (properties === undefined || isObject(properties)) &&
+    (required === undefined ||
+      (Array.isArray(required) && required.every((name) => typeof name === 'string')))
+  );
 }
 
 function isDeeperThan(value: unknown, levels: number): boolean {
@@ -327,13 +339,15 @@ export class McpClient {
         }
         // Code that walks a schema recursively would overflow the stack.
         if (isDeeperThan(raw.inputSchema, MAX_SCHEMA_DEPTH)) continue;
+        const inputSchema = normalizeSchema(raw.inputSchema);
+        if (!isToolSchema(inputSchema)) continue;
         seen.add(name);
-        tools.push({
-          name,
-          description:
-            typeof raw.description === 'string' ? raw.description.slice(0, MAX_TOOL_DESC_LEN) : '',
-          inputSchema: normalizeSchema(raw.inputSchema),
-        });
+        // Postgres replaces a lone surrogate, and the stored text must hash like the live one.
+        const description =
+          typeof raw.description === 'string'
+            ? Buffer.from(raw.description.slice(0, MAX_TOOL_DESC_LEN)).toString()
+            : '';
+        tools.push({ name, description, inputSchema });
       }
 
       if (tools.length >= MCP_MAX_TOOLS) break;

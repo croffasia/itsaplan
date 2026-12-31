@@ -126,7 +126,9 @@ page works in several projects at once.
   approval. Only a person signed in to the app adds or approves such a tool, never an API key.
 - The review of a changed tool shows the origin of the server's URL. It never shows the path and the
   query, which can hold a token, and only says when they changed.
-- A tool whose input schema nests deeper than 100 levels is left out of the server's tools.
+- A tool is left out of the server's tools when its input schema nests deeper than 100 levels, or
+  when the schema does not have the shape MCP requires: `type` is `object`, `properties` is an
+  object and `required` is a list of names.
 - Every tool of a custom MCP server counts as one that writes, also when the server marks it as
   read-only. A team can pick it in team settings, Approvals, and a run is not retried after a call
   of it.

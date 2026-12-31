@@ -1975,7 +1975,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Deletes a comment. Its replies cascade on reply_to_id, except on a repository issue.
+  // Deletes a comment. deleteComment says which of its replies stay.
   .delete(
     '/comments/:commentId',
     async ({ params, user, projectId }) => {
@@ -1991,7 +1991,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         summary: 'Delete a comment',
         description:
           'Delete a comment and its replies. On an issue linked to a repository issue the replies ' +
-          'stay, one level up. Your own comment needs comments create, an internal one ' +
+          'stay, one level up. Elsewhere the internal replies you cannot read stay, in its place. ' +
+          'Your own comment needs comments create, an internal one ' +
           "internal_comments create. Only a project owner can delete another member's comment.",
         ...mcpTool('delete_comment'),
       },

@@ -1166,6 +1166,94 @@ describe('issues', () => {
       ]);
     });
 
+    it("sets a type's own field only on issues of that type", async () => {
+      const { asOwner, columnId } = await setupProject();
+      const bug = (
+        await asOwner.projects({ projectKey: 'MKT' })['issue-types'].post({ name: 'Bug' })
+      ).data!;
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Steps',
+          fieldType: 'text',
+          issueTypeId: bug.id,
+        })
+      ).data!;
+      const task = (await createIssue(asOwner, columnId)).data!;
+      const defect = (await createIssue(asOwner, columnId, { typeId: bug.id })).data!;
+
+      const elsewhere = await asOwner
+        .issues({ issueId: task.id })
+        .fields({ fieldId: field.id })
+        .put({ value: 'quokka' });
+      expect(elsewhere.status).toBe(400);
+      // The issue page hides the field on this issue; search still reads every value.
+      const found = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.search.get({ query: { q: 'quokka' } });
+      expect(found.data!.map((i) => i.id)).toEqual([]);
+
+      const own = await asOwner
+        .issues({ issueId: defect.id })
+        .fields({ fieldId: field.id })
+        .put({ value: 'shown' });
+      expect(own.status).toBe(200);
+      expect((await fieldValue(asOwner, defect.id, field.id))?.value).toBe('shown');
+    });
+
+    it("refuses an empty value for a type's own boolean field on another type", async () => {
+      const { asOwner, columnId } = await setupProject();
+      const bug = (
+        await asOwner.projects({ projectKey: 'MKT' })['issue-types'].post({ name: 'Bug' })
+      ).data!;
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Reproduced',
+          fieldType: 'boolean',
+          issueTypeId: bug.id,
+        })
+      ).data!;
+      const task = (await createIssue(asOwner, columnId)).data!;
+
+      // A boolean stores '' as false, so it sets a value and does not clear one.
+      const res = await asOwner
+        .issues({ issueId: task.id })
+        .fields({ fieldId: field.id })
+        .put({ value: '' });
+      expect(res.status).toBe(400);
+      expect(res.error?.value).toEqual({ error: "This field does not apply to the issue's type" });
+
+      // Nothing was stored: the field shows no value once the issue is of type Bug.
+      await asOwner.issues({ issueId: task.id }).patch({ typeId: bug.id });
+      expect((await fieldValue(asOwner, task.id, field.id))?.value).toBeNull();
+    });
+
+    it("clears a type's own field kept after the issue changed type", async () => {
+      const { asOwner, columnId } = await setupProject();
+      const bug = (
+        await asOwner.projects({ projectKey: 'MKT' })['issue-types'].post({ name: 'Bug' })
+      ).data!;
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Steps',
+          fieldType: 'text',
+          issueTypeId: bug.id,
+        })
+      ).data!;
+      const task = (await createIssue(asOwner, columnId)).data!;
+      const defect = (await createIssue(asOwner, columnId, { typeId: bug.id })).data!;
+      const fields = asOwner.issues({ issueId: defect.id }).fields({ fieldId: field.id });
+      const search = () =>
+        asOwner.projects({ projectKey: 'MKT' }).issues.search.get({ query: { q: 'wombat' } });
+
+      expect((await fields.put({ value: 'wombat' })).status).toBe(200);
+      await asOwner.issues({ issueId: defect.id }).patch({ typeId: task.typeId });
+      expect((await search()).data!.map((i) => i.id)).toEqual([defect.id]);
+
+      const cleared = await fields.put({ value: null });
+      expect(cleared.status).toBe(200);
+      expect((await search()).data!.map((i) => i.id)).toEqual([]);
+    });
+
     it("omits another project's field from the issue", async () => {
       const { asOwner, columnId } = await setupProject();
       const foreign = await foreignField(asOwner);

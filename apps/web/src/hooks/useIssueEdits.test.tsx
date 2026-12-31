@@ -14,6 +14,7 @@ let root: Root;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
 let sent: unknown[];
+let answerGets: ((labelIds: number[]) => void)[];
 
 beforeEach(async () => {
   dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://planner.test' });
@@ -33,10 +34,17 @@ beforeEach(async () => {
     Object.defineProperty(globalThis, key, { configurable: true, value });
   originalFetch = globalThis.fetch;
   sent = [];
-  // The server has not answered yet when the second pick is made.
+  answerGets = [];
+  // The server has not answered a PATCH yet when the next pick is made. A test answers a
+  // GET of the issue itself.
   globalThis.fetch = (async (_input, init) => {
-    if (init?.method === 'PATCH') sent.push(JSON.parse(String(init.body)));
-    return new Promise<Response>(() => {});
+    if (init?.method === 'PATCH') {
+      sent.push(JSON.parse(String(init.body)));
+      return new Promise<Response>(() => {});
+    }
+    return new Promise<Response>((resolve) =>
+      answerGets.push((labelIds) => resolve(Response.json({ id: 7, labelIds }))),
+    );
   }) as typeof fetch;
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.getElementById('root')!);
@@ -60,17 +68,22 @@ function Probe() {
   return <span>{issue?.labelIds.join(',')}</span>;
 }
 
+async function renderIssue(labelIds: number[]) {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(qk.issue(7), { id: 7, labelIds } as unknown as IssueDetail);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    ),
+  );
+  return client;
+}
+
 describe('useIssueEdits', () => {
   it('keeps the first label when a second is picked before the issue refetches', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    client.setQueryData(qk.issue(7), { id: 7, labelIds: [1] } as unknown as IssueDetail);
-    await act(async () =>
-      root.render(
-        <QueryClientProvider client={client}>
-          <Probe />
-        </QueryClientProvider>,
-      ),
-    );
+    await renderIssue([1]);
 
     await act(async () => edits.toggleLabel(2));
     await act(async () => edits.toggleLabel(3));
@@ -78,5 +91,19 @@ describe('useIssueEdits', () => {
 
     assert.deepEqual(sent, [{ labelIds: [1, 2] }, { labelIds: [1, 2, 3] }]);
     assert.equal(document.querySelector('span')!.textContent, '1,2,3');
+  });
+
+  it('keeps a pick when a fetch of the issue started before it answers with the older list', async () => {
+    const client = await renderIssue([1, 2]);
+    await act(async () => void client.refetchQueries({ queryKey: qk.issue(7) }));
+    assert.equal(answerGets.length, 1);
+
+    await act(async () => edits.toggleLabel(3));
+    await act(async () => answerGets[0]!([1, 2]));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    assert.equal(document.querySelector('span')!.textContent, '1,2,3');
+
+    await act(async () => edits.toggleLabel(4));
+    assert.deepEqual(sent, [{ labelIds: [1, 2, 3] }, { labelIds: [1, 2, 3, 4] }]);
   });
 });

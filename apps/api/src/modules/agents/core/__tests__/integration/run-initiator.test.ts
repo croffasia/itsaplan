@@ -8,7 +8,9 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { createCredential } from '#tests/helpers/integrations';
 import { addProjectMember } from '#tests/helpers/members';
+import { namedRunWork } from '../../run-initiator';
 import { processAgentRuns } from '../../run-poller';
+import { enqueueAgentRun } from '../../run-queue';
 import { getMastra } from '../../runtime/observability';
 
 // Who a queued run is for (agent_run.requested_by_user_id): the person who started it, or,
@@ -273,6 +275,30 @@ describe('agent run initiator', () => {
     await overMcp(apiKey!, othersRun.id, { issueId, delegateUserId: worker.userId });
 
     expect(await originOf(worker.id)).toMatchObject({ requestedByUserId: null, parentRunId: null });
+  });
+
+  it('keeps the limits of a run steered from outside the team once it was stopped or deleted', async () => {
+    const { asOwner } = await setup();
+    const { agent } = await lead(asOwner, 'external');
+    const workOf = (runId: number) =>
+      namedRunWork(agent.userId, new Headers({ 'x-itsaplan-run-id': String(runId) }));
+    const stopped = async (openOnly: boolean) => {
+      const runId = await enqueueAgentRun({
+        agentId: agent.id,
+        projectId: agent.projects[0].id,
+        issueId: null,
+        sourceActivityId: null,
+        openOnly,
+        prompt: 'Answer them',
+      });
+      await db.update(agentRun).set({ status: 'canceled' }).where(eq(agentRun.id, runId));
+      return runId;
+    };
+    expect(await workOf(await stopped(false))).toBeNull();
+    const runId = await stopped(true);
+    expect(await workOf(runId)).toEqual({ initiator: null, runId });
+    await db.delete(agentRun).where(eq(agentRun.id, runId));
+    expect(await workOf(runId)).toEqual({ initiator: null, runId });
   });
 
   it('links each run of a chain to the run it came from and to the first one', async () => {

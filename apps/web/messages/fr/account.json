@@ -142,20 +142,6 @@
     "whatsNewDescription": "Afficher les notes de version une fois, la première fois que vous ouvrez l'application après une mise à jour.",
     "timezone": "Fuseau horaire",
     "timezoneDescription": "Toutes les dates et heures de l'application s'affichent dans ce fuseau.",
-    "timezonePlaceholder": "Sélectionnez un fuseau horaire",
-    "timezoneEmpty": "Aucun fuseau horaire trouvé.",
-    "timezoneGroups": {
-      "America": "Amériques",
-      "Europe": "Europe",
-      "Africa": "Afrique",
-      "Asia": "Asie",
-      "Australia": "Australie",
-      "Pacific": "Pacifique",
-      "Atlantic": "Atlantique",
-      "Indian": "Océan Indien",
-      "Antarctica": "Antarctique",
-      "Other": "Autre"
-    },
     "timeFormat": "Format de l'heure",
     "timeFormatDescription": "Suivre le système reprend la langue et la région de votre navigateur.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "Ouvrir les tickets dans",
     "issueOpenModeOptions": {
       "panel": "Un panneau latéral",
+      "dialog": "Une boîte de dialogue",
       "page": "Une page entière"
     },
     "startPage": "Page de démarrage",

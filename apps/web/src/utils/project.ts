@@ -10,6 +10,7 @@ import type { Assignee, Project, ProjectDetail } from '@/lib/api/endpoints/proje
 import type { InitiativeRef, Issue, IssuePatch, NewIssueInput } from '@/lib/api/endpoints/issues';
 import type { CycleOption } from '@/lib/api/endpoints/cycles';
 import type { InitiativeOption } from '@/lib/api/endpoints/initiatives';
+import { displayDay } from '@/utils/dates';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { PRIORITY_ORDER, PRIORITY_RANK, STATE_TYPES } from '@/utils/fieldOptions';
 import {
@@ -67,6 +68,8 @@ export type NewIssueDefaults = Partial<
   projectId?: number;
   // From a state type group: the issue starts in the project's first column of that type.
   stateType?: StateType;
+  // Resolve on creation because the board can stay open across midnight.
+  dueToday?: boolean;
 };
 
 // The project members a picker offers as an issue assignee: real people whose
@@ -94,6 +97,11 @@ export function newIssueInput(
     assignableMembers(project.assignees).some((a) => a.userId === candidateAssignee)
       ? candidateAssignee
       : null;
+  let dueDate = defaults.dueDate;
+  if (dueDate === undefined && defaults.dueToday) {
+    const today = displayDay();
+    if (!defaults.startDate || defaults.startDate <= today) dueDate = today;
+  }
   const ofType = defaults.stateType
     ? project.columns.find((c) => c.stateType === defaults.stateType)
     : undefined;
@@ -112,16 +120,16 @@ export function newIssueInput(
     priority: defaults.priority ?? null,
     parentId: defaults.parentId ?? null,
     startDate: defaults.startDate ?? null,
-    dueDate: defaults.dueDate ?? null,
+    dueDate: dueDate ?? null,
     labelIds: defaults.labelIds ?? [],
   };
 }
 
 // The value a condition every issue meets pins its field to. A field named by several conditions,
 // or by one that allows several values, is not pinned to any.
-function pinnedFilterValues(filters: FilterSet): Map<string, FilterValue | undefined> {
+function pinnedFilterValues(conditions: FilterCondition[]): Map<string, FilterValue | undefined> {
   const pinned = new Map<string, FilterValue | undefined>();
-  for (const cond of requiredConditions(filters)) {
+  for (const cond of conditions) {
     if (cond.op !== 'is') continue;
     const pins = cond.values.length === 1 && !pinned.has(cond.field);
     pinned.set(cond.field, pins ? cond.values[0] : undefined);
@@ -143,7 +151,8 @@ export function defaultsFromFilters(
   filters: FilterSet,
   planned: { cycles: CycleOption[]; initiatives: InitiativeOption[] },
 ): NewIssueDefaults {
-  const pinned = pinnedFilterValues(filters);
+  const conditions = requiredConditions(filters);
+  const pinned = pinnedFilterValues(conditions);
   const pinnedId = (field: string) => {
     const value = pinned.get(field);
     return typeof value === 'number' || value === null ? value : undefined;
@@ -172,6 +181,7 @@ export function defaultsFromFilters(
     priority: pinnedText('priority'),
     labelIds: labelId != null ? [labelId] : undefined,
     projectId: pinnedId('project') ?? undefined,
+    dueToday: conditions.some((c) => c.field === 'dueDate' && c.op === 'today') || undefined,
   };
   // The dialog reads an explicit undefined as "no assignee" / "no type".
   return Object.fromEntries(Object.entries(defaults).filter(([, v]) => v !== undefined));

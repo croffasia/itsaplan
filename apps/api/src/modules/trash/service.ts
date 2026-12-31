@@ -4,8 +4,11 @@ import { and, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { getProjectAccess } from '#shared/access';
 import { HttpError, iso, num, PG_INT_MAX } from '#shared/lib';
 import { hasPermission } from '#shared/permissions';
+import type { ProjectAccess } from '#shared/workspace-roles';
+import type { Permission } from '#shared/guards';
 import type { ProjectRow } from '#modules/projects/service';
 import { recordActivityEntries, textSide } from '#modules/issues/activity';
+import { readsInternalComments } from '#modules/issues/internal-comments';
 import { assertTreeLink, getIssues } from '#modules/issues/service';
 import { emitIssueEvents } from '#modules/issues/webhook-payload';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
@@ -52,6 +55,7 @@ interface RawTrashRow {
   attachment_count: number;
   content_type: string | null;
   size_bytes: string | number | null;
+  internal: boolean;
   parent_deleted: boolean;
   deleted_at: Date | string;
   deleted_by_user_id: string | null;
@@ -72,7 +76,10 @@ function parseUuid(raw: string): string {
   return raw;
 }
 
-async function countTrashedReplies(commentIds: number[]): Promise<Map<number, number>> {
+async function countTrashedReplies(
+  commentIds: number[],
+  readsInternal: boolean,
+): Promise<Map<number, number>> {
   const counts = new Map<number, number>();
   if (commentIds.length === 0) return counts;
   const rootOf = new Map<number, number>();
@@ -88,6 +95,7 @@ async function countTrashedReplies(commentIds: number[]): Promise<Map<number, nu
           inArray(issueActivity.replyToId, level),
           isNotNull(issueActivity.deletedAt),
           eq(issueActivity.deletedWith, 'comment'),
+          readsInternal ? undefined : eq(issueActivity.internal, false),
         ),
       );
     level = [];
@@ -108,12 +116,14 @@ export async function listTrash(
   userId: string,
   opts: { kind?: TrashKind; limit: number; offset: number },
 ): Promise<{ items: TrashItemDto[]; total: number }> {
-  const access = await getProjectAccess(project.id, userId);
+  const [access, readsInternal] = await Promise.all([
+    getProjectAccess(project.id, userId),
+    readsInternalComments(project.id, { id: userId }),
+  ]);
   const isOwner = access?.role === 'owner';
-  const canEdit =
-    project.archivedAt == null &&
-    (isOwner || (access != null && hasPermission(access.permissions, 'work_items', 'edit')));
-  const canPurge = project.archivedAt == null && isOwner;
+  const isWritable = project.archivedAt == null;
+  const commentVisibility = readsInternal ? sql`` : sql`AND c.internal = false`;
+  const attachmentVisibility = readsInternal ? sql`` : sql`AND a.internal = false`;
 
   const branches: SQL[] = [];
   if (!opts.kind || opts.kind === 'issue') {
@@ -129,12 +139,15 @@ export async function listTrash(
           WHERE s.deleted_by_parent_id = i.id AND s.deleted_at IS NOT NULL) AS subtask_count,
         (SELECT count(*)::int FROM issue_activity c
           WHERE c.issue_id = i.id AND c.kind = 'comment'
-            AND c.deleted_with = 'issue' AND c.deleted_at IS NOT NULL) AS comment_count,
+            AND c.deleted_with = 'issue' AND c.deleted_at IS NOT NULL
+            ${commentVisibility}) AS comment_count,
         (SELECT count(*)::int FROM issue_attachment a
           WHERE a.issue_id = i.id AND a.deleted_with_parent = true
-            AND a.deleted_at IS NOT NULL) AS attachment_count,
+            AND a.deleted_at IS NOT NULL
+            ${attachmentVisibility}) AS attachment_count,
         NULL::text AS content_type,
         NULL::bigint AS size_bytes,
+        false AS internal,
         EXISTS (SELECT 1 FROM issue p WHERE p.id = i.parent_id AND p.project_id = i.project_id AND p.deleted_at IS NOT NULL) AS parent_deleted,
         i.deleted_at AS deleted_at,
         i.deleted_by_user_id AS deleted_by_user_id
@@ -166,6 +179,7 @@ export async function listTrash(
         0::int AS attachment_count,
         NULL::text AS content_type,
         NULL::bigint AS size_bytes,
+        c.internal AS internal,
         (i.deleted_at IS NOT NULL OR EXISTS (
           SELECT 1 FROM issue_activity p WHERE p.id = c.reply_to_id AND p.deleted_at IS NOT NULL
         )) AS parent_deleted,
@@ -177,6 +191,7 @@ export async function listTrash(
         AND c.kind = 'comment'
         AND c.deleted_at IS NOT NULL
         AND c.deleted_with IS NULL
+        ${commentVisibility}
     `);
   }
   if (!opts.kind || opts.kind === 'attachment') {
@@ -193,6 +208,7 @@ export async function listTrash(
         0::int AS attachment_count,
         a.content_type AS content_type,
         a.size_bytes AS size_bytes,
+        a.internal AS internal,
         (i.deleted_at IS NOT NULL) AS parent_deleted,
         a.deleted_at AS deleted_at,
         a.deleted_by_user_id AS deleted_by_user_id
@@ -201,6 +217,7 @@ export async function listTrash(
       WHERE i.project_id = ${project.id}
         AND a.deleted_at IS NOT NULL
         AND a.deleted_with_parent = false
+        ${attachmentVisibility}
     `);
   }
 
@@ -239,7 +256,7 @@ export async function listTrash(
           .from(user)
           .where(inArray(user.id, actorIds))
       : [],
-    countTrashedReplies(commentIds),
+    countTrashedReplies(commentIds, readsInternal),
   ]);
   const actorById = new Map(actorRows.map((a) => [a.id, a]));
 
@@ -247,7 +264,6 @@ export async function listTrash(
     const deletedBy = row.deleted_by_user_id
       ? (actorById.get(row.deleted_by_user_id) ?? null)
       : null;
-    const isDeleter = row.deleted_by_user_id !== null && row.deleted_by_user_id === userId;
     return {
       kind: row.kind,
       id: row.id,
@@ -267,20 +283,43 @@ export async function listTrash(
           ? iso(row.deleted_at)
           : new Date(row.deleted_at).toISOString(),
       deletedBy,
-      canRestore: canEdit && (isOwner || isDeleter),
-      canDelete: canPurge,
+      canRestore:
+        isWritable && mayRestore(access, row.kind, row.internal, row.deleted_by_user_id, userId),
+      canDelete: isWritable && isOwner,
     };
   });
 
   return { items, total: num(rows[0]!.total) };
 }
 
-function assertCanRestore(isOwner: boolean, deletedByUserId: string | null, userId: string): void {
-  if (isOwner) return;
-  if (deletedByUserId !== null && deletedByUserId === userId) return;
+// The right that brings an item back. A comment and a file have rights of their own, so whoever
+// may delete one there may restore it without the right to edit issues.
+function restorePermission(kind: TrashKind, internal: boolean): Permission {
+  if (kind === 'issue') return ['work_items', 'edit'];
+  if (kind === 'attachment') return ['attachments', 'delete'];
+  return [internal ? 'internal_comments' : 'comments', 'create'];
+}
+
+function mayRestore(
+  access: ProjectAccess | null,
+  kind: TrashKind,
+  internal: boolean,
+  deletedByUserId: string | null,
+  userId: string,
+): boolean {
+  if (!access) return false;
+  if (access.role === 'owner') return true;
+  return (
+    deletedByUserId === userId &&
+    hasPermission(access.permissions, ...restorePermission(kind, internal))
+  );
+}
+
+function assertCanRestore(...args: Parameters<typeof mayRestore>): void {
+  if (mayRestore(...args)) return;
   throw new HttpError(
     403,
-    'Only a project owner or the person who deleted this item can restore it',
+    'Only a project owner, or the person who deleted this item and may still change it, can restore it',
   );
 }
 
@@ -290,8 +329,10 @@ export async function restoreTrashItem(
   rawId: string,
   userId: string,
 ): Promise<{ kind: TrashKind; id: string; restoredCount: number }> {
-  const access = await getProjectAccess(project.id, userId);
-  const isOwner = access?.role === 'owner';
+  const [access, readsInternal] = await Promise.all([
+    getProjectAccess(project.id, userId),
+    readsInternalComments(project.id, { id: userId }),
+  ]);
 
   if (kind === 'issue') {
     const issueId = parsePositiveInt(rawId, 'issue');
@@ -310,7 +351,7 @@ export async function restoreTrashItem(
         )
         .for('update');
       if (!row) throw new HttpError(404, 'Deleted issue not found');
-      assertCanRestore(isOwner, row.deletedByUserId, userId);
+      assertCanRestore(access, kind, false, row.deletedByUserId, userId);
 
       if (row.deletedByParentId != null) {
         const [ancestor] = await tx
@@ -442,6 +483,7 @@ export async function restoreTrashItem(
         .select({
           id: issueActivity.id,
           issueId: issueActivity.issueId,
+          internal: issueActivity.internal,
           deletedByUserId: issueActivity.deletedByUserId,
         })
         .from(issueActivity)
@@ -453,8 +495,10 @@ export async function restoreTrashItem(
           ),
         )
         .for('update');
-      if (!row || row.issueId == null) throw new HttpError(404, 'Deleted comment not found');
-      assertCanRestore(isOwner, row.deletedByUserId, userId);
+      if (!row || row.issueId == null || (row.internal && !readsInternal)) {
+        throw new HttpError(404, 'Deleted comment not found');
+      }
+      assertCanRestore(access, kind, row.internal, row.deletedByUserId, userId);
 
       if (parentIssue.deletedAt != null) {
         throw new HttpError(409, 'Restore the issue before restoring its comment');
@@ -492,7 +536,7 @@ export async function restoreTrashItem(
       }
 
       await recordActivityEntries(
-        [{ issueId: row.issueId, event: { action: 'comment_restored' } }],
+        [{ issueId: row.issueId, event: { action: 'comment_restored' }, internal: row.internal }],
         userId,
         tx,
       );
@@ -530,13 +574,16 @@ export async function restoreTrashItem(
         id: issueAttachment.id,
         issueId: issueAttachment.issueId,
         filename: issueAttachment.filename,
+        internal: issueAttachment.internal,
         deletedByUserId: issueAttachment.deletedByUserId,
       })
       .from(issueAttachment)
       .where(and(eq(issueAttachment.publicId, publicId), isNotNull(issueAttachment.deletedAt)))
       .for('update');
-    if (!row) throw new HttpError(404, 'Deleted attachment not found');
-    assertCanRestore(isOwner, row.deletedByUserId, userId);
+    if (!row || (row.internal && !readsInternal)) {
+      throw new HttpError(404, 'Deleted attachment not found');
+    }
+    assertCanRestore(access, kind, row.internal, row.deletedByUserId, userId);
 
     if (parentIssue.deletedAt != null) {
       throw new HttpError(409, 'Restore the issue before restoring its attachment');
@@ -554,6 +601,7 @@ export async function restoreTrashItem(
         {
           issueId: row.issueId,
           event: { action: 'attachment_restored', to: textSide(row.filename) },
+          internal: row.internal,
         },
       ],
       userId,

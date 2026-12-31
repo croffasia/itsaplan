@@ -82,6 +82,7 @@ export async function addReaction(
         id: issueActivity.id,
         issueId: issueActivity.issueId,
         actorUserId: issueActivity.actorUserId,
+        internal: issueActivity.internal,
       })
       .from(issueActivity)
       .where(

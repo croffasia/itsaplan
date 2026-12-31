@@ -3,11 +3,18 @@ import { describe, it } from 'node:test';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
-import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
+import { displayDay, setDisplayTimezone } from './dates';
+import {
+  applyFilters,
+  EMPTY_FILTER_SET,
+  type FilterCondition,
+  type FilterSet,
+} from '@/utils/filters';
 import {
   assignableMembers,
   buildGroups,
   columnOfStateType,
+  defaultsFromFilters,
   groupIssues,
   newIssueInput,
   orderColumns,
@@ -58,6 +65,48 @@ describe('assignableMembers', () => {
       assignableMembers(project.assignees).map((a) => a.userId),
       ['me', 'peer'],
     );
+  });
+});
+
+describe('new issues on a filtered board', () => {
+  const today: FilterCondition = { id: 'd', field: 'dueDate', op: 'today', values: [] };
+  const mine: FilterCondition = { id: 'a', field: 'assignee', op: 'is', values: ['me'] };
+  const defaults = (set: FilterSet) => defaultsFromFilters(set, { cycles: [], initiatives: [] });
+
+  it('keeps a new issue visible when the board requires Today, even after the account day changes', () => {
+    const filters: FilterSet = { conditions: [mine], and: { conditions: [today] } };
+    const saved = defaults(filters);
+    try {
+      setDisplayTimezone('Pacific/Honolulu');
+      const first = newIssueInput(project, saved, null);
+      assert.equal(first.dueDate, displayDay());
+      assert.equal(first.assigneeUserId, 'me');
+      setDisplayTimezone('Pacific/Kiritimati');
+      const next = newIssueInput(project, saved, null);
+      assert.notEqual(next.dueDate, first.dueDate);
+      assert.equal(applyFilters([next as Issue], filters, project).length, 1);
+    } finally {
+      setDisplayTimezone('');
+    }
+  });
+
+  it('honours calendar dates and never puts an inferred due date before a selected start', () => {
+    const saved = defaults({ conditions: [today] });
+    const day = '2099-01-01';
+    assert.equal(newIssueInput(project, { ...saved, dueDate: day }, null).dueDate, day);
+    assert.equal(newIssueInput(project, { ...saved, dueDate: null }, null).dueDate, null);
+    assert.equal(newIssueInput(project, { ...saved, startDate: day }, null).dueDate, null);
+  });
+
+  it('leaves the due date open for optional Today and date ranges', () => {
+    const optional = defaults({ match: 'any', conditions: [today, mine] });
+    assert.equal(newIssueInput(project, optional, null).dueDate, null);
+    for (const op of ['overdue', 'next_3_days', 'next_7_days', 'before'] as const) {
+      const saved = defaults({
+        conditions: [{ ...today, op, values: op === 'before' ? ['2099-01-01'] : [] }],
+      });
+      assert.equal(newIssueInput(project, saved, null).dueDate, null);
+    }
   });
 });
 

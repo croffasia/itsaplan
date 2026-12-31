@@ -1164,4 +1164,223 @@ describe('trash', () => {
       expect(parentRow!.deletedAt !== null && subtaskRow!.deletedAt === null).toBe(false);
     }
   });
+
+  it('hides trashed internal comments, attachments, counts, and restore logs from readers without internal_comments', async () => {
+    const { asOwner, columnId } = await setupProject();
+    const role = (
+      await createRole(asOwner, 'TRS', {
+        name: 'ClientEditor',
+        permissions: {
+          work_items: { read: true, create: true, edit: true },
+          comments: { create: true },
+          internal_comments: {},
+          attachments: { create: true },
+        },
+      })
+    ).data!;
+    const client = await joinProject(asOwner, 'TRS', { roleId: role.id, name: 'Client' });
+
+    const activeIssue = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Active task' })
+    ).data!;
+    const publicComment = (
+      await asOwner.issues({ issueId: activeIssue.id }).comments.post({ body: 'Public note' })
+    ).data!;
+    const internalReply = (
+      await asOwner.issues({ issueId: activeIssue.id }).comments.post({
+        body: 'Hidden reply',
+        replyToId: publicComment.id,
+        internal: true,
+      })
+    ).data!;
+    const internalComment = (
+      await asOwner.issues({ issueId: activeIssue.id }).comments.post({
+        body: 'Secret standalone note',
+        internal: true,
+      })
+    ).data!;
+    const internalAttachment = (
+      await asOwner.issues({ issueId: activeIssue.id }).attachments.post({
+        file: new File(['secret'], 'secret-plan.txt', { type: 'text/plain' }),
+        internal: true,
+      })
+    ).data!;
+    expect(internalReply.internal).toBe(true);
+
+    // Owner deletes the public comment (cascading the internal reply), the standalone internal
+    // comment, and the standalone internal attachment.
+    expect((await asOwner.comments({ commentId: publicComment.id }).delete()).status).toBe(204);
+    expect((await asOwner.comments({ commentId: internalComment.id }).delete()).status).toBe(204);
+    expect((await asOwner.attachments({ publicId: internalAttachment.id }).delete()).status).toBe(
+      204,
+    );
+
+    // Also trash an issue that holds one public + one internal comment and one public + one internal file.
+    const trashedIssue = (
+      await asOwner.projects({ projectKey: 'TRS' }).issues.post({ columnId, title: 'Mixed task' })
+    ).data!;
+    await asOwner.issues({ issueId: trashedIssue.id }).comments.post({ body: 'Open text' });
+    await asOwner
+      .issues({ issueId: trashedIssue.id })
+      .comments.post({ body: 'Internal text', internal: true });
+    await uploadFile(asOwner, trashedIssue.id, 'open.txt', 'open');
+    await asOwner.issues({ issueId: trashedIssue.id }).attachments.post({
+      file: new File(['x'], 'hidden.txt', { type: 'text/plain' }),
+      internal: true,
+    });
+    expect((await asOwner.issues({ issueId: trashedIssue.id }).delete()).status).toBe(204);
+
+    // Owner sees everything, including internal items and full counts.
+    const ownerTrash = (await asOwner.projects({ projectKey: 'TRS' }).trash.get()).data!;
+    expect(ownerTrash.total).toBe(4);
+    expect(
+      ownerTrash.items.find((i) => i.kind === 'issue' && i.id === String(trashedIssue.id)),
+    ).toMatchObject({
+      commentCount: 2,
+      attachmentCount: 2,
+    });
+    expect(
+      ownerTrash.items.find((i) => i.kind === 'comment' && i.id === String(publicComment.id)),
+    ).toMatchObject({
+      replyCount: 1,
+    });
+
+    // Client sees neither the internal comment nor the internal attachment, and only public counts.
+    const clientTrash = (await client.api.projects({ projectKey: 'TRS' }).trash.get()).data!;
+    expect(clientTrash.total).toBe(2);
+    expect(JSON.stringify(clientTrash)).not.toMatch(/secret/i);
+    expect(
+      clientTrash.items.find((i) => i.kind === 'issue' && i.id === String(trashedIssue.id)),
+    ).toMatchObject({
+      commentCount: 1,
+      attachmentCount: 1,
+    });
+    expect(
+      clientTrash.items.find((i) => i.kind === 'comment' && i.id === String(publicComment.id)),
+    ).toMatchObject({
+      replyCount: 0,
+    });
+
+    // Client gets 404 when trying to restore an internal comment or internal attachment.
+    expect(
+      (
+        await client.api
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'comment' })({ id: String(internalComment.id) })
+          .restore.post()
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await client.api
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'attachment' })({ id: internalAttachment.id })
+          .restore.post()
+      ).status,
+    ).toBe(404);
+
+    // Owner restores the internal comment and attachment; their restore activity stays internal.
+    expect(
+      (
+        await asOwner
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'comment' })({ id: String(internalComment.id) })
+          .restore.post()
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await asOwner
+          .projects({ projectKey: 'TRS' })
+          .trash({ kind: 'attachment' })({ id: internalAttachment.id })
+          .restore.post()
+      ).status,
+    ).toBe(200);
+
+    const clientFeed = (
+      await client.api.issues({ issueId: activeIssue.id }).feed.get({ query: {} })
+    ).data!.items;
+    expect(
+      clientFeed.some(
+        (item) => item.action === 'comment_restored' || item.action === 'attachment_restored',
+      ),
+    ).toBe(false);
+    expect(JSON.stringify(clientFeed)).not.toContain('secret-plan.txt');
+
+    const ownerFeed = (await asOwner.issues({ issueId: activeIssue.id }).feed.get({ query: {} }))
+      .data!.items;
+    expect(
+      ownerFeed.filter(
+        (item) =>
+          (item.action === 'comment_restored' || item.action === 'attachment_restored') &&
+          item.internal,
+      ),
+    ).toHaveLength(2);
+  });
+
+  it('restores a comment and a file with the right that deletes each, without issue edit', async () => {
+    const { asOwner, columnId } = await setupProject();
+    const work_items = { read: true };
+    const role = (
+      await createRole(asOwner, 'TRS', {
+        name: 'Commenter',
+        permissions: {
+          work_items,
+          comments: { create: true },
+          internal_comments: { read: true, create: true },
+          attachments: { create: true, edit: true, delete: true },
+        },
+      })
+    ).data!;
+    const member = await addProjectMember(asOwner, 'TRS', role.id);
+    const project = asOwner.projects({ projectKey: 'TRS' });
+    const issueId = (await project.issues.post({ columnId, title: 'Task' })).data!.id;
+    const none = { comments: {}, internal_comments: {}, attachments: {} };
+    const setRights = async (rights: Record<string, Record<string, boolean>>) => {
+      const teamId = (await project.get()).data!.project.teamId;
+      const saved = await asOwner
+        .teams({ teamId })
+        .roles({ roleId: role.id })
+        .patch({ permissions: { ...none, work_items, ...rights } });
+      expect(saved.status).toBe(200);
+    };
+
+    const comments = member.issues({ issueId }).comments;
+    const open = (await comments.post({ body: 'Mine' })).data!;
+    const internal = (await comments.post({ body: 'Mine, internal', internal: true })).data!;
+    const file = (await uploadFile(member, issueId, 'mine.txt')).data!;
+    expect((await member.comments({ commentId: open.id }).delete()).status).toBe(204);
+    expect((await member.comments({ commentId: internal.id }).delete()).status).toBe(204);
+    expect((await member.attachments({ publicId: file.id }).delete()).status).toBe(204);
+
+    const trash = member.projects({ projectKey: 'TRS' }).trash;
+    const restorable = async () =>
+      Object.fromEntries((await trash.get()).data!.items.map((i) => [i.id, i.canRestore]));
+    const restore = async (kind: 'comment' | 'attachment', id: string) =>
+      (await trash({ kind })({ id }).restore.post()).status;
+
+    // Reading the internal comments is not enough to bring one back.
+    await setRights({ internal_comments: { read: true } });
+    expect(await restorable()).toEqual({
+      [open.id]: false,
+      [internal.id]: false,
+      [file.id]: false,
+    });
+    expect(await restore('comment', String(open.id))).toBe(403);
+    expect(await restore('comment', String(internal.id))).toBe(403);
+    expect(await restore('attachment', file.id)).toBe(403);
+
+    await setRights({ comments: { create: true }, internal_comments: { read: true } });
+    expect(await restorable()).toEqual({ [open.id]: true, [internal.id]: false, [file.id]: false });
+    expect(await restore('comment', String(internal.id))).toBe(403);
+    expect(await restore('comment', String(open.id))).toBe(200);
+
+    await setRights({
+      internal_comments: { read: true, create: true },
+      attachments: { create: true, edit: true, delete: true },
+    });
+    expect(await restorable()).toEqual({ [internal.id]: true, [file.id]: true });
+    expect(await restore('comment', String(internal.id))).toBe(200);
+    expect(await restore('attachment', file.id)).toBe(200);
+  });
 });

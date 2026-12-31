@@ -81,6 +81,8 @@ export interface CanonicalAttachment {
   filename: string;
   contentType: string;
   sizeBytes: number;
+  // Shown only to those who read internal comments.
+  internal?: boolean;
 }
 
 // Time a person spent on an issue. Only an author matched with a project member is
@@ -120,6 +122,8 @@ export interface CanonicalComment {
   bodyMarkdown: string;
   createdAt: string;
   replyToSourceId: string | null;
+  // Not for everyone who reads the issue. A reply to such a comment is marked too.
+  internal?: boolean;
 }
 
 // A stretch an issue spent in one state, as the source recorded it. A list of them is

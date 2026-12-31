@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { agentRun, db } from '@repo/db';
 import { asc } from 'drizzle-orm';
+import { setWorkspaceLocks } from '#shared/workspace-locks';
 import { createAgent } from '#tests/helpers/agents';
 import { apiKeyApi, authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -8,7 +9,7 @@ import { resetDb } from '#tests/helpers/db';
 import { actFor } from '../../../core/run-initiator';
 import { enqueueAgentRun, markRunSuccess } from '../../../core/run-queue';
 
-// An issue or a page that leaves its project while an agent waits for a decision about it.
+// What a run keeps when it resumes after an approval, including when its issue or page moved.
 
 async function setup() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -26,7 +27,14 @@ async function setup() {
     projectIds: [from.id, to.id],
   });
   const { agent, apiKey } = created.data!;
-  return { asOwner, asAgent: apiKeyApi(apiKey!), agentId: agent.id, from, to };
+  return {
+    workspaceId: owner.workspaceId!,
+    asOwner,
+    asAgent: apiKeyApi(apiKey!),
+    agentId: agent.id,
+    from,
+    to,
+  };
 }
 
 async function addIssue(api: Api, title: string, parentId?: number): Promise<number> {
@@ -63,6 +71,107 @@ const runs = () => db.select().from(agentRun).orderBy(asc(agentRun.id));
 
 describe('what an agent asked to approve', () => {
   beforeEach(resetDb);
+
+  async function scheduledApproval() {
+    const { asOwner, asAgent, agentId, from, workspaceId } = await setup();
+    const schedules = asOwner.projects({ projectKey: 'MKT' })['agent-schedules'];
+    const scheduleId = (
+      await schedules.post({ agentId, name: 'Daily triage', prompt: 'Review', cron: '0 9 * * *' })
+    ).data!.id;
+    const schedule = schedules({ scheduleId });
+    async function decide(approve: boolean) {
+      const issueId = await addIssue(asOwner, 'Task');
+      const runId = (await schedule.run.post()).data!.runId;
+      await actFor({ initiator: null, runId, projectIds: [from.id] }, () =>
+        askToRename(asAgent, issueId),
+      );
+      await markRunSuccess(runId, 'Asked', null);
+      const { items } = (await asOwner['agent-approvals'].get({ query: {} })).data!;
+      const request = items.find((item) => item.issue?.id === issueId)!;
+      const decision = await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+        approve,
+      });
+      expect(decision.status).toBe(200);
+      return runId;
+    }
+    return {
+      asOwner,
+      asAgent,
+      from,
+      decide,
+      schedule,
+      scheduleId,
+      workspaceId,
+      claim: () => asAgent['agent-runs'].claim.post(),
+    };
+  }
+
+  for (const approve of [true, false]) {
+    it(`keeps the follow-up on its schedule after ${approve ? 'approval' : 'rejection'}`, async () => {
+      const { decide, schedule, scheduleId } = await scheduledApproval();
+      const runId = await decide(approve);
+      const next = (await runs())[1];
+      expect(next).toMatchObject({ scheduleId, parentRunId: runId, trigger: 'approval' });
+      expect((await schedule.runs.get()).data!.some((r) => r.id === next.id)).toBe(true);
+      if (approve) expect((await schedule.runs.cancel.post()).data).toMatchObject({ canceled: 1 });
+      await schedule.delete();
+      expect(await runs()).toHaveLength(0);
+    });
+  }
+
+  for (const { first, second } of [
+    { first: 'asked', second: 'other' },
+    { first: undefined, second: 'other' },
+    { first: 'asked', second: undefined },
+  ]) {
+    it(`resumes only the requesting run's session after a second start (${first}, ${second})`, async () => {
+      const { asOwner, asAgent, from, claim, schedule } = await scheduledApproval();
+      const issueId = await addIssue(asOwner, 'Task');
+      await schedule.run.post();
+      const runId = (await claim()).data!.run!.id;
+      await actFor({ initiator: null, runId, projectIds: [from.id] }, () =>
+        askToRename(asAgent, issueId),
+      );
+      await asAgent['agent-runs']({ runId }).result.post({ status: 'success', sessionId: first });
+
+      await schedule.run.post();
+      const other = (await claim()).data!.run!;
+      expect(other.sessionId).toBeNull();
+      await asAgent['agent-runs']({ runId: other.id }).result.post(
+        second ? { status: 'success', sessionId: second } : { status: 'failed', error: 'Failed' },
+      );
+
+      const [request] = (await asOwner['agent-approvals'].get({ query: {} })).data!.items;
+      await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({ approve: true });
+      const next = (await claim()).data!.run!;
+      expect(next.trigger).toBe('approval');
+      expect(next.sessionId).toBe(first ?? null);
+    });
+  }
+
+  it('keeps scheduled follow-ups in the same conversation one at a time', async () => {
+    const { decide, claim } = await scheduledApproval();
+    await decide(true);
+    await decide(false);
+    expect((await claim()).data!.run?.id).toBe((await runs())[1].id);
+    expect((await claim()).data!.run).toBeNull();
+  });
+
+  it('fails a scheduled follow-up in a locked workspace so recovery cannot queue it again', async () => {
+    const { decide, claim, workspaceId, schedule } = await scheduledApproval();
+    await decide(true);
+    await schedule.run.post();
+    setWorkspaceLocks({ locked: () => new Set([workspaceId]), message: 'Locked' });
+    try {
+      expect((await claim()).data!.run).toBeNull();
+      expect(await runs()).toMatchObject([
+        { trigger: 'manual', status: 'success' },
+        { trigger: 'approval', status: 'failed', lastError: 'Locked' },
+      ]);
+    } finally {
+      setWorkspaceLocks();
+    }
+  });
 
   it('is canceled when its issue, or a subtask, moves to another project', async () => {
     const { asOwner, asAgent, to } = await setup();

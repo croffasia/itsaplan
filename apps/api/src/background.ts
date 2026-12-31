@@ -31,7 +31,7 @@ export function startBackgroundJobs(): void {
   // token away; once a minute keeps the stored state close to what users see.
   startLoop('share-expiry', expireShares, (jobs) => minutes(jobs.sweeps.shareExpiryMinutes));
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
-  // A cycle ends at midnight UTC; checking once a minute moves its issues on soon after.
+  // A cycle ends at midnight in its team's time zone; checking once a minute moves its issues on soon after.
   startLoop('cycle-rollover', rollOver, () => minutes(1));
   startLoop('agent-approvals', continueInterruptedRuns, () => minutes(1));
   startLoop('agent-approval-handover', handOverClosedRequests, () => minutes(1));

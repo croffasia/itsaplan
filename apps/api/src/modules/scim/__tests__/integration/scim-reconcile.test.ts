@@ -366,6 +366,41 @@ describe('SCIM group reconciliation', () => {
     );
   });
 
+  it('hands off the only owner role in one group sync', async () => {
+    const setup = await setupScim();
+    const project = await createProject(setup.god, 'Marketing', 'MKT');
+    const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
+    const bob = await setup.scim.scim.v2.Users.post(scimUserBody({ userName: 'bob@example.com' }));
+    const members = await provisionGroup(setup, 'Members', [ada.data!.id]);
+    const leads = await provisionGroup(setup, 'Leads', [ada.data!.id]);
+    await setup.settings.groups({ groupId: members }).mappings.put({
+      mappings: [{ projectId: project.id, role: 'member', roleId: null }],
+    });
+    await setup.settings.groups({ groupId: leads }).mappings.put({
+      mappings: [{ projectId: project.id, role: 'owner', roleId: null }],
+    });
+    const left = await setup.god.api
+      .projects({ projectKey: 'MKT' })
+      .members({ userId: setup.god.id })
+      .delete();
+    expect(left.status).toBe(204);
+
+    const replaced = await setup.scim.scim.v2.Groups({ id: leads }).put({
+      schemas: ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+      displayName: 'Leads',
+      members: [{ value: bob.data!.id }],
+    });
+    expect(replaced.status).toBe(200);
+    const incoming = await setup.god.api.god.users({ userId: bob.data!.id }).get();
+    const outgoing = await setup.god.api.god.users({ userId: ada.data!.id }).get();
+    expect(incoming.data!.projects).toContainEqual(
+      expect.objectContaining({ projectKey: 'MKT', role: 'owner' }),
+    );
+    expect(outgoing.data!.projects).toContainEqual(
+      expect.objectContaining({ projectKey: 'MKT', role: 'member' }),
+    );
+  });
+
   it('keeps the last owner even when the group no longer grants it', async () => {
     const setup = await setupScim();
     const project = await createProject(setup.god, 'Marketing', 'MKT');
@@ -388,6 +423,44 @@ describe('SCIM group reconciliation', () => {
     expect(detail.data!.projects).toContainEqual(
       expect.objectContaining({ projectKey: 'MKT', role: 'owner' }),
     );
+  });
+
+  it('keeps the provisioned owner when a project departure overlaps group removal', async () => {
+    const setup = await setupScim();
+    const project = await createProject(setup.god, 'Marketing', 'MKT');
+    const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
+    const userId = ada.data!.id;
+    const groupId = await provisionGroup(setup, 'Leads', [userId]);
+    await setup.settings.groups({ groupId }).mappings.put({
+      mappings: [{ projectId: project.id, role: 'owner', roleId: null }],
+    });
+
+    const requests = await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        SELECT 1 FROM project_member
+        WHERE project_id = ${project.id} AND user_id = ${setup.god.id} FOR UPDATE
+      `);
+      const leaving = send(() =>
+        setup.god.api.projects({ projectKey: 'MKT' }).members({ userId: setup.god.id }).delete(),
+      );
+      const pid = await blockedBy(tx, null, () => leaving.done);
+      if (pid === null) throw new Error('Expected the project departure to be held');
+      const sync = send(() =>
+        setup.scim.scim.v2
+          .Groups({ id: groupId })
+          .patch(patchOps([{ op: 'remove', path: 'members', value: [{ value: userId }] }])),
+      );
+      await blockedBy(tx, pid, () => sync.done);
+      return [leaving.response, sync.response] as const;
+    });
+    const [left, synced] = await Promise.all(requests);
+    expect(left.status).toBe(204);
+    expect(synced.status).toBe(200);
+    const detail = await setup.god.api.god.users({ userId }).get();
+    expect(detail.data!.projects).toContainEqual(
+      expect.objectContaining({ projectKey: 'MKT', role: 'owner' }),
+    );
+    expect(await teamMemberIds(setup.god, project.teamId)).toContain(userId);
   });
 
   it('refuses to edit or remove a membership the sync owns', async () => {

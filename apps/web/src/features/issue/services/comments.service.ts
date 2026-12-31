@@ -12,6 +12,7 @@ import {
   type FeedCursor,
   type FeedFilter,
   type FeedOrder,
+  type NewComment,
   getFeedCounts,
   listFeed,
   listGroupedFeed,
@@ -96,13 +97,8 @@ export function useTimelineItemsQuery(issueId: number, ranges: TimelineRange[]) 
 export function useCreateComment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      issueId,
-      input,
-    }: {
-      issueId: number;
-      input: { body: string; replyToId?: number };
-    }) => createComment(issueId, input),
+    mutationFn: ({ issueId, input }: { issueId: number; input: NewComment }) =>
+      createComment(issueId, input),
     // A comment that embeds a file keeps it from being deleted in the Attachments list.
     onSuccess: (_data, { issueId }) => {
       void qc.invalidateQueries({ queryKey: qk.feed(issueId) });

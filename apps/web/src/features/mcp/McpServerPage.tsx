@@ -13,7 +13,7 @@ export default function McpServerPage() {
   const reachable = detail != null && detail.mcpEnabled && detail.teamMcpEnabled;
 
   return (
-    <SectionPageView title={t('title')} description={t('description')}>
+    <SectionPageView title={t('title')} description={t('description')} docs="mcp-server">
       <div className="space-y-10">
         {detail && !reachable && (
           <McpAccessNotice

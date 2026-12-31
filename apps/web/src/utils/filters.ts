@@ -1,13 +1,19 @@
 // Client-side filter model and matching engine for the project views. A view's
 // filters are stored in the DB (kanban_views.filters) as a FilterSet; the same
 // set is applied to every layout (Project, Table, Timeline, Calendar) before the
-// issues are handed to the view. The server never inspects this shape.
+// issues are handed to the view. Keep matching in sync with the API for public views.
 
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
-import { dayKey } from '@/utils/dates';
-import { BUILTIN_FILTER_FIELDS, OPERATORS_BY_KIND } from '@/utils/filterFields';
+import { dayKey, displayDay } from '@/utils/dates';
+import {
+  BUILTIN_FILTER_FIELDS,
+  OPERATORS_BY_KIND,
+  type ROLLING_DUE_OPERATORS,
+  isRollingDueOperator,
+  needsFilterValue,
+} from '@/utils/filterFields';
 import { uuid } from '@/utils/uuid';
 import { isCustomFieldKey } from '@/utils/viewSettings';
 import { sameName, type SameName } from '@/utils/mergedProjects';
@@ -24,6 +30,7 @@ export type BuiltinFilterField =
   | 'priority' // priority string, or null for "no priority"
   | 'type' // issue type id, or null for "no type"
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
+  | 'initiativeLabels'
   | 'cycle' // cycle id or `status:<status>`, or null for "no cycle"
   | 'labels' // label ids (a issue has any/none of the chosen ones)
   | 'project' // project id, on a board
@@ -38,7 +45,15 @@ export type BuiltinFilterField =
 // - is_set / is_not_set: presence (no value needed)
 // - contains / not_contains: substring match on text (single string value)
 export type FilterOperator =
-  'is' | 'is_not' | 'before' | 'after' | 'is_set' | 'is_not_set' | 'contains' | 'not_contains';
+  | 'is'
+  | 'is_not'
+  | 'before'
+  | 'after'
+  | 'is_set'
+  | 'is_not_set'
+  | 'contains'
+  | 'not_contains'
+  | (typeof ROLLING_DUE_OPERATORS)[number];
 
 export type FilterValue = string | number | boolean | null;
 
@@ -48,7 +63,7 @@ export interface FilterCondition {
   // A BuiltinFilterField or `cf:<fieldId>`.
   field: string;
   op: FilterOperator;
-  // The chosen values (OR-ed within the condition). Empty for is_set/is_not_set.
+  // The chosen values (OR-ed within the condition). Empty for presence and rolling dates.
   values: FilterValue[];
   // The names of the chosen columns, types or labels by id, in a set stored over several
   // projects (see utils/sameNameFilters).
@@ -113,12 +128,16 @@ export function requiredConditions(filters: FilterSet): FilterCondition[] {
   return filters.and ? [...own, ...requiredConditions(filters.and)] : own;
 }
 
-// Whether a condition actually constrains the result. Presence operators
-// (is_set/is_not_set) need no value; every other operator needs at least one.
-// `values` is checked for being a list because the whole set comes from a jsonb
-// blob the server stores without inspecting it.
+export function hasRollingDueFilter(set: FilterSet | null | undefined): boolean {
+  return (
+    !!set &&
+    (set.conditions.some((c) => isRollingDueOperator(c.op)) || hasRollingDueFilter(set.and))
+  );
+}
+
+// Saved conditions can lack a values array. Only operators that take a value need it.
 export function isEffectiveCondition(cond: FilterCondition): boolean {
-  if (cond.op === 'is_set' || cond.op === 'is_not_set') return true;
+  if (!needsFilterValue(cond.op)) return true;
   return Array.isArray(cond.values) && cond.values.length > 0;
 }
 
@@ -136,6 +155,7 @@ function isFilterCondition(value: unknown): value is FilterCondition {
     typeof c.field === 'string' &&
     (BUILTIN_FIELDS.has(c.field) || isCustomFieldKey(c.field)) &&
     OPERATORS.has(c.op) &&
+    (!isRollingDueOperator(c.op) || c.field === 'dueDate') &&
     Array.isArray(c.values) &&
     c.values.every(isFilterValue)
   );
@@ -180,12 +200,14 @@ function toDay(value: string | null): string | null {
 interface Lookup {
   stateType: Map<number, StateType>;
   same: SameName | null;
+  today?: number;
 }
 
-function lookupOf(project: ProjectDetail): Lookup {
+function lookupOf(project: ProjectDetail, filters?: FilterSet | null, today?: string): Lookup {
   return {
     stateType: new Map(project.columns.map((c) => [c.id, c.stateType])),
     same: sameName(project),
+    today: hasRollingDueFilter(filters) ? Date.parse(today ?? displayDay()) : undefined,
   };
 }
 
@@ -197,7 +219,7 @@ function wantedValues(cond: FilterCondition, lookup: Lookup): FilterValue[] {
   let same: Map<number, number> | undefined;
   if (cond.field === 'status') same = lookup.same?.columns;
   else if (cond.field === 'type') same = lookup.same?.types;
-  else if (cond.field === 'labels') same = lookup.same?.labels;
+  else if (cond.field === 'labels' || cond.field === 'initiativeLabels') same = lookup.same?.labels;
   if (!same) return cond.values;
   return cond.values.map((value) => (typeof value === 'number' ? firstOf(same, value) : value));
 }
@@ -230,10 +252,11 @@ function builtinSetValues(issue: Issue, field: BuiltinFilterField, lookup: Looku
         : [null];
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
-    case 'labels':
-      return issue.labelIds.length
-        ? issue.labelIds.map((id) => firstOf(lookup.same?.labels, id))
-        : [null];
+    case 'initiativeLabels':
+    case 'labels': {
+      const ids = field === 'labels' ? issue.labelIds : issue.initiativeLabelIds;
+      return ids?.length ? ids.map((id) => firstOf(lookup.same?.labels, id)) : [null];
+    }
     case 'project':
       return [issue.projectId];
     default:
@@ -285,6 +308,18 @@ export function hasValue(values: FilterValue[]): boolean {
 function matchCondition(issue: Issue, cond: FilterCondition, lookup: Lookup): boolean {
   const cfId = parseCustomFieldKey(cond.field);
   const isDate = cfId == null && DATE_FIELDS.includes(cond.field as BuiltinFilterField);
+
+  if (isRollingDueOperator(cond.op)) {
+    if (cond.field !== 'dueDate' || !issue.dueDate || lookup.today == null) return false;
+    // Both date-only keys parse at UTC midnight, even across a local clock change.
+    const days = (Date.parse(issue.dueDate) - lookup.today) / 86_400_000;
+    if (cond.op === 'overdue') {
+      const stateType = lookup.stateType.get(issue.columnId);
+      return days < 0 && stateType !== 'completed' && stateType !== 'canceled';
+    }
+    if (cond.op === 'today') return days === 0;
+    return days > 0 && days <= (cond.op === 'next_3_days' ? 3 : 7);
+  }
 
   // Date operators (built-in date fields; custom date fields also route here
   // when the UI picks before/after/is_set on them).
@@ -342,9 +377,10 @@ export function applyFilters<T extends Issue>(
   issues: T[],
   filters: FilterSet | null | undefined,
   project: ProjectDetail,
+  today?: string,
 ): T[] {
   if (!isActiveFilterSet(filters)) return issues;
-  const lookup = lookupOf(project);
+  const lookup = lookupOf(project, filters, today);
   return issues.filter((t) => matchesSet(t, filters!, lookup));
 }
 
@@ -427,5 +463,5 @@ export function matchesFilterSet(
   project: ProjectDetail,
 ): boolean {
   if (!isActiveFilterSet(filters)) return true;
-  return matchesSet(issue, filters!, lookupOf(project));
+  return matchesSet(issue, filters!, lookupOf(project, filters));
 }

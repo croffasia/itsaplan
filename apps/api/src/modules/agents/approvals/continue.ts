@@ -1,6 +1,7 @@
 import { agentApproval, agentRun, aiAgent, db, issue, projectDocument, user } from '@repo/db';
 import { and, asc, desc, eq, inArray, isNull, lt, ne, notInArray } from 'drizzle-orm';
-import { enqueueAgentRun } from '../core/run-queue';
+import { enqueueAgentRun, isForOutsider } from '../core/run-queue';
+import { runThreadId } from '../core/runtime/thread-ids';
 import { approvalExtension } from './extension';
 
 // How an agent goes on once a person decided on what it asked for: a run gets a run after it,
@@ -43,6 +44,13 @@ export async function continueRun(runId: number): Promise<void> {
     // What moved to another project since is no longer for a run of this one.
     const issueMoved = run.issueId != null && issueProjectId !== run.projectId;
     const documentMoved = run.documentId != null && documentProjectId !== run.projectId;
+    // Who the run is for can have stopped reading internal comments since, and the conversation
+    // it shares with the team recalls them.
+    const isShared = run.threadId === runThreadId(run);
+    const threadId =
+      isShared && (await isForOutsider(run))
+        ? runThreadId({ ...run, openOnly: true })
+        : run.threadId;
     const nextRunId = await enqueueAgentRun(
       {
         agentId: run.agentId,
@@ -57,9 +65,10 @@ export async function continueRun(runId: number): Promise<void> {
         requestedByUserId: run.requestedByUserId,
         startedByUserId: decided.at(-1)!.decidedByUserId,
         parentRunId: run.id,
+        scheduleId: run.scheduleId,
         prompt: run.prompt,
         trigger: 'approval',
-        conversation: { id: run.threadId, continues: true },
+        conversation: { id: threadId, continues: true },
       },
       tx,
     );

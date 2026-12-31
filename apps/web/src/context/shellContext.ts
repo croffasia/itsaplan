@@ -20,7 +20,7 @@ export type ShellContext = {
   editor: ReturnType<typeof useViewEditor>;
   customFields: CustomField[];
   // Opens an issue. Without `mode` the account's issueOpenMode preference decides
-  // between the side panel and the issue page; pass it to force one of them.
+  // between the side panel, dialog and issue page; pass it to force one of them.
   onOpenIssue: (id: number, mode?: IssueOpenMode) => void;
   // Opens the new-issue modal. `onCreated` runs once the issue exists.
   onAddIssue: (defaults: NewIssueDefaults, onCreated?: (created: Issue) => void) => void;
@@ -43,8 +43,8 @@ export type ShellContext = {
   // On a home page, loads a project as `project`, or none for null: the inbox of the
   // workspace's projects opens a notification in it.
   focusProject: (ref: string | null) => void;
-  // On a home list, opens an issue of the project in the side panel, which loads the project
-  // as `project` while it shows the issue.
+  // On a home list, opens an issue of the project in the side panel or dialog, which loads the
+  // project as `project` while it shows the issue.
   onOpenHomeIssue: (projectRef: string, issueId: number) => void;
   // Where a page puts its own breadcrumb in the header (ShellHeaderCrumbs): the element, and
   // `claim`, held while the page shows one so the page's label gives way.

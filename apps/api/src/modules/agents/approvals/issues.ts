@@ -7,7 +7,7 @@ import {
   issueChecklistItem,
   project,
 } from '@repo/db';
-import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { issueSelection, issuesInProject } from '#modules/issues/service';
 import { issueName } from './refs';
 import type { SubjectContent } from './subjects';
@@ -120,22 +120,43 @@ export async function contentsOfMany(ids: number[], subtasks: unknown): Promise<
         ${goesAlong ? sql`union select child.id from ${issue} child join tree on child.parent_id = tree.id where child.deleted_at is null` : sql``}
       )
       select count(*)::int as count from tree where id not in (${taken})`),
-    db.$count(
-      issueActivity,
-      and(
-        inArray(issueActivity.issueId, ids),
-        eq(issueActivity.kind, 'comment'),
-        isNull(issueActivity.deletedAt),
-      ),
-    ),
-    db.$count(
-      issueAttachment,
-      and(inArray(issueAttachment.issueId, ids), isNull(issueAttachment.deletedAt)),
-    ),
+    commentsAmong('comments', inArray(issueActivity.issueId, ids)),
+    filesOf(ids),
   ]);
   return [
     { of: 'subtasks', count: tree.count, ...(goesAlong ? {} : { stays: true }) },
-    { of: 'comments', count: comments },
-    { of: 'files', count: files },
+    ...comments,
+    ...files,
   ].filter(({ count }) => count > 0);
+}
+
+const internalOf = (column: typeof issueActivity.internal | typeof issueAttachment.internal) =>
+  sql<number>`count(*) FILTER (WHERE ${column})`.mapWith(Number);
+
+const contentOf = (of: string, { count, internal }: { count: number; internal: number }) =>
+  count > 0 ? [{ of, count, ...(internal > 0 && { internal }) }] : [];
+
+// The comments `where` picks, with how many of them are internal. Those in the trash count only
+// where `state` asks for them.
+export async function commentsAmong(
+  of: string,
+  where: SQL,
+  state: SQL = isNull(issueActivity.deletedAt),
+): Promise<SubjectContent[]> {
+  const [row] = await db
+    .select({ count: count(), internal: internalOf(issueActivity.internal) })
+    .from(issueActivity)
+    .where(and(where, eq(issueActivity.kind, 'comment'), state));
+  return contentOf(of, row);
+}
+
+export async function filesOf(
+  issueIds: number[],
+  state: SQL = isNull(issueAttachment.deletedAt),
+): Promise<SubjectContent[]> {
+  const [row] = await db
+    .select({ count: count(), internal: internalOf(issueAttachment.internal) })
+    .from(issueAttachment)
+    .where(and(inArray(issueAttachment.issueId, issueIds), state));
+  return contentOf('files', row);
 }

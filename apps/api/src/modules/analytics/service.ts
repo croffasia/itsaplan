@@ -19,6 +19,8 @@ import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } fro
 import { HttpError, iso } from '#shared/lib';
 import type { AgentRunTrigger } from '#modules/agents/model';
 import type { ActorSource } from '#modules/issues/activity';
+import { runVisibleTo } from '#modules/agents/core/run-visibility';
+import { internalCommentProjects, shownEntriesAcross } from '#modules/issues/internal-comments';
 
 // Read-only metrics for the dashboards feature, each counted over a list of projects: one for
 // a project's dashboard, several for one under Home. Every figure is derived from the
@@ -326,6 +328,7 @@ export function pulseRows(unit: PulseUnit): number {
 // tokens are whitelisted, so the raw interpolation is injection-safe.
 export async function getPulse(
   projectIds: number[],
+  viewerId: string,
   unit: PulseUnit,
   columns: number,
   actorUserId?: string,
@@ -349,6 +352,7 @@ export async function getPulse(
     sql.raw(range.end),
     sql.raw(`${range.end} + ${step}`),
   );
+  const internalProjects = await internalCommentProjects(viewerId, projectIds);
   const q = sql`
     SELECT to_char(s.bucket, ${u.fmt}) AS label, coalesce(c.count, 0)::int AS count
       FROM generate_series(${start}::timestamptz, ${end}::timestamptz, ${sql.raw(step)}) AS s(bucket)
@@ -361,6 +365,7 @@ export async function getPulse(
            AND a.deleted_at IS NULL
            AND a.created_at >= ${start}::timestamptz
            AND a.created_at < ${until}::timestamptz
+           AND (NOT a.internal OR ${inArray(sql`i.project_id`, internalProjects)})
            ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
          GROUP BY 1) c ON c.bucket = s.bucket
      ORDER BY s.bucket
@@ -635,6 +640,7 @@ export interface ActivityItem {
   body: string | null;
   action: string | null;
   payload: ActivityPayload;
+  internal: boolean;
   createdAt: string;
 }
 
@@ -647,9 +653,11 @@ export interface ActivityPage {
 // (created_at, id) exactly like the per-issue feed. Optional filters narrow by
 // action kind, actor, and — for the dashboard widget's issue filter — a set of
 // issue ids the client resolved from a work items filter set. An empty issueIds array
-// means "the filter matched no issues", so the feed is empty.
+// means "the filter matched no issues", so the feed is empty. Internal comments the
+// viewer does not read are left out.
 export async function listActivity(
   projectIds: number[],
+  viewerId: string,
   opts: {
     before?: ActivityCursor | null;
     limit?: number;
@@ -669,6 +677,7 @@ export async function listActivity(
     inArray(issue.projectId, projectIds),
     isNull(issue.deletedAt),
     isNull(issueActivity.deletedAt),
+    shownEntriesAcross(await internalCommentProjects(viewerId, projectIds)),
   ];
   if (opts.issueIds) conds.push(inArray(issueActivity.issueId, opts.issueIds));
   if (opts.actorUserId != null) conds.push(eq(issueActivity.actorUserId, opts.actorUserId));
@@ -694,6 +703,7 @@ export async function listActivity(
       body: issueActivity.body,
       action: issueActivity.action,
       payload: issueActivity.payload,
+      internal: issueActivity.internal,
       createdAt: issueActivity.createdAt,
       cursorTs: sql<string>`${issueActivity.createdAt}::text`,
     })
@@ -722,6 +732,7 @@ export async function listActivity(
       body: row.body,
       action: row.action,
       payload: row.payload,
+      internal: row.internal,
       createdAt: iso(row.createdAt),
     })),
     nextCursor: hasMore && last ? { ts: last.cursorTs, id: last.id } : null,
@@ -748,10 +759,11 @@ export interface AgentRunFeedItem {
 // when the run is issue-triggered.
 export async function listAgentRunFeed(
   projectIds: number[],
+  viewerId: string,
   opts: { status?: string | null; limit?: number } = {},
 ): Promise<AgentRunFeedItem[]> {
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
-  const conds = [inArray(agentRun.projectId, projectIds)];
+  const conds = [inArray(agentRun.projectId, projectIds), await runVisibleTo(viewerId)];
   if (opts.status) conds.push(eq(agentRun.status, opts.status));
 
   const rows = await db
@@ -809,6 +821,7 @@ export interface AgentRunStatsDto {
 // agent health widget's success rate and failure count.
 export async function getAgentRunStats(
   projectIds: number[],
+  viewerId: string,
   days: number,
 ): Promise<AgentRunStatsDto> {
   const rows = await db
@@ -817,6 +830,7 @@ export async function getAgentRunStats(
     .where(
       and(
         inArray(agentRun.projectId, projectIds),
+        await runVisibleTo(viewerId),
         sql`${agentRun.createdAt} >= now() - make_interval(days => ${days})`,
       ),
     )
@@ -904,7 +918,11 @@ export interface AgentWorkloadItem {
 
 // Per-agent workload for the projects: how many open issues each agent is currently
 // delegated, and its lifetime run outcomes.
-export async function getAgentWorkload(projectIds: number[]): Promise<AgentWorkloadItem[]> {
+export async function getAgentWorkload(
+  projectIds: number[],
+  viewerId: string,
+): Promise<AgentWorkloadItem[]> {
+  const visible = await runVisibleTo(viewerId);
   const [agents, delegatedRows, runRows] = await Promise.all([
     db
       .selectDistinct({
@@ -932,7 +950,7 @@ export async function getAgentWorkload(projectIds: number[]): Promise<AgentWorkl
         failed: sql<number>`(count(*) filter (where ${agentRun.status} = 'failed'))::int`,
       })
       .from(agentRun)
-      .where(inArray(agentRun.projectId, projectIds))
+      .where(and(inArray(agentRun.projectId, projectIds), visible))
       .groupBy(agentRun.agentId),
   ]);
   const delegatedByUser = new Map(delegatedRows.map((r) => [r.userId, r.count]));

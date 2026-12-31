@@ -69,7 +69,7 @@ export default function SettingsWebhooks({
       {webhooksQuery.isPending ? (
         <ListSkeleton rows={3} rowClassName="h-12" />
       ) : webhooks.length === 0 ? (
-        <EmptyState title={t('emptyTitle')} description={t('emptyHint')} />
+        <EmptyState title={t('emptyTitle')} description={t('emptyHint')} docs="webhooks" />
       ) : (
         <div className="space-y-4">
           <SettingsWebhooksTable

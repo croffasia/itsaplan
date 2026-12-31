@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from '@/i18n/locales';
 import { runtimeEnv } from './runtimeEnv';
 
 // The product name. Screens show the instance's (`useBrand`), which is this one unless a
@@ -6,6 +7,13 @@ export const APP_NAME = "It's a Plan";
 
 // The product site. The product mark on the public share pages links to it.
 export const APP_SITE_URL = 'https://itsaplan.dev/';
+
+// The product documentation in the reader's language. `page` is a page of it, with an anchor where
+// one page covers several screens; without it, the start page.
+export function docsUrl(locale: string, page?: string): string {
+  const language = locale === DEFAULT_LOCALE ? '' : `${locale}/`;
+  return `${APP_SITE_URL}${language}docs${page ? `/${page}` : ''}`;
+}
 
 // The part of the install guide on putting an instance behind HTTPS.
 export const HTTPS_GUIDE_URL = 'https://itsaplan.dev/deploy/docker#proxy';

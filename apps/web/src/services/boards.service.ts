@@ -9,7 +9,7 @@ import {
   type BoardPatch,
   type NewBoardInput,
 } from '@/lib/api/endpoints/boards';
-import { normalizeView } from '@/services/views.service';
+import { normalizeView, withCreatedTab } from '@/services/views.service';
 import { qk } from '@/services/queryKeys';
 import { BOARD_SETTINGS } from '@/utils/viewSettings';
 
@@ -32,7 +32,10 @@ export function useCreateBoard() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: NewBoardInput) => createBoard(input),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.boards }),
+    onSuccess: (created) => {
+      qc.setQueryData<Board[]>(qk.boards, (rows) => withCreatedTab(rows, created));
+      void qc.invalidateQueries({ queryKey: qk.boards });
+    },
   });
 }
 
@@ -40,7 +43,13 @@ export function useUpdateBoard() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: BoardPatch }) => updateBoard(id, patch),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.boards }),
+    onSuccess: (saved) => {
+      // Reopening the editor before the list refreshes must start from the saved filters.
+      qc.setQueryData<Board[]>(qk.boards, (rows) =>
+        rows?.map((row) => (row.id === saved.id ? saved : row)),
+      );
+      void qc.invalidateQueries({ queryKey: qk.boards });
+    },
   });
 }
 

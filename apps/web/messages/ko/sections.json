@@ -290,7 +290,7 @@
     },
     "documentTemplates": {
       "title": "템플릿",
-      "description": "문서에 바로 쓸 수 있는 페이지와 블록",
+      "description": "문서에 바로 쓸 수 있는 페이지와 블록.",
       "pages": "페이지 템플릿",
       "pagesText": "템플릿은 회의록이나 프로젝트 개요처럼 미리 만들어 둔 시작 페이지입니다.",
       "pagesPlans": "It's a Plan Pro에서는 Team과 Pro 플랜, It's a Plan Cloud에서는 모든 플랜에 포함됩니다.",

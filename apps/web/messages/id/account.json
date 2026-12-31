@@ -142,20 +142,6 @@
     "whatsNewDescription": "Tampilkan catatan rilis sekali, saat pertama kali membuka aplikasi setelah pembaruan.",
     "timezone": "Zona waktu",
     "timezoneDescription": "Semua tanggal dan waktu di aplikasi ditampilkan dalam zona ini.",
-    "timezonePlaceholder": "Pilih zona waktu",
-    "timezoneEmpty": "Tidak ada zona waktu yang ditemukan.",
-    "timezoneGroups": {
-      "America": "Amerika",
-      "Europe": "Eropa",
-      "Africa": "Afrika",
-      "Asia": "Asia",
-      "Australia": "Australia",
-      "Pacific": "Pasifik",
-      "Atlantic": "Atlantik",
-      "Indian": "Samudra Hindia",
-      "Antarctica": "Antarktika",
-      "Other": "Lainnya"
-    },
     "timeFormat": "Format waktu",
     "timeFormatDescription": "Sesuaikan sistem mengikuti bahasa dan wilayah browser Anda.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "Buka issue di",
     "issueOpenModeOptions": {
       "panel": "Panel samping",
+      "dialog": "Dialog",
       "page": "Halaman penuh"
     },
     "startPage": "Halaman awal",

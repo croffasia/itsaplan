@@ -18,6 +18,7 @@ export default function DocumentsHomeEmpty({ actions }: { actions?: DocumentsHom
       art={<DocumentsEmptyArt />}
       title={t('emptyTitle')}
       description={actions ? t('emptyDescription') : t('home.emptyReadOnly')}
+      docs="docs-pages"
     >
       {actions && (
         <div className="flex flex-wrap justify-center gap-2">

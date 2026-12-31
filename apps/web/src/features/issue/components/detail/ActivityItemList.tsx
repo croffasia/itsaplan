@@ -7,8 +7,8 @@ import { type ComposerContext } from './CommentComposer';
 // A list of feed entries in the order given, on one vertical line: a comment and its
 // replies render as one thread, change-log entries as a one-line sentence. Changes of
 // the same kind by the same person in a row collapse into their first line, which
-// opens the rest. Shared by the live feed, the shared read-only feed, and the
-// timeline's per-status popover.
+// opens the rest. Internal threads in a row share one panel. Shared by the live feed,
+// the shared read-only feed, and the timeline's per-status popover.
 
 type Row = { comment: FeedItem } | { run: FeedItem[] };
 
@@ -48,11 +48,13 @@ export default function ActivityItemList({
 
   return (
     <ul className="relative flex flex-col gap-1 before:absolute before:inset-y-3 before:start-3 before:w-px before:bg-border">
-      {rows.map((row) =>
+      {rows.map((row, i) =>
         'comment' in row ? (
           <CommentThread
             key={row.comment.id}
             root={row.comment}
+            startsBlock={!isInternalThread(rows[i - 1])}
+            endsBlock={!isInternalThread(rows[i + 1])}
             repliesByParent={repliesByParent}
             imageByUserId={imageByUserId}
             composer={composer}
@@ -64,6 +66,10 @@ export default function ActivityItemList({
       )}
     </ul>
   );
+}
+
+function isInternalThread(row: Row | undefined): boolean {
+  return row != null && 'comment' in row && row.comment.internal;
 }
 
 function sameChange(a: FeedItem, b: FeedItem): boolean {

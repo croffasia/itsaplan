@@ -2,6 +2,7 @@ import { db, cycle, issue, project, projectColumn, team, type DbExecutor } from 
 import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from '#modules/teams/ref';
+import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 
 // Data access for cycles: a time-boxed period of work (a sprint) of one project, or of a
 // team that runs team cycles, which take issues of any of its projects. Issues link to a
@@ -45,6 +46,7 @@ export interface CycleRow {
   goal: string;
   startDate: string;
   endDate: string;
+  timezone: string;
   // When the cycle was finished ahead of its planned end date, or null.
   completedAt: string | null;
   status: CycleStatus;
@@ -53,16 +55,32 @@ export interface CycleRow {
   progress: CycleProgress;
 }
 
-// Compared in UTC against the date columns, so a cycle turns active and completed on
-// its own boundary days regardless of the reader's zone. A cycle finished early is
-// completed from the moment it was finished, whatever its dates say.
-export function cycleStatus(
-  startDate: string,
-  endDate: string,
-  completedAt: Date | null,
-): CycleStatus {
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+// Today in a time zone, 'YYYY-MM-DD'. A list derives a status per row, so the formats are kept.
+export function todayIn(timezone: string): string {
+  let format = dayFormats.get(timezone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
+    dayFormats.set(timezone, format);
+  }
+  return format.format(new Date());
+}
+
+// Compared in the cycle's own time zone against the date columns, so a cycle turns active
+// and completed on its own boundary days regardless of the reader's zone. A cycle finished
+// early is completed from the moment it was finished, whatever its dates say.
+export function cycleStatus({
+  startDate,
+  endDate,
+  completedAt,
+  timezone,
+}: Pick<
+  typeof cycle.$inferSelect,
+  'startDate' | 'endDate' | 'completedAt' | 'timezone'
+>): CycleStatus {
   if (completedAt) return 'completed';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn(timezone);
   if (today < startDate) return 'upcoming';
   if (today > endDate) return 'completed';
   return 'active';
@@ -77,8 +95,9 @@ function toCycle(row: typeof cycle.$inferSelect, progress: CycleProgress): Cycle
     goal: row.goal,
     startDate: row.startDate,
     endDate: row.endDate,
+    timezone: row.timezone,
     completedAt: row.completedAt ? iso(row.completedAt) : null,
-    status: cycleStatus(row.startDate, row.endDate, row.completedAt),
+    status: cycleStatus(row),
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
     progress,
@@ -122,8 +141,14 @@ function mapCycle(r: CycleAggregate): CycleRow {
   });
 }
 
-// Today in UTC, the same boundary cycleStatus compares against.
-export const TODAY = sql`(now() at time zone 'utc')::date`;
+// Today in the cycle's time zone, the same boundary cycleStatus compares against.
+export const TODAY = sql`(now() at time zone ${cycle.timezone})::date`;
+
+export const ENDS_AT = sql`((${cycle.endDate} + 1)::timestamp at time zone ${cycle.timezone})`;
+
+// A cycle created after its last day, as an import or a script loads past ones. It is a
+// record made afterwards, so it takes issues although it has finished, and never rolls over.
+export const MADE_AFTER_END = sql<boolean>`(${cycle.createdAt} >= ${ENDS_AT})`;
 
 const NOW = sql`now()` as unknown as Date;
 
@@ -131,7 +156,7 @@ const NOW = sql`now()` as unknown as Date;
 // up the rest of its planned range, and it shares the day it was finished with
 // whatever starts next — which is what "start the next cycle today" does — so it
 // blocks only up to the day before that.
-const OCCUPIED_UNTIL = sql`coalesce((${cycle.completedAt} at time zone 'utc')::date - 1, ${cycle.endDate})`;
+const OCCUPIED_UNTIL = sql`coalesce((${cycle.completedAt} at time zone ${cycle.timezone})::date - 1, ${cycle.endDate})`;
 
 // A cycle has finished when it was finished early or when its planned end date has
 // passed. The planned list and the archive split on exactly this.
@@ -437,6 +462,9 @@ export async function getCycle(id: number, counted: number[] | null): Promise<Cy
 
 export interface CycleRef extends OwnerRef {
   status: CycleStatus;
+  // A finished cycle is the record of what it delivered and takes no issue, unless it was
+  // created after its end.
+  takesIssues: boolean;
 }
 
 // The owner of a cycle and the state its dates put it in, or null if it does not
@@ -449,17 +477,20 @@ export async function getCycleRef(id: number): Promise<CycleRef | null> {
       startDate: cycle.startDate,
       endDate: cycle.endDate,
       completedAt: cycle.completedAt,
+      timezone: cycle.timezone,
+      madeAfterEnd: MADE_AFTER_END,
     })
     .from(cycle)
     .where(eq(cycle.id, id));
   const row = rows[0];
-  return row
-    ? {
-        projectId: row.projectId,
-        teamId: row.teamId,
-        status: cycleStatus(row.startDate, row.endDate, row.completedAt),
-      }
-    : null;
+  if (!row) return null;
+  const status = cycleStatus(row);
+  return {
+    projectId: row.projectId,
+    teamId: row.teamId,
+    status,
+    takesIssues: status !== 'completed' || row.madeAfterEnd,
+  };
 }
 
 // Cycles of one owner may not overlap: that is what keeps at most one of them active,
@@ -487,6 +518,24 @@ async function assertRange(
   if (rows.length > 0) throw new HttpError(400, 'Cycle dates overlap another cycle');
 }
 
+// The time zone the cycles of an owner count their days in: its team's. In a transaction the
+// team keeps it until the end, so a change of it finds the cycle created meanwhile.
+export async function ownerTimezone(owner: CycleOwner, exec: DbExecutor = db): Promise<string> {
+  const ofTeam =
+    'teamId' in owner
+      ? eq(team.id, owner.teamId)
+      : inArray(
+          team.id,
+          exec.select({ id: project.teamId }).from(project).where(eq(project.id, owner.projectId)),
+        );
+  const [row] = await exec
+    .select({ timezone: team.timezone })
+    .from(team)
+    .where(ofTeam)
+    .for('share');
+  return row?.timezone ?? DEFAULT_TIMEZONE;
+}
+
 export interface NewCycleInput {
   name: string;
   goal?: string;
@@ -500,16 +549,19 @@ export async function createCycle(
   exec: DbExecutor = db,
 ): Promise<CycleRow> {
   await assertRange(owner, input.startDate, input.endDate, undefined, exec);
-  const [row] = await exec
-    .insert(cycle)
-    .values({
-      ...owner,
-      name: input.name,
-      goal: input.goal ?? '',
-      startDate: input.startDate,
-      endDate: input.endDate,
-    })
-    .returning();
+  const [row] = await exec.transaction(async (tx) =>
+    tx
+      .insert(cycle)
+      .values({
+        ...owner,
+        name: input.name,
+        goal: input.goal ?? '',
+        startDate: input.startDate,
+        endDate: input.endDate,
+        timezone: await ownerTimezone(owner, tx),
+      })
+      .returning(),
+  );
   // A cycle nothing can point at yet, so its progress needs no reading back.
   return toCycle(row, { completed: 0, canceled: 0, total: 0, hidden: 0 });
 }
@@ -543,11 +595,7 @@ export async function updateCycle(
   if (!before) return null;
   const movesStart = patch.startDate !== undefined && patch.startDate !== before.startDate;
   const movesEnd = patch.endDate !== undefined && patch.endDate !== before.endDate;
-  assertDatesMovable(
-    cycleStatus(before.startDate, before.endDate, before.completedAt),
-    movesStart,
-    movesEnd,
-  );
+  assertDatesMovable(cycleStatus(before), movesStart, movesEnd);
   if (movesStart || movesEnd) {
     await assertRange(
       ownerOf(before),
@@ -564,9 +612,28 @@ export async function updateCycle(
   if (patch.endDate !== undefined) set.endDate = patch.endDate;
   if (Object.keys(set).length > 0) {
     set.updatedAt = NOW;
-    await db.update(cycle).set(set).where(eq(cycle.id, id));
+    await db.transaction(async (tx) => {
+      await tx.update(cycle).set(set).where(eq(cycle.id, id));
+      if (movesEnd) await settleStretches(tx, id);
+    });
   }
   return getCycle(id, counted);
+}
+
+// A cycle cut to end before it was created becomes a record made after its end, and its report
+// counts a stretch begun after the end from the start. An issue keeps one such stretch and
+// nothing before it, and none when it was taken off.
+async function settleStretches(exec: DbExecutor, cycleId: number): Promise<void> {
+  await exec.execute(sql`
+    DELETE FROM issue_cycle ic USING cycle, issue i
+     WHERE ic.cycle_id = ${cycleId} AND cycle.id = ic.cycle_id AND i.id = ic.issue_id
+       AND ic.left_at IS NOT NULL AND ${MADE_AFTER_END}
+       AND CASE WHEN i.cycle_id IS NULL THEN ic.entered_at >= ${ENDS_AT}
+           ELSE EXISTS (
+             SELECT 1 FROM issue_cycle later
+              WHERE later.issue_id = ic.issue_id AND later.cycle_id = ic.cycle_id
+                AND later.id > ic.id AND later.entered_at >= ${ENDS_AT})
+           END`);
 }
 
 // Linked issues keep existing (issue.cycle_id is set null by the FK).
@@ -580,7 +647,7 @@ export async function deleteCycle(id: number): Promise<void> {
 async function loadRunning(id: number): Promise<typeof cycle.$inferSelect | null> {
   const [row] = await db.select().from(cycle).where(eq(cycle.id, id));
   if (!row) return null;
-  if (cycleStatus(row.startDate, row.endDate, row.completedAt) !== 'active')
+  if (cycleStatus(row) !== 'active')
     throw new HttpError(400, 'Only a running cycle can be finished');
   return row;
 }

@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { EMPTY_FILTER_SET, type FilterCondition } from '@/utils/filters';
 import { projectFeatures, type ProjectFeatureSet } from '@/utils/projectFeatures';
+import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { useLocalBoardSettings } from './useLocalBoardSettings';
 
 const STORE_KEY = 'test_board_settings';
@@ -82,6 +83,57 @@ describe('useLocalBoardSettings', () => {
     assert.deepEqual(board.settings.properties, ['priority']);
     act(() => board.changeView('timeline'));
     assert.deepEqual(board.settings.properties, ['status']);
+  });
+
+  it('keeps parent lanes per Kanban board across reloads and hidden subtasks', () => {
+    act(() => root.render(<BoardProbe />));
+    act(() => board.changeSettings({ ...board.settings, parentSwimlanes: true }));
+    act(() => board.changeView('table'));
+    assert.equal(board.settings.parentSwimlanes, false);
+    act(() => board.changeView('kanban'));
+    assert.equal(board.settings.parentSwimlanes, true);
+
+    const features = { ...allOn, subtasks: false };
+    act(() => root.render(<BoardProbe features={features} />));
+    assert.equal(board.settings.parentSwimlanes, false);
+    act(() => board.changeSettings({ ...board.settings, showLinks: true }));
+    act(() => root.render(<BoardProbe key="again" />));
+    assert.equal(board.settings.parentSwimlanes, true);
+    assert.equal(board.settings.showLinks, true);
+    act(() => root.render(<BoardProbe id={2} />));
+    assert.equal(board.settings.parentSwimlanes, false);
+  });
+
+  it('keeps an explicit swimlane choice over a hidden section', () => {
+    act(() => root.render(<BoardProbe />));
+    act(() => board.changeSettings({ ...board.settings, subgroup: 'cycle' }));
+    act(() => root.render(<BoardProbe features={{ ...allOn, cycles: false }} />));
+    act(() => board.changeSettings({ ...board.settings, parentSwimlanes: true }));
+    act(() => root.render(<BoardProbe key="cycles" />));
+    assert.equal(board.settings.subgroup, 'none');
+    assert.equal(board.settings.parentSwimlanes, true);
+
+    act(() => root.render(<BoardProbe features={{ ...allOn, subtasks: false }} />));
+    act(() => board.changeSettings({ ...board.settings, subgroup: 'priority' }));
+    act(() => root.render(<BoardProbe key="subtasks" />));
+    assert.equal(board.settings.subgroup, 'priority');
+    assert.equal(board.settings.parentSwimlanes, false);
+  });
+
+  it('restores parent lanes only on a saved Kanban with status columns', () => {
+    const display = { layout: 'kanban', group: 'status', parentSwimlanes: true };
+    const saved = normalizeSavedDisplay({ ...display, subgroup: 'priority' });
+    assert.equal(saved.parentSwimlanes, true);
+    assert.equal(saved.subgroup, 'none');
+    for (const patch of [
+      { group: 'priority' },
+      { parentSwimlanes: 'true' },
+      { layout: 'table' },
+      { layout: 'timeline' },
+      { layout: 'calendar' },
+    ]) {
+      assert.equal(normalizeSavedDisplay({ ...display, ...patch }).parentSwimlanes, false);
+    }
   });
 
   it('keeps the filters of each board, next to its display, across a remount', () => {

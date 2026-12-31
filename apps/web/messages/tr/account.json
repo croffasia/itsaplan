@@ -142,20 +142,6 @@
     "whatsNewDescription": "Bir güncellemeden sonra uygulamayı ilk açtığınızda sürüm notlarını bir kez göster.",
     "timezone": "Saat dilimi",
     "timezoneDescription": "Uygulamadaki tüm tarih ve saatler bu dilimde gösterilir.",
-    "timezonePlaceholder": "Saat dilimi seçin",
-    "timezoneEmpty": "Saat dilimi bulunamadı.",
-    "timezoneGroups": {
-      "America": "Amerika",
-      "Europe": "Avrupa",
-      "Africa": "Afrika",
-      "Asia": "Asya",
-      "Australia": "Avustralya",
-      "Pacific": "Pasifik",
-      "Atlantic": "Atlantik",
-      "Indian": "Hint Okyanusu",
-      "Antarctica": "Antarktika",
-      "Other": "Diğer"
-    },
     "timeFormat": "Saat biçimi",
     "timeFormatDescription": "Sistemle eşle seçeneği tarayıcınızın dilini ve bölgesini takip eder.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "İşleri şurada aç:",
     "issueOpenModeOptions": {
       "panel": "Yan panel",
+      "dialog": "İletişim kutusu",
       "page": "Tam sayfa"
     },
     "startPage": "Başlangıç sayfası",

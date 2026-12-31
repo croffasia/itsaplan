@@ -40,9 +40,9 @@ import { reachableFromProject } from '#modules/initiatives/access';
 
 // Moves an issue, with its subtasks at every level, to another project of the same
 // team. Column, type, labels and custom fields belong to one project, so they are
-// matched by name in the target and dropped when there is no match. Links and
-// documents must stay inside one project, so those that reach an issue left behind
-// are removed. A cycle of the team stays while the target has cycles on; a cycle of the
+// matched by name in the target and dropped when there is no match. Links to issues
+// left behind are removed, and so is every link between a moved issue and a page.
+// A cycle of the team stays while the target has cycles on; a cycle of the
 // source project is dropped. An initiative stays when the person could link it in the
 // target project, so a move does not show it to the target's readers otherwise.
 export async function moveIssue(

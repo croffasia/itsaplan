@@ -375,6 +375,8 @@
     "range": "第 {first}-{last} 项，共 {total} 项"
   },
   "upgradeToPro": "升级到 Pro",
+  "documentation": "帮助文档",
+  "learnMore": "了解详情",
   "signingOut": "正在退出…",
   "slackApp": {
     "setup": "在 api.slack.com/apps 创建应用，添加机器人权限范围 chat:write 和 Redirect URL。将应用安装到你的 Slack 工作区，然后从 Basic Information 复制 Client ID 和密钥。",
@@ -421,5 +423,21 @@
     "title": "无法加载数据",
     "hint": "请检查连接后重试。",
     "retry": "重试"
+  },
+  "timezonePicker": {
+    "placeholder": "选择时区",
+    "empty": "未找到时区。",
+    "groups": {
+      "America": "美洲",
+      "Europe": "欧洲",
+      "Africa": "非洲",
+      "Asia": "亚洲",
+      "Australia": "澳大利亚",
+      "Pacific": "太平洋",
+      "Atlantic": "大西洋",
+      "Indian": "印度洋",
+      "Antarctica": "南极洲",
+      "Other": "其他"
+    }
   }
 }

@@ -149,6 +149,30 @@ describe('FilterBar', () => {
     assert.deepEqual(changes, [{ conditions: [] }]);
   });
 
+  it('keeps an initiative label filter editable when initiatives are switched off', async () => {
+    await render({
+      conditions: [{ id: 'a', field: 'initiativeLabels', op: 'is', values: [7] }],
+    });
+    assert.ok(document.body.textContent?.includes(filters.fields.initiativeLabels));
+    assert.ok(document.querySelector('[role="combobox"]'));
+    act(() =>
+      document.querySelector<HTMLButtonElement>(`button[title="${filters.remove}"]`)!.click(),
+    );
+    assert.deepEqual(changes.at(-1), { conditions: [] });
+  });
+
+  for (const op of ['is', 'is_not'] as const) {
+    it(`can remove an initiative label condition stored with ${op} and no values`, async () => {
+      await render({
+        conditions: [{ id: 'a', field: 'initiativeLabels', op }],
+      } as FilterSet);
+      act(() =>
+        document.querySelector<HTMLButtonElement>(`button[title="${filters.remove}"]`)!.click(),
+      );
+      assert.deepEqual(changes.at(-1), { conditions: [] });
+    });
+  }
+
   it('names an initiative the project does not list', async () => {
     client.setQueryData(qk.initiativeOptions(project.project.ref, { include: [12] }), [
       { id: 12, title: 'Launch', status: 'active', teamId: 1 },

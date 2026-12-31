@@ -1,5 +1,5 @@
 import { db, agentRun, agentSchedule, aiAgent, issue, project, projectColumn } from '@repo/db';
-import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import { emitRunsCanceled } from '../core/run-finished';
 import { runOrigin } from '../core/run-initiator';
 import { rootRunOf } from '../core/run-queue';
@@ -126,12 +126,13 @@ export async function queueScheduleRuns(
 // Queues one run of each of the schedules on no issue, for an extension whose types also start
 // on what has none. `lead` opens each run's prompt, as an issue's does. `documentId` names the
 // Docs page the event happened on: the run list then names the page, and hides the run from
-// whoever may not open it. A schedule of a core type or a paused one is skipped.
+// whoever may not open it. `openOnly` is for an event someone outside the team made. A schedule of
+// a core type or a paused one is skipped.
 export async function queueScheduleRunsOnNone(
   scheduleIds: number[],
   actorUserId: string | null | undefined,
   lead: string,
-  documentId?: number,
+  { documentId, openOnly }: { documentId?: number; openOnly?: boolean } = {},
 ): Promise<void> {
   if (scheduleIds.length === 0) return;
   const rows = await extensionSchedules(scheduleIds, actorUserId);
@@ -144,11 +145,13 @@ export async function queueScheduleRunsOnNone(
       projectId: schedule.projectId,
       scheduleId: schedule.id,
       documentId,
+      openOnly,
       trigger: 'event',
       threadId: runThreadId({
         agentId: schedule.agentId,
         projectId: schedule.projectId,
         scheduleId: schedule.id,
+        openOnly,
       }),
       startedByUserId,
       parentRunId,
@@ -187,7 +190,7 @@ async function insertIssueRuns(
     })
     .from(issue)
     .innerJoin(project, eq(project.id, issue.projectId))
-    .where(inArray(issue.id, issueIds));
+    .where(and(inArray(issue.id, issueIds), isNull(issue.deletedAt)));
 
   const perSchedule = await Promise.all(
     schedules.map(async (schedule) => {

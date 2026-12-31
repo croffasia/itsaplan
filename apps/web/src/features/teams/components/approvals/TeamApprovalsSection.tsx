@@ -107,6 +107,7 @@ export default function TeamApprovalsSection({ teamId }: { teamId: number }) {
     <SectionPageView
       title={t('title')}
       description={t('description')}
+      docs="agent-actions"
       wide
       toolbar={
         <PageToolbar

@@ -9,6 +9,7 @@ import type { MentionedUsers } from '#shared/mentions';
 import { listAssigneeCandidates, listMemberContexts } from '#modules/members/service';
 import { isAgentUser, listMentionTriggerAgents } from '#modules/agents/core/service';
 import { enqueueAgentRun } from '#modules/agents/core/run-queue';
+import { internalCommentReaders } from '#modules/issues/internal-comments';
 import { initiativeProjectIds, type InitiativeOwner } from '#modules/initiatives/access';
 
 // Who a mention reaches, for every text that takes one. The fan-out of a comment or a
@@ -20,12 +21,13 @@ import { initiativeProjectIds, type InitiativeOwner } from '#modules/initiatives
 // it, so it reaches no agent. In a project's document a member must be able to read
 // documents, and an agent also to comment on them, which its answer takes. A page of a team
 // or of the workspace reaches the people who read its space. A private document reaches only
-// its owner and the members it is shared with.
+// its owner and the members it is shared with. An internal comment on an issue reaches only
+// the members and agents who read those.
 
 export type MentionPlace = 'comment' | 'text';
 
 export type MentionTarget =
-  | { on: 'issue'; place: MentionPlace }
+  | { on: 'issue'; place: MentionPlace; internal?: boolean }
   | { on: 'document'; documentId: number; place: MentionPlace };
 
 export interface MentionReach {
@@ -90,6 +92,9 @@ export async function mentionReach(
     };
     memberIds = memberIds.filter(may('read'));
     agentUserIds = agentUserIds.filter(may('edit'));
+  } else if (target.internal) {
+    memberIds = await internalCommentReaders(projectId!, memberIds);
+    agentUserIds = await internalCommentReaders(projectId!, agentUserIds);
   }
   const agents =
     projectId === null ? [] : await listMentionTriggerAgents(projectId, agentUserIds, actorUserId);
@@ -249,7 +254,7 @@ export async function queueMentionRuns(input: {
   agents: MentionReach['agents'];
   prompt: string;
   source:
-    | { issueId: number; sourceActivityId: number }
+    | { issueId: number; sourceActivityId: number; internal: boolean }
     | { initiativeId: number; sourceActivityId: number }
     | { documentId: number; sourceDocumentCommentId: string };
 }): Promise<void> {

@@ -41,9 +41,17 @@ export function localeWeekStart(): 6 | 1 {
 // once by PreferencesSync when the preferences load. Empty means "use the browser
 // zone", which is what an unauthenticated or not-yet-loaded screen falls back to.
 let displayTimezone = '';
+const timezoneListeners = new Set<() => void>();
+
+export function onDisplayTimezoneChange(listener: () => void) {
+  timezoneListeners.add(listener);
+  return () => timezoneListeners.delete(listener);
+}
 
 export function setDisplayTimezone(timezone: string): void {
+  if (displayTimezone === timezone) return;
   displayTimezone = timezone;
+  for (const listener of timezoneListeners) listener();
 }
 
 // The clock times are written on, from the account preferences. Held and set like the
@@ -187,6 +195,32 @@ export function toZonedParts(value: string): { day: string; time: string } | nul
   return { day: shifted.slice(0, 10), time: shifted.slice(11, 16) };
 }
 
+// The day of a moment, now by default, in a time zone, "YYYY-MM-DD"; the reader's own when the
+// browser does not know the zone.
+export function dayIn(timeZone: string, at = new Date()): string {
+  try {
+    return at.toLocaleDateString('en-CA', { timeZone });
+  } catch {
+    return toZonedParts(at.toISOString())!.day;
+  }
+}
+
+export function displayDay(): string {
+  return toZonedParts(new Date().toISOString())!.day;
+}
+
+// Keep the same snapshot between changes for useSyncExternalStore. A different zone
+// can move an issue's creation or update to another day even when today stays the same.
+let snapshot: { day: string; timezone: string } | undefined;
+
+export function displayDaySnapshot() {
+  const day = displayDay();
+  if (snapshot?.day !== day || snapshot.timezone !== displayTimezone) {
+    snapshot = { day, timezone: displayTimezone };
+  }
+  return snapshot;
+}
+
 // The moment a day + time in the user's zone stands for, as an ISO string. The
 // offset is resolved against the result as well, so a time on a DST switch lands
 // on the offset in force at the moment itself.
@@ -262,20 +296,11 @@ export function parseDate(value: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-// True when a due date ("YYYY-MM-DD") is before today (local) — i.e. overdue. A
-// date of today is not overdue; a null/unparseable value is never overdue.
-export function isOverdue(value: string | null): boolean {
-  const date = parseDate(value);
-  if (!date) return false;
-  const now = new Date();
-  return date.getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-}
-
-// Like isOverdue, but a closed issue (completed or canceled state) is never
-// overdue: its due date passing no longer matters.
+// Whether a due date ("YYYY-MM-DD") is before today in the account's time zone. A closed
+// issue (completed or canceled state) is never overdue: its due date passing no longer matters.
 export function isDueOverdue(value: string | null, stateType?: StateType): boolean {
-  if (stateType === 'completed' || stateType === 'canceled') return false;
-  return isOverdue(value);
+  if (!value || stateType === 'completed' || stateType === 'canceled') return false;
+  return value < displayDay();
 }
 
 // A local Date back to "YYYY-MM-DD" (the wire format the API stores dates in).

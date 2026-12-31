@@ -1888,22 +1888,36 @@
     {
       "idx": 269,
       "version": "7",
-      "when": 1798564472191,
-      "tag": "0269_soft_delete_trash",
+      "when": 1798564676503,
+      "tag": "0269_issue_open_mode_dialog",
       "breakpoints": true
     },
     {
       "idx": 270,
       "version": "7",
-      "when": 1798564480868,
-      "tag": "0270_rev_issue_soft_delete",
+      "when": 1798627460189,
+      "tag": "0270_team_timezone",
       "breakpoints": true
     },
     {
       "idx": 271,
       "version": "7",
-      "when": 1798567707164,
-      "tag": "0271_trash_revision",
+      "when": 1798665336966,
+      "tag": "0271_comment_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1798690569363,
+      "tag": "0272_soft_delete_trash",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1798690584839,
+      "tag": "0273_trash_revision_triggers",
       "breakpoints": true
     }
   ]

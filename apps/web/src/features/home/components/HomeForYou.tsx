@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { toDateStr } from '@/utils/dates';
 import { coversProjects } from '@/utils/homeScope';
+import { daysLeft } from '@/utils/cycleDates';
 import { issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useNotificationsQuery, useSetNotificationRead } from '@/services/notifications.service';
@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useDueText } from '../hooks/useDueText';
 import { useMyCycleEndingIssuesQuery, useMyDueIssuesQuery } from '../services/home.service';
 import { useRunningCycles } from '../hooks/useRunningCycles';
-import { cycleEndWindow, homeDue, weekEndOf } from '../utils/homeDue';
+import { homeDates, homeDue, type HomeDates } from '../utils/homeDue';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import { homeMentions } from '../utils/homeMentions';
 import HomeEmpty from './HomeEmpty';
@@ -24,11 +24,13 @@ const MENTIONS = { types: ['mentioned' as const], includeRead: false };
 // ends today or tomorrow, and the issues they are mentioned in and have not read. Then their
 // issues due today and this week. An issue shows once, in the first of these it falls in.
 export default function HomeForYou({
+  dates = homeDates(),
   userId,
   projectIds,
   refs,
   onOpenIssue,
 }: {
+  dates?: HomeDates;
   userId: string;
   projectIds: number[] | null;
   refs: Map<number, string>;
@@ -40,10 +42,7 @@ export default function HomeForYou({
   const tTypes = useTranslations('inbox.types');
   const dueText = useDueText();
   const markRead = useSetNotificationRead();
-  const now = new Date();
-  const today = toDateStr(now);
-  const weekEnd = weekEndOf(now);
-  const cycleEnd = cycleEndWindow(now);
+  const { today, weekEnd, cycleEnd } = dates;
   const due = useMyDueIssuesQuery(userId, projectIds, weekEnd);
   const ending = useMyCycleEndingIssuesQuery(userId, projectIds, cycleEnd);
   const running = useRunningCycles();
@@ -70,11 +69,12 @@ export default function HomeForYou({
     unread.data?.pages.flatMap((page) => page.items) ?? [],
     new Set([...issues.map(({ issue }) => issue.id), ...endingIds]),
   ).filter(({ latest }) => latest.projectId !== null && refs.has(latest.projectId));
-  // When the cycle ends, by its end date; one the running list does not hold ends soon.
+  // One the running list does not hold ends soon.
   const cycleEnds = (cycleId: number | null) => {
-    const endDate = cycleId == null ? undefined : running.cycles.get(cycleId)?.endDate;
-    if (endDate === cycleEnd.from) return 'today';
-    if (endDate === cycleEnd.to) return 'tomorrow';
+    const cycle = cycleId == null ? undefined : running.cycles.get(cycleId);
+    const left = cycle && daysLeft(cycle);
+    if (left === 1) return 'today';
+    if (left === 2) return 'tomorrow';
     return 'other';
   };
   const dueRows = (group: 'overdue' | 'today' | 'thisWeek') =>

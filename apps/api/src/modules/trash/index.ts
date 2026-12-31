@@ -46,14 +46,15 @@ export const trashRoutes = new Elysia({ name: 'trash', detail: { tags: ['Trash']
       restoreTrashItem(project, params.kind, params.id, requireUser(user).id),
     {
       params: trashItemParams,
-      permission: ['work_items', 'edit'],
+      permission: ['work_items', 'read'],
       response: { 200: TrashRestoreResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Restore a deleted item from the project trash',
         description:
           'Restore a deleted issue, comment or attachment together with child records deleted ' +
-          'with it. Available to project owners and to the person who deleted the item (with ' +
-          'work_items edit permission). Returns 409 if the parent issue or comment is still deleted.',
+          'with it. Available to project owners and to the person who deleted the item, who needs ' +
+          'work_items edit for an issue, comments create (internal_comments create for an ' +
+          'internal one) for a comment and attachments delete for an attachment. Returns 409 if the parent issue or comment is still deleted.',
         ...mcpTool('restore_trash_item', { additive: false }),
       },
     },

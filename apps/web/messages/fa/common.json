@@ -375,6 +375,8 @@
     "range": "{first}-{last} از {total}"
   },
   "upgradeToPro": "ارتقا به Pro",
+  "documentation": "راهنما",
+  "learnMore": "بیشتر بدانید",
   "signingOut": "در حال خروج…",
   "slackApp": {
     "setup": "در api.slack.com/apps برنامه‌ای با bot scope ‏chat:write و Redirect URL بسازید. آن را در فضای کاری Slack نصب کنید، سپس Client ID و secret را از Basic Information کپی کنید.",
@@ -421,5 +423,21 @@
     "title": "بارگیری داده‌ها ممکن نشد",
     "hint": "اتصال خود را بررسی کنید و دوباره تلاش کنید.",
     "retry": "تلاش دوباره"
+  },
+  "timezonePicker": {
+    "placeholder": "یک منطقه زمانی انتخاب کنید",
+    "empty": "منطقه زمانی‌ای یافت نشد.",
+    "groups": {
+      "America": "قاره آمریکا",
+      "Europe": "اروپا",
+      "Africa": "آفریقا",
+      "Asia": "آسیا",
+      "Australia": "استرالیا",
+      "Pacific": "اقیانوس آرام",
+      "Atlantic": "اقیانوس اطلس",
+      "Indian": "اقیانوس هند",
+      "Antarctica": "جنوبگان",
+      "Other": "سایر"
+    }
   }
 }

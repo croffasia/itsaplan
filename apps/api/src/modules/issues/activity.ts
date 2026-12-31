@@ -23,6 +23,8 @@ import {
   notifyIssueChange,
   notifyTextMentions,
 } from '#modules/notifications/service';
+import { openEmbeddedAttachments } from '#modules/attachments/service';
+import { readsInternalComments, shownEntries } from './internal-comments';
 import { listStatusTimeline } from './status-history';
 import { listReactions, type CommentReactionRow } from './reactions';
 import {
@@ -53,6 +55,8 @@ export interface FeedItemRow {
   actorName: string | null;
   actorSource: ActorSource | null;
   body: string | null;
+  // Shown only to the readers of internal comments (see ./internal-comments).
+  internal: boolean;
   action: string | null;
   payload: ActivityPayload;
   createdAt: string;
@@ -87,6 +91,7 @@ function mapFeedItem(row: {
   actorName: string | null;
   actorSource: string | null;
   body: string | null;
+  internal: boolean;
   action: string | null;
   payload: ActivityPayload;
   createdAt: Date;
@@ -101,6 +106,7 @@ function mapFeedItem(row: {
     actorName: row.actorName,
     actorSource: row.actorSource as ActorSource | null,
     body: row.body,
+    internal: row.internal,
     action: row.action,
     payload: row.payload,
     createdAt: iso(row.createdAt),
@@ -134,6 +140,7 @@ export interface FeedPageOptions {
   // Narrows the page to one tab of the activity log; absent serves every entry.
   filter?: FeedFilter;
   order?: FeedOrder;
+  readsInternal?: boolean;
 }
 
 // The change log is split into the time spent on the issue (its work log) and the
@@ -160,6 +167,7 @@ function feedFilterCondition(filter?: FeedFilter) {
 export async function listFeed(issueId: number, opts: FeedPageOptions = {}): Promise<FeedPage> {
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
   const cursor = opts.cursor ?? null;
+  const readsInternal = opts.readsInternal ?? false;
   const ascending = opts.order === 'asc';
   const direction = ascending ? asc : desc;
   const pastCursor = sql.raw(ascending ? '>' : '<');
@@ -173,6 +181,7 @@ export async function listFeed(issueId: number, opts: FeedPageOptions = {}): Pro
       actorName: issueActivity.actorName,
       actorSource: issueActivity.actorSource,
       body: issueActivity.body,
+      internal: issueActivity.internal,
       action: issueActivity.action,
       payload: issueActivity.payload,
       createdAt: issueActivity.createdAt,
@@ -186,6 +195,7 @@ export async function listFeed(issueId: number, opts: FeedPageOptions = {}): Pro
         isNull(issueActivity.replyToId),
         isNull(issueActivity.deletedAt),
         feedFilterCondition(opts.filter),
+        shownEntries(readsInternal),
         cursor
           ? sql`(${issueActivity.createdAt}, ${issueActivity.id}) ${pastCursor} (${cursor.ts}::timestamptz, ${cursor.id}::integer)`
           : undefined,
@@ -198,7 +208,10 @@ export async function listFeed(issueId: number, opts: FeedPageOptions = {}): Pro
   const page = hasMore ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];
   const items = page.map(mapFeedItem);
-  const replies = await listReplies(items.map((item) => item.id));
+  const replies = await listReplies(
+    items.map((item) => item.id),
+    readsInternal,
+  );
   return {
     items: await withCommentDetails([...items, ...replies]),
     nextCursor: hasMore && last ? { ts: last.cursorTs, id: last.id } : null,
@@ -214,7 +227,7 @@ export interface FeedCounts {
   worklog: number;
 }
 
-export async function countFeed(issueId: number): Promise<FeedCounts> {
+export async function countFeed(issueId: number, readsInternal: boolean): Promise<FeedCounts> {
   const [counts] = await db
     .select({
       comments: sql<number>`count(*) FILTER (WHERE ${issueActivity.kind} = 'comment')`.mapWith(
@@ -230,7 +243,13 @@ export async function countFeed(issueId: number): Promise<FeedCounts> {
         ),
     })
     .from(issueActivity)
-    .where(and(eq(issueActivity.issueId, issueId), isNull(issueActivity.deletedAt)));
+    .where(
+      and(
+        eq(issueActivity.issueId, issueId),
+        isNull(issueActivity.deletedAt),
+        shownEntries(readsInternal),
+      ),
+    );
   const { comments, worklog, history } = counts;
   return { all: comments + worklog + history, comments, history, worklog };
 }
@@ -238,14 +257,20 @@ export async function countFeed(issueId: number): Promise<FeedCounts> {
 // Every reply under the given entries, oldest first, read one level at a time until
 // a level has none. A thread is a handful of comments deep, so the loop is short and
 // each level is one query.
-async function listReplies(parentIds: number[]): Promise<FeedItemRow[]> {
+async function listReplies(parentIds: number[], readsInternal: boolean): Promise<FeedItemRow[]> {
   const replies: FeedItemRow[] = [];
   let level = parentIds;
   while (level.length > 0) {
     const rows = await db
       .select()
       .from(issueActivity)
-      .where(and(inArray(issueActivity.replyToId, level), isNull(issueActivity.deletedAt)))
+      .where(
+        and(
+          inArray(issueActivity.replyToId, level),
+          isNull(issueActivity.deletedAt),
+          shownEntries(readsInternal),
+        ),
+      )
       .orderBy(issueActivity.createdAt, issueActivity.id);
     replies.push(...rows.map(mapFeedItem));
     level = rows.map((row) => row.id);
@@ -262,7 +287,8 @@ async function listReplies(parentIds: number[]): Promise<FeedItemRow[]> {
 export async function listFeedRange(
   issueId: number,
   from: string,
-  to?: string | null,
+  to: string | null | undefined,
+  readsInternal: boolean,
 ): Promise<FeedItemRow[]> {
   const fromDate = new Date(from);
   const toDate = to ? new Date(to) : null;
@@ -278,6 +304,7 @@ export async function listFeedRange(
         isNull(issueActivity.deletedAt),
         gte(issueActivity.createdAt, fromDate),
         toDate ? lt(issueActivity.createdAt, toDate) : undefined,
+        shownEntries(readsInternal),
       ),
     )
     .orderBy(issueActivity.createdAt, issueActivity.id);
@@ -357,10 +384,15 @@ export async function listGroupedFeed(
   return { groups, nextCursor: page.nextCursor };
 }
 
+export const NOT_A_PARENT_COMMENT = 'replyToId must be a comment on this issue';
+
 export async function createComment(input: {
   issueId: number;
   actorUserId?: string | null;
   body: string;
+  // Only the readers of internal comments see it. A reply to an internal comment is internal
+  // whatever this says.
+  internal?: boolean;
   // The comment being replied to. It has to be a comment on the same issue.
   replyToId?: number | null;
   // The name of an author without an account, such as someone writing in through a
@@ -376,13 +408,19 @@ export async function createComment(input: {
   const actorUserId = input.actorUserId ?? null;
   const actorName = input.authorName ?? (await userName(actorUserId));
   const replyToId = input.replyToId ?? null;
+  let internal = input.internal ?? false;
   if (replyToId != null) {
     const [parent] = await db
-      .select({ issueId: issueActivity.issueId, kind: issueActivity.kind })
+      .select({
+        issueId: issueActivity.issueId,
+        kind: issueActivity.kind,
+        internal: issueActivity.internal,
+      })
       .from(issueActivity)
       .where(and(eq(issueActivity.id, replyToId), isNull(issueActivity.deletedAt)));
     if (!parent || parent.issueId !== input.issueId || parent.kind !== 'comment')
-      throw new HttpError(400, 'replyToId must be a comment on this issue');
+      throw new HttpError(400, NOT_A_PARENT_COMMENT);
+    internal ||= parent.internal;
   }
   const [row] = await db
     .insert(issueActivity)
@@ -394,9 +432,11 @@ export async function createComment(input: {
       actorName,
       actorSource: knownSource(input.authorSource),
       body: input.body,
+      internal,
     })
     .returning();
   const comment = mapFeedItem(row);
+  if (!internal) await openEmbeddedAttachments(input.issueId, input.body);
   if (input.quiet) return comment;
 
   const projectRows = await db
@@ -420,18 +460,24 @@ export async function createComment(input: {
   return comment;
 }
 
+export interface CommentRef {
+  issueId: number;
+  projectId: number;
+  actorUserId: string | null;
+  internal: boolean;
+}
+
 // The comment a route guard resolves: the issue it hangs on, the project behind
-// that issue, and its author, which decides whether the caller may touch it. Only
-// comment rows count — an activity entry is a change log, not something to edit or
-// delete. Null when there is no such comment.
-export async function getCommentRef(
-  commentId: number,
-): Promise<{ issueId: number; projectId: number; actorUserId: string | null } | null> {
+// that issue, and its author and visibility, which decide whether the caller may touch
+// it. Only comment rows count — an activity entry is a change log, not something to edit
+// or delete. Null when there is no such comment.
+export async function getCommentRef(commentId: number): Promise<CommentRef | null> {
   const rows = await db
     .select({
       issueId: issueActivity.issueId,
       projectId: issue.projectId,
       actorUserId: issueActivity.actorUserId,
+      internal: issueActivity.internal,
     })
     .from(issueActivity)
     .innerJoin(issue, eq(issue.id, issueActivity.issueId))
@@ -444,9 +490,7 @@ export async function getCommentRef(
       ),
     );
   const row = rows[0];
-  return row?.issueId == null
-    ? null
-    : { issueId: row.issueId, projectId: row.projectId, actorUserId: row.actorUserId };
+  return row?.issueId == null ? null : { ...row, issueId: row.issueId };
 }
 
 // Changes a comment's body and stamps it edited. The side effects mirror a new
@@ -481,8 +525,9 @@ export async function updateComment(
     .returning();
   if (!row) throw new HttpError(404, 'Comment not found');
   const [comment] = await withCommentDetails([mapFeedItem(row)]);
+  if (!comment.internal) await openEmbeddedAttachments(comment.issueId, body);
 
-  await recordActivity(comment.issueId, [{ action: 'comment_edited' }], actor);
+  await recordCommentChange(comment, 'comment_edited', actor);
   await emitCommentEvent(projectId, 'comment.updated', comment, actorUserId);
   if (isOutsideAuthor(actor)) return comment;
   await pushEditedComment(comment, actorUserId);
@@ -504,9 +549,10 @@ export async function updateComment(
   return comment;
 }
 
-// Soft-deletes a comment, moving it and its active replies to the project trash.
-// On an issue linked to a repository issue, direct active replies move up one level
-// because the repository issue has no threads. Returns false when no active comment matches.
+// Soft-deletes a comment, moving it and its active replies to the project trash, except internal
+// replies the person deleting does not read: those take its place. On an issue linked to a
+// repository issue, direct active replies move up one level because the repository issue has no
+// threads. Returns false when no active comment matches.
 export async function deleteComment(
   commentId: number,
   actor: ActivityActor,
@@ -526,6 +572,8 @@ export async function deleteComment(
   const [comment] = await withCommentDetails([mapFeedItem(before)]);
   const actorUserId = actorId(actor);
   const syncedRepo = await isRepositoryIssue(comment.issueId);
+  const canReadInternal =
+    actorUserId != null && (await readsInternalComments(projectId, { id: actorUserId }));
   const sendHostDelete = await hostCommentDelete(comment, actorUserId);
   const now = new Date();
   const updated = await db.transaction(async (tx) => {
@@ -546,6 +594,7 @@ export async function deleteComment(
         .where(and(eq(issueActivity.replyToId, commentId), isNull(issueActivity.deletedAt)));
       return true;
     }
+    if (!canReadInternal) await keepInternalReplies(comment, tx);
     const descendantIds: number[] = [];
     let level = [commentId];
     while (level.length > 0) {
@@ -569,10 +618,36 @@ export async function deleteComment(
     return true;
   });
   if (!updated) return false;
-  await recordActivity(comment.issueId, [{ action: 'comment_deleted' }], actor);
+  await recordCommentChange(comment, 'comment_deleted', actor);
   await emitCommentEvent(projectId, 'comment.deleted', comment, actorUserId);
   await sendHostDelete();
   return true;
+}
+
+// Puts active internal replies anywhere under the comment in its place, each with its own replies.
+async function keepInternalReplies(
+  { id, replyToId }: FeedItemRow,
+  executor: Pick<typeof db, 'execute'> = db,
+): Promise<void> {
+  await executor.execute(sql`
+    WITH RECURSIVE thread AS (
+      SELECT id, internal FROM issue_activity WHERE id = ${id}
+      UNION ALL
+      SELECT a.id, a.internal FROM issue_activity a
+        JOIN thread t ON a.reply_to_id = t.id
+       WHERE NOT t.internal AND a.deleted_at IS NULL
+    )
+    UPDATE issue_activity a SET reply_to_id = ${replyToId}
+      FROM thread t WHERE a.id = t.id AND t.internal`);
+}
+
+// The entry about an internal comment is internal too.
+async function recordCommentChange(
+  { issueId, internal }: FeedItemRow,
+  action: 'comment_edited' | 'comment_deleted',
+  actor: ActivityActor,
+): Promise<void> {
+  await recordActivityEntries([{ issueId, event: { action }, internal }], actor);
 }
 
 // If the comment reaches agents, queue a run for each so they can reply. A mention
@@ -598,7 +673,7 @@ async function enqueueMentionRuns(
   const { agents } = await mentionReach(
     projectId,
     comment.actorUserId,
-    { on: 'issue', place: 'comment' },
+    { on: 'issue', place: 'comment', internal: comment.internal },
     { memberIds: [], agentUserIds: [...reachedUserIds] },
   );
   await queueMentionRuns({
@@ -606,7 +681,11 @@ async function enqueueMentionRuns(
     actorUserId: comment.actorUserId,
     agents,
     prompt: comment.body ?? '',
-    source: { issueId: comment.issueId, sourceActivityId: comment.id },
+    source: {
+      issueId: comment.issueId,
+      sourceActivityId: comment.id,
+      internal: comment.internal,
+    },
   });
 }
 
@@ -706,7 +785,7 @@ export async function recordActivityForIssues(
 // relation to both, each from its own side. `on` runs it inside the caller's
 // transaction. The actor name snapshot is a sub-select, so this stays one query.
 export async function recordActivityEntries(
-  entries: { issueId: number; event: ActivityInput }[],
+  entries: { issueId: number; event: ActivityInput; internal?: boolean }[],
   actor?: ActivityActor,
   on: Executor = db,
 ): Promise<{ id: number; action: string | null }[]> {
@@ -724,8 +803,9 @@ export async function recordActivityEntries(
   return on
     .insert(issueActivity)
     .values(
-      entries.map(({ issueId, event: { action, ...payload } }) => ({
+      entries.map(({ issueId, event: { action, ...payload }, internal }) => ({
         issueId,
+        internal,
         kind: 'activity' as const,
         actorUserId: resolvedActorId,
         actorName,
@@ -930,6 +1010,7 @@ export async function logIssueUpdate(
       statusActivityId: idByAction.get('status') ?? null,
     });
   }
+  if (descriptionChanged) await openEmbeddedAttachments(after.id, after.description);
   if (descriptionChanged && !isOutsideAuthor(actor)) {
     await notifyTextMentions({
       projectId: row.projectId,

@@ -640,11 +640,17 @@ function workspacePeople(workspaceId: number): SQL {
 
 const CANDIDATE_LIMIT = 20;
 
-// The people of the workspace: those in one of its teams, and its owner and admins.
+// The people of the workspace: those in one of its teams, and its owner and admins. A
+// deactivated account is listed, marked, so a filter still finds what it owns.
 export async function listWorkspacePeople(workspaceId: number, search?: string) {
   const term = search?.trim();
   return db
-    .select({ userId: user.id, name: user.name, image: user.image })
+    .select({
+      userId: user.id,
+      name: user.name,
+      image: user.image,
+      active: sql<boolean>`${user.active} is not false`,
+    })
     .from(user)
     .where(
       and(

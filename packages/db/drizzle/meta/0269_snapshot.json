@@ -1,5 +1,5 @@
 {
-  "id": "5651c875-f86f-40e2-b9cb-c52b9697e33d",
+  "id": "590ffcc7-de9f-4c30-ad0a-2c3fd166ce15",
   "prevId": "3639721b-b33a-4ac3-9712-23bb2514b98f",
   "version": "7",
   "dialect": "postgresql",
@@ -9216,24 +9216,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_user_id": {
-          "name": "deleted_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_parent_id": {
-          "name": "deleted_by_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9267,45 +9249,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"issue\".\"archived_at\" IS NULL AND \"issue\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "issue_project_deleted_idx": {
-          "name": "issue_project_deleted_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "deleted_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"issue\".\"deleted_at\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "issue_deleted_by_parent_idx": {
-          "name": "issue_deleted_by_parent_idx",
-          "columns": [
-            {
-              "expression": "deleted_by_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"issue\".\"deleted_by_parent_id\" IS NOT NULL",
+          "where": "\"issue\".\"archived_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9529,32 +9473,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "issue_deleted_by_user_id_user_id_fk": {
-          "name": "issue_deleted_by_user_id_user_id_fk",
-          "tableFrom": "issue",
-          "tableTo": "user",
-          "columnsFrom": [
-            "deleted_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "issue_deleted_by_parent_id_issue_id_fk": {
-          "name": "issue_deleted_by_parent_id_issue_id_fk",
-          "tableFrom": "issue",
-          "tableTo": "issue",
-          "columnsFrom": [
-            "deleted_by_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9665,24 +9583,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_user_id": {
-          "name": "deleted_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_with": {
-          "name": "deleted_with",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9730,28 +9630,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "issue_activity_deleted_idx": {
-          "name": "issue_activity_deleted_idx",
-          "columns": [
-            {
-              "expression": "issue_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "deleted_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"issue_activity\".\"deleted_at\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9885,19 +9763,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "issue_activity_deleted_by_user_id_user_id_fk": {
-          "name": "issue_activity_deleted_by_user_id_user_id_fk",
-          "tableFrom": "issue_activity",
-          "tableTo": "user",
-          "columnsFrom": [
-            "deleted_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9907,10 +9772,6 @@
         "issue_activity_kind_check": {
           "name": "issue_activity_kind_check",
           "value": "\"issue_activity\".\"kind\" IN ('comment', 'activity')"
-        },
-        "issue_activity_deleted_with_check": {
-          "name": "issue_activity_deleted_with_check",
-          "value": "\"issue_activity\".\"deleted_with\" IS NULL OR \"issue_activity\".\"deleted_with\" IN ('issue', 'comment')"
         },
         "issue_activity_owner_check": {
           "name": "issue_activity_owner_check",
@@ -10062,25 +9923,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_user_id": {
-          "name": "deleted_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_with_parent": {
-          "name": "deleted_with_parent",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10104,28 +9946,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "issue_attachment_deleted_idx": {
-          "name": "issue_attachment_deleted_idx",
-          "columns": [
-            {
-              "expression": "issue_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "deleted_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"issue_attachment\".\"deleted_at\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -10140,19 +9960,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "issue_attachment_deleted_by_user_id_user_id_fk": {
-          "name": "issue_attachment_deleted_by_user_id_user_id_fk",
-          "tableFrom": "issue_attachment",
-          "tableTo": "user",
-          "columnsFrom": [
-            "deleted_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -16871,7 +16678,7 @@
         },
         "user_preference_issue_open_mode_check": {
           "name": "user_preference_issue_open_mode_check",
-          "value": "\"user_preference\".\"issue_open_mode\" IN ('panel', 'page')"
+          "value": "\"user_preference\".\"issue_open_mode\" IN ('panel', 'dialog', 'page')"
         },
         "user_preference_start_page_check": {
           "name": "user_preference_start_page_check",

@@ -96,6 +96,7 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
     <SectionPageView
       title={text.label}
       description={text.description}
+      docs="schedules"
       toolbar={listed && <SettingsSchedulesToolbar filters={filters} onCreate={create} />}
       wide
     >

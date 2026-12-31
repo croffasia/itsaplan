@@ -149,6 +149,9 @@ export const team = pgTable(
     // Whether the team plans in team cycles, which span its projects, instead of each
     // project keeping cycles of its own. The two kinds never run in one team at once.
     teamCycles: boolean('team_cycles').notNull().default(false),
+    // The IANA time zone the days of its cycles, and of its projects' cycles, are counted
+    // in. Null reads as UTC until its owner's account has a time zone, which it then takes.
+    timezone: text('timezone'),
     defaultAgentIds: jsonb('default_agent_ids').$type<number[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -324,7 +327,7 @@ export const projectSetting = pgTable(
 // locale is the interface language, also used for the emails and the Telegram bot
 // messages this user receives; it has no CHECK, unlike the columns below, so adding a
 // language costs no migration.
-// theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'page' (how a
+// theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'dialog' | 'page' (how a
 // clicked issue opens), start_page is where the app root lands: 'home', or a section of
 // the project the user was in last. Absent row means the user has not changed anything
 // and the defaults below apply.
@@ -410,7 +413,10 @@ export const userPreference = pgTable(
   (t) => [
     check('user_preference_theme_check', sql`${t.theme} IN ('light', 'dark', 'system')`),
     check('user_preference_time_format_check', sql`${t.timeFormat} IN ('system', '12h', '24h')`),
-    check('user_preference_issue_open_mode_check', sql`${t.issueOpenMode} IN ('panel', 'page')`),
+    check(
+      'user_preference_issue_open_mode_check',
+      sql`${t.issueOpenMode} IN ('panel', 'dialog', 'page')`,
+    ),
     check(
       'user_preference_start_page_check',
       sql`${t.startPage} IN ('home', 'inbox', 'work-items', 'cycles', 'initiatives', 'documents', 'notes', 'dashboard')`,
@@ -912,6 +918,12 @@ export const agentRun = pgTable(
     sourceActivityId: integer('source_activity_id').references(() => issueActivity.id, {
       onDelete: 'set null',
     }),
+    // An internal comment started it, and the prompt holds its text: only the readers of internal
+    // comments see the run. A run its agent asks another agent for is internal too.
+    internal: boolean('internal').notNull().default(false),
+    // Someone outside the team steers it, so its agent reads no internal comments, whoever it is
+    // for. Nor does a run its agent asks another agent for.
+    openOnly: boolean('open_only').notNull().default(false),
     // The person the run is for, null for the project's own work (see run-initiator.ts).
     requestedByUserId: text('requested_by_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -1074,6 +1086,9 @@ export const agentApproval = pgTable(
     tool: text('tool').notNull(),
     agentToolId: integer('agent_tool_id').references(() => agentTool.id, { onDelete: 'set null' }),
     args: jsonb('args').$type<Record<string, unknown>>().notNull(),
+    // The call writes, answers or changes an internal comment, is about an internal file or was
+    // made in an internal run: who does not read internal comments is told only that.
+    internal: boolean('internal').notNull().default(false),
     // The projects the agent's work was bound to, which the approved call keeps to as well. Null
     // for an external agent: it works in every project of its own.
     boundProjectIds: integer('bound_project_ids').array(),
@@ -2131,6 +2146,9 @@ export const cycle = pgTable(
     goal: text('goal').notNull().default(''),
     startDate: date('start_date').notNull(),
     endDate: date('end_date').notNull(),
+    // The time zone its days are counted in: its team's, until it finishes. A finished cycle
+    // keeps the one it ended in, so its report never changes.
+    timezone: text('timezone').notNull().default('UTC'),
     // When the cycle was finished before its planned end date. NULL while it still
     // runs on its dates; once set it is never cleared, and end_date keeps the date
     // the cycle was planned to run until.
@@ -2626,6 +2644,9 @@ export const issueAttachment = pgTable(
     // The address of the file this one was copied from, such as an image of a synced
     // repository issue. The same text synced again reuses the copy.
     sourceUrl: text('source_url'),
+    // Only the readers of internal comments see the file. A file uploaded in a comment box starts
+    // so and is opened to everyone by the first comment for everyone that embeds it.
+    internal: boolean('internal').notNull().default(false),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     deletedByUserId: text('deleted_by_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -2870,6 +2891,9 @@ export const issueActivity = pgTable(
     // account on that host or the name the source gave.
     actorSource: text('actor_source'),
     body: text('body'),
+    // A comment on an issue only the holders of internal_comments read, and the change-log
+    // entries about it. A reply to an internal comment is internal too.
+    internal: boolean('internal').notNull().default(false),
     action: text('action'),
     payload: jsonb('payload').$type<ActivityPayload>().notNull().default({}),
     // Set when a comment is edited; null on entries never changed.

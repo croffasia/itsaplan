@@ -8,16 +8,18 @@ import type { ProFeature } from '@/utils/app';
 export default function SettingsImportExportLockedPreview({
   title,
   description,
+  docs,
   items,
   feature,
 }: {
   title: string;
   description: string;
+  docs: string;
   items: string[];
   feature: ProFeature;
 }) {
   return (
-    <SettingsSection title={title} description={description}>
+    <SettingsSection title={title} description={description} docs={docs}>
       <SettingsCard className="space-y-6 p-6">
         <ul className="space-y-2 text-sm">
           {items.map((item) => (

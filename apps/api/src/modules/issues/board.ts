@@ -34,6 +34,7 @@ export async function boardIssuesByProject(projects: ProjectRow[]) {
       FROM ${issueAttachment} a
       WHERE a.issue_id = ${issue.id}
         AND a.deleted_at IS NULL
+        AND NOT a.internal
         AND btrim(split_part(a.content_type, ';', 1)) ~* ${INLINE_IMAGE.source}
       ORDER BY a.created_at, a.id LIMIT 1)`,
   });

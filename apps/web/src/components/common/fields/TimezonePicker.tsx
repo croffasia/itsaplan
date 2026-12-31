@@ -17,7 +17,7 @@ import {
 
 // The regions IANA zone names start with, in the order they are listed. A zone whose
 // prefix is not one of these (UTC, GMT, legacy aliases) falls into "Other".
-// The region names themselves are messages under `account.preferences.timezoneGroups`.
+// The region names themselves are messages under `common.timezonePicker.groups`.
 const REGIONS = [
   'America',
   'Europe',
@@ -31,15 +31,16 @@ const REGIONS = [
 ] as const;
 
 // Every zone the browser's own Intl data knows, so the list matches what the runtime
-// can actually format in, with renamed zones under their current name. Engines
-// without supportedValuesOf fall back to the detected zone plus UTC.
+// can actually format in, with renamed zones under their current name. UTC is added
+// because Chrome leaves it out. Engines without supportedValuesOf fall back to the
+// detected zone plus UTC.
 function zoneList(): string[] {
   const supported = Intl.supportedValuesOf?.('timeZone');
   if (!supported?.length) {
     const detected = canonicalTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     return detected && detected !== 'UTC' ? [detected, 'UTC'] : ['UTC'];
   }
-  return [...new Set(supported.map(canonicalTimezone))].sort();
+  return [...new Set([...supported.map(canonicalTimezone), 'UTC'])].sort();
 }
 
 // The zone's current offset, e.g. "GMT+2".
@@ -57,7 +58,7 @@ function zoneOffset(zone: string): string {
 
 // "Europe/Kyiv" reads as "(GMT+2) Kyiv"; "America/Argentina/Salta" keeps both parts.
 // Search matches this label, so typing a city or an offset finds the zone.
-function zoneLabel(zone: string): string {
+export function zoneLabel(zone: string): string {
   const parts = zone.split('/');
   const city = (parts.length > 1 ? parts.slice(1) : parts).join(' / ').replace(/_/g, ' ');
   const offset = zoneOffset(zone);
@@ -80,16 +81,18 @@ function groupZones(zones: string[]): { value: ZoneRegion; items: string[] }[] {
 
 // Timezone picker: every zone the runtime knows, grouped by region and searchable by
 // city or offset. The stored value is the IANA zone name.
-export default function AccountPreferencesTimezone({
+export default function TimezonePicker({
   value,
   onChange,
   disabled,
+  'aria-label': ariaLabel,
 }: {
   value: string;
   onChange: (timezone: string) => void;
   disabled: boolean;
+  'aria-label'?: string;
 }) {
-  const t = useTranslations('account.preferences');
+  const t = useTranslations('common.timezonePicker');
   const groups = useMemo(() => groupZones(zoneList()), []);
   // A label costs an Intl.DateTimeFormat and the list asks for one on every render
   // and every keystroke in the search field, so each is built on first use and kept.
@@ -111,20 +114,23 @@ export default function AccountPreferencesTimezone({
       onValueChange={(zone: string | null) => zone && onChange(zone)}
       itemToStringLabel={labelOf}
       disabled={disabled}
+      autoHighlight
     >
-      {/* The input shows the selected zone, so select it on focus: typing then
-          replaces it instead of appending to it. */}
+      {/* The input shows the selected zone, so select it: typing then replaces it instead
+          of adding to it. On click too, because the input keeps the focus after a pick. */}
       <ComboboxInput
-        placeholder={t('timezonePlaceholder')}
-        className="w-full sm:w-44"
+        placeholder={t('placeholder')}
+        aria-label={ariaLabel}
+        className="w-full sm:w-44 [&_input]:text-ellipsis"
         onFocus={(e) => e.currentTarget.select()}
+        onClick={(e) => e.currentTarget.select()}
       />
       <ComboboxContent>
-        <ComboboxEmpty>{t('timezoneEmpty')}</ComboboxEmpty>
+        <ComboboxEmpty>{t('empty')}</ComboboxEmpty>
         <ComboboxList>
           {(group: { value: ZoneRegion; items: string[] }) => (
             <ComboboxGroup key={group.value} items={group.items}>
-              <ComboboxLabel>{t(`timezoneGroups.${group.value}`)}</ComboboxLabel>
+              <ComboboxLabel>{t(`groups.${group.value}`)}</ComboboxLabel>
               <ComboboxCollection>
                 {(zone: string) => (
                   <ComboboxItem key={zone} value={zone}>

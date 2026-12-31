@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import Avatar from '@/components/common/Avatar';
+import InternalCommentMark from '@/components/common/comments/InternalCommentMark';
 import RelativeTime from '@/components/common/RelativeTime';
 import { cn } from '@/lib/utils';
 import { useLastComment } from '../../hooks/useLastComment';
@@ -105,6 +106,7 @@ export default function LastCommentBubble({
                 <span className="shrink-0 text-xs text-muted-foreground">
                   · <RelativeTime value={comment.createdAt} />
                 </span>
+                {comment.internal && <InternalCommentMark className="self-center" />}
               </span>
               <span dir="auto" className="line-clamp-2 text-sm text-foreground/85">
                 {preview}

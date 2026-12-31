@@ -1109,6 +1109,9 @@
     "managerOnly": "Lo cambian los propietarios y los responsables del equipo y los responsables del espacio.",
     "on": "Activado",
     "off": "Desactivado",
+    "timezone": "Zona horaria",
+    "timezoneHint": "Los ciclos empiezan y terminan a medianoche en esta zona horaria.",
+    "timezoneSaved": "Zona horaria guardada",
     "pastKept": "Los ciclos terminados se quedan como están.",
     "switchOn": {
       "title": "Pasar a ciclos de equipo",

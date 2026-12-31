@@ -7,6 +7,7 @@ import { resetDb } from '#tests/helpers/db';
 import {
   PERMISSION_RESOURCES,
   PERMISSION_ACTIONS,
+  fromWorkItems,
   needsWorkItems,
   resourceActions,
 } from '#shared/permissions';
@@ -76,6 +77,7 @@ describe('roles', () => {
           key,
           actions: [...resourceActions(key)],
           needsWorkItems: needsWorkItems(key),
+          fromWorkItems: fromWorkItems(key),
         })),
       );
       expect(res.data?.actions).toEqual([...PERMISSION_ACTIONS]);
@@ -360,6 +362,46 @@ describe('roles', () => {
 
       expect(res.status).toBe(200);
       expect(res.data).toMatchObject({ id: roleId, name: 'Reviewer' });
+    });
+
+    it('keeps the rights held together with work_items that a client does not send', async () => {
+      const owner = await setupOwner();
+      const roleId = await makeRole(owner);
+      const role = owner.api.teams({ teamId: owner.teamId }).roles({ roleId });
+      const work_items = { read: true, create: true, edit: true };
+      await role.patch({
+        permissions: { work_items, comments: { create: true }, internal_comments: {} },
+      });
+
+      const saved = await role.patch({ permissions: { work_items, documents: { read: true } } });
+      expect(saved.data?.permissions).toMatchObject({
+        documents: { read: true },
+        comments: { create: true },
+        internal_comments: { read: false, create: false },
+      });
+
+      // One follows the work_items action it comes from once a save changes that.
+      const lowered = await role.patch({ permissions: { work_items: { read: true } } });
+      expect(lowered.data?.permissions.comments.create).toBe(false);
+      const raised = await role.patch({ permissions: { work_items } });
+      expect(raised.data?.permissions.comments.create).toBe(true);
+
+      const none = { create: false, edit: false, delete: false };
+      await role.patch({ permissions: { work_items, attachments: {} } });
+      const deleting = await role.patch({
+        permissions: { work_items: { ...work_items, delete: true } },
+      });
+      expect(deleting.data?.permissions.attachments).toMatchObject(none);
+
+      const reader = { work_items: { read: true }, comments: { create: true } };
+      await role.patch({ permissions: reader });
+      const kept = await role.patch({ permissions: { work_items: { read: true } } });
+      expect(kept.data?.permissions.comments.create).toBe(true);
+      for (const permissions of [{ documents: { read: true } }, null]) {
+        await role.patch({ permissions: reader });
+        const cleared = await role.patch({ permissions });
+        expect(cleared.data?.permissions.comments.create).toBe(false);
+      }
     });
 
     it('replaces the permission matrix, sanitizing input', async () => {

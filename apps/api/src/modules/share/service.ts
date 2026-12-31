@@ -137,6 +137,11 @@ async function buildScaffold(project: ProjectRow, extended: boolean): Promise<Sh
   };
 }
 
+// Only the filter needs these ids. Even extended public links omit them.
+function withoutInitiativeLabels({ initiativeLabelIds: _, ...row }: IssueRow): IssueRow {
+  return row;
+}
+
 // Cuts an issue down to what a non-extended share exposes: its title, description,
 // state, type, priority, dates, and its place among the other issues. The people on
 // it, its planning (initiative, cycle), its labels and its custom field values stay
@@ -396,7 +401,7 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
   // Apply the view's own filters here so the bundle carries only the issues the
   // view shows, not the whole project. A public link must not expose issues the
   // filter excludes.
-  const visible = applyFilters(issues, view.filters, scaffold.columns);
+  const visible = applyFilters(issues, view.filters, scaffold.columns).map(withoutInitiativeLabels);
   // The board renders relations and subtask counts on its cards, the same way the
   // authenticated board does. Both are counted over the issues the view shows, so a
   // card cannot name or count one its filter excludes.
@@ -452,7 +457,7 @@ export async function getSharedViewIssue(
   const project = await getProjectById(rows[0].projectId);
   if (!project) return null;
   const [columns, issues] = await Promise.all([listColumns(project.id), listIssues(project)]);
-  const shown = applyFilters(issues, rows[0].filters, columns);
+  const shown = applyFilters(issues, rows[0].filters, columns).map(withoutInitiativeLabels);
   const issueRow = shown.find((i) => i.id === issueId);
   if (!issueRow) return null;
   return issueBundle(issueRow, {

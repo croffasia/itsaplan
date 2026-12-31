@@ -13,6 +13,8 @@ export interface SubjectContent {
   of: string;
   count: number;
   stays?: boolean;
+  // How many of them only the readers of internal comments see.
+  internal?: number;
 }
 
 type SubjectState = { name: string; type: string; color: string };

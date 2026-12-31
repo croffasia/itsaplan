@@ -57,6 +57,19 @@ describe('firecrawl', () => {
     expect(result).toMatchObject({ jobId: JOB, truncated: false, next: null });
   });
 
+  it('reads a crawl it just started from the first page, even when given next', async () => {
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, id: JOB }));
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({ status: 'completed', total: 1, completed: 1, data: [] }),
+    );
+    await firecrawlCrawl.execute(credential, { url: 'https://example.com', next: 10 });
+
+    expect(calls()).toEqual([
+      { url: 'https://api.firecrawl.dev/v2/crawl', method: 'POST' },
+      { url: `https://api.firecrawl.dev/v2/crawl/${JOB}`, method: 'GET' },
+    ]);
+  });
+
   it('reads an earlier extraction without starting a new one', async () => {
     fetchSpy.mockResolvedValueOnce(Response.json({ status: 'completed', data: { price: 9 } }));
     const result = await firecrawlExtract.execute(credential, { jobId: JOB });

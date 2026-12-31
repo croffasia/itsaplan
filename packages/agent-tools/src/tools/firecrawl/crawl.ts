@@ -56,7 +56,8 @@ export const firecrawlCrawl: CustomToolEntry = {
       jobId = started.id;
     }
 
-    const skip = input.next ? `?skip=${Number(input.next)}` : '';
+    // A crawl this call just started has no earlier part to skip.
+    const skip = input.jobId && input.next ? `?skip=${Number(input.next)}` : '';
     const job = await pollJob(`crawl/${jobId}${skip}`, apiKey, 'Firecrawl crawl status', {
       maxWaitMs: Number(input.maxWaitSeconds ?? 60) * 1000,
     });

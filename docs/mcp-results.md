@@ -118,7 +118,8 @@ return images as `image` content blocks. The formats are PNG, JPEG, GIF and WebP
 - `images` names the image blocks in the same order.
 - `others` lists each attachment that the call does not return as an image, with its url.
 - `view_attachment` and `view_document_asset` also read the file they open. Its entry in
-  `others` has `text` for a PDF or a text file, and `table` for a spreadsheet or a document.
+  `others` has `text` for a PDF, a text file or a .docx without a table. It has `table` for a
+  spreadsheet or a .docx with a table.
 - These tools have no `outputSchema`.
 - An internal agent gets the images as image parts of the tool result.
 

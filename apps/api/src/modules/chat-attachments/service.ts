@@ -2,7 +2,7 @@ import { db, chatAttachment, getStorageSettings, MB } from '@repo/db';
 import { eq, sql } from 'drizzle-orm';
 import { HttpError, iso, num } from '#shared/lib';
 import { getObject } from '@repo/storage';
-import { isTableFilename, parseImportFile } from './parse';
+import { docxText, isTableFilename, parseTableFile } from './parse';
 import { pdfToMarkdown } from './pdf';
 import {
   assertAttachmentStorageCapacity,
@@ -122,14 +122,15 @@ export async function readAttachmentContent(row: StoredFile): Promise<Attachment
   return fileContent(row, await readAttachmentBytes(row.s3Key));
 }
 
-// A table for a spreadsheet or document, the full text for a text file or a PDF, nothing
-// for any other file (its download url is in the metadata either way). A text is
-// returned whole: what it costs in context is the user's call, and the chat shows the
-// conversation's context size.
+// A table for a spreadsheet or document, the full text for a text file, a PDF or a
+// document without a table, nothing for any other file (its download url is in the
+// metadata either way). A text is returned whole: what it costs in context is the user's
+// call, and the chat shows the conversation's context size.
 async function fileContent(file: FileMeta, bytes: Buffer): Promise<AttachmentContent> {
   if (!isReadableFile(file)) return {};
   if (isTableFilename(file.filename)) {
-    const parsed = await parseImportFile(bytes, file.filename);
+    const parsed = await parseTableFile(bytes, file.filename);
+    if (!parsed) return { text: await docxText(bytes) };
     return {
       table: {
         headers: parsed.headers,

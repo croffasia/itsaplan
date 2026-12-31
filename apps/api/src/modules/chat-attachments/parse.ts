@@ -22,7 +22,7 @@ export interface ParsedSheet {
 // than half-imported later.
 export const MAX_IMPORT_ROWS = 1000;
 
-// The extensions parseImportFile reads. An upload is not restricted to them — a
+// The extensions parseTableFile reads. An upload is not restricted to them — a
 // chat attachment can be anything the instance accepts — but only these parse
 // into a table.
 export const TABLE_EXTENSIONS = ['.xlsx', '.csv', '.docx'] as const;
@@ -138,7 +138,8 @@ function decodeEntities(text: string): string {
   );
 }
 
-async function parseDocx(bytes: Buffer): Promise<ParsedSheet> {
+// null when the document holds no table: a reader then wants its text, an import a table.
+async function parseDocx(bytes: Buffer): Promise<ParsedSheet | null> {
   let html: string;
   try {
     ({ value: html } = await mammoth.convertToHtml({ buffer: bytes }));
@@ -191,13 +192,17 @@ async function parseDocx(bytes: Buffer): Promise<ParsedSheet> {
   }
   endRow();
 
-  if (rows.length === 0) {
-    throw new HttpError(
-      400,
-      'No table found in the document. Put the tasks in a table, or use .xlsx/.csv.',
-    );
-  }
+  if (rows.length === 0) return null;
   return fromTable(rows, 'The table in the document is empty');
+}
+
+// The text of a .docx file, for a reader of a document that holds no table.
+export async function docxText(bytes: Buffer): Promise<string> {
+  try {
+    return (await mammoth.extractRawText({ buffer: bytes })).value;
+  } catch {
+    throw new HttpError(400, 'The file is not a readable .docx document');
+  }
 }
 
 // Takes raw grid rows, makes the first non-empty one the header, and keeps the
@@ -207,7 +212,8 @@ function fromTable(table: string[][], emptyMessage: string): ParsedSheet {
   const firstRow = table.findIndex((row) => row.some((cell) => cell.trim() !== ''));
   if (firstRow === -1) throw new HttpError(400, emptyMessage);
 
-  const width = Math.max(...table.map((row) => row.length));
+  // Not Math.max(...): a long sheet has more rows than one call takes as arguments.
+  const width = table.reduce((max, row) => Math.max(max, row.length), 0);
   const headers = table[firstRow].map((cell) => cell.trim());
   while (headers.length < width) headers.push('');
 
@@ -217,9 +223,6 @@ function fromTable(table: string[][], emptyMessage: string): ParsedSheet {
     const filled = table[i].map((cell) => cell.trim());
     while (filled.length < width) filled.push('');
     kept.push({ row: filled, sheetRow: i + 1 });
-  }
-  if (kept.length > MAX_IMPORT_ROWS) {
-    throw new HttpError(400, `The file holds more than ${MAX_IMPORT_ROWS} rows; split it first.`);
   }
   return {
     headers,
@@ -258,7 +261,8 @@ async function assertUnpackedSize(bytes: Buffer): Promise<void> {
   }
 }
 
-export async function parseImportFile(bytes: Buffer, filename: string): Promise<ParsedSheet> {
+// The table of a file, whatever its length; null for a .docx without a table.
+export async function parseTableFile(bytes: Buffer, filename: string): Promise<ParsedSheet | null> {
   const lower = filename.toLowerCase();
   if (lower.endsWith('.csv'))
     return fromTable(parseCsv(bytes.toString('utf8')), 'The CSV file is empty');
@@ -269,4 +273,20 @@ export async function parseImportFile(bytes: Buffer, filename: string): Promise<
     400,
     'Unsupported file type. Use .xlsx, .csv, or .docx (an old .xls file can be saved as .xlsx).',
   );
+}
+
+// The table an import is made from: the import limits apply here only, so reading a
+// long sheet or a document without a table still works.
+export async function parseImportFile(bytes: Buffer, filename: string): Promise<ParsedSheet> {
+  const parsed = await parseTableFile(bytes, filename);
+  if (!parsed) {
+    throw new HttpError(
+      400,
+      'No table found in the document. Put the tasks in a table, or use .xlsx/.csv.',
+    );
+  }
+  if (parsed.totalRows > MAX_IMPORT_ROWS) {
+    throw new HttpError(400, `The file holds more than ${MAX_IMPORT_ROWS} rows; split it first.`);
+  }
+  return parsed;
 }

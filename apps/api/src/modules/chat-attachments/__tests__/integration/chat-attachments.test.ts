@@ -73,6 +73,35 @@ describe('chat attachments', () => {
     expect(read.data!.table).toBeUndefined();
   });
 
+  // The import row limit is the import's: a log or a long export is still read.
+  it('reads a sheet longer than an import allows', async () => {
+    const { asOwner } = await setup();
+    const rows = Array.from({ length: 1001 }, (_, i) => `Task ${i + 1},ana`);
+    const uploaded = await upload(asOwner, 'log.csv', ['Task,Owner', ...rows].join('\n'));
+    const read = await asOwner['chat-attachments']({ publicId: uploaded.data!.id }).get();
+    expect(read.status).toBe(200);
+    expect(read.data).toMatchObject({ filename: 'log.csv' });
+    expect(read.data!.table!.totalRows).toBe(1001);
+    expect(read.data!.table!.sampleRows).toHaveLength(10);
+  });
+
+  it('reads a .docx without a table as its text', async () => {
+    const { asOwner } = await setup();
+    const bytes = readFileSync(new URL('../fixtures/text-only.docx', import.meta.url));
+    const uploaded = await asOwner.projects({ projectKey: 'MKT' })['chat-attachments'].post({
+      filename: 'spec.docx',
+      contentBase64: bytes.toString('base64'),
+      contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    expect(uploaded.status).toBe(201);
+    const read = await asOwner['chat-attachments']({ publicId: uploaded.data!.id }).get();
+    expect(read.status).toBe(200);
+    expect(read.data).toMatchObject({ filename: 'spec.docx' });
+    expect(read.data!.text).toContain('Release plan');
+    expect(read.data!.text).toContain('The import reads tables; this spec has none.');
+    expect(read.data!.table).toBeUndefined();
+  });
+
   // A browser reports no type for a .md file on some platforms; the extension
   // has to answer for it, or the instance allowlist refuses the upload.
   it('accepts a markdown file the browser could not type', async () => {

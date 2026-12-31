@@ -295,9 +295,15 @@ there takes over the account that holds it here.
 
 Once a provider works, you can turn off **Authentication → Email and password**. The sign-in
 and sign-up forms, password reset and sign-in links are then hidden and refused, and the
-provider is the only way in. Passkeys keep working, because a passkey can only be added to an
-account that already exists. The switch stays disabled until a provider is configured, so an
-instance cannot be left with no way in.
+provider is the only way in, with two exceptions:
+
+- Passkeys keep working, because a passkey can only be added to an account that already exists.
+- An address confirmation link opens a session for an existing account whose address is not
+  confirmed. The api sends these links only while **Authentication → Require email
+  confirmation** is on.
+
+The switch stays disabled until a provider is configured, so an instance cannot be left with no
+way in.
 
 ## Provisioning with SCIM
 

@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, other {刪除 # 個工作項目}}",
-      "description": "其留言、活動記錄和附件也會被刪除。此操作無法復原。"
+      "description": "{count, plural, one {其留言和附件也會移至垃圾桶。你可以從垃圾桶還原。} other {它們的留言和附件也會移至垃圾桶。你可以從垃圾桶還原。}}"
     }
   },
   "share": {

@@ -99,7 +99,7 @@ function everyHits(projectIds: number[], raw: string, opts: IssueHitOptions): SQ
   const long = words.flatMap((word, k) => (/[\p{L}\p{N}]{3}/u.test(word) ? [k] : []));
   const short = words.flatMap((_, k) => (long.includes(k) ? [] : [k]));
   const number = parseIssueNumber(raw);
-  const searched = sql`i.project_id in (select id from searched)`;
+  const searched = sql`i.project_id in (select id from searched) and i.deleted_at is null`;
   const rows = (ks: number[], within: SQL) =>
     ks.flatMap((k) =>
       wordPlaces(words[k]!, 'every', opts.internalProjects).map(
@@ -143,7 +143,8 @@ function everyHits(projectIds: number[], raw: string, opts: IssueHitOptions): SQ
       ${
         number
           ? sql`select i.id from issue i join project p on p.id = i.project_id
-              where i.project_id in (select id from projects) and i.sequence_number = ${number.seq}
+              where i.project_id in (select id from projects) and i.deleted_at is null
+                and i.sequence_number = ${number.seq}
                 and (${number.key}::text is null or lower(p.key) = lower(${number.key}))`
           : sql`select null::int where false`
       }),
@@ -169,7 +170,7 @@ function someHits(projectIds: number[], raw: string, words: string[], opts: Issu
     wordPlaces(word, 'some', opts.internalProjects).map(
       (place) =>
         sql`select i.id, ${k}::int, ${place.points}::int from ${place.from}
-          where i.project_id in (select id from projects) and ${place.holds}`,
+          where i.project_id in (select id from projects) and i.deleted_at is null and ${place.holds}`,
     ),
   );
   return sql`
@@ -206,7 +207,7 @@ function hits(raw: string): SQL {
         when s.state_type in ('completed', 'canceled') then 1
         else 0 end as state_rank
     from candidates c
-    join issue i on i.id = c.id
+    join issue i on i.id = c.id and i.deleted_at is null
     join project_column s on s.id = i.column_id)`;
 }
 
@@ -236,7 +237,7 @@ function wordPlaces(
     { from: sql`issue i`, holds: sql`i.description ~* ${regex}`, points: 1 },
     {
       from: sql`issue_activity a join issue i on i.id = a.issue_id`,
-      holds: sql`a.kind = 'comment' and a.body ~* ${regex}
+      holds: sql`a.kind = 'comment' and a.deleted_at is null and a.body ~* ${regex}
         and (not a.internal or ${inArray(sql`i.project_id`, internalProjects)})`,
       points: 1,
     },
@@ -313,7 +314,9 @@ export function matchContext(
   const inComment = (holds: (text: SQLWrapper) => SQL) =>
     sql`(select ${around(issueActivity.body)} from ${issueActivity}
       where ${issueActivity.issueId} = ${issue.id} and ${issueActivity.kind} = 'comment'
-        and ${holds(issueActivity.body)} and ${shownEntriesAcross(internalProjects)}
+        and ${issueActivity.deletedAt} is null
+        and ${holds(issueActivity.body)}
+        and ${shownEntriesAcross(internalProjects)}
       order by ${issueActivity.createdAt} desc limit 1)`;
   return sql<string | null>`coalesce(
     ${inDescription(hasEvery)}, ${inComment(hasEvery)},

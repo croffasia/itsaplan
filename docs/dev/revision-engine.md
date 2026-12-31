@@ -36,6 +36,7 @@ one extra read.
 | Scope                        | Watched by                    | Moves when                                                        |
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
 | `board:<projectId>`          | the work items board          | any issue, attachment, label, relation, checklist, worklog or cycle in the project changes, or an initiative that holds its issues |
+| `trash:<projectId>`          | the project Trash page        | an issue, comment or attachment in the project is soft-deleted, restored or purged |
 | `documents:<projectId>`      | the Docs pages                | a page of the project, its comments or files change               |
 | `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, worklogs, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |
@@ -144,7 +145,7 @@ screens name the scope themselves; `revScopes.ts` holds the core's only.
 
 ## Four rules before you touch the triggers
 
-**Take the scopes in one order everywhere: board, then issue, then initiative.** Opposite orders
+**Take the scopes in one order everywhere: board, then trash, then issue, then initiative.** Opposite orders
 deadlock. Two counters of the same kind — the initiatives an issue moved between — go in id
 order, for the same reason. Inbox counters stand outside that order. Several of them go project
 inboxes first, then workspace inboxes, each by id, then by user.

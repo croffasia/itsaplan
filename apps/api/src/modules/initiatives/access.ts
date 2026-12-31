@@ -146,7 +146,13 @@ export function holdingIssuesOf(projectIds: number[]): SQL {
     db
       .select({ one: sql`1` })
       .from(issue)
-      .where(and(eq(issue.initiativeId, initiative.id), inArray(issue.projectId, projectIds))),
+      .where(
+        and(
+          eq(issue.initiativeId, initiative.id),
+          inArray(issue.projectId, projectIds),
+          isNull(issue.deletedAt),
+        ),
+      ),
   );
 }
 
@@ -231,7 +237,13 @@ export async function initiativeProjectIds(owner: InitiativeOwner): Promise<numb
     db
       .select({ one: sql`1` })
       .from(issue)
-      .where(and(eq(issue.initiativeId, owner.id), eq(issue.projectId, project.id))),
+      .where(
+        and(
+          eq(issue.initiativeId, owner.id),
+          eq(issue.projectId, project.id),
+          isNull(issue.deletedAt),
+        ),
+      ),
   );
   const rows = await db
     .select({ id: project.id })

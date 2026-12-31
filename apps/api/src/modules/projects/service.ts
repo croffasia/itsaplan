@@ -289,7 +289,7 @@ async function readProjects(
       createdAt: issueActivity.createdAt,
     })
     .from(issueActivity)
-    .innerJoin(issue, eq(issue.id, issueActivity.issueId))
+    .innerJoin(issue, and(eq(issue.id, issueActivity.issueId), isNull(issue.deletedAt)))
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
     .leftJoin(projectMember, callerMember)
@@ -297,6 +297,7 @@ async function readProjects(
     .where(
       and(
         where,
+        isNull(issueActivity.deletedAt),
         or(
           inArray(project.id, readingProjects),
           readingTeams.length > 0 ? inArray(project.teamId, readingTeams) : undefined,

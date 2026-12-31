@@ -131,7 +131,7 @@ export function linkableIssueIds(space: DocumentSpace) {
     .from(issue)
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(issueOfSpace(space));
+    .where(and(issueOfSpace(space), isNull(issue.deletedAt)));
 }
 
 // The projects among projectIds whose work items the user may read, or edit, as this request may:
@@ -186,7 +186,7 @@ export async function listDocumentIssueLinks(
   const rows = await db
     .select({ ...issueColumns, createdAt: projectDocumentIssue.createdAt })
     .from(projectDocumentIssue)
-    .innerJoin(issue, eq(issue.id, projectDocumentIssue.issueId))
+    .innerJoin(issue, and(eq(issue.id, projectDocumentIssue.issueId), isNull(issue.deletedAt)))
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
     .where(and(eq(projectDocumentIssue.documentId, documentId), issueOfSpace(space)))
@@ -236,7 +236,7 @@ export async function listIssueDocumentLinks(
   const [workItem] = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.id, issueId), eq(issue.projectId, projectId)))
+    .where(and(eq(issue.id, issueId), eq(issue.projectId, projectId), isNull(issue.deletedAt)))
     .limit(1);
   const spaces = workItem ? await projectLinkSpaces(projectId, userId) : null;
   if (!spaces) return null;
@@ -268,7 +268,7 @@ export async function addDocumentIssueLink(input: {
     .from(issue)
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(and(eq(issue.id, input.issueId), issueOfSpace(input.space)))
+    .where(and(eq(issue.id, input.issueId), issueOfSpace(input.space), isNull(issue.deletedAt)))
     .limit(1);
   if (
     !workItem ||
@@ -316,8 +316,9 @@ export async function removeDocumentIssueLink(input: {
   const [linked] = await db
     .select({ projectId: issue.projectId })
     .from(issue)
-    .where(eq(issue.id, input.issueId));
-  if (linked) await assertEditsIssues(input.userId, linked.projectId, input.headers);
+    .where(and(eq(issue.id, input.issueId), isNull(issue.deletedAt)));
+  if (!linked) return false;
+  await assertEditsIssues(input.userId, linked.projectId, input.headers);
   const removed = await db
     .delete(projectDocumentIssue)
     .where(

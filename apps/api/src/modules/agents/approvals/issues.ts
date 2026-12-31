@@ -7,7 +7,7 @@ import {
   issueChecklistItem,
   project,
 } from '@repo/db';
-import { and, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { issueSelection, issuesInProject } from '#modules/issues/service';
 import { issueName } from './refs';
 import type { SubjectContent } from './subjects';
@@ -30,7 +30,10 @@ export async function issuesOfCall(
   }
   const named = namedIn(args);
   if (!named) return [];
-  return db.select({ id: issue.id, projectId: issue.projectId }).from(issue).where(named);
+  return db
+    .select({ id: issue.id, projectId: issue.projectId })
+    .from(issue)
+    .where(and(named, isNull(issue.deletedAt)));
 }
 
 function namedIn(args: Record<string, unknown>): SQL | undefined {
@@ -42,7 +45,7 @@ function namedIn(args: Record<string, unknown>): SQL | undefined {
       db
         .select({ id: issueActivity.issueId })
         .from(issueActivity)
-        .where(eq(issueActivity.id, commentId)),
+        .where(and(eq(issueActivity.id, commentId), isNull(issueActivity.deletedAt))),
     );
   }
   if (typeof checklistId === 'number') {
@@ -70,7 +73,12 @@ function namedIn(args: Record<string, unknown>): SQL | undefined {
       db
         .select({ id: issueAttachment.issueId })
         .from(issueAttachment)
-        .where(sql`${issueAttachment.publicId}::text = ${publicId}`),
+        .where(
+          and(
+            sql`${issueAttachment.publicId}::text = ${publicId}`,
+            isNull(issueAttachment.deletedAt),
+          ),
+        ),
     );
   }
   return undefined;
@@ -108,8 +116,8 @@ export async function contentsOfMany(ids: number[], subtasks: unknown): Promise<
   const [[tree], comments, files] = await Promise.all([
     db.execute<{ count: number }>(sql`
       with recursive tree as (
-        select id from ${issue} where parent_id in (${taken})
-        ${goesAlong ? sql`union select child.id from ${issue} child join tree on child.parent_id = tree.id` : sql``}
+        select id from ${issue} where parent_id in (${taken}) and deleted_at is null
+        ${goesAlong ? sql`union select child.id from ${issue} child join tree on child.parent_id = tree.id where child.deleted_at is null` : sql``}
       )
       select count(*)::int as count from tree where id not in (${taken})`),
     commentsAmong('comments', inArray(issueActivity.issueId, ids)),
@@ -128,19 +136,27 @@ const internalOf = (column: typeof issueActivity.internal | typeof issueAttachme
 const contentOf = (of: string, { count, internal }: { count: number; internal: number }) =>
   count > 0 ? [{ of, count, ...(internal > 0 && { internal }) }] : [];
 
-// The comments `where` picks, with how many of them are internal.
-export async function commentsAmong(of: string, where: SQL): Promise<SubjectContent[]> {
+// The comments `where` picks, with how many of them are internal. Those in the trash count only
+// where `state` asks for them.
+export async function commentsAmong(
+  of: string,
+  where: SQL,
+  state: SQL = isNull(issueActivity.deletedAt),
+): Promise<SubjectContent[]> {
   const [row] = await db
     .select({ count: count(), internal: internalOf(issueActivity.internal) })
     .from(issueActivity)
-    .where(and(where, eq(issueActivity.kind, 'comment')));
+    .where(and(where, eq(issueActivity.kind, 'comment'), state));
   return contentOf(of, row);
 }
 
-export async function filesOf(issueIds: number[]): Promise<SubjectContent[]> {
+export async function filesOf(
+  issueIds: number[],
+  state: SQL = isNull(issueAttachment.deletedAt),
+): Promise<SubjectContent[]> {
   const [row] = await db
     .select({ count: count(), internal: internalOf(issueAttachment.internal) })
     .from(issueAttachment)
-    .where(inArray(issueAttachment.issueId, issueIds));
+    .where(and(inArray(issueAttachment.issueId, issueIds), state));
   return contentOf('files', row);
 }

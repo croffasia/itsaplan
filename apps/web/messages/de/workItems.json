@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {# Vorgang löschen} other {# Vorgänge löschen}}",
-      "description": "{count, plural, one {Seine Kommentare, Aktivität und Anhänge werden ebenfalls gelöscht.} other {Ihre Kommentare, Aktivität und Anhänge werden ebenfalls gelöscht.}} Dies kann nicht rückgängig gemacht werden."
+      "description": "{count, plural, one {Seine Kommentare und Anhänge werden ebenfalls in den Papierkorb verschoben. Du kannst es dort wiederherstellen.} other {Ihre Kommentare und Anhänge werden ebenfalls in den Papierkorb verschoben. Du kannst sie dort wiederherstellen.}}"
     }
   },
   "share": {

@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {Supprimer # ticket} other {Supprimer # tickets}}",
-      "description": "{count, plural, one {Ses commentaires, son activité et ses pièces jointes seront également supprimés.} other {Leurs commentaires, leur activité et leurs pièces jointes seront également supprimés.}} Cette action est irréversible."
+      "description": "{count, plural, one {Ses commentaires et pièces jointes sont aussi déplacés dans la corbeille. Vous pouvez le restaurer depuis la corbeille.} other {Leurs commentaires et pièces jointes sont aussi déplacés dans la corbeille. Vous pouvez les restaurer depuis la corbeille.}}"
     }
   },
   "share": {

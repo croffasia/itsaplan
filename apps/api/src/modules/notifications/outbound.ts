@@ -17,7 +17,7 @@ import {
   telegramSender,
   type DeliveryPayload,
 } from '@repo/db';
-import { eq, inArray, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { composeEmail, isAccountDeactivated, savedLocales } from '@repo/auth';
 import {
   DEFAULT_LOCALE,
@@ -181,7 +181,7 @@ async function composeNotices(
       projectId: issue.projectId,
     })
     .from(issue)
-    .where(eq(issue.id, first.issueId));
+    .where(and(eq(issue.id, first.issueId), isNull(issue.deletedAt)));
   if (!issueRow || issueRow.projectId !== first.projectId) return null;
   // One issue event, so every 'state_changed' row points at the same activity row.
   const statusActivityId =
@@ -193,8 +193,9 @@ async function composeNotices(
       ? await db
           .select({ body: issueActivity.body })
           .from(issueActivity)
-          .where(eq(issueActivity.id, commentId))
+          .where(and(eq(issueActivity.id, commentId), isNull(issueActivity.deletedAt)))
       : [];
+  if (commentId != null && !commentRow) return null;
   const comment = quoteOf(commentRow?.body);
   const vars = (locale: Locale) => ({
     actor: actorIn(locale),

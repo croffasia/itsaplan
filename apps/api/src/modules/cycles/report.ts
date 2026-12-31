@@ -139,7 +139,7 @@ function moments(cycleIds: number[]): SQL {
 // the end too, and counts from the start.
 const HELD = (m: SQL) => sql`
     JOIN issue_cycle ic ON ic.cycle_id = ${m}.cycle_id
-    JOIN issue i ON i.id = ic.issue_id
+    JOIN issue i ON i.id = ic.issue_id AND i.deleted_at IS NULL
    CROSS JOIN LATERAL (
      SELECT CASE WHEN late THEN ${m}.start_at ELSE ic.entered_at END AS entered,
             late AND i.created_at >= ${m}.at AS no_history
@@ -470,6 +470,7 @@ function plannedNow(cycleIds: number[], visible: number[]) {
       FROM issue i
       JOIN project_column c ON c.id = i.column_id
      WHERE ${inArray(sql`i.cycle_id`, cycleIds)} AND ${inArray(sql`i.project_id`, visible)}
+       AND i.deleted_at IS NULL
        AND c.state_type IS DISTINCT FROM 'canceled'
        AND (i.archived_at IS NULL OR c.state_type = 'completed')
      GROUP BY i.assignee_user_id
@@ -657,6 +658,7 @@ async function overCapacity(cycles: CycleRow[], visible: number[]): Promise<Set<
          sql`i.cycle_id`,
          upcoming.map((c) => c.id),
        )} AND ${inArray(sql`i.project_id`, visible)}
+         AND i.deleted_at IS NULL
          AND c.state_type IS DISTINCT FROM 'canceled'
          AND (i.archived_at IS NULL OR c.state_type = 'completed')
        GROUP BY i.cycle_id`),

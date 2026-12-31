@@ -193,6 +193,33 @@ describe('cycle rollover', () => {
     expect(result.data).toEqual({ moved: 1 });
   });
 
+  it('leaves the cycle unchanged when an issue is trashed during rollover', async () => {
+    const { api, mkt } = await setup();
+    const ended = await projectCycle(api, 'Sprint 1', -10, 3);
+    const { id } = await issue(api, 'MKT', mkt.todo, ended.id);
+    await endYesterday(api, ended.id);
+    await projectCycle(api, 'Sprint 2', 2, 8);
+
+    let rollover!: Promise<number>;
+    await db.transaction(async (tx) => {
+      await tx.update(issues).set({ deletedAt: new Date() }).where(eq(issues.id, id));
+      rollover = rollOverCycles();
+      expect(await blockedBy(tx, null)).not.toBeNull();
+    });
+
+    expect(await rollover).toBe(1);
+    const restored = await api
+      .projects({ projectKey: 'MKT' })
+      .trash({ kind: 'issue' })({ id: String(id) })
+      .restore.post();
+    expect(restored.status).toBe(200);
+    expect(await cycleOf(api, id)).toBe(ended.id);
+    const feed = (await api.issues({ issueId: id }).feed.get({ query: {} })).data!.items;
+    expect(feed.some((item) => item.action === 'cycle' && item.actorName === 'Auto-rollover')).toBe(
+      false,
+    );
+  });
+
   it('waits while the workspace limits block cycles', async () => {
     const { api, mkt } = await setup();
     const ended = await projectCycle(api, 'Sprint 1', -10, 3);

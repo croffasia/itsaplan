@@ -1905,6 +1905,20 @@
       "when": 1798665336966,
       "tag": "0271_comment_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1798690569363,
+      "tag": "0272_soft_delete_trash",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1798690584839,
+      "tag": "0273_trash_revision_triggers",
+      "breakpoints": true
     }
   ]
 }

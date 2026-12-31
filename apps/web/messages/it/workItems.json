@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {Elimina # issue} other {Elimina # issue}}",
-      "description": "{count, plural, one {I suoi commenti, attività e allegati verranno eliminati anch'essi.} other {I loro commenti, attività e allegati verranno eliminati anch'essi.}} Non è possibile annullare."
+      "description": "{count, plural, one {Anche i suoi commenti e allegati vengono spostati nel Cestino. Puoi ripristinarla dal Cestino.} other {Anche i loro commenti e allegati vengono spostati nel Cestino. Puoi ripristinarle dal Cestino.}}"
     }
   },
   "share": {

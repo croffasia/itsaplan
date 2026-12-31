@@ -3,11 +3,21 @@ import {
   project,
   projectColumn,
   issue,
-  issueLabel,
-  issueFieldValue,
-  issueFieldOption,
+  issueActivity,
+  issueAttachment,
+  agentRun,
 } from '@repo/db';
-import { and, eq, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notInArray,
+  sql,
+  type SQLWrapper,
+} from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { listedOrder } from '#shared/reorder';
 import { assertAssignableMember, getAssignmentEligibility } from '#modules/members/service';
@@ -23,7 +33,6 @@ import { emitWebhookEvents, projectEventWanted } from '#modules/webhooks/emit';
 import { recordStatusChange } from '#modules/issues/status-history';
 import { hasUnfinishedStatusRuns, queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { pushLinkedIssueState } from '#modules/git/issue-sync';
-import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 
 export interface ColumnRow {
   id: number;
@@ -97,7 +106,7 @@ export async function wipLimitBreach(columnId: number, incoming = 1): Promise<Ht
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(issue)
-    .where(and(eq(issue.columnId, columnId), isNull(issue.archivedAt)));
+    .where(and(eq(issue.columnId, columnId), isNull(issue.archivedAt), isNull(issue.deletedAt)));
   if (count + incoming <= column.limit) return null;
 
   return new HttpError(
@@ -250,7 +259,7 @@ export async function countColumnIssues(
       archived: sql<number>`(count(*) filter (where ${issue.archivedAt} is not null))::int`,
     })
     .from(issue)
-    .where(eq(issue.columnId, columnId));
+    .where(and(eq(issue.columnId, columnId), isNull(issue.deletedAt)));
   return counts;
 }
 
@@ -294,7 +303,10 @@ export async function deleteColumn(
   let brokenLinks: BrokenTreeLinks | null = null;
   let issueIds: number[] = [];
   if (opts.mode === 'delete') {
-    const rows = await db.select({ id: issue.id }).from(issue).where(eq(issue.columnId, columnId));
+    const rows = await db
+      .select({ id: issue.id })
+      .from(issue)
+      .where(and(eq(issue.columnId, columnId), isNull(issue.deletedAt)));
     issueIds = rows.map((r) => r.id);
     if (opts.issueCount !== undefined && issueIds.length !== opts.issueCount) throw issuesChanged();
     brokenLinks = await readBrokenTreeLinks(issueIds);
@@ -324,17 +336,78 @@ export async function deleteColumn(
       rows = await tx
         .update(issue)
         .set({ columnId: opts.targetColumnId, updatedAt: sql`now()` })
-        .where(eq(issue.columnId, columnId))
+        .where(and(eq(issue.columnId, columnId), isNull(issue.deletedAt)))
         .returning({ id: issue.id });
+      await tx
+        .update(issue)
+        .set({ columnId: opts.targetColumnId })
+        .where(and(eq(issue.columnId, columnId), isNotNull(issue.deletedAt)));
     } else {
-      const inColumn = tx.select({ id: issue.id }).from(issue).where(eq(issue.columnId, columnId));
-      await tx.delete(issueFieldOption).where(inArray(issueFieldOption.issueId, inColumn));
-      await tx.delete(issueFieldValue).where(inArray(issueFieldValue.issueId, inColumn));
-      await tx.delete(issueLabel).where(inArray(issueLabel.issueId, inColumn));
-      rows = await tx.delete(issue).where(eq(issue.columnId, columnId)).returning({ id: issue.id });
+      const [fallback] = await tx
+        .select({ id: projectColumn.id })
+        .from(projectColumn)
+        .where(and(eq(projectColumn.projectId, projectId), ne(projectColumn.id, columnId)))
+        .orderBy(stateTypeOrder(projectColumn.stateType), projectColumn.position)
+        .limit(1);
+      if (!fallback) throw new HttpError(400, 'The last backlog column cannot be deleted');
+
+      const now = new Date();
+      rows = await tx
+        .update(issue)
+        .set({
+          columnId: fallback.id,
+          deletedAt: now,
+          deletedByUserId: actorUserId ?? null,
+          deletedByParentId: null,
+        })
+        .where(and(eq(issue.columnId, columnId), isNull(issue.deletedAt)))
+        .returning({ id: issue.id });
       const read = new Set(issueIds);
       if (rows.length !== read.size || rows.some((r) => !read.has(r.id))) throw issuesChanged();
-      await deleteThreadsWhere(tx, 'issueId', issueIds);
+      if (issueIds.length > 0) {
+        await tx
+          .update(issue)
+          .set({ parentId: null })
+          .where(
+            and(
+              inArray(issue.parentId, issueIds),
+              notInArray(issue.id, issueIds),
+              isNull(issue.deletedAt),
+            ),
+          );
+        await tx
+          .update(issueActivity)
+          .set({
+            deletedAt: now,
+            deletedByUserId: actorUserId ?? null,
+            deletedWith: 'issue',
+          })
+          .where(
+            and(
+              inArray(issueActivity.issueId, issueIds),
+              eq(issueActivity.kind, 'comment'),
+              isNull(issueActivity.deletedAt),
+            ),
+          );
+        await tx
+          .update(issueAttachment)
+          .set({
+            deletedAt: now,
+            deletedByUserId: actorUserId ?? null,
+            deletedWithParent: true,
+          })
+          .where(
+            and(inArray(issueAttachment.issueId, issueIds), isNull(issueAttachment.deletedAt)),
+          );
+        await tx
+          .update(agentRun)
+          .set({ status: 'canceled', finishedAt: now })
+          .where(and(inArray(agentRun.issueId, issueIds), eq(agentRun.status, 'pending')));
+      }
+      await tx
+        .update(issue)
+        .set({ columnId: fallback.id })
+        .where(and(eq(issue.columnId, columnId), isNotNull(issue.deletedAt)));
     }
     await tx.delete(projectColumn).where(eq(projectColumn.id, columnId));
     return rows.map((r) => r.id);

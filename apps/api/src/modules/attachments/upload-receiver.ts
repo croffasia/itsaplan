@@ -29,7 +29,7 @@ import {
   getChatAttachmentByPublicId,
 } from '#modules/chat-attachments/service';
 import { AttachmentResponse, uploadTokenParams } from './model';
-import { createAttachment, getAttachmentByPublicId } from './service';
+import { attachmentPublicIdExists, createAttachment } from './service';
 import {
   assertAttachmentFileAllowed,
   assertAttachmentUploadAllowed,
@@ -87,7 +87,7 @@ async function receiveUpload({
 
   if (ticket.target.kind === 'issue') {
     const { projectId, issueId, internal } = ticket.target;
-    if (await getAttachmentByPublicId(ticket.jti)) alreadyUsed();
+    if (await attachmentPublicIdExists(ticket.jti)) alreadyUsed();
     if ((await getIssueProjectId(issueId)) !== projectId) {
       throw new HttpError(404, 'Issue not found');
     }

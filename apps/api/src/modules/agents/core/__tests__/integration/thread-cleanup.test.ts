@@ -9,8 +9,8 @@ import { createAgent } from '#tests/helpers/agents';
 
 // Agent conversation threads live in Mastra's tables, which carry no foreign key of
 // ours, so they are deleted explicitly when what they are bound to goes away: the
-// agent, its project, the issue, or the schedule. Archiving an issue is reversible and
-// drops none of them.
+// agent, its project, a purged issue, or the schedule. Archiving or soft-deleting an
+// issue is reversible and keeps its threads until the issue is purged from trash.
 //
 // The runtime is not exercised — a live model call would be needed to produce a thread
 // — so threads are seeded through the memory module the same way a run creates them.
@@ -220,6 +220,12 @@ describe('agent thread cleanup', () => {
     expect(await messageCount(threadId)).toBe(2);
 
     expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+    expect(await threadExists(threadId)).toBe(true);
+
+    const trashed = asOwner.projects({ projectKey: 'MKT' }).trash({ kind: 'issue' })({
+      id: String(issue.id),
+    });
+    expect((await trashed.delete()).status).toBe(204);
     expect(await threadExists(threadId)).toBe(false);
     expect(await messageCount(threadId)).toBe(0);
   });
@@ -254,7 +260,7 @@ describe('agent thread cleanup', () => {
     expect(await messageCount(threadA)).toBe(1);
   });
 
-  it("deletes an issue's run threads with their messages when it is deleted", async () => {
+  it("keeps an issue's run threads on soft-delete and deletes them with their messages on purge", async () => {
     const { asOwner, columnId } = await setup();
     const a = await createInternalAgent(asOwner, 'Bot A', 'bota');
     const b = await createInternalAgent(asOwner, 'Bot B', 'botb');
@@ -268,13 +274,23 @@ describe('agent thread cleanup', () => {
     const res = await asOwner.issues({ issueId: issue.id }).delete();
     expect(res.status).toBe(204);
 
+    expect(await threadExists(threadA)).toBe(true);
+    expect(await threadExists(threadB)).toBe(true);
+    expect(await messageCount(threadA)).toBe(1);
+
+    const purge = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .trash({ kind: 'issue' })({ id: String(issue.id) })
+      .delete();
+    expect(purge.status).toBe(204);
+
     expect(await threadExists(threadA)).toBe(false);
     expect(await threadExists(threadB)).toBe(false);
     expect(await messageCount(threadA)).toBe(0);
     expect(await threadExists(kept)).toBe(true);
   });
 
-  it('deletes the run threads of the issues a bulk delete removes', async () => {
+  it('keeps run threads on bulk soft-delete and deletes them when purged from trash', async () => {
     const { asOwner, columnId } = await setup();
     const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
     const first = await createIssue(asOwner, columnId, 'First');
@@ -291,11 +307,21 @@ describe('agent thread cleanup', () => {
       .issues.bulk.delete.post({ ids: [first.id, second.id] });
     expect(res.status).toBe(200);
 
+    for (const thread of threads) expect(await threadExists(thread)).toBe(true);
+
+    for (const id of [first.id, second.id]) {
+      const purge = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .trash({ kind: 'issue' })({ id: String(id) })
+        .delete();
+      expect(purge.status).toBe(204);
+    }
+
     for (const thread of threads) expect(await threadExists(thread)).toBe(false);
     expect(await threadExists(kept)).toBe(true);
   });
 
-  it('deletes the run threads of the subtasks a delete cascades to', async () => {
+  it('keeps cascaded subtask run threads on soft-delete and deletes them when the parent is purged', async () => {
     const { asOwner, columnId } = await setup();
     const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
     const parent = await createIssue(asOwner, columnId, 'Parent');
@@ -307,10 +333,18 @@ describe('agent thread cleanup', () => {
       .delete(undefined, { query: { subtasks: 'cascade' } });
     expect(res.status).toBe(204);
 
+    expect(await threadExists(thread)).toBe(true);
+
+    const purge = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .trash({ kind: 'issue' })({ id: String(parent.id) })
+      .delete();
+    expect(purge.status).toBe(204);
+
     expect(await threadExists(thread)).toBe(false);
   });
 
-  it('deletes the run threads of the issues a deleted column takes with it', async () => {
+  it('keeps run threads of issues moved to trash by column delete until purged', async () => {
     const { asOwner } = await setup();
     const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
     const columns = asOwner.projects({ projectKey: 'MKT' }).columns;
@@ -320,6 +354,14 @@ describe('agent thread cleanup', () => {
 
     const res = await columns({ columnId: doomed.id }).delete({ mode: 'delete' });
     expect(res.status).toBe(204);
+
+    expect(await threadExists(thread)).toBe(true);
+
+    const purge = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .trash({ kind: 'issue' })({ id: String(issue.id) })
+      .delete();
+    expect(purge.status).toBe(204);
 
     expect(await threadExists(thread)).toBe(false);
   });

@@ -856,7 +856,9 @@ async function lastActivityAt(projectId: number): Promise<string | null> {
     .select({ createdAt: issueActivity.createdAt })
     .from(issueActivity)
     .innerJoin(issue, eq(issue.id, issueActivity.issueId))
-    .where(eq(issue.projectId, projectId))
+    .where(
+      and(eq(issue.projectId, projectId), isNull(issue.deletedAt), isNull(issueActivity.deletedAt)),
+    )
     .orderBy(desc(issueActivity.createdAt))
     .limit(1);
   return rows[0] ? iso(rows[0].createdAt) : null;

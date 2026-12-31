@@ -193,6 +193,7 @@ export async function listFeed(issueId: number, opts: FeedPageOptions = {}): Pro
       and(
         eq(issueActivity.issueId, issueId),
         isNull(issueActivity.replyToId),
+        isNull(issueActivity.deletedAt),
         feedFilterCondition(opts.filter),
         shownEntries(readsInternal),
         cursor
@@ -242,7 +243,13 @@ export async function countFeed(issueId: number, readsInternal: boolean): Promis
         ),
     })
     .from(issueActivity)
-    .where(and(eq(issueActivity.issueId, issueId), shownEntries(readsInternal)));
+    .where(
+      and(
+        eq(issueActivity.issueId, issueId),
+        isNull(issueActivity.deletedAt),
+        shownEntries(readsInternal),
+      ),
+    );
   const { comments, worklog, history } = counts;
   return { all: comments + worklog + history, comments, history, worklog };
 }
@@ -257,7 +264,13 @@ async function listReplies(parentIds: number[], readsInternal: boolean): Promise
     const rows = await db
       .select()
       .from(issueActivity)
-      .where(and(inArray(issueActivity.replyToId, level), shownEntries(readsInternal)))
+      .where(
+        and(
+          inArray(issueActivity.replyToId, level),
+          isNull(issueActivity.deletedAt),
+          shownEntries(readsInternal),
+        ),
+      )
       .orderBy(issueActivity.createdAt, issueActivity.id);
     replies.push(...rows.map(mapFeedItem));
     level = rows.map((row) => row.id);
@@ -288,6 +301,7 @@ export async function listFeedRange(
     .where(
       and(
         eq(issueActivity.issueId, issueId),
+        isNull(issueActivity.deletedAt),
         gte(issueActivity.createdAt, fromDate),
         toDate ? lt(issueActivity.createdAt, toDate) : undefined,
         shownEntries(readsInternal),
@@ -403,7 +417,7 @@ export async function createComment(input: {
         internal: issueActivity.internal,
       })
       .from(issueActivity)
-      .where(eq(issueActivity.id, replyToId));
+      .where(and(eq(issueActivity.id, replyToId), isNull(issueActivity.deletedAt)));
     if (!parent || parent.issueId !== input.issueId || parent.kind !== 'comment')
       throw new HttpError(400, NOT_A_PARENT_COMMENT);
     internal ||= parent.internal;
@@ -467,7 +481,14 @@ export async function getCommentRef(commentId: number): Promise<CommentRef | nul
     })
     .from(issueActivity)
     .innerJoin(issue, eq(issue.id, issueActivity.issueId))
-    .where(and(eq(issueActivity.id, commentId), eq(issueActivity.kind, 'comment')));
+    .where(
+      and(
+        eq(issueActivity.id, commentId),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+        isNull(issue.deletedAt),
+      ),
+    );
   const row = rows[0];
   return row?.issueId == null ? null : { ...row, issueId: row.issueId };
 }
@@ -489,12 +510,18 @@ export async function updateComment(
   const [before] = await db
     .select()
     .from(issueActivity)
-    .where(and(eq(issueActivity.id, commentId), eq(issueActivity.kind, 'comment')));
+    .where(
+      and(
+        eq(issueActivity.id, commentId),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+      ),
+    );
   if (!before) throw new HttpError(404, 'Comment not found');
   const [row] = await db
     .update(issueActivity)
     .set({ body, editedAt: new Date() })
-    .where(eq(issueActivity.id, commentId))
+    .where(and(eq(issueActivity.id, commentId), isNull(issueActivity.deletedAt)))
     .returning();
   if (!row) throw new HttpError(404, 'Comment not found');
   const [comment] = await withCommentDetails([mapFeedItem(row)]);
@@ -522,12 +549,10 @@ export async function updateComment(
   return comment;
 }
 
-// Deletes a comment; its replies cascade away with it (reply_to_id FK), but for internal ones
-// the person deleting does not read: those take its place. On an issue linked to a repository
-// issue all replies stay, one level up: the repository issue has no threads, so deleting
-// there or here takes no other comment with it. The change log keeps a comment_deleted
-// entry, and subscribed webhooks receive the comment as it read. Returns false when there is
-// no such comment.
+// Soft-deletes a comment, moving it and its active replies to the project trash, except internal
+// replies the person deleting does not read: those take its place. On an issue linked to a
+// repository issue, direct active replies move up one level because the repository issue has no
+// threads. Returns false when no active comment matches.
 export async function deleteComment(
   commentId: number,
   actor: ActivityActor,
@@ -536,34 +561,81 @@ export async function deleteComment(
   const [before] = await db
     .select()
     .from(issueActivity)
-    .where(and(eq(issueActivity.id, commentId), eq(issueActivity.kind, 'comment')));
+    .where(
+      and(
+        eq(issueActivity.id, commentId),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+      ),
+    );
   if (!before) return false;
-  // Read first: the reactions are deleted with the comment.
   const [comment] = await withCommentDetails([mapFeedItem(before)]);
   const actorUserId = actorId(actor);
-  if (await isRepositoryIssue(comment.issueId))
-    await db
-      .update(issueActivity)
-      .set({ replyToId: comment.replyToId })
-      .where(eq(issueActivity.replyToId, commentId));
-  else if (!actorUserId || !(await readsInternalComments(projectId, { id: actorUserId })))
-    await keepInternalReplies(comment);
+  const syncedRepo = await isRepositoryIssue(comment.issueId);
+  const canReadInternal =
+    actorUserId != null && (await readsInternalComments(projectId, { id: actorUserId }));
   const sendHostDelete = await hostCommentDelete(comment, actorUserId);
-  await db.delete(issueActivity).where(eq(issueActivity.id, commentId));
+  const now = new Date();
+  const updated = await db.transaction(async (tx) => {
+    const [marked] = await tx
+      .update(issueActivity)
+      .set({
+        deletedAt: now,
+        deletedByUserId: actorUserId,
+        deletedWith: null,
+      })
+      .where(and(eq(issueActivity.id, commentId), isNull(issueActivity.deletedAt)))
+      .returning({ id: issueActivity.id });
+    if (!marked) return false;
+    if (syncedRepo) {
+      await tx
+        .update(issueActivity)
+        .set({ replyToId: comment.replyToId })
+        .where(and(eq(issueActivity.replyToId, commentId), isNull(issueActivity.deletedAt)));
+      return true;
+    }
+    if (!canReadInternal) await keepInternalReplies(comment, tx);
+    const descendantIds: number[] = [];
+    let level = [commentId];
+    while (level.length > 0) {
+      const children = await tx
+        .select({ id: issueActivity.id })
+        .from(issueActivity)
+        .where(and(inArray(issueActivity.replyToId, level), isNull(issueActivity.deletedAt)));
+      level = children.map((row) => row.id);
+      descendantIds.push(...level);
+    }
+    if (descendantIds.length > 0) {
+      await tx
+        .update(issueActivity)
+        .set({
+          deletedAt: now,
+          deletedByUserId: actorUserId,
+          deletedWith: 'comment',
+        })
+        .where(and(inArray(issueActivity.id, descendantIds), isNull(issueActivity.deletedAt)));
+    }
+    return true;
+  });
+  if (!updated) return false;
   await recordCommentChange(comment, 'comment_deleted', actor);
   await emitCommentEvent(projectId, 'comment.deleted', comment, actorUserId);
   await sendHostDelete();
   return true;
 }
 
-// Puts the internal replies anywhere under the comment in its place, each with the replies to it.
-async function keepInternalReplies({ id, replyToId }: FeedItemRow): Promise<void> {
-  await db.execute(sql`
+// Puts active internal replies anywhere under the comment in its place, each with its own replies.
+async function keepInternalReplies(
+  { id, replyToId }: FeedItemRow,
+  executor: Pick<typeof db, 'execute'>,
+): Promise<void> {
+  await executor.execute(sql`
     WITH RECURSIVE thread AS (
       SELECT id, internal FROM issue_activity WHERE id = ${id}
       UNION ALL
       SELECT a.id, a.internal FROM issue_activity a
-        JOIN thread t ON a.reply_to_id = t.id WHERE NOT t.internal
+        JOIN thread t ON a.reply_to_id = t.id
+       WHERE NOT t.internal AND a.deleted_at IS NULL
     )
     UPDATE issue_activity a SET reply_to_id = ${replyToId}
       FROM thread t WHERE a.id = t.id AND t.internal`);

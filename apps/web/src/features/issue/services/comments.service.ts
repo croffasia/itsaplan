@@ -127,6 +127,7 @@ export function useDeleteComment() {
     onSuccess: (_data, { issueId }) => {
       void qc.invalidateQueries({ queryKey: qk.feed(issueId) });
       void qc.invalidateQueries({ queryKey: qk.attachments(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.anyTrash });
     },
   });
 }

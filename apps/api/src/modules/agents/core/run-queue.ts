@@ -328,6 +328,7 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
       WITH due AS MATERIALIZED (
         SELECT id FROM agent_run q
         WHERE q.status = 'pending' AND q.next_attempt_at <= now()
+          AND (q.issue_id IS NULL OR EXISTS (SELECT 1 FROM issue i WHERE i.id = q.issue_id AND i.deleted_at IS NULL))
           AND (SELECT kind FROM ai_agent a WHERE a.id = q.agent_id) = 'internal'
           AND ${runTurn}
         ORDER BY q.next_attempt_at, q.id
@@ -352,7 +353,8 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
         r.thread_id AS "threadId",
         r.continues_thread AS "continuesThread",
         r.attempts,
-        r.source_activity_id AS "sourceActivityId",
+        (SELECT a.id FROM issue_activity a
+           WHERE a.id = r.source_activity_id AND a.deleted_at IS NULL) AS "sourceActivityId",
         r.internal,
         r.document_id AS "documentId",
         r.source_document_comment_id AS "sourceDocumentCommentId",
@@ -484,12 +486,12 @@ async function loadThreadContext(sourceActivityId: number | null): Promise<strin
     WITH RECURSIVE chain AS (
       SELECT a.id, a.reply_to_id, a.actor_name, a.actor_source, a.body, 0 AS depth
         FROM issue_activity a
-       WHERE a.id = ${sourceActivityId}
+       WHERE a.id = ${sourceActivityId} AND a.deleted_at IS NULL
       UNION ALL
       SELECT p.id, p.reply_to_id, p.actor_name, p.actor_source, p.body, c.depth + 1
         FROM issue_activity p
         JOIN chain c ON p.id = c.reply_to_id
-       WHERE c.depth < ${THREAD_CONTEXT_DEPTH}
+       WHERE c.depth < ${THREAD_CONTEXT_DEPTH} AND p.deleted_at IS NULL
     )
     SELECT actor_name AS "actorName", actor_source AS "actorSource", body
       FROM chain WHERE depth > 0 ORDER BY depth DESC
@@ -807,7 +809,7 @@ export async function listAgentRuns(
       projectKey: project.key,
     })
     .from(agentRun)
-    .leftJoin(issue, eq(issue.id, agentRun.issueId))
+    .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
     .leftJoin(project, eq(project.id, issue.projectId))
     .leftJoin(projectDocument, eq(projectDocument.id, agentRun.documentId))
     .leftJoin(initiative, eq(initiative.id, agentRun.initiativeId))
@@ -829,7 +831,7 @@ export async function listAgentRuns(
       status: r.status,
       executionState: r.executionState,
       trigger: r.trigger as AgentRunTrigger,
-      issueId: r.issueId,
+      issueId: r.issueSeq != null ? r.issueId : null,
       issueIdentifier: r.projectKey && r.issueSeq != null ? `${r.projectKey}-${r.issueSeq}` : null,
       issueTitle: r.issueTitle ?? null,
       documentId: r.documentId,

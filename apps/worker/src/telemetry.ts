@@ -172,10 +172,11 @@ async function readSnapshot(): Promise<Snapshot> {
     SELECT
       (SELECT count(*)::int FROM "user") AS "users",
       (SELECT count(*)::int FROM project) AS "projects",
-      (SELECT count(*)::int FROM issue) AS "issues",
+      (SELECT count(*)::int FROM issue WHERE deleted_at IS NULL) AS "issues",
       (SELECT count(*)::int FROM issue
-        WHERE created_at > now() - interval '30 days') AS "issuesCreated30d",
-      (SELECT (coalesce(sum(size_bytes), 0) / 1048576)::int FROM issue_attachment)
+        WHERE deleted_at IS NULL AND created_at > now() - interval '30 days') AS "issuesCreated30d",
+      (SELECT (coalesce(sum(size_bytes), 0) / 1048576)::int FROM issue_attachment
+        WHERE deleted_at IS NULL)
         AS "attachmentMb",
       (SELECT count(*)::int FROM ai_agent) AS "agents",
       (SELECT count(*)::int FROM ai_agent WHERE kind = 'internal') AS "internalAgents",
@@ -324,7 +325,8 @@ export async function readActivity(): Promise<Activity> {
       SELECT i.project_id
       FROM issue_activity ia
       JOIN issue i ON i.id = ia.issue_id
-      WHERE ia.created_at > now() - interval '24 hours' AND ia.actor_user_id IS NOT NULL
+      WHERE i.deleted_at IS NULL AND ia.deleted_at IS NULL
+        AND ia.created_at > now() - interval '24 hours' AND ia.actor_user_id IS NOT NULL
       UNION
       SELECT project_id FROM project_document
       WHERE project_id IS NOT NULL AND updated_at > now() - interval '24 hours'
@@ -336,7 +338,7 @@ export async function readActivity(): Promise<Activity> {
     ),
     closed AS (
       SELECT delegate_user_id FROM issue
-      WHERE id IN (SELECT issue_id FROM issue_status
+      WHERE deleted_at IS NULL AND id IN (SELECT issue_id FROM issue_status
         WHERE state_type = 'completed' AND entered_at > now() - interval '24 hours')
     )
     SELECT

@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {Excluir # issue} other {Excluir # issues}}",
-      "description": "{count, plural, one {Seus comentários, atividade e anexos também serão excluídos.} other {Os comentários, atividade e anexos delas também serão excluídos.}} Isso não pode ser desfeito."
+      "description": "{count, plural, one {Seus comentários e anexos também vão para a Lixeira. Você pode restaurá-lo pela Lixeira.} other {Seus comentários e anexos também vão para a Lixeira. Você pode restaurá-los pela Lixeira.}}"
     }
   },
   "share": {

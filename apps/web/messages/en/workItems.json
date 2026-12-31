@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {Delete # issue} other {Delete # issues}}",
-      "description": "{count, plural, one {Its comments, activity and attachments will be deleted too.} other {Their comments, activity and attachments will be deleted too.}} This cannot be undone."
+      "description": "{count, plural, one {Its comments and attachments move to Trash too. You can restore it from Trash.} other {Their comments and attachments move to Trash too. You can restore them from Trash.}}"
     }
   },
   "share": {

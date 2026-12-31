@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, other {删除 # 个工作项}}",
-      "description": "其评论、活动记录和附件也会被删除。此操作无法撤销。"
+      "description": "{count, plural, one {其评论和附件也会移至回收站。你可以从回收站恢复。} other {它们的评论和附件也会移至回收站。你可以从回收站恢复。}}"
     }
   },
   "share": {

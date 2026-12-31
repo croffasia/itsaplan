@@ -366,14 +366,11 @@ export const attachmentRoutes = new Elysia({
         await removeAttachmentEmbeds(existing.issueId, existing.publicId);
         return noContent();
       }
-      const row = await deleteAttachmentByPublicId(params.publicId);
+      const row = await deleteAttachmentByPublicId(params.publicId, requireUser(user).id);
       if (!row) throw new HttpError(404, 'Attachment not found');
       // Strip any embed of this attachment from the issue description and its
       // markdown field values, so no broken image is left behind.
       await removeAttachmentEmbeds(row.issueId, row.publicId);
-      // Row is already gone; a failed object delete only orphans bytes, so don't
-      // fail the request over it.
-      await deleteAttachmentObject(row.s3Key);
       return noContent();
     },
     {
@@ -382,7 +379,7 @@ export const attachmentRoutes = new Elysia({
       detail: {
         summary: 'Delete an attachment',
         description:
-          'Permanently delete an attachment. Returns 409 while a comment embeds the file: ' +
+          'Move an attachment to the project trash. Returns 409 while a comment embeds the file: ' +
           'remove it from the comment first.',
         ...mcpTool('delete_attachment'),
       },
@@ -432,7 +429,9 @@ export const attachmentRoutes = new Elysia({
     '/attachments/:publicId/raw',
     async ({ params, query, request }) => {
       const row = await getAttachmentByPublicId(params.publicId);
-      if (!row || (await inLockedWorkspace(() => getIssueProjectId(row.issueId)))) {
+      if (!row) throw new HttpError(404, 'Attachment not found');
+      const projectId = await getIssueProjectId(row.issueId);
+      if (projectId == null || (await inLockedWorkspace(async () => projectId))) {
         throw new HttpError(404, 'Attachment not found');
       }
       return attachmentObjectResponse({

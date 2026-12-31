@@ -110,15 +110,27 @@ const callerOf = (agent: { userId: string; teamId: number }, work: AgentWork | n
 // Whether the call writes an internal comment or file, answers an internal comment or changes one.
 async function isInternalCall(args: Record<string, unknown>): Promise<boolean> {
   if (args.internal === true) return true;
-  // A comment of a page has a uuid.
-  const commentIds = [args.commentId, args.replyToId].filter(isRowId);
-  const [comments, files] = await Promise.all([
-    db.$count(issueActivity, and(inArray(issueActivity.id, commentIds), issueActivity.internal)),
+  // A comment of a page has a uuid; a trash route passes its id as a string next to `kind`.
+  const trashCommentId =
+    args.kind === 'comment' && typeof args.id === 'string' && /^\d+$/.test(args.id)
+      ? Number(args.id)
+      : undefined;
+  const commentIds = [args.commentId, args.replyToId, trashCommentId].filter(isRowId);
+  const publicId =
     typeof args.publicId === 'string'
+      ? args.publicId
+      : args.kind === 'attachment' && typeof args.id === 'string'
+        ? args.id
+        : null;
+  const [comments, files] = await Promise.all([
+    commentIds.length > 0
+      ? db.$count(issueActivity, and(inArray(issueActivity.id, commentIds), issueActivity.internal))
+      : 0,
+    publicId !== null
       ? db.$count(
           issueAttachment,
           and(
-            sql`${issueAttachment.publicId}::text = ${args.publicId.toLowerCase()}`,
+            sql`${issueAttachment.publicId}::text = ${publicId.toLowerCase()}`,
             issueAttachment.internal,
           ),
         )

@@ -285,6 +285,7 @@ async function linkedIssue(repository: SyncedRepository, number: number) {
         eq(gitIssueLink.repositoryId, repository.id),
         eq(gitIssueLink.number, number),
         eq(issue.projectId, repository.projectId),
+        isNull(issue.deletedAt),
       ),
     )
     .limit(1);
@@ -434,6 +435,8 @@ async function applyCommentChange(
         eq(gitCommentLink.repositoryId, repository.id),
         eq(gitCommentLink.externalId, event.id),
         eq(issue.projectId, repository.projectId),
+        isNull(issue.deletedAt),
+        isNull(issueActivity.deletedAt),
       ),
     )
     .limit(1);
@@ -581,7 +584,7 @@ export async function getLinkedRepositoryIssue(
       gitProviderConnection,
       eq(gitManagedRepository.connectionId, gitProviderConnection.id),
     )
-    .where(and(eq(gitIssueLink.issueId, issueId), sameProject))
+    .where(and(eq(gitIssueLink.issueId, issueId), sameProject, isNull(issue.deletedAt)))
     .limit(1);
   if (!row) return null;
   const { projectId, issueSync, issueComments, issueCommentsPush, ...linked } = row;

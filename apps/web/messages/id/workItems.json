@@ -113,7 +113,7 @@
     },
     "delete": {
       "confirm": "{count, plural, one {Hapus # issue} other {Hapus # issue}}",
-      "description": "Komentar, aktivitas, dan lampirannya juga akan dihapus. Tindakan ini tidak dapat dibatalkan."
+      "description": "{count, plural, one {Komentar dan lampirannya juga dipindahkan ke Sampah. Anda dapat memulihkannya dari Sampah.} other {Komentar dan lampirannya juga dipindahkan ke Sampah. Anda dapat memulihkannya dari Sampah.}}"
     }
   },
   "share": {

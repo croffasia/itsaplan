@@ -435,8 +435,18 @@ async function loadProjectFacts(projectIds: number[]): Promise<(id: number) => P
     activityRows,
   ] = await Promise.all([
     countByOwner(projectMember, projectMember.projectId, projectIds),
-    countByOwner(issue, issue.projectId, projectIds, isNull(issue.archivedAt)),
-    countByOwner(issue, issue.projectId, projectIds, isNotNull(issue.archivedAt)),
+    countByOwner(
+      issue,
+      issue.projectId,
+      projectIds,
+      and(isNull(issue.archivedAt), isNull(issue.deletedAt)),
+    ),
+    countByOwner(
+      issue,
+      issue.projectId,
+      projectIds,
+      and(isNotNull(issue.archivedAt), isNull(issue.deletedAt)),
+    ),
     countByTeamOfProject(initiative, initiative.teamId, projectIds),
     countByOwner(projectDashboard, projectDashboard.projectId, projectIds),
     countByOwner(projectView, projectView.projectId, projectIds),
@@ -457,7 +467,13 @@ async function loadProjectFacts(projectIds: number[]): Promise<(id: number) => P
       .select({ projectId: issue.projectId, createdAt: issueActivity.createdAt })
       .from(issueActivity)
       .innerJoin(issue, eq(issue.id, issueActivity.issueId))
-      .where(inArray(issue.projectId, projectIds)),
+      .where(
+        and(
+          inArray(issue.projectId, projectIds),
+          isNull(issue.deletedAt),
+          isNull(issueActivity.deletedAt),
+        ),
+      ),
   ]);
 
   const lastActivity = new Map<number, Date>();
@@ -650,7 +666,9 @@ async function loadTeamCounts(teamIds: number[]): Promise<(id: number) => Instan
       .select({ teamId: project.teamId, count: sql<number>`count(*)::int` })
       .from(issue)
       .innerJoin(project, eq(project.id, issue.projectId))
-      .where(and(inArray(project.teamId, teamIds), isNull(issue.archivedAt)))
+      .where(
+        and(inArray(project.teamId, teamIds), isNull(issue.archivedAt), isNull(issue.deletedAt)),
+      )
       .groupBy(project.teamId)
       .then((rows) => new Map(rows.map((r) => [r.teamId, r.count]))),
     countByOwner(aiAgent, aiAgent.teamId, teamIds),
@@ -745,7 +763,10 @@ export async function listInstanceTeamProjects(
       })
       .from(project)
       .leftJoin(projectMember, eq(projectMember.projectId, project.id))
-      .leftJoin(issue, and(eq(issue.projectId, project.id), isNull(issue.archivedAt)))
+      .leftJoin(
+        issue,
+        and(eq(issue.projectId, project.id), isNull(issue.archivedAt), isNull(issue.deletedAt)),
+      )
       .where(where)
       .groupBy(project.id)
       .orderBy(project.key)

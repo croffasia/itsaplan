@@ -75,6 +75,7 @@ function openIssues(ended: Ended): Promise<{ id: number }[]> {
       and(
         eq(issue.cycleId, ended.id),
         isNull(issue.archivedAt),
+        isNull(issue.deletedAt),
         notInArray(projectColumn.stateType, ['completed', 'canceled']),
         plansInto,
         isNull(project.archivedAt),

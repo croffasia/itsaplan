@@ -81,6 +81,7 @@ async function countOpenIssues(teamId: number, cycleIds: number[]): Promise<numb
           eq(project.teamId, teamId),
           eq(project.cyclesEnabled, true),
           isNull(issue.archivedAt),
+          isNull(issue.deletedAt),
           notInArray(projectColumn.stateType, ['completed', 'canceled']),
         ),
       )

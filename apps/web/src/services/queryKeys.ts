@@ -114,6 +114,10 @@ export const qk = {
   anyFavorites: ['favorites'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
+  // A project's trash (soft-deleted issues, comments, attachments).
+  anyTrash: ['trash'] as const,
+  projectTrash: (projectKey: string) => ['trash', projectKey] as const,
+  trash: (projectKey: string, params: unknown) => ['trash', projectKey, params] as const,
   // Command-palette issue search: a project, the search term, and whether the other
   // projects' hits are shown beside these.
   issueSearch: (projectKey: string, q: string, allProjects: boolean) =>

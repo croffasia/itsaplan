@@ -298,6 +298,187 @@ describe('sync', () => {
     });
   });
 
+  describe('trash scope', () => {
+    it('moves on issue delete, restore and purge, and stays put on active writes', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      const scope = `trash:${projectId}`;
+
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      await asOwner.issues({ issueId: issue.id }).patch({ title: 'Renamed' });
+      expect(await rev(asOwner, scope)).toBe('0');
+
+      expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+      const deleted = await rev(asOwner, scope);
+      expect(deleted).not.toBe('0');
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'issue' })({ id: String(issue.id) })
+            .restore.post()
+        ).status,
+      ).toBe(200);
+      const restored = await rev(asOwner, scope);
+      expect(restored).not.toBe(deleted);
+
+      expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+      const deletedAgain = await rev(asOwner, scope);
+      expect(deletedAgain).not.toBe(restored);
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'issue' })({ id: String(issue.id) })
+            .delete()
+        ).status,
+      ).toBe(204);
+      expect(await rev(asOwner, scope)).not.toBe(deletedAgain);
+    });
+
+    it('moves on comment delete, restore and purge, including purge under a deleted issue', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      const scope = `trash:${projectId}`;
+      const board = `board:${projectId}`;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const comment = (await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'hi' }))
+        .data!;
+      expect(await rev(asOwner, scope)).toBe('0');
+      const boardBefore = await rev(asOwner, board);
+
+      expect((await asOwner.comments({ commentId: comment.id }).delete()).status).toBe(204);
+      const deleted = await rev(asOwner, scope);
+      expect(deleted).not.toBe('0');
+      expect(await rev(asOwner, board)).toBe(boardBefore);
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'comment' })({ id: String(comment.id) })
+            .restore.post()
+        ).status,
+      ).toBe(200);
+      const restored = await rev(asOwner, scope);
+      expect(restored).not.toBe(deleted);
+
+      expect((await asOwner.comments({ commentId: comment.id }).delete()).status).toBe(204);
+      const deletedAgain = await rev(asOwner, scope);
+      expect(deletedAgain).not.toBe(restored);
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'comment' })({ id: String(comment.id) })
+            .delete()
+        ).status,
+      ).toBe(204);
+      const purgedActive = await rev(asOwner, scope);
+      expect(purgedActive).not.toBe(deletedAgain);
+
+      // An independently deleted comment stays in trash after its issue is soft-deleted;
+      // purging it still moves the trash marker without recreating issue:<id>.
+      const second = (await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'orphan' }))
+        .data!;
+      expect((await asOwner.comments({ commentId: second.id }).delete()).status).toBe(204);
+      expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+      const beforeOrphanPurge = await rev(asOwner, scope);
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'comment' })({ id: String(second.id) })
+            .delete()
+        ).status,
+      ).toBe(204);
+      expect(await rev(asOwner, scope)).not.toBe(beforeOrphanPurge);
+      expect(await rev(asOwner, `issue:${issue.id}`)).toBe('0');
+    });
+
+    it('moves on attachment delete, restore and purge, including purge under a deleted issue', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      const scope = `trash:${projectId}`;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const upload = (name: string) =>
+        asOwner
+          .issues({ issueId: issue.id })
+          .attachments.post({ file: new File(['data'], name, { type: 'text/plain' }) });
+
+      const att = (await upload('a.txt')).data!;
+      expect(await rev(asOwner, scope)).toBe('0');
+
+      expect((await asOwner.attachments({ publicId: att.id }).delete()).status).toBe(204);
+      const deleted = await rev(asOwner, scope);
+      expect(deleted).not.toBe('0');
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'attachment' })({ id: att.id })
+            .restore.post()
+        ).status,
+      ).toBe(200);
+      const restored = await rev(asOwner, scope);
+      expect(restored).not.toBe(deleted);
+
+      expect((await asOwner.attachments({ publicId: att.id }).delete()).status).toBe(204);
+      const deletedAgain = await rev(asOwner, scope);
+      expect(deletedAgain).not.toBe(restored);
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'attachment' })({ id: att.id })
+            .delete()
+        ).status,
+      ).toBe(204);
+      const purgedActive = await rev(asOwner, scope);
+      expect(purgedActive).not.toBe(deletedAgain);
+
+      const second = (await upload('b.txt')).data!;
+      expect((await asOwner.attachments({ publicId: second.id }).delete()).status).toBe(204);
+      expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+      const beforeOrphanPurge = await rev(asOwner, scope);
+
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .trash({ kind: 'attachment' })({ id: second.id })
+            .delete()
+        ).status,
+      ).toBe(204);
+      expect(await rev(asOwner, scope)).not.toBe(beforeOrphanPurge);
+      expect(await rev(asOwner, `issue:${issue.id}`)).toBe('0');
+    });
+
+    it('hides the trash scope from non-members and members without work_items read', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      const scope = `trash:${projectId}`;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+      expect(await rev(asOwner, scope)).not.toBe('0');
+
+      const outsider = authedApi((await signUpTestUser()).cookie);
+      expect(await rev(outsider, scope)).toBe('0');
+
+      const { userId, api: asMember } = await addMember(asOwner);
+      expect(await rev(asMember, scope)).not.toBe('0');
+
+      const role = (await createRole(asOwner, 'MKT', { name: 'Guest', permissions: {} })).data!;
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .members({ userId })
+        .patch({ role: 'member', roleId: role.id });
+      expect(await rev(asMember, scope)).toBe('0');
+    });
+  });
+
   describe('issue scope', () => {
     it('moves on an edit and on a comment', async () => {
       const { asOwner, columnId } = await setup();
@@ -331,7 +512,7 @@ describe('sync', () => {
       expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe(before);
     });
 
-    it('is dropped when the issue is deleted', async () => {
+    it('is dropped when the issue is deleted and returns when restored from trash', async () => {
       const { asOwner, columnId } = await setup();
       const issue = (await createIssue(asOwner, columnId)).data!;
       expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe('0');
@@ -339,6 +520,25 @@ describe('sync', () => {
       const res = await asOwner.issues({ issueId: issue.id }).delete();
       expect(res.status).toBe(204);
 
+      expect(await rev(asOwner, `issue:${issue.id}`)).toBe('0');
+
+      const restored = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .trash({ kind: 'issue' })({ id: String(issue.id) })
+        .restore.post();
+      expect(restored.status).toBe(200);
+      expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe('0');
+    });
+
+    it('stays dropped when an issue with comments is soft-deleted', async () => {
+      const { asOwner, columnId } = await setup();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const comment = await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'hello' });
+      expect(comment.status).toBe(201);
+      expect(await rev(asOwner, `issue:${issue.id}`)).not.toBe('0');
+
+      const res = await asOwner.issues({ issueId: issue.id }).delete();
+      expect(res.status).toBe(204);
       expect(await rev(asOwner, `issue:${issue.id}`)).toBe('0');
     });
   });

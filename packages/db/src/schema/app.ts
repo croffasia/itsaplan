@@ -2236,6 +2236,13 @@ export const issue = pgTable(
     // moment the link reads as revoked everywhere, and the api's share-expiry sweep
     // clears the token.
     shareExpiresAt: timestamp('share_expires_at', { withTimezone: true }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedByUserId: text('deleted_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    deletedByParentId: integer('deleted_by_parent_id').references((): AnyPgColumn => issue.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2247,7 +2254,13 @@ export const issue = pgTable(
     // auto-archive sweep (still-active issues in a project).
     index('issue_project_active_idx')
       .on(t.projectId, t.columnId)
-      .where(sql`${t.archivedAt} IS NULL`),
+      .where(sql`${t.archivedAt} IS NULL AND ${t.deletedAt} IS NULL`),
+    index('issue_project_deleted_idx')
+      .on(t.projectId, t.deletedAt)
+      .where(sql`${t.deletedAt} IS NOT NULL`),
+    index('issue_deleted_by_parent_idx')
+      .on(t.deletedByParentId)
+      .where(sql`${t.deletedByParentId} IS NOT NULL`),
     // Backs the import duplicate check: the titles a project already holds,
     // archived ones included, normalised the way titleKey compares them.
     index('issue_project_title_idx').on(t.projectId, sql`lower(btrim(${t.title}))`),
@@ -2634,9 +2647,19 @@ export const issueAttachment = pgTable(
     // Only the readers of internal comments see the file. A file uploaded in a comment box starts
     // so and is opened to everyone by the first comment for everyone that embeds it.
     internal: boolean('internal').notNull().default(false),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedByUserId: text('deleted_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    deletedWithParent: boolean('deleted_with_parent').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('issue_attachment_issue_idx').on(t.issueId)],
+  (t) => [
+    index('issue_attachment_issue_idx').on(t.issueId),
+    index('issue_attachment_deleted_idx')
+      .on(t.issueId, t.deletedAt)
+      .where(sql`${t.deletedAt} IS NOT NULL`),
+  ],
 );
 
 export const issueDevelopmentLink = pgTable(
@@ -2875,10 +2898,19 @@ export const issueActivity = pgTable(
     payload: jsonb('payload').$type<ActivityPayload>().notNull().default({}),
     // Set when a comment is edited; null on entries never changed.
     editedAt: timestamp('edited_at', { withTimezone: true }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedByUserId: text('deleted_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    deletedWith: text('deleted_with'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check('issue_activity_kind_check', sql`${t.kind} IN ('comment', 'activity')`),
+    check(
+      'issue_activity_deleted_with_check',
+      sql`${t.deletedWith} IS NULL OR ${t.deletedWith} IN ('issue', 'comment')`,
+    ),
     // Exactly one owner: an issue row or an initiative row, never both or neither.
     check(
       'issue_activity_owner_check',
@@ -2886,6 +2918,9 @@ export const issueActivity = pgTable(
     ),
     index('issue_activity_issue_idx').on(t.issueId, t.createdAt.desc(), t.id.desc()),
     index('issue_activity_reply_idx').on(t.replyToId),
+    index('issue_activity_deleted_idx')
+      .on(t.issueId, t.deletedAt)
+      .where(sql`${t.deletedAt} IS NOT NULL`),
     index('issue_activity_initiative_idx').on(t.initiativeId, t.createdAt.desc(), t.id.desc()),
     // Backs the count of issues created per week: one entry per issue.
     index('issue_activity_creation_idx')

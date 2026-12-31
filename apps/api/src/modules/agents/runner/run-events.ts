@@ -141,7 +141,7 @@ export async function visibleRun(runId: number, viewerId: string) {
       initiatorUserId: agentRun.requestedByUserId,
     })
     .from(agentRun)
-    .leftJoin(issue, eq(issue.id, agentRun.issueId))
+    .leftJoin(issue, and(eq(issue.id, agentRun.issueId), isNull(issue.deletedAt)))
     .where(
       and(
         eq(agentRun.id, runId),

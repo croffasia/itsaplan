@@ -1020,6 +1020,10 @@ describe('agent approvals', () => {
     const other = await onInitiative(asOther);
     expect(other.status).toBe(200);
     expect(other.data!.items).toEqual([]);
+
+    // Once the linked issue is trashed, the request is no longer outlined on the initiative.
+    expect((await asOwner.issues({ issueId }).delete()).status).toBe(204);
+    expect((await onInitiative(asReader)).data!.items).toEqual([]);
   });
 
   it('of a run on a private page offers no decision to who cannot open it', async () => {

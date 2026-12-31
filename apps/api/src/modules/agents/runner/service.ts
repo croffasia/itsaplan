@@ -270,6 +270,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     WHERE r.id = (
       SELECT id FROM agent_run q
       WHERE q.agent_id = ${agentId} AND q.status = 'pending' AND q.next_attempt_at <= now()
+        AND (q.issue_id IS NULL OR EXISTS (SELECT 1 FROM issue i WHERE i.id = q.issue_id AND i.deleted_at IS NULL))
         AND ${runTurn}
       ORDER BY q.next_attempt_at, q.id
       FOR UPDATE SKIP LOCKED
@@ -317,7 +318,8 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
          FROM issue i JOIN "user" u ON u.id = i.assignee_user_id
          LEFT JOIN ai_agent ag ON ag.user_id = u.id
          WHERE i.id = r.issue_id) AS "assigneeUsername",
-      r.source_activity_id AS "sourceActivityId",
+      (SELECT a.id FROM issue_activity a
+         WHERE a.id = r.source_activity_id AND a.deleted_at IS NULL) AS "sourceActivityId",
       r.internal,
       r.document_id AS "documentId",
       r.source_document_comment_id AS "sourceDocumentCommentId",

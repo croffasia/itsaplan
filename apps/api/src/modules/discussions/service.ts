@@ -111,6 +111,7 @@ function aboutComment(shown?: SQL): SQL {
   const comment = and(
     eq(issueActivity.id, notification.sourceActivityId),
     eq(issueActivity.kind, 'comment'),
+    isNull(issueActivity.deletedAt),
     shown,
   );
   return and(
@@ -224,13 +225,14 @@ function followedDiscussions(
       lastAt: sql<string>`max(${issueActivity.createdAt})`.as('last_at'),
     })
     .from(issueWatcher)
-    .innerJoin(issue, eq(issue.id, issueWatcher.issueId))
+    .innerJoin(issue, and(eq(issue.id, issueWatcher.issueId), isNull(issue.deletedAt)))
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(
       issueActivity,
       and(
         eq(issueActivity.issueId, issue.id),
         eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
         shownEntriesAcross(scope.internalProjects),
       ),
     )
@@ -398,6 +400,7 @@ async function describeDiscussions(
           .where(
             and(
               eq(issueActivity.kind, 'comment'),
+              isNull(issueActivity.deletedAt),
               shownEntriesAcross(internalProjects),
               or(
                 issueIds.length ? inArray(issueActivity.issueId, issueIds) : undefined,
@@ -740,7 +743,7 @@ async function describeDiscussion(
       .innerJoin(project, eq(project.id, issue.projectId))
       .innerJoin(team, eq(team.id, project.teamId))
       .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-      .where(eq(issue.id, target.id));
+      .where(and(eq(issue.id, target.id), isNull(issue.deletedAt)));
     if (!row) throw new HttpError(404, 'Issue not found');
     const [access, watchers, mine] = await Promise.all([
       getProjectAccess(target.projectId, userId),

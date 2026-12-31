@@ -40,6 +40,7 @@ async function setup(...actions: string[]) {
         'initiatives',
         'ai_agents',
         'members_invite',
+        'danger_zone',
       ].map((one) => [one, full]),
     ),
   });
@@ -442,6 +443,44 @@ describe('what a request is about', () => {
     });
   });
 
+  it('shows a trashed issue card when an agent asks to restore it', async () => {
+    const { asOwner, asAgent, columns } = await setup('restore_trash_item');
+    const issueId = await addIssue(asOwner, columns[0].id, 'Restore me');
+    await addIssue(asOwner, columns[0].id, 'Child', issueId);
+    await asOwner.issues({ issueId }).delete(undefined, { query: { subtasks: 'cascade' } });
+
+    const subject = await subjectOf(
+      asOwner,
+      asAgent
+        .projects({ projectKey })
+        .trash({ kind: 'issue' })({ id: String(issueId) })
+        .restore.post(),
+    );
+    expect(subject).toMatchObject({
+      kind: 'issue',
+      effect: 'change',
+      covers: expect.arrayContaining(['kind', 'id']),
+      cards: [
+        {
+          id: String(issueId),
+          key: 'MKT-1',
+          name: 'Restore me',
+          contents: [{ of: 'subtasks', count: 1 }],
+        },
+      ],
+    });
+  });
+
+  it('leaves trashed issues out of the items of a project', async () => {
+    const { asOwner, asAgent, columns } = await setup('delete_project');
+    await addIssue(asOwner, columns[0].id, 'Kept');
+    const trashed = await addIssue(asOwner, columns[0].id, 'Trashed');
+    await asOwner.issues({ issueId: trashed }).delete();
+
+    const subject = await subjectOf(asOwner, asAgent.projects({ projectKey }).delete());
+    expect(subject.cards[0]!.contents).toContainEqual({ of: 'items', count: 1 });
+  });
+
   it('tells nothing of a call made in an internal run to who reads no internal comments', async () => {
     const { asOwner, asAgent, columns } = await setup('update_issue');
     const role = await createRole(asOwner, projectKey, {
@@ -632,5 +671,113 @@ describe('what a request is about', () => {
     expect(status).toBe(403);
     const list = await asOwner['agent-approvals'].get({ query: { state: 'open' } });
     expect(list.data!.items).toHaveLength(1);
+  });
+
+  it('excludes trashed comments and files from issue approval counts and hides trashed internal items from clients', async () => {
+    const { asOwner, asAgent, columns } = await setup('delete_issue', 'restore_trash_item');
+    const role = await createRole(asOwner, projectKey, {
+      name: 'Client',
+      permissions: { work_items: { read: true }, comments: { create: true } },
+    });
+    const client = await joinProject(asOwner, projectKey, { roleId: role.data!.id });
+
+    // 1. Soft-deleted comment and attachment are not counted when deleting an active issue.
+    const activeId = await addIssue(asOwner, columns[0].id, 'Active issue');
+    const trashedComment = (
+      await asOwner.issues({ issueId: activeId }).comments.post({ body: 'Old comment' })
+    ).data!;
+    const trashedFile = (
+      await asOwner.issues({ issueId: activeId }).attachments.post({
+        file: new File(['x'], 'old.png', { type: 'image/png' }),
+      })
+    ).data!;
+    await asOwner.comments({ commentId: trashedComment.id }).delete();
+    await asOwner.attachments({ publicId: trashedFile.id }).delete();
+
+    const deleteSubject = await subjectOf(asOwner, asAgent.issues({ issueId: activeId }).delete());
+    expect(deleteSubject!.cards[0]!.contents).toEqual([]);
+
+    // 2. Restoring a trashed internal comment or attachment is held as an internal approval,
+    //    and restoring a trashed issue with mixed comments/files hides internal counts from client.
+    const secretComment = (
+      await asOwner
+        .issues({ issueId: activeId })
+        .comments.post({ body: 'Secret trashed', internal: true })
+    ).data!;
+    const secretFile = (
+      await asOwner.issues({ issueId: activeId }).attachments.post({
+        file: new File(['x'], 'secret-trash.png', { type: 'image/png' }),
+        internal: true,
+      })
+    ).data!;
+    await asOwner.comments({ commentId: secretComment.id }).delete();
+    await asOwner.attachments({ publicId: secretFile.id }).delete();
+
+    const mixedId = await addIssue(asOwner, columns[0].id, 'Mixed trashed issue');
+    await asOwner.issues({ issueId: mixedId }).comments.post({ body: 'Public note' });
+    await asOwner
+      .issues({ issueId: mixedId })
+      .comments.post({ body: 'Secret note', internal: true });
+    await asOwner.issues({ issueId: mixedId }).attachments.post({
+      file: new File(['x'], 'open.png', { type: 'image/png' }),
+    });
+    await asOwner.issues({ issueId: mixedId }).attachments.post({
+      file: new File(['x'], 'hidden.png', { type: 'image/png' }),
+      internal: true,
+    });
+    await asOwner.issues({ issueId: mixedId }).delete();
+
+    const trash = asAgent.projects({ projectKey }).trash;
+    expect(
+      (await trash({ kind: 'comment' })({ id: String(secretComment.id) }).restore.post()).status,
+    ).toBe(403);
+    expect((await trash({ kind: 'attachment' })({ id: secretFile.id }).restore.post()).status).toBe(
+      403,
+    );
+    expect((await trash({ kind: 'issue' })({ id: String(mixedId) }).restore.post()).status).toBe(
+      403,
+    );
+
+    const openList = (await asOwner['agent-approvals'].get({ query: { state: 'open' } })).data!
+      .items;
+    const restoreRequests = openList.filter((item) => item.action === 'restore_trash_item');
+    for (const item of restoreRequests) {
+      expect(
+        (
+          await asOwner['agent-approvals']({ approvalId: item.id }).assignee.put({
+            userId: client.userId,
+          })
+        ).status,
+      ).toBe(204);
+    }
+
+    const clientItems = (await client.api['agent-approvals'].get({ query: { state: 'open' } }))
+      .data!.items.filter((item) => item.action === 'restore_trash_item')
+      .reverse();
+    expect(clientItems).toHaveLength(3);
+    expect(clientItems[0]!.args).toEqual({ internal: true });
+    expect(clientItems[0]!.subject).toBeNull();
+    expect(clientItems[1]!.args).toEqual({ internal: true });
+    expect(clientItems[1]!.subject).toBeNull();
+    expect(clientItems[2]!.subject!.cards[0]!.contents).toEqual([
+      { of: 'comments', count: 1 },
+      { of: 'files', count: 1 },
+    ]);
+    expect(JSON.stringify(clientItems)).not.toMatch(/secret/i);
+
+    const ownerIssueRestore = openList.find(
+      (item) => item.action === 'restore_trash_item' && item.args.kind === 'issue',
+    )!;
+    expect(ownerIssueRestore.subject!.cards[0]!.contents).toEqual([
+      { of: 'comments', count: 2 },
+      { of: 'files', count: 2 },
+    ]);
+
+    // Trashing an issue clears approval.issue on existing approvals about that issue.
+    await asOwner.issues({ issueId: activeId }).delete();
+    const afterTrash = (
+      await asOwner['agent-approvals'].get({ query: { state: 'open' } })
+    ).data!.items.find((item) => item.action === 'delete_issue')!;
+    expect(afterTrash.issue).toBeNull();
   });
 });

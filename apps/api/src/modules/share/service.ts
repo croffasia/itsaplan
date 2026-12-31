@@ -192,7 +192,7 @@ async function issueBundle(
     extended ? getIssueFieldValues(issueRow.id) : [],
     extended ? issueFeed(issueRow.id) : [],
     listIssueLinks(issueRow.id),
-    withParent ? getParentRef(issueRow.parentId) : null,
+    withParent ? getParentRef(issueRow.projectId, issueRow.parentId) : null,
     listSubtasks(issueRow.id),
   ]);
   const shown = (id: number) => !onlyIssueIds || onlyIssueIds.has(id);
@@ -283,7 +283,7 @@ export async function enableIssueShare(
   const rows = await db
     .select({ token: issue.shareToken, expiresAt: issue.shareExpiresAt })
     .from(issue)
-    .where(eq(issue.id, issueId));
+    .where(and(eq(issue.id, issueId), isNull(issue.deletedAt)));
   if (rows.length === 0) return null;
   const next = nextShare(rows[0], extended, expiresAt);
   await db
@@ -473,7 +473,9 @@ async function issueIdByToken(token: string): Promise<number> {
   const rows = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.shareToken, token), activeShare(issue.shareExpiresAt)));
+    .where(
+      and(eq(issue.shareToken, token), activeShare(issue.shareExpiresAt), isNull(issue.deletedAt)),
+    );
   return rows[0]?.id ?? 0;
 }
 
@@ -750,7 +752,13 @@ async function issuesBySequence(
     })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(eq(issue.projectId, projectId), inArray(issue.sequenceNumber, sequences)))
+    .where(
+      and(
+        eq(issue.projectId, projectId),
+        inArray(issue.sequenceNumber, sequences),
+        isNull(issue.deletedAt),
+      ),
+    )
     .orderBy(asc(issue.sequenceNumber));
   return rows.map((row) => ({
     id: row.id,
@@ -927,6 +935,7 @@ export async function listProjectShares(
               eq(issue.projectId, projectId),
               isNotNull(issue.shareToken),
               activeShare(issue.shareExpiresAt),
+              isNull(issue.deletedAt),
             ),
           )
           .orderBy(asc(issue.sequenceNumber))

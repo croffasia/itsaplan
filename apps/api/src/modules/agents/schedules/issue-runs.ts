@@ -1,5 +1,5 @@
 import { db, agentRun, agentSchedule, aiAgent, issue, project, projectColumn } from '@repo/db';
-import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import { emitRunsCanceled } from '../core/run-finished';
 import { runOrigin } from '../core/run-initiator';
 import { rootRunOf } from '../core/run-queue';
@@ -190,7 +190,7 @@ async function insertIssueRuns(
     })
     .from(issue)
     .innerJoin(project, eq(project.id, issue.projectId))
-    .where(inArray(issue.id, issueIds));
+    .where(and(inArray(issue.id, issueIds), isNull(issue.deletedAt)));
 
   const perSchedule = await Promise.all(
     schedules.map(async (schedule) => {

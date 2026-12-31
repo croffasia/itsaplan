@@ -1,11 +1,11 @@
 # api (Elysia)
 
-| Before you change                                        | Read                       |
-| -------------------------------------------------------- | -------------------------- |
-| roles, workspaces, invites, members, who may do what     | `docs/dev/access-model.md` |
-| agents, runs, traces, analytics, run list, MCP reach     | `docs/dev/agents.md`       |
-| SCIM                                                     | `docs/dev/scim.md`         |
-| test setup, parallel workers                             | `docs/dev/api-tests.md`    |
+| Before you change                                    | Read                       |
+| ---------------------------------------------------- | -------------------------- |
+| roles, workspaces, invites, members, who may do what | `docs/dev/access-model.md` |
+| agents, runs, traces, analytics, run list, MCP reach | `docs/dev/agents.md`       |
+| SCIM                                                 | `docs/dev/scim.md`         |
+| test setup, parallel workers                         | `docs/dev/api-tests.md`    |
 
 ## Structure
 
@@ -61,8 +61,9 @@
   (`MAX(position) + 1000`). Columns, issue types, custom fields, views, dashboards and actions
   step by 1. Never assume contiguous values.
 - **A delete relies on the FK actions.** A row that cannot exist without its parent uses `cascade`;
-  an optional link (assignee, author, cycle, parent issue) uses `set null`. `deleteIssue` still
-  reads attachment rows first to purge objects.
+  an optional link (assignee, author, cycle, parent issue) uses `set null`.
+- **Deleting an issue, comment or attachment sets `deletedAt`.** A query over `issue`,
+  `issue_activity` or `issue_attachment` filters it out, unless it reads the trash.
 - **Object-store deletes are best-effort**: log a failed `deleteObject`, do not fail the request.
 - **A list route either pages or answers with the whole list, never both.** A list a picker needs
   entire gets an `/options` route returning a plain array. A whole-list read only the server needs

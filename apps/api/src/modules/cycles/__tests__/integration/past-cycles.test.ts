@@ -251,4 +251,31 @@ describe('past cycles', () => {
     });
     expect(await rollOverCycles()).toBe(0);
   });
+
+  it('ignores trashed issues in past cycle reports and counts them again after restore', async () => {
+    const { api, todo, done } = await setup();
+    const past = await pastCycle(api, 'Sprint 1', -14, -8);
+    await issue(api, done, past.id);
+    const trashed = await issue(api, todo, past.id);
+    expect((await api.issues({ issueId: trashed.id }).delete()).status).toBe(204);
+
+    const whileTrashed = await report(api, past.id);
+    expect(whileTrashed.summary).toMatchObject({
+      scope: count(1),
+      planned: count(1),
+      completed: count(1),
+    });
+    expect(whileTrashed.days.at(-1)).toMatchObject({ scope: count(1), completed: count(1) });
+
+    const restored = await api
+      .projects({ projectKey: 'MKT' })
+      .trash({ kind: 'issue' })({ id: String(trashed.id) })
+      .restore.post();
+    expect(restored.status).toBe(200);
+    expect((await report(api, past.id)).summary).toMatchObject({
+      scope: count(2),
+      planned: count(2),
+      completed: count(1),
+    });
+  });
 });

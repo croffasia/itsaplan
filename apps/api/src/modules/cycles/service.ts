@@ -124,7 +124,7 @@ function selectCycles(where: SQL | undefined, counted: number[] | null) {
       hidden: sql<number>`count(${issue.id}) filter (where ${held} and not ${seen})`,
     })
     .from(cycle)
-    .leftJoin(issue, eq(issue.cycleId, cycle.id))
+    .leftJoin(issue, and(eq(issue.cycleId, cycle.id), isNull(issue.deletedAt)))
     .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .where(where)
     .groupBy(cycle.id);

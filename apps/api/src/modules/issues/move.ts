@@ -23,7 +23,7 @@ import {
   projectMember,
   subtreeIds,
 } from '@repo/db';
-import { and, asc, eq, inArray, isNotNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { assertWipLimit } from '#modules/columns/service';
@@ -55,7 +55,7 @@ export async function moveIssue(
   const [root] = await db
     .select({ id: issue.id, projectId: issue.projectId, parentId: issue.parentId })
     .from(issue)
-    .where(eq(issue.id, issueId));
+    .where(and(eq(issue.id, issueId), isNull(issue.deletedAt)));
   if (!root) throw new HttpError(404, 'Issue not found');
   if (root.projectId === target.id)
     throw new HttpError(400, 'The issue is already in this project');
@@ -180,7 +180,7 @@ export async function moveIssue(
     const [locked] = await tx
       .select({ projectId: issue.projectId })
       .from(issue)
-      .where(eq(issue.id, issueId))
+      .where(and(eq(issue.id, issueId), isNull(issue.deletedAt)))
       .for('update');
     const current = await subtreeIds([issueId], tx);
     if (
@@ -224,6 +224,17 @@ export async function moveIssue(
         })
         .where(eq(issue.id, p.id));
     }
+
+    await tx
+      .update(issue)
+      .set({ parentId: null })
+      .where(
+        and(
+          eq(issue.projectId, root.projectId),
+          inArray(issue.parentId, movedIds),
+          isNotNull(issue.deletedAt),
+        ),
+      );
 
     await tx.delete(issueLabel).where(inArray(issueLabel.issueId, movedIds));
     if (labels.length) await tx.insert(issueLabel).values(labels);

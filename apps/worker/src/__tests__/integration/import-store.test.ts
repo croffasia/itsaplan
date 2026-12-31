@@ -9,6 +9,7 @@ import {
   projectColumn,
   cycle,
   issue,
+  issueActivity,
   issueStatus,
   issueCycle,
   issueAttachment,
@@ -37,6 +38,7 @@ import {
   createLocalStateAndRecord,
   createLocalCycleAndRecord,
   createLocalIssueAndRecord,
+  createLocalComment,
   createLocalAttachmentAndRecord,
   importedAttachmentPaths,
   createIssueLink,
@@ -1012,5 +1014,77 @@ describe('imported parents', () => {
 
     await setIssueParentIfUnset(projectId, top!, bottom!);
     expect(await parentOf(top!)).toBeNull();
+  });
+
+  it('ignores soft-deleted issues, comments, and attachments during import reuse and linking', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+
+    // Trashed issue with same title must not be reused.
+    const trashedIssueId = await makeIssue(projectId, columnId, 'Duplicate Title');
+    await db.update(issue).set({ deletedAt: new Date() }).where(eq(issue.id, trashedIssueId));
+
+    const freshIssueId = await createLocalIssueAndRecord(
+      jobId,
+      'src-issue-1',
+      'SRC-1',
+      newIssue(projectId, columnId, 'Duplicate Title'),
+    );
+    expect(freshIssueId).not.toBe(trashedIssueId);
+
+    // Linking a parent that was soft-deleted must be skipped.
+    const childId = await makeIssue(projectId, columnId, 'Child');
+    await setIssueParentIfUnset(projectId, childId, trashedIssueId);
+    expect(await parentOf(childId)).toBeNull();
+
+    // Trashed comment with same body & createdAt must not be reused.
+    const createdAt = new Date('2025-01-02T03:04:05.000Z');
+    const [trashedComment] = await db
+      .insert(issueActivity)
+      .values({
+        issueId: freshIssueId,
+        kind: 'comment',
+        body: 'Same body',
+        actorName: 'Alice',
+        createdAt,
+        deletedAt: new Date(),
+      })
+      .returning({ id: issueActivity.id });
+    const freshCommentId = await createLocalComment(
+      jobId,
+      freshIssueId,
+      null,
+      'Alice',
+      'Same body',
+      createdAt,
+      null,
+    );
+    expect(freshCommentId).not.toBe(trashedComment!.id);
+
+    // Trashed attachment with same filename must not be reused or returned by importedAttachmentPaths.
+    const firstAttId = await createLocalAttachmentAndRecord(jobId, 'src-att-1', {
+      projectId,
+      issueId: freshIssueId,
+      filename: 'spec.txt',
+      contentType: 'text/plain',
+      bytes: Buffer.from('v1'),
+    });
+    await db
+      .update(issueAttachment)
+      .set({ deletedAt: new Date() })
+      .where(eq(issueAttachment.id, firstAttId));
+
+    const pathsAfterTrash = await importedAttachmentPaths(jobId, { issueId: freshIssueId });
+    expect(pathsAfterTrash.has('src-att-1')).toBe(false);
+
+    const job2 = await makeImportJob(projectId, userId);
+    const secondAttId = await createLocalAttachmentAndRecord(job2, 'src-att-2', {
+      projectId,
+      issueId: freshIssueId,
+      filename: 'spec.txt',
+      contentType: 'text/plain',
+      bytes: Buffer.from('v2'),
+    });
+    expect(secondAttId).not.toBe(firstAttId);
   });
 });

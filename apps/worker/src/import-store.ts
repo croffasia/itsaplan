@@ -1018,6 +1018,7 @@ export async function createLocalIssueAndRecord(
         .where(
           and(
             eq(issue.projectId, input.projectId),
+            isNull(issue.deletedAt),
             sql`lower(btrim(${issue.title})) = lower(btrim(${input.title}))`,
             notMappedByJob(jobId, 'issue', issue.id),
           ),
@@ -1481,6 +1482,7 @@ export async function createLocalComment(
       and(
         eq(issueActivity.issueId, issueId),
         eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
         eq(issueActivity.body, bodyMarkdown),
         eq(issueActivity.createdAt, createdAt),
         notMappedByJob(jobId, 'comment', issueActivity.id),
@@ -1512,7 +1514,7 @@ async function inImportProject(tx: ImportDbExecutor, projectId: number, ids: num
   const rows = await tx
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(issue.id, ids)))
+    .where(and(eq(issue.projectId, projectId), inArray(issue.id, ids), isNull(issue.deletedAt)))
     .for('key share');
   return rows.length === ids.length;
 }
@@ -1616,6 +1618,7 @@ export async function importedAttachmentPaths(
               eq(importRecord.sourceEntityType, 'attachment'),
               eq(importRecord.localEntityType, 'attachment'),
               eq(issueAttachment.issueId, owner.issueId),
+              isNull(issueAttachment.deletedAt),
             ),
           )
       : await db
@@ -1658,6 +1661,7 @@ export async function createLocalAttachmentAndRecord(
           and(
             eq(issueAttachment.issueId, input.issueId),
             eq(issueAttachment.filename, filename),
+            isNull(issueAttachment.deletedAt),
             notMappedByJob(jobId, 'attachment', issueAttachment.id, localType),
           ),
         )

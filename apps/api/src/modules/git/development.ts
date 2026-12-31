@@ -62,7 +62,10 @@ export interface LinkablePullRequestPage {
 function projectIssue(projectId: number) {
   return inArray(
     issueDevelopmentLink.issueId,
-    db.select({ id: issue.id }).from(issue).where(eq(issue.projectId, projectId)),
+    db
+      .select({ id: issue.id })
+      .from(issue)
+      .where(and(eq(issue.projectId, projectId), isNull(issue.deletedAt))),
   );
 }
 

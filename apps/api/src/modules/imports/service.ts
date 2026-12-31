@@ -8,7 +8,7 @@ import {
   projectMember,
   user,
 } from '@repo/db';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { HttpError, iso, num } from '#shared/lib';
 import { createIssue } from '#modules/issues/service';
 import type { ProjectRow } from '#modules/projects/service';
@@ -127,7 +127,13 @@ export async function existingTitles(projectId: number, keys: string[]): Promise
   const rows = await db
     .select({ title: issue.title })
     .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(sql`lower(btrim(${issue.title}))`, keys)));
+    .where(
+      and(
+        eq(issue.projectId, projectId),
+        isNull(issue.deletedAt),
+        inArray(sql`lower(btrim(${issue.title}))`, keys),
+      ),
+    );
   return new Set(rows.map((row) => titleKey(row.title)));
 }
 

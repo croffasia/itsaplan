@@ -36,9 +36,9 @@ import {
   user,
   webhook,
 } from '@repo/db';
-import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { HttpError, numOrNull } from '#shared/lib';
+import { HttpError, numOrNull, PG_INT_MAX } from '#shared/lib';
 import { documentVisibleTo } from '#modules/documents/access';
 import { assertDeletable } from '#modules/documents/service';
 import { noteBoardVisibleTo } from '#modules/note-boards/service';
@@ -98,7 +98,7 @@ async function progressOf(where: SQL) {
     })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(where, isNull(issue.archivedAt)));
+    .where(and(where, isNull(issue.archivedAt), isNull(issue.deletedAt)));
   return row;
 }
 
@@ -108,12 +108,15 @@ async function under(
   id: number,
   all: boolean,
 ): Promise<number> {
-  if (!all) return db.$count(table, eq(table.parentId, id));
+  const active = table === issue ? isNull(issue.deletedAt) : undefined;
+  if (!all) return db.$count(table, and(eq(table.parentId, id), active));
+  const activeSql = table === issue ? sql`and deleted_at is null` : sql``;
+  const activeChildSql = table === issue ? sql`where child.deleted_at is null` : sql``;
   const [tree] = await db.execute<{ count: number }>(sql`
     with recursive tree as (
-      select id from ${table} where parent_id = ${id}
+      select id from ${table} where parent_id = ${id} ${activeSql}
       union
-      select child.id from ${table} child join tree on child.parent_id = tree.id
+      select child.id from ${table} child join tree on child.parent_id = tree.id ${activeChildSql}
     )
     select count(*)::int as count from tree`);
   return tree.count;
@@ -136,7 +139,7 @@ async function subtasksOf(issueId: number): Promise<SubjectSubtask[]> {
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(eq(issue.parentId, issueId))
+    .where(and(eq(issue.parentId, issueId), isNull(issue.deletedAt)))
     .orderBy(issue.sequenceNumber)
     .limit(SHOWN_SUBTASKS);
   return rows.map(({ projectKey, number, ...row }) => ({ ...row, key: `${projectKey}-${number}` }));
@@ -156,7 +159,7 @@ const issues = source<number>('issue', async (id, { projects }, args, effect) =>
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(issueType, eq(issueType.id, issue.typeId))
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(and(eq(issue.id, id), inArray(issue.projectId, projects)));
+    .where(and(eq(issue.id, id), inArray(issue.projectId, projects), isNull(issue.deletedAt)));
   if (!row) return undefined;
   const { issue: one } = row;
   const isLeaving = effect === 'delete' || effect === 'archive';
@@ -434,7 +437,7 @@ const projects = source<number>('project', async (id, reach) => {
   const [one] = await db.select().from(project).where(eq(project.id, id));
   if (!one) return undefined;
   const [items, pages, canvases, members] = await Promise.all([
-    db.$count(issue, eq(issue.projectId, id)),
+    db.$count(issue, and(eq(issue.projectId, id), isNull(issue.deletedAt))),
     db.$count(projectDocument, eq(projectDocument.projectId, id)),
     db.$count(noteBoard, eq(noteBoard.projectId, id)),
     db.$count(projectMember, eq(projectMember.projectId, id)),
@@ -472,7 +475,14 @@ const comments = source<number>('comment', async (id, reach) => {
     .leftJoin(issue, eq(issue.id, issueActivity.issueId))
     .leftJoin(project, eq(project.id, issue.projectId))
     .leftJoin(initiative, eq(initiative.id, issueActivity.initiativeId))
-    .where(and(eq(issueActivity.id, id), eq(issueActivity.kind, 'comment')));
+    .where(
+      and(
+        eq(issueActivity.id, id),
+        eq(issueActivity.kind, 'comment'),
+        isNull(issueActivity.deletedAt),
+        or(isNull(issueActivity.issueId), isNull(issue.deletedAt)),
+      ),
+    );
   if (!row || (row.projectId !== null && !reach.projects.includes(row.projectId))) return undefined;
   return {
     card: {
@@ -526,6 +536,8 @@ const attachments = source<string>('file', async (id, { projects: reached }) => 
       and(
         sql`${issueAttachment.publicId}::text = ${id}`,
         inArray(issue.projectId, reached),
+        isNull(issueAttachment.deletedAt),
+        isNull(issue.deletedAt),
         eq(issueAttachment.internal, false),
       ),
     );
@@ -553,7 +565,9 @@ const checklists = source<number>('checklist', async (id, { projects: reached })
     .from(issueChecklist)
     .innerJoin(issue, eq(issue.id, issueChecklist.issueId))
     .innerJoin(project, eq(project.id, issue.projectId))
-    .where(and(eq(issueChecklist.id, id), inArray(issue.projectId, reached)));
+    .where(
+      and(eq(issueChecklist.id, id), inArray(issue.projectId, reached), isNull(issue.deletedAt)),
+    );
   if (!row) return undefined;
   const items = eq(issueChecklistItem.checklistId, id);
   const [total, completed] = await Promise.all([
@@ -583,7 +597,13 @@ const checklistItems = source<number>('checklist', async (id, { projects: reache
     .innerJoin(issueChecklist, eq(issueChecklist.id, issueChecklistItem.checklistId))
     .innerJoin(issue, eq(issue.id, issueChecklist.issueId))
     .innerJoin(project, eq(project.id, issue.projectId))
-    .where(and(eq(issueChecklistItem.id, id), inArray(issue.projectId, reached)));
+    .where(
+      and(
+        eq(issueChecklistItem.id, id),
+        inArray(issue.projectId, reached),
+        isNull(issue.deletedAt),
+      ),
+    );
   return (
     row && {
       card: { id, name: row.content, place: row.place },
@@ -599,7 +619,9 @@ const worklogs = source<number>('worklog', async (id, { projects: reached }) => 
     .innerJoin(issue, eq(issue.id, issueWorklog.issueId))
     .innerJoin(project, eq(project.id, issue.projectId))
     .leftJoin(user, eq(user.id, issueWorklog.userId))
-    .where(and(eq(issueWorklog.id, id), inArray(issue.projectId, reached)));
+    .where(
+      and(eq(issueWorklog.id, id), inArray(issue.projectId, reached), isNull(issue.deletedAt)),
+    );
   if (!row) return undefined;
   const { minutes, spentOn, note } = row.log;
   return {
@@ -615,7 +637,7 @@ const columns = source<number>('column', async (id, { projects: reached }, args)
     .where(and(eq(projectColumn.id, id), inArray(projectColumn.projectId, reached)));
   if (!one) return undefined;
   const { name, stateType, color, wipLimit, wipMode, autoAssignUserId } = one;
-  const items = await db.$count(issue, eq(issue.columnId, id));
+  const items = await db.$count(issue, and(eq(issue.columnId, id), isNull(issue.deletedAt)));
   return {
     card: {
       id,
@@ -669,7 +691,7 @@ const types = source<number>('type', async (id, { projects: reached }) => {
     .where(and(eq(issueType.id, id), inArray(issueType.projectId, reached)));
   if (!one) return undefined;
   const { name, icon, color, isDefault } = one;
-  const items = await db.$count(issue, eq(issue.typeId, id));
+  const items = await db.$count(issue, and(eq(issue.typeId, id), isNull(issue.deletedAt)));
   return {
     card: { id, name, color, contents: content('items', items, true) },
     values: { name, icon, color, isDefault },
@@ -882,6 +904,117 @@ const projectTemplates = source<number>('template', async (id, { teamId }) => {
   return one && { card: { id, name: one.name, text: start(one.description) }, values: one };
 });
 
+function parseTrashInt(raw: string): number | null {
+  if (!/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= PG_INT_MAX ? parsed : null;
+}
+
+const trashItems = source<string>('trash', async (id, { projects: reached, projectId }, args) => {
+  if (projectId == null || !reached.includes(projectId)) return undefined;
+  const kind = args.kind;
+  if (kind === 'issue') {
+    const issueId = parseTrashInt(id);
+    if (issueId === null) return undefined;
+    const [row] = await db
+      .select({
+        issue,
+        key: project.key,
+        state: stateFields,
+        person: personFields,
+      })
+      .from(issue)
+      .innerJoin(project, eq(project.id, issue.projectId))
+      .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+      .leftJoin(user, eq(user.id, issue.assigneeUserId))
+      .where(
+        and(eq(issue.id, issueId), eq(issue.projectId, projectId), isNotNull(issue.deletedAt)),
+      );
+    if (!row) return undefined;
+    const [subtasks, comments, files] = await Promise.all([
+      db.$count(issue, and(eq(issue.deletedByParentId, issueId), isNotNull(issue.deletedAt))),
+      commentsAmong(
+        'comments',
+        eq(issueActivity.issueId, issueId),
+        eq(issueActivity.deletedWith, 'issue'),
+      ),
+      filesOf([issueId], eq(issueAttachment.deletedWithParent, true)),
+    ]);
+    return {
+      kind: 'issue',
+      card: {
+        id,
+        key: `${row.key}-${row.issue.sequenceNumber}`,
+        name: row.issue.title,
+        state: row.state,
+        person: row.person,
+        priority: row.issue.priority,
+        contents: [...content('subtasks', subtasks), ...comments, ...files],
+      },
+    };
+  }
+  if (kind === 'comment') {
+    const commentId = parseTrashInt(id);
+    if (commentId === null) return undefined;
+    const [row] = await db
+      .select({
+        body: issueActivity.body,
+        internal: issueActivity.internal,
+        issue: issueName,
+        person: personFields,
+      })
+      .from(issueActivity)
+      .innerJoin(issue, eq(issue.id, issueActivity.issueId))
+      .innerJoin(project, eq(project.id, issue.projectId))
+      .leftJoin(user, eq(user.id, issueActivity.actorUserId))
+      .where(
+        and(
+          eq(issueActivity.id, commentId),
+          eq(issueActivity.kind, 'comment'),
+          eq(issue.projectId, projectId),
+          isNotNull(issueActivity.deletedAt),
+        ),
+      );
+    if (!row) return undefined;
+    return {
+      kind: 'comment',
+      card: {
+        id,
+        name: row.person?.name ?? '',
+        person: row.person,
+        ...(row.internal ? {} : { text: start(row.body) }),
+        place: row.issue,
+        contents: await commentsAmong(
+          'replies',
+          eq(issueActivity.replyToId, commentId),
+          eq(issueActivity.deletedWith, 'comment'),
+        ),
+      },
+    };
+  }
+  if (kind === 'attachment') {
+    const [row] = await db
+      .select({
+        name: issueAttachment.filename,
+        bytes: issueAttachment.sizeBytes,
+        place: issueName,
+      })
+      .from(issueAttachment)
+      .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
+      .innerJoin(project, eq(project.id, issue.projectId))
+      .where(
+        and(
+          sql`${issueAttachment.publicId}::text = ${id}`,
+          eq(issue.projectId, projectId),
+          isNotNull(issueAttachment.deletedAt),
+          eq(issueAttachment.internal, false),
+        ),
+      );
+    return row && { kind: 'file', card: { id, ...row } };
+  }
+  return undefined;
+});
+
 export const SUBJECT_SOURCES: Record<string, SubjectSource> = {
   issues,
   documents,
@@ -914,4 +1047,5 @@ export const SUBJECT_SOURCES: Record<string, SubjectSource> = {
   members,
   invites,
   'project-templates': projectTemplates,
+  trash: trashItems,
 };

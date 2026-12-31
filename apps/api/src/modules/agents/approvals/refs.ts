@@ -62,7 +62,9 @@ const byId = {
       .select({ id: issue.id, name: issueName })
       .from(issue)
       .innerJoin(project, eq(project.id, issue.projectId))
-      .where(and(inArray(issue.id, ids), inArray(issue.projectId, projects))),
+      .where(
+        and(inArray(issue.id, ids), inArray(issue.projectId, projects), isNull(issue.deletedAt)),
+      ),
   comment: (ids, { projects }) =>
     db
       .select({ id: issueActivity.id, name: sql<string>`left(${issueActivity.body}, 200)` })
@@ -72,6 +74,8 @@ const byId = {
         and(
           inArray(issueActivity.id, ids),
           inArray(issue.projectId, projects),
+          isNull(issue.deletedAt),
+          isNull(issueActivity.deletedAt),
           eq(issueActivity.internal, false),
         ),
       ),

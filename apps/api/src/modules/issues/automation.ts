@@ -111,6 +111,6 @@ async function activeColumn(issueId: number): Promise<number | null> {
   const [row] = await db
     .select({ columnId: issue.columnId })
     .from(issue)
-    .where(and(eq(issue.id, issueId), isNull(issue.archivedAt)));
+    .where(and(eq(issue.id, issueId), isNull(issue.archivedAt), isNull(issue.deletedAt)));
   return row?.columnId ?? null;
 }

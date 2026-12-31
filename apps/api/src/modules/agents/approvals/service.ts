@@ -114,7 +114,11 @@ function selectApprovals(isList = false) {
       // An issue moved to another project is not named to the people of this one.
       .leftJoin(
         issue,
-        and(eq(issue.id, agentApproval.issueId), eq(issue.projectId, agentApproval.projectId)),
+        and(
+          eq(issue.id, agentApproval.issueId),
+          eq(issue.projectId, agentApproval.projectId),
+          isNull(issue.deletedAt),
+        ),
       )
       .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
       .leftJoin(assignee, eq(assignee.id, agentApproval.assigneeUserId))
@@ -250,7 +254,7 @@ const toldIn = (owner: SQL) =>
     db
       .select({ id: sql<string>`${issueActivity.id}::text` })
       .from(issueActivity)
-      .where(owner),
+      .where(and(owner, isNull(issueActivity.deletedAt))),
   );
 
 // The requests the comments of a page tell of.
@@ -264,7 +268,11 @@ function toldOnPage(filter: ApprovalFilter): SQL | undefined {
       .select({ id: issue.id })
       .from(issue)
       .where(
-        and(eq(issue.initiativeId, initiativeId), inArray(issue.projectId, initiativeProjectIds)),
+        and(
+          eq(issue.initiativeId, initiativeId),
+          inArray(issue.projectId, initiativeProjectIds),
+          isNull(issue.deletedAt),
+        ),
       );
     return or(own, toldIn(inArray(issueActivity.issueId, issues)));
   }
@@ -303,7 +311,7 @@ function onPage(filter: ApprovalFilter): SQL | undefined {
   const issues = db
     .select({ id: issue.id })
     .from(issue)
-    .where(eq(issue.initiativeId, initiativeId));
+    .where(and(eq(issue.initiativeId, initiativeId), isNull(issue.deletedAt)));
   return or(
     isAbout('initiative', initiativeId),
     told,

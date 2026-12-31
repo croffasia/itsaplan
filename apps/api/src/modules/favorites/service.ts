@@ -12,7 +12,7 @@ import {
   user,
   type DbExecutor,
 } from '@repo/db';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { projectAccesses, readableProjectIds } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { hasPermission } from '#shared/permissions';
@@ -111,7 +111,7 @@ async function workspaceOf(kind: AnyFavoriteKind, id: number): Promise<number | 
         .from(issue)
         .innerJoin(project, eq(project.id, issue.projectId))
         .innerJoin(team, eq(team.id, project.teamId))
-        .where(eq(issue.id, id)),
+        .where(and(eq(issue.id, id), isNull(issue.deletedAt))),
     board: () => db.select({ workspaceId: board.workspaceId }).from(board).where(eq(board.id, id)),
     initiative: () =>
       db

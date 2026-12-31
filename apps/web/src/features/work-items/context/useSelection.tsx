@@ -86,24 +86,19 @@ export function SelectionProvider({
     selection.keepOnly(validIds);
   }, [selection, validIds]);
 
-  // Escape clears; the select-all shortcut takes every selectable issue (unless a
-  // text field is focused, or nothing is selectable, as on a read-only share: the
-  // browser then selects the page text as usual); the command palette's "Select all" dispatches
-  // BOARD_SELECT_ALL_EVENT. The listeners live for the provider's lifetime, so the
-  // shortcut is active only while a layout is shown. The combination itself comes
-  // from the shared hotkey map.
+  // A dialog owns its keystrokes. The palette sends an explicit select-all event.
   useEffect(() => {
     const selectAll = () => selection.add(validIdsRef.current);
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.key !== 'Escape' && !matches(e, 'board.select-all'))) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       if (e.key === 'Escape') {
         selection.clear();
         return;
       }
-      if (matches(e, 'board.select-all')) {
-        if (isTypingTarget(document.activeElement) || validIdsRef.current.size === 0) return;
-        e.preventDefault();
-        selectAll();
-      }
+      if (isTypingTarget(document.activeElement) || validIdsRef.current.size === 0) return;
+      e.preventDefault();
+      selectAll();
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener(BOARD_SELECT_ALL_EVENT, selectAll);

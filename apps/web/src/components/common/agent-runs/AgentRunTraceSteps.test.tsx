@@ -154,7 +154,7 @@ it('tells a run the agent never received from one its agent sent no steps of', (
 });
 
 // The trace retention deletes the steps of an old run and keeps the run.
-it('does not call the steps of an ended run not recorded yet', () => {
+it('does not tell an ended run with no steps that they are not recorded yet', () => {
   const internal = { id: 1, kind: 'internal', status: 'success' as const, receivedAt: null };
   const ended = markup({ run: internal, traced: false });
   assert.doesNotMatch(ended, /yet/);

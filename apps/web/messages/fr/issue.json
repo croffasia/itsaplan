@@ -565,8 +565,8 @@
     "error": "Dernière erreur",
     "result": "Résultat",
     "noTrace": "Aucune étape enregistrée pour l'instant.",
-    "externalHint": "Aucune étape n'est conservée pour cette session. Un endpoint ou un runner antérieur à la dernière version peut ne pas en envoyer, et les étapes sont supprimées après la durée de conservation des traces de l'instance.",
-    "noSteps": "Aucune étape n'est conservée pour cette session. Les étapes sont supprimées après la durée de conservation des traces de l'instance.",
+    "externalHint": "Aucune étape n'est conservée pour cette session. Un endpoint ou un runner antérieur à la dernière version peut ne pas en envoyer, ou elles ont pu être supprimées après la durée de conservation des traces de l'instance.",
+    "noSteps": "Aucune étape n'est conservée pour cette session. Elle a pu se terminer avant sa première étape, ou ses étapes ont pu être supprimées après la durée de conservation des traces de l'instance.",
     "notReceived": "L’agent n’a pas reçu cette session.",
     "triggers": {
       "mention": "Mention",

@@ -517,9 +517,7 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(team.id, teamId));
   if (!row) throw new HttpError(404, 'Team not found');
-  // The creator joins the team with the project (joinTeamAsCreator).
-  await assertSeatFree(db, row.id, userId, await teamSeatLimit(row.id));
-  return row;
+  return { ...row, maxSeats: await teamSeatLimit(row.id) };
 }
 
 // A project membership stands on a team one. The workspace owner runs every team of the
@@ -543,6 +541,8 @@ export interface TargetTeam {
   defaultAgentIds: number[];
   workspaceId: number;
   workspaceSlug: string;
+  // The creator joins the team with the project, which can take a seat.
+  maxSeats: number;
 }
 
 // Every new project starts with one column per state type, so it's usable (has
@@ -656,6 +656,7 @@ export async function createProject(
   const defaults = await getProjectDefaults();
   const agentMembers = await defaultAgentMembers(ownerTeam);
   return db.transaction(async (tx) => {
+    await assertSeatFree(tx, ownerTeam.id, ownerId, ownerTeam.maxSeats);
     const [row] = await tx
       .insert(project)
       .values({

@@ -63,6 +63,44 @@ describe('SCIM group reconciliation', () => {
     );
   });
 
+  it('adds nobody for the last seat an invitee takes at the same moment', async () => {
+    const setup = await setupScim();
+    const project = await createProject(setup.god, 'Marketing', 'MKT');
+    const teamId = await teamIdOf(setup.god.api, 'MKT');
+    const invitee = await addUser({ name: 'Carol', email: 'carol@example.com' });
+    const invite = await setup.god.api
+      .projects({ projectKey: 'MKT' })
+      .invites.post({ email: invitee.email, role: 'member' });
+    const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
+    const adaId = ada.data!.id;
+    const groupId = await provisionGroup(setup, 'Engineering', [adaId]);
+    // The instance owner holds one of the two seats.
+    setLimits({ maxSeats: 2 });
+
+    const requests = await db.transaction(async (tx) => {
+      // Holding the team row keeps both requests waiting until both have been sent.
+      await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
+      const accepting = send(() =>
+        invitee.api.invites({ token: invite.data!.token }).accept.post(),
+      );
+      const pid = await blockedBy(tx, null, () => accepting.done);
+      if (pid === null) throw new Error('Expected the accept to be held');
+      const mapping = send(() =>
+        setup.settings.groups({ groupId }).mappings.put({
+          mappings: [{ projectId: project.id, role: 'member', roleId: null }],
+        }),
+      );
+      await blockedBy(tx, pid, () => mapping.done);
+      return { accepting, mapping };
+    });
+    expect((await requests.accepting.response).status).toBe(200);
+    expect((await requests.mapping.response).status).toBe(200);
+
+    const memberIds = (await membersOf(setup.god, 'MKT')).map((m) => m.userId);
+    expect(memberIds).toContain(invitee.id);
+    expect(memberIds).not.toContain(adaId);
+  });
+
   it('grants membership at the mapped role when a group is mapped', async () => {
     const setup = await setupScim();
     const project = await createProject(setup.god, 'Marketing', 'MKT');

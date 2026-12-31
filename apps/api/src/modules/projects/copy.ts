@@ -31,6 +31,7 @@ import {
   type TargetTeam,
 } from './service';
 import { GIT_SETTING_KEY } from '#modules/git/service';
+import { assertSeatFree } from '#modules/teams/service';
 import { getProjectDefaults } from '#modules/settings/service';
 import { listAgents, updateAgent } from '#modules/agents/core/service';
 import { listAllAgentSchedules, createAgentSchedule } from '#modules/agents/schedules/service';
@@ -612,6 +613,7 @@ export async function insertSnapshotProject(
   },
 ): Promise<{ project: ProjectRow; maps: CopyIdMaps }> {
   const { team, input, ownerId } = options;
+  await assertSeatFree(tx, team.id, ownerId, team.maxSeats);
   const [row] = await tx
     .insert(project)
     .values({

@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { db, team } from '@repo/db';
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { readOnlyPermissions, setWorkspaceRoleGrant } from '#shared/workspace-roles';
 
 // The owner and the admins of a workspace reach every team and project in it without
@@ -49,7 +51,10 @@ function createIssue(api: Api, columnId: number) {
 
 describe('workspace access', () => {
   beforeEach(resetDb);
-  afterEach(() => setWorkspaceRoleGrant('admin', readOnlyPermissions));
+  afterEach(() => {
+    setWorkspaceRoleGrant('admin', readOnlyPermissions);
+    clearLimits();
+  });
 
   it('lets the workspace owner delete a team, and not an admin', async () => {
     const { asOwner, asAdmin, teamId } = await setup();
@@ -167,6 +172,36 @@ describe('workspace access', () => {
     expect(team).toMatchObject({ role: 'owner', via: 'member' });
     const members = (await asOwner.teams({ teamId }).members.get()).data!;
     expect(members.items.map((m) => m.userId)).toContain(owner.userId);
+  });
+
+  it('gives the last seat to only one of an accept and a project created at once', async () => {
+    const { asOwner, asLead, owner, teamId } = await setup();
+    const invitee = await signUpTestUser({ team: false });
+    const invite = await asLead
+      .projects({ projectKey: 'MKT' })
+      .invites.post({ email: invitee.email, role: 'member' });
+    // The lead and the admin hold two of the three seats.
+    setLimits({ maxSeats: 3 });
+
+    const requests = await db.transaction(async (tx) => {
+      // Holding the team row keeps both requests waiting until both have been sent.
+      await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
+      const accepting = send(() =>
+        authedApi(invitee.cookie).invites({ token: invite.data!.token }).accept.post(),
+      );
+      const pid = await blockedBy(tx, null, () => accepting.done);
+      if (pid === null) throw new Error('Expected the accept to be held');
+      const creating = send(() =>
+        asOwner.teams({ teamId }).projects.post({ key: 'OPS', name: 'Ops' }),
+      );
+      await blockedBy(tx, pid, () => creating.done);
+      return { accepting, creating };
+    });
+    expect((await requests.accepting.response).status).toBe(200);
+    expect((await requests.creating.response).status).toBe(409);
+
+    const members = (await asOwner.teams({ teamId }).members.get()).data!;
+    expect(members.items.map((m) => m.userId)).not.toContain(owner.userId);
   });
 
   it('adds neither of them to the members', async () => {

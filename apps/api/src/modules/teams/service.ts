@@ -971,20 +971,29 @@ export async function teamSeatLimit(teamId: number): Promise<number> {
   return (await getTeamLimits(teamId)).maxSeats;
 }
 
-// Refuses to add this person to the team when that takes a seat the workspace does not
-// have. Somebody already in another team of the workspace holds a seat. In the transaction
-// that adds the person, call it before any other row lock.
+// Whether adding this person to the team stays within the seats the workspace has.
+// Somebody already in another team of the workspace holds a seat. In the transaction that
+// adds the person, call it before any other row lock.
+export async function hasFreeSeat(
+  executor: DbExecutor,
+  teamId: number,
+  userId: string,
+  maxSeats: number,
+): Promise<boolean> {
+  if (maxSeats === 0) return true;
+  const workspaceId = await teamWorkspaceId(teamId, executor);
+  await lockWorkspaceRow(executor, workspaceId);
+  const holders = await listSeatHolderIds(workspaceId, executor);
+  return holders.includes(userId) || holders.length < maxSeats;
+}
+
 export async function assertSeatFree(
   executor: DbExecutor,
   teamId: number,
   userId: string,
   maxSeats: number,
 ): Promise<void> {
-  if (maxSeats === 0) return;
-  const workspaceId = await teamWorkspaceId(teamId, executor);
-  await lockWorkspaceRow(executor, workspaceId);
-  const holders = await listSeatHolderIds(workspaceId, executor);
-  if (!holders.includes(userId) && holders.length >= maxSeats) {
+  if (!(await hasFreeSeat(executor, teamId, userId, maxSeats))) {
     throw new HttpError(409, `The workspace has no free seats out of ${maxSeats}`);
   }
 }

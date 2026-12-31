@@ -144,6 +144,7 @@
     "saved": "Proyek diperbarui",
     "project": "Proyek",
     "projectHint": "Kunci menjadi awalan setiap issue dan tidak dapat diubah.",
+    "projectHintOldKey": "Kunci menjadi awalan setiap issue. Kunci ini disimpan sebelum aturan kunci saat ini, jadi pemilik atau manajer tim dapat menggantinya sekali dari daftar proyek tim.",
     "key": "Kunci",
     "ownerOnly": "Hanya pemilik proyek yang mengubah nama dan deskripsi.",
     "features": "Fitur",

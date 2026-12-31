@@ -144,6 +144,7 @@
     "saved": "El proyecto se ha actualizado",
     "project": "Proyecto",
     "projectHint": "La clave que prefija cada ticket y no puede cambiar.",
+    "projectHintOldKey": "La clave prefija cada ticket. Esta se guardó antes de las reglas actuales de las claves, así que un propietario o administrador del equipo puede sustituirla una vez desde la lista de proyectos del equipo.",
     "key": "Clave",
     "ownerOnly": "Solo un propietario del proyecto cambia el nombre y la descripción.",
     "features": "Características",

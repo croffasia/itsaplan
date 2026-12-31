@@ -9,9 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
+import { isValidKey } from '@/utils/projectKey';
 
 // The Project block of the General page. The key is shown read-only: it prefixes
-// every issue and cannot change.
+// every issue. One stored before the key pattern existed can be replaced once,
+// in the team's project list (TeamProjectEditModal), so the hint says where.
 export default function SettingsGeneral({ project }: { project: ProjectDetail }) {
   const t = useTranslations('settings.general');
   const tCommon = useTranslations('common');
@@ -25,7 +27,10 @@ export default function SettingsGeneral({ project }: { project: ProjectDetail })
   }
 
   return (
-    <SettingsSection title={t('project')} description={t('projectHint')}>
+    <SettingsSection
+      title={t('project')}
+      description={isValidKey(key) ? t('projectHint') : t('projectHintOldKey')}
+    >
       <SettingsCard className="space-y-4 p-4">
         <div className="space-y-1.5">
           <Label htmlFor="project-key">{t('key')}</Label>

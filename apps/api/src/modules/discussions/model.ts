@@ -134,7 +134,7 @@ export const DiscussionMessageResponse = t.Object({
   // When such a thread was resolved, and by whom.
   resolved: t.Nullable(t.Object({ at: t.String(), byName: t.Nullable(t.String()) })),
   reactions: t.Array(CommentReactionResponse),
-  // In an initiative's discussion, the issue a message comes from.
+  // In an initiative's discussion, the issue a message comes from, with the reader's rights on it.
   issue: t.Nullable(
     t.Object({
       id: t.Number(),

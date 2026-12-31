@@ -547,4 +547,35 @@ describe('discussions', () => {
     const refused = await planner.api.issues({ issueId: issue.id }).comments.post({ body: 'No' });
     expect(refused.status).toBe(403);
   });
+
+  it('tells a reader who may comment on the issue but not on the initiative', async () => {
+    const { owner, columnId } = await setup();
+    const initiative = (
+      await owner.api.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!;
+    const issue = await createIssue(owner.api, columnId);
+    await owner.api.issues({ issueId: issue.id }).patch({ initiativeId: initiative.id });
+    const comments = owner.api.issues({ issueId: issue.id }).comments;
+    await comments.post({ body: 'Open' });
+    await comments.post({ body: 'Hidden', internal: true });
+    const role = (
+      await createRole(owner.api, 'MKT', {
+        name: 'Commenter',
+        permissions: {
+          work_items: { read: true },
+          comments: { create: true },
+          internal_comments: { read: true },
+          initiatives: { read: true },
+        },
+      })
+    ).data!;
+    const commenter = await joinProject(owner.api, 'MKT', { roleId: role.id, name: 'Commenter' });
+    const chat = discussion(commenter.api, 'initiative', initiative.id);
+
+    expect((await chat.get()).data).toMatchObject({ canComment: false });
+    const messages = (await chat.messages.get({ query: {} })).data!;
+    const issueOf = (body: string) => messages.items.find((m) => m.body === body)!.issue;
+    expect(issueOf('Open')).toMatchObject({ id: issue.id, canComment: true, canAttach: false });
+    expect(issueOf('Hidden')).toMatchObject({ id: issue.id, canComment: false, canAttach: false });
+  });
 });

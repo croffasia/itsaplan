@@ -7,6 +7,7 @@
     "description": "Angemeldet als {email}.",
     "detailsTitle": "Name und Benutzername",
     "detailsDescription": "Ihr Name erscheint in der ganzen App. Melden Sie sich mit Benutzername oder E-Mail an.",
+    "detailsDescriptionNoPassword": "Ihr Name erscheint in der ganzen App. Andere erwähnen Sie mit Ihrem Benutzernamen.",
     "name": "Name",
     "username": "Benutzername",
     "usernameHint": "Buchstaben, Zahlen, Punkte und Unterstriche. 3 bis 30 Zeichen.",

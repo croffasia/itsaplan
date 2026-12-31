@@ -7,6 +7,7 @@
     "description": "当前登录邮箱：{email}。",
     "detailsTitle": "名称和用户名",
     "detailsDescription": "姓名会显示在整个应用中。登录时可用用户名或邮箱。",
+    "detailsDescriptionNoPassword": "姓名会显示在整个应用中。其他人用你的用户名提及你。",
     "name": "姓名",
     "username": "用户名",
     "usernameHint": "字母、数字、点和下划线，3 到 30 个字符。",

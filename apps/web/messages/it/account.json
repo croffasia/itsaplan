@@ -7,6 +7,7 @@
     "description": "Accesso effettuato come {email}.",
     "detailsTitle": "Nome e nome utente",
     "detailsDescription": "Il tuo nome compare in tutta l'app. Accedi con il tuo nome utente o la tua email.",
+    "detailsDescriptionNoPassword": "Il tuo nome compare in tutta l'app. Gli altri ti menzionano con il tuo nome utente.",
     "name": "Nome",
     "username": "Nome utente",
     "usernameHint": "Lettere, numeri, punti e underscore. Da 3 a 30 caratteri.",

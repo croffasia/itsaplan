@@ -5,6 +5,7 @@ import type { InstanceOidcSettings } from '@/lib/api/endpoints/god';
 import { useUpdateInstanceOidcSettings } from '../services/god.service';
 
 export interface GodOidcForm {
+  // What a save sends: off while the discovery URL or client ID is missing.
   enabled: boolean;
   setEnabled: (v: boolean) => void;
   label: string;
@@ -50,6 +51,7 @@ export function useGodOidcForm(settings: InstanceOidcSettings): GodOidcForm {
   const secretStored = settings.hasClientSecret && discoveryUrl.trim() === settings.discoveryUrl;
   const hasProvider = discoveryUrl.trim().length > 0 && clientId.trim().length > 0;
   const hasCredentials = hasProvider && (secretStored || clientSecret.length > 0);
+  const shownEnabled = enabled && hasProvider;
 
   const dirty =
     enabled !== settings.enabled ||
@@ -62,7 +64,7 @@ export function useGodOidcForm(settings: InstanceOidcSettings): GodOidcForm {
   async function save() {
     await update.mutateAsync({
       // Without only the secret the API refuses the save, so sign-in is not turned off silently.
-      enabled: enabled && hasProvider,
+      enabled: shownEnabled,
       label: label.trim(),
       discoveryUrl: discoveryUrl.trim(),
       clientId: clientId.trim(),
@@ -73,7 +75,7 @@ export function useGodOidcForm(settings: InstanceOidcSettings): GodOidcForm {
   }
 
   return {
-    enabled,
+    enabled: shownEnabled,
     setEnabled,
     label,
     setLabel,

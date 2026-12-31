@@ -5,6 +5,7 @@ import type { InstanceGoogleSettings } from '@/lib/api/endpoints/god';
 import { useUpdateInstanceGoogleSettings } from '../services/god.service';
 
 export interface GodGoogleForm {
+  // What a save sends: off while the client ID or secret is missing.
   enabled: boolean;
   setEnabled: (v: boolean) => void;
   clientId: string;
@@ -32,12 +33,13 @@ export function useGodGoogleForm(settings: InstanceGoogleSettings): GodGoogleFor
 
   const hasCredentials =
     clientId.trim().length > 0 && (settings.hasClientSecret || clientSecret.length > 0);
+  const shownEnabled = enabled && hasCredentials;
   const dirty =
     enabled !== settings.enabled || clientId !== settings.clientId || clientSecret.length > 0;
 
   async function save() {
     await update.mutateAsync({
-      enabled: enabled && hasCredentials,
+      enabled: shownEnabled,
       clientId: clientId.trim(),
       ...(clientSecret.length > 0 ? { clientSecret } : {}),
     });
@@ -45,7 +47,7 @@ export function useGodGoogleForm(settings: InstanceGoogleSettings): GodGoogleFor
   }
 
   return {
-    enabled,
+    enabled: shownEnabled,
     setEnabled,
     clientId,
     setClientId,

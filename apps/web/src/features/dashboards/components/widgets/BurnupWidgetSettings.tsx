@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useBurnupInitiatives } from '../../hooks/useBurnupInitiatives';
+import { burnupForecastWeeks } from '../../utils/burnupForecastWeeks';
 import CycleProjectSelect from './CycleProjectSelect';
 import WidgetSettingsField from './WidgetSettingsField';
 
@@ -34,7 +35,7 @@ export default function BurnupWidgetSettings({
   const { project } = useShell();
   const { cycles, projects: several } = useProjectFeatures();
   const days = config.days ?? 90;
-  const forecastWeeks = config.forecastWeeks ?? 4;
+  const forecastWeeks = burnupForecastWeeks(days, config.forecastWeeks ?? 4);
   const forecast = config.forecast ?? 'range';
   const initiativeId = config.initiativeId ?? null;
   const currentCycle = config.currentCycle ?? false;
@@ -75,7 +76,11 @@ export default function BurnupWidgetSettings({
       ) : (
         <>
           <WidgetSettingsField label={t('settings.period')}>
-            <Select value={String(days)} onValueChange={(v) => onConfigChange({ days: Number(v) })}>
+            {/* Saves the window shown: a stored one longer than the old period would come back. */}
+            <Select
+              value={String(days)}
+              onValueChange={(v) => onConfigChange({ days: Number(v), forecastWeeks })}
+            >
               <SelectTrigger size="sm" className="w-[130px]" aria-label={t('settings.period')}>
                 <SelectValue />
               </SelectTrigger>
@@ -97,7 +102,7 @@ export default function BurnupWidgetSettings({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {FORECAST_OPTIONS.map((w) => (
+                {FORECAST_OPTIONS.filter((w) => burnupForecastWeeks(days, w) === w).map((w) => (
                   <SelectItem key={w} value={String(w)}>
                     {t('burnup.forecastWeeks', { weeks: w })}
                   </SelectItem>

@@ -7,6 +7,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { useBurnupQuery } from '../../services/analytics.service';
 import { buildBurnupPoints } from '@/utils/burnupSeries';
 import { BURNUP_COLORS } from '../../utils/burnupColors';
+import { burnupForecastWeeks } from '../../utils/burnupForecastWeeks';
 import BurnupChart from './BurnupChart';
 import WidgetEmpty from './WidgetEmpty';
 
@@ -24,7 +25,7 @@ export default function BurnupWidget({
   const t = useTranslations('dashboards.burnup');
   const tDashboards = useTranslations('dashboards');
   const days = config.days ?? 90;
-  const forecastWeeks = config.forecastWeeks ?? 4;
+  const forecastWeeks = burnupForecastWeeks(days, config.forecastWeeks ?? 4);
   const initiativeId = config.initiativeId ?? null;
   const range = config.forecast !== 'line';
   const { data, isLoading } = useBurnupQuery(source, { days, initiativeId, forecastWeeks });

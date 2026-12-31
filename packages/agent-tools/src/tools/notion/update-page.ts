@@ -30,7 +30,7 @@ export const notionUpdatePage: CustomToolEntry = {
   label: 'Notion Update Page',
   scopes: ['Update content', 'Insert content'],
   description:
-    'Edit a Notion page. Mode "append" adds markdown to the end, "replace" rewrites the whole body, and "edit" swaps one passage for another: `find` is the existing text, copied exactly as notion_read_page returned it, and `markdown` is what replaces it. A title given without markdown only renames the page.',
+    'Edit a Notion page. Mode "append" adds markdown to the end, "replace" rewrites the whole body (only with the whole body in hand: a read from the start that was not truncated, or every part joined), and "edit" swaps one passage for another: `find` is the existing text, copied exactly as notion_read_page returned it, and `markdown` is what replaces it. A title given without markdown only renames the page.',
   inputSchema: z.object({
     pageId: z.string().min(1).describe('The page id, or the page URL copied from Notion.'),
     mode: z

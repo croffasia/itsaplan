@@ -175,8 +175,8 @@ function filterOf(query: FilterQuery) {
   };
 }
 
-// A cursor that does not parse, or parses to something other than a nextCursor, is
-// ignored and the first page is served.
+// A cursor that does not parse, or lacks the shape of a nextCursor, is ignored and the
+// first page is served.
 function feedCursor(raw?: string): FeedCursor | null {
   if (!raw) return null;
   let cursor: Partial<FeedCursor> | null;

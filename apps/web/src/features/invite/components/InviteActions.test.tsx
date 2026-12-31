@@ -27,6 +27,7 @@ let client: QueryClient;
 let navigated: string[];
 let membershipAtNavigation: unknown[];
 let status: number;
+let code: string | undefined;
 
 beforeEach(async () => {
   originals = new Map(
@@ -36,6 +37,7 @@ beforeEach(async () => {
     url: 'https://example.test/invite/' + token,
   });
   status = 200;
+  code = undefined;
   navigated = [];
   membershipAtNavigation = [];
   Object.defineProperties(globalThis, {
@@ -47,8 +49,10 @@ beforeEach(async () => {
     fetch: {
       configurable: true,
       value: async (input: string | URL | Request) => {
-        if (status !== 200) return Response.json({ error: 'Invitation unavailable' }, { status });
         if (String(input).endsWith('/reject')) return new Response(null, { status: 204 });
+        if (status !== 200) {
+          return Response.json({ error: 'Invitation unavailable', code }, { status });
+        }
         return Response.json({
           teamName: 'Example',
           teamRef: '1.example',
@@ -161,5 +165,16 @@ describe('InviteActions membership cache', () => {
       [false, false, false, false],
     );
     assert.ok(document.body.textContent?.includes('Invitation unavailable'));
+  });
+
+  it('still offers Decline after accept is refused because the invitee is already in the project', async () => {
+    status = 409;
+    code = 'ALREADY_PROJECT_MEMBER';
+    await click(messages.accept);
+    assert.ok(document.body.textContent?.includes(messages.alreadyMember));
+
+    await click(messages.decline);
+    assert.equal(client.getQueryState(['invite', token])?.isInvalidated, true);
+    assert.equal(client.getQueryState(qk.receivedInvites)?.isInvalidated, true);
   });
 });

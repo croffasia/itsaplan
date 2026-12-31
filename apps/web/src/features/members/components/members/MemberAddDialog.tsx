@@ -66,7 +66,8 @@ export default function MemberAddDialog({
 
   const candidates = candidatesQuery.data ?? [];
   const roles = (rolesQuery.data ?? []).filter((r) => grantableRole(r, grantLimit));
-  // Start on the default role until another option is picked. Empty until
+  // Start on the team's default role, or on the first role the viewer may grant
+  // when the default is beyond them, until another option is picked. Empty until
   // the roles load, so a submit before that cannot fall back to Owner.
   const defaultRoleId = roles.find((r) => r.isDefault)?.id ?? roles[0]?.id;
   const offerOwner = ownerOffered(canGrantOwner, targets);

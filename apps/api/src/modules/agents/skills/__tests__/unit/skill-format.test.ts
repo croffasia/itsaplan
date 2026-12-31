@@ -3,8 +3,8 @@ import { parseFrontmatter, isDisallowedRef, parseGithubSkillUrl } from '../../sk
 
 // Pure parsing/validation for the skill format: SKILL.md frontmatter, the reference
 // file denylist, and the GitHub URL parser. No network or DB, so these are unit
-// tests. The network import itself (importGithubSkill/discoverGithubSkills) hits the
-// live GitHub/CDN and is not covered here.
+// tests. The network import itself (importGithubSkill/discoverGithubSkills) is
+// covered in integration/github-import.test.ts, with fetch stubbed.
 
 describe('parseFrontmatter', () => {
   it('reads name and description from a leading --- block', () => {
@@ -71,6 +71,28 @@ describe('parseGithubSkillUrl', () => {
       ref: 'main',
       subpath: 'skills/triage',
     });
+  });
+
+  it('decodes a folder name with a space or a non-ASCII letter', () => {
+    const spaced = parseGithubSkillUrl('https://github.com/o/r/tree/main/skills/my%20skill');
+    expect(spaced.subpath).toBe('skills/my skill');
+    expect(parseGithubSkillUrl('https://github.com/o/r/tree/main/caf%C3%A9').subpath).toBe('café');
+    expect(parseGithubSkillUrl('https://github.com/o/r/tree/main/café').subpath).toBe('café');
+  });
+
+  it('decodes the ref', () => {
+    expect(parseGithubSkillUrl('https://github.com/o/r/tree/caf%C3%A9/skills').ref).toBe('café');
+    const slashed = parseGithubSkillUrl('https://github.com/o/r/tree/feature%2Fx/skills/foo');
+    expect(slashed).toMatchObject({ ref: 'feature/x', subpath: 'skills/foo' });
+  });
+
+  it('rejects an encoded slash that leaves the repository', () => {
+    expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/main/a%2F..%2F..%2Fx')).toThrow();
+    expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/a%2F..%2F..%2Fx')).toThrow();
+  });
+
+  it('rejects a malformed percent-encoding', () => {
+    expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/main/%E0%A4%A')).toThrow();
   });
 
   it('rejects a non-https URL', () => {

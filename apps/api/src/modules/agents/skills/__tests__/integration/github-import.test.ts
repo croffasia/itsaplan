@@ -176,4 +176,36 @@ describe('GitHub skill import', () => {
     const skill = skills(api, teamId)({ skillId: created.data!.id });
     expect((await skill.markdown.get()).data?.markdown).toBe(skillMd('Foo'));
   });
+
+  it('imports a discovered skill whose folder name has a space or a non-ASCII letter', async () => {
+    const { api, teamId } = await setup();
+    github.files = {
+      'skills/my skill/SKILL.md': skillMd('Spaced'),
+      'skills/café/SKILL.md': skillMd('Accented'),
+    };
+
+    const found = await skills(api, teamId).github.discover.post({
+      url: 'https://github.com/o/r/tree/main/skills',
+    });
+    expect(found.status).toBe(200);
+    expect(found.data!.map((s) => s.subpath).sort()).toEqual(['skills/café', 'skills/my skill']);
+
+    for (const skill of found.data!) {
+      const created = await skills(api, teamId).post({ source: 'github', sourceUrl: skill.url });
+      expect(created.status).toBe(201);
+      expect(created.data).toMatchObject({ name: skill.name, source: 'github' });
+    }
+  });
+
+  it('imports a pasted URL that percent-encodes the folder name', async () => {
+    const { api, teamId } = await setup();
+    github.files = { 'skills/my skill/SKILL.md': skillMd('Spaced') };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/main/skills/my%20skill',
+    });
+    expect(created.status).toBe(201);
+    expect(created.data).toMatchObject({ name: 'Spaced' });
+  });
 });

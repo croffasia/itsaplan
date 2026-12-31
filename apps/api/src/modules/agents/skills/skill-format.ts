@@ -98,7 +98,8 @@ const MAX_SKILL_REFS = 25;
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MiB total across SKILL.md + references
 const MAX_DISCOVER_SKILLS = 50;
 // Branch names rarely have more than a few slashes (user/topic/x). The cap bounds the
-// github.com requests one URL can cause; a ref with more segments is not found.
+// github.com requests one URL can cause; a ref with more segments is found only when its
+// slashes are percent-encoded.
 const MAX_REF_SEGMENTS = 5;
 
 // Repository content is read through jsDelivr, not the GitHub API: the flat listing
@@ -114,7 +115,7 @@ const JSDELIVR_CDN = 'https://cdn.jsdelivr.net/gh';
 export interface GithubSkillLocation {
   owner: string;
   repo: string;
-  ref: string; // branch/tag/sha, or its first segment if it has slashes; "" is the default branch
+  ref: string; // decoded branch/tag/sha, or its first segment if a slash is unencoded; "" = default
   subpath: string; // folder holding SKILL.md; "" is the repository root
 }
 
@@ -149,9 +150,16 @@ export function parseGithubSkillUrl(url: string): GithubSkillLocation {
   if (marker !== 'tree' && marker !== 'blob') {
     throw new HttpError(400, 'GitHub URL must point at a repo, a /tree/ folder, or a /blob/ file');
   }
-  const ref = parts[3];
+  // The URL percent-encodes a space or a non-ASCII letter; the repository file tree does not.
+  let segments: string[];
+  try {
+    segments = parts.slice(3).map((seg) => decodeURIComponent(seg));
+  } catch {
+    throw new HttpError(400, 'Invalid GitHub URL');
+  }
+  const ref = sanitizeSubpath(segments[0] ?? '');
   if (!ref) throw new HttpError(400, 'GitHub URL is missing a branch or ref');
-  const rest = parts.slice(4);
+  const rest = segments.slice(1);
   // A blob URL names a file; import the folder that contains it.
   const subpath = marker === 'blob' ? rest.slice(0, -1).join('/') : rest.join('/');
   return { owner, repo, ref, subpath: sanitizeSubpath(subpath) };

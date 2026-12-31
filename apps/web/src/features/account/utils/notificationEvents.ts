@@ -38,13 +38,21 @@ const NO_EVENTS: NotificationEventToggles = {
   request_decided: false,
 };
 
-export const NO_NOTIFICATIONS: NotificationPreferences = {
-  emailEvents: NO_EVENTS,
-  telegramEvents: NO_EVENTS,
-  slackEvents: NO_EVENTS,
-  discordEvents: NO_EVENTS,
-  pushEvents: NO_EVENTS,
-};
+// Every key off, those of an extension included: a key the body leaves out keeps its stored value.
+const allOff = (events: NotificationEventToggles): NotificationEventToggles => ({
+  ...NO_EVENTS,
+  ...Object.fromEntries(Object.keys(events).map((event) => [event, false])),
+});
+
+export function turnedOff(preferences: NotificationPreferences): NotificationPreferences {
+  return {
+    emailEvents: allOff(preferences.emailEvents),
+    telegramEvents: allOff(preferences.telegramEvents),
+    slackEvents: allOff(preferences.slackEvents),
+    discordEvents: allOff(preferences.discordEvents),
+    pushEvents: allOff(preferences.pushEvents),
+  };
+}
 
 // A set with these channels taken from another one.
 export function withChannels(

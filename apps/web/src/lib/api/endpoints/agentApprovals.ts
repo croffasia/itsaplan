@@ -165,6 +165,12 @@ export const countApprovals = (scope: InboxScope, channel?: ApprovalListParams['
   return request<ApprovalCounts>(`/agent-approvals/count?${query}`);
 };
 
+export const countPageApprovals = (page: Pick<ApprovalListParams, 'issueId' | 'documentId'>) => {
+  const query = new URLSearchParams();
+  for (const [key, id] of Object.entries(page)) if (id != null) query.set(key, String(id));
+  return request<ApprovalCounts>(`/agent-approvals/count?${query}`);
+};
+
 export const getApproval = (id: number) => request<AgentApproval>(`/agent-approvals/${id}`);
 
 export const listApprovalAssignees = (id: number) =>

@@ -533,6 +533,20 @@ describe('agent approvals', () => {
     expect(decided.data).toMatchObject({ status: 'approved' });
   });
 
+  it('counts the requests of one issue that the caller can open', async () => {
+    const { asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    await askToDelete(apiKey, issueId);
+    await askToDelete(apiKey, await addIssue(asOwner, 'Other'));
+    const count = (api: Api) => api['agent-approvals'].count.get({ query: { issueId } });
+
+    expect((await count(asOwner)).data).toMatchObject({ all: 1, total: 1 });
+    const { api: asReader } = await joinProject(asOwner, 'MKT', { name: 'Reader' });
+    expect((await count(asReader)).data).toEqual({ mine: 0, all: 0, total: 0 });
+    const stranger = authedApi((await signUpTestUser()).cookie);
+    expect((await count(stranger)).status).toBe(403);
+  });
+
   it('is closed to its assignee once they left the project', async () => {
     const { asOwner, issueId } = await setup();
     const { apiKey } = await externalAgent(asOwner);

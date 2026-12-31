@@ -195,7 +195,14 @@ export const listApprovalsQuery = t.Object({
   cursor: t.Optional(t.Numeric()),
 });
 
-export const countApprovalsQuery = t.Object({ ...scopeFields, channel });
+export const countApprovalsQuery = t.Object({
+  ...scopeFields,
+  issueId: t.Optional(
+    t.Numeric({ description: 'The requests about the issue, and those its comments tell of.' }),
+  ),
+  documentId: t.Optional(t.Numeric()),
+  channel,
+});
 
 export const ApprovalCountResponse = t.Object({
   mine: t.Number({ description: 'The open requests that wait for you.' }),

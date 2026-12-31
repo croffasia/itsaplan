@@ -1,10 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useApprovalsQuery } from '@/services/agentApprovals.service';
+import { useApprovalsQuery, usePageApprovalCountsQuery } from '@/services/agentApprovals.service';
 import PageApprovals from '@/components/common/agent-approvals/PageApprovals';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
-import { openableApprovals } from '@/utils/agentApproval';
 import IssueSection from './IssueSection';
 import IssueSectionHeading from './IssueSectionHeading';
 
@@ -12,10 +11,10 @@ export default function IssueApprovals({ issueId }: { issueId: number }) {
   const t = useTranslations('approvals');
   const { open, toggle } = usePersistedOpen('issue-approvals-open');
   const list = useApprovalsQuery({ issueId });
-  const items = openableApprovals(list.data);
-  const waiting = items.filter((one) => one.status === 'pending').length;
+  const { data: counts } = usePageApprovalCountsQuery({ issueId });
+  const waiting = counts?.all ?? 0;
 
-  if (items.length === 0) return null;
+  if (!counts?.total) return null;
   return (
     <IssueSection collapsed={!open}>
       <IssueSectionHeading

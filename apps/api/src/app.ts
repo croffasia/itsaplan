@@ -30,6 +30,7 @@ import { syncOidcGroupsAfterCallback } from './modules/scim/oidc-sync';
 import { createGettingStarted } from './modules/getting-started/service';
 import { joinNewAccount } from './modules/join-requests/auto-join';
 import { normalizeOpenApiResponse } from './openapi';
+import { apiReferencePage } from './api-reference-page';
 import { requestTracking } from './shared/request-tracker';
 import { requestUser } from './shared/auth-context';
 import pkg from '../../../package.json';
@@ -132,18 +133,16 @@ export const app = new Elysia()
   // accepts (a trailing slash, a path shifted by a short Host).
   .use(
     new Elysia()
-      .onBeforeHandle(({ request, set }) => apiDocsRefusal(request, set))
+      // @elysiajs/swagger's own page loads Scalar unpinned and offers no integrity attribute,
+      // so the page is answered here and its handler never runs.
+      .onBeforeHandle(
+        async ({ request, set, route }) =>
+          (await apiDocsRefusal(request, set)) ??
+          (route === '/docs' ? apiReferencePage("It's a Plan API", 'docs/json') : undefined),
+      )
       .use(
         swagger({
           path: '/docs',
-          // Render with Scalar's own "default" theme to match the better-auth reference
-          // at /api/auth/reference. `customCss: ""` drops the gradient theme that
-          // @elysiajs/swagger injects by default (it falls back to elysiajsTheme only
-          // when customCss is null/undefined).
-          scalarConfig: {
-            theme: 'default',
-            customCss: '',
-          },
           documentation: {
             info: {
               title: "It's a Plan API",
@@ -361,6 +360,10 @@ export const app = new Elysia()
     if (AUTH_REFERENCE_PATHS.has(url.pathname)) {
       const refusal = await apiDocsRefusal(request, set);
       if (refusal) return refusal;
+    }
+    // better-auth's page loads Scalar unpinned (openAPI disableDefaultReference in @repo/auth).
+    if (url.pathname === '/api/auth/reference') {
+      return apiReferencePage('Better Auth API', 'open-api/generate-schema');
     }
     if (url.pathname === LEGACY_OIDC_CALLBACK) {
       url.pathname = OIDC_CALLBACK;

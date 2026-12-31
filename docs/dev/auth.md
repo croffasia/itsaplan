@@ -367,11 +367,15 @@ HTTPS leaves `mcp()` and `jwt()` out and serves MCP to API keys only.
 
 ## OpenAPI reference
 
-The `openAPI()` plugin (`better-auth/plugins`) documents the auth handler. It serves a Scalar UI at
-`/api/auth/reference` and the raw schema at `/api/auth/open-api/generate-schema`. The schema is built
-from every active plugin, so the passkey and apiKey endpoints appear without any manual description.
-This is separate from the planner's own OpenAPI docs at `/docs` (the `@elysiajs/swagger` spec, which
-does not see the catch-all auth handler).
+The `openAPI()` plugin (`better-auth/plugins`) documents the auth handler. It serves the raw schema
+at `/api/auth/open-api/generate-schema`, and the api serves a Scalar UI for it at
+`/api/auth/reference`. The schema is built from every active plugin, so the passkey and apiKey
+endpoints appear without any manual description. This is separate from the planner's own OpenAPI
+docs at `/docs` (the `@elysiajs/swagger` spec, which does not see the catch-all auth handler).
+
+Both Scalar pages are rendered by `apps/api/src/api-reference-page.ts`. They load one Scalar file
+from jsDelivr at a fixed version, with an `integrity` hash, so a new Scalar release or a changed CDN
+response does not run on the api origin. A Scalar bump changes the version and the hash together.
 
 God mode picks who may read both references and their raw documents (General → API docs). The api
 answers 401 without a session and 403 to a user outside that audience. The web page loads `/docs/json`

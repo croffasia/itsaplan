@@ -33,7 +33,7 @@ function attachCopy(projectId: number, issueId: number, contentType: string) {
     s3Key: crypto.randomUUID(),
     filename: 'photo.png',
     sizeBytes: 12,
-    sourceUrl: 'https://example.org/photo.png',
+    sourceUrl: `https://example.org/${crypto.randomUUID()}.png`,
   });
 }
 
@@ -99,7 +99,7 @@ describe('work items of several projects', () => {
       query: { ids: `${mkt.id},${ops.id}` },
     });
     expect(boards.data!.find((b) => b.project.id === mkt.id)!.issues).toEqual(loaded.issues);
-    expect(JSON.stringify(boards.data)).not.toContain('https://example.org/photo.png');
+    expect(JSON.stringify(boards.data)).not.toContain('https://example.org/');
 
     const role = await createRole(asOwner, 'MKT', { name: 'No issues', permissions: {} });
     const member = await addProjectMember(asOwner, 'MKT', role.data!.id);

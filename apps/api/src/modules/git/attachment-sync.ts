@@ -205,6 +205,7 @@ async function copyFile(
       sizeBytes: file.bytes.length,
       sourceUrl: url,
     });
+    if (row.s3Key !== key) await deleteAttachmentObject(key);
     return attachmentEmbedUrl(row.publicId);
   } catch (error) {
     await deleteAttachmentObject(key);

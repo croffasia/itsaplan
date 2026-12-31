@@ -46,11 +46,14 @@ function fakeGithub() {
       )
       .join('');
   // labelPages: 'endless' names a next page of new labels forever; 'stuck' names page 1 again.
+  // holdDownloads keeps each file download waiting until that many are waiting.
   const control = {
     refuseIssueWrites: false,
     refuseCommentReads: false,
     labelPages: null as 'endless' | 'stuck' | null,
+    holdDownloads: 0,
   };
+  const heldDownloads: (() => void)[] = [];
   const labels = ['bug', 'enhancement'];
   const server = Bun.serve({
     port: 0,
@@ -66,8 +69,15 @@ function fakeGithub() {
           return new Response(null, { status: 404 });
         return new Response(null, { status: 302, headers: { location: `/storage/${id}.gif` } });
       }
-      if (path.startsWith('/storage/'))
+      if (path.startsWith('/storage/')) {
+        if (control.holdDownloads > 0)
+          await new Promise<void>((resolve) => {
+            heldDownloads.push(resolve);
+            if (heldDownloads.length >= control.holdDownloads)
+              for (const release of heldDownloads.splice(0)) release();
+          });
         return new Response('GIF89a', { headers: { 'content-type': 'image/gif' } });
+      }
       const signed = path.match(/^\/signed\/7-([0-9a-f-]+)\.png$/);
       if (signed && url.searchParams.get('jwt') === 'ok' && privateFiles.has(signed[1]!))
         return new Response('PNG', { headers: { 'content-type': 'image/png' } });
@@ -1084,6 +1094,24 @@ describe('Repository issue sync', () => {
     const after = (await files()).find((file) => file.filename === 'after.png')!;
     const feed = await issueApi.feed.get({ query: { filter: 'comments' } });
     expect(feed.data!.items).toMatchObject([{ body: `Fixed, see ![after](/media${after.url})` }]);
+  });
+
+  it('stores one copy of a file that two syncs of the same text copy at once', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const [created] = await boardIssues(s.asOwner);
+    const issueApi = s.asOwner.issues({ issueId: created!.id });
+    const asset = 'eeeeeeee-6666-4666-8666-666666666666';
+    const body = `![chart](${fake.baseUrl}/user-attachments/assets/${asset})`;
+    const edited = issueEvent('edited', { ...opened, body }, { changes: { body: { from: '' } } });
+    fake.control.holdDownloads = 2;
+
+    await Promise.all([deliver(s, 'issues', edited), deliver(s, 'issues', edited)]);
+
+    const files = (await issueApi.attachments.get()).data!;
+    expect(files).toHaveLength(1);
+    expect((await issueApi.get()).data!.description).toBe(`![chart](/media${files[0]!.url})`);
   });
 
   it('refuses an import while the sync is off', async () => {

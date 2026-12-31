@@ -2,7 +2,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { ReceivedInvite } from '@/lib/api/endpoints/invites';
-import { projectPath, projectRefOf } from '@/utils/paths';
+import { homePath, projectPath, projectRefOf } from '@/utils/paths';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { useAcceptReceivedInvite, useDeclineReceivedInvite } from '@/services/invites.service';
 import HomeScopePath from '@/components/common/home-scope/HomeScopePath';
@@ -43,7 +43,7 @@ export default function HomeInviteRow({ invite }: { invite: ReceivedInvite }) {
       onSuccess: ({ teamRef, workspaceSlug, projectKey }) => {
         const href = projectKey
           ? projectPath(workspaceSlug, projectRefOf(teamRef, projectKey))
-          : '/';
+          : homePath(workspaceSlug);
         toast.success(t('joined', { name }), {
           action: { label: t('open'), onClick: () => router.push(href) },
         });

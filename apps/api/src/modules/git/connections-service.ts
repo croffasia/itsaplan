@@ -1,12 +1,13 @@
 import {
   db,
+  gitIssueLink,
   gitManagedRepository,
   gitProviderConnection,
   gitRepositoryLabel,
   project,
 } from '@repo/db';
 import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
   createProviderPullRequest,
@@ -637,7 +638,20 @@ export async function connectRepositories(
         inArray(gitManagedRepository.externalId, ids),
       ),
     )
-    .orderBy(asc(gitManagedRepository.id));
+    // A project can have one repository in two rows. The first is reused: one with issue
+    // links, then a disconnected one.
+    .orderBy(
+      desc(
+        exists(
+          db
+            .select()
+            .from(gitIssueLink)
+            .where(eq(gitIssueLink.repositoryId, gitManagedRepository.id)),
+        ),
+      ),
+      desc(isNull(gitManagedRepository.connectionId)),
+      asc(gitManagedRepository.id),
+    );
   const settings = await getOrCreateGitSettings(projectId);
   for (const externalId of ids) {
     const rows = existing.filter((row) => row.externalId === externalId);

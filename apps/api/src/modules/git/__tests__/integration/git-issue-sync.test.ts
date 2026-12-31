@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { db, gitManagedRepository } from '@repo/db';
 import { app } from '../../../../app';
 import { api, apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -698,6 +699,58 @@ describe('Repository issue sync', () => {
       const after = await boardIssues(s.asOwner);
       expect(after).toHaveLength(before.length);
       expect(after.filter((item) => item.title === 'Renamed')).toHaveLength(1);
+    });
+  }
+
+  // Rows an older version made: it let two connections hold one repository in a project.
+  for (const [state, first] of [
+    ['is connected', { imports: false, disconnects: false }],
+    ['is disconnected too', { imports: false, disconnects: true }],
+    ['is connected and has links too', { imports: true, disconnects: false }],
+  ] as const) {
+    it(`reconnects the row with the links when an older row of the repository ${state}`, async () => {
+      const s = await setup(fake);
+      const project = s.asOwner.projects({ projectKey: 'MKT' });
+      const teamId = (await project.get()).data!.project.teamId;
+      const [connection] = (await project.settings.git.connections.get()).data!;
+      fake.accounts.other = { id: 2, login: 'hubot' };
+      const other = await s.asOwner.teams({ teamId }).settings.git.connections.post({
+        provider: 'github',
+        baseUrl: fake.baseUrl,
+        token: 'other',
+      });
+      const [second] = await db
+        .insert(gitManagedRepository)
+        .values({
+          projectId: (await project.get()).data!.project.id,
+          connectionId: other.data!.id,
+          externalId: '1',
+          fullName: 'acme/site',
+          webUrl: 'https://github.example/acme/site',
+          webhookExternalId: '1',
+        })
+        .returning();
+      const linked = { ...s, repositoryId: second!.id };
+      fake.issues.push(opened);
+      for (const row of first.imports ? [s, linked] : [linked]) {
+        await repository(row).patch({ issueSync: 'one_way' });
+        expect((await repository(row).issues.import.post({})).data).toMatchObject({ created: 1 });
+      }
+      const older = project.settings.git.connections({ connectionId: connection!.id });
+      const newer = project.settings.git.connections({ connectionId: other.data!.id });
+      if (first.disconnects) await older.repositories({ repositoryId: s.repositoryId }).delete();
+      await newer.repositories({ repositoryId: linked.repositoryId }).delete();
+
+      const again = await newer.repositories.post({ externalIds: ['1'] });
+
+      expect(again.data!.repositories).toMatchObject([
+        { id: linked.repositoryId, issueSync: 'one_way' },
+      ]);
+      expect((await repository(linked).issues.import.post({})).data).toMatchObject({
+        created: 0,
+        skipped: 1,
+      });
+      expect((await repository(s).mapping.get()).status).toBe(first.disconnects ? 404 : 200);
     });
   }
 

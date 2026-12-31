@@ -348,7 +348,7 @@
       "leaseSeconds": "Reservierung (Sek.)",
       "leaseSecondsHint": "Eine unterbrochene Zustellung wird nach dieser Zeit erneut gesendet.",
       "retentionDays": "Zustellprotokoll aufbewahren (Tage)",
-      "retentionDaysHint": "Erfolgreiche Zustellungen werden nach dieser Zeit aus dem Protokoll gelöscht. Fehlgeschlagene bleiben.",
+      "retentionDaysHint": "Erfolgreiche und fehlgeschlagene Zustellungen werden nach dieser Zeit aus dem Protokoll gelöscht.",
       "cleanupIntervalMinutes": "Bereinigungsintervall (Min.)",
       "cleanupIntervalMinutesHint": "Wie oft alte Einträge aus dem Zustellprotokoll gelöscht werden."
     },

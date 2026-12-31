@@ -348,7 +348,7 @@
       "leaseSeconds": "Tiempo de reserva (s)",
       "leaseSecondsHint": "Una entrega interrumpida se vuelve a enviar pasado este tiempo.",
       "retentionDays": "Conservar registro de entregas (días)",
-      "retentionDaysHint": "Pasado este tiempo, las entregas correctas se eliminan del registro. Las fallidas se quedan.",
+      "retentionDaysHint": "Pasado este tiempo, las entregas correctas y las fallidas se eliminan del registro.",
       "cleanupIntervalMinutes": "Intervalo de limpieza (min)",
       "cleanupIntervalMinutesHint": "Cada cuánto se eliminan las entradas antiguas del registro de entregas."
     },

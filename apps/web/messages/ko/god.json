@@ -348,7 +348,7 @@
       "leaseSeconds": "리스 시간 (초)",
       "leaseSecondsHint": "중단된 전송은 이 시간이 지나면 다시 보냅니다.",
       "retentionDays": "전송 기록 보관 (일)",
-      "retentionDaysHint": "성공한 전송은 이 기간이 지나면 기록에서 삭제됩니다. 실패한 전송은 남습니다.",
+      "retentionDaysHint": "성공한 전송과 실패한 전송은 이 기간이 지나면 기록에서 삭제됩니다.",
       "cleanupIntervalMinutes": "정리 간격 (분)",
       "cleanupIntervalMinutesHint": "전송 기록에서 오래된 항목을 삭제하는 주기입니다."
     },

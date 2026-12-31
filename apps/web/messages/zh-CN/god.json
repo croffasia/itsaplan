@@ -348,7 +348,7 @@
       "leaseSeconds": "租约时长（秒）",
       "leaseSecondsHint": "中断的投递会在此时长后重新发送。",
       "retentionDays": "保留投递日志（天）",
-      "retentionDaysHint": "成功的投递在此时长后从日志中删除。失败的投递会保留。",
+      "retentionDaysHint": "成功和失败的投递在此时长后从日志中删除。",
       "cleanupIntervalMinutes": "清理间隔（分钟）",
       "cleanupIntervalMinutesHint": "从投递日志中删除旧记录的频率。"
     },

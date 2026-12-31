@@ -348,7 +348,7 @@
       "leaseSeconds": "Lease süresi (sn)",
       "leaseSecondsHint": "Yarıda kalan bir teslim bu sürenin ardından yeniden gönderilir.",
       "retentionDays": "Teslim günlüğünü saklama süresi (gün)",
-      "retentionDaysHint": "Başarılı teslimler bu sürenin ardından günlükten silinir. Başarısız olanlar kalır.",
+      "retentionDaysHint": "Başarılı ve başarısız teslimler bu sürenin ardından günlükten silinir.",
       "cleanupIntervalMinutes": "Temizlik aralığı (dk)",
       "cleanupIntervalMinutesHint": "Eski kayıtların teslim günlüğünden ne sıklıkla silindiği."
     },

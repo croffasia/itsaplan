@@ -129,7 +129,7 @@ const WebhookJobsSchema = t.Object({
   ),
   retentionDays: int(
     JOB_SETTING_BOUNDS.webhooks.retentionDays,
-    'Days a delivered webhook stays in the delivery log.',
+    'Days a successful or failed webhook delivery stays in the delivery log.',
   ),
   cleanupIntervalMinutes: int(
     JOB_SETTING_BOUNDS.webhooks.cleanupIntervalMinutes,

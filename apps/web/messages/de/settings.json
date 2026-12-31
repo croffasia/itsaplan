@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Labels geändert",
-          "hint": "Labels werden hinzugefügt oder entfernt. labelChange im Body listet sie auf."
+          "hint": "Labels werden hinzugefügt oder entfernt. labelChange im Body listet sie auf. issue.updated wird ebenfalls gesendet."
         },
         "link_changed": {
           "label": "Verknüpfungen geändert",

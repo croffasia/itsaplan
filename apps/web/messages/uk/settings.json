@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Змінилися мітки",
-          "hint": "Мітки додано або знято. Їхній список — у labelChange."
+          "hint": "Мітки додано або знято. Їхній список — у labelChange. issue.updated теж надсилається."
         },
         "link_changed": {
           "label": "Змінилися зв’язки",

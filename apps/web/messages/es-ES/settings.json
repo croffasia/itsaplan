@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Cambio de etiquetas",
-          "hint": "Se añaden o quitan etiquetas. labelChange las enumera."
+          "hint": "Se añaden o quitan etiquetas. labelChange las enumera. También se envía issue.updated."
         },
         "link_changed": {
           "label": "Cambio de vínculos",

@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "레이블 변경",
-          "hint": "레이블이 추가되거나 제거됩니다. labelChange에 목록이 담깁니다."
+          "hint": "레이블이 추가되거나 제거됩니다. labelChange에 목록이 담깁니다. issue.updated도 전송됩니다."
         },
         "link_changed": {
           "label": "링크 변경",

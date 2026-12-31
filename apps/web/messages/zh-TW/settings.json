@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "標籤變更",
-          "hint": "新增或移除了標籤，labelChange 會列出它們。"
+          "hint": "新增或移除了標籤，labelChange 會列出它們。同時也會傳送 issue.updated。"
         },
         "link_changed": {
           "label": "關聯變更",

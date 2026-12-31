@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "标签变更",
-          "hint": "添加或移除了标签，labelChange 中列出它们。"
+          "hint": "添加或移除了标签，labelChange 中列出它们。同时也会发送 issue.updated。"
         },
         "link_changed": {
           "label": "关联变更",

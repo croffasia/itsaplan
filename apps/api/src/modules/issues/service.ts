@@ -77,7 +77,7 @@ import {
   type AttachmentRow,
 } from '#modules/attachments/service';
 import { notifyIssueChange, notifyTextMentions } from '#modules/notifications/service';
-import { emitIssueEvent } from './webhook-payload';
+import { emitIssueEvent, emitIssueEvents } from './webhook-payload';
 import {
   getAssignTriggerAgent,
   getFieldTriggerAgent,
@@ -175,8 +175,8 @@ export interface IssueRow {
   initiativeLabelIds?: number[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
-  // UI can filter by custom fields without a per-issue fetch. Only the lists fill
-  // it; a single issue carries it empty.
+  // UI can filter by custom fields without a per-issue fetch. Only the lists and
+  // webhook payloads fill it; a single issue carries it empty.
   fieldValues: IssueFieldValueEntry[];
   source: string | null;
 }
@@ -397,6 +397,19 @@ function toFieldValues(rows: StoredFieldValue[]): IssueFieldValueEntry[] {
     optionIds,
     ...(userIds.length > 0 ? { userIds } : {}),
   }));
+}
+
+// The custom field values of several issues, keyed by issue id. getIssues leaves them
+// out; a webhook payload carries them.
+export async function getFieldValueEntries(
+  ids: number[],
+): Promise<Map<number, IssueFieldValueEntry[]>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ id: issue.id, fieldValues })
+    .from(issue)
+    .where(inArray(issue.id, ids));
+  return new Map(rows.map((r) => [r.id, toFieldValues(r.fieldValues)]));
 }
 
 // An issue with everything set on it. Each subquery reads the outer issue row, so a list
@@ -1646,6 +1659,7 @@ export async function setIssueLabels(
     const issueRow = await getIssue(issueId);
     if (issueRow) {
       const named = (ids: number[]) => ids.map((id) => ({ id, name: names.get(id) ?? null }));
+      await emitIssueEvent('issue.updated', issueRow, actor);
       await emitIssueEvent('issue.label_changed', issueRow, actor, {
         labelChange: { added: named(added), removed: named(removed) },
       });
@@ -2266,6 +2280,13 @@ export async function setIssueFieldValue(
     ],
     actor,
   );
+
+  // A field value is an edit of the issue, as a label is.
+  await db
+    .update(issue)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(issue.id, issueId));
+  await emitIssueEvents(projectId, 'issue.updated', () => getIssues([issueId]), actor);
 
   if (memberUserId && memberUserId !== previousMemberUserId) addedMembers = [memberUserId];
   for (const userId of addedMembers) {

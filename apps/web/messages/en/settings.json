@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Labels changed",
-          "hint": "Labels are added or removed. labelChange in the body lists them."
+          "hint": "Labels are added or removed. labelChange in the body lists them. issue.updated is sent too."
         },
         "link_changed": {
           "label": "Links changed",

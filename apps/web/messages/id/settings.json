@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "Label berubah",
-          "hint": "Label ditambahkan atau dihapus. labelChange mencantumkannya."
+          "hint": "Label ditambahkan atau dihapus. labelChange mencantumkannya. issue.updated juga dikirim."
         },
         "link_changed": {
           "label": "Tautan berubah",

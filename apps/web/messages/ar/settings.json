@@ -472,7 +472,7 @@
         },
         "label_changed": {
           "label": "تغيير التسميات",
-          "hint": "أُضيفت تسميات أو أُزيلت. يسردها labelChange."
+          "hint": "أُضيفت تسميات أو أُزيلت. يسردها labelChange. يُرسَل issue.updated أيضًا."
         },
         "link_changed": {
           "label": "تغيير الروابط",

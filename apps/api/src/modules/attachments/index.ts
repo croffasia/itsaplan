@@ -15,7 +15,8 @@ import {
   readsInternalComments,
   shownEntries,
 } from '#modules/issues/internal-comments';
-import { getIssueProjectId } from '#modules/issues/service';
+import { getIssueProjectId, getIssues } from '#modules/issues/service';
+import { emitIssueEvents } from '#modules/issues/webhook-payload';
 import { viewFile } from '#modules/chat-attachments/service';
 import {
   getInitiativeAttachment,
@@ -359,18 +360,27 @@ export const attachmentRoutes = new Elysia({
           409,
           'The file is in a comment. Remove it from the comment before deleting it.',
         );
+      // Strip any embed of this attachment from the issue description and its
+      // markdown field values, so no broken image is left behind.
+      const removeEmbeds = async () => {
+        if (await removeAttachmentEmbeds(existing.issueId, existing.publicId))
+          await emitIssueEvents(
+            projectId,
+            'issue.updated',
+            () => getIssues([existing.issueId]),
+            requireUser(user).id,
+          );
+      };
       // Only an internal comment holds it, which the person must not learn: the file is gone for
       // them and stays for the readers of that comment.
       if (await inComments()) {
         await hideAttachment(existing);
-        await removeAttachmentEmbeds(existing.issueId, existing.publicId);
+        await removeEmbeds();
         return noContent();
       }
       const row = await deleteAttachmentByPublicId(params.publicId);
       if (!row) throw new HttpError(404, 'Attachment not found');
-      // Strip any embed of this attachment from the issue description and its
-      // markdown field values, so no broken image is left behind.
-      await removeAttachmentEmbeds(row.issueId, row.publicId);
+      await removeEmbeds();
       // Row is already gone; a failed object delete only orphans bytes, so don't
       // fail the request over it.
       await deleteAttachmentObject(row.s3Key);

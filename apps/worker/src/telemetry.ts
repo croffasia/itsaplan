@@ -167,7 +167,7 @@ interface Snapshot {
 }
 
 // ::int because postgres-js returns bigint as a string, which would bucket as NaN.
-async function readSnapshot(): Promise<Snapshot> {
+export async function readSnapshot(): Promise<Snapshot> {
   const rows = await db.execute(sql`
     SELECT
       (SELECT count(*)::int FROM "user") AS "users",
@@ -207,8 +207,11 @@ async function readSnapshot(): Promise<Snapshot> {
         AND created_at > now() - interval '30 days') AS "runBySchedule30d",
       EXISTS(SELECT 1 FROM agent_run WHERE trigger = 'manual'
         AND created_at > now() - interval '30 days') AS "runByManual30d",
-      EXISTS(SELECT 1 FROM webhook) AS "hasWebhooks",
-      EXISTS(SELECT 1 FROM apikey) AS "hasApiKeys",
+      EXISTS(SELECT 1 FROM webhook WHERE is_active) AS "hasWebhooks",
+      -- better-auth refuses a key only when enabled is false, and the column is nullable.
+      -- expires_at has no time zone and holds UTC.
+      EXISTS(SELECT 1 FROM apikey WHERE enabled IS NOT FALSE
+        AND (expires_at IS NULL OR expires_at > (now() AT TIME ZONE 'UTC'))) AS "hasApiKeys",
       EXISTS(SELECT 1 FROM project WHERE mcp_enabled) AS "hasMcpProject",
       -- The row is created on the first read of the settings page, so a project counts
       -- only once the integration is switched on.

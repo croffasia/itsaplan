@@ -4,9 +4,10 @@ import { threadsId, threadsToken, threadsRequest } from './client';
 import { timeFilter, toUnixSeconds } from '../time';
 
 // One metric object in an insights response. The API uses four shapes: a total
-// ({ total_value: { value } }), a daily series ({ values: [{ value }] }, one entry for a
-// post's lifetime value), link clicks ({ link_total_values: [{ value }] }) and follower
-// demographics ({ total_value: { breakdowns: [{ results }] } }).
+// ({ total_value: { value } }), a list of values ({ values: [{ value }] }: one per day for
+// an account, a single one for a post's lifetime), link clicks
+// ({ link_total_values: [{ value }] }) and follower demographics
+// ({ total_value: { breakdowns: [{ results }] } }).
 interface InsightValue {
   value?: number;
 }
@@ -80,7 +81,7 @@ export const threadsUserInsights: CustomToolEntry = {
   label: 'Threads Account Insights',
   scopes: ['threads_basic', 'threads_manage_insights'],
   description:
-    'Get account-level Threads insights (views, likes, replies, reposts, quotes, clicks, followers_count, follower_demographics) over a date range. views is the sum of the daily counts in the range, and follower_demographics a count per value of the breakdown. Requires the threads_manage_insights permission.',
+    'Get account-level Threads insights (views, likes, replies, reposts, quotes, clicks, followers_count, follower_demographics) over a date range. views is the sum of the daily counts in the range, clicks the sum of the clicks on each shared link, and follower_demographics a count per value of the breakdown. Requires the threads_manage_insights permission.',
   inputSchema: z.object({
     metric: z
       .string()

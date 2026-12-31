@@ -3,9 +3,10 @@ import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import SettingsRow from '@/components/common/page/SettingsRow';
 import AutosaveInput from '@/components/common/fields/AutosaveInput';
-import { Switch } from '@/components/ui/switch';
+import OnOffStatus from '@/components/common/fields/OnOffStatus';
 import type { EstimatesForm } from '../../hooks/useEstimatesForm';
 import { parseLimitHours } from '../../utils/dailyLimit';
+import SettingsConfigurationToggle from './SettingsConfigurationToggle';
 
 // The Estimates block of the Configuration page: which kinds of estimate the
 // issues of this project carry, and whether its members log the time they spend.
@@ -21,9 +22,9 @@ export default function SettingsEstimates({ form }: { form: EstimatesForm }) {
           title={t('pointsEstimate')}
           description={t('pointsEstimateHint')}
           control={
-            <Switch
+            <SettingsConfigurationToggle
               checked={form.points}
-              disabled={!form.editable}
+              editable={form.editable}
               onCheckedChange={form.setPoints}
             />
           }
@@ -32,16 +33,20 @@ export default function SettingsEstimates({ form }: { form: EstimatesForm }) {
           title={t('timeEstimate')}
           description={t('timeEstimateHint')}
           control={
-            <Switch checked={form.time} disabled={!form.editable} onCheckedChange={form.setTime} />
+            <SettingsConfigurationToggle
+              checked={form.time}
+              editable={form.editable}
+              onCheckedChange={form.setTime}
+            />
           }
         />
         <SettingsRow
           title={t('timeLogging')}
           description={t('timeLoggingHint')}
           control={
-            <Switch
+            <SettingsConfigurationToggle
               checked={form.logging}
-              disabled={!form.editable}
+              editable={form.editable}
               onCheckedChange={form.setLogging}
             />
           }
@@ -51,18 +56,25 @@ export default function SettingsEstimates({ form }: { form: EstimatesForm }) {
             title={t('dailyLimit')}
             description={t('dailyLimitHint')}
             control={
-              <div className="flex shrink-0 items-center gap-3">
-                <AutosaveInput
-                  inputMode="decimal"
-                  aria-label={t('dailyLimit')}
-                  value={form.dailyLimit}
-                  valid={(draft) => parseLimitHours(draft) !== undefined}
-                  onSave={form.saveDailyLimit}
-                  disabled={!form.editable}
-                  className="h-8 w-20"
-                />
-                <span className="text-xs text-muted-foreground">{t('hours')}</span>
-              </div>
+              form.editable ? (
+                <div className="flex shrink-0 items-center gap-3">
+                  <AutosaveInput
+                    inputMode="decimal"
+                    aria-label={t('dailyLimit')}
+                    value={form.dailyLimit}
+                    valid={(draft) => parseLimitHours(draft) !== undefined}
+                    onSave={form.saveDailyLimit}
+                    className="h-8 w-20"
+                  />
+                  <span className="text-xs text-muted-foreground">{t('hours')}</span>
+                </div>
+              ) : (
+                <OnOffStatus on={!!form.dailyLimit}>
+                  {form.dailyLimit
+                    ? t('hourCount', { count: Number(form.dailyLimit) })
+                    : t('noLimit')}
+                </OnOffStatus>
+              )
             }
           />
         )}

@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "更改已儲存",
+    "readOnly": "只有專案所有者或可以編輯工作流程設定的角色可以變更這些設定。",
     "subtasks": "子任務",
     "subtasksHint": "只有關閉狀態會同步。在未關閉狀態之間移動工作項目不會觸發聯動。",
     "completeParent": "所有子任務完成後關閉父工作項目",
@@ -180,6 +181,8 @@
     "dailyLimit": "每日上限",
     "dailyLimitHint": "一名成員每天在一個工作項目上最多可記錄的小時數。留空表示不限制。",
     "hours": "小時",
+    "hourCount": "{count, plural, other {# 小時}}",
+    "noLimit": "不限制",
     "checklists": "檢查清單",
     "checklistsHint": "工作項目何時可以完成。",
     "requireClosedChecklists": "檢查清單全部完成後才能完成工作項目",
@@ -191,7 +194,8 @@
     "completedIssues": "已完成的工作項目",
     "canceledIssues": "已取消的工作項目",
     "staleHint": "超過此天數無活動",
-    "days": "天"
+    "days": "天",
+    "dayCount": "{count, plural, other {# 天}}"
   },
   "states": {
     "addState": "新增{type}狀態",

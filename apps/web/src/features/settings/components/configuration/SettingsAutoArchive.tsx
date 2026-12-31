@@ -18,6 +18,7 @@ export default function SettingsAutoArchive({ form }: { form: AutoArchiveForm })
           on={form.completedOn}
           days={form.completedDays}
           editable={form.editable}
+          ready={form.ready}
           onToggle={form.setCompletedOn}
           onDays={form.saveCompletedDays}
         />
@@ -27,6 +28,7 @@ export default function SettingsAutoArchive({ form }: { form: AutoArchiveForm })
           on={form.canceledOn}
           days={form.canceledDays}
           editable={form.editable}
+          ready={form.ready}
           onToggle={form.setCanceledOn}
           onDays={form.saveCanceledDays}
         />

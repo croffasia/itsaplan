@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "Alterações salvas",
+    "readOnly": "Só um proprietário do projeto ou um papel que pode editar a configuração de fluxo de trabalho altera estas configurações.",
     "subtasks": "Subtarefas",
     "subtasksHint": "Apenas o fechamento é sincronizado. Mover uma issue entre estados abertos não muda mais nada.",
     "completeParent": "Fechar o pai quando suas subtarefas estiverem concluídas",
@@ -180,6 +181,8 @@
     "dailyLimit": "Limite diário",
     "dailyLimitHint": "O máximo de horas que um membro pode registrar em uma issue por dia. Deixe vazio para não ter limite.",
     "hours": "horas",
+    "hourCount": "{count, plural, one {# hora} other {# horas}}",
+    "noLimit": "Sem limite",
     "checklists": "Checklists",
     "checklistsHint": "Quando uma issue pode ser concluída.",
     "requireClosedChecklists": "Concluir uma issue só quando seus checklists estiverem feitos",
@@ -191,7 +194,8 @@
     "completedIssues": "Issues concluídas",
     "canceledIssues": "Issues canceladas",
     "staleHint": "Arquivar após este número de dias sem atividade.",
-    "days": "dias"
+    "days": "dias",
+    "dayCount": "{count, plural, one {# dia} other {# dias}}"
   },
   "states": {
     "addState": "Adicionar estado {type}",

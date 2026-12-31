@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "Modifications enregistrées",
+    "readOnly": "Seul un propriétaire du projet ou un rôle qui peut modifier la configuration du flux de travail change ces réglages.",
     "subtasks": "Sous-tâches",
     "subtasksHint": "Seule la fermeture est synchronisée. Déplacer un ticket entre des états ouverts ne change rien d'autre.",
     "completeParent": "Fermer le parent quand ses sous-tâches sont terminées",
@@ -180,6 +181,8 @@
     "dailyLimit": "Limite par jour",
     "dailyLimitHint": "Nombre maximal d'heures qu'un membre peut enregistrer sur un ticket par jour. Laissez vide pour ne pas fixer de limite.",
     "hours": "heures",
+    "hourCount": "{count, plural, one {# heure} other {# heures}}",
+    "noLimit": "Pas de limite",
     "checklists": "Checklists",
     "checklistsHint": "Quand un ticket peut être terminé.",
     "requireClosedChecklists": "Terminer un ticket seulement quand ses checklists sont faites",
@@ -191,7 +194,8 @@
     "completedIssues": "Tickets terminés",
     "canceledIssues": "Tickets annulés",
     "staleHint": "Archiver après ce nombre de jours sans activité.",
-    "days": "jours"
+    "days": "jours",
+    "dayCount": "{count, plural, one {# jour} other {# jours}}"
   },
   "states": {
     "addState": "Ajouter un état {type}",

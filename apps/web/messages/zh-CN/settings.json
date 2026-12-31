@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "更改已保存",
+    "readOnly": "只有项目所有者或可以编辑工作流配置的角色可以更改这些设置。",
     "subtasks": "子任务",
     "subtasksHint": "只有关闭状态会同步。在未关闭状态之间移动工作项不会触发联动。",
     "completeParent": "所有子任务完成后关闭父工作项",
@@ -180,6 +181,8 @@
     "dailyLimit": "每日上限",
     "dailyLimitHint": "一名成员每天在一个事项上最多可记录的小时数。留空表示不限制。",
     "hours": "小时",
+    "hourCount": "{count, plural, other {# 小时}}",
+    "noLimit": "不限制",
     "checklists": "检查清单",
     "checklistsHint": "工作项何时可以完成。",
     "requireClosedChecklists": "检查清单全部完成后才能完成工作项",
@@ -191,7 +194,8 @@
     "completedIssues": "已完成的工作项",
     "canceledIssues": "已取消的工作项",
     "staleHint": "超过此天数无活动",
-    "days": "天"
+    "days": "天",
+    "dayCount": "{count, plural, other {# 天}}"
   },
   "states": {
     "addState": "添加{type}状态",

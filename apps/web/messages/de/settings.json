@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "Änderungen gespeichert",
+    "readOnly": "Nur ein Projektinhaber oder eine Rolle, die die Workflow-Konfiguration bearbeiten darf, ändert diese Einstellungen.",
     "subtasks": "Unteraufgaben",
     "subtasksHint": "Nur das Schließen wird synchronisiert. Das Verschieben eines Vorgangs zwischen offenen Status ändert sonst nichts.",
     "completeParent": "Übergeordneten Vorgang schließen, wenn seine Unteraufgaben erledigt sind",
@@ -180,6 +181,8 @@
     "dailyLimit": "Tageslimit",
     "dailyLimitHint": "So viele Stunden kann ein Mitglied pro Tag höchstens für einen Vorgang erfassen. Ohne Eintrag gibt es kein Limit.",
     "hours": "Stunden",
+    "hourCount": "{count, plural, one {# Stunde} other {# Stunden}}",
+    "noLimit": "Kein Limit",
     "checklists": "Checklisten",
     "checklistsHint": "Wann ein Vorgang abgeschlossen werden kann.",
     "requireClosedChecklists": "Einen Vorgang erst abschließen, wenn seine Checklisten erledigt sind",
@@ -191,7 +194,8 @@
     "completedIssues": "Abgeschlossene Vorgänge",
     "canceledIssues": "Abgebrochene Vorgänge",
     "staleHint": "Nach dieser Anzahl von Tagen ohne Aktivität archivieren.",
-    "days": "Tage"
+    "days": "Tage",
+    "dayCount": "{count, plural, one {# Tag} other {# Tage}}"
   },
   "states": {
     "addState": "{type}-Status hinzufügen",

@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "Değişiklikler kaydedildi",
+    "readOnly": "Bu ayarları yalnızca bir proje sahibi veya iş akışı yapılandırmasını düzenleyebilen bir rol değiştirir.",
     "subtasks": "Alt İşler",
     "subtasksHint": "Yalnızca kapatma işlemi eşitlenir. Bir işi açık durumlar arasında taşımak başka bir şeyi değiştirmez.",
     "completeParent": "Alt işler bittiğinde ana işi kapat",
@@ -180,6 +181,8 @@
     "dailyLimit": "Günlük sınır",
     "dailyLimitHint": "Bir üyenin bir işe günde en fazla kaç saat kaydedebileceği. Sınır olmaması için boş bırakın.",
     "hours": "saat",
+    "hourCount": "{count, plural, other {# saat}}",
+    "noLimit": "Sınır yok",
     "checklists": "Kontrol listeleri",
     "checklistsHint": "Bir işin ne zaman tamamlanabileceği.",
     "requireClosedChecklists": "İşi yalnızca kontrol listeleri bittiğinde tamamla",
@@ -191,7 +194,8 @@
     "completedIssues": "Tamamlanan işler",
     "canceledIssues": "İptal edilen işler",
     "staleHint": "Bu kadar gün etkinlik olmadığında arşivle.",
-    "days": "gün"
+    "days": "gün",
+    "dayCount": "{count, plural, other {# gün}}"
   },
   "states": {
     "addState": "{type} durumu ekle",

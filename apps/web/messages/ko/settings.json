@@ -163,6 +163,7 @@
   },
   "configuration": {
     "saved": "변경 사항이 저장되었습니다",
+    "readOnly": "이 설정은 프로젝트 소유자나 워크플로 설정을 편집할 수 있는 역할만 변경할 수 있습니다.",
     "subtasks": "하위 이슈",
     "subtasksHint": "종료 상태만 동기화됩니다. 열린 상태 간에 이슈를 이동해도 다른 상태에는 영향을 주지 않습니다.",
     "completeParent": "모든 하위 이슈가 완료되면 상위 이슈 종료",
@@ -180,6 +181,8 @@
     "dailyLimit": "일일 한도",
     "dailyLimitHint": "멤버 한 명이 하루에 한 이슈에 기록할 수 있는 최대 시간입니다. 비워 두면 한도가 없습니다.",
     "hours": "시간",
+    "hourCount": "{count, plural, other {#시간}}",
+    "noLimit": "한도 없음",
     "checklists": "체크리스트",
     "checklistsHint": "이슈를 완료할 수 있는 조건입니다.",
     "requireClosedChecklists": "체크리스트가 모두 끝나야 이슈 완료",
@@ -191,7 +194,8 @@
     "completedIssues": "완료된 이슈",
     "canceledIssues": "취소된 이슈",
     "staleHint": "활동이 없는 상태로 다음 일수가 지나면 보관합니다.",
-    "days": "일"
+    "days": "일",
+    "dayCount": "{count, plural, other {#일}}"
   },
   "states": {
     "addState": "{type} 상태 추가",

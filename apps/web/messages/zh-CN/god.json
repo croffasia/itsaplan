@@ -445,7 +445,7 @@
     "provider": "邮件服务商",
     "providerHint": "选择一个服务商，凭据会加密存储。",
     "from": "发件地址",
-    "fromHint": "Resend 必填；SMTP 默认使用用户名。",
+    "fromHint": "留空时使用 EMAIL_FROM 变量中的地址，未设置则使用 SMTP 用户名。Resend 需要填写此项或设置 EMAIL_FROM。",
     "host": "主机",
     "port": "端口",
     "encryption": "加密方式",

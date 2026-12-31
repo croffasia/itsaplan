@@ -445,7 +445,7 @@
     "provider": "Provider email",
     "providerHint": "Scegli un provider. Le credenziali vengono salvate cifrate.",
     "from": "Indirizzo mittente",
-    "fromHint": "Necessario per Resend. Con SMTP il valore predefinito è il nome utente.",
+    "fromHint": "Se vuoto, l'email parte dalla variabile EMAIL_FROM, altrimenti dal nome utente SMTP. Resend richiede questo campo o EMAIL_FROM.",
     "host": "Host",
     "port": "Porta",
     "encryption": "Cifratura",

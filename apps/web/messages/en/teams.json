@@ -324,7 +324,7 @@
     "optional": "Optional",
     "apiKey": "API key",
     "from": "From address",
-    "fromHint": "Required for Resend. With SMTP it defaults to the username.",
+    "fromHint": "When empty, mail is sent from the instance's EMAIL_FROM variable, or else from the SMTP username. Resend needs this field or EMAIL_FROM.",
     "telegramBot": "Telegram bot",
     "telegramBotHint": "The bot that delivers notifications for every project of the team. Members choose their own chat in their notification settings. The token is stored encrypted.",
     "botToken": "Bot API token (optional)",

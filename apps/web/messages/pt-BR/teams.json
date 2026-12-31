@@ -324,7 +324,7 @@
     "optional": "Opcional",
     "apiKey": "Chave de API",
     "from": "Endereço de remetente",
-    "fromHint": "Obrigatório para Resend. Com SMTP, o padrão é o nome de usuário.",
+    "fromHint": "Se vazio, o e-mail sai da variável EMAIL_FROM da instância ou, na falta dela, do usuário SMTP. O Resend precisa deste campo ou de EMAIL_FROM.",
     "telegramBot": "Bot do Telegram",
     "telegramBotHint": "O bot que entrega notificações para todos os projetos do time. Membros escolhem seu próprio chat em suas configurações de notificação. O token é armazenado criptografado.",
     "botToken": "Token da API do bot (opcional)",

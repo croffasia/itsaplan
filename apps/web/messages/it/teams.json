@@ -324,7 +324,7 @@
     "optional": "Facoltativo",
     "apiKey": "API key",
     "from": "Indirizzo mittente",
-    "fromHint": "Necessario per Resend. Con SMTP il valore predefinito è il nome utente.",
+    "fromHint": "Se vuoto, l'email parte dalla variabile EMAIL_FROM dell'istanza, altrimenti dal nome utente SMTP. Resend richiede questo campo o EMAIL_FROM.",
     "telegramBot": "Bot Telegram",
     "telegramBotHint": "Il bot che invia le notifiche per ogni progetto della squadra. I membri scelgono la propria chat nelle impostazioni di notifica. Il token è salvato cifrato.",
     "botToken": "Token API del bot (facoltativo)",

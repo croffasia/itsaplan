@@ -445,7 +445,7 @@
     "provider": "Email provider",
     "providerHint": "Choose one provider. Credentials are stored encrypted.",
     "from": "From address",
-    "fromHint": "Required for Resend. With SMTP it defaults to the username.",
+    "fromHint": "When empty, mail is sent from the EMAIL_FROM variable, or else from the SMTP username. Resend needs this field or EMAIL_FROM.",
     "host": "Host",
     "port": "Port",
     "encryption": "Encryption",

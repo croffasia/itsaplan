@@ -89,7 +89,7 @@ import { peoplePreamble } from './prompt/run-context';
 import { attachmentPreamble, chartPreamble } from './prompt/framing';
 import type { SessionUser } from '#shared/auth-context';
 import { listAgentRuns } from './run-queue';
-import { getAgentTrace, listAgentTraces } from './runtime/traces';
+import { getAgentTrace, isOwnChatWithoutProject, listAgentTraces } from './runtime/traces';
 import { visibleRun } from '../runner/run-events';
 import { assertManagesRun } from '../queue/service';
 import {
@@ -149,7 +149,7 @@ const DEFAULT_ANALYTICS_DAYS = 30;
 // Whether the caller may read the traces of that project: an owner or a manager of the
 // team reads every project the agent works in, anyone else only a project they belong to
 // themselves. The list names the project in the query and one trace carries it in its own
-// metadata, so a trace that names none is refused to everyone else.
+// metadata. The routes let the caller's own chat with no project past this check.
 async function assertTraceScope(
   membership: TeamMembership,
   projectId: number | null,
@@ -450,11 +450,13 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     '/teams/:teamId/ai-agents/:agentId/traces',
     async ({ params, membership, query }) => {
       await requireVisibleAgent(params.agentId, membership);
-      await assertTraceScope(membership, query.projectId ?? null);
+      const ownChats = query.projectId == null && !runsTeam(membership.role);
+      if (!ownChats) await assertTraceScope(membership, query.projectId ?? null);
       return paginate(query, (window) =>
         listAgentTraces(params.agentId, membership.userId, {
           ...window,
           projectId: query.projectId,
+          ownChats,
         }),
       );
     },
@@ -467,8 +469,9 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         summary: 'List agent traces',
         description:
           "One page of the traces of an agent's runs, newest first. An owner or a manager of " +
-          'the team reads them all; anyone else names a project they belong to. A chat ' +
-          'run is read only by the member who chatted.',
+          'the team reads them all; anyone else names a project they belong to, or names ' +
+          'none to read their own chats that no single project holds. A chat run is read ' +
+          'only by the member who chatted.',
       },
     },
   )
@@ -479,7 +482,9 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       await requireVisibleAgent(params.agentId, membership);
       const trace = await getAgentTrace(params.agentId, params.traceId, membership.userId);
       if (!trace) throw new HttpError(404, 'Trace not found');
-      await assertTraceScope(membership, trace.trace.projectId);
+      if (!(await isOwnChatWithoutProject(params.traceId, membership.userId))) {
+        await assertTraceScope(membership, trace.trace.projectId);
+      }
       // The trace of a queued run holds its steps, read as the run's own trace routes read them.
       if (trace.trace.runId != null) {
         const run = await visibleRun(trace.trace.runId, membership.userId);

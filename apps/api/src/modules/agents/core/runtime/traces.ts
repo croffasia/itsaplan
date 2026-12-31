@@ -105,22 +105,37 @@ function readableBy(viewerId: string): SQL | undefined {
   return or(isNull(agentTrace.userId), eq(agentTrace.userId, viewerId));
 }
 
+// The viewer's chat answers that no one project holds: a chat across projects, and every chat
+// with an external agent. A member who does not run the team names no project to read them.
+function ownChatsWithoutProject(viewerId: string): SQL | undefined {
+  return and(eq(agentTrace.userId, viewerId), isNull(agentTrace.projectId));
+}
+
+export async function isOwnChatWithoutProject(traceId: string, viewerId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: agentTrace.id })
+    .from(agentTrace)
+    .where(and(eq(agentTrace.id, traceId), ownChatsWithoutProject(viewerId)));
+  return row != null;
+}
+
 const rootSpan = and(
   eq(agentTraceSpan.traceId, agentTrace.id),
   isNull(agentTraceSpan.parentSpanId),
 );
 
 // One page of the agent's traces the viewer may read, newest first, optionally only
-// those of one project.
+// those of one project or only the viewer's own chats that no project holds.
 export async function listAgentTraces(
   agentId: number,
   viewerId: string,
-  opts: { projectId?: number; limit: number; offset: number },
+  opts: { projectId?: number; ownChats?: boolean; limit: number; offset: number },
 ): Promise<{ items: TraceSummary[]; total: number }> {
   const where = and(
     eq(agentTrace.agentId, agentId),
     readableBy(viewerId),
     opts.projectId != null ? eq(agentTrace.projectId, opts.projectId) : undefined,
+    opts.ownChats ? ownChatsWithoutProject(viewerId) : undefined,
   );
   const [rows, [counted]] = await Promise.all([
     db

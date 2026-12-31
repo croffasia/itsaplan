@@ -277,15 +277,19 @@ ConfigMap and Secret). With `existingSecret`, a change to that Secret does not; 
 ### Pre-migration dump
 
 When an upgrade has migrations to apply, the `migrate` init container of the api pod first dumps the database into
-`/backups`. By default `/backups` is an `emptyDir`, deleted with the pod. A `helm rollback`, a later upgrade or a
-rescheduled pod removes the dump. Copy it out before that:
+`/backups`, unless `api.env.SKIP_PRE_MIGRATION_BACKUP` is `1`. By default `/backups` is an `emptyDir`, deleted with
+the pod. A `helm rollback`, a later upgrade or a rescheduled pod removes the dump. Copy it out before that. With more
+than one api replica, only the pod that ran the migrations holds the dump; its `migrate` log shows `Backup written to`
+and the file:
 
 ```bash
+kubectl logs <api-pod> -c migrate
 kubectl exec <api-pod> -c api -- ls /backups
 kubectl exec <api-pod> -c api -- cat /backups/<dump-file> > <dump-file>
 ```
 
-With `api.backups.persistence.enabled`, the dumps are kept on a volume for 30 days.
+With `api.backups.persistence.enabled`, the dumps are kept on a volume and deleted after 30 days, on the first api
+start past that.
 
 ## Disabling the Telegram bot
 

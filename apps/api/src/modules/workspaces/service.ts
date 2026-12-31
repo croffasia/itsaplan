@@ -8,7 +8,7 @@ import {
   initiative,
   isReservedSlug,
   previousSlugAfter,
-  releaseSlug,
+  claimSlug,
   slugTaken,
   project,
   projectDocument,
@@ -564,7 +564,9 @@ export async function updateWorkspace(
   if (sharingTeamIds) await assertTeamsOfWorkspace(workspaceId, sharingTeamIds);
   await withSlugConflict(() =>
     db.transaction(async (tx) => {
-      if (columns.slug !== undefined) await releaseSlug(tx, columns.slug);
+      if (columns.slug !== undefined && !(await claimSlug(tx, columns.slug, { workspaceId }))) {
+        throw new HttpError(409, 'Another team or workspace already uses this slug');
+      }
       if (Object.keys(columns).length > 0) {
         await tx
           .update(workspace)

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db, team } from '@repo/db';
 import {
   api as anonApi,
@@ -14,6 +14,7 @@ import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createAgent } from '#tests/helpers/agents';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { teamSkillObjectKeys } from '#modules/agents/skills/service';
 import { getObjectText } from '@repo/storage';
 
@@ -1204,6 +1205,29 @@ describe('teams', () => {
         workspaceId: await ownWorkspaceId(api),
       });
       expect(created.status).toBe(409);
+    });
+
+    it('refuses a workspace slug that a team being created is taking', async () => {
+      const { api } = await signUpClient();
+      const workspaceId = await ownWorkspaceId(api);
+
+      const requests = await db.transaction(async (tx) => {
+        // Holding the workspace row stops the team insert, on its foreign key, after the
+        // slug check, so the workspace's own check runs before the team commits.
+        await tx.execute(sql`SELECT 1 FROM workspace WHERE id = ${workspaceId} FOR UPDATE`);
+        const creating = send(() =>
+          api.teams.post({ name: 'Design', slug: 'design', workspaceId }),
+        );
+        const pid = await blockedBy(tx, null, () => creating.done);
+        if (pid === null) throw new Error('Expected the team create to be held');
+        const renaming = send(() => api.workspaces({ workspaceId }).patch({ slug: 'design' }));
+        await blockedBy(tx, pid, () => renaming.done);
+        return [creating.response, renaming.response] as const;
+      });
+      const [created, renamed] = await Promise.all(requests);
+      expect(created.status).toBe(201);
+      expect(renamed.status).toBe(409);
+      expect((await api.workspaces({ workspaceId }).get()).data?.slug).not.toBe('design');
     });
 
     it('rejects a slug another team uses with 409', async () => {

@@ -65,6 +65,29 @@ export async function slugRedirects(executor: DbExecutor, slug: string): Promise
   return teams > 0 || (await executor.$count(workspace, eq(workspace.previousSlug, slug))) > 0;
 }
 
+const SLUG_LOCK_NAMESPACE = 1_145_390_937;
+
+// No constraint spans team and workspace, so whoever writes a slug holds this lock until its
+// transaction commits, and the check made under it sees every earlier writer.
+async function lockSlug(executor: DbExecutor, slug: string): Promise<void> {
+  await executor.execute(
+    sql`select pg_advisory_xact_lock(${SLUG_LOCK_NAMESPACE}, hashtext(${slug}))`,
+  );
+}
+
+// Whether `own` may take the slug: false when another team or workspace has it. Call it in
+// the transaction that writes the slug; it also ends the redirect from the slug.
+export async function claimSlug(
+  executor: DbExecutor,
+  slug: string,
+  own: { teamId?: number; workspaceId?: number } = {},
+): Promise<boolean> {
+  await lockSlug(executor, slug);
+  if (await slugTaken(executor, slug, own)) return false;
+  await releaseSlug(executor, slug);
+  return true;
+}
+
 // Ends the redirect from a slug that a team or a workspace is about to take. Call it in the
 // transaction that writes the slug.
 export async function releaseSlug(executor: DbExecutor, slug: string): Promise<void> {
@@ -94,11 +117,12 @@ export function slugStem(text: string): string {
 
 // A slug no team or workspace has or redirects from: the stem, or one with a random suffix
 // when the stem is too short, reserved, taken or a redirect. A slug made for someone never
-// ends a redirect; a slug they type may.
+// ends a redirect; a slug they type may. Call it in the transaction that writes the slug.
 export async function freeSlug(executor: DbExecutor, stem: string): Promise<string> {
   const valid = new RegExp(SLUG_PATTERN);
   let candidate = stem;
   for (let attempt = 0; attempt < 20; attempt += 1) {
+    await lockSlug(executor, candidate);
     const free =
       valid.test(candidate) &&
       !isReservedSlug(candidate) &&

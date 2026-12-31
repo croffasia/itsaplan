@@ -69,6 +69,14 @@ describe('OpenAPI document', () => {
     expect(
       Object.keys(doc.paths['/issues/{issueId}/attachments']!.post!.requestBody!.content!),
     ).toEqual(['multipart/form-data']);
+    expect(
+      Object.keys(
+        doc.paths['/initiatives/{initiativeId}/attachments']!.post!.requestBody!.content!,
+      ),
+    ).toEqual(['multipart/form-data']);
+    expect(
+      Object.keys(doc.paths['/documents/{documentId}/assets']!.post!.requestBody!.content!),
+    ).toEqual(['multipart/form-data']);
     const refs = doc.paths['/workspaces/{workspaceId}/agent-skills/{skillId}/references']!;
     expect(Object.keys(refs.post!.requestBody!.content!)).toEqual(['multipart/form-data']);
     expect(

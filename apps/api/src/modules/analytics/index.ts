@@ -116,7 +116,7 @@ export const analyticsRoutes = new Elysia({
       response: { 200: ThroughputListResponse, ...commonErrors },
       detail: {
         summary: 'Get project throughput',
-        description: 'Get created and closed issue counts over time.',
+        description: 'Get created and closed issue counts for each week of the window.',
         ...mcpTool('get_project_throughput'),
       },
     },

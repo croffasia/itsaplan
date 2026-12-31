@@ -168,7 +168,7 @@ describe('analytics', () => {
       const res = await asOwner.projects({ projectKey: 'MKT' }).analytics.stats.get();
       expect(res.data?.closedLast7d).toBe(1);
       const throughput = await asOwner.projects({ projectKey: 'MKT' }).analytics.throughput.get();
-      expect(throughput.data?.[0]).toMatchObject({ closed: 1 });
+      expect(throughput.data?.at(-1)).toMatchObject({ closed: 1 });
     });
 
     it('keeps counting a closing after its column stops being a completed one', async () => {
@@ -539,11 +539,26 @@ describe('analytics', () => {
   });
 
   describe('throughput', () => {
-    it('returns an empty series for a project with no activity', async () => {
+    it('returns every week of the window with zeros for a project with no activity', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner.projects({ projectKey: 'MKT' }).analytics.throughput.get();
       expect(res.status).toBe(200);
-      expect(res.data).toEqual([]);
+      expect(res.data).toHaveLength(12);
+      expect(res.data!.every((w) => w.created === 0 && w.closed === 0)).toBe(true);
+    });
+
+    it('keeps the quiet weeks before the active one, a week apart', async () => {
+      const { asOwner, col } = await setupProject();
+      await createIssue(asOwner, col.started);
+
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .analytics.throughput.get({ query: { weeks: 3 } });
+      expect(res.status).toBe(200);
+      expect(res.data!.map((w) => w.created)).toEqual([0, 0, 1]);
+      const starts = res.data!.map((w) => new Date(w.week).getTime());
+      expect(starts[1]! - starts[0]!).toBe(7 * 86_400_000);
+      expect(starts[2]! - starts[1]!).toBe(7 * 86_400_000);
     });
 
     it('counts created and closed issues in the current week', async () => {
@@ -554,8 +569,7 @@ describe('analytics', () => {
 
       const res = await asOwner.projects({ projectKey: 'MKT' }).analytics.throughput.get();
       expect(res.status).toBe(200);
-      expect(res.data).toHaveLength(1);
-      expect(res.data?.[0]).toMatchObject({ created: 2, closed: 1 });
+      expect(res.data?.at(-1)).toMatchObject({ created: 2, closed: 1 });
     });
   });
 

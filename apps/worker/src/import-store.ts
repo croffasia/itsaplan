@@ -126,12 +126,11 @@ export async function claimDueImportJobs(
   limit = 1,
 ): Promise<ClaimedImportJob[]> {
   if (sources.length === 0) return [];
+  // MATERIALIZED picks the jobs once. As `j.id IN (...)` the planner may rescan the pick
+  // for every row it updates, and each rescan skips the jobs already claimed and hands
+  // out the next ones, past the limit.
   const rows = await db.execute(sql`
-    UPDATE import_job j
-    SET attempts = j.attempts + 1,
-        next_attempt_at = now() + make_interval(secs => ${LEASE_SECONDS}),
-        last_error = NULL
-    WHERE j.id IN (
+    WITH due AS MATERIALIZED (
       SELECT id FROM import_job
       WHERE status = 'pending' AND next_attempt_at <= now()
         AND source IN (${sql.join(
@@ -142,6 +141,12 @@ export async function claimDueImportJobs(
       FOR UPDATE SKIP LOCKED
       LIMIT ${limit}
     )
+    UPDATE import_job j
+    SET attempts = j.attempts + 1,
+        next_attempt_at = now() + make_interval(secs => ${LEASE_SECONDS}),
+        last_error = NULL
+    FROM due
+    WHERE j.id = due.id
     RETURNING
       j.id,
       j.project_id AS "projectId",

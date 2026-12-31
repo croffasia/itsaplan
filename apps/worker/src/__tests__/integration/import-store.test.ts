@@ -170,6 +170,13 @@ describe('claimDueImportJobs', () => {
     expect(claimed.some((j) => j.id === jobId)).toBe(false);
   });
 
+  it('claims no more jobs than the limit', async () => {
+    const { projectId, userId } = await makeProject();
+    for (let i = 0; i < 3; i++) await makeImportJob(projectId, userId);
+
+    expect(await claimDueImportJobs(importSourceNames(), 2)).toHaveLength(2);
+  });
+
   it('does not claim a paused job', async () => {
     const { projectId, userId } = await makeProject();
     const jobId = await makeImportJob(projectId, userId);

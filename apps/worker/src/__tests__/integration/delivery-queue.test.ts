@@ -100,8 +100,9 @@ describe('webhook delivery queue', () => {
 
     const first = await claimDueDeliveries({ ...defaultJobSettings().webhooks, batchSize: 2 });
 
-    expect(first.map((d) => d.id)).toEqual([oldest.id, older.id]);
-    expect(first[0]).toMatchObject({
+    // RETURNING gives the claimed rows in no set order.
+    expect(first.map((d) => d.id).sort((a, b) => a - b)).toEqual([oldest.id, older.id]);
+    expect(first.find((d) => d.id === oldest.id)).toMatchObject({
       webhookId: hook.id,
       eventId: oldest.eventId,
       attempts: 1,

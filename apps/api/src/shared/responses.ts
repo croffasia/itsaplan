@@ -2,9 +2,10 @@ import { t } from 'elysia';
 
 // Every planner failure is normalized by the planner plugin's onError to this
 // body: a JSON { error } with the failure's status (HttpError status, 400 for a
-// validation rejection, 404 for NOT_FOUND, 409 for a unique_violation, 500
-// otherwise). Referenced by each route's `response` map so the OpenAPI docs
-// describe the error bodies alongside the success shape.
+// body that does not parse, a validation rejection or an out-of-range number, 404
+// for NOT_FOUND, 409 for a unique_violation, 500 otherwise). Referenced by each
+// route's `response` map so the OpenAPI docs describe the error bodies alongside
+// the success shape.
 // `code` is present only on the failures that name themselves (see HttpError).
 export const ErrorResponse = t.Object({ error: t.String(), code: t.Optional(t.String()) });
 

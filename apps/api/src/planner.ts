@@ -75,8 +75,9 @@ import { linkPreviewRoutes } from './modules/link-previews';
 // client sends the session cookie with `credentials: "include"`.
 //
 // Errors are normalized to a { error } JSON body: HttpError carries its own
-// status; a Postgres unique_violation becomes 409; request-body validation
-// failures become 400; anything else is a 500 with the error logged.
+// status; a Postgres unique_violation becomes 409; a body that does not parse, a
+// validation failure or a number no integer column holds becomes 400; anything
+// else is a 500 with the error logged.
 export const planner = new Elysia({ name: 'planner' })
   .use(authContext)
   .onError({ as: 'global' }, ({ code, error, set }) => {

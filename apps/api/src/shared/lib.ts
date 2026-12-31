@@ -166,10 +166,15 @@ export function errorAnswer(
     const summary = first && validationSummary(first);
     return { status: 400, body: { error: summary ?? 'Invalid request body' } };
   }
+  if (code === 'PARSE') return { status: 400, body: { error: 'Invalid request body' } };
   if (code === 'NOT_FOUND') return { status: 404, body: { error: 'Not found' } };
-  if (pgErrorCode(error) === '23505') {
+  const pgCode = pgErrorCode(error);
+  if (pgCode === '23505') {
     return { status: 409, body: { error: 'A record with this name already exists.' } };
   }
+  // A number from the request that an integer column cannot hold, such as an id past
+  // PG_INT_MAX: most id schemas leave the size open.
+  if (pgCode === '22003') return { status: 400, body: { error: 'A number is out of range' } };
   // drizzle puts the failed statement and its parameters in the message, and the public
   // routes would hand that to anyone.
   return { status: 500, body: { error: 'Internal server error' } };

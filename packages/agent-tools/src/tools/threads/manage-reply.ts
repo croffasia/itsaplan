@@ -28,18 +28,18 @@ export const threadsManageReply: CustomToolEntry = {
   },
 };
 
-// Approve or reject a pending reply on a post whose reply audience is restricted.
+// Approve or ignore a reply held on a post created with reply approvals on.
 export const threadsManagePendingReply: CustomToolEntry = {
   key: 'threads_manage_pending_reply',
   effect: 'write',
   group: 'Replies',
-  label: 'Threads Approve/Reject Pending Reply',
+  label: 'Threads Approve/Ignore Pending Reply',
   scopes: ['threads_basic', 'threads_manage_replies'],
   description:
-    "Approve or reject a pending reply (on a post with a restricted reply audience), by the reply's media id.",
+    "Approve or ignore a pending reply (on a post created with reply approvals on), by the reply's media id. An ignored reply stays unpublished and can still be approved later.",
   inputSchema: z.object({
     replyId: threadsId('replyId').describe('Media id of the pending reply.'),
-    approve: z.boolean().describe('true to approve the pending reply, false to reject it.'),
+    approve: z.boolean().describe('true to approve the pending reply, false to ignore it.'),
   }),
   execute: async (credential, input) => {
     const token = threadsToken(credential);

@@ -371,4 +371,32 @@ describe('pollDueEmailSchedules', () => {
     const [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, scheduleId));
     expect(row!.emailLastUid).toBe(10);
   });
+
+  it('keeps the watermark reset when the credential moves to another mailbox while the IMAP poll is in flight', async () => {
+    const { teamId, agent, credId } = await seedContext();
+    const { scheduleId } = await makeEmailSchedule(teamId, agent, credId, {
+      cursor: { uidValidity: '500', lastUid: 10 },
+    });
+
+    await pollDueEmailSchedules(async (config) => {
+      await db
+        .update(integrationCredential)
+        .set(encryptSecret(JSON.stringify({ ...config, address: 'other@example.com' })))
+        .where(eq(integrationCredential.id, credId));
+      await db
+        .update(agentSchedule)
+        .set({ emailUidValidity: null, emailLastUid: null, emailNextCheckAt: new Date() })
+        .where(eq(agentSchedule.credentialId, credId));
+      return {
+        cursor: { uidValidity: '500', lastUid: 11 },
+        messages: [incomingMessage({ uid: 11, messageId: '<mid-moved@example.com>' })],
+        hasMore: false,
+      };
+    });
+
+    expect(await db.select().from(agentRun).where(eq(agentRun.scheduleId, scheduleId))).toEqual([]);
+    const [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, scheduleId));
+    expect(row).toMatchObject({ emailUidValidity: null, emailLastUid: null });
+    expect(row!.emailNextCheckAt!.getTime()).toBeLessThanOrEqual(Date.now());
+  });
 });

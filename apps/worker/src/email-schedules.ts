@@ -7,7 +7,7 @@ import {
   type ToolConfig,
 } from '@repo/agent-tools';
 import { decryptSecret } from '@repo/crypto';
-import { agentRun, agentSchedule, db } from '@repo/db';
+import { agentRun, agentSchedule, db, integrationCredential } from '@repo/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { buildEmailRunPrompt, emailMessageKey } from './email-prompt';
 
@@ -121,6 +121,14 @@ async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): P
       if (!current || current.status !== 'active' || current.credentialId !== row.credentialId) {
         return;
       }
+
+      // A saved credential has a new iv and can name another mailbox. The save resets the schedules
+      // after it, so this reads the credential once the schedule is locked.
+      const [credential] = await tx
+        .select({ iv: integrationCredential.iv })
+        .from(integrationCredential)
+        .where(eq(integrationCredential.id, row.credentialId));
+      if (credential?.iv !== row.iv) return;
 
       const nextLastUid =
         current.emailUidValidity === result.cursor.uidValidity && current.emailLastUid != null

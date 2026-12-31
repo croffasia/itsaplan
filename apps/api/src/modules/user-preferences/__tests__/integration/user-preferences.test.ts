@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db, userPreference } from '@repo/db';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Account preferences are self-scoped: a user only ever reads and writes their own
 // row, so there is no project or permission wiring to cover. A read before any write
@@ -141,6 +142,28 @@ describe('user preferences', () => {
 
     expect(res.status).toBe(200);
     expect(res.data).toMatchObject({ timezone: 'Europe/Berlin', theme: 'light' });
+  });
+
+  it('keeps both of two patches sent at the same moment', async () => {
+    const u = await signUpTestUser();
+    const client = authedApi(u.cookie);
+
+    const requests = await db.transaction(async (tx) => {
+      // Both patches wait on the row, as two tabs saving at once do while the first writes.
+      await tx.execute(sql`SELECT 1 FROM user_preference WHERE user_id = ${u.userId} FOR UPDATE`);
+      const theme = send(() => client.account.preferences.patch({ theme: 'dark' }));
+      const pid = await blockedBy(tx, null, () => theme.done);
+      if (pid === null) throw new Error('Expected the first patch to be held');
+      const format = send(() => client.account.preferences.patch({ timeFormat: '24h' }));
+      await blockedBy(tx, pid, () => format.done);
+      return [theme.response, format.response] as const;
+    });
+    const [theme, format] = await Promise.all(requests);
+    expect(theme.status).toBe(200);
+    expect(format.status).toBe(200);
+
+    const stored = await client.account.preferences.get();
+    expect(stored.data).toMatchObject({ theme: 'dark', timeFormat: '24h' });
   });
 
   it('keeps the custom theme when another palette is picked', async () => {

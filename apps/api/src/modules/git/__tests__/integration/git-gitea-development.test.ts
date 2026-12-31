@@ -351,6 +351,22 @@ describe('Gitea and Forgejo development links', () => {
     ]);
   });
 
+  it('posts the linkback comment on a Gitea server connected as Forgejo', async () => {
+    fake = fakeServer('gitea');
+    const { asOwner, issueId } = await setup('forgejo', fake);
+    const { identifier } = (await asOwner.issues({ issueId }).get()).data!;
+
+    const res = await deliverPullRequest(asOwner, 'gitea', 'opened', {
+      ...pull(7, 'Open change'),
+      body: `Refs ${identifier}`,
+    });
+
+    expect(res.status).toBe(200);
+    expect(fake.comments).toEqual([
+      { number: 7, body: expect.stringContaining(`[${identifier}](`) },
+    ]);
+  });
+
   it('keeps the connection provider when the Forgejo check is refused', async () => {
     fake = fakeServer('forgejo', { versionStatus: 403 });
     const { asOwner, issueId, repositoryId } = await setup('forgejo', fake);

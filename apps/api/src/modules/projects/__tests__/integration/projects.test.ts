@@ -640,6 +640,40 @@ describe('projects', () => {
       });
     });
 
+    it('starts a copy without the configuration on the default auto-archive', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'SRC', name: 'Source' });
+      await api
+        .projects({ projectKey: 'SRC' })
+        .settings['auto-archive'].patch({ completedDays: 3, canceledDays: null });
+
+      await api.projects({ projectKey: 'SRC' }).copy.post({
+        key: 'DST',
+        name: 'Destination',
+        include: { states: true },
+      });
+
+      const settings = await api.projects({ projectKey: 'DST' }).settings['auto-archive'].get();
+      expect(settings.data).toEqual({ completedDays: 28, canceledDays: 7 });
+    });
+
+    it("carries the source's auto-archive thresholds with the configuration", async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'SRC', name: 'Source' });
+      await api
+        .projects({ projectKey: 'SRC' })
+        .settings['auto-archive'].patch({ completedDays: 3, canceledDays: null });
+
+      await api.projects({ projectKey: 'SRC' }).copy.post({
+        key: 'DST',
+        name: 'Destination',
+        include: { configuration: true },
+      });
+
+      const settings = await api.projects({ projectKey: 'DST' }).settings['auto-archive'].get();
+      expect(settings.data).toEqual({ completedDays: 3, canceledDays: null });
+    });
+
     it("draws on the target team's roles, which the source team's do not reach", async () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'SRC', name: 'Source' });

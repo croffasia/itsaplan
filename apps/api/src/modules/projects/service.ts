@@ -845,9 +845,9 @@ export async function setChecklistSettings(
 // this) keeps both null, so nothing is archived until an owner turns it on. The
 // sweep reads the same key and jsonb fields directly (modules/issues/auto-archive.ts)
 // — keep them in sync.
-const AUTO_ARCHIVE_KEY = 'auto_archive';
+export const AUTO_ARCHIVE_KEY = 'auto_archive';
 
-const DEFAULT_AUTO_ARCHIVE = { completedDays: 28, canceledDays: 7 };
+export const DEFAULT_AUTO_ARCHIVE = { completedDays: 28, canceledDays: 7 };
 
 export interface AutoArchiveSettings {
   completedDays: number | null;

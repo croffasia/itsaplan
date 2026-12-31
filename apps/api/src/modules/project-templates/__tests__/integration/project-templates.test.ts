@@ -144,6 +144,25 @@ describe('project templates', () => {
       expect(view.data?.labels.map((l) => l.name)).toEqual(['bug']);
     });
 
+    it('starts on the default auto-archive thresholds without the configuration', async () => {
+      const { api, teamId, source, templates } = await setup();
+      await api
+        .projects({ projectKey: 'SRC' })
+        .settings['auto-archive'].patch({ completedDays: 3, canceledDays: null });
+      const saved = await templates.post({
+        projectId: source.id,
+        name: 'Labels only',
+        include: { labels: true },
+      });
+
+      await api
+        .teams({ teamId })
+        .projects.post({ key: 'NEW', name: 'New', templateId: saved.data!.id });
+
+      const settings = await api.projects({ projectKey: 'NEW' }).settings['auto-archive'].get();
+      expect(settings.data).toEqual({ completedDays: 28, canceledDays: 7 });
+    });
+
     it('rejects an empty name and an empty team list', async () => {
       const { source, templates } = await setup();
       expect((await templates.post({ projectId: source.id, name: '' })).status).toBe(400);

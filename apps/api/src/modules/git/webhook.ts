@@ -34,6 +34,10 @@ async function receive({
   if (!provider.verify(found.settings.secret, body, headers))
     throw new HttpError(401, 'Invalid signature');
   if (await isProjectLocked(found.projectId)) return { ok: true, handled: 'locked' };
+  const project = await getProjectById(found.projectId);
+  if (!project) throw new HttpError(404, 'Unknown webhook');
+  // Read-only: acknowledged like a locked workspace, so the host neither fails nor retries it.
+  if (project.archivedAt) return { ok: true, handled: 'archived' };
 
   let payload: unknown;
   try {
@@ -52,8 +56,6 @@ async function receive({
   const events = provider.parse(payload, headers);
   if (events.length === 0) return { ok: true, handled: 'ignored' };
   if (!found.settings.enabled) return { ok: true, handled: 'disabled' };
-  const project = await getProjectById(found.projectId);
-  if (!project) throw new HttpError(404, 'Unknown webhook');
   // A provider sends a unique id per delivery and reuses it on redelivery; an id
   // seen before means a replay, which must not repeat its side effects.
   const deliveryId = provider.deliveryId(headers);

@@ -473,6 +473,26 @@ describe('Repository webhook', () => {
     expect((await issueState(asOwner, issue.id)).columnId).toBe(columns[0].id);
   });
 
+  it('changes nothing in an archived project', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const { project } = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
+    const archived = await asOwner
+      .teams({ teamId: project.teamId })
+      .projects({ projectId: project.id })
+      .archive.post();
+    expect(archived.status).toBe(200);
+
+    const res = await deliver(
+      webhookId,
+      secret,
+      prPayload({ body: `Fixes MKT-${issue.sequenceNumber}` }),
+    );
+    expect(res).toMatchObject({ status: 200, data: { handled: 'archived' } });
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(columns[0].id);
+    expect(await prActor(asOwner, issue.id)).toBeUndefined();
+  });
+
   it('moves a backlog issue to the configured column when a PR opens', async () => {
     const { asOwner, webhookId, secret, columns } = await setupProject();
     const started = columns.find((c) => c.stateType === 'started')!;

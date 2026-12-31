@@ -15,19 +15,38 @@ export function SettingsScheduleEmailField({
   loading,
   credentialId,
   onChange,
+  readOnly = false,
+  currentLabel,
+  currentIntegrationKey,
 }: {
   integrations: IntegrationOption[];
   loading: boolean;
   credentialId: string;
   onChange: (value: string) => void;
+  readOnly?: boolean;
+  currentLabel?: string | null;
+  currentIntegrationKey?: string | null;
 }) {
   const t = useTranslations('settings.schedules');
-  const providerName = (key: string) => t(emailProviderKey(key));
+  const providerName = (key: string | null | undefined) => t(emailProviderKey(key));
 
   return (
     <div className="space-y-1.5">
       <SettingsScheduleField htmlFor="schedule-email-integration" label={t('emailIntegration')}>
-        {!loading && integrations.length === 0 ? (
+        {readOnly ? (
+          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+            {currentLabel ? (
+              <>
+                {currentLabel}{' '}
+                <span className="text-xs text-muted-foreground">
+                  {providerName(currentIntegrationKey)}
+                </span>
+              </>
+            ) : (
+              providerName(currentIntegrationKey)
+            )}
+          </p>
+        ) : !loading && integrations.length === 0 ? (
           <p className="rounded-md border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground">
             {t('noEmailIntegrations')}
           </p>

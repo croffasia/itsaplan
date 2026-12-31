@@ -216,6 +216,9 @@ describe('email', () => {
       servername: 'imap.example.com',
       port: 993,
       secure: true,
+      connectionTimeout: 30_000,
+      greetingTimeout: 30_000,
+      socketTimeout: 30_000,
       auth: { user: 'agent@example.com', pass: 'app-password' },
     });
 

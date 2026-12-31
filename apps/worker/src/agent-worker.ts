@@ -1,5 +1,5 @@
 import { enqueueDueSchedules } from './schedules';
-import { pollDueEmailSchedules } from './email-schedules';
+import { createEmailSchedulePoller } from './email-schedules';
 import { startPollLoop, type WorkerHandle } from './poll-loop';
 
 // Queues the runs of due agent schedules (cron and email triggers). Running them is the
@@ -11,9 +11,10 @@ export function startAgentWorker(): WorkerHandle {
     enqueueDueSchedules,
     (jobs) => jobs.agentRuns.pollIntervalMs,
   );
+  const emailPoller = createEmailSchedulePoller();
   const email = startPollLoop(
     'email-schedule-worker',
-    pollDueEmailSchedules,
+    emailPoller.tick,
     (jobs) => jobs.agentRuns.pollIntervalMs,
   );
   return {

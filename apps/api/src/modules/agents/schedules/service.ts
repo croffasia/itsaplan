@@ -405,14 +405,18 @@ export async function createAgentSchedule(
 ): Promise<AgentScheduleRow | null> {
   if (!(await agentWorksInProject(input.agentId, input.projectId))) return null;
   await assertTriggerable(input.agentId, input.actorUserId);
-  const watermark =
-    input.type === 'email' && input.credentialId != null && input.teamId != null
-      ? await emailWatermarkFor(input.credentialId, input.teamId)
-      : {
-          emailUidValidity: input.emailUidValidity,
-          emailLastUid: input.emailLastUid,
-          emailNextCheckAt: input.emailNextCheckAt,
-        };
+  let watermark = {
+    emailUidValidity: input.emailUidValidity,
+    emailLastUid: input.emailLastUid,
+    emailNextCheckAt: input.emailNextCheckAt,
+  };
+  if (input.type === 'email') {
+    if (input.status === 'paused') {
+      watermark = { emailUidValidity: null, emailLastUid: null, emailNextCheckAt: null };
+    } else if (input.credentialId != null && input.teamId != null) {
+      watermark = await emailWatermarkFor(input.credentialId, input.teamId);
+    }
+  }
   const [row] = await db
     .insert(agentSchedule)
     .values({
@@ -457,13 +461,24 @@ export async function updateAgentSchedule(
     await assertTriggerable(patch.agentId, actorUserId);
   }
   const updates = { ...patch };
-  if (
-    current.type === 'email' &&
-    updates.credentialId != null &&
-    updates.credentialId !== current.credentialId &&
-    teamId != null
-  ) {
-    Object.assign(updates, await emailWatermarkFor(updates.credentialId, teamId));
+  if (current.type === 'email') {
+    const nextStatus = updates.status ?? current.status;
+    const credentialChanged =
+      updates.credentialId != null && updates.credentialId !== current.credentialId;
+    const resuming = nextStatus === 'active' && current.status === 'paused';
+    const pausing = nextStatus === 'paused' && current.status === 'active';
+    if (pausing || (nextStatus === 'paused' && credentialChanged)) {
+      Object.assign(updates, {
+        emailUidValidity: null,
+        emailLastUid: null,
+        emailNextCheckAt: null,
+      });
+    } else if ((resuming || credentialChanged) && teamId != null) {
+      const credentialId = updates.credentialId ?? current.credentialId;
+      if (credentialId != null) {
+        Object.assign(updates, await emailWatermarkFor(credentialId, teamId));
+      }
+    }
   }
   await db
     .update(agentSchedule)

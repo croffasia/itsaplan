@@ -443,4 +443,203 @@ describe('email agent schedules', () => {
     expect((await schedules(asReader)({ scheduleId: created.id }).delete()).status).toBe(403);
     expect((await schedules(asOutsider).get()).status).toBe(403);
   });
+
+  it('requires team integrations read permission to bind or switch a mailbox on an email trigger', async () => {
+    const { asOwner, teamId, agent } = await setup();
+    const credA = await addEmailCredential(asOwner, teamId, {
+      label: 'Private inbox',
+      address: 'private@example.com',
+    });
+    const credB = await addEmailCredential(asOwner, teamId, {
+      label: 'Other inbox',
+      address: 'other@example.com',
+    });
+
+    const schedulesOnlyRole = (
+      await createRole(asOwner, 'MKT', {
+        name: 'Schedule manager',
+        permissions: {
+          agent_schedules: { read: true, create: true, edit: true, delete: true },
+        },
+      })
+    ).data!;
+    const asSchedulesOnly = await addProjectMember(asOwner, 'MKT', schedulesOnlyRole.id);
+
+    // Without integrations rights, creating an email trigger is refused.
+    expect(
+      (
+        await schedules(asSchedulesOnly).post({
+          agentId: agent.id,
+          name: 'Unauthorized mailbox read',
+          type: 'email',
+          credentialId: credA.id,
+        })
+      ).status,
+    ).toBe(403);
+
+    const created = (
+      await schedules(asOwner).post({
+        agentId: agent.id,
+        name: 'Owner inbox',
+        type: 'email',
+        credentialId: credA.id,
+      })
+    ).data!;
+
+    // Editing non-mailbox fields (or re-sending the unchanged credentialId) still works.
+    expect(
+      (
+        await schedules(asSchedulesOnly)({ scheduleId: created.id }).patch({
+          name: 'Renamed inbox',
+          prompt: 'Updated task',
+          credentialId: credA.id,
+        })
+      ).status,
+    ).toBe(200);
+
+    // Switching to another mailbox without integrations rights is refused.
+    expect(
+      (
+        await schedules(asSchedulesOnly)({ scheduleId: created.id }).patch({
+          credentialId: credB.id,
+        })
+      ).status,
+    ).toBe(403);
+
+    // With integrations read + schedule rights, binding and switching a mailbox succeeds.
+    const withIntegrationsRole = (
+      await createRole(asOwner, 'MKT', {
+        name: 'Schedule and integration reader',
+        permissions: {
+          agent_schedules: { read: true, create: true, edit: true, delete: true },
+          integrations: { read: true },
+        },
+      })
+    ).data!;
+    const asAllowed = await addProjectMember(asOwner, 'MKT', withIntegrationsRole.id);
+
+    const allowedCreate = await schedules(asAllowed).post({
+      agentId: agent.id,
+      name: 'Allowed inbox',
+      type: 'email',
+      credentialId: credA.id,
+    });
+    expect(allowedCreate.status).toBe(201);
+    expect(
+      (
+        await schedules(asAllowed)({ scheduleId: allowedCreate.data!.id }).patch({
+          credentialId: credB.id,
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  it('re-baselines on resume, deferred activation, project unarchive, and agent re-attach', async () => {
+    const { asOwner, teamId, agent } = await setup();
+    const cred = await addEmailCredential(asOwner, teamId);
+
+    // 1. Active -> pause -> resume re-baselines to the mailbox tip at resume time.
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 25 }));
+    const active = (
+      await schedules(asOwner).post({
+        agentId: agent.id,
+        name: 'Pause and resume',
+        type: 'email',
+        credentialId: cred.id,
+      })
+    ).data!;
+
+    expect(
+      (await schedules(asOwner)({ scheduleId: active.id }).patch({ status: 'paused' })).status,
+    ).toBe(200);
+
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 30 }));
+    expect(
+      (await schedules(asOwner)({ scheduleId: active.id }).patch({ status: 'active' })).status,
+    ).toBe(200);
+    let [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, active.id));
+    expect(row).toMatchObject({ emailUidValidity: '100', emailLastUid: 30 });
+
+    // 2. Created paused -> activated later re-baselines at activation time.
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 40 }));
+    const startedPaused = (
+      await schedules(asOwner).post({
+        agentId: agent.id,
+        name: 'Created paused',
+        type: 'email',
+        credentialId: cred.id,
+        status: 'paused',
+      })
+    ).data!;
+    [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, startedPaused.id));
+    expect(row).toMatchObject({ emailUidValidity: null, emailLastUid: null });
+
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 55 }));
+    expect(
+      (await schedules(asOwner)({ scheduleId: startedPaused.id }).patch({ status: 'active' }))
+        .status,
+    ).toBe(200);
+    [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, startedPaused.id));
+    expect(row).toMatchObject({ emailUidValidity: '100', emailLastUid: 55 });
+
+    // 3. Archiving and unarchiving the project resets active email watermarks so the worker re-baselines.
+    const projectId = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.project.id;
+    expect((await asOwner.teams({ teamId }).projects({ projectId }).archive.post()).status).toBe(
+      200,
+    );
+    expect((await asOwner.teams({ teamId }).projects({ projectId }).restore.post()).status).toBe(
+      200,
+    );
+    [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, active.id));
+    expect(row).toMatchObject({ emailUidValidity: null, emailLastUid: null });
+    expect(row!.emailNextCheckAt!.getTime()).toBeLessThanOrEqual(Date.now() + 5_000);
+
+    // 4. Detaching and re-attaching the agent resets active email watermarks.
+    await db
+      .update(agentSchedule)
+      .set({ emailUidValidity: '100', emailLastUid: 60 })
+      .where(eq(agentSchedule.id, active.id));
+    expect(
+      (
+        await asOwner
+          .teams({ teamId })
+          ['ai-agents']({ agentId: agent.id })
+          .projects.put({ projectIds: [] })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await asOwner
+          .teams({ teamId })
+          ['ai-agents']({ agentId: agent.id })
+          .projects.put({ projectIds: [projectId] })
+      ).status,
+    ).toBe(200);
+    [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, active.id));
+    expect(row).toMatchObject({ emailUidValidity: null, emailLastUid: null });
+    expect(row!.emailNextCheckAt!.getTime()).toBeLessThanOrEqual(Date.now() + 5_000);
+
+    // Also when re-attached via the project members route.
+    await db
+      .update(agentSchedule)
+      .set({ emailUidValidity: '100', emailLastUid: 70 })
+      .where(eq(agentSchedule.id, active.id));
+    expect(
+      (
+        await asOwner
+          .teams({ teamId })
+          ['ai-agents']({ agentId: agent.id })
+          .projects.put({ projectIds: [] })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .members.post({ userId: agent.userId, role: 'member' })
+      ).status,
+    ).toBe(204);
+    [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, active.id));
+    expect(row).toMatchObject({ emailUidValidity: null, emailLastUid: null });
+  });
 });

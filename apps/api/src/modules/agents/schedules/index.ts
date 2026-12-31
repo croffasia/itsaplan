@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { guards, requiresPermission } from '#shared/guards';
-import { requireUser } from '#shared/access';
+import { requireTeamPermission, requireUser } from '#shared/access';
 import { noContent } from '#shared/http';
 import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -198,6 +198,9 @@ export const agentScheduleRoutes = new Elysia({
     async ({ project, body, set, user }) => {
       const type = body.type ?? 'cron';
       if (!isScheduleType(type)) throw new HttpError(400, 'Unknown schedule type');
+      if (type === 'email') {
+        await requireTeamPermission(project.teamId, user, 'integrations', 'read');
+      }
       const trigger = await newScheduleTrigger(project, type, body);
       const options = await checkScheduleOptions({
         type,
@@ -249,14 +252,18 @@ export const agentScheduleRoutes = new Elysia({
           'This schedule was set up with Cloud or Pro and does not run here; it can only be deleted',
         );
       }
+      if (
+        current.type === 'email' &&
+        body.credentialId !== undefined &&
+        body.credentialId !== current.credentialId
+      ) {
+        await requireTeamPermission(project.teamId, user, 'integrations', 'read');
+      }
       const trigger = await scheduleTriggerFields(project, current.type, body);
       // A resumed cron schedule runs next from now, not from when it was paused.
       const resuming = body.status === 'active' && current.status === 'paused';
       if (resuming && trigger.nextRunAt === undefined && current.cron !== null) {
         trigger.nextRunAt = nextCronRun(current.cron);
-      }
-      if (resuming && trigger.emailNextCheckAt === undefined && current.type === 'email') {
-        trigger.emailNextCheckAt = new Date();
       }
       const options =
         body.options === undefined

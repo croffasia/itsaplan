@@ -373,7 +373,7 @@
     "empty": "Belum ada integrasi",
     "emptyHint": "Integrasi memberi agen akses ke layanan luar: model penyedia AI atau sebuah alat. Kunci disimpan terenkripsi dan berlaku untuk semua proyek tim.",
     "emptyAsk": "Minta pemilik atau manajer tim untuk menambahkan integrasi.",
-    "deleteMessage": "{kind, select, llm {Agen yang berjalan dengan kredensial ini akan berhenti bekerja hingga Anda memilih kredensial lain untuknya.} tool {Alat yang memakai kredensial ini akan dihapus, dan agen tidak dapat memanggilnya lagi.} service {Alat yang memakai kredensial ini akan dihapus, dan agen tidak dapat memanggilnya lagi.} other {}} Tindakan ini tidak dapat dibatalkan.",
+    "deleteMessage": "{kind, select, llm {Agen yang berjalan dengan kredensial ini akan berhenti bekerja hingga Anda memilih kredensial lain untuknya.} email {Alat dan jadwal email yang memakai kredensial ini beserta riwayat jalannya akan dihapus, dan agen tidak dapat memanggilnya lagi.} tool {Alat yang memakai kredensial ini akan dihapus, dan agen tidak dapat memanggilnya lagi.} service {Alat yang memakai kredensial ini akan dihapus, dan agen tidak dapat memanggilnya lagi.} other {}} Tindakan ini tidak dapat dibatalkan.",
     "groups": {
       "llm": {
         "title": "Penyedia AI",

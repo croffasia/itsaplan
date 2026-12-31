@@ -42,6 +42,7 @@ export interface PollInboxOptions {
   limit?: number;
   maxBodyBytes?: number;
   maxBodyChars?: number;
+  timeoutMs?: number;
 }
 
 export interface PollInboxResult {
@@ -83,92 +84,96 @@ export async function pollInbox(
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
   const maxBodyChars = options.maxBodyChars ?? DEFAULT_MAX_BODY_CHARS;
 
-  return withImap(credential, async (client) => {
-    const opened = await client.mailboxOpen(folder, { readOnly: true });
-    const box = opened || client.mailbox || null;
-    if (!box || box.uidValidity == null) {
-      throw new Error(`Mailbox ${folder} did not report UIDVALIDITY.`);
-    }
-    const uidValidity = String(box.uidValidity);
+  return withImap(
+    credential,
+    async (client) => {
+      const opened = await client.mailboxOpen(folder, { readOnly: true });
+      const box = opened || client.mailbox || null;
+      if (!box || box.uidValidity == null) {
+        throw new Error(`Mailbox ${folder} did not report UIDVALIDITY.`);
+      }
+      const uidValidity = String(box.uidValidity);
 
-    if (!cursor || cursor.uidValidity !== uidValidity) {
-      const lastUid = await currentTipUid(client, box);
-      return { cursor: { uidValidity, lastUid }, messages: [], hasMore: false };
-    }
+      if (!cursor || cursor.uidValidity !== uidValidity) {
+        const lastUid = await currentTipUid(client, box);
+        return { cursor: { uidValidity, lastUid }, messages: [], hasMore: false };
+      }
 
-    if (
-      box.exists === 0 ||
-      (typeof box.uidNext === 'number' && box.uidNext > 0 && box.uidNext <= cursor.lastUid + 1)
-    ) {
-      return { cursor, messages: [], hasMore: false };
-    }
+      if (
+        box.exists === 0 ||
+        (typeof box.uidNext === 'number' && box.uidNext > 0 && box.uidNext <= cursor.lastUid + 1)
+      ) {
+        return { cursor, messages: [], hasMore: false };
+      }
 
-    // RFC 3501 UID ranges N:* always include the highest existing UID even when <= N, so
-    // filter strictly above cursor.lastUid.
-    const found = ((await client.search({ uid: `${cursor.lastUid + 1}:*` }, { uid: true })) || [])
-      .filter((uid) => uid > cursor.lastUid)
-      .sort((a, b) => a - b);
+      // RFC 3501 UID ranges N:* always include the highest existing UID even when <= N, so
+      // filter strictly above cursor.lastUid.
+      const found = ((await client.search({ uid: `${cursor.lastUid + 1}:*` }, { uid: true })) || [])
+        .filter((uid) => uid > cursor.lastUid)
+        .sort((a, b) => a - b);
 
-    if (found.length === 0) {
-      return { cursor, messages: [], hasMore: false };
-    }
+      if (found.length === 0) {
+        return { cursor, messages: [], hasMore: false };
+      }
 
-    const batchUids = found.slice(0, limit);
-    const hasMore = found.length > batchUids.length;
-    const fetched = await client.fetchAll(
-      batchUids,
-      { uid: true, envelope: true, internalDate: true, bodyStructure: true },
-      { uid: true },
-    );
-    fetched.sort((a, b) => a.uid - b.uid);
+      const batchUids = found.slice(0, limit);
+      const hasMore = found.length > batchUids.length;
+      const fetched = await client.fetchAll(
+        batchUids,
+        { uid: true, envelope: true, internalDate: true, bodyStructure: true },
+        { uid: true },
+      );
+      fetched.sort((a, b) => a.uid - b.uid);
 
-    const messages: IncomingEmailMessage[] = [];
-    for (const msg of fetched) {
-      if (msg.uid <= cursor.lastUid) continue;
-      const parts = messageParts(msg.bodyStructure);
-      const bodyPart = parts.text ?? parts.html;
-      let text = '';
-      let truncated = false;
-      if (bodyPart) {
-        try {
-          const buf = await downloadPart(client, msg.uid, bodyPart, maxBodyBytes + 1);
-          if (buf) {
-            if (buf.length > maxBodyBytes) truncated = true;
-            const raw = buf.subarray(0, maxBodyBytes).toString('utf8');
-            text = parts.text ? raw : await htmlToText(raw);
+      const messages: IncomingEmailMessage[] = [];
+      for (const msg of fetched) {
+        if (msg.uid <= cursor.lastUid) continue;
+        const parts = messageParts(msg.bodyStructure);
+        const bodyPart = parts.text ?? parts.html;
+        let text = '';
+        let truncated = false;
+        if (bodyPart) {
+          try {
+            const buf = await downloadPart(client, msg.uid, bodyPart, maxBodyBytes + 1);
+            if (buf) {
+              if (buf.length > maxBodyBytes) truncated = true;
+              const raw = buf.subarray(0, maxBodyBytes).toString('utf8');
+              text = parts.text ? raw : await htmlToText(raw);
+            }
+          } catch (err) {
+            if (!client.usable) throw err;
+            truncated = true;
           }
-        } catch (err) {
-          if (!client.usable) throw err;
+        }
+        if (text.length > maxBodyChars) {
+          text = text.slice(0, maxBodyChars);
           truncated = true;
         }
+        const messageId = msg.envelope?.messageId?.trim() || null;
+        messages.push({
+          folder,
+          uid: msg.uid,
+          uidValidity,
+          messageId,
+          date: isoDate(msg.envelope?.date ?? msg.internalDate),
+          from: formatAddresses(msg.envelope?.from)[0] ?? null,
+          to: formatAddresses(msg.envelope?.to),
+          cc: formatAddresses(msg.envelope?.cc),
+          subject: msg.envelope?.subject ?? '',
+          text,
+          truncated,
+          attachments: parts.attachments,
+        });
       }
-      if (text.length > maxBodyChars) {
-        text = text.slice(0, maxBodyChars);
-        truncated = true;
-      }
-      const messageId = msg.envelope?.messageId?.trim() || null;
-      messages.push({
-        folder,
-        uid: msg.uid,
-        uidValidity,
-        messageId,
-        date: isoDate(msg.envelope?.date ?? msg.internalDate),
-        from: formatAddresses(msg.envelope?.from)[0] ?? null,
-        to: formatAddresses(msg.envelope?.to),
-        cc: formatAddresses(msg.envelope?.cc),
-        subject: msg.envelope?.subject ?? '',
-        text,
-        truncated,
-        attachments: parts.attachments,
-      });
-    }
 
-    return {
-      cursor: { uidValidity, lastUid: batchUids[batchUids.length - 1]! },
-      messages,
-      hasMore,
-    };
-  });
+      return {
+        cursor: { uidValidity, lastUid: batchUids[batchUids.length - 1]! },
+        messages,
+        hasMore,
+      };
+    },
+    options.timeoutMs,
+  );
 }
 
 // Reads the current mailbox tip for a new email trigger, bounded by `timeoutMs`.
@@ -177,7 +182,7 @@ export async function readInboxCursor(
   options: { folder?: string; timeoutMs?: number } = {},
 ): Promise<MailboxCursor> {
   const timeoutMs = options.timeoutMs ?? 5_000;
-  const pending = pollInbox(credential, null, { folder: options.folder });
+  const pending = pollInbox(credential, null, { folder: options.folder, timeoutMs });
   // Prevent an unhandled rejection if the timeout wins before the IMAP attempt finishes.
   pending.catch(() => {});
   let timer: ReturnType<typeof setTimeout> | undefined;

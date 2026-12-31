@@ -17,6 +17,7 @@ import {
 import { asc, eq, inArray } from 'drizzle-orm';
 import {
   EMAIL_CREDENTIAL_RETRY_SECONDS,
+  createEmailSchedulePoller,
   pollDueEmailSchedules,
   type InboxPoller,
 } from '../../email-schedules';
@@ -398,5 +399,157 @@ describe('pollDueEmailSchedules', () => {
     const [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, scheduleId));
     expect(row).toMatchObject({ emailUidValidity: null, emailLastUid: null });
     expect(row!.emailNextCheckAt!.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('does not drop mail without Message-ID after switching to another mailbox with the same UIDVALIDITY and UID', async () => {
+    const { teamId, agent, credId } = await seedContext();
+    const enc2 = encryptSecret(
+      JSON.stringify({
+        address: 'billing@example.com',
+        password: 'secret',
+        imapHost: 'imap.example.com',
+      }),
+    );
+    const [cred2] = await db
+      .insert(integrationCredential)
+      .values({
+        teamId,
+        integrationKey: 'email',
+        label: 'Billing inbox',
+        ciphertext: enc2.ciphertext,
+        iv: enc2.iv,
+        authTag: enc2.authTag,
+        redacted: { address: 'billing@example.com', imapHost: 'imap.example.com' },
+      })
+      .returning({ id: integrationCredential.id });
+
+    const { scheduleId } = await makeEmailSchedule(teamId, agent, credId, {
+      cursor: { uidValidity: '1', lastUid: 0 },
+    });
+
+    await pollDueEmailSchedules(async () => ({
+      cursor: { uidValidity: '1', lastUid: 1 },
+      messages: [incomingMessage({ uid: 1, uidValidity: '1', messageId: null, subject: 'Box A' })],
+      hasMore: false,
+    }));
+
+    // Switch schedule to cred2 and baseline at (1, 0).
+    await db
+      .update(agentSchedule)
+      .set({
+        credentialId: cred2!.id,
+        emailUidValidity: '1',
+        emailLastUid: 0,
+        emailNextCheckAt: new Date(Date.now() - 1000),
+      })
+      .where(eq(agentSchedule.id, scheduleId));
+
+    await pollDueEmailSchedules(async () => ({
+      cursor: { uidValidity: '1', lastUid: 1 },
+      messages: [incomingMessage({ uid: 1, uidValidity: '1', messageId: null, subject: 'Box B' })],
+      hasMore: false,
+    }));
+
+    const runs = await db
+      .select()
+      .from(agentRun)
+      .where(eq(agentRun.scheduleId, scheduleId))
+      .orderBy(asc(agentRun.id));
+    expect(runs).toHaveLength(2);
+    expect(runs[0]!.prompt).toContain('Subject: Box A');
+    expect(runs[1]!.prompt).toContain('Subject: Box B');
+  });
+
+  it('does not stall healthy mailboxes when another IMAP server hangs', async () => {
+    const { teamId, agent, credId } = await seedContext();
+    const encC = encryptSecret(
+      JSON.stringify({
+        address: 'healthy@example.com',
+        password: 'secret',
+        imapHost: 'imap.healthy.example.com',
+      }),
+    );
+    const [credC] = await db
+      .insert(integrationCredential)
+      .values({
+        teamId,
+        integrationKey: 'email',
+        label: 'Healthy inbox',
+        ciphertext: encC.ciphertext,
+        iv: encC.iv,
+        authTag: encC.authTag,
+        redacted: { address: 'healthy@example.com', imapHost: 'imap.healthy.example.com' },
+      })
+      .returning({ id: integrationCredential.id });
+
+    const hanging = await makeEmailSchedule(teamId, agent, credId, {
+      cursor: { uidValidity: '500', lastUid: 10 },
+    });
+    const healthy = await makeEmailSchedule(teamId, agent, credC!.id, {
+      cursor: { uidValidity: '600', lastUid: 20 },
+      nextCheckAt: new Date(Date.now() + 60_000),
+    });
+
+    const releaseHanging = Promise.withResolvers<void>();
+    const hangingStarted = Promise.withResolvers<void>();
+    const healthyDone = Promise.withResolvers<void>();
+
+    const poller = createEmailSchedulePoller(async (config) => {
+      if (config.address === 'support@example.com') {
+        hangingStarted.resolve();
+        await releaseHanging.promise;
+        return { cursor: { uidValidity: '500', lastUid: 10 }, messages: [], hasMore: false };
+      }
+      const res = {
+        cursor: { uidValidity: '600', lastUid: 21 },
+        messages: [
+          incomingMessage({
+            uid: 21,
+            uidValidity: '600',
+            messageId: '<healthy-21@example.com>',
+            subject: 'Healthy mail',
+          }),
+        ],
+        hasMore: false,
+      };
+      queueMicrotask(() => healthyDone.resolve());
+      return res;
+    });
+
+    // Tick 1 claims the hanging mailbox and returns without waiting for it.
+    await poller.tick();
+    await hangingStarted.promise;
+
+    // Healthy mailbox becomes due while the first server is still hanging.
+    await db
+      .update(agentSchedule)
+      .set({ emailNextCheckAt: new Date(Date.now() - 1000) })
+      .where(eq(agentSchedule.id, healthy.scheduleId));
+
+    await poller.tick();
+    await healthyDone.promise;
+
+    // Wait briefly for the healthy transaction to commit while the hanging mailbox stays blocked.
+    const deadline = Date.now() + 2000;
+    let healthyRuns = await db
+      .select()
+      .from(agentRun)
+      .where(eq(agentRun.scheduleId, healthy.scheduleId));
+    while (healthyRuns.length === 0 && Date.now() < deadline) {
+      await Bun.sleep(20);
+      healthyRuns = await db
+        .select()
+        .from(agentRun)
+        .where(eq(agentRun.scheduleId, healthy.scheduleId));
+    }
+
+    expect(healthyRuns).toHaveLength(1);
+    expect(healthyRuns[0]!.prompt).toContain('Subject: Healthy mail');
+    expect(
+      await db.select().from(agentRun).where(eq(agentRun.scheduleId, hanging.scheduleId)),
+    ).toEqual([]);
+
+    releaseHanging.resolve();
+    await poller.drain();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { IncomingEmailMessage } from '@repo/agent-tools';
-import { buildEmailRunPrompt, emailMessageKey } from '../../email-prompt';
+import { buildEmailRunPrompt, emailMailboxKey, emailMessageKey } from '../../email-prompt';
 
 const baseMessage: IncomingEmailMessage = {
   folder: 'INBOX',
@@ -18,19 +18,42 @@ const baseMessage: IncomingEmailMessage = {
 };
 
 describe('emailMessageKey', () => {
+  const boxA = emailMailboxKey(1, { address: 'a@example.com', imapHost: 'imap.example.com' });
+  const boxB = emailMailboxKey(2, { address: 'b@example.com', imapHost: 'imap.example.com' });
+
   it('normalizes Message-ID case and whitespace', () => {
-    expect(emailMessageKey(baseMessage)).toBe('mid:<abc@example.com>');
-    expect(emailMessageKey({ ...baseMessage, messageId: '  <abc@example.com> \n' })).toBe(
+    expect(emailMessageKey(baseMessage, boxA)).toBe('mid:<abc@example.com>');
+    expect(emailMessageKey({ ...baseMessage, messageId: '  <abc@example.com> \n' }, boxA)).toBe(
       'mid:<abc@example.com>',
     );
   });
 
-  it('falls back to uidValidity and uid when Message-ID is absent or oversized', () => {
-    expect(emailMessageKey({ uidValidity: '100', uid: 42, messageId: null })).toBe('uid:100:42');
-    expect(emailMessageKey({ uidValidity: '100', uid: 42, messageId: '   ' })).toBe('uid:100:42');
-    expect(emailMessageKey({ uidValidity: '100', uid: 42, messageId: 'x'.repeat(600) })).toBe(
-      'uid:100:42',
+  it('falls back to mailbox-scoped uidValidity and uid when Message-ID is absent or oversized', () => {
+    expect(emailMessageKey({ uidValidity: '100', uid: 42, messageId: null }, boxA)).toBe(
+      `uid:${boxA}:100:42`,
     );
+    expect(emailMessageKey({ uidValidity: '100', uid: 42, messageId: '   ' }, boxA)).toBe(
+      `uid:${boxA}:100:42`,
+    );
+    expect(emailMessageKey({ uidValidity: '100', uid: 42, messageId: 'x'.repeat(600) }, boxA)).toBe(
+      `uid:${boxA}:100:42`,
+    );
+    expect(emailMessageKey({ uidValidity: '100', uid: 42, messageId: null }, boxA)).not.toBe(
+      emailMessageKey({ uidValidity: '100', uid: 42, messageId: null }, boxB),
+    );
+  });
+
+  it('keeps the mailbox key stable across password rotation and changes it when the mailbox moves', () => {
+    const rotated = emailMailboxKey(1, {
+      address: 'A@EXAMPLE.COM ',
+      imapHost: 'imap.example.com',
+    });
+    const moved = emailMailboxKey(1, {
+      address: 'other@example.com',
+      imapHost: 'imap.example.com',
+    });
+    expect(rotated).toBe(boxA);
+    expect(moved).not.toBe(boxA);
   });
 });
 

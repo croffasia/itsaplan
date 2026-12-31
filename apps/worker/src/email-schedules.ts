@@ -9,7 +9,7 @@ import {
 import { decryptSecret } from '@repo/crypto';
 import { agentRun, agentSchedule, db, integrationCredential } from '@repo/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { buildEmailRunPrompt, emailMessageKey } from './email-prompt';
+import { buildEmailRunPrompt, emailMailboxKey, emailMessageKey } from './email-prompt';
 
 const EMAIL_POLL_INTERVAL_SECONDS = 60;
 const EMAIL_CLAIM_LEASE_SECONDS = 120;
@@ -39,7 +39,7 @@ type DueEmailSchedule = {
 // Claims active email schedules due for a mailbox check and advances email_next_check_at
 // by a lease before returning, so concurrent worker replicas skip the same rows and no DB
 // transaction stays open during IMAP network I/O.
-async function claimDueEmailSchedules(): Promise<DueEmailSchedule[]> {
+async function claimDueEmailSchedules(limit = EMAIL_CLAIM_BATCH_SIZE): Promise<DueEmailSchedule[]> {
   return db.transaction(async (tx) => {
     const rows = (await tx.execute(sql`
       SELECT
@@ -71,7 +71,7 @@ async function claimDueEmailSchedules(): Promise<DueEmailSchedule[]> {
         )
       ORDER BY s.email_next_check_at NULLS FIRST, s.id
       FOR UPDATE OF s SKIP LOCKED
-      LIMIT ${EMAIL_CLAIM_BATCH_SIZE}
+      LIMIT ${limit}
     `)) as unknown as DueEmailSchedule[];
 
     if (rows.length > 0) {
@@ -97,6 +97,7 @@ async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): P
     const config = JSON.parse(
       decryptSecret({ ciphertext: row.ciphertext, iv: row.iv, authTag: row.authTag }),
     ) as ToolConfig;
+    const mailboxKey = emailMailboxKey(row.credentialId, config);
     const cursor: MailboxCursor | null =
       row.emailUidValidity != null && row.emailLastUid != null
         ? { uidValidity: row.emailUidValidity, lastUid: Number(row.emailLastUid) }
@@ -117,8 +118,16 @@ async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): P
         .where(eq(agentSchedule.id, row.id))
         .for('update');
 
-      // Schedule was deleted, paused, or switched to another mailbox while polling.
-      if (!current || current.status !== 'active' || current.credentialId !== row.credentialId) {
+      // Schedule was deleted, paused, re-baselined, or switched to another mailbox while polling.
+      const currentLastUid = current?.emailLastUid == null ? null : Number(current.emailLastUid);
+      const claimedLastUid = row.emailLastUid == null ? null : Number(row.emailLastUid);
+      if (
+        !current ||
+        current.status !== 'active' ||
+        current.credentialId !== row.credentialId ||
+        current.emailUidValidity !== row.emailUidValidity ||
+        currentLastUid !== claimedLastUid
+      ) {
         return;
       }
 
@@ -145,7 +154,7 @@ async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): P
             scheduleId: row.id,
             trigger: 'email',
             openOnly: true,
-            emailMessageKey: emailMessageKey(message),
+            emailMessageKey: emailMessageKey(message, mailboxKey),
             threadId: `email:${row.id}:${row.agentId}:${randomUUID()}`,
             prompt: buildEmailRunPrompt(row.prompt, message, row.integrationKey),
           })
@@ -179,7 +188,13 @@ async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): P
       .set({
         emailNextCheckAt: sql`now() + make_interval(secs => ${retrySeconds})`,
       })
-      .where(and(eq(agentSchedule.id, row.id), eq(agentSchedule.credentialId, row.credentialId)));
+      .where(
+        and(
+          eq(agentSchedule.id, row.id),
+          eq(agentSchedule.status, 'active'),
+          eq(agentSchedule.credentialId, row.credentialId),
+        ),
+      );
   }
 }
 
@@ -188,4 +203,31 @@ export async function pollDueEmailSchedules(poll: InboxPoller = pollInbox): Prom
   const claimed = await claimDueEmailSchedules();
   if (claimed.length === 0) return;
   await Promise.all(claimed.map((row) => pollOneEmailSchedule(row, poll)));
+}
+
+// Non-blocking poller for the worker loop: keeps at most EMAIL_CLAIM_BATCH_SIZE polls in
+// flight so one slow or hanging IMAP server never delays healthy mailboxes on the next tick.
+export function createEmailSchedulePoller(poll: InboxPoller = pollInbox) {
+  const inFlight = new Set<Promise<void>>();
+  return {
+    async tick(): Promise<void> {
+      const slots = EMAIL_CLAIM_BATCH_SIZE - inFlight.size;
+      if (slots <= 0) return;
+      const claimed = await claimDueEmailSchedules(slots);
+      for (const row of claimed) {
+        const task = pollOneEmailSchedule(row, poll)
+          .catch((err) => {
+            const message = err instanceof Error ? err.message : String(err);
+            console.error(`[email-schedule-worker] schedule ${row.id} failed: ${message}`);
+          })
+          .finally(() => {
+            inFlight.delete(task);
+          });
+        inFlight.add(task);
+      }
+    },
+    async drain(): Promise<void> {
+      while (inFlight.size > 0) await Promise.all([...inFlight]);
+    },
+  };
 }

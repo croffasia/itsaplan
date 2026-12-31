@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select';
 import { delaySecFromMinutes } from '@/utils/runDelay';
 import { useIntegrationOptionsQuery } from '@/services/integrations.service';
+import { useTeamQuery } from '@/services/teams.service';
 import { nineOClock, parseScheduleInput } from '../../utils/cronSchedule';
 import { isEmailIntegrationOption } from '../../utils/emailSchedule';
 import { ownOrFirst } from '../../utils/schedulePicks';
@@ -73,7 +74,13 @@ export function SettingsScheduleDialog({
   const isCron = type === 'cron';
   const isStatus = type === 'status';
   const isEmail = type === 'email';
-  const toolOptionsQuery = useIntegrationOptionsQuery(isEmail ? (teamId ?? null) : null, 'tool');
+  const teamQuery = useTeamQuery(teamId ?? null);
+  const canPickEmail = teamQuery.data?.permissions.integrations.read ?? false;
+  const emailReadOnly = Boolean(initial) && teamQuery.data != null && !canPickEmail;
+  const toolOptionsQuery = useIntegrationOptionsQuery(
+    isEmail && canPickEmail ? (teamId ?? null) : null,
+    'tool',
+  );
   const emailIntegrations = (toolOptionsQuery.data ?? []).filter(isEmailIntegrationOption);
   const agentId = ownOrFirst(pickedAgentId, agents, !!initial);
   const columnId = ownOrFirst(pickedColumnId, columns, !!initial);
@@ -89,7 +96,9 @@ export function SettingsScheduleDialog({
   } else if (isStatus) {
     triggerValid = Number(columnId) > 0;
   } else if (isEmail) {
-    triggerValid = Number(credentialId) > 0;
+    triggerValid = initial
+      ? !canPickEmail || Number(credentialId) > 0
+      : canPickEmail && Number(credentialId) > 0;
   }
   const isValid =
     Number(agentId) > 0 &&
@@ -120,7 +129,7 @@ export function SettingsScheduleDialog({
         delaySec: delaySecFromMinutes(delayMin),
       });
     } else if (isEmail) {
-      await onSave({ ...value, credentialId: Number(credentialId) });
+      await onSave(canPickEmail ? { ...value, credentialId: Number(credentialId) } : value);
     } else {
       await onSave(value);
     }
@@ -180,7 +189,9 @@ export function SettingsScheduleDialog({
           <SettingsScheduleRunnerHint agentId={selectedAgent.id} />
         )}
 
-        {!initial && <SettingsScheduleTypeField value={type} onChange={setType} />}
+        {!initial && (
+          <SettingsScheduleTypeField value={type} onChange={setType} showEmail={canPickEmail} />
+        )}
 
         <SettingsScheduleTaskField
           optional={!isCron}
@@ -205,6 +216,9 @@ export function SettingsScheduleDialog({
               loading={toolOptionsQuery.isLoading}
               credentialId={credentialId}
               onChange={setCredentialId}
+              readOnly={emailReadOnly}
+              currentLabel={initial?.credentialLabel}
+              currentIntegrationKey={initial?.credentialIntegrationKey}
             />
           )}
           {isCron && (

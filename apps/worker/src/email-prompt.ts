@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { IncomingEmailMessage } from '@repo/agent-tools';
 
 const MAX_HEADER_CHARS = 500;
@@ -6,17 +7,41 @@ const MAX_ATTACHMENTS_LISTED = 20;
 const UNTRUSTED_OPEN_TAG = '<untrusted_email_content>';
 const UNTRUSTED_CLOSE_TAG = '</untrusted_email_content>';
 
+// Identifies the mailbox behind a credential so UID fallbacks stay scoped to it when a
+// schedule switches credentials or a credential moves to another mailbox.
+export function emailMailboxKey(
+  credentialId: number,
+  config: {
+    address?: unknown;
+    imapHost?: unknown;
+    imapPort?: unknown;
+    tenantId?: unknown;
+  },
+): string {
+  const raw = [credentialId, config.address, config.imapHost, config.imapPort, config.tenantId]
+    .map((v) =>
+      String(v ?? '')
+        .trim()
+        .toLowerCase(),
+    )
+    .join('\0');
+  return createHash('sha256').update(raw).digest('hex').slice(0, 16);
+}
+
 // Stable deduplication key per schedule: prefers normalized RFC 5322 Message-ID so a
 // message seen again after a reconnect or UIDVALIDITY reset still maps to the same key,
-// falling back to (uidValidity, uid) when Message-ID is absent.
-export function emailMessageKey(message: {
-  uidValidity: string;
-  uid: number;
-  messageId: string | null;
-}): string {
+// falling back to (mailbox, uidValidity, uid) when Message-ID is absent.
+export function emailMessageKey(
+  message: {
+    uidValidity: string;
+    uid: number;
+    messageId: string | null;
+  },
+  mailboxKey: string,
+): string {
   const mid = message.messageId?.trim().toLowerCase();
   if (mid && mid.length <= MAX_MESSAGE_ID_CHARS) return `mid:${mid}`;
-  return `uid:${message.uidValidity}:${message.uid}`;
+  return `uid:${mailboxKey}:${message.uidValidity}:${message.uid}`;
 }
 
 // Neutralizes the boundary tags so attacker-controlled email text cannot close the

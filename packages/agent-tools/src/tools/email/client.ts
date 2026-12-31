@@ -100,6 +100,7 @@ async function pin(host: string): Promise<{ address: string; servername?: string
 export async function withImap<T>(
   credential: ToolConfig,
   run: (client: ImapFlow) => Promise<T>,
+  timeoutMs = TIMEOUT_MS,
 ): Promise<T> {
   const { host, port } = server(credential, 'imap');
   const target = await pin(host);
@@ -112,7 +113,9 @@ export async function withImap<T>(
     auth: await signIn(credential),
     logger: false,
     disableAutoIdle: true,
-    connectionTimeout: TIMEOUT_MS,
+    connectionTimeout: timeoutMs,
+    greetingTimeout: timeoutMs,
+    socketTimeout: timeoutMs,
   });
   // A failed command rejects on its own. Without a listener the error event would throw.
   client.on('error', () => {});

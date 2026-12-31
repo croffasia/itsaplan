@@ -18,6 +18,7 @@ import {
   integrationKind,
   type UnifiedIntegration,
 } from './catalog';
+import { deleteThreadsWhere } from '../core/runtime/memory';
 import { checkCredential } from './credential-check';
 import { assertModelAddress } from './model-address';
 
@@ -354,12 +355,25 @@ export async function checkStoredCredential(
 }
 
 export async function deleteCredential(id: number, teamId: number): Promise<boolean> {
-  const existing = await getCredentialById(id, teamId);
-  if (!existing) return false;
-  await db
-    .delete(integrationCredential)
-    .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
-  return true;
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: integrationCredential.id })
+      .from(integrationCredential)
+      .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)))
+      .for('update');
+    if (!existing) return false;
+    const schedules = await tx
+      .select({ id: agentSchedule.id })
+      .from(agentSchedule)
+      .where(eq(agentSchedule.credentialId, id));
+    await tx.delete(integrationCredential).where(eq(integrationCredential.id, id));
+    await deleteThreadsWhere(
+      tx,
+      'scheduleId',
+      schedules.map((s) => s.id),
+    );
+    return true;
+  });
 }
 
 // The decrypted credential for the runtime: its integration key and config. Not

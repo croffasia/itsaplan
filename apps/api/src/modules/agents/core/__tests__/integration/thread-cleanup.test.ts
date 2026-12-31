@@ -6,6 +6,8 @@ import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { ensureThread, buildMemory } from '../../runtime/memory';
 import { createAgent } from '#tests/helpers/agents';
+import { setCredentialChecker } from '#modules/agents/integrations/credential-check';
+import { setEmailBaselineReader } from '#modules/agents/schedules/email-baseline';
 
 // Agent conversation threads live in Mastra's tables, which carry no foreign key of
 // ours, so they are deleted explicitly when what they are bound to goes away: the
@@ -192,6 +194,48 @@ describe('agent thread cleanup', () => {
     await seedMessage(thread, 'agent-bot');
 
     const res = await schedules({ scheduleId }).delete();
+    expect(res.status).toBe(204);
+
+    expect(await threadExists(thread)).toBe(false);
+    expect(await messageCount(thread)).toBe(0);
+  });
+
+  it("deletes an email schedule's run threads and messages when its credential is deleted", async () => {
+    const { asOwner, teamId } = await setup();
+    setCredentialChecker(async () => 'unknown');
+    setEmailBaselineReader(async () => null);
+    const agent = await createInternalAgent(asOwner, 'Mail Bot', 'mailbot');
+    const cred = (
+      await asOwner.teams({ teamId }).integrations.post({
+        integrationKey: 'email',
+        label: 'Support inbox',
+        credential: {
+          address: 'support@example.com',
+          password: 'app-password',
+          imapHost: 'imap.example.com',
+        },
+      })
+    ).data!;
+    const schedules = asOwner.projects({ projectKey: 'MKT' })['agent-schedules'];
+    const created = (
+      await schedules.post({
+        agentId: agent.id,
+        name: 'Triage mail',
+        type: 'email',
+        credentialId: cred.id,
+      })
+    ).data!;
+    const thread = `email:${created.id}:${agent.id}:${crypto.randomUUID()}`;
+    await ensureThread(
+      thread,
+      'agent-bot',
+      { agentId: agent.id, projectId: agent.projects[0].id, kind: 'run', scheduleId: created.id },
+      'Incoming email',
+    );
+    await seedMessage(thread, 'agent-bot');
+    expect(await messageCount(thread)).toBe(1);
+
+    const res = await asOwner.teams({ teamId }).integrations({ credentialId: cred.id }).delete();
     expect(res.status).toBe(204);
 
     expect(await threadExists(thread)).toBe(false);

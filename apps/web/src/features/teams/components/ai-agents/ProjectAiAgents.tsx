@@ -2,6 +2,8 @@ import { MessageSquarePlus, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useProjectAgents } from '@/hooks/useProjectAgents';
 import { useShell } from '@/context/shellContext';
+import { useSession } from '@/lib/auth-client';
+import { offersChat } from '@/utils/chatAgents';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
 import { integrationOf } from '@/utils/integrationLabels';
 import { AgentRunnerStatus } from '@/components/common/agent-chat/AgentRunnerStatus';
@@ -36,6 +38,7 @@ export default function ProjectAiAgents() {
   const tChat = useTranslations('aiChat');
   const tCommon = useTranslations('common');
   const { onChatWithAgent } = useShell();
+  const userId = useSession().data?.user.id ?? null;
   const { teamId } = useAgentSection();
   const query = useProjectAgents();
   const paging = usePaging();
@@ -118,7 +121,7 @@ export default function ProjectAiAgents() {
                 </TableCell>
                 <TableCell className="px-3 py-2 align-middle">
                   <div className="flex items-center justify-end">
-                    {agent.chatEnabled && (
+                    {offersChat(agent, userId) && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button

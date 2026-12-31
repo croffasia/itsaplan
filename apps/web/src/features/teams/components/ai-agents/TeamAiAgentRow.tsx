@@ -1,6 +1,8 @@
 import { Check, MessageSquare, Minus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
+import { useSession } from '@/lib/auth-client';
+import { offersChat } from '@/utils/chatAgents';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -51,12 +53,13 @@ export function TeamAiAgentRow({
   const t = useTranslations('teams.agents');
   const tCommon = useTranslations('common');
   const can = useAgentCan();
+  const userId = useSession().data?.user.id ?? null;
   const canHistory = can('read');
   const KindIcon = AGENT_KIND_ICON[agent.kind];
   const kindLabel = t(`kindLabel.${agent.kind}`);
   const canEdit = can('edit') && agent.canManage;
   const canDelete = can('delete') && agent.canManage;
-  const canChat = canHistory && agent.chatEnabled;
+  const canChat = canHistory && offersChat(agent, userId);
   const chat = canChat ? onChat : undefined;
   const open = chat ?? (canEdit ? onEdit : undefined);
   const chatLabel = tCommon('agentChat.title', { agent: agent.name });

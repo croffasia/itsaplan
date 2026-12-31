@@ -41,8 +41,9 @@ import {
 
 // Read-only project analytics that back the dashboard widgets. Every route is
 // under /projects/:projectKey/analytics and gated by the dashboards read
-// permission (the analytics feed the dashboards). All figures come from existing
-// tables; see service.ts. The same figures over several projects are in home.ts.
+// permission and the dashboards section, because the analytics feed the dashboards.
+// All figures come from existing tables; see service.ts. The same figures over
+// several projects are in home.ts.
 
 export const analyticsRoutes = new Elysia({
   name: 'analytics',
@@ -57,6 +58,7 @@ export const analyticsRoutes = new Elysia({
     },
     {
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: StatsDto, ...accessErrors },
       detail: {
         summary: 'Get project stats',
@@ -74,6 +76,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: breakdownQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: BreakdownListResponse, ...commonErrors },
       detail: {
         summary: 'Get project breakdown',
@@ -94,6 +97,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: pulseQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: PulseListResponse, ...commonErrors },
       detail: {
         summary: 'Get project pulse',
@@ -113,6 +117,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: throughputQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: ThroughputListResponse, ...commonErrors },
       detail: {
         summary: 'Get project throughput',
@@ -137,6 +142,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: burnupQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: BurnupDto, ...commonErrors },
       detail: {
         summary: 'Get project burnup',
@@ -156,6 +162,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: activityQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: ActivityPage, ...commonErrors },
       detail: {
         summary: 'Get project activity',
@@ -177,6 +184,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: agentRunFeedQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: AgentRunFeedListResponse, ...commonErrors },
       detail: {
         summary: 'List agent runs',
@@ -193,6 +201,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: daysQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: AgentRunStatsDto, ...commonErrors },
       detail: {
         summary: 'Get agent run stats',
@@ -210,6 +219,7 @@ export const analyticsRoutes = new Elysia({
     {
       query: daysQuery,
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: WebhookStatsDto, ...commonErrors },
       detail: {
         summary: 'Get webhook stats',
@@ -224,6 +234,7 @@ export const analyticsRoutes = new Elysia({
     async ({ project, user }) => getAgentWorkload([project.id], requireUser(user).id),
     {
       permission: ['dashboards', 'read'],
+      feature: 'dashboards',
       response: { 200: AgentWorkloadListResponse, ...accessErrors },
       detail: {
         summary: 'Get agent workload',

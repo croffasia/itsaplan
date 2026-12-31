@@ -1067,5 +1067,26 @@ describe('analytics', () => {
       expect((await scope['analytics']['webhook-stats'].get()).status).toBe(403);
       expect((await scope['analytics']['agent-workload'].get()).status).toBe(403);
     });
+
+    it('closes every analytics route while the dashboards section is off', async () => {
+      const { asOwner } = await setupProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      expect((await scope.analytics.stats.get()).status).toBe(200);
+      await scope.settings.patch({ features: { dashboards: false } });
+
+      const responses = [
+        await scope.analytics.stats.get(),
+        await scope.analytics.breakdown.get({ query: { by: 'status' } }),
+        await scope.analytics.pulse.get(),
+        await scope.analytics.throughput.get(),
+        await scope.analytics.burnup.get(),
+        await scope.analytics.activity.get(),
+        await scope['analytics']['agent-runs'].get(),
+        await scope['analytics']['agent-run-stats'].get(),
+        await scope['analytics']['webhook-stats'].get(),
+        await scope['analytics']['agent-workload'].get(),
+      ];
+      expect(responses.map((r) => r.status)).toEqual(Array(10).fill(403));
+    });
   });
 });

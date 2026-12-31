@@ -199,8 +199,10 @@ describe('public-only URL policy', () => {
       );
     expect(await isClosed(file)).toBe(true);
     expect(await isClosed('http://localhost:1/projects')).toBe(false);
-    publicStatus = 200;
-    expect(await isClosed(file)).toBe(false);
+    for (publicStatus of [200, 404]) expect(await isClosed(file)).toBe(false);
+    for (publicStatus of [500, 503]) {
+      await expect(isClosed(file)).rejects.toThrow(`status ${publicStatus}`);
+    }
     await expect(
       withOwnFiles(
         () => Promise.reject(new Error('no database')),

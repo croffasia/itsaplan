@@ -142,6 +142,9 @@ export async function isClosedOwnFile(raw: string): Promise<boolean> {
     timeoutMs: 30_000,
   });
   await res.body?.cancel();
+  if (res.status >= 500) {
+    throw new Error(`Could not check if ${raw} opens without sign-in (status ${res.status}).`);
+  }
   return res.status === 401;
 }
 

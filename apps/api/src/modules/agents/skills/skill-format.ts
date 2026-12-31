@@ -98,7 +98,8 @@ const MAX_SKILL_REFS = 25;
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MiB total across SKILL.md + references
 const MAX_DISCOVER_SKILLS = 50;
 // Branch names rarely have more than a few slashes (user/topic/x). The cap bounds the
-// github.com requests one URL can cause; a ref with more segments is not found.
+// github.com requests one URL can cause; a ref with more segments is found only when its
+// slashes are percent-encoded.
 const MAX_REF_SEGMENTS = 5;
 
 // Repository content is read through jsDelivr, not the GitHub API: the flat listing

@@ -13,7 +13,9 @@ import {
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { diffDocuments } from '@repo/editor';
+import { projectAccesses } from '#shared/access';
 import { iso } from '#shared/lib';
+import { hasPermission, type PermissionResource } from '#shared/permissions';
 import { listReactions, type CommentReactionRow } from '#modules/issues/reactions';
 import { readableVersions } from '#modules/documents/changes';
 import { listDocumentCommentReactions } from '#modules/documents/comments';
@@ -70,7 +72,13 @@ export interface DiscussionMessage {
   quote: string | null;
   resolved: { at: string; byName: string | null } | null;
   reactions: CommentReactionRow[];
-  issue: { id: number; identifier: string; projectRef: string } | null;
+  issue: {
+    id: number;
+    identifier: string;
+    projectRef: string;
+    canComment: boolean;
+    canAttach: boolean;
+  } | null;
   action: string | null;
   payload: ActivityPayload | null;
   // A page edited: the version before the session and its last one, and how many blocks of
@@ -137,7 +145,7 @@ export async function listDiscussionMessages(
   } else {
     where = await initiativeMessages(target, userId, headers);
   }
-  return activityMessages(where, limit, cursor, target.kind === 'initiative');
+  return activityMessages(where, limit, cursor, target.kind === 'initiative' ? userId : null);
 }
 
 // How many comments the discussion shows the reader, across all its pages.
@@ -210,11 +218,13 @@ async function initiativeMessages(
   return or(own, fromIssues, moves)!;
 }
 
+// `tagIssuesFor` names the reader when each message carries its issue, in an initiative's
+// discussion.
 async function activityMessages(
   where: SQL,
   limit: number,
   cursor: Cursor | null,
-  tagIssues: boolean,
+  tagIssuesFor: string | null,
 ): Promise<DiscussionMessagePage> {
   const after = cursor
     ? sql`(${issueActivity.createdAt}, ${issueActivity.id}) < (${cursor.at}::timestamptz, ${Number(cursor.id)})`
@@ -249,7 +259,7 @@ async function activityMessages(
   const parentIds = [
     ...new Set(comments.flatMap((row) => (row.replyToId != null ? [row.replyToId] : []))),
   ];
-  const issueIds = tagIssues
+  const issueIds = tagIssuesFor
     ? [...new Set(page.flatMap((row) => (row.issueId != null ? [row.issueId] : [])))]
     : [];
   const [parents, reactions, identifiers] = await Promise.all([
@@ -268,6 +278,7 @@ async function activityMessages(
       ? db
           .select({
             id: issue.id,
+            projectId: issue.projectId,
             sequenceNumber: issue.sequenceNumber,
             key: project.key,
             projectRef: projectRefSql,
@@ -278,6 +289,18 @@ async function activityMessages(
           .where(inArray(issue.id, issueIds))
       : [],
   ]);
+  // Leaves out archived projects, which take no comments or files.
+  const accesses = tagIssuesFor
+    ? await projectAccesses(tagIssuesFor, {
+        projectIds: [...new Set(identifiers.map((one) => one.projectId))],
+      })
+    : null;
+  const creates = (projectId: number, resource: PermissionResource) => {
+    const access = accesses?.get(projectId);
+    return (
+      !!access && (access.role === 'owner' || hasPermission(access.permissions, resource, 'create'))
+    );
+  };
   const items = page.map((row): DiscussionMessage => {
     const parent = parents.find((one) => one.id === row.replyToId);
     const found = identifiers.find((one) => one.id === row.issueId);
@@ -291,6 +314,8 @@ async function activityMessages(
             id: found.id,
             identifier: `${found.key}-${found.sequenceNumber}`,
             projectRef: found.projectRef,
+            canComment: creates(found.projectId, row.internal ? 'internal_comments' : 'comments'),
+            canAttach: creates(found.projectId, 'attachments'),
           }
         : null,
     };

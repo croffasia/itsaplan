@@ -3,6 +3,7 @@ import { authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpe
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { joinProject } from '#tests/helpers/members';
+import { createRole } from '#tests/helpers/roles';
 import { db, projectDocumentRevision } from '@repo/db';
 import { eq } from 'drizzle-orm';
 
@@ -506,7 +507,7 @@ describe('discussions', () => {
     ]);
     expect(messages.items[1]).toMatchObject({
       body: 'Started',
-      issue: { id: issue.id, identifier: issue.identifier },
+      issue: { id: issue.id, identifier: issue.identifier, canComment: true, canAttach: true },
     });
     expect(messages.items[2]).toMatchObject({ body: 'Plan', issue: null });
     const header = (await discussion(owner.api, 'initiative', initiative.id).get()).data!;
@@ -517,5 +518,33 @@ describe('discussions', () => {
       `issue:${issue.id}`,
       `initiative:${initiative.id}`,
     ]);
+  });
+
+  it('tells on each issue message whether the reader may answer it in the issue', async () => {
+    const { owner, columnId } = await setup();
+    const initiative = (
+      await owner.api.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!;
+    const issue = await createIssue(owner.api, columnId);
+    await owner.api.issues({ issueId: issue.id }).patch({ initiativeId: initiative.id });
+    await owner.api.issues({ issueId: issue.id }).comments.post({ body: 'Started' });
+    const role = (
+      await createRole(owner.api, 'MKT', {
+        name: 'Planner',
+        permissions: {
+          work_items: { read: true },
+          initiatives: { read: true, create: true, edit: true },
+        },
+      })
+    ).data!;
+    const planner = await joinProject(owner.api, 'MKT', { roleId: role.id, name: 'Planner' });
+    const chat = discussion(planner.api, 'initiative', initiative.id);
+
+    expect((await chat.get()).data).toMatchObject({ canComment: true });
+    const messages = (await chat.messages.get({ query: {} })).data!;
+    const started = messages.items.find((m) => m.body === 'Started')!;
+    expect(started.issue).toMatchObject({ id: issue.id, canComment: false, canAttach: false });
+    const refused = await planner.api.issues({ issueId: issue.id }).comments.post({ body: 'No' });
+    expect(refused.status).toBe(403);
   });
 });

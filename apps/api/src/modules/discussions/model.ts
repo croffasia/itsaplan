@@ -135,7 +135,17 @@ export const DiscussionMessageResponse = t.Object({
   resolved: t.Nullable(t.Object({ at: t.String(), byName: t.Nullable(t.String()) })),
   reactions: t.Array(CommentReactionResponse),
   // In an initiative's discussion, the issue a message comes from.
-  issue: t.Nullable(t.Object({ id: t.Number(), identifier: t.String(), projectRef: t.String() })),
+  issue: t.Nullable(
+    t.Object({
+      id: t.Number(),
+      identifier: t.String(),
+      projectRef: t.String(),
+      canComment: t.Boolean({
+        description: 'Whether you may reply to and react to this comment.',
+      }),
+      canAttach: t.Boolean({ description: 'Whether you may attach files to this issue.' }),
+    }),
+  ),
   action: t.Nullable(t.String()),
   payload: t.Nullable(ActivityPayloadResponse),
   // On a page edit: the version before the session, its last version and how many blocks of

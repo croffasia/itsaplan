@@ -148,6 +148,9 @@
     "ownerOnly": "只有项目所有者可以更改名称和描述。",
     "features": "功能",
     "featuresHint": "选择此项目显示的功能区。关闭功能只会隐藏入口，不会删除内容。",
+    "featuresAdminOnly": "项目所有者或其团队的所有者或管理者可以开启和关闭这些部分。",
+    "statusOn": "已开启",
+    "statusOff": "已关闭",
     "featureHints": {
       "dashboards": "在已保存的仪表盘中显示图表和指标。",
       "initiatives": "将相关工作项作为同一计划跟踪。",

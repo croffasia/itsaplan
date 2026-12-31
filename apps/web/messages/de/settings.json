@@ -148,6 +148,9 @@
     "ownerOnly": "Nur ein Projektinhaber ändert Name und Beschreibung.",
     "features": "Funktionen",
     "featuresHint": "Abschnitte, die dieses Projekt anzeigt. Deaktivierte Bereiche werden ausgeblendet, ihre Inhalte bleiben erhalten.",
+    "featuresAdminOnly": "Ein Projektinhaber oder ein Inhaber oder Manager seines Teams schaltet diese Bereiche ein und aus.",
+    "statusOn": "An",
+    "statusOff": "Aus",
     "featureHints": {
       "dashboards": "Diagramme und Metriken auf gespeicherten Übersichten.",
       "initiatives": "Gruppen von Vorgängen, die als eine Arbeitseinheit verfolgt werden.",

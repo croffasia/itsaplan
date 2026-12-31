@@ -5,7 +5,6 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useUpdateProject } from '@/services/projects.service';
 import { PROJECT_NAME_MAX } from '@/utils/projectName';
 import AutosaveInput from '@/components/common/fields/AutosaveInput';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
@@ -27,9 +26,11 @@ export default function SettingsGeneral({ project }: { project: ProjectDetail })
   return (
     <SettingsSection title={t('project')} description={t('projectHint')}>
       <SettingsCard className="space-y-4 p-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="project-key">{t('key')}</Label>
-          <Input id="project-key" value={key} disabled readOnly />
+        <div className="flex items-center justify-between gap-4">
+          <Label>{t('key')}</Label>
+          <span dir="ltr" className="text-sm text-muted-foreground">
+            {key}
+          </span>
         </div>
         {isOwner ? (
           <>

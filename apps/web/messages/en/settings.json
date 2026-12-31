@@ -148,6 +148,9 @@
     "ownerOnly": "Only a project owner changes the name and description.",
     "features": "Features",
     "featuresHint": "Sections this project shows. Turning one off hides it and keeps its content.",
+    "featuresAdminOnly": "A project owner, or an owner or manager of its team, turns these sections on and off.",
+    "statusOn": "On",
+    "statusOff": "Off",
     "featureHints": {
       "dashboards": "Charts and metrics on saved dashboards.",
       "initiatives": "Groups of issues tracked as one piece of work.",

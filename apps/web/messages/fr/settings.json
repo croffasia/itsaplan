@@ -148,6 +148,9 @@
     "ownerOnly": "Seul un propriétaire du projet modifie le nom et la description.",
     "features": "Sections",
     "featuresHint": "Les sections que ce projet affiche. En désactiver une la masque et conserve son contenu.",
+    "featuresAdminOnly": "Un propriétaire du projet, ou un propriétaire ou responsable de son équipe, active et désactive ces sections.",
+    "statusOn": "Activé",
+    "statusOff": "Désactivé",
     "featureHints": {
       "dashboards": "Graphiques et métriques sur des tableaux de bord enregistrés.",
       "initiatives": "Des groupes de tickets suivis comme un seul chantier.",

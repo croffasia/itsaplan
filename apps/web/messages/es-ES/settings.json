@@ -148,6 +148,9 @@
     "ownerOnly": "Solo un propietario del proyecto cambia el nombre y la descripción.",
     "features": "Características",
     "featuresHint": "Las secciones que este proyecto muestra. Apagar una la oculta y conserva su contenido.",
+    "featuresAdminOnly": "Un propietario del proyecto, o un propietario o administrador de su equipo, activa y desactiva estas secciones.",
+    "statusOn": "Activado",
+    "statusOff": "Apagado",
     "featureHints": {
       "dashboards": "Gráficos y métricas sobre paneles guardados.",
       "initiatives": "Grupos de tickets seguidos como una sola pieza de trabajo.",

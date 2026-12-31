@@ -148,6 +148,9 @@
     "ownerOnly": "只有專案所有者可以變更名稱和描述。",
     "features": "功能",
     "featuresHint": "選擇此專案顯示的功能區。關閉功能只會隱藏入口，不會刪除內容。",
+    "featuresAdminOnly": "專案所有者或其團隊的所有者或管理者可以開啟和關閉這些區塊。",
+    "statusOn": "已開啟",
+    "statusOff": "已關閉",
     "featureHints": {
       "dashboards": "在已儲存的儀表板中顯示圖表和指標。",
       "initiatives": "將相關工作項目作為同一計畫追蹤。",

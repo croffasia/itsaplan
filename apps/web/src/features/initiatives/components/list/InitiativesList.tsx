@@ -157,7 +157,7 @@ export default function InitiativesList({
   return (
     <SectionPageView title={title} description={description} toolbar={toolbar} wide fill>
       <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <FilterChips sections={sections} onChange={setFilter} />
+        <FilterChips sections={sections} onChange={setFilter} onClear={clear} />
         {bleed ? (
           <div className="-mx-(--page-x) flex min-h-0 flex-1 flex-col">{content}</div>
         ) : (

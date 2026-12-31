@@ -405,7 +405,8 @@ export const IssueSearchHitResponse = t.Object({
   snippet: t.Nullable(
     t.String({
       description:
-        'From a text search: the text around the match, when the title lacks a query word.',
+        'From a text search: the text around the match in the description or a comment, ' +
+        'when the title lacks a query word. Null for a match only in a custom field.',
     }),
   ),
 });

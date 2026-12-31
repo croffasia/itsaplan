@@ -327,7 +327,8 @@ export interface IssueSearchHit {
   statusSince: string;
   completedAt: string | null;
   source: string | null;
-  // From a text search: the text around the match when the title lacks a query word.
+  // From a text search: the text around the match in the description or a comment
+  // when the title lacks a query word.
   snippet: string | null;
 }
 

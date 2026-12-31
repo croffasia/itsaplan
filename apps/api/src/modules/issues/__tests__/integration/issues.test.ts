@@ -1480,6 +1480,23 @@ describe('issues', () => {
       ]);
     });
 
+    it('finds a custom field value and quotes nothing for it', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          ['custom-fields'].post({ name: 'Notes', fieldType: 'text' })
+      ).data!;
+      const hit = (await createIssue(asOwner, columnId, { title: 'Plain' })).data!;
+      await asOwner
+        .issues({ issueId: hit.id })
+        .fields({ fieldId: field.id })
+        .put({ value: 'the quokka notes' });
+
+      const res = await search(asOwner, { q: 'quokka' });
+      expect(res.data!.map((i) => [i.id, i.snippet])).toEqual([[hit.id, null]]);
+    });
+
     it('carries the column and the assignee', async () => {
       const { asOwner, ownerUserId, columnId } = await setupProject();
       const columns = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns;

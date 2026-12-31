@@ -5,12 +5,13 @@ import { guards } from '#shared/guards';
 import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
 import {
+  IssueTypeIssueCountResponse,
   IssueTypeResponse,
   createIssueTypeBody,
   issueTypeParams,
   updateIssueTypeBody,
 } from './model';
-import { createIssueType, updateIssueType, deleteIssueType } from './service';
+import { countIssueTypeIssues, createIssueType, updateIssueType, deleteIssueType } from './service';
 
 export const issueTypeRoutes = new Elysia({
   name: 'issue-types',
@@ -60,6 +61,22 @@ export const issueTypeRoutes = new Elysia({
         summary: 'Update an issue type',
         description: "Update an issue type's name, color or default flag.",
         ...mcpTool('update_issue_type'),
+      },
+    },
+  )
+
+  .get(
+    '/projects/:projectKey/issue-types/:typeId/issue-count',
+    ({ params, project }) => countIssueTypeIssues(params.typeId, project.id),
+    {
+      params: issueTypeParams,
+      permission: ['issue_types', 'delete'],
+      response: { 200: IssueTypeIssueCountResponse, ...commonErrors },
+      detail: {
+        summary: 'Count the issues of an issue type',
+        description:
+          'The issues deleting the type leaves without a type: total includes the archived ' +
+          'ones, which the board does not show.',
       },
     },
   )

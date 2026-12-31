@@ -8,12 +8,14 @@ export default function SettingsConfirmDeleteDialog({
   title,
   message,
   confirmLabel,
+  confirmDisabled,
   onConfirm,
   onClose,
 }: {
   title: string;
   message: ReactNode;
   confirmLabel?: string;
+  confirmDisabled?: boolean;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -22,6 +24,7 @@ export default function SettingsConfirmDeleteDialog({
     <ConfirmDialog
       title={title}
       confirmLabel={confirmLabel ?? t('delete')}
+      confirmDisabled={confirmDisabled}
       onConfirm={onConfirm}
       onClose={onClose}
     >

@@ -12,6 +12,8 @@ export const IssueTypeResponse = t.Object({
   position: t.Number(),
 });
 
+export const IssueTypeIssueCountResponse = t.Object({ total: t.Number(), archived: t.Number() });
+
 export const createIssueTypeBody = t.Object({
   name: t.String({ minLength: 1 }),
   icon: t.Optional(t.String()),

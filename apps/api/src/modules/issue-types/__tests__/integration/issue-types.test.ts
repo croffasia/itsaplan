@@ -219,6 +219,45 @@ describe('issue-types', () => {
   // that project — otherwise a request under one project could edit or delete another
   // project's type by passing its id. delete has no existence check (always 204),
   // so the isolation is asserted by the foreign type surviving, not by the status.
+  describe('issue count', () => {
+    it('counts the archived issues together with the active ones', async () => {
+      const { asOwner } = await setupProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const type = (await scope['issue-types'].post({ name: 'Bug' })).data!;
+      const columnId = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns[0].id;
+      await scope.issues.post({ columnId, title: 'Active', typeId: type.id });
+      await scope.issues.post({ columnId, title: 'Other type' });
+      const archived = (await scope.issues.post({ columnId, title: 'Archived', typeId: type.id }))
+        .data!;
+      await asOwner.issues({ issueId: archived.id }).archive.post();
+
+      const res = await scope['issue-types']({ typeId: type.id })['issue-count'].get();
+      expect(res.status).toBe(200);
+      expect(res.data).toEqual({ total: 2, archived: 1 });
+    });
+
+    it('counts zero for an unused type', async () => {
+      const { asOwner } = await setupProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const type = (await scope['issue-types'].post({ name: 'Bug' })).data!;
+      const res = await scope['issue-types']({ typeId: type.id })['issue-count'].get();
+      expect(res.data).toEqual({ total: 0, archived: 0 });
+    });
+
+    it('returns 404 for a type of another project', async () => {
+      const { asOwner } = await setupProject();
+      await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+      const foreign = (
+        await asOwner.projects({ projectKey: 'OPS' })['issue-types'].post({ name: 'Bug' })
+      ).data!;
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        ['issue-types']({ typeId: foreign.id })
+        ['issue-count'].get();
+      expect(res.status).toBe(404);
+    });
+  });
+
   describe('cross-project isolation', () => {
     async function twoProjects() {
       const { asOwner: api } = await setupProject();
@@ -271,6 +310,9 @@ describe('issue-types', () => {
       // the top-level HTTP status rather than error.status.
       expect((await scope['issue-types'].post({ name: 'X' })).status).toBe(403);
       expect((await scope['issue-types']({ typeId: type.id }).patch({ name: 'X' })).status).toBe(
+        403,
+      );
+      expect((await scope['issue-types']({ typeId: type.id })['issue-count'].get()).status).toBe(
         403,
       );
       expect((await scope['issue-types']({ typeId: type.id }).delete()).status).toBe(403);

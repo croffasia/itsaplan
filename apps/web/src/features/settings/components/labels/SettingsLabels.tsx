@@ -274,8 +274,8 @@ export default function SettingsLabels({ project }: { project: ProjectDetail }) 
 
       {deletingLabel && (
         <SettingsLabelDeleteDialog
+          projectKey={projectKey}
           label={deletingLabel}
-          issueCount={issueCount(deletingLabel.id)}
           onClose={() => setDeletingLabel(null)}
           onConfirm={async () => {
             await deleteLabel.mutateAsync(deletingLabel.id);

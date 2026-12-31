@@ -29,5 +29,14 @@ export const updateIssueType = (
     body: JSON.stringify(patch),
   });
 
+// total includes the archived issues.
+export interface IssueTypeIssueCount {
+  total: number;
+  archived: number;
+}
+
+export const getIssueTypeIssueCount = (projectKey: string, typeId: number) =>
+  request<IssueTypeIssueCount>(`/projects/${projectKey}/issue-types/${typeId}/issue-count`);
+
 export const deleteIssueType = (projectKey: string, typeId: number) =>
   request<void>(`/projects/${projectKey}/issue-types/${typeId}`, { method: 'DELETE' });

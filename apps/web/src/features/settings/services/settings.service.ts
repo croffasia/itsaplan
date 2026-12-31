@@ -69,11 +69,17 @@ import {
   updateIssueTemplate,
   deleteIssueTemplate,
 } from '@/lib/api/endpoints/issueTemplates';
-import { createIssueType, updateIssueType, deleteIssueType } from '@/lib/api/endpoints/issueTypes';
+import {
+  createIssueType,
+  updateIssueType,
+  deleteIssueType,
+  getIssueTypeIssueCount,
+} from '@/lib/api/endpoints/issueTypes';
 import {
   createLabel,
   updateLabel,
   deleteLabel,
+  getLabelIssueCount,
   createLabelGroup,
   updateLabelGroup,
   deleteLabelGroup,
@@ -142,6 +148,15 @@ export function useUpdateIssueType(projectKey: string) {
   );
 }
 
+// Read each time the delete dialog opens: it confirms how many issues lose the type.
+export function useIssueTypeIssueCountQuery(projectKey: string, typeId: number) {
+  return useQuery({
+    queryKey: qk.issueTypeIssueCount(projectKey, typeId),
+    queryFn: () => getIssueTypeIssueCount(projectKey, typeId),
+    gcTime: 0,
+  });
+}
+
 export function useDeleteIssueType(projectKey: string) {
   return useProjectMutation(projectKey, (id: number) => deleteIssueType(projectKey, id));
 }
@@ -158,6 +173,15 @@ export function useUpdateLabel(projectKey: string) {
     ({ id, patch }: { id: number; patch: Parameters<typeof updateLabel>[2] }) =>
       updateLabel(projectKey, id, patch),
   );
+}
+
+// Read each time the delete dialog opens: it confirms how many issues lose the label.
+export function useLabelIssueCountQuery(projectKey: string, labelId: number) {
+  return useQuery({
+    queryKey: qk.labelIssueCount(projectKey, labelId),
+    queryFn: () => getLabelIssueCount(projectKey, labelId),
+    gcTime: 0,
+  });
 }
 
 export function useDeleteLabel(projectKey: string) {

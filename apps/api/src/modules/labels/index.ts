@@ -6,6 +6,7 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
 import {
   LabelGroupResponse,
+  LabelIssueCountResponse,
   LabelResponse,
   createLabelBody,
   createLabelGroupBody,
@@ -15,6 +16,7 @@ import {
   updateLabelGroupBody,
 } from './model';
 import {
+  countLabelIssues,
   createLabel,
   updateLabel,
   deleteLabel,
@@ -69,6 +71,22 @@ export const labelRoutes = new Elysia({ name: 'labels', detail: { tags: ['Labels
         description:
           "Update a label's name, color or group. groupId null removes it from its group.",
         ...mcpTool('update_label'),
+      },
+    },
+  )
+
+  .get(
+    '/projects/:projectKey/labels/:labelId/issue-count',
+    ({ params, project }) => countLabelIssues(params.labelId, project.id),
+    {
+      params: labelParams,
+      permission: ['labels', 'delete'],
+      response: { 200: LabelIssueCountResponse, ...commonErrors },
+      detail: {
+        summary: 'Count the issues of a label',
+        description:
+          'The issues deleting the label takes it off: total includes the archived ones, ' +
+          'which the board does not show.',
       },
     },
   )

@@ -37,7 +37,7 @@
   },
   "leaveDialog": {
     "confirm": "Leave project",
-    "description": "You will lose access to <strong>{name}</strong> and its work items. To join again you need a new invite from an owner."
+    "description": "You will no longer be a member of <strong>{name}</strong> and will stop getting its notifications. You lose access to its work items unless your rank in the team or your role in the workspace gives it to you. Someone who manages its members can add you back."
   },
   "editDialog": {
     "title": "Edit project",

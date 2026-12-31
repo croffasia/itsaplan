@@ -37,7 +37,7 @@
   },
   "leaveDialog": {
     "confirm": "Projeden ayrıl",
-    "description": "<strong>{name}</strong> projesine ve işlerine erişiminizi kaybedeceksiniz. Tekrar katılmak için bir proje sahibinden davet almanız gerekir."
+    "description": "Artık <strong>{name}</strong> projesinin üyesi olmayacak ve bildirimlerini almayacaksınız. Takımdaki rütbeniz veya çalışma alanındaki rolünüz erişim vermiyorsa işlerine erişiminizi kaybedersiniz. Üyelerini yöneten biri sizi tekrar ekleyebilir."
   },
   "editDialog": {
     "title": "Projeyi düzenle",

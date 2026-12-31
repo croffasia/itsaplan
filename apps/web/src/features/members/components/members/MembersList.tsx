@@ -63,8 +63,8 @@ export default function MembersList({
     if (!target) return;
     await removeMember.mutateAsync(target.userId);
     setTarget(null);
-    // Leaving the project revokes your own access; return to the app root, which
-    // reopens a project you still belong to.
+    // Leaving the project usually ends your own access; return to the app root, which
+    // reopens a project you can still reach.
     if (targetIsSelf) {
       router.push('/');
       router.refresh();

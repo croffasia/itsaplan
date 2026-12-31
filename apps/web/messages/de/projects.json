@@ -37,7 +37,7 @@
   },
   "leaveDialog": {
     "confirm": "Projekt verlassen",
-    "description": "Sie verlieren den Zugriff auf <strong>{name}</strong> und seine Arbeitselemente. Um erneut beizutreten, benötigen Sie eine neue Einladung von einem Inhaber."
+    "description": "Sie sind dann kein Mitglied von <strong>{name}</strong> mehr und erhalten keine Benachrichtigungen daraus. Sie verlieren den Zugriff auf seine Arbeitselemente, außer Ihr Rang im Team oder Ihre Rolle im Workspace gibt ihn Ihnen. Wer seine Mitglieder verwaltet, kann Sie wieder hinzufügen."
   },
   "editDialog": {
     "title": "Projekt bearbeiten",

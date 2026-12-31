@@ -37,7 +37,7 @@
   },
   "leaveDialog": {
     "confirm": "Abandonar proyecto",
-    "description": "Perderás el acceso a <strong>{name}</strong> y a sus elementos de trabajo. Para volver a unirte necesitas una nueva invitación de un propietario."
+    "description": "Dejarás de ser miembro de <strong>{name}</strong> y de recibir sus notificaciones. Perderás el acceso a sus elementos de trabajo, salvo que tu rango en el equipo o tu rol en el espacio de trabajo te lo den. Quien gestiona sus miembros te puede volver a añadir."
   },
   "editDialog": {
     "title": "Editar proyecto",

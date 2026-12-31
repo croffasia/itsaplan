@@ -37,7 +37,7 @@
   },
   "leaveDialog": {
     "confirm": "Quitter le projet",
-    "description": "Vous perdrez l'accès à <strong>{name}</strong> et à ses tickets. Pour le rejoindre à nouveau, il vous faudra une nouvelle invitation d'un propriétaire."
+    "description": "Vous ne serez plus membre de <strong>{name}</strong> et ne recevrez plus ses notifications. Vous perdrez l'accès à ses tickets, sauf si votre rang dans l'équipe ou votre rôle dans l'espace de travail vous le donne. Une personne qui gère ses membres pourra vous rajouter."
   },
   "editDialog": {
     "title": "Modifier le projet",

@@ -49,6 +49,7 @@ import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { getProjectDefaults } from '#modules/settings/service';
 import { getDefaultRoleId } from '#modules/roles/service';
 import { dropUnusedTeamMembership } from '#modules/scim/reconcile';
+import { projectWebhookCleanup } from '#modules/git/connections-service';
 import { projectRef, teamRef } from '#modules/teams/ref';
 import { deleteObjects } from '@repo/storage';
 import { lockAttachmentStorage } from '#modules/attachments/storage';
@@ -937,6 +938,7 @@ export async function deleteProject(projectId: number): Promise<void> {
     .from(projectMember)
     .innerJoin(project, eq(project.id, projectMember.projectId))
     .where(and(eq(projectMember.projectId, projectId), eq(projectMember.source, 'scim')));
+  const removeWebhooks = await projectWebhookCleanup(projectId);
   const assetKeys = await db.transaction(async (tx) => {
     // Serialize with the final upload quota check. A concurrent upload either
     // commits before these reads or loses its FK race and cleans its S3 object.
@@ -959,7 +961,7 @@ export async function deleteProject(projectId: number): Promise<void> {
     await deleteThreadsWhere(tx, 'projectId', [projectId]);
     return [...issueAssets, ...chatAssets, ...documentAssets].map((asset) => asset.s3Key);
   });
-  await deleteObjects(assetKeys);
+  await Promise.all([deleteObjects(assetKeys), removeWebhooks()]);
   for (const { teamId, userId } of provisioned) {
     await dropUnusedTeamMembership(teamId, userId);
   }

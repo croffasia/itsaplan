@@ -9,6 +9,7 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import {
   AvailableGitRepositoryPageResponse,
   DevelopmentRepositoryResponse,
+  GitDisconnectResponse,
   GitProviderConnectionListResponse,
   GitManagedRepositoryResponse,
   GitProviderConnectionResponse,
@@ -124,18 +125,15 @@ export const gitSettingsRoutes = new Elysia({
   )
   .delete(
     '/teams/:teamId/settings/git/connections/:connectionId',
-    async ({ membership, params }) => {
-      await disconnectGitProvider(membership.teamId, params.connectionId);
-      return noContent();
-    },
+    ({ membership, params }) => disconnectGitProvider(membership.teamId, params.connectionId),
     {
       teamManager: true,
       params: teamGitProviderConnectionParams,
-      response: { 204: t.Void(), ...commonErrors },
+      response: { 200: GitDisconnectResponse, ...commonErrors },
       detail: {
         summary: 'Disconnect a team Git provider account and its managed webhooks',
         description:
-          'Delete the connection and remove its webhooks at the provider. A webhook the provider does not remove stays there.',
+          'Delete the connection and try to remove its unshared webhooks at the provider. Reports how many webhooks could not be removed.',
       },
     },
   )
@@ -248,18 +246,16 @@ export const gitSettingsRoutes = new Elysia({
   )
   .delete(
     '/projects/:projectKey/settings/git/connections/:connectionId/repositories/:repositoryId',
-    async ({ project, params }) => {
-      await disconnectRepository(project.id, params.connectionId, params.repositoryId);
-      return noContent();
-    },
+    ({ project, params }) =>
+      disconnectRepository(project.id, params.connectionId, params.repositoryId),
     {
       permission: ['repositories', 'edit'],
       params: gitManagedRepositoryParams,
-      response: { 204: t.Void(), ...commonErrors },
+      response: { 200: GitDisconnectResponse, ...commonErrors },
       detail: {
         summary: 'Disconnect a repository and remove its managed webhook',
         description:
-          'Delete the repository connection and remove the webhook that Plan installed at the provider. A webhook the provider does not remove stays there.',
+          'Disconnect the repository and try to remove its unshared webhook at the provider. Reports how many webhooks could not be removed.',
       },
     },
   )

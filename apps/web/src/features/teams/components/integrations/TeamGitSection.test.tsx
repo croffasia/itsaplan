@@ -101,7 +101,7 @@ beforeEach(async () => {
     const { pathname } = new URL(String(input));
     if (init?.method === 'DELETE') {
       deleted.push(pathname);
-      return new Response(null, { status: 204 });
+      return Response.json({ failedWebhooks: 0 });
     }
     if (pathname === '/teams/7') return Response.json({ id: 7, role: 'owner' });
     if (pathname === '/teams/7/settings/git/connections') return Response.json(connections);

@@ -43,7 +43,16 @@ function fakeProvider(provider: FakeProvider) {
       if (control.refuseToken)
         return Response.json({ message: 'Bad credentials' }, { status: 401 });
       const path = new URL(req.url).pathname.slice(prefix.length);
-      if (path === '/user') return Response.json({ id: 1, login: 'octo', username: 'octo' });
+      if (path === '/user') {
+        const auth =
+          req.headers.get('authorization') ?? req.headers.get('private-token') ?? 'token-1';
+        const second = auth.includes('token-2');
+        return Response.json(
+          second
+            ? { id: 2, login: 'hubot', username: 'hubot' }
+            : { id: 1, login: 'octo', username: 'octo' },
+        );
+      }
       if (path === '/repositories/1' || path === '/projects/1') {
         return Response.json({
           id: 1,
@@ -117,10 +126,16 @@ async function setup(provider: FakeProvider, fake: ReturnType<typeof fakeProvide
   };
 }
 
-async function saveToken(asOwner: Api, teamId: number, provider: FakeProvider, baseUrl: string) {
+async function saveToken(
+  asOwner: Api,
+  teamId: number,
+  provider: FakeProvider,
+  baseUrl: string,
+  token = 'token-1',
+) {
   const response = await asOwner
     .teams({ teamId })
-    .settings.git.connections.post({ provider, baseUrl, token: 'token-1' });
+    .settings.git.connections.post({ provider, baseUrl, token });
   expect(response.status).toBe(201);
   return response.data!;
 }
@@ -228,7 +243,8 @@ describe('Managed repository webhooks', () => {
 
     const res = await asOwner.teams({ teamId }).settings.git.connections({ connectionId }).delete();
 
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ failedWebhooks: 0 });
     expect(fake.hooks.size).toBe(0);
   });
 
@@ -239,7 +255,8 @@ describe('Managed repository webhooks', () => {
 
     const res = await asOwner.teams({ teamId }).settings.git.connections({ connectionId }).delete();
 
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ failedWebhooks: 1 });
     const connections = await asOwner.teams({ teamId }).settings.git.connections.get();
     expect(connections.data).toEqual([]);
   });
@@ -255,12 +272,82 @@ describe('Managed repository webhooks', () => {
       .repositories({ repositoryId })
       .delete();
 
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ failedWebhooks: 1 });
     expect(fake.hooks.size).toBe(1);
     const connections = await asOwner
       .projects({ projectKey: 'MKT' })
       .settings.git.connections.get();
     expect(connections.data![0]!.repositories).toEqual([]);
+  });
+
+  it('keeps a shared webhook when disconnecting one of two connections to the same repository', async () => {
+    fake = fakeProvider('github');
+    const { asOwner, teamId, connectionId, repositoryId } = await setup('github', fake);
+    const secondConnection = await saveToken(asOwner, teamId, 'github', fake.baseUrl, 'token-2');
+    const secondConnected = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections({ connectionId: secondConnection.id })
+      .repositories.post({ externalIds: ['1'] });
+    expect(secondConnected.status).toBe(200);
+    expect(fake.hooks.size).toBe(1);
+
+    const firstDisconnect = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections({ connectionId })
+      .repositories({ repositoryId })
+      .delete();
+    expect(firstDisconnect.status).toBe(200);
+    expect(firstDisconnect.data).toEqual({ failedWebhooks: 0 });
+    expect(fake.hooks.size).toBe(1);
+
+    const secondDisconnect = await asOwner
+      .teams({ teamId })
+      .settings.git.connections({ connectionId: secondConnection.id })
+      .delete();
+    expect(secondDisconnect.status).toBe(200);
+    expect(secondDisconnect.data).toEqual({ failedWebhooks: 0 });
+    expect(fake.hooks.size).toBe(0);
+  });
+
+  it('keeps a shared webhook when disconnecting one of two team connections', async () => {
+    fake = fakeProvider('github');
+    const { asOwner, teamId, connectionId } = await setup('github', fake);
+    const secondConnection = await saveToken(asOwner, teamId, 'github', fake.baseUrl, 'token-2');
+    const secondConnected = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections({ connectionId: secondConnection.id })
+      .repositories.post({ externalIds: ['1'] });
+    expect(secondConnected.status).toBe(200);
+    expect(fake.hooks.size).toBe(1);
+
+    const firstDisconnect = await asOwner
+      .teams({ teamId })
+      .settings.git.connections({ connectionId })
+      .delete();
+    expect(firstDisconnect.status).toBe(200);
+    expect(firstDisconnect.data).toEqual({ failedWebhooks: 0 });
+    expect(fake.hooks.size).toBe(1);
+  });
+
+  it('removes managed webhooks when a project is deleted', async () => {
+    fake = fakeProvider('github');
+    const { asOwner } = await setup('github', fake);
+    expect(fake.hooks.size).toBe(1);
+
+    const deleted = await asOwner.projects({ projectKey: 'MKT' }).delete();
+    expect(deleted.status).toBe(204);
+    expect(fake.hooks.size).toBe(0);
+  });
+
+  it('still deletes a project when removing its webhooks fails', async () => {
+    fake = fakeProvider('github');
+    const { asOwner } = await setup('github', fake);
+    fake.stop();
+
+    const deleted = await asOwner.projects({ projectKey: 'MKT' }).delete();
+    expect(deleted.status).toBe(204);
+    expect((await asOwner.projects({ projectKey: 'MKT' }).get()).status).toBe(404);
   });
 
   it("shows the provider's reason when it refuses the webhook", async () => {

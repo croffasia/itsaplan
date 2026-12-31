@@ -672,7 +672,7 @@ export async function disconnectRepository(
   projectId: number,
   connectionId: number,
   repositoryId: number,
-): Promise<void> {
+): Promise<{ failedWebhooks: number }> {
   const connection = await teamConnection(connectionId, await projectTeamId(projectId));
   const [row] = await db
     .select()
@@ -686,29 +686,86 @@ export async function disconnectRepository(
     )
     .limit(1);
   if (!row) throw new HttpError(404, 'Managed repository not found');
-  await removeProviderWebhooks(connection, [row]);
   await db.delete(gitManagedRepository).where(eq(gitManagedRepository.id, repositoryId));
+  return { failedWebhooks: await removeUnusedWebhooks(connection, [row]) };
 }
 
-export async function disconnectGitProvider(teamId: number, connectionId: number): Promise<void> {
+export async function disconnectGitProvider(
+  teamId: number,
+  connectionId: number,
+): Promise<{ failedWebhooks: number }> {
   const connection = await teamConnection(connectionId, teamId);
   const repositories = await db
     .select()
     .from(gitManagedRepository)
     .where(eq(gitManagedRepository.connectionId, connection.id));
-  await removeProviderWebhooks(connection, repositories);
   await db.delete(gitProviderConnection).where(eq(gitProviderConnection.id, connection.id));
+  return { failedWebhooks: await removeUnusedWebhooks(connection, repositories) };
+}
+
+// Removes the webhooks of a project's repositories. They are read while the project still
+// has its rows, and removed at the host once it is deleted.
+export async function projectWebhookCleanup(projectId: number): Promise<() => Promise<void>> {
+  const targets = await db
+    .select({ connection: gitProviderConnection, repository: gitManagedRepository })
+    .from(gitManagedRepository)
+    .innerJoin(
+      gitProviderConnection,
+      eq(gitManagedRepository.connectionId, gitProviderConnection.id),
+    )
+    .where(eq(gitManagedRepository.projectId, projectId));
+  return async () => {
+    await removeWebhooks(targets);
+  };
+}
+
+// Leaves a webhook that a repository connected through another connection still uses.
+async function removeUnusedWebhooks(
+  connection: typeof gitProviderConnection.$inferSelect,
+  repositories: (typeof gitManagedRepository.$inferSelect)[],
+): Promise<number> {
+  const connected = await db
+    .select({
+      externalId: gitManagedRepository.externalId,
+      webhookExternalId: gitManagedRepository.webhookExternalId,
+    })
+    .from(gitManagedRepository)
+    .innerJoin(
+      gitProviderConnection,
+      eq(gitManagedRepository.connectionId, gitProviderConnection.id),
+    )
+    .where(
+      and(
+        eq(gitProviderConnection.baseUrl, connection.baseUrl),
+        inArray(
+          gitManagedRepository.externalId,
+          repositories.map((repository) => repository.externalId),
+        ),
+      ),
+    );
+  const unused = repositories.filter(
+    (repository) =>
+      !connected.some(
+        (row) =>
+          row.externalId === repository.externalId &&
+          row.webhookExternalId === repository.webhookExternalId,
+      ),
+  );
+  return removeWebhooks(unused.map((repository) => ({ connection, repository })));
 }
 
 // Best-effort: a token that is revoked or cannot be decrypted, or a host that is down, must
-// not keep a connection or a repository from being disconnected. A webhook the host did not
-// remove stays there. The calls run together, so a host that does not answer costs one timeout.
-async function removeProviderWebhooks(
-  connection: typeof gitProviderConnection.$inferSelect,
-  repositories: (typeof gitManagedRepository.$inferSelect)[],
-): Promise<void> {
+// not keep a connection, repository or project from being removed. A webhook the host did
+// not remove stays there. The calls run together, so a host that does not answer costs one
+// timeout. Returns how many webhooks failed to remove.
+async function removeWebhooks(
+  targets: {
+    connection: typeof gitProviderConnection.$inferSelect;
+    repository: typeof gitManagedRepository.$inferSelect;
+  }[],
+): Promise<number> {
   const results = await Promise.allSettled(
-    repositories.map(async (repository) =>
+    targets.map(async ({ connection, repository }) =>
       deleteProviderWebhook(
         providerInput(secretOf(connection)),
         {
@@ -724,11 +781,12 @@ async function removeProviderWebhooks(
   results.forEach((result, index) => {
     if (result.status === 'rejected') {
       console.error(
-        `[git] webhook of ${repositories[index]!.fullName} not removed:`,
+        `[git] webhook of ${targets[index]!.repository.fullName} not removed:`,
         result.reason instanceof Error ? result.reason.message : result.reason,
       );
     }
   });
+  return results.filter((result) => result.status === 'rejected').length;
 }
 
 export async function reconcileManagedWebhooks(

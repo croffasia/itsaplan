@@ -219,8 +219,12 @@ export const connectGitProvider = (
     body: JSON.stringify(input),
   });
 
+export interface GitDisconnectResult {
+  failedWebhooks: number;
+}
+
 export const disconnectGitProvider = (teamId: number, connectionId: number) =>
-  request<void>(`/teams/${teamId}/settings/git/connections/${connectionId}`, {
+  request<GitDisconnectResult>(`/teams/${teamId}/settings/git/connections/${connectionId}`, {
     method: 'DELETE',
   });
 
@@ -284,7 +288,7 @@ export const disconnectGitRepository = (
   connectionId: number,
   repositoryId: number,
 ) =>
-  request<void>(
+  request<GitDisconnectResult>(
     `/projects/${projectKey}/settings/git/connections/${connectionId}/repositories/${repositoryId}`,
     { method: 'DELETE' },
   );

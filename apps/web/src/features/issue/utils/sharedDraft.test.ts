@@ -35,6 +35,40 @@ it('keeps links shared in text or url once, with the full query and a useful tit
   );
 });
 
+it('keeps punctuation and nested parentheses in the exact address from the share sheet', () => {
+  for (const url of ['https://example.org/a?key=end!', 'https://example.org/map(a(b))']) {
+    const variants: Record<string, string>[] = [
+      { url },
+      { title: url },
+      { text: url },
+      { url, title: url, text: url },
+    ];
+    for (const values of variants) {
+      assert.deepEqual(draftFromForm(fields(values)), {
+        title: 'example.org',
+        description: `<${url}>`,
+        files: [],
+      });
+    }
+    assert.equal(
+      draftFromForm(fields({ url, text: `See (${url}).` }))?.description,
+      `See (<${url}>).`,
+    );
+    assert.equal(draftFromForm(fields({ url, text: 'See ' + url }))?.description, `See <${url}>`);
+  }
+});
+
+it('adds only links missing from the shared prose', () => {
+  const url = 'https://example.org/card';
+  for (const text of [`See (${url}).`, `See ${url}!`]) {
+    assert.deepEqual(draftFromForm(fields({ text, url })), draftFromForm(fields({ text })));
+  }
+  assert.equal(
+    draftFromForm(fields({ text: url + '/more', url }))?.description,
+    `<${url}/more>\n\n<${url}>`,
+  );
+});
+
 it('keeps oversized titles in the description and sends a valid issue title', () => {
   const title = '📎'.repeat(251);
   const draft = draftFromForm(fields({ title, text: 'Notes' }))!;

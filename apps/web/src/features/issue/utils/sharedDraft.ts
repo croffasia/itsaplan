@@ -35,6 +35,28 @@ function literalText(text: string) {
   );
 }
 
+// The share sheet supplies exact link boundaries. Punctuation can belong to the URL.
+function sharedText(text: string, links: string[]) {
+  if (!links.length) {
+    // Android can send a bare link as text. Keep Markdown links and images literal.
+    return webLink(text) && !text.includes('](') ? `<${text}>` : literalText(text);
+  }
+  let start = 0;
+  let result = '';
+  for (const { index } of text.matchAll(/(?<=^|[\s([<"'])https?:\/\//gi)) {
+    if (index < start) continue;
+    const link = links.find(
+      (url) =>
+        text.startsWith(url, index) &&
+        /^[)\]>"'.,:;!?]*(?:\s|$)/.test(text.slice(index + url.length)),
+    );
+    if (!link) continue;
+    result += literalText(text.slice(start, index)) + `<${link}>`;
+    start = index + link.length;
+  }
+  return result + literalText(text.slice(start));
+}
+
 export function draftFromForm(form: FormData) {
   const field = (name: string) =>
     String(form.get(name) ?? '')
@@ -45,21 +67,25 @@ export function draftFromForm(form: FormData) {
   const url = field('url');
   const files = form.getAll('files').filter((file): file is File => typeof file !== 'string');
   // Android apps can send the link in text or even in the title.
-  const parts = [text];
-  const words = text.split(/\s+/);
-  for (const link of new Set([url, title])) {
-    if (webLink(link) && !words.includes(link)) parts.push(link);
-  }
+  const links = [...new Set([url, title].filter(webLink))];
+  const heading = links.includes(title) ? '' : title;
+  const parts = [sharedText(text, links)];
   // The share sheet allows a longer title than an issue. Keep the full text in the body.
-  const heading = webLink(title) ? '' : title;
-  if (heading.length > 500 && heading !== text) parts.unshift(heading);
-  const body = parts.filter(Boolean).join('\n\n');
-  const subject =
-    heading || (webLink(body) ? new URL(body).hostname : body.split('\n')[0]) || files[0]?.name;
+  if (heading.length > 500 && heading !== text) parts.unshift(sharedText(heading, links));
+  for (const link of links) {
+    const address = `<${link}>`;
+    if (!parts.some((part) => part.includes(address))) parts.push(address);
+  }
+  const subject = heading || text || links[0] || files[0]?.name;
   if (!subject) return null;
+  const label = webLink(subject) ? new URL(subject).hostname : subject.split('\n')[0];
   const summary =
-    heading && heading.length <= 500 ? heading : Array.from(subject).slice(0, 120).join('');
-  return { title: summary.replace(/\s+/g, ' '), description: literalText(body), files };
+    heading && heading.length <= 500 ? heading : Array.from(label).slice(0, 120).join('');
+  return {
+    title: summary.replace(/\s+/g, ' '),
+    description: parts.filter(Boolean).join('\n\n'),
+    files,
+  };
 }
 
 export async function readSharedDraft(id: string, cache: Pick<Cache, 'match' | 'delete'>) {

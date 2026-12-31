@@ -1084,6 +1084,56 @@ describe('documents', () => {
     });
   });
 
+  it('restores a private page with its subpages after the page that archived them is deleted elsewhere', async () => {
+    const owner = await setupOwnerProject();
+    const member = await addMember(owner.api);
+    const head = (await documents(member.api).post({ title: 'Head' })).data!;
+    const restoredFirst = (
+      await documents(owner.api).post({ title: 'Restored first', parentId: head.id })
+    ).data!;
+    const page = (
+      await documents(member.api).post({
+        title: 'Page',
+        parentId: restoredFirst.id,
+        isPrivate: true,
+      })
+    ).data!;
+    const subpage = (await documents(member.api).post({ title: 'Subpage', parentId: page.id }))
+      .data!;
+    const archivedHead = await member.api
+      .documents({ documentId: head.id })
+      .archive.post({ version: head.version });
+    expect(archivedHead.status).toBe(200);
+
+    const archivedRestoredFirst = (
+      await owner.api.documents({ documentId: restoredFirst.id }).get()
+    ).data!;
+    const restoredFirstAgain = await owner.api
+      .documents({ documentId: restoredFirst.id })
+      .restore.post({ version: archivedRestoredFirst.version });
+    expect(restoredFirstAgain.status).toBe(200);
+    expect(restoredFirstAgain.data).toMatchObject({ parentId: null, archivedAt: null });
+
+    const deletedHead = await member.api
+      .documents({ documentId: head.id })
+      .delete({}, { query: { version: archivedHead.data!.version } });
+    expect(deletedHead.status).toBe(204);
+
+    const archivedPage = (await member.api.documents({ documentId: page.id }).get()).data!;
+    expect(archivedPage).toMatchObject({
+      parentId: restoredFirst.id,
+      archivedAt: expect.any(Date),
+    });
+    const restoredPage = await member.api
+      .documents({ documentId: page.id })
+      .restore.post({ version: archivedPage.version });
+    expect(restoredPage.status).toBe(200);
+    expect((await member.api.documents({ documentId: subpage.id }).get()).data).toMatchObject({
+      parentId: page.id,
+      archivedAt: null,
+    });
+  });
+
   it('uses optimistic versions for archive, restore, and permanent delete', async () => {
     const { api } = await setupOwnerProject();
     const page = (await documents(api).post({ title: 'Lifecycle' })).data!;

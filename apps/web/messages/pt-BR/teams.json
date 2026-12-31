@@ -1090,6 +1090,10 @@
       "badge": "Bloqueado",
       "named": "{name} (bloqueado)"
     },
+    "ownerOnly": {
+      "title": "Só o proprietário do espaço de trabalho abre esta página",
+      "description": "Ela guarda os segredos dos serviços pelos quais as notificações são enviadas. Peça ao proprietário para alterá-la."
+    },
     "ownSettings": {
       "title": "Times com configurações próprias",
       "hint": "Estes times não usam as configurações acima. As configurações de time serão removidas em uma versão futura.",

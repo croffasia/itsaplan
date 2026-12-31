@@ -1090,6 +1090,10 @@
       "badge": "Gesperrt",
       "named": "{name} (gesperrt)"
     },
+    "ownerOnly": {
+      "title": "Nur der Inhaber des Workspace öffnet diese Seite",
+      "description": "Sie enthält die Geheimnisse der Dienste, über die Benachrichtigungen gesendet werden. Bitten Sie den Inhaber, sie zu ändern."
+    },
     "ownSettings": {
       "title": "Teams mit eigenen Einstellungen",
       "hint": "Diese Teams verwenden die Einstellungen oben nicht. Team-Einstellungen werden in einer künftigen Version entfernt.",

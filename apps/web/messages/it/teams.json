@@ -1090,6 +1090,10 @@
       "badge": "Bloccato",
       "named": "{name} (bloccato)"
     },
+    "ownerOnly": {
+      "title": "Solo il proprietario del workspace apre questa pagina",
+      "description": "Contiene i segreti dei servizi tramite cui vengono inviate le notifiche. Chiedi al proprietario di modificarla."
+    },
     "ownSettings": {
       "title": "Squadre con impostazioni proprie",
       "hint": "Queste squadre non usano le impostazioni qui sopra. Le impostazioni delle squadre verranno rimosse in una versione futura.",

@@ -1090,6 +1090,10 @@
       "badge": "Bloqueado",
       "named": "{name} (bloqueado)"
     },
+    "ownerOnly": {
+      "title": "Solo el propietario del espacio de trabajo abre esta página",
+      "description": "Contiene los secretos de los servicios por los que se envían las notificaciones. Pide al propietario que la cambie."
+    },
     "ownSettings": {
       "title": "Equipos con configuración propia",
       "hint": "Estos equipos no usan la configuración de arriba. La configuración de los equipos se eliminará en una versión futura.",

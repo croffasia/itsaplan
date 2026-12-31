@@ -1090,6 +1090,10 @@
       "badge": "Kilitli",
       "named": "{name} (kilitli)"
     },
+    "ownerOnly": {
+      "title": "Bu sayfayı yalnızca çalışma alanının sahibi açar",
+      "description": "Bildirimlerin gönderildiği hizmetlerin gizli bilgilerini içerir. Değiştirmesi için sahibine başvurun."
+    },
     "ownSettings": {
       "title": "Kendi ayarları olan takımlar",
       "hint": "Bu takımlar yukarıdaki ayarları kullanmaz. Takım ayarları gelecek bir sürümde kaldırılacak.",

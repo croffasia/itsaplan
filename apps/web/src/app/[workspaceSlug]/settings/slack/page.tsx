@@ -1,9 +1,8 @@
 'use client';
 
 import WorkspaceSlackSection from '@/features/teams/components/workspace/WorkspaceSlackSection';
-import { useRouteWorkspaceId } from '@/features/teams/hooks/useRouteWorkspaceId';
+import WorkspaceOwnerSection from '@/features/teams/components/workspace/WorkspaceOwnerSection';
 
 export default function Page() {
-  const workspaceId = useRouteWorkspaceId();
-  return workspaceId !== null && <WorkspaceSlackSection workspaceId={workspaceId} />;
+  return <WorkspaceOwnerSection Section={WorkspaceSlackSection} />;
 }

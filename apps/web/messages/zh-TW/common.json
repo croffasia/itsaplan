@@ -141,6 +141,7 @@
     "importRowNew": "將會建立",
     "importSkipHint": "確認時會跳過標記 ✕ 的列。",
     "importAdjustHint": "如有不妥，請讓代理調整對映。",
+    "importDone": "該匯入已確認。",
     "importCanceled": "該匯入已取消，未建立任何內容。",
     "importFailed": "匯入失敗。",
     "importConfirmed": "已建立 {count} 個工作項目",

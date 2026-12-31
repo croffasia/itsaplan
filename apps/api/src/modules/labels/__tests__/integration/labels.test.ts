@@ -3,11 +3,12 @@ import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 
-// Labels and label groups belong to one project. There are no GET routes — both
-// are read back through the project view (GET /projects/:projectKey), whose
-// `labels` and `labelGroups` fields are listLabels()/listLabelGroups() ordered by
-// name. A new project seeds neither, so both lists start empty. Names are unique
-// within a project (UNIQUE (project_id, name) on each table → 409 on a duplicate).
+// Labels and label groups belong to one project. There is no GET /labels or
+// /label-groups route — both are read back through the project view
+// (GET /projects/:projectKey), whose `labels` and `labelGroups` fields are
+// listLabels()/listLabelGroups() ordered by name. A new project seeds neither, so
+// both lists start empty. Names are unique within a project (UNIQUE (project_id,
+// name) on each table → 409 on a duplicate).
 // A label may belong to at most one group; deleting the group ungroups its labels
 // (label.group_id -> SET NULL).
 
@@ -225,6 +226,45 @@ describe('labels', () => {
         .labels({ labelId: 999999 })
         .delete();
       expect(res.status).toBe(204);
+    });
+  });
+
+  describe('label issue count', () => {
+    it('counts the archived issues together with the active ones', async () => {
+      const { asOwner } = await setupProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const label = (await scope.labels.post({ name: 'urgent' })).data!;
+      const columnId = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns[0].id;
+      await scope.issues.post({ columnId, title: 'Active', labelIds: [label.id] });
+      await scope.issues.post({ columnId, title: 'Unlabeled' });
+      const archived = (
+        await scope.issues.post({ columnId, title: 'Archived', labelIds: [label.id] })
+      ).data!;
+      await asOwner.issues({ issueId: archived.id }).archive.post();
+
+      const res = await scope.labels({ labelId: label.id })['issue-count'].get();
+      expect(res.status).toBe(200);
+      expect(res.data).toEqual({ total: 2, archived: 1 });
+    });
+
+    it('counts zero for an unused label', async () => {
+      const { asOwner } = await setupProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const label = (await scope.labels.post({ name: 'urgent' })).data!;
+      const res = await scope.labels({ labelId: label.id })['issue-count'].get();
+      expect(res.data).toEqual({ total: 0, archived: 0 });
+    });
+
+    it('returns 404 for a label of another project', async () => {
+      const { asOwner } = await setupProject();
+      await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+      const foreign = (await asOwner.projects({ projectKey: 'OPS' }).labels.post({ name: 'x' }))
+        .data!;
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .labels({ labelId: foreign.id })
+        ['issue-count'].get();
+      expect(res.status).toBe(404);
     });
   });
 
@@ -473,6 +513,7 @@ describe('labels', () => {
       // the top-level HTTP status rather than error.status.
       expect((await scope.labels.post({ name: 'x' })).status).toBe(403);
       expect((await scope.labels({ labelId: label.id }).patch({ name: 'x' })).status).toBe(403);
+      expect((await scope.labels({ labelId: label.id })['issue-count'].get()).status).toBe(403);
       expect((await scope.labels({ labelId: label.id }).delete()).status).toBe(403);
       expect((await scope['label-groups'].post({ name: 'x' })).status).toBe(403);
       expect((await scope['label-groups']({ groupId: group.id }).patch({ name: 'x' })).status).toBe(

@@ -18,9 +18,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/common/page/EmptyState';
-import { emphasis } from '@/utils/emphasis';
-import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsInlineForm } from '../crud/SettingsInlineForm';
+import SettingsIssueTypeDeleteDialog from './SettingsIssueTypeDeleteDialog';
 import { useSettingsCan } from '../../context/settingsPermission';
 import {
   useCreateIssueType,
@@ -101,7 +100,6 @@ export default function SettingsIssueTypes({
   // While there are no types and none is being added, the empty state replaces the
   // list. Its add action lives in the page header, so it carries no button here.
   const showEmpty = types.length === 0 && !adding;
-  const deletingCount = deleting ? issueCount(deleting.id) : 0;
 
   if (showEmpty) {
     return (
@@ -228,14 +226,9 @@ export default function SettingsIssueTypes({
       </Table>
 
       {deleting && (
-        <SettingsConfirmDeleteDialog
-          title={t('delete')}
-          confirmLabel={t('deleteConfirm')}
-          message={t.rich('deleteMessage', {
-            name: deleting.name,
-            count: deletingCount,
-            ...emphasis,
-          })}
+        <SettingsIssueTypeDeleteDialog
+          projectKey={project.project.ref}
+          type={deleting}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteIssueType.mutateAsync(deleting.id);

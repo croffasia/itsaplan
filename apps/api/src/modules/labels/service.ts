@@ -1,5 +1,5 @@
-import { db, label, labelGroup } from '@repo/db';
-import { and, eq } from 'drizzle-orm';
+import { db, issue, issueLabel, label, labelGroup } from '@repo/db';
+import { and, eq, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 
 // Data access for labels and label groups. Both belong to one project. A label
@@ -85,6 +85,27 @@ export async function updateLabel(
   }
   const [row] = await db.update(label).set(set).where(scope).returning();
   return row ? mapLabel(row) : null;
+}
+
+// The issues a delete takes the label off, archived ones included.
+export async function countLabelIssues(
+  labelId: number,
+  projectId: number,
+): Promise<{ total: number; archived: number }> {
+  const [found] = await db
+    .select({ id: label.id })
+    .from(label)
+    .where(and(eq(label.id, labelId), eq(label.projectId, projectId)));
+  if (!found) throw new HttpError(404, 'Label not found');
+  const [counts] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      archived: sql<number>`(count(*) filter (where ${issue.archivedAt} is not null))::int`,
+    })
+    .from(issueLabel)
+    .innerJoin(issue, eq(issue.id, issueLabel.issueId))
+    .where(eq(issueLabel.labelId, labelId));
+  return counts;
 }
 
 // Scoped to projectId: an id outside the project deletes nothing.

@@ -20,6 +20,8 @@ export const LabelGroupResponse = t.Object({
   color: t.String(),
 });
 
+export const LabelIssueCountResponse = t.Object({ total: t.Number(), archived: t.Number() });
+
 export const createLabelBody = t.Object({
   name: t.String({ minLength: 1 }),
   color: t.Optional(t.String()),

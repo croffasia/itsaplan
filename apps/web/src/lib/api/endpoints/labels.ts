@@ -36,6 +36,15 @@ export const updateLabel = (
     body: JSON.stringify(patch),
   });
 
+// total includes the archived issues.
+export interface LabelIssueCount {
+  total: number;
+  archived: number;
+}
+
+export const getLabelIssueCount = (projectKey: string, labelId: number) =>
+  request<LabelIssueCount>(`/projects/${projectKey}/labels/${labelId}/issue-count`);
+
 export const deleteLabel = (projectKey: string, labelId: number) =>
   request<void>(`/projects/${projectKey}/labels/${labelId}`, { method: 'DELETE' });
 

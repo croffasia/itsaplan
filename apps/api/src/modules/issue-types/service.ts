@@ -1,5 +1,6 @@
-import { db, issueType } from '@repo/db';
+import { db, issue, issueType } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
+import { HttpError } from '#shared/lib';
 
 // Data access for issue types. An issue type belongs to one project. Deleting a
 // type sets type_id NULL on its issues and cascades to its type-scoped custom
@@ -85,6 +86,26 @@ export async function updateIssueType(
   }
   const [row] = await db.update(issueType).set(set).where(scope).returning();
   return row ? mapIssueType(row) : null;
+}
+
+// The issues a delete leaves without a type, archived ones included.
+export async function countIssueTypeIssues(
+  typeId: number,
+  projectId: number,
+): Promise<{ total: number; archived: number }> {
+  const [found] = await db
+    .select({ id: issueType.id })
+    .from(issueType)
+    .where(and(eq(issueType.id, typeId), eq(issueType.projectId, projectId)));
+  if (!found) throw new HttpError(404, 'Issue type not found');
+  const [counts] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      archived: sql<number>`(count(*) filter (where ${issue.archivedAt} is not null))::int`,
+    })
+    .from(issue)
+    .where(eq(issue.typeId, typeId));
+  return counts;
 }
 
 // Scoped to projectId: an id outside the project deletes nothing.

@@ -211,7 +211,7 @@
   "copy": "Copiar",
   "copied": "Copiado",
   "change": "Cambiar",
-  "featureOffHint": "El propietario del proyecto, o un propietario o responsable de su equipo, puede volver a activar esta sección en los ajustes generales.",
+  "featureOffHint": "El propietario del proyecto, o un propietario o administrador de su equipo, puede volver a activar esta sección en los ajustes generales.",
   "description": "Descripción",
   "pickColor": "Elegir color",
   "new": "Nuevo",

@@ -118,7 +118,7 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
     addWork('documents');
     addWork('notes');
     for (const s of aiTeamSections) {
-      if (can(s.resource, 'read'))
+      if (can(s.resource, s.viewAction ?? 'read'))
         add(
           `nav.ai-team.${s.slug}`,
           sectionText(s.slug).label,

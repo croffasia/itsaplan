@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { agentRun, db } from '@repo/db';
 import { eq } from 'drizzle-orm';
-import { authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
+import { apiKeyApi, authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { joinProject } from '#tests/helpers/members';
@@ -211,6 +211,27 @@ describe('initiative comments', () => {
       issueId: null,
       sourceActivityId: comment.id,
     });
+  });
+
+  it('starts no run for a comment an agent wrote', async () => {
+    const { asOwner, initiative } = await setup();
+    const planner = (
+      await createAgent(asOwner, 'MKT', { name: 'Planner', username: 'planner', kind: 'internal' })
+    ).data!.agent;
+    const relay = await createAgent(asOwner, 'MKT', {
+      name: 'Relay',
+      username: 'relay',
+      kind: 'external',
+    });
+    const asRelay = apiKeyApi(relay.data!.apiKey!);
+
+    expect(
+      (await comments(asRelay, initiative.id).post({ body: '@planner draft the milestones' }))
+        .status,
+    ).toBe(201);
+    expect(await db.select().from(agentRun).where(eq(agentRun.agentId, planner.id))).toHaveLength(
+      0,
+    );
   });
 
   it('starts no agent in a project where the commenter does not edit initiatives', async () => {

@@ -39,9 +39,10 @@ no code, no lists of edits.
 
 ## Mentions
 
-An AI agent tagged by @handle in a comment starts a run on that issue or document,
-so tag one only when you want it to act. One tagged in the text of an issue or a
-document is not run.
+An AI agent tagged by @handle in a comment on an issue, a document or an initiative
+starts a run there, so tag one only when you want it to act. One tagged in the text
+of an issue or a document is not run, and a comment written with an agent's key
+starts no run.
 
 ## Restraint
 

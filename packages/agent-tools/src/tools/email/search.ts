@@ -38,7 +38,7 @@ export const searchTool = (names: MailNames): CustomToolEntry => ({
   inputSchema: z.object({
     folder: folderInput(names),
     from: z.string().optional().describe('Text in the sender address or name.'),
-    to: z.string().optional().describe('Text in a recipient address or name.'),
+    to: z.string().optional().describe('Text in a recipient address or name (To, Cc or Bcc).'),
     subject: z.string().optional().describe('Text in the subject.'),
     text: z.string().optional().describe('Text anywhere in the headers or the body.'),
     since: z.string().optional().describe('Received on or after this date, such as "2026-06-14".'),
@@ -55,8 +55,13 @@ export const searchTool = (names: MailNames): CustomToolEntry => ({
   }),
   execute: (credential, input) => {
     const query: SearchObject = {};
-    for (const key of ['from', 'to', 'subject', 'text'] as const) {
+    for (const key of ['from', 'subject', 'text'] as const) {
       if (input[key]) query[key] = String(input[key]);
+    }
+    // IMAP's TO matches only the To header; a copy in Sent also keeps its Bcc.
+    if (input.to) {
+      const to = String(input.to);
+      query.or = [{ to }, { cc: to }, { bcc: to }];
     }
     const since = parseDate(input.since, 'since');
     const before = parseDate(input.before, 'before');

@@ -918,6 +918,12 @@ export const agentRun = pgTable(
     sourceActivityId: integer('source_activity_id').references(() => issueActivity.id, {
       onDelete: 'set null',
     }),
+    // An internal comment started it, and the prompt holds its text: only the readers of internal
+    // comments see the run. A run its agent asks another agent for is internal too.
+    internal: boolean('internal').notNull().default(false),
+    // Someone outside the team steers it, so its agent reads no internal comments, whoever it is
+    // for. Nor does a run its agent asks another agent for.
+    openOnly: boolean('open_only').notNull().default(false),
     // The person the run is for, null for the project's own work (see run-initiator.ts).
     requestedByUserId: text('requested_by_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -1080,6 +1086,9 @@ export const agentApproval = pgTable(
     tool: text('tool').notNull(),
     agentToolId: integer('agent_tool_id').references(() => agentTool.id, { onDelete: 'set null' }),
     args: jsonb('args').$type<Record<string, unknown>>().notNull(),
+    // The call writes, answers or changes an internal comment, is about an internal file or was
+    // made in an internal run: who does not read internal comments is told only that.
+    internal: boolean('internal').notNull().default(false),
     // The projects the agent's work was bound to, which the approved call keeps to as well. Null
     // for an external agent: it works in every project of its own.
     boundProjectIds: integer('bound_project_ids').array(),
@@ -2622,6 +2631,9 @@ export const issueAttachment = pgTable(
     // The address of the file this one was copied from, such as an image of a synced
     // repository issue. The same text synced again reuses the copy.
     sourceUrl: text('source_url'),
+    // Only the readers of internal comments see the file. A file uploaded in a comment box starts
+    // so and is opened to everyone by the first comment for everyone that embeds it.
+    internal: boolean('internal').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('issue_attachment_issue_idx').on(t.issueId)],
@@ -2856,6 +2868,9 @@ export const issueActivity = pgTable(
     // account on that host or the name the source gave.
     actorSource: text('actor_source'),
     body: text('body'),
+    // A comment on an issue only the holders of internal_comments read, and the change-log
+    // entries about it. A reply to an internal comment is internal too.
+    internal: boolean('internal').notNull().default(false),
     action: text('action'),
     payload: jsonb('payload').$type<ActivityPayload>().notNull().default({}),
     // Set when a comment is edited; null on entries never changed.

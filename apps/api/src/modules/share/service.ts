@@ -40,7 +40,7 @@ import {
 import { getParentRef, listSubtasks, type IssueRef } from '#modules/issues/subtasks';
 import { applyFilters } from '#modules/views/filters';
 import { revokedDocumentShare } from '#modules/documents/access';
-import { documentJsonOf } from '#modules/documents/markdown';
+import { storedDocumentJson } from '#modules/documents/markdown';
 import { expandDocumentBlocks, rewriteAssetUrls } from '#modules/documents/service';
 import { projectSharingEnabled, spaceSharingEnabled } from '#modules/workspaces/service';
 import {
@@ -682,7 +682,7 @@ export async function getSharedDocument(
   if (!stored) return null;
   const { project } = shared;
   const row = await expandDocumentBlocks(
-    stored,
+    { ...stored, contentJson: await storedDocumentJson(projectDocument, stored) },
     { ...shared.space, documentId: id, userId: null },
     true,
   );
@@ -691,7 +691,6 @@ export async function getSharedDocument(
   // value of its own, so a page written as Markdown is sent as JSON too.
   const assetUrl = (_match: string, _prefix: string | undefined, publicId: string) =>
     `/media/share/document/${token}/assets/${publicId}/raw`;
-  const contentJson = row.contentJson ?? documentJsonOf(row.content);
   return {
     space: { name: shared.name, key: project?.key ?? null },
     document: {
@@ -701,7 +700,7 @@ export async function getSharedDocument(
       cover: rewriteAssetUrls(row.cover, null, assetUrl, true),
       coverPosition: row.coverPosition,
       content: row.content,
-      contentJson: rewriteAssetUrls(contentJson, null, assetUrl, true),
+      contentJson: rewriteAssetUrls(row.contentJson, null, assetUrl, true),
       fullWidth: row.fullWidth,
       updatedAt: iso(row.updatedAt),
     },

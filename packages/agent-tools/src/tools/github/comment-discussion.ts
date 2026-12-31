@@ -15,7 +15,7 @@ export const githubCommentDiscussion: CustomToolEntry = {
     body: z.string().min(1).describe('The comment text, as markdown.'),
   }),
   execute: async (credential, input) => {
-    const id = await discussionId(credential, input.owner, input.repo, input.discussion);
+    const id = await discussionId(credential, input);
     const data = await githubGraphql<{
       addDiscussionComment: { comment: { id: string; url: string } };
     }>(

@@ -707,6 +707,24 @@ describe('runCreate', () => {
     expect(await findImportRecord(job.id, 'attachment', 'attachment-1')).toEqual({ localId: null });
   });
 
+  it('keeps a comment the source closes to some people internal', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const reader = readerForIssues([ISSUE]);
+    reader.listIssueComments = async () => [COMMENTS[0]!, { ...COMMENTS[1]!, internal: true }];
+    await runCreate(job, reader, log);
+    const comments = await db
+      .select({ body: issueActivity.body, internal: issueActivity.internal })
+      .from(issueActivity)
+      .innerJoin(issue, eq(issue.id, issueActivity.issueId))
+      .where(and(eq(issue.projectId, job.projectId), eq(issueActivity.kind, 'comment')))
+      .orderBy(issueActivity.id);
+    expect(comments).toEqual([
+      { body: 'First', internal: false },
+      { body: 'Second', internal: true },
+    ]);
+  });
+
   it('reuses an unmapped comment after a crash and keeps identical source comments distinct', async () => {
     const job = await makeCreateJob();
     await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);

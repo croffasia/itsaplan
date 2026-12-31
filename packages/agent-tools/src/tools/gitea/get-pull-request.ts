@@ -13,7 +13,7 @@ export const giteaGetPullRequest: CustomToolEntry = {
     const pull = await giteaRequest<GiteaPull>(
       credential,
       'GET',
-      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull)}`,
+      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}`,
     );
     return {
       number: pull.number,

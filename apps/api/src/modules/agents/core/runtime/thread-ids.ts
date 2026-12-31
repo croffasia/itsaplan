@@ -30,6 +30,8 @@ export function isOwnChatThread(threadId: string, agentId: number, userId: strin
 // Repeated runs then build on what the agent did before, and a retry sees how the failed
 // attempt ended. A run with none of them, a task sent through the API, gets a thread of its
 // own. The worker queues a cron run with `schedule:<id>:<agentId>`.
+// `openOnly` is for a run for someone who does not read the internal comments of the project. It
+// gets a thread apart, since the other one recalls what the agent read in those comments.
 export function runThreadId(run: {
   agentId: number;
   issueId?: number | null;
@@ -37,11 +39,12 @@ export function runThreadId(run: {
   initiativeId?: number | null;
   projectId: number;
   scheduleId?: number | null;
+  openOnly?: boolean;
 }): string {
-  if (run.issueId != null) return `issue:${run.issueId}:${run.projectId}:${run.agentId}`;
-  if (run.documentId != null) return `document:${run.documentId}:${run.projectId}:${run.agentId}`;
-  if (run.initiativeId != null)
-    return `initiative:${run.initiativeId}:${run.projectId}:${run.agentId}`;
-  if (run.scheduleId != null) return `schedule:${run.scheduleId}:${run.agentId}`;
+  const agent = run.openOnly ? `${run.agentId}:open` : run.agentId;
+  if (run.issueId != null) return `issue:${run.issueId}:${run.projectId}:${agent}`;
+  if (run.documentId != null) return `document:${run.documentId}:${run.projectId}:${agent}`;
+  if (run.initiativeId != null) return `initiative:${run.initiativeId}:${run.projectId}:${agent}`;
+  if (run.scheduleId != null) return `schedule:${run.scheduleId}:${agent}`;
   return `run:${crypto.randomUUID()}`;
 }

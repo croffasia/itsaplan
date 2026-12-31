@@ -328,8 +328,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     },
   )
 
-  // Rotates the agent's API key (delete + create) and returns the new secret once.
-  // Only external agents have a key; regenerating on an internal agent is a 400.
+  // Rotates the agent's API key and returns the new secret once. Only external agents
+  // have a key; regenerating on an internal agent is a 400.
   .post(
     '/teams/:teamId/ai-agents/:agentId/regenerate-key',
     async ({ params, membership }) => {
@@ -344,10 +344,12 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     {
       params: agentParams,
       teamPermission: ['ai_agents', 'edit'],
-      response: { 200: RegenerateKeyResponse, ...commonErrors },
+      response: { 200: RegenerateKeyResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Regenerate the API key',
-        description: "Rotate an external agent's API key. Returns the new key only once.",
+        description:
+          "Rotate an external agent's API key. Returns the new key only once. Two rotations " +
+          'at the same time keep one key: the other answers 409.',
         // Rotating invalidates the previous key, which cannot be recovered.
         ...mcpTool('regenerate_ai_agent_key', { destructiveHint: true }),
       },

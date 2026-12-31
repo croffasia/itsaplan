@@ -281,7 +281,12 @@ export const LinkableInitiativeListResponse = t.Array(
 );
 
 export const InitiativeOwnerOptionListResponse = t.Array(
-  t.Object({ userId: t.String(), name: t.String(), image: t.Nullable(t.String()) }),
+  t.Object({
+    userId: t.String(),
+    name: t.String(),
+    image: t.Nullable(t.String()),
+    active: t.Boolean({ description: 'Only an active account may be made the owner.' }),
+  }),
 );
 
 export const InitiativePermissionsResponse = t.Object({
@@ -305,6 +310,7 @@ const FeedItemResponse = t.Object({
   body: t.Nullable(t.String()),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
+  internal: t.Boolean(),
   createdAt: t.String(),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),

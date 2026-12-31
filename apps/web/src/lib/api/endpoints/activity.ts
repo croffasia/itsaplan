@@ -35,6 +35,8 @@ export interface ActivityItem {
   actorName: string | null;
   actorSource: string | null;
   body: string | null;
+  // Set on an internal comment and on an entry about one.
+  internal: boolean;
   action: ActivityAction | null;
   payload: ActivityPayload;
   createdAt: string;
@@ -134,6 +136,9 @@ export interface FeedItem {
   actorName: string | null;
   actorSource: string | null;
   body: string | null;
+  // Set on an internal comment and on an entry about one. The API sends them only to those who
+  // read internal comments.
+  internal: boolean;
   action: ActivityAction | null;
   payload: ActivityPayload;
   createdAt: string;
@@ -217,7 +222,13 @@ export const listTimelineItems = (issueId: number, from: string, to: string | nu
   return request<FeedItem[]>(`/issues/${issueId}/timeline/items?${q.toString()}`);
 };
 
-export const createComment = (issueId: number, input: { body: string; replyToId?: number }) =>
+export interface NewComment {
+  body: string;
+  internal: boolean;
+  replyToId?: number;
+}
+
+export const createComment = (issueId: number, input: NewComment) =>
   request<FeedItem>(`/issues/${issueId}/comments`, {
     method: 'POST',
     body: JSON.stringify(input),

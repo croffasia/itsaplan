@@ -1472,6 +1472,7 @@ export async function createLocalComment(
   bodyMarkdown: string,
   createdAt: Date,
   replyToId: number | null,
+  internal?: boolean,
 ): Promise<number> {
   const [existing] = await db
     .select({ id: issueActivity.id })
@@ -1498,6 +1499,7 @@ export async function createLocalComment(
       actorUserId: authorUserId,
       actorName: authorName,
       replyToId,
+      internal,
       createdAt,
     })
     .returning({ id: issueActivity.id });
@@ -1586,6 +1588,8 @@ export type NewLocalAttachment = {
   filename: string;
   contentType: string;
   bytes: Buffer;
+  // Only for a file of an issue.
+  internal?: boolean;
 } & AttachmentOwner;
 
 // The path text stores an attachment by, which the web serves through /media.
@@ -1735,7 +1739,7 @@ export async function createLocalAttachmentAndRecord(
       const [row] = onIssue
         ? await tx
             .insert(issueAttachment)
-            .values({ issueId: input.issueId, ...file })
+            .values({ issueId: input.issueId, internal: input.internal, ...file })
             .returning({ id: issueAttachment.id })
         : await tx
             .insert(initiativeAttachment)

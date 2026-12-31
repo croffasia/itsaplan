@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useDocumentLinks } from '../../context/documentLinks';
 import {
-  useDisableDocumentShare,
+  type useDisableDocumentShare,
   useDocumentsSharedWithSubpages,
-  useEnableDocumentShare,
+  type useEnableDocumentShare,
 } from '../../services/documents.service';
 import { sharedThroughAncestor } from '../../utils/documentAccess';
 import DocumentAccessSection from './DocumentAccessSection';
@@ -24,20 +24,24 @@ export default function DocumentPublicLink({
   ancestors,
   sharingEnabled,
   projectPagesOnly,
+  enable,
+  disable,
+  busy,
   onClose,
 }: {
   spaceKey: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
   sharingEnabled: boolean;
-  // The page, or the change waiting for confirmation, is not open to everyone who reads its space.
+  // The selected audience excludes some space readers.
   projectPagesOnly: boolean;
+  enable: ReturnType<typeof useEnableDocumentShare>;
+  disable: ReturnType<typeof useDisableDocumentShare>;
+  busy: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
-  const enable = useEnableDocumentShare(spaceKey, document.id);
-  const disable = useDisableDocumentShare(spaceKey, document.id);
   const on = document.shareToken !== null;
   const available = sharingEnabled && !projectPagesOnly;
   const { data: sharedWithSubpages } = useDocumentsSharedWithSubpages(
@@ -46,10 +50,9 @@ export default function DocumentPublicLink({
   );
   const via =
     !on && sharedWithSubpages ? sharedThroughAncestor(ancestors, sharedWithSubpages) : null;
-  const busy = enable.isPending || disable.isPending;
   let badge: string | null = null;
-  if (!available) badge = t('publicLink.off');
-  else if (on) badge = t('publicLink.on');
+  if (sharingEnabled && on) badge = t('publicLink.on');
+  else if (!available) badge = t('publicLink.off');
 
   function setShared(next: boolean) {
     if (next) {

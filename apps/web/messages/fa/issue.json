@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, one {# نشست} other {# نشست}}",
     "noResultYet": "نتیجه وقتی ایجنت پاسخ دهد نمایش داده می‌شود.",
     "noResult": "نشست بدون پاسخ پایان یافت.",
-    "outputTail": "پاسخ بیش از حد طولانی بود، برای همین فقط انتهای آن نمایش داده می‌شود.",
     "openWorkItem": "باز کردن تسک",
     "scheduleRun": "زمان‌بندی: {name}",
     "projectWork": "پروژه",

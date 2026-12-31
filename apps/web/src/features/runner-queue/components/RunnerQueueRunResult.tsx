@@ -32,9 +32,6 @@ export default function RunnerQueueRunResult({ run }: { run: RunnerQueueRun }) {
         {links.map((url) => (
           <RunnerQueueRunLinkRow key={url} url={url} />
         ))}
-        {output.startsWith('…') && (
-          <p className="text-xs text-muted-foreground">{t('outputTail')}</p>
-        )}
         <div className="-my-1">
           <Markdown>{output}</Markdown>
         </div>

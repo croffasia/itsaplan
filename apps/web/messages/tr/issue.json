@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, other {# oturum}}",
     "noResultYet": "Sonuç, ajan yanıt verdiğinde görünür.",
     "noResult": "Oturum yanıt olmadan sona erdi.",
-    "outputTail": "Yanıt çok uzun olduğu için yalnızca sonu gösteriliyor.",
     "openWorkItem": "İş maddesini aç",
     "scheduleRun": "Zamanlama: {name}",
     "projectWork": "Proje",

@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b>將對所有能看到它的人刪除。其中的專案保持不變。",
     "deleted": "儀表板已刪除",
     "noProjectsTitle": "沒有可顯示的專案",
-    "noProjectsDescription": "您無權查看其任何專案的儀表板。"
+    "noProjectsDescription": "您無權查看其任何專案的儀表板。",
+    "noSourceProjectsDescription": "其團隊和專案中還沒有您可以開啟的專案。已封存的專案不會顯示。"
   }
 }

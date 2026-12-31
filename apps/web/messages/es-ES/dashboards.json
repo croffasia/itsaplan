@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b> se elimina para todos los que lo ven. Sus proyectos no cambian.",
     "deleted": "Panel eliminado",
     "noProjectsTitle": "No hay proyectos que mostrar",
-    "noProjectsDescription": "No tienes acceso a los paneles en ninguno de sus proyectos."
+    "noProjectsDescription": "No tienes acceso a los paneles en ninguno de sus proyectos.",
+    "noSourceProjectsDescription": "Sus equipos y proyectos aún no tienen ningún proyecto que puedas abrir. Los proyectos archivados no se muestran."
   }
 }

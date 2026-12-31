@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b> dihapus untuk semua yang melihatnya. Proyek-proyeknya tidak berubah.",
     "deleted": "Dasbor dihapus",
     "noProjectsTitle": "Tidak ada proyek untuk ditampilkan",
-    "noProjectsDescription": "Anda tidak memiliki akses ke dasbor di satu pun proyeknya."
+    "noProjectsDescription": "Anda tidak memiliki akses ke dasbor di satu pun proyeknya.",
+    "noSourceProjectsDescription": "Tim dan proyeknya belum memuat proyek yang dapat Anda buka. Proyek yang diarsipkan tidak ditampilkan."
   }
 }

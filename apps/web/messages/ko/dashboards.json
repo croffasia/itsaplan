@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b> 대시보드가 이를 보는 모든 사람에게서 삭제됩니다. 프로젝트는 그대로 유지됩니다.",
     "deleted": "대시보드를 삭제했습니다",
     "noProjectsTitle": "표시할 프로젝트가 없습니다",
-    "noProjectsDescription": "이 대시보드의 어느 프로젝트에서도 대시보드를 볼 권한이 없습니다."
+    "noProjectsDescription": "이 대시보드의 어느 프로젝트에서도 대시보드를 볼 권한이 없습니다.",
+    "noSourceProjectsDescription": "이 대시보드의 팀과 프로젝트에 아직 열 수 있는 프로젝트가 없습니다. 보관된 프로젝트는 표시되지 않습니다."
   }
 }

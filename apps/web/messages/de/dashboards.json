@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b> wird für alle gelöscht, die sie sehen. Die Projekte bleiben unverändert.",
     "deleted": "Übersicht gelöscht",
     "noProjectsTitle": "Keine Projekte zum Anzeigen",
-    "noProjectsDescription": "Du hast in keinem der Projekte Zugriff auf Übersichten."
+    "noProjectsDescription": "Du hast in keinem der Projekte Zugriff auf Übersichten.",
+    "noSourceProjectsDescription": "Die Teams und Projekte dieser Übersicht enthalten noch kein Projekt, das Sie öffnen können. Archivierte Projekte werden nicht angezeigt."
   }
 }

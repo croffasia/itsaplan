@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b> viene eliminata per tutti quelli che la vedono. I suoi progetti restano invariati.",
     "deleted": "Dashboard eliminata",
     "noProjectsTitle": "Nessun progetto da mostrare",
-    "noProjectsDescription": "Non hai accesso alle dashboard in nessuno dei suoi progetti."
+    "noProjectsDescription": "Non hai accesso alle dashboard in nessuno dei suoi progetti.",
+    "noSourceProjectsDescription": "I suoi team e progetti non contengono ancora alcun progetto che puoi aprire. I progetti archiviati non sono mostrati."
   }
 }

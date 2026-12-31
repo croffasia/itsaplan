@@ -1,3 +1,4 @@
+import type { Project } from '@/lib/api/endpoints/projects';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 
 // The projects of one workspace a board or a Home dashboard holds: whole teams, with the
@@ -5,6 +6,16 @@ import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 export interface ProjectSources {
   teamIds: number[];
   projectIds: number[];
+}
+
+// The ids of the unarchived projects in `projects` that the sources hold.
+export function sourceProjectIds(sources: ProjectSources, projects: Project[]): number[] {
+  return projects
+    .filter(
+      (p) =>
+        !p.archivedAt && (sources.teamIds.includes(p.teamId) || sources.projectIds.includes(p.id)),
+    )
+    .map((p) => p.id);
 }
 
 // Who changes a board or a Home dashboard: a private one is its owner's, the only one who

@@ -774,7 +774,8 @@ export interface AgentRunPage {
 // An agent works in several projects of its team and a run carries the one it ran in,
 // so `projectIds` bounds the page to the projects the reader may see. Omitted, it
 // reads every project — only a caller who runs the team passes nothing. A run from a
-// document private from the reader is left out; one from a document that moved since is kept.
+// document private from the reader is left out. One from a document that moved since is kept
+// without its title, because the page may now be in another team.
 export async function listAgentRuns(
   agentId: number,
   viewerId: string,
@@ -790,7 +791,9 @@ export async function listAgentRuns(
       trigger: agentRun.trigger,
       issueId: agentRun.issueId,
       documentId: agentRun.documentId,
-      documentTitle: projectDocument.title,
+      documentTitle: sql<
+        string | null
+      >`case when ${projectDocument.projectId} = ${agentRun.projectId} then ${projectDocument.title} end`,
       initiativeId: agentRun.initiativeId,
       initiativeTitle: initiative.title,
       prompt: agentRun.prompt,

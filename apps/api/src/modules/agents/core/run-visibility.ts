@@ -17,7 +17,7 @@ export function setRunVisibility(next?: RunVisibility): void {
 }
 
 // A run started in a document reads as missing once the document is private from the viewer,
-// and, unless `keepMoved`, once it moved to another project, as the run of a moved issue does.
+// and, unless `keepMoved`, once it moved to other Docs, as the run of a moved issue does.
 function documentVisible(viewerId: string, keepMoved: boolean) {
   return or(
     isNull(agentRun.documentId),

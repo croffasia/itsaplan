@@ -196,7 +196,7 @@ export const analyticsRoutes = new Elysia({
       response: { 200: AgentRunStatsDto, ...commonErrors },
       detail: {
         summary: 'Get agent run stats',
-        description: 'Count agent runs by outcome: success, failed, pending.',
+        description: 'Count agent runs by outcome: success, failed, pending, canceled.',
         ...mcpTool('get_agent_run_stats'),
       },
     },

@@ -91,6 +91,7 @@ export interface AgentRunStats {
   success: number;
   failed: number;
   pending: number;
+  canceled: number;
 }
 
 // Webhook delivery health over a window plus the subscription split (webhook health widget).

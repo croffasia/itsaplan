@@ -98,6 +98,7 @@ export const AgentRunStatsDto = t.Object({
   success: t.Number(),
   failed: t.Number(),
   pending: t.Number(),
+  canceled: t.Number(),
 });
 
 export const WebhookStatsDto = t.Object({

@@ -17,8 +17,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { delaySecFromMinutes } from '@/utils/runDelay';
+import { useIntegrationOptionsQuery } from '@/services/integrations.service';
 import { nineOClock, parseScheduleInput } from '../../utils/cronSchedule';
+import { isEmailIntegrationOption } from '../../utils/emailSchedule';
 import { ownOrFirst } from '../../utils/schedulePicks';
+import { SettingsScheduleEmailField } from './SettingsScheduleEmailField';
 import { SettingsScheduleField } from './SettingsScheduleField';
 import { SettingsScheduleInput } from './SettingsScheduleInput';
 import { SettingsScheduleRunnerHint } from './SettingsScheduleRunnerHint';
@@ -33,6 +36,7 @@ import { useTranslations } from 'next-intl';
 // project's first until one of its own is picked. `notice` shows over the fields why it cannot be
 // saved yet, as when the project picked has no agent.
 export function SettingsScheduleDialog({
+  teamId,
   scope,
   notice,
   agents,
@@ -44,6 +48,7 @@ export function SettingsScheduleDialog({
 }: {
   // Read by the hosted build's dialog, which takes the same props.
   projectKey: string;
+  teamId?: number;
   scope?: ReactNode;
   notice?: ReactNode;
   agents: ProjectAgent[];
@@ -64,23 +69,38 @@ export function SettingsScheduleDialog({
     initial?.cron ?? `Every day at ${nineOClock()}`,
   );
   const [pickedColumnId, setColumnId] = useState(String(initial?.columnId ?? ''));
-  const agentId = ownOrFirst(pickedAgentId, agents, !!initial);
-  const columnId = ownOrFirst(pickedColumnId, columns, !!initial);
-  const [delayMin, setDelayMin] = useState(String(Math.round((initial?.delaySec ?? 0) / 60)));
-  const selectedAgent = agents.find((a) => String(a.id) === agentId) ?? null;
+  const [pickedCredentialId, setCredentialId] = useState(String(initial?.credentialId ?? ''));
   const isCron = type === 'cron';
   const isStatus = type === 'status';
+  const isEmail = type === 'email';
+  const toolOptionsQuery = useIntegrationOptionsQuery(isEmail ? (teamId ?? null) : null, 'tool');
+  const emailIntegrations = (toolOptionsQuery.data ?? []).filter(isEmailIntegrationOption);
+  const agentId = ownOrFirst(pickedAgentId, agents, !!initial);
+  const columnId = ownOrFirst(pickedColumnId, columns, !!initial);
+  const credentialId = ownOrFirst(pickedCredentialId, emailIntegrations, !!initial);
+  const [delayMin, setDelayMin] = useState(String(Math.round((initial?.delaySec ?? 0) / 60)));
+  const selectedAgent = agents.find((a) => String(a.id) === agentId) ?? null;
   const parsedSchedule = parseScheduleInput(scheduleInput);
   // A schedule of a type the hosted build added, still listed on an instance without
   // it, saves with no trigger fields.
+  let triggerValid = true;
+  if (isCron) {
+    triggerValid = prompt.trim().length > 0 && scheduleInput.length <= 120 && parsedSchedule.ok;
+  } else if (isStatus) {
+    triggerValid = Number(columnId) > 0;
+  } else if (isEmail) {
+    triggerValid = Number(credentialId) > 0;
+  }
   const isValid =
     Number(agentId) > 0 &&
     name.trim().length > 0 &&
     name.trim().length <= 120 &&
     prompt.trim().length <= 20_000 &&
-    (isCron
-      ? prompt.trim().length > 0 && scheduleInput.length <= 120 && parsedSchedule.ok
-      : !isStatus || Number(columnId) > 0);
+    triggerValid;
+
+  let taskKind: 'cron' | 'issue' | 'email' = 'issue';
+  if (isCron) taskKind = 'cron';
+  else if (isEmail) taskKind = 'email';
 
   async function submit() {
     if (!isValid) return;
@@ -99,6 +119,8 @@ export function SettingsScheduleDialog({
         columnId: Number(columnId),
         delaySec: delaySecFromMinutes(delayMin),
       });
+    } else if (isEmail) {
+      await onSave({ ...value, credentialId: Number(credentialId) });
     } else {
       await onSave(value);
     }
@@ -160,7 +182,12 @@ export function SettingsScheduleDialog({
 
         {!initial && <SettingsScheduleTypeField value={type} onChange={setType} />}
 
-        <SettingsScheduleTaskField optional={!isCron} value={prompt} onChange={setPrompt} />
+        <SettingsScheduleTaskField
+          optional={!isCron}
+          kind={taskKind}
+          value={prompt}
+          onChange={setPrompt}
+        />
 
         <div className="border-t border-border/50 pt-4">
           {isStatus && (
@@ -170,6 +197,14 @@ export function SettingsScheduleDialog({
               onColumnChange={setColumnId}
               delayMin={delayMin}
               onDelayChange={setDelayMin}
+            />
+          )}
+          {isEmail && (
+            <SettingsScheduleEmailField
+              integrations={emailIntegrations}
+              loading={toolOptionsQuery.isLoading}
+              credentialId={credentialId}
+              onChange={setCredentialId}
             />
           )}
           {isCron && (

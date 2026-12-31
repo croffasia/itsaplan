@@ -311,7 +311,8 @@
       "schedule": "lief nach Zeitplan",
       "status": "lief bei Statusänderung von",
       "event": "lief bei Ereignis von",
-      "approval": "lief weiter nach Entscheidung in"
+      "approval": "lief weiter nach Entscheidung in",
+      "email": "lief bei neuer E-Mail"
     }
   },
   "agentHealth": {

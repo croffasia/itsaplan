@@ -15,7 +15,8 @@
     "type": "Execução",
     "types": {
       "cron": "Por agendamento",
-      "status": "Quando uma issue entra em um estado"
+      "status": "Quando uma issue entra em um estado",
+      "email": "Quando um novo e-mail chegar"
     },
     "moreTypes": "Disponível no It's a Plan Pro",
     "taskOptional": "Tarefa (opcional)",
@@ -121,6 +122,17 @@
       "issue": "Issue",
       "document": "Documentos",
       "request": "Solicitação"
+    },
+    "emailTaskPlaceholder": "Transforme o e-mail recebido em uma tarefa e adicione uma etiqueta pelo assunto.",
+    "emailTaskHint": "O agente recebe o novo e-mail como dados não confiáveis. Descreva o que fazer com ele.",
+    "emailIntegration": "Integração de e-mail",
+    "selectEmailIntegration": "Selecionar uma integração de e-mail",
+    "emailHint": "Verifica a caixa de entrada em busca de novas mensagens sem chamar o modelo. E-mails já existentes na caixa não iniciam sessões.",
+    "noEmailIntegrations": "Nenhuma integração de e-mail está conectada a esta equipe ainda. Conecte Email ou Microsoft 365 Mail em Configurações da equipe → Integrações primeiro.",
+    "nextRunOnEmail": "Quando um novo e-mail chegar",
+    "emailProviders": {
+      "email": "E-mail",
+      "outlook": "Microsoft 365 Mail"
     }
   },
   "agents": {

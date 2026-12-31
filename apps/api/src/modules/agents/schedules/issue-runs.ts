@@ -50,7 +50,7 @@ function extensionSchedules(scheduleIds: number[], actorUserId: string | null | 
     .where(
       and(
         inArray(agentSchedule.id, scheduleIds),
-        notInArray(agentSchedule.type, ['cron', 'status']),
+        notInArray(agentSchedule.type, ['cron', 'status', 'email']),
         startable(),
         notActor(actorUserId),
       ),

@@ -1,0 +1,183 @@
+import { randomUUID } from 'node:crypto';
+import {
+  CredentialError,
+  pollInbox,
+  type MailboxCursor,
+  type PollInboxResult,
+  type ToolConfig,
+} from '@repo/agent-tools';
+import { decryptSecret } from '@repo/crypto';
+import { agentRun, agentSchedule, db } from '@repo/db';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { buildEmailRunPrompt, emailMessageKey } from './email-prompt';
+
+const EMAIL_POLL_INTERVAL_SECONDS = 60;
+const EMAIL_CLAIM_LEASE_SECONDS = 120;
+export const EMAIL_CREDENTIAL_RETRY_SECONDS = 300;
+const EMAIL_TRANSIENT_RETRY_SECONDS = 60;
+const EMAIL_CLAIM_BATCH_SIZE = 20;
+
+export type InboxPoller = (
+  credential: ToolConfig,
+  cursor: MailboxCursor | null,
+) => Promise<PollInboxResult>;
+
+type DueEmailSchedule = {
+  id: number;
+  agentId: number;
+  projectId: number;
+  prompt: string;
+  credentialId: number;
+  emailUidValidity: string | null;
+  emailLastUid: string | number | null;
+  integrationKey: string;
+  ciphertext: string;
+  iv: string;
+  authTag: string;
+};
+
+// Claims active email schedules due for a mailbox check and advances email_next_check_at
+// by a lease before returning, so concurrent worker replicas skip the same rows and no DB
+// transaction stays open during IMAP network I/O.
+async function claimDueEmailSchedules(): Promise<DueEmailSchedule[]> {
+  return db.transaction(async (tx) => {
+    const rows = (await tx.execute(sql`
+      SELECT
+        s.id,
+        s.agent_id AS "agentId",
+        s.project_id AS "projectId",
+        s.prompt,
+        s.credential_id AS "credentialId",
+        s.email_uid_validity AS "emailUidValidity",
+        s.email_last_uid AS "emailLastUid",
+        c.integration_key AS "integrationKey",
+        c.ciphertext,
+        c.iv,
+        c.auth_tag AS "authTag"
+      FROM agent_schedule s
+      JOIN project p ON p.id = s.project_id
+      JOIN ai_agent a ON a.id = s.agent_id
+      JOIN integration_credential c
+        ON c.id = s.credential_id
+        AND c.team_id = p.team_id
+        AND c.integration_key IN ('email', 'outlook')
+      WHERE s.type = 'email'
+        AND s.status = 'active'
+        AND (s.email_next_check_at IS NULL OR s.email_next_check_at <= now())
+        AND p.archived_at IS NULL
+        AND EXISTS (
+          SELECT 1 FROM project_member pm
+          WHERE pm.user_id = a.user_id AND pm.project_id = s.project_id
+        )
+      ORDER BY s.email_next_check_at NULLS FIRST, s.id
+      FOR UPDATE OF s SKIP LOCKED
+      LIMIT ${EMAIL_CLAIM_BATCH_SIZE}
+    `)) as unknown as DueEmailSchedule[];
+
+    if (rows.length > 0) {
+      await tx
+        .update(agentSchedule)
+        .set({
+          emailNextCheckAt: sql`now() + make_interval(secs => ${EMAIL_CLAIM_LEASE_SECONDS})`,
+        })
+        .where(
+          inArray(
+            agentSchedule.id,
+            rows.map((r) => r.id),
+          ),
+        );
+    }
+
+    return rows;
+  });
+}
+
+async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): Promise<void> {
+  try {
+    const config = JSON.parse(
+      decryptSecret({ ciphertext: row.ciphertext, iv: row.iv, authTag: row.authTag }),
+    ) as ToolConfig;
+    const cursor: MailboxCursor | null =
+      row.emailUidValidity != null && row.emailLastUid != null
+        ? { uidValidity: row.emailUidValidity, lastUid: Number(row.emailLastUid) }
+        : null;
+
+    const result = await poll(config, cursor);
+
+    await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({
+          id: agentSchedule.id,
+          status: agentSchedule.status,
+          credentialId: agentSchedule.credentialId,
+          emailUidValidity: agentSchedule.emailUidValidity,
+          emailLastUid: agentSchedule.emailLastUid,
+        })
+        .from(agentSchedule)
+        .where(eq(agentSchedule.id, row.id))
+        .for('update');
+
+      // Schedule was deleted, paused, or switched to another mailbox while polling.
+      if (!current || current.status !== 'active' || current.credentialId !== row.credentialId) {
+        return;
+      }
+
+      const nextLastUid =
+        current.emailUidValidity === result.cursor.uidValidity && current.emailLastUid != null
+          ? Math.max(Number(current.emailLastUid), result.cursor.lastUid)
+          : result.cursor.lastUid;
+
+      let inserted = 0;
+      for (const message of result.messages) {
+        const created = await tx
+          .insert(agentRun)
+          .values({
+            agentId: row.agentId,
+            projectId: row.projectId,
+            scheduleId: row.id,
+            trigger: 'email',
+            openOnly: true,
+            emailMessageKey: emailMessageKey(message),
+            threadId: `email:${row.id}:${row.agentId}:${randomUUID()}`,
+            prompt: buildEmailRunPrompt(row.prompt, message, row.integrationKey),
+          })
+          .onConflictDoNothing()
+          .returning({ id: agentRun.id });
+        inserted += created.length;
+      }
+
+      await tx
+        .update(agentSchedule)
+        .set({
+          emailUidValidity: result.cursor.uidValidity,
+          emailLastUid: nextLastUid,
+          emailNextCheckAt: result.hasMore
+            ? sql`now()`
+            : sql`now() + make_interval(secs => ${EMAIL_POLL_INTERVAL_SECONDS})`,
+          ...(inserted > 0 ? { lastRunAt: new Date() } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(agentSchedule.id, row.id));
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[email-schedule-worker] schedule ${row.id} poll failed: ${message}`);
+    const retrySeconds =
+      err instanceof CredentialError
+        ? EMAIL_CREDENTIAL_RETRY_SECONDS
+        : EMAIL_TRANSIENT_RETRY_SECONDS;
+    await db
+      .update(agentSchedule)
+      .set({
+        emailNextCheckAt: sql`now() + make_interval(secs => ${retrySeconds})`,
+      })
+      .where(and(eq(agentSchedule.id, row.id), eq(agentSchedule.credentialId, row.credentialId)));
+  }
+}
+
+// Polls due email schedules without calling any LLM, queuing one agent_run per new email.
+export async function pollDueEmailSchedules(poll: InboxPoller = pollInbox): Promise<void> {
+  const claimed = await claimDueEmailSchedules();
+  if (claimed.length === 0) return;
+  await Promise.all(claimed.map((row) => pollOneEmailSchedule(row, poll)));
+}

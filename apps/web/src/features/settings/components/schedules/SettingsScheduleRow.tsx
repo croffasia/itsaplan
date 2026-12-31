@@ -248,11 +248,10 @@ function NextRun({ schedule }: { schedule: AgentSchedule }) {
   const t = useTranslations('settings.schedules');
   if (!schedule.supported) return <span className="text-xs text-muted-foreground">—</span>;
   if (schedule.nextRunAt) return formatUtc(schedule.nextRunAt);
-  return (
-    <span className="text-xs whitespace-normal text-muted-foreground">
-      {schedule.type === 'status' ? t('nextRunOnStatus') : t('nextRunOnTrigger')}
-    </span>
-  );
+  let label = t('nextRunOnTrigger');
+  if (schedule.type === 'status') label = t('nextRunOnStatus');
+  else if (schedule.type === 'email') label = t('nextRunOnEmail');
+  return <span className="text-xs whitespace-normal text-muted-foreground">{label}</span>;
 }
 
 function statusTitleKey(schedule: AgentSchedule) {

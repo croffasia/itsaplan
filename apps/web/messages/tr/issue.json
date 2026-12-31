@@ -576,7 +576,8 @@
       "api": "API",
       "status": "Durum değişikliği",
       "event": "Olay",
-      "approval": "Onay"
+      "approval": "Onay",
+      "email": "E-posta"
     },
     "queued": "Bekliyor",
     "running": "Çalışıyor",

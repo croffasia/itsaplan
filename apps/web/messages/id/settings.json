@@ -15,7 +15,8 @@
     "type": "Berjalan",
     "types": {
       "cron": "Sesuai jadwal",
-      "status": "Saat issue masuk ke status"
+      "status": "Saat issue masuk ke status",
+      "email": "Saat email baru masuk"
     },
     "moreTypes": "Tersedia di It's a Plan Pro",
     "taskOptional": "Tugas (opsional)",
@@ -121,6 +122,17 @@
       "issue": "Issue",
       "document": "Dokumen",
       "request": "Permintaan"
+    },
+    "emailTaskPlaceholder": "Ubah email masuk menjadi isu dan beri label berdasarkan topiknya.",
+    "emailTaskHint": "Agen menerima email baru sebagai data tidak tepercaya. Tambahkan apa yang harus dilakukan dengannya.",
+    "emailIntegration": "Integrasi email",
+    "selectEmailIntegration": "Pilih integrasi email",
+    "emailHint": "Memeriksa kotak masuk untuk pesan baru tanpa memanggil model. Email yang sudah ada di kotak masuk tidak memulai sesi.",
+    "noEmailIntegrations": "Belum ada integrasi email yang terhubung untuk tim ini. Hubungkan Email atau Microsoft 365 Mail di Pengaturan tim → Integrasi terlebih dahulu.",
+    "nextRunOnEmail": "Saat email baru masuk",
+    "emailProviders": {
+      "email": "Email",
+      "outlook": "Microsoft 365 Mail"
     }
   },
   "agents": {

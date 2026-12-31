@@ -311,7 +311,8 @@
       "schedule": "avviata su pianificazione",
       "status": "avviata dal cambio di stato di",
       "event": "avviata da un evento di",
-      "approval": "ha continuato dopo la decisione in"
+      "approval": "ha continuato dopo la decisione in",
+      "email": "eseguito all’arrivo di una nuova email"
     }
   },
   "agentHealth": {

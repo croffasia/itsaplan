@@ -45,6 +45,9 @@ if (worker) {
 const { setCredentialChecker } = await import('#modules/agents/integrations/credential-check');
 setCredentialChecker(async () => 'unknown');
 
+const { setEmailBaselineReader } = await import('#modules/agents/schedules/email-baseline');
+setEmailBaselineReader(async () => null);
+
 // Nearly every test signs up the first account of an empty instance, which would give it the
 // guide project. getting-started.test.ts turns it on.
 const { setGuide } = await import('#modules/getting-started/service');

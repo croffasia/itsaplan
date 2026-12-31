@@ -15,7 +15,8 @@
     "type": "Se ejecuta",
     "types": {
       "cron": "Según una programación",
-      "status": "Cuando un ticket entra en un estado"
+      "status": "Cuando un ticket entra en un estado",
+      "email": "Cuando llega un nuevo correo"
     },
     "moreTypes": "Disponible en It's a Plan Pro",
     "taskOptional": "Tarea (opcional)",
@@ -121,6 +122,17 @@
       "issue": "Ticket",
       "document": "Documentos",
       "request": "Solicitud"
+    },
+    "emailTaskPlaceholder": "Convierte el correo entrante en una incidencia y etiquétala según el tema.",
+    "emailTaskHint": "El agente recibe el correo nuevo como datos no confiables. Añade qué hacer con él.",
+    "emailIntegration": "Integración de correo",
+    "selectEmailIntegration": "Selecciona una integración de correo",
+    "emailHint": "Comprueba si hay mensajes nuevos sin llamar al modelo. Los correos que ya estaban en el buzón no inician sesiones.",
+    "noEmailIntegrations": "Este equipo aún no tiene ninguna integración de correo conectada. Conecta Email o Microsoft 365 Mail en Ajustes del equipo → Integraciones primero.",
+    "nextRunOnEmail": "Cuando llega un nuevo correo",
+    "emailProviders": {
+      "email": "Correo electrónico",
+      "outlook": "Microsoft 365 Mail"
     }
   },
   "agents": {

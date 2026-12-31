@@ -1,7 +1,8 @@
-import { db, integrationCredential } from '@repo/db';
+import { db, agentSchedule, integrationCredential } from '@repo/db';
 import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import {
   coerceConfig,
+  isEmailIntegrationKey,
   redactConfig,
   ToolConfigError,
   type CredentialCheck,
@@ -270,8 +271,9 @@ export async function updateCredential(
   const set: Partial<typeof integrationCredential.$inferInsert> = {};
   if (patch.label !== undefined) set.label = patch.label;
 
+  let merged: ToolConfig | undefined;
   if (patch.credential !== undefined) {
-    const merged = await mergedConfig(id, teamId, schema, patch.credential);
+    merged = await mergedConfig(id, teamId, schema, patch.credential);
     await assertAccepted(existing.integrationKey, merged);
     const enc = encryptSecret(JSON.stringify(merged));
     set.ciphertext = enc.ciphertext;
@@ -281,10 +283,25 @@ export async function updateCredential(
   }
 
   if (Object.keys(set).length > 0) {
-    await db
-      .update(integrationCredential)
-      .set(set)
-      .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(integrationCredential)
+        .set(set)
+        .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
+      if (merged && isEmailIntegrationKey(existing.integrationKey)) {
+        const mailboxChanged =
+          String(existing.redacted.address ?? '') !== String(merged.address ?? '') ||
+          String(existing.redacted.imapHost ?? '') !== String(merged.imapHost ?? '') ||
+          String(existing.redacted.tenantId ?? '') !== String(merged.tenantId ?? '');
+        await tx
+          .update(agentSchedule)
+          .set({
+            emailNextCheckAt: new Date(),
+            ...(mailboxChanged ? { emailUidValidity: null, emailLastUid: null } : {}),
+          })
+          .where(eq(agentSchedule.credentialId, id));
+      }
+    });
   }
   return getCredentialById(id, teamId);
 }

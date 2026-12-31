@@ -24,9 +24,9 @@ export function setScheduleTypes(types: string[] = []): void {
   extraTypes = types;
 }
 
-// The types this instance runs: the core's two, then those an extension installed.
+// The types this instance runs: the core's three, then those an extension installed.
 export function scheduleTypes(): string[] {
-  return ['cron', 'status', ...extraTypes];
+  return ['cron', 'status', 'email', ...extraTypes];
 }
 
 export function isScheduleType(type: string): boolean {

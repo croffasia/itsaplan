@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetDescription } from '@/components/ui/sheet';
 import { useScheduleTypeName } from '../../hooks/useScheduleTypeName';
 import { formatUtc, parseScheduleInput } from '../../utils/cronSchedule';
+import { emailProviderKey } from '../../utils/emailSchedule';
 import SettingsScheduleRunsList from './SettingsScheduleRunsList';
 import { useTranslations } from 'next-intl';
 
@@ -37,17 +38,24 @@ export function SettingsScheduleRunsSheet({
   const runs = query.isError ? [] : (query.data ?? []);
   const typeName = useScheduleTypeName();
   // A type the hosted build added, which starts when its trigger fires.
-  const addedType = schedule && !schedule.cron && schedule.type !== 'status' ? schedule.type : null;
+  const addedType =
+    schedule && !schedule.cron && schedule.type !== 'status' && schedule.type !== 'email'
+      ? schedule.type
+      : null;
   let when = t('entersColumn', { column: columnName ?? '' });
   if (schedule?.cron) {
     const parsed = parseScheduleInput(schedule.cron);
     when = parsed.ok ? parsed.description : schedule.cron;
+  } else if (schedule?.type === 'email') {
+    const provider = t(emailProviderKey(schedule.credentialIntegrationKey));
+    when = `${t('types.email')} (${schedule.credentialLabel ?? provider})`;
   } else if (addedType) {
     when = typeName(addedType);
   }
   const delayMin = Math.round((schedule?.delaySec ?? 0) / 60);
   let nextRun = t('startsAtOnce');
   if (schedule?.nextRunAt) nextRun = `${t('nextRun')}: ${formatUtc(schedule.nextRunAt)}`;
+  else if (schedule?.type === 'email') nextRun = t('nextRunOnEmail');
   else if (addedType) nextRun = t('nextRunOnTrigger');
   else if (delayMin > 0) nextRun = t('startsAfter', { minutes: delayMin });
 

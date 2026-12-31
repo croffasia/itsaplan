@@ -15,7 +15,8 @@
     "type": "Ausführung",
     "types": {
       "cron": "Nach Zeitplan",
-      "status": "Wenn ein Vorgang einen Status erreicht"
+      "status": "Wenn ein Vorgang einen Status erreicht",
+      "email": "Wenn eine neue E-Mail eintrifft"
     },
     "moreTypes": "Verfügbar in It's a Plan Pro",
     "taskOptional": "Aufgabe (optional)",
@@ -121,6 +122,17 @@
       "issue": "Vorgang",
       "document": "Dokumente",
       "request": "Anfrage"
+    },
+    "emailTaskPlaceholder": "Erstelle aus der eingehenden E-Mail eine Aufgabe und versieh sie mit einem passenden Label.",
+    "emailTaskHint": "Der Agent erhält die neue E-Mail als nicht vertrauenswürdige Daten. Ergänze, was damit zu tun ist.",
+    "emailIntegration": "E-Mail-Integration",
+    "selectEmailIntegration": "E-Mail-Integration auswählen",
+    "emailHint": "Prüft den Posteingang auf neue Nachrichten ohne Modellaufruf. Bereits vorhandene E-Mails starten keine Sitzung.",
+    "noEmailIntegrations": "Für dieses Team ist noch keine E-Mail-Integration verbunden. Verbinde zuerst E-Mail oder Microsoft 365 Mail unter Teameinstellungen → Integrationen.",
+    "nextRunOnEmail": "Wenn eine neue E-Mail eintrifft",
+    "emailProviders": {
+      "email": "E-Mail",
+      "outlook": "Microsoft 365 Mail"
     }
   },
   "agents": {

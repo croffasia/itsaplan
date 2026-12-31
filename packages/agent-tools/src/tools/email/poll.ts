@@ -1,0 +1,198 @@
+import type { ImapFlow, MailboxObject } from 'imapflow';
+import type { ToolConfig } from '../../types';
+import { formatAddresses, withImap } from './client';
+import { downloadPart, htmlToText, messageParts } from './read';
+
+// Email integrations whose credentials sign in over IMAP and can back an email trigger.
+export const EMAIL_INTEGRATION_KEYS = ['email', 'outlook'] as const;
+
+export function isEmailIntegrationKey(key: string): boolean {
+  return (EMAIL_INTEGRATION_KEYS as readonly string[]).includes(key);
+}
+
+export interface MailboxCursor {
+  uidValidity: string;
+  lastUid: number;
+}
+
+export interface IncomingEmailAttachment {
+  id: string;
+  filename: string;
+  type: string;
+  size?: number;
+}
+
+export interface IncomingEmailMessage {
+  folder: string;
+  uid: number;
+  uidValidity: string;
+  messageId: string | null;
+  date: string | null;
+  from: string | null;
+  to: string[];
+  cc: string[];
+  subject: string;
+  text: string;
+  truncated: boolean;
+  attachments: IncomingEmailAttachment[];
+}
+
+export interface PollInboxOptions {
+  folder?: string;
+  limit?: number;
+  maxBodyBytes?: number;
+  maxBodyChars?: number;
+}
+
+export interface PollInboxResult {
+  cursor: MailboxCursor;
+  messages: IncomingEmailMessage[];
+  hasMore: boolean;
+}
+
+const DEFAULT_FOLDER = 'INBOX';
+const DEFAULT_LIMIT = 20;
+const DEFAULT_MAX_BODY_BYTES = 64 * 1024;
+const DEFAULT_MAX_BODY_CHARS = 16_000;
+
+function isoDate(value: Date | string | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+// Current highest UID in the open mailbox. UIDNEXT is strictly greater than every existing
+// UID per RFC 3501, so uidNext - 1 baselines the mailbox without listing its messages.
+async function currentTipUid(client: ImapFlow, box: MailboxObject): Promise<number> {
+  if (typeof box.uidNext === 'number' && box.uidNext > 0) return box.uidNext - 1;
+  if (box.exists === 0) return 0;
+  const uids = (await client.search({ all: true }, { uid: true })) || [];
+  return uids.reduce((max, uid) => (uid > max ? uid : max), 0);
+}
+
+// Opens the mailbox read-only and returns any messages arriving after `cursor`.
+// With no cursor, or after a UIDVALIDITY change, records the current tip without returning
+// existing mail so already-present messages do not trigger runs.
+export async function pollInbox(
+  credential: ToolConfig,
+  cursor: MailboxCursor | null,
+  options: PollInboxOptions = {},
+): Promise<PollInboxResult> {
+  const folder = options.folder ?? DEFAULT_FOLDER;
+  const limit = options.limit ?? DEFAULT_LIMIT;
+  const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
+  const maxBodyChars = options.maxBodyChars ?? DEFAULT_MAX_BODY_CHARS;
+
+  return withImap(credential, async (client) => {
+    const opened = await client.mailboxOpen(folder, { readOnly: true });
+    const box = opened || client.mailbox || null;
+    if (!box || box.uidValidity == null) {
+      throw new Error(`Mailbox ${folder} did not report UIDVALIDITY.`);
+    }
+    const uidValidity = String(box.uidValidity);
+
+    if (!cursor || cursor.uidValidity !== uidValidity) {
+      const lastUid = await currentTipUid(client, box);
+      return { cursor: { uidValidity, lastUid }, messages: [], hasMore: false };
+    }
+
+    if (
+      box.exists === 0 ||
+      (typeof box.uidNext === 'number' && box.uidNext > 0 && box.uidNext <= cursor.lastUid + 1)
+    ) {
+      return { cursor, messages: [], hasMore: false };
+    }
+
+    // RFC 3501 UID ranges N:* always include the highest existing UID even when <= N, so
+    // filter strictly above cursor.lastUid.
+    const found = ((await client.search({ uid: `${cursor.lastUid + 1}:*` }, { uid: true })) || [])
+      .filter((uid) => uid > cursor.lastUid)
+      .sort((a, b) => a - b);
+
+    if (found.length === 0) {
+      return { cursor, messages: [], hasMore: false };
+    }
+
+    const batchUids = found.slice(0, limit);
+    const hasMore = found.length > batchUids.length;
+    const fetched = await client.fetchAll(
+      batchUids,
+      { uid: true, envelope: true, internalDate: true, bodyStructure: true },
+      { uid: true },
+    );
+    fetched.sort((a, b) => a.uid - b.uid);
+
+    const messages: IncomingEmailMessage[] = [];
+    for (const msg of fetched) {
+      if (msg.uid <= cursor.lastUid) continue;
+      const parts = messageParts(msg.bodyStructure);
+      const bodyPart = parts.text ?? parts.html;
+      let text = '';
+      let truncated = false;
+      if (bodyPart) {
+        try {
+          const buf = await downloadPart(client, msg.uid, bodyPart, maxBodyBytes + 1);
+          if (buf) {
+            if (buf.length > maxBodyBytes) truncated = true;
+            const raw = buf.subarray(0, maxBodyBytes).toString('utf8');
+            text = parts.text ? raw : await htmlToText(raw);
+          }
+        } catch (err) {
+          if (!client.usable) throw err;
+          truncated = true;
+        }
+      }
+      if (text.length > maxBodyChars) {
+        text = text.slice(0, maxBodyChars);
+        truncated = true;
+      }
+      const messageId = msg.envelope?.messageId?.trim() || null;
+      messages.push({
+        folder,
+        uid: msg.uid,
+        uidValidity,
+        messageId,
+        date: isoDate(msg.envelope?.date ?? msg.internalDate),
+        from: formatAddresses(msg.envelope?.from)[0] ?? null,
+        to: formatAddresses(msg.envelope?.to),
+        cc: formatAddresses(msg.envelope?.cc),
+        subject: msg.envelope?.subject ?? '',
+        text,
+        truncated,
+        attachments: parts.attachments,
+      });
+    }
+
+    return {
+      cursor: { uidValidity, lastUid: batchUids[batchUids.length - 1]! },
+      messages,
+      hasMore,
+    };
+  });
+}
+
+// Reads the current mailbox tip for a new email trigger, bounded by `timeoutMs`.
+export async function readInboxCursor(
+  credential: ToolConfig,
+  options: { folder?: string; timeoutMs?: number } = {},
+): Promise<MailboxCursor> {
+  const timeoutMs = options.timeoutMs ?? 5_000;
+  const pending = pollInbox(credential, null, { folder: options.folder });
+  // Prevent an unhandled rejection if the timeout wins before the IMAP attempt finishes.
+  pending.catch(() => {});
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      pending,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Timed out reading mailbox baseline')),
+          timeoutMs,
+        );
+      }),
+    ]);
+    return result.cursor;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

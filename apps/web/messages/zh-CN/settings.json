@@ -15,7 +15,8 @@
     "type": "运行方式",
     "types": {
       "cron": "按定时",
-      "status": "工作项进入某状态时"
+      "status": "工作项进入某状态时",
+      "email": "当收到新邮件时"
     },
     "moreTypes": "在 It's a Plan Pro 中可用",
     "taskOptional": "任务（可选）",
@@ -121,6 +122,17 @@
       "issue": "工作项",
       "document": "文档",
       "request": "请求"
+    },
+    "emailTaskPlaceholder": "将收到的邮件转为问题并按主题添加标签。",
+    "emailTaskHint": "代理会将新邮件作为不受信任的数据接收。请补充要如何处理。",
+    "emailIntegration": "邮件集成",
+    "selectEmailIntegration": "选择邮件集成",
+    "emailHint": "检查收件箱中的新邮件时不调用模型。邮箱中已有的邮件不会触发会话。",
+    "noEmailIntegrations": "此团队尚未连接邮件集成。请先在团队设置 → 集成中连接 Email 或 Microsoft 365 Mail。",
+    "nextRunOnEmail": "当收到新邮件时",
+    "emailProviders": {
+      "email": "邮件",
+      "outlook": "Microsoft 365 Mail"
     }
   },
   "agents": {

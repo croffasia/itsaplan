@@ -208,6 +208,7 @@ export const agentScheduleRoutes = new Elysia({
       try {
         row = await createAgentSchedule({
           projectId: project.id,
+          teamId: project.teamId,
           agentId: body.agentId,
           actorUserId: requireUser(user).id,
           name: requiredText(body.name, 'Name'),
@@ -231,7 +232,8 @@ export const agentScheduleRoutes = new Elysia({
         summary: 'Create an agent schedule',
         description:
           'Create a schedule that sends a task to an agent: on a cron, on each issue that enters ' +
-          'a column, or on a type this instance adds. It starts active unless status is set.',
+          'a column, when a new email arrives, or on a type this instance adds. It starts active ' +
+          'unless status is set.',
         ...mcpTool('create_agent_schedule'),
       },
     },
@@ -252,6 +254,9 @@ export const agentScheduleRoutes = new Elysia({
       const resuming = body.status === 'active' && current.status === 'paused';
       if (resuming && trigger.nextRunAt === undefined && current.cron !== null) {
         trigger.nextRunAt = nextCronRun(current.cron);
+      }
+      if (resuming && trigger.emailNextCheckAt === undefined && current.type === 'email') {
+        trigger.emailNextCheckAt = new Date();
       }
       const options =
         body.options === undefined
@@ -274,6 +279,7 @@ export const agentScheduleRoutes = new Elysia({
             ...(body.status !== undefined ? { status: body.status } : {}),
           },
           requireUser(user).id,
+          project.teamId,
         );
       } catch (err) {
         rethrowDuplicate(err, 'schedule');

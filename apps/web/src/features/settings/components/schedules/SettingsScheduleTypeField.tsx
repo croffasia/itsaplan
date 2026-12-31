@@ -5,6 +5,7 @@ import {
   Clock,
   FileText,
   Lock,
+  Mail,
   Merge,
   MessageSquare,
   SquareKanban,
@@ -77,6 +78,10 @@ export function SettingsScheduleTypeField({
           <SelectItem value="status">
             <SquareKanban />
             {t('types.status')}
+          </SelectItem>
+          <SelectItem value="email">
+            <Mail />
+            {t('types.email')}
           </SelectItem>
           <SelectSeparator />
           <SelectGroup>

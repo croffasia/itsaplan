@@ -23,7 +23,7 @@ export function emailMessageKey(message: {
 // untrusted block and inject fake instructions outside it.
 function escapeBoundaryTags(value: string): string {
   return value.replace(/<\/?\s*untrusted_email_content\s*>/gi, (tag) =>
-    tag.replace('<', '&lt;').replace('>', '&gt;'),
+    tag.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
   );
 }
 

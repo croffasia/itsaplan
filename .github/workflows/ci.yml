@@ -83,6 +83,23 @@ jobs:
       - name: Build
         run: bun run build
 
+  # The release workflow first builds these images after it has tagged, so a Dockerfile
+  # that no longer builds (a missing package.json copy, for example) would otherwise break
+  # a release. The compose gate below builds the worker image and a test variant of the
+  # api image.
+  images:
+    name: Build ${{ matrix.service }} image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, bot, web]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -f apps/${{ matrix.service }}/Dockerfile .
+
   test:
     name: Test suite
     runs-on: ubuntu-latest

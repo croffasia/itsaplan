@@ -892,26 +892,32 @@ export async function getFieldTriggerAgent(
   return { id: row.id, delaySec: row.delaySec };
 }
 
-// Replaces the member fields an agent reacts to. A field that is not a member field
-// holding agents in one of the agent's projects is dropped, so a stale id from a
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// The member fields an agent may react to, by field id. A field that is not a member
+// field holding agents in one of the agent's projects is dropped, so a stale id from a
 // client never links.
-async function setFieldTriggers(
-  agentId: number,
+async function allowedFieldTriggers(
   projectIds: number[],
   triggers: FieldTrigger[],
-): Promise<void> {
+): Promise<Map<number, number>> {
   const allowed = new Set(await listAgentMemberFieldIds(projectIds));
-  const byField = new Map(
+  return new Map(
     triggers.filter((t) => allowed.has(t.fieldId)).map((t) => [t.fieldId, t.delaySec]),
   );
-  await db.transaction(async (tx) => {
-    await tx.delete(agentFieldTrigger).where(eq(agentFieldTrigger.agentId, agentId));
-    if (byField.size > 0) {
-      await tx
-        .insert(agentFieldTrigger)
-        .values([...byField].map(([fieldId, delaySec]) => ({ agentId, fieldId, delaySec })));
-    }
-  });
+}
+
+async function setFieldTriggers(
+  tx: Transaction,
+  agentId: number,
+  byField: Map<number, number>,
+): Promise<void> {
+  await tx.delete(agentFieldTrigger).where(eq(agentFieldTrigger.agentId, agentId));
+  if (byField.size > 0) {
+    await tx
+      .insert(agentFieldTrigger)
+      .values([...byField].map(([fieldId, delaySec]) => ({ agentId, fieldId, delaySec })));
+  }
 }
 
 // True if the user id is the bot user of an agent working in this project. Validates
@@ -1072,6 +1078,7 @@ export async function createAgent(
   if (isInternal) await assertModelCredential(teamId, input.modelCredentialId);
   if (invocationUrl) await assertPublicHttpUrl(invocationUrl);
   const projectIds = await resolveTeamProjectIds(teamId, input.projectIds ?? []);
+  const fieldTriggers = await allowedFieldTriggers(projectIds, input.fieldTriggers ?? []);
   // An agent joins a project the way a person accepting an invite does: on the default
   // role, changed per project from the project's member list afterwards.
   const roleId = await getDefaultRoleId();
@@ -1121,6 +1128,7 @@ export async function createAgent(
           .insert(projectMember)
           .values(projectIds.map((projectId) => ({ projectId, userId, role: 'member', roleId })));
       }
+      if (fieldTriggers.size > 0) await setFieldTriggers(tx, row.id, fieldTriggers);
       return row.id;
     } catch (err) {
       rethrowDuplicate(err, 'An agent with this username');
@@ -1128,9 +1136,6 @@ export async function createAgent(
     }
   });
 
-  if (input.fieldTriggers?.length) {
-    await setFieldTriggers(agentId, projectIds, input.fieldTriggers);
-  }
   if (invocationUrl) await ensureInvocationSecret(agentId);
 
   // Issued outside the transaction: better-auth writes the key through its own
@@ -1145,44 +1150,37 @@ export async function createAgent(
 // so this is the whole of attaching and detaching: a project left out is detached, and
 // the runs, threads and issues it produced there are untouched. A project it already
 // works in keeps the role that membership carries.
-async function setAgentProjects(agent: AiAgentRow, projectIds: number[]): Promise<number[]> {
-  const wanted = await resolveTeamProjectIds(agent.teamId, projectIds);
-  const roleId = await getDefaultRoleId();
-  await db.transaction(async (tx) => {
+async function setAgentProjects(
+  tx: Transaction,
+  userId: string,
+  wanted: number[],
+  roleId: number | null,
+): Promise<void> {
+  await tx
+    .delete(projectMember)
+    .where(
+      and(
+        eq(projectMember.userId, userId),
+        wanted.length > 0 ? notInArray(projectMember.projectId, wanted) : undefined,
+      ),
+    );
+  // A column cannot keep assigning issues to an agent that no longer works in the
+  // project, the same rule remove_member follows.
+  await tx
+    .update(projectColumn)
+    .set({ autoAssignUserId: null })
+    .where(
+      and(
+        eq(projectColumn.autoAssignUserId, userId),
+        wanted.length > 0 ? notInArray(projectColumn.projectId, wanted) : undefined,
+      ),
+    );
+  if (wanted.length > 0) {
     await tx
-      .delete(projectMember)
-      .where(
-        and(
-          eq(projectMember.userId, agent.userId),
-          wanted.length > 0 ? notInArray(projectMember.projectId, wanted) : undefined,
-        ),
-      );
-    // A column cannot keep assigning issues to an agent that no longer works in the
-    // project, the same rule remove_member follows.
-    await tx
-      .update(projectColumn)
-      .set({ autoAssignUserId: null })
-      .where(
-        and(
-          eq(projectColumn.autoAssignUserId, agent.userId),
-          wanted.length > 0 ? notInArray(projectColumn.projectId, wanted) : undefined,
-        ),
-      );
-    if (wanted.length > 0) {
-      await tx
-        .insert(projectMember)
-        .values(
-          wanted.map((projectId) => ({
-            projectId,
-            userId: agent.userId,
-            role: 'member',
-            roleId,
-          })),
-        )
-        .onConflictDoNothing();
-    }
-  });
-  return wanted;
+      .insert(projectMember)
+      .values(wanted.map((projectId) => ({ projectId, userId, role: 'member', roleId })))
+      .onConflictDoNothing();
+  }
 }
 
 // Saves an internal agent's key secret, encrypted at rest, so its runtime can replay
@@ -1270,6 +1268,8 @@ export interface AgentPatch {
   invocationUrl?: string | null;
 }
 
+// Every check runs before the first write and the writes share one transaction, so a
+// refused patch leaves the agent as it was.
 export async function updateAgent(
   id: number,
   teamId: number,
@@ -1281,17 +1281,21 @@ export async function updateAgent(
   // Only an external agent is sent its work; an internal one runs here.
   const invocationUrl = agent.kind === 'external' ? patch.invocationUrl : undefined;
   if (invocationUrl) await assertPublicHttpUrl(invocationUrl);
-
-  // The display name lives on the bot user.
-  if (patch.name !== undefined) {
-    await db.update(user).set({ name: patch.name }).where(eq(user.id, agent.userId));
-  }
+  if (patch.username !== undefined) await assertUsernameFree(teamId, patch.username, id);
+  const wanted =
+    patch.projectIds !== undefined
+      ? await resolveTeamProjectIds(teamId, patch.projectIds)
+      : undefined;
+  const roleId = wanted !== undefined ? await getDefaultRoleId() : null;
+  // Checked against the projects after the patch, so a field trigger of a project the
+  // same call attaches is kept rather than dropped as unknown.
+  const fieldTriggers =
+    patch.fieldTriggers !== undefined
+      ? await allowedFieldTriggers(wanted ?? agent.projects.map((p) => p.id), patch.fieldTriggers)
+      : undefined;
 
   const set: Partial<typeof aiAgent.$inferInsert> = {};
-  if (patch.username !== undefined) {
-    await assertUsernameFree(teamId, patch.username, id);
-    set.username = patch.username;
-  }
+  if (patch.username !== undefined) set.username = patch.username;
   if (patch.modelCredentialId !== undefined) set.modelCredentialId = patch.modelCredentialId;
   if (patch.model !== undefined) set.model = patch.model;
   if (patch.instructions !== undefined) set.instructions = patch.instructions;
@@ -1308,26 +1312,26 @@ export async function updateAgent(
   if (patch.delegationDelaySec !== undefined) set.delegationDelaySec = patch.delegationDelaySec;
   if (patch.runnerScope !== undefined) set.runnerScope = patch.runnerScope;
   if (invocationUrl !== undefined) set.invocationUrl = invocationUrl;
-  if (Object.keys(set).length > 0) {
-    try {
-      await db
-        .update(aiAgent)
-        .set(set)
-        .where(and(eq(aiAgent.id, id), eq(aiAgent.teamId, teamId)));
-    } catch (err) {
-      rethrowDuplicate(err, 'An agent with this username');
-      throw err;
+
+  await db.transaction(async (tx) => {
+    // The display name lives on the bot user.
+    if (patch.name !== undefined) {
+      await tx.update(user).set({ name: patch.name }).where(eq(user.id, agent.userId));
     }
-  }
-  // The projects go first, so a field trigger of a project the same call attaches is
-  // kept rather than dropped as unknown.
-  const projectIds =
-    patch.projectIds !== undefined
-      ? await setAgentProjects(agent, patch.projectIds)
-      : agent.projects.map((p) => p.id);
-  if (patch.fieldTriggers !== undefined) {
-    await setFieldTriggers(id, projectIds, patch.fieldTriggers);
-  }
+    if (Object.keys(set).length > 0) {
+      try {
+        await tx
+          .update(aiAgent)
+          .set(set)
+          .where(and(eq(aiAgent.id, id), eq(aiAgent.teamId, teamId)));
+      } catch (err) {
+        rethrowDuplicate(err, 'An agent with this username');
+        throw err;
+      }
+    }
+    if (wanted !== undefined) await setAgentProjects(tx, agent.userId, wanted, roleId);
+    if (fieldTriggers !== undefined) await setFieldTriggers(tx, id, fieldTriggers);
+  });
   if (invocationUrl) await ensureInvocationSecret(id);
 
   return getAgentById(id, teamId);

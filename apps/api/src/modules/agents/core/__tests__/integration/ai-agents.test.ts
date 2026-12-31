@@ -881,6 +881,52 @@ describe('ai agents', () => {
     expect(res.status).toBe(409);
   });
 
+  it('saves no part of a patch refused with 409 for a taken username', async () => {
+    const { asOwner, teamId } = await setup();
+    const alpha = (
+      await createAgent(asOwner, 'MKT', { name: 'Alpha', username: 'alpha', kind: 'external' })
+    ).data!.agent;
+    await createAgent(asOwner, 'MKT', { name: 'Beta', username: 'beta', kind: 'external' });
+
+    const target = agents(asOwner, teamId)({ agentId: alpha.id });
+    const res = await target.patch({
+      name: 'Alpha renamed',
+      instructions: 'New instructions',
+      username: 'beta',
+    });
+    expect(res.status).toBe(409);
+
+    const after = await target.get();
+    expect(after.data).toMatchObject({ name: 'Alpha', username: 'alpha', instructions: null });
+  });
+
+  it('saves no part of a patch refused with 400 for a project of another team', async () => {
+    const { asOwner, teamId } = await setup();
+    const reviewer = (
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        ['custom-fields'].post({ name: 'Reviewer', fieldType: 'member', memberScope: 'agents' })
+    ).data!;
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'external' })
+    ).data!.agent;
+    const second = authedApi((await signUpTestUser()).cookie);
+    await createProject(second, { key: 'ENG', name: 'Engineering' });
+
+    const target = agents(asOwner, teamId)({ agentId: agent.id });
+    const res = await target.patch({
+      name: 'Bot renamed',
+      instructions: 'New instructions',
+      fieldTriggers: [{ fieldId: reviewer.id, delaySec: 60 }],
+      projectIds: [await projectIdOf(asOwner, 'MKT'), await projectIdOf(second, 'ENG')],
+    });
+    expect(res.status).toBe(400);
+
+    const after = await target.get();
+    expect(after.data).toMatchObject({ name: 'Bot', instructions: null, fieldTriggers: [] });
+    expect(after.data?.projects.map((p) => p.key)).toEqual(['MKT']);
+  });
+
   it('rejects an invalid username with 400', async () => {
     const { asOwner } = await setup();
     const res = await createAgent(asOwner, 'MKT', {

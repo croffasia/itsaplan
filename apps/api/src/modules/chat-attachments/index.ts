@@ -177,7 +177,7 @@ export const chatAttachmentRoutes = new Elysia({
 
   // Reads a stored file back: its metadata and, when the file holds one, its
   // content — a parsed table for a spreadsheet or document, the full text for a
-  // text file.
+  // text file or a document without a table.
   .get(
     '/chat-attachments/:publicId',
     async ({ params }) => {
@@ -195,8 +195,8 @@ export const chatAttachmentRoutes = new Elysia({
           'Read a file attached in the chat. Its id is in the [file: "name" (attachment id: …)] ' +
           'marker. The file is not on your filesystem: do not look for it on disk. Returns the ' +
           'metadata, plus the full text of a text file (.md, .txt, or a PDF converted on ' +
-          'upload, or a .docx without a table), or the column headers and first rows of a .xlsx, ' +
-          '.csv or .docx file. To turn a table into issues, map its columns with ' +
+          'upload) or of a .docx without a table, or the column headers and first rows of a ' +
+          '.xlsx, .csv or .docx file. To turn a table into issues, map its columns with ' +
           'prepare_issue_import.',
         ...mcpTool('read_chat_attachment'),
       },

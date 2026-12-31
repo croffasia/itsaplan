@@ -293,11 +293,12 @@
     "filters": {
       "all": "모든 세션",
       "failed": "실패",
-      "pending": "대기 중",
+      "pending": "진행 중",
       "success": "성공"
     },
     "status": {
-      "pending": "대기 중",
+      "queued": "대기 중",
+      "running": "실행 중",
       "success": "성공",
       "failed": "실패",
       "canceled": "취소됨"
@@ -319,7 +320,8 @@
     "successRate": "성공률",
     "runs": "{count, plural, one {세션 #개} other {세션 #개}}",
     "failed": "{count}회 실패",
-    "queued": "{count}회 대기 중"
+    "queued": "{count}회 대기 중",
+    "running": "{count}회 실행 중"
   },
   "webhookHealth": {
     "deliveries": "전송",

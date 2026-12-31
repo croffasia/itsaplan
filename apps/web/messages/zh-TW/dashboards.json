@@ -293,11 +293,12 @@
     "filters": {
       "all": "全部工作階段",
       "failed": "失敗",
-      "pending": "已排隊",
+      "pending": "進行中",
       "success": "成功"
     },
     "status": {
-      "pending": "已排隊",
+      "queued": "已排隊",
+      "running": "執行中",
       "success": "成功",
       "failed": "失敗",
       "canceled": "已取消"
@@ -319,7 +320,8 @@
     "successRate": "成功率",
     "runs": "{count, plural, other {# 個工作階段}}",
     "failed": "{count} 次失敗",
-    "queued": "{count} 次已排隊"
+    "queued": "{count} 次已排隊",
+    "running": "{count} 次執行中"
   },
   "webhookHealth": {
     "deliveries": "次投遞",

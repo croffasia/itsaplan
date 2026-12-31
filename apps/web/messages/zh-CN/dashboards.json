@@ -293,11 +293,12 @@
     "filters": {
       "all": "全部会话",
       "failed": "失败",
-      "pending": "已排队",
+      "pending": "进行中",
       "success": "成功"
     },
     "status": {
-      "pending": "已排队",
+      "queued": "已排队",
+      "running": "运行中",
       "success": "成功",
       "failed": "失败",
       "canceled": "已取消"
@@ -319,7 +320,8 @@
     "successRate": "成功率",
     "runs": "{count, plural, other {# 个会话}}",
     "failed": "{count} 次失败",
-    "queued": "{count} 次已排队"
+    "queued": "{count} 次已排队",
+    "running": "{count} 次运行中"
   },
   "webhookHealth": {
     "deliveries": "次投递",

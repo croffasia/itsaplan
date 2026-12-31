@@ -293,11 +293,12 @@
     "filters": {
       "all": "Усі сесії",
       "failed": "Невдалі",
-      "pending": "У черзі",
+      "pending": "У роботі",
       "success": "Успішні"
     },
     "status": {
-      "pending": "у черзі",
+      "queued": "у черзі",
+      "running": "виконується",
       "success": "успіх",
       "failed": "збій",
       "canceled": "скасовано"
@@ -319,7 +320,8 @@
     "successRate": "успішних сесій",
     "runs": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",
     "failed": "{count} зі збоєм",
-    "queued": "{count} у черзі"
+    "queued": "{count} у черзі",
+    "running": "{count} у роботі"
   },
   "webhookHealth": {
     "deliveries": "доставок",

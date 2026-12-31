@@ -293,11 +293,12 @@
     "filters": {
       "all": "All sessions",
       "failed": "Failed",
-      "pending": "Queued",
+      "pending": "In progress",
       "success": "Succeeded"
     },
     "status": {
-      "pending": "queued",
+      "queued": "queued",
+      "running": "running",
       "success": "success",
       "failed": "failed",
       "canceled": "canceled"
@@ -319,7 +320,8 @@
     "successRate": "success rate",
     "runs": "{count, plural, one {# session} other {# sessions}}",
     "failed": "{count} failed",
-    "queued": "{count} queued"
+    "queued": "{count} queued",
+    "running": "{count} running"
   },
   "webhookHealth": {
     "deliveries": "deliveries",

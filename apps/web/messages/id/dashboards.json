@@ -293,11 +293,12 @@
     "filters": {
       "all": "Semua sesi",
       "failed": "Gagal",
-      "pending": "Dalam antrean",
+      "pending": "Sedang berjalan",
       "success": "Berhasil"
     },
     "status": {
-      "pending": "dalam antrean",
+      "queued": "dalam antrean",
+      "running": "berjalan",
       "success": "berhasil",
       "failed": "gagal",
       "canceled": "dibatalkan"
@@ -319,7 +320,8 @@
     "successRate": "tingkat keberhasilan",
     "runs": "{count, plural, one {# sesi} other {# sesi}}",
     "failed": "{count} gagal",
-    "queued": "{count} dalam antrean"
+    "queued": "{count} dalam antrean",
+    "running": "{count} berjalan"
   },
   "webhookHealth": {
     "deliveries": "pengiriman",

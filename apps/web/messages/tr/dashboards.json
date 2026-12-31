@@ -293,11 +293,12 @@
     "filters": {
       "all": "Tüm oturumlar",
       "failed": "Başarısız",
-      "pending": "Sırada",
+      "pending": "Devam ediyor",
       "success": "Başarılı"
     },
     "status": {
-      "pending": "sırada",
+      "queued": "sırada",
+      "running": "çalışıyor",
       "success": "başarılı",
       "failed": "başarısız",
       "canceled": "iptal edildi"
@@ -319,7 +320,8 @@
     "successRate": "başarı oranı",
     "runs": "{count, plural, one {# oturum} other {# oturum}}",
     "failed": "{count} başarısız",
-    "queued": "{count} sırada"
+    "queued": "{count} sırada",
+    "running": "{count} çalışıyor"
   },
   "webhookHealth": {
     "deliveries": "teslimat",

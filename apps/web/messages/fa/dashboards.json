@@ -293,11 +293,12 @@
     "filters": {
       "all": "همه نشست‌ها",
       "failed": "ناموفق",
-      "pending": "در صف",
+      "pending": "در حال انجام",
       "success": "موفق"
     },
     "status": {
-      "pending": "در صف",
+      "queued": "در صف",
+      "running": "در حال اجرا",
       "success": "موفق",
       "failed": "ناموفق",
       "canceled": "لغوشده"
@@ -319,7 +320,8 @@
     "successRate": "نرخ موفقیت",
     "runs": "{count, plural, one {# نشست} other {# نشست}}",
     "failed": "{count} ناموفق",
-    "queued": "{count} در صف"
+    "queued": "{count} در صف",
+    "running": "{count} در حال اجرا"
   },
   "webhookHealth": {
     "deliveries": "تحویل‌ها",

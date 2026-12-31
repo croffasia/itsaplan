@@ -1,5 +1,5 @@
 import type { BreakdownBy } from '@/utils/dashboardWidgets';
-import type { AgentRunStatus, AgentRunTrigger } from '@/lib/api/endpoints/agents';
+import type { AgentRun, AgentRunStatus, AgentRunTrigger } from '@/lib/api/endpoints/agents';
 import { request } from '@/lib/api/core/client';
 import type { ActivityPage, FeedCursor } from '@/lib/api/endpoints/activity';
 
@@ -75,6 +75,7 @@ export interface BurnupParams {
 export interface AgentRunFeedItem {
   id: number;
   status: AgentRunStatus;
+  executionState: AgentRun['executionState'];
   trigger: AgentRunTrigger;
   agentId: number;
   agentName: string;
@@ -91,6 +92,8 @@ export interface AgentRunStats {
   success: number;
   failed: number;
   pending: number;
+  queued: number;
+  running: number;
 }
 
 // Webhook delivery health over a window plus the subscription split (webhook health widget).

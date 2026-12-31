@@ -16,8 +16,8 @@ import WidgetEmpty from './WidgetEmpty';
 // `dashboards.agentRuns.filters`.
 export const STATUS_FILTER = ['all', 'failed', 'pending', 'success'] as const;
 
-function statusVariant(status: AgentRunFeedItem['status']) {
-  switch (status) {
+function statusVariant(state: AgentRunFeedItem['executionState']) {
+  switch (state) {
     case 'success':
       return 'secondary';
     case 'failed':
@@ -67,8 +67,8 @@ export default function AgentRunsWidget({
           const own = projectOfIssue(project, r.projectId).project;
           return (
             <li key={r.id} className="flex items-start gap-2 text-sm">
-              <Badge variant={statusVariant(r.status)} className="mt-0.5 shrink-0">
-                {t(`status.${r.status}`)}
+              <Badge variant={statusVariant(r.executionState)} className="mt-0.5 shrink-0">
+                {t(`status.${r.executionState}`)}
               </Badge>
               <div className="min-w-0 flex-1">
                 <span className="text-foreground/80">{r.agentName}</span>{' '}

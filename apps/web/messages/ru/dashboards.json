@@ -293,11 +293,12 @@
     "filters": {
       "all": "Все сессии",
       "failed": "Неудачные",
-      "pending": "В очереди",
+      "pending": "В работе",
       "success": "Успешные"
     },
     "status": {
-      "pending": "в очереди",
+      "queued": "в очереди",
+      "running": "выполняется",
       "success": "успех",
       "failed": "сбой",
       "canceled": "отменена"
@@ -319,7 +320,8 @@
     "successRate": "успешных сессий",
     "runs": "{count, plural, one {# сессия} few {# сессии} many {# сессий} other {# сессии}}",
     "failed": "{count} со сбоем",
-    "queued": "{count} в очереди"
+    "queued": "{count} в очереди",
+    "running": "{count} в работе"
   },
   "webhookHealth": {
     "deliveries": "доставок",

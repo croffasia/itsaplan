@@ -18,6 +18,7 @@ import {
 import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import type { AgentRunTrigger } from '#modules/agents/model';
+import { executionState } from '#modules/agents/core/run-queue';
 import type { ActorSource } from '#modules/issues/activity';
 import { runVisibleTo } from '#modules/agents/core/run-visibility';
 import { internalCommentProjects, shownEntriesAcross } from '#modules/issues/internal-comments';
@@ -726,6 +727,7 @@ export interface AgentRunFeedItem {
   id: number;
   projectId: number;
   status: string;
+  executionState: 'queued' | 'running' | 'success' | 'failed' | 'canceled';
   trigger: AgentRunTrigger;
   agentId: number;
   agentName: string;
@@ -752,6 +754,7 @@ export async function listAgentRunFeed(
       id: agentRun.id,
       projectId: agentRun.projectId,
       status: agentRun.status,
+      executionState,
       trigger: agentRun.trigger,
       agentId: agentRun.agentId,
       agentName: aiAgent.username,
@@ -772,6 +775,7 @@ export async function listAgentRunFeed(
     id: r.id,
     projectId: r.projectId,
     status: r.status,
+    executionState: r.executionState,
     trigger: r.trigger as AgentRunFeedItem['trigger'],
     agentId: r.agentId,
     agentName: r.agentName,
@@ -788,7 +792,10 @@ export interface AgentRunStatsDto {
   total: number;
   success: number;
   failed: number;
+  // A pending run is either waiting or being worked on; queued and running split it.
   pending: number;
+  queued: number;
+  running: number;
 }
 
 // Agent run outcome counts over the last `days` days for the projects. Backs the
@@ -799,7 +806,11 @@ export async function getAgentRunStats(
   days: number,
 ): Promise<AgentRunStatsDto> {
   const rows = await db
-    .select({ status: agentRun.status, count: sql<number>`count(*)::int` })
+    .select({
+      status: agentRun.status,
+      count: sql<number>`count(*)::int`,
+      running: sql<number>`(count(*) FILTER (WHERE ${executionState} = 'running'))::int`,
+    })
     .from(agentRun)
     .where(
       and(
@@ -810,12 +821,23 @@ export async function getAgentRunStats(
     )
     .groupBy(agentRun.status);
 
-  const stats: AgentRunStatsDto = { total: 0, success: 0, failed: 0, pending: 0 };
+  const stats: AgentRunStatsDto = {
+    total: 0,
+    success: 0,
+    failed: 0,
+    pending: 0,
+    queued: 0,
+    running: 0,
+  };
   for (const r of rows) {
     stats.total += r.count;
     if (r.status === 'success') stats.success = r.count;
     else if (r.status === 'failed') stats.failed = r.count;
-    else if (r.status === 'pending') stats.pending = r.count;
+    else if (r.status === 'pending') {
+      stats.pending = r.count;
+      stats.running = r.running;
+      stats.queued = r.count - r.running;
+    }
   }
   return stats;
 }

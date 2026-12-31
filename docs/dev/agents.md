@@ -123,7 +123,15 @@ page works in several projects at once.
 - Adding a tool of a custom MCP server approves its name, description and input schema at the
   server's URL. After a change of any of them, agents do not get the tool until a member with
   `agent_tools: edit` approves it again. A change of the server's headers or label keeps the
-  approval.
+  approval. Only a person signed in to the app adds or approves such a tool, never an API key.
+- Every tool of a custom MCP server counts as one that writes, also when the server marks it as
+  read-only. A team can pick it in team settings, Approvals, and a run is not retried after a call
+  of it.
+- An approval rule for such a tool is stored by the tool's name, without the server. It covers the
+  tools of that name on every custom MCP server of the team. It stays after the tool or the
+  credential is deleted, and applies when they are added again.
+- A call that waits for approval runs only while the tool has the definition and the server address
+  it had when the agent called it. Otherwise the approved request fails and the agent is told.
 
 ### Limitations
 

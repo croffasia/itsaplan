@@ -1,17 +1,16 @@
 import { Elysia, t } from 'elysia';
 import { mcpTool } from '#mcp/generate';
 import { teamParams } from '#modules/teams/model';
-import { requireBrowserSession, requireUser, type AuthUser } from '#shared/access';
+import { requireUser } from '#shared/access';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
-import { HttpError } from '#shared/lib';
 import { paginate } from '#shared/pagination';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { idList } from '#shared/schemas';
 import { resolveDiscussion } from '#modules/discussions/service';
 import { initiativeIssueProjects } from '#modules/initiatives/access';
-import { isAgentUser } from '../core/service';
+import { requirePerson } from '../core/helpers/person';
 import { isOnWorkItems } from './access';
 import { listApprovalActionOptions, listApprovalActions } from './actions';
 import { approve, assign, reject } from './decide';
@@ -42,15 +41,6 @@ import {
 } from './service';
 
 const PAGE_SIZE = 25;
-
-// Only a person signed in to the app decides: a client with someone's API key may be an agent.
-async function requirePerson(user: AuthUser | null, request: Request): Promise<string> {
-  const message = 'Only a person signed in to the app can do this';
-  requireBrowserSession(request, message);
-  const { id } = requireUser(user);
-  if (await isAgentUser(id)) throw new HttpError(403, message);
-  return id;
-}
 
 const channelOf = (channel: 'agents' | number | undefined) =>
   channel === 'agents' ? null : channel;

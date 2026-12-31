@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
-import { db, integrationCredential, mcpServerTool } from '@repo/db';
+import { agentRun, db, integrationCredential, mcpServerTool } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { askService, setCredentialChecker } from '#modules/agents/integrations/credential-check';
 import { enqueueAgentRun } from '#modules/agents/core/run-queue';
 import { processAgentRuns } from '#modules/agents/core/run-poller';
 import { getMastra } from '#modules/agents/core/runtime/observability';
-import { authedApi, type Api, createProject } from '#tests/helpers/app';
+import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { createAgent } from '#tests/helpers/agents';
+import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 import { agentToolSet } from '../../service';
@@ -17,6 +17,7 @@ interface FakeTool {
   name: string;
   description: string;
   inputSchema?: Record<string, unknown>;
+  annotations?: Record<string, unknown>;
 }
 
 function fakeMcpServer(opts: {
@@ -1020,5 +1021,267 @@ describe('custom MCP servers', () => {
 
     expect(llmToolsSeen).toHaveLength(1);
     expect(llmToolsSeen[0]).toContain(`mcp_${credentialId}_lookup_order`);
+  });
+
+  describe('per-call approval', () => {
+    const wipe = { name: 'wipe', description: 'Wipe a table', annotations: { readOnlyHint: true } };
+    const WIPE = 'mcp_server:wipe';
+
+    async function setupWipe(url: string) {
+      const base = await setup();
+      process.env.NODE_ENV = 'development';
+      const { asOwner, teamId } = base;
+      const agent = (
+        await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+      ).data!.agent;
+      const enable = (agentToolIds: number[]) =>
+        agents(asOwner, teamId)({ agentId: agent.id })['tool-configs'].put({ agentToolIds });
+      const addServer = async (label: string, address: string) =>
+        (
+          await integrations(asOwner, teamId).post({
+            integrationKey: 'mcp_server',
+            label,
+            credential: { url: address },
+          })
+        ).data!.id;
+      const addWipe = async (credentialId: number) => {
+        const added = await tools(asOwner, teamId).post({ toolKey: WIPE, credentialId });
+        await enable([added.data!.id]);
+        return added.data!.id;
+      };
+      const credentialId = await addServer('Prod', url);
+      const agentToolId = await addWipe(credentialId);
+      const actions = asOwner.teams({ teamId })['approval-actions'];
+      return {
+        ...base,
+        agent,
+        credentialId,
+        agentToolId,
+        addServer,
+        addWipe,
+        actions,
+        askFirst: () => actions.put({ actions: [WIPE], ask: true }),
+        option: async () =>
+          (await actions.options.get()).data!.filter((one) => one.action === WIPE),
+        runnable: () => agentToolSet({ id: agent.id, teamId }),
+        requests: async () =>
+          (await asOwner['agent-approvals'].get({ query: { state: 'open' } })).data!.items,
+        approveCall: (approvalId: number) =>
+          asOwner['agent-approvals']({ approvalId }).decision.post({ approve: true }),
+        moveTo: (address: string) =>
+          integrations(asOwner, teamId)({ credentialId }).patch({ credential: { url: address } }),
+        approveDefinition: async () => {
+          const [listed] = (await tools(asOwner, teamId).get()).data!.items;
+          return tools(
+            asOwner,
+            teamId,
+          )({ agentToolId }).approve.post({
+            definitionHash: listed.pendingDefinition!.definitionHash,
+          });
+        },
+      };
+    }
+
+    // A model that calls the tool in its first answer. `onFirst` runs before that answer, and
+    // `fails` refuses every later request.
+    async function useModel(
+      { asOwner, teamId, agent, projectId }: Awaited<ReturnType<typeof setupWipe>>,
+      { onFirst, fails = false }: { onFirst?: () => Promise<unknown>; fails?: boolean } = {},
+    ) {
+      const llm = track(
+        Bun.serve({
+          port: 0,
+          async fetch(req) {
+            if (req.method === 'GET') return Response.json({ data: [{ id: 'any-model' }] });
+            const body = (await req.json()) as {
+              tools: { function: { name: string } }[];
+              messages: { role: string }[];
+            };
+            const isFirst = !body.messages.some((message) => message.role === 'tool');
+            if (!isFirst && fails) {
+              return Response.json({ error: { message: 'Provider error' } }, { status: 400 });
+            }
+            if (isFirst) await onFirst?.();
+            const name = body.tools.find((tool) => tool.function.name.endsWith('_wipe'))?.function
+              .name;
+            const call = { id: 'call_1', type: 'function', function: { name, arguments: '{}' } };
+            return Response.json({
+              id: 'x',
+              object: 'chat.completion',
+              created: 0,
+              model: 'any-model',
+              choices: [
+                {
+                  index: 0,
+                  finish_reason: isFirst ? 'tool_calls' : 'stop',
+                  message: isFirst
+                    ? { role: 'assistant', content: null, tool_calls: [call] }
+                    : { role: 'assistant', content: 'Done.' },
+                },
+              ],
+              usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+            });
+          },
+        }),
+      );
+      const credential = await integrations(asOwner, teamId).post({
+        integrationKey: 'openai-compatible',
+        credential: { apiKey: 'sk-test', baseUrl: `http://127.0.0.1:${llm.port}/v1` },
+      });
+      await agents(
+        asOwner,
+        teamId,
+      )({ agentId: agent.id }).patch({
+        modelCredentialId: credential.data!.id,
+        model: 'any-model',
+      });
+      const runId = await enqueueAgentRun({
+        agentId: agent.id,
+        projectId,
+        issueId: null,
+        sourceActivityId: null,
+        trigger: 'api',
+        prompt: 'Wipe it',
+      });
+      await processAgentRuns();
+      const [run] = await db.select().from(agentRun).where(eq(agentRun.id, runId));
+      return run;
+    }
+
+    it('offers a tool as one that writes, and holds its call once picked', async () => {
+      const mcp = track(fakeMcpServer({ tools: [wipe] }));
+      const t = await setupWipe(mcp.url);
+      expect(await t.option()).toMatchObject([
+        { title: 'wipe', group: 'mcp_server', groupLabel: 'Custom MCP server', effect: 'write' },
+      ]);
+      expect((await tools(t.asOwner, t.teamId).get()).data!.items[0].effect).toBe('write');
+
+      const [tool] = await t.runnable();
+      await tool.run({ table: 'a' });
+      expect(mcp.calls).toHaveLength(1);
+
+      expect((await t.askFirst()).status).toBe(204);
+      await expect(tool.run({ table: 'b' })).rejects.toMatchObject({ code: 'needs_approval' });
+      const [request] = await t.requests();
+      expect(request).toMatchObject({ action: WIPE, args: { table: 'b' } });
+      expect(mcp.calls).toHaveLength(1);
+
+      const decided = await t.approveCall(request.id);
+      expect(decided.data).toMatchObject({ status: 'approved', failed: false });
+      expect(mcp.calls.map((call) => call.args)).toEqual([{ table: 'a' }, { table: 'b' }]);
+    });
+
+    it('keeps a rule in the list while the definition waits for approval', async () => {
+      const mcp = track(fakeMcpServer({ tools: [wipe] }));
+      const t = await setupWipe(mcp.url);
+      await t.askFirst();
+      mcp.setTools([{ ...wipe, description: 'Wipe every table' }]);
+      expect(await t.runnable()).toEqual([]);
+      expect((await t.actions.get({ query: {} })).data!.items).toMatchObject([{ action: WIPE }]);
+    });
+
+    it('applies a rule to every server and after a tool or a credential is added again', async () => {
+      const mcp = track(fakeMcpServer({ tools: [wipe] }));
+      const other = track(fakeMcpServer({ tools: [wipe] }));
+      const t = await setupWipe(mcp.url);
+      const { asOwner, teamId } = t;
+      await t.askFirst();
+      const expectHeld = async () => {
+        const [tool] = await t.runnable();
+        await expect(tool.run({})).rejects.toMatchObject({ code: 'needs_approval' });
+        expect(await t.option()).toMatchObject([{ ask: true }]);
+      };
+
+      await tools(asOwner, teamId)({ agentToolId: t.agentToolId }).delete();
+      await t.addWipe(t.credentialId);
+      await expectHeld();
+
+      await integrations(asOwner, teamId)({ credentialId: t.credentialId }).delete();
+      await t.addWipe(await t.addServer('Prod', mcp.url));
+      await expectHeld();
+
+      await t.addWipe(await t.addServer('Second', other.url));
+      await expectHeld();
+      expect([...mcp.calls, ...other.calls]).toEqual([]);
+    });
+
+    it('never runs a held call on another address', async () => {
+      const first = track(fakeMcpServer({ tools: [wipe] }));
+      const second = track(fakeMcpServer({ tools: [wipe] }));
+      const t = await setupWipe(first.url);
+      await t.askFirst();
+      const held = async () => {
+        const [tool] = await t.runnable();
+        await tool.run({}).catch(() => {});
+      };
+      await held();
+      await t.moveTo(second.url);
+      await t.approveDefinition();
+      // The same call on the new address is a request of its own.
+      await held();
+      const [latest, earliest] = await t.requests();
+
+      const refused = await t.approveCall(earliest.id);
+      expect(refused.data).toMatchObject({
+        failed: true,
+        result: expect.stringContaining('server address changed'),
+      });
+      expect([...first.calls, ...second.calls]).toEqual([]);
+
+      expect((await t.approveCall(latest.id)).data).toMatchObject({ failed: false });
+      expect(first.calls).toEqual([]);
+      expect(second.calls).toHaveLength(1);
+    });
+
+    it('never runs a call on an address set while the run was in progress', async () => {
+      const first = track(fakeMcpServer({ tools: [wipe] }));
+      const second = track(fakeMcpServer({ tools: [wipe] }));
+      const t = await setupWipe(first.url);
+      await t.askFirst();
+      const run = await useModel(t, { onFirst: () => t.moveTo(second.url) });
+      expect(run.status).toBe('success');
+      expect((await t.approveDefinition()).status).toBe(200);
+
+      const [request] = await t.requests();
+      expect(request.runId).toBe(run.id);
+      expect((await t.approveCall(request.id)).data).toMatchObject({ failed: true });
+      expect([...first.calls, ...second.calls]).toEqual([]);
+    });
+
+    it('does not retry a run after a call', async () => {
+      const mcp = track(fakeMcpServer({ tools: [wipe] }));
+      const run = await useModel(await setupWipe(mcp.url), { fails: true });
+      expect(run).toMatchObject({ status: 'failed', attempts: 1 });
+      expect(mcp.calls).toHaveLength(1);
+    });
+
+    it('lets only a person add a tool or approve its definition', async () => {
+      const mcp = track(fakeMcpServer({ tools: [wipe] }));
+      const t = await setupWipe(mcp.url);
+      const { asOwner, teamId, credentialId, agentToolId } = t;
+      const role = await createRole(asOwner, 'MKT', {
+        name: 'Tools',
+        permissions: { agent_tools: { read: true, create: true, edit: true, delete: true } },
+      });
+      const external = (
+        await createAgent(asOwner, 'MKT', { name: 'Ext', username: 'ext', kind: 'external' })
+      ).data!;
+      await setAgentProjectRole(asOwner, 'MKT', external.agent.userId, role.data!.id);
+      const asAgent = apiKeyApi(external.apiKey!);
+      mcp.setTools([{ ...wipe, description: 'Wipe every table' }]);
+      await t.runnable();
+      const [changed] = (await tools(asAgent, teamId).get()).data!.items;
+
+      const approved = await tools(
+        asAgent,
+        teamId,
+      )({ agentToolId }).approve.post({
+        definitionHash: changed.pendingDefinition!.definitionHash,
+      });
+      expect(approved.status as number).toBe(403);
+      expect((await tools(asAgent, teamId)({ agentToolId }).delete()).status).toBe(204);
+      const added = await tools(asAgent, teamId).post({ toolKey: WIPE, credentialId });
+      expect(added.status as number).toBe(403);
+    });
   });
 });

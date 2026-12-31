@@ -164,6 +164,9 @@ async function call(
   const tools = await agentToolSet(agent, { runId: row.runId ?? undefined });
   const tool = tools.find(({ id }) => id === row.agentToolId);
   if (!tool) throw new HttpError(404, 'The agent no longer has this tool');
+  if ((tool.definitionHash ?? null) !== row.toolDefinitionHash) {
+    throw new HttpError(409, 'The tool or its server address changed after the agent asked');
+  }
   return { value: await tool.runApproved(row.args), failed: false };
 }
 

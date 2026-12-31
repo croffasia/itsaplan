@@ -7,9 +7,10 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { teamParams } from '#modules/teams/model';
+import { requirePerson } from '../core/helpers/person';
 import { agentInTeam, agentScopeOf, assertFullAgentAccess } from '../core/service';
 import { actionCatalog } from '../core/runtime/tools/route-tools';
-import { listTeamMcpServerTools } from '../integrations/mcp-tools';
+import { isMcpToolKey, listTeamMcpServerTools } from '../integrations/mcp-tools';
 import {
   AgentToolListResponse,
   AgentToolPageResponse,
@@ -122,7 +123,9 @@ export const agentToolRoutes = new Elysia({
 
   .post(
     '/teams/:teamId/agent-tools',
-    async ({ membership, body, set }) => {
+    async ({ membership, body, set, user, request }) => {
+      // Adding a custom MCP tool approves its current definition.
+      if (isMcpToolKey(body.toolKey)) await requirePerson(user, request);
       set.status = 201;
       return createAgentTool(membership.teamId, body);
     },
@@ -135,14 +138,16 @@ export const agentToolRoutes = new Elysia({
         summary: 'Configure a tool',
         description:
           'Bind a tool to an integration credential. A tool whose integration needs no ' +
-          'credential is configured without one.',
+          'credential is configured without one. A tool of a custom MCP server is added by a ' +
+          'person signed in to the app.',
       },
     },
   )
 
   .post(
     '/teams/:teamId/agent-tools/:agentToolId/approve',
-    async ({ params, membership, body }) => {
+    async ({ params, membership, body, user, request }) => {
+      await requirePerson(user, request);
       const updated = await approveAgentTool(
         params.agentToolId,
         membership.teamId,

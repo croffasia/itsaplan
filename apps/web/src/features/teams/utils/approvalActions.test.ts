@@ -29,6 +29,38 @@ describe('approvalActionNote', () => {
   });
 });
 
+describe('approvalGroups', () => {
+  it('lists custom MCP servers, whose tools are not in the catalog, and no other integration without tools', () => {
+    const integration = (key: string) => ({
+      key,
+      label: key,
+      description: '',
+      kind: 'tool' as const,
+      credentialSchema: [],
+      tools: [],
+    });
+    const groups = approvalGroups([integration('mcp_server'), integration('storage')], [], {
+      app: 'Built-in',
+      own: 'Custom tools',
+    });
+    assert.deepEqual(
+      groups.map((group) => group.key),
+      [APP_GROUP, 'mcp_server'],
+    );
+    const [entry] = approvalEntries(
+      groups,
+      [action('mcp_server:wipe', { group: 'mcp_server' })],
+      [],
+      '',
+      (effect) => effect,
+    );
+    assert.deepEqual(
+      entry!.tools.map((tool) => tool.toolKey),
+      ['mcp_server:wipe'],
+    );
+  });
+});
+
 describe('approvalEntries', () => {
   const groups = approvalGroups([], ['http'], { app: 'Built-in', own: 'Custom tools' });
   const entries = (query: string, actions: ApprovalAction[]) =>

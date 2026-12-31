@@ -40,6 +40,7 @@ interface HeldCall {
   // The address of a route tool.
   path?: string;
   agentToolId: number | null;
+  toolDefinitionHash?: string;
   args: Record<string, unknown>;
   projectId: number | null;
   issueIds: number[];
@@ -95,6 +96,7 @@ export async function holdToolCall(call: {
   effect: ToolEffect | undefined;
   tool: string;
   agentToolId: number;
+  toolDefinitionHash?: string;
   args: Record<string, unknown>;
 }): Promise<void> {
   const { effect, ...held } = call;
@@ -220,6 +222,7 @@ async function hold(call: HeldCall): Promise<HttpError> {
         subject,
         tool,
         agentToolId,
+        toolDefinitionHash: call.toolDefinitionHash,
         args,
         internal,
         boundProjectIds: caller.boundProjectIds,
@@ -246,7 +249,7 @@ async function hold(call: HeldCall): Promise<HttpError> {
 // The request that waits already for the same call. Another run or chat makes one of its own, since
 // each goes on with its own decision.
 async function openRequest(
-  { agent, action, agentToolId, work }: HeldCall,
+  { agent, action, agentToolId, toolDefinitionHash, work }: HeldCall,
   args: Record<string, unknown>,
   executor: DbExecutor = db,
 ): Promise<{ id: number } | undefined> {
@@ -264,6 +267,9 @@ async function openRequest(
         agentToolId == null
           ? isNull(agentApproval.agentToolId)
           : eq(agentApproval.agentToolId, agentToolId),
+        toolDefinitionHash === undefined
+          ? isNull(agentApproval.toolDefinitionHash)
+          : eq(agentApproval.toolDefinitionHash, toolDefinitionHash),
         eq(agentApproval.args, sql`${JSON.stringify(args)}::jsonb`),
       ),
     )

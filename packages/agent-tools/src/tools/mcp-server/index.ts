@@ -18,7 +18,7 @@ export const mcpServer: Integration = {
       type: 'url',
       required: true,
       placeholder: 'https://mcp.example.com/mcp',
-      help: 'Streamable HTTP endpoint URL of the MCP server.',
+      help: 'Streamable HTTP endpoint URL of the MCP server. Everyone who can read integrations sees it, so put tokens in Headers.',
     },
     {
       key: 'headers',

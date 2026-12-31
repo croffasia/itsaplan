@@ -152,7 +152,7 @@ async function describeRows(teamId: number, rows: StoredRow[]): Promise<AgentToo
                 definitionHash: discovered.definitionHash,
               }
             : null,
-        effect: null,
+        effect: MCP_TOOL_EFFECT,
         createdAt: iso(row.createdAt),
       };
     }
@@ -443,6 +443,8 @@ export interface RunnableTool {
   images?: boolean;
   // What a call changes; absent for a tool that only reads.
   effect?: ToolEffect;
+  // The approved definition of a custom MCP tool, its server address included.
+  definitionHash?: string;
   run: (input: Record<string, unknown>) => Promise<unknown>;
   runApproved: (input: Record<string, unknown>) => Promise<unknown>;
 }
@@ -453,6 +455,9 @@ type Runnable = Omit<RunnableTool, 'run'> & {
 };
 
 const MAX_MCP_DESCRIPTION_CHARS = 4096;
+
+// The api cannot tell which tools of an MCP server only read.
+const MCP_TOOL_EFFECT: ToolEffect = 'write';
 
 // Connects to each unique custom MCP server that the agent has enabled tools on and builds
 // live Runnable entries for the matching tools. An unreachable server contributes no tools
@@ -502,6 +507,8 @@ async function loadMcpToolsForRun(
           id: row.id,
           action: row.toolKey,
           title: def.name,
+          effect: MCP_TOOL_EFFECT,
+          definitionHash: row.definitionHash,
           name: mcpRuntimeName(credentialId, def.name),
           description: def.description.slice(0, MAX_MCP_DESCRIPTION_CHARS) || def.name,
           inputSchema: jsonSchemaInput(def.inputSchema),
@@ -586,6 +593,7 @@ export async function agentToolSet(
         effect: tool.effect,
         tool: name,
         agentToolId: tool.id,
+        toolDefinitionHash: tool.definitionHash,
         args: input,
       });
       return tool.runApproved(input);

@@ -1085,6 +1085,8 @@ export const agentApproval = pgTable(
     // credential. Null for a route tool.
     tool: text('tool').notNull(),
     agentToolId: integer('agent_tool_id').references(() => agentTool.id, { onDelete: 'set null' }),
+    // The definition_hash of a custom MCP tool when the agent called it.
+    toolDefinitionHash: text('tool_definition_hash'),
     args: jsonb('args').$type<Record<string, unknown>>().notNull(),
     // The call writes, answers or changes an internal comment, is about an internal file or was
     // made in an internal run: who does not read internal comments is told only that.

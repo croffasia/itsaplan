@@ -18,8 +18,10 @@ const HTTP_TIMEOUT_MS = 15_000;
 
 // A whole SMTP send. The timeouts of nodemailer start over with every byte it receives, so a
 // server that answers a byte at a time would hold the worker's batch, and every notification
-// queued behind it, for hours.
-const SMTP_DEADLINE_MS = 60_000;
+// queued behind it, for hours. A configured timeout cannot outlast it, so the settings refuse a
+// longer one.
+export const SMTP_TIMEOUT_MAX_SECONDS = 60;
+const SMTP_DEADLINE_MS = SMTP_TIMEOUT_MAX_SECONDS * 1000;
 
 // Microsoft 365 refuses a password once the mailbox has MFA, and is retiring password
 // SMTP altogether. 'microsoft365' signs in as an app registration (client credentials,

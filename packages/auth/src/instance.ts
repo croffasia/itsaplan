@@ -17,6 +17,7 @@ import {
   hasEmailProvider,
   sameSmtpAccount,
   sameSmtpServer,
+  SMTP_TIMEOUT_MAX_SECONDS,
   type EmailLayout,
   type EmailText,
   type Locale,
@@ -267,7 +268,11 @@ function toEmailDto(config: InstanceEmailConfig): InstanceEmailDto {
       encryption: config.smtp.encryption,
       username: config.smtp.username,
       hasPassword: config.smtp.password.length > 0,
-      timeout: config.smtp.timeout,
+      // A longer timeout saved before the limit would make every save of this form fail.
+      timeout:
+        config.smtp.timeout === null
+          ? null
+          : Math.min(config.smtp.timeout, SMTP_TIMEOUT_MAX_SECONDS),
       auth: config.smtp.auth ?? 'password',
       oauth: {
         tenantId: config.smtp.oauth?.tenantId ?? '',

@@ -116,6 +116,7 @@ export default function EmailSettings({ form }: { form: EmailForm }) {
               id="smtp-timeout"
               type="number"
               min={1}
+              max={60}
               value={form.timeout}
               onChange={(e) => form.setTimeout(e.target.value)}
               placeholder={t('optional')}

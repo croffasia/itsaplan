@@ -320,7 +320,7 @@
     "username": "نام کاربری",
     "password": "رمز عبور",
     "passwordPlaceholder": "رمز عبور SMTP",
-    "timeout": "مهلت (ثانیه)",
+    "timeout": "مهلت (ثانیه، تا 60)",
     "optional": "اختیاری",
     "apiKey": "کلید API",
     "from": "نشانی فرستنده",

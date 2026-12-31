@@ -22,7 +22,7 @@ import {
 } from '@repo/db';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
-import { sameSmtpAccount, senderAddress } from '@repo/mailer';
+import { sameSmtpAccount, senderAddress, SMTP_TIMEOUT_MAX_SECONDS } from '@repo/mailer';
 import { resolvePublicHost, UrlNotAllowedError } from '@repo/net';
 import { HttpError } from '#shared/lib';
 import { teamRef } from '#modules/teams/ref';
@@ -42,7 +42,8 @@ export const ENCRYPTION_MODES = ['none', 'ssl', 'tls'] as const;
 export type EncryptionMode = (typeof ENCRYPTION_MODES)[number];
 
 // The config as returned to the client: every secret replaced by a boolean
-// telling whether a value is stored. Non-secret fields are verbatim.
+// telling whether a value is stored. Non-secret fields are verbatim, except a
+// timeout above the limit, shown at the limit.
 export interface NotificationSettingsDto {
   system: { enabled: boolean };
   smtp: {
@@ -92,7 +93,11 @@ function toDto(config: NotificationConfig): NotificationSettingsDto {
       encryption: config.smtp.encryption,
       username: config.smtp.username,
       hasPassword: config.smtp.password.length > 0,
-      timeout: config.smtp.timeout,
+      // A longer timeout saved before the limit would make every save of this form fail.
+      timeout:
+        config.smtp.timeout === null
+          ? null
+          : Math.min(config.smtp.timeout, SMTP_TIMEOUT_MAX_SECONDS),
     },
     resend: { enabled: config.resend.enabled, hasApiKey: config.resend.apiKey.length > 0 },
     from: config.from,

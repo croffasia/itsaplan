@@ -320,7 +320,7 @@
     "username": "Nom d'utilisateur",
     "password": "Mot de passe",
     "passwordPlaceholder": "Mot de passe SMTP",
-    "timeout": "Délai d'attente (s)",
+    "timeout": "Délai d'attente (s, 60 max.)",
     "optional": "Facultatif",
     "apiKey": "Clé d'API",
     "from": "Adresse d'expédition",

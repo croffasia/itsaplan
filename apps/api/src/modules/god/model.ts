@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 import { REGISTRATION_MODES } from '@repo/auth';
-import { LOCALES } from '@repo/mailer';
+import { LOCALES, SMTP_TIMEOUT_MAX_SECONDS } from '@repo/mailer';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { PermissionMatrixSchema } from '#shared/permissions';
 import { PROBLEM_KEYS } from './problems';
@@ -145,7 +145,7 @@ export const EmailSettingsBody = t.Object({
       encryption,
       username: t.String(),
       password: t.Optional(t.String()),
-      timeout: t.Nullable(t.Integer({ minimum: 1 })),
+      timeout: t.Nullable(t.Integer({ minimum: 1, maximum: SMTP_TIMEOUT_MAX_SECONDS })),
       auth: t.Optional(smtpAuth),
       oauth: t.Optional(
         t.Object({

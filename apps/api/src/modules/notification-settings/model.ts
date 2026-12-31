@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { SMTP_TIMEOUT_MAX_SECONDS } from '@repo/mailer';
 import { ENCRYPTION_MODES } from './service';
 
 const encryption = t.UnionEnum([...ENCRYPTION_MODES]);
@@ -57,7 +58,7 @@ export const NotificationSettingsBody = t.Object({
       encryption,
       username: t.String(),
       password: t.Optional(t.String()),
-      timeout: t.Nullable(t.Integer({ minimum: 1 })),
+      timeout: t.Nullable(t.Integer({ minimum: 1, maximum: SMTP_TIMEOUT_MAX_SECONDS })),
     }),
   ),
   resend: t.Optional(t.Object({ enabled: t.Boolean(), apiKey: t.Optional(t.String()) })),

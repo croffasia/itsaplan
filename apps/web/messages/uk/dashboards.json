@@ -321,7 +321,7 @@
     "runs": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",
     "failed": "{count} зі збоєм",
     "queued": "{count} у черзі",
-    "running": "{count} у роботі"
+    "running": "{count, plural, one {# виконується} few {# виконуються} many {# виконуються} other {# виконуються}}"
   },
   "webhookHealth": {
     "deliveries": "доставок",

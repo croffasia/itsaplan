@@ -1,5 +1,5 @@
 import { db, project, projectTemplate, projectTemplateTeam, team, teamWorkspaceId } from '@repo/db';
-import { and, asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { getProjectDefaults } from '#modules/settings/service';
 import {
@@ -273,7 +273,15 @@ export async function deleteProjectTemplate(
   templateId: number,
 ): Promise<void> {
   await requireWorkspaceTemplate(workspaceId, templateId);
-  await db.delete(projectTemplate).where(eq(projectTemplate.id, templateId));
+  // The caller has taken the page down; one a concurrent publish put up since keeps the
+  // template, so its id stays stored.
+  const [deleted] = await db
+    .delete(projectTemplate)
+    .where(and(eq(projectTemplate.id, templateId), isNull(projectTemplate.publicationId)))
+    .returning({ id: projectTemplate.id });
+  if (!deleted) {
+    throw new HttpError(409, 'The template changed while it was being deleted. Try again.');
+  }
 }
 
 // A project of the team that starts with what the template holds and with the team's

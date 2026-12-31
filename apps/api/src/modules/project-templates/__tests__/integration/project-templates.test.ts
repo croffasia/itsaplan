@@ -949,6 +949,8 @@ describe('project templates', () => {
       keys: Set<string>;
       author: { name: string; url: string | null };
       pages: Map<string, { template: { name: string } }>;
+      // A request of the test, sent once while the gallery answers the next publish or delete.
+      during?: () => Promise<void>;
     };
 
     beforeEach(() => {
@@ -960,6 +962,11 @@ describe('project templates', () => {
         pages: new Map(),
       };
       let next = 0;
+      const meanwhile = async () => {
+        const during = gallery.during;
+        gallery.during = undefined;
+        await during?.();
+      };
       globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
         const url = new URL(input instanceof Request ? input.url : String(input));
         if (url.origin !== 'https://templates.itsaplan.dev') return realFetch(input, init);
@@ -989,6 +996,7 @@ describe('project templates', () => {
         if (route === 'POST /v1/templates') {
           const page = `page${String(++next).padStart(6, '0')}`;
           gallery.pages.set(page, body);
+          await meanwhile();
           return Response.json(
             { id: page, url: `https://itsaplan.dev/templates/${page}` },
             { status: 201 },
@@ -1000,6 +1008,7 @@ describe('project templates', () => {
           return Response.json({ id, url: `https://itsaplan.dev/templates/${id}` });
         }
         gallery.pages.delete(id);
+        await meanwhile();
         return new Response(null, { status: 204 });
       }) as typeof fetch;
     });
@@ -1131,6 +1140,48 @@ describe('project templates', () => {
       const second = await one.publication.post();
       expect(second.data?.url).not.toBe(first);
       expect(gallery.pages.size).toBe(1);
+    });
+
+    it('takes down the page of a publish that another publish overtook', async () => {
+      const { templates, one } = await linked();
+      let other = { status: 0, url: '' };
+      gallery.during = async () => {
+        const published = await one.publication.post();
+        other = { status: published.status, url: published.data?.url ?? '' };
+      };
+      expect((await one.publication.post()).status).toBe(409);
+      expect(other.status).toBe(200);
+      expect(gallery.pages.size).toBe(1);
+      expect((await templates.get()).data?.[0].publication?.url).toBe(other.url);
+    });
+
+    it('takes down the page of a publish that ends after the template is deleted', async () => {
+      const { templates, one } = await linked();
+      let deleted = 0;
+      gallery.during = async () => {
+        deleted = (await one.delete()).status;
+      };
+      expect((await one.publication.post()).status).toBe(409);
+      expect(deleted).toBe(204);
+      expect(gallery.pages.size).toBe(0);
+      expect((await templates.get()).data).toHaveLength(0);
+    });
+
+    it('keeps a template whose page a publish put up again during its delete', async () => {
+      const { templates, one } = await linked();
+      await one.publication.post();
+      let other = { status: 0, url: '' };
+      gallery.during = async () => {
+        const published = await one.publication.post();
+        other = { status: published.status, url: published.data?.url ?? '' };
+      };
+      expect((await one.delete()).status).toBe(409);
+      expect(other.status).toBe(200);
+      expect(gallery.pages.size).toBe(1);
+      expect((await templates.get()).data?.[0].publication?.url).toBe(other.url);
+
+      expect((await one.delete()).status).toBe(204);
+      expect(gallery.pages.size).toBe(0);
     });
 
     it('asks to link again once the gallery refuses the key', async () => {

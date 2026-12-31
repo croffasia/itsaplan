@@ -74,12 +74,12 @@ afterEach(() => {
   }
 });
 
-const field = { memberScope: null, showInBody: false, options: [], action: 'create' } as const;
+const field = { memberScope: null, showInBody: false, action: 'create' } as const;
 const plan: CustomFieldsImportPlan = {
   newTypeNames: ['Bug'],
   fields: [
-    { ...field, name: 'Severity', fieldType: 'text', type: 'Bug' },
-    { ...field, name: 'Area', fieldType: 'text', type: null },
+    { ...field, options: [], name: 'Severity', fieldType: 'text', type: 'Bug' },
+    { ...field, options: [], name: 'Area', fieldType: 'text', type: null },
   ],
 };
 

@@ -474,14 +474,13 @@ describe('initiatives', () => {
       expect(res.data!.map((o) => o.id)).toEqual([closed.id]);
     });
 
-    it('puts the included initiative first, so the row cap cannot drop it', async () => {
+    it('lists every open initiative, past fifty', async () => {
       const { asOwner } = await setup();
-      await createInitiative(asOwner, { title: 'Q3 Launch' });
-      const closed = (await createInitiative(asOwner, { title: 'Old plan', status: 'completed' }))
-        .data!;
+      for (let i = 1; i <= 60; i++) await createInitiative(asOwner, { title: `Plan ${i}` });
 
-      const res = await initiatives(asOwner).options.get({ query: { include: String(closed.id) } });
-      expect(res.data![0]!.id).toBe(closed.id);
+      const res = await initiatives(asOwner).options.get();
+      expect(res.status).toBe(200);
+      expect(res.data).toHaveLength(60);
     });
 
     it('reads under work items, so a role without initiative access can link an issue', async () => {

@@ -100,7 +100,7 @@
       "on_track": "Die Arbeit hält mit dem Zeitplan Schritt.",
       "at_risk": "Die Arbeit fällt hinter den Zeitplan zurück.",
       "off_track": "Die Arbeit liegt deutlich zurück oder das Zieldatum ist überschritten.",
-      "unknown": "Noch nicht genug Daten: keine Vorgänge, nur abgebrochene oder kein Zieldatum."
+      "unknown": "Noch nicht genug Daten: keine Vorgänge, nur abgebrochene oder offene Arbeit ohne Zieldatum."
     },
     "howCalculated": "Wie berechnet",
     "workDone": "Geleistete Arbeit",

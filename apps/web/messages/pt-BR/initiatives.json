@@ -100,7 +100,7 @@
       "on_track": "O trabalho acompanha o cronograma.",
       "at_risk": "O trabalho está ficando para trás do cronograma.",
       "off_track": "O trabalho está bem atrasado, ou a data alvo já passou.",
-      "unknown": "Dados insuficientes ainda: sem issues, só issues canceladas ou sem data alvo."
+      "unknown": "Dados insuficientes ainda: sem issues, só issues canceladas ou trabalho em aberto sem data alvo."
     },
     "howCalculated": "Como é calculada",
     "workDone": "Trabalho feito",

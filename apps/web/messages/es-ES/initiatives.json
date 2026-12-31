@@ -100,7 +100,7 @@
       "on_track": "El trabajo mantiene el ritmo del calendario.",
       "at_risk": "El trabajo se queda detrás del calendario.",
       "off_track": "El trabajo está muy detrás, o la fecha objetivo ya ha pasado.",
-      "unknown": "Todavía no hay bastantes datos: sin tickets, solo cancelados o sin fecha objetivo."
+      "unknown": "Todavía no hay bastantes datos: sin tickets, solo cancelados o trabajo pendiente sin fecha objetivo."
     },
     "howCalculated": "Cómo se calcula",
     "workDone": "Trabajo hecho",

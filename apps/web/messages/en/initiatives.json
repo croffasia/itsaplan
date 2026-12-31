@@ -100,7 +100,7 @@
       "on_track": "Work is keeping pace with the schedule.",
       "at_risk": "Work is slipping behind the schedule.",
       "off_track": "Work is well behind, or the target date has passed.",
-      "unknown": "Not enough data yet: no issues, only canceled ones, or no target date."
+      "unknown": "Not enough data yet: no issues, only canceled ones, or open work with no target date."
     },
     "howCalculated": "How it's calculated",
     "workDone": "Work done",

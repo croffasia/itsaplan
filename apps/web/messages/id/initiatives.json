@@ -100,7 +100,7 @@
       "on_track": "Pekerjaan berjalan sesuai dengan jadwal.",
       "at_risk": "Pekerjaan mulai tertinggal dari jadwal.",
       "off_track": "Pekerjaan jauh tertinggal, atau tanggal target telah terlewati.",
-      "unknown": "Data belum cukup: tidak ada issue, semuanya dibatalkan, atau belum ada tanggal target."
+      "unknown": "Data belum cukup: tidak ada issue, semuanya dibatalkan, atau masih ada pekerjaan terbuka tanpa tanggal target."
     },
     "howCalculated": "Cara penghitungan",
     "workDone": "Pekerjaan selesai",

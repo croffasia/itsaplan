@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Passkey konnte nicht entfernt werden.",
     "description": "Wie Sie sich bei {email} anmelden.",
     "empty": "Noch keine Passkeys. Fügen Sie einen hinzu, um sich ohne Passwort anzumelden.",
-    "thisDevice": "Dieses Gerät",
+    "singleDevice": "Nur ein Gerät",
     "deleteWarning": "Sie können sich mit diesem Passkey nicht mehr anmelden. Dies kann nicht rückgängig gemacht werden.",
     "passkeyFallback": "Passkey",
     "passkeysLoadFailed": "Passkeys konnten nicht geladen werden.",

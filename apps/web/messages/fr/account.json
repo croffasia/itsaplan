@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Impossible de supprimer la clé d'accès.",
     "description": "Comment vous vous connectez à {email}.",
     "empty": "Aucune clé d'accès pour l'instant. Ajoutez-en une pour vous connecter sans mot de passe.",
-    "thisDevice": "Cet appareil",
+    "singleDevice": "Un seul appareil",
     "deleteWarning": "Vous ne pourrez plus vous connecter avec cette clé d'accès. Cette action est irréversible.",
     "passkeyFallback": "Clé d'accès",
     "passkeysLoadFailed": "Impossible de charger les clés d'accès.",

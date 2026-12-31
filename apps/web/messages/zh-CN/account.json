@@ -37,7 +37,7 @@
     "removePasskeyFailed": "无法移除通行密钥。",
     "description": "管理 {email} 的登录方式。",
     "empty": "暂无通行密钥。添加一个即可免密码登录。",
-    "thisDevice": "此设备",
+    "singleDevice": "单一设备",
     "deleteWarning": "移除后将无法再使用此通行密钥登录。此操作无法撤销。",
     "passkeyFallback": "通行密钥",
     "passkeysLoadFailed": "无法加载通行密钥。",

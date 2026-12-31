@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Não foi possível remover a chave de acesso.",
     "description": "Como você entra em {email}.",
     "empty": "Nenhuma chave de acesso ainda. Adicione uma para entrar sem senha.",
-    "thisDevice": "Este dispositivo",
+    "singleDevice": "Um só dispositivo",
     "deleteWarning": "Você não poderá mais entrar com esta chave de acesso. Isso não pode ser desfeito.",
     "passkeyFallback": "Chave de acesso",
     "passkeysLoadFailed": "Não foi possível carregar as chaves de acesso.",

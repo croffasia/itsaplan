@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Не вдалося прибрати passkey.",
     "description": "Як ви входите до {email}.",
     "empty": "Passkey ще немає. Додайте, щоб входити без пароля.",
-    "thisDevice": "Цей пристрій",
+    "singleDevice": "Один пристрій",
     "deleteWarning": "Ви більше не зможете входити за цим passkey. Цю дію не можна скасувати.",
     "passkeyFallback": "Passkey",
     "passkeysLoadFailed": "Не вдалося завантажити passkey.",

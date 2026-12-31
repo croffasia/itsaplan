@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Could not remove passkey.",
     "description": "How you sign in to {email}.",
     "empty": "No passkeys yet. Add one to sign in without a password.",
-    "thisDevice": "This device",
+    "singleDevice": "Single device",
     "deleteWarning": "You will no longer be able to sign in with this passkey. This cannot be undone.",
     "passkeyFallback": "Passkey",
     "passkeysLoadFailed": "Could not load passkeys.",

@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Geçiş anahtarı kaldırılamadı.",
     "description": "{email} hesabına nasıl giriş yaptığınız.",
     "empty": "Henüz geçiş anahtarı yok. Şifresiz giriş yapmak için bir tane ekleyin.",
-    "thisDevice": "Bu cihaz",
+    "singleDevice": "Tek cihaz",
     "deleteWarning": "Artık bu geçiş anahtarıyla giriş yapamayacaksınız. Bu işlem geri alınamaz.",
     "passkeyFallback": "Geçiş anahtarı",
     "passkeysLoadFailed": "Geçiş anahtarları yüklenemedi.",

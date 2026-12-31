@@ -37,7 +37,7 @@
     "removePasskeyFailed": "패스키를 삭제할 수 없습니다.",
     "description": "{email} 계정에 로그인하는 방법을 관리합니다.",
     "empty": "아직 패스키가 없습니다. 비밀번호 없이 로그인하려면 패스키를 추가하세요.",
-    "thisDevice": "이 기기",
+    "singleDevice": "단일 기기",
     "deleteWarning": "이 패스키로 더 이상 로그인할 수 없게 됩니다. 이 작업은 되돌릴 수 없습니다.",
     "passkeyFallback": "패스키",
     "passkeysLoadFailed": "패스키를 불러올 수 없습니다.",

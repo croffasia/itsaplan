@@ -6,8 +6,9 @@ import { firecrawlPost, jobIdInput, pollJob } from './client';
 // and scrapes each page to markdown. The crawl is a Firecrawl job — this tool submits
 // it and polls until it finishes or maxWaitSeconds elapses, returning the pages
 // gathered so far. A still-running crawl comes back with status "processing" and its
-// jobId (results stay available on Firecrawl for 24 hours). Firecrawl returns at most
-// 10 MB of pages per read; `next` is where the following read starts.
+// jobId, which a later call passes to read the same crawl (results stay available on
+// Firecrawl for 24 hours). Firecrawl returns at most 10 MB of pages per read; `next`
+// is where the following read starts.
 export const firecrawlCrawl: CustomToolEntry = {
   key: 'firecrawl_crawl',
   label: 'Firecrawl Crawl',

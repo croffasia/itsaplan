@@ -13,7 +13,7 @@ export interface FeatureTogglesForm {
   features: ProjectFeatures;
   // The sections this project may use at all. One the team cannot use is not offered.
   available: (keyof ProjectFeatures)[];
-  // Only an owner may toggle; others see the current state read-only.
+  // The project's owner and an owner or manager of its team may toggle, as on the API.
   editable: boolean;
   saving: boolean;
   toggle: (feature: keyof ProjectFeatures, enabled: boolean) => Promise<void>;
@@ -24,7 +24,7 @@ export interface FeatureTogglesForm {
 export function useFeatureToggles(project: ProjectDetail): FeatureTogglesForm {
   const t = useTranslations('settings.general');
   const featureLabel = useFeatureLabel();
-  const { isOwner } = usePermissions();
+  const { isAdmin } = usePermissions();
   const update = useUpdateProjectFeatures(project.project.ref);
 
   async function toggle(feature: keyof ProjectFeatures, enabled: boolean) {
@@ -35,7 +35,7 @@ export function useFeatureToggles(project: ProjectDetail): FeatureTogglesForm {
   return {
     features: projectFeatures(project.project),
     available: project.project.availableFeatures,
-    editable: isOwner,
+    editable: isAdmin,
     saving: update.isPending,
     toggle,
   };

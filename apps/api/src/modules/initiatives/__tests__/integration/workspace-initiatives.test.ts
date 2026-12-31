@@ -9,9 +9,9 @@ import { createRole } from '#tests/helpers/roles';
 
 // An initiative belongs to its workspace and holds issues of any of its projects. It is
 // listed in each project holding its issues, and one led by a team in every project of that
-// team while none of them holds its issues; a global one, with no team, is read by everyone
-// who reads initiatives in the workspace. A person sees one through their role in one of its
-// projects, and its progress over the projects whose issues they read.
+// team while none of them that the reader sees holds its issues; a global one, with no team,
+// is read by everyone who reads initiatives in the workspace. A person sees one through their
+// role in one of its projects, and its progress over the projects whose issues they read.
 
 async function setup() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -187,6 +187,43 @@ describe('workspace initiatives', () => {
         .archive.post();
       expect(archived.status).toBeLessThan(300);
       expect(await listed()).toEqual([[created.id], [created.id]]);
+    });
+
+    it('stays in the reader’s projects while its issues are in one closed to them', async () => {
+      const { asOwner, workspaceId, mkt } = await setup();
+      const created = (
+        await asOwner.projects({ projectKey: 'OPS' }).initiatives.post({ title: 'Launch' })
+      ).data!;
+      const asMember = await addProjectMember(asOwner, 'OPS');
+      expect([403, 404]).toContain((await asMember.projects({ projectKey: 'MKT' }).get()).status);
+      const opsId = await projectIdOf(asOwner, 'OPS');
+      // The list, groups, options, search and picker of OPS, and Home narrowed to it.
+      const listed = async () => {
+        const { initiatives } = asMember.projects({ projectKey: 'OPS' });
+        const groups = (await initiatives.groups.get({ query: {} })).data!;
+        const query = { projectId: opsId };
+        return [
+          ids((await initiatives.get()).data!.items),
+          ids(groups.flatMap((group) => group.items)),
+          ids((await initiatives.options.get({ query: {} })).data),
+          ids((await asMember.initiatives.search.get({ query: { q: 'launch', ...query } })).data),
+          ids((await workspace(asMember, workspaceId).linkable.get({ query })).data),
+          ids(
+            (await workspace(asMember, workspaceId).get({ query: { ids: String(opsId) } })).data!
+              .items,
+          ),
+        ];
+      };
+      const everywhere = Array.from({ length: 6 }, () => [created.id]);
+      expect(await listed()).toEqual(everywhere);
+
+      const hidden = (await issueIn(asOwner, 'MKT', mkt, created.id)).data!;
+      expect(await listed()).toEqual(everywhere);
+      const ownerList = await asOwner.projects({ projectKey: 'OPS' }).initiatives.get();
+      expect(ids(ownerList.data!.items)).toEqual([]);
+
+      await asOwner.issues({ issueId: hidden.id }).patch({ initiativeId: null });
+      expect(await listed()).toEqual(everywhere);
     });
 
     it('lists an initiative in another team’s project once it holds an issue there', async () => {

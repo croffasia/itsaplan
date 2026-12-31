@@ -1000,6 +1000,11 @@ describe('analytics', () => {
         const off = await asOwner.webhooks({ webhookId: id }).patch({ isActive: false });
         expect(off.status).toBe(200);
       }
+      // The settings dialog sends isActive on every save.
+      const edit = await asOwner
+        .webhooks({ webhookId: dead.id })
+        .patch({ url: 'https://example.com/dead-2', isActive: false });
+      expect(edit.status).toBe(200);
 
       const res = await scope['analytics']['webhook-stats'].get();
       expect(res.status).toBe(200);

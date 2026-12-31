@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { db, webhook, webhookDelivery } from '@repo/db';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, lt, sql } from 'drizzle-orm';
+import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { HttpError, iso } from '#shared/lib';
 import { CORE_WEBHOOK_EVENTS, EXAMPLE_ACTOR, EXAMPLE_AT, webhookBody } from './events';
 
@@ -182,7 +183,7 @@ export async function updateWebhook(
   id: number,
   patch: { url?: string; events?: string[]; isActive?: boolean },
 ): Promise<WebhookRow | null> {
-  const set: Partial<typeof webhook.$inferInsert> = {};
+  const set: PgUpdateSetSource<typeof webhook> = {};
   if (patch.url !== undefined) set.url = patch.url;
   if (patch.events !== undefined) {
     checkEvents(patch.events, (await getWebhook(id))?.events);
@@ -192,10 +193,12 @@ export async function updateWebhook(
   // The worker keeps a webhook active while its consecutive failures stay under the
   // disable threshold, and clears that counter only on a delivery that succeeds. A
   // webhook switched back on therefore starts at the threshold, and its next failed
-  // attempt disables it again, so turning it on clears the counter with it. Turning it
-  // off clears it too: the webhook stats read failures on an inactive webhook as one
-  // the worker disabled.
-  if (patch.isActive !== undefined) set.consecutiveFailures = 0;
+  // attempt disables it again, so turning it on clears the counter with it. Switching an
+  // active webhook off clears it too: the webhook stats read failures on an inactive
+  // webhook as one the worker disabled, and an edit that leaves it off keeps that count.
+  if (patch.isActive === true) set.consecutiveFailures = 0;
+  if (patch.isActive === false)
+    set.consecutiveFailures = sql`CASE WHEN ${webhook.isActive} THEN 0 ELSE ${webhook.consecutiveFailures} END`;
   if (Object.keys(set).length === 0) return getWebhook(id);
   const [row] = await db.update(webhook).set(set).where(eq(webhook.id, id)).returning();
   return row ? mapWebhook(row) : null;

@@ -124,6 +124,10 @@ describe('IssueDevelopmentLinkDialog', () => {
     await waitFor('Fix login');
   });
 
+  it('keeps the search within the length the API accepts', () => {
+    assert.equal(document.querySelector('input')!.maxLength, 200);
+  });
+
   it('does not say there are none while the host has more pages', async () => {
     nextPage = 11;
 

@@ -143,6 +143,7 @@ export default function IssueDevelopmentLinkDialog({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('searchPullRequests')}
+            maxLength={200}
           />
           <div className="max-h-80 space-y-1 overflow-y-auto rounded-md border p-1.5">
             {pullRequestsQuery.isPending && (

@@ -7,7 +7,7 @@ import {
   setMcpClientRequest,
   setMcpOAuthToken,
   workedProjectsOf,
-} from '../shared/mcp-request';
+} from '#shared/mcp-request';
 import type { McpCredential } from './credential';
 import { structuredResult, toolError, type StructuredResult } from './result';
 import { withPublicAttachmentUrls, withStoredAttachmentUrls } from './attachment-urls';

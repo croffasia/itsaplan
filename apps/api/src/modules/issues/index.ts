@@ -209,6 +209,7 @@ import {
   WatchStateResponse,
   homeCountsQuery,
   HomeCountsResponse,
+  issueActionParams,
 } from './model';
 
 // The subtask choice a delete or archive request carries, or undefined when it
@@ -1052,7 +1053,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     ({ params, user, projectId, body }) =>
       applyAction(projectId, params.issueId, params.actionId, requireUser(user), body),
     {
-      params: t.Object({ issueId: t.Numeric(), actionId: t.Numeric() }),
+      params: issueActionParams,
       body: applyActionBody,
       workItem: 'edit',
       response: { 200: IssueResponse, ...commonErrors, ...errors(409) },

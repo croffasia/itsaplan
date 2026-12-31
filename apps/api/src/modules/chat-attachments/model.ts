@@ -1,8 +1,8 @@
 import { t } from 'elysia';
-import { AttachmentContent } from '../attachments/model';
+import { AttachmentContent } from '#modules/attachments/model';
 
-export { projectKeyParams } from '../issues/model';
-export { publicIdParams, rawAttachmentQuery } from '../attachments/model';
+export { projectKeyParams } from '#modules/issues/model';
+export { publicIdParams, rawAttachmentQuery } from '#modules/attachments/model';
 
 // The upload carries its bytes as base64 rather than multipart, so the one route
 // serves the chat composer and MCP callers alike (a tool call is a JSON body).

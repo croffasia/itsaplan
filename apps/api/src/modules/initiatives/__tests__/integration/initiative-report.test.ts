@@ -262,6 +262,19 @@ describe('initiative progress', () => {
     });
   });
 
+  it('counts only the issues of the projects the reader reads them in', async () => {
+    const { asOwner, col } = await setup();
+    await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+    const launch = await createInitiative(asOwner);
+    await createIssue(asOwner, col.unstarted, { initiativeId: launch.id, estimatePoints: 3 });
+    const asOps = await addProjectMember(asOwner, 'OPS');
+    const progress = async (api: Api) =>
+      (await api.initiatives({ initiativeId: launch.id }).progress.get()).data!.summary;
+
+    expect(await progress(asOwner)).toEqual({ scope: count(1, 3), completed: count(0, 0) });
+    expect(await progress(asOps)).toEqual({ scope: count(0, 0), completed: count(0, 0) });
+  });
+
   it('needs work item read as well as initiative read', async () => {
     const { asOwner } = await setup();
     const launch = await createInitiative(asOwner);

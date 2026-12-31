@@ -841,7 +841,8 @@ export const initiativeRoutes = new Elysia({
         summary: "Get an initiative's progress",
         description:
           'The initiative with the summary and the burnup of its report, as a dashboard shows ' +
-          'them. Needs work item read in a project of its issues, as the report does.',
+          'them. Needs work item read in a project of its workspace with initiatives on, as the ' +
+          'report does, and counts the issues of those projects only.',
       },
     },
   )

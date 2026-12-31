@@ -425,7 +425,7 @@
     "botConfigured": "使用者可以在通知設定中開啟此機器人的對話，以關聯 Telegram 帳號。",
     "botMissing": "在 Telegram 中透過 @BotFather 建立機器人，然後在此貼上機器人權杖。",
     "botToken": "機器人權杖",
-    "botTokenHint": "儲存時會透過 Telegram 驗證權杖，錯誤權杖會立即被拒絕。",
+    "botTokenHint": "儲存時會透過 Telegram 驗證權杖，錯誤權杖會立即被拒絕。另一個機器人的權杖會中斷所有已關聯到目前機器人的使用者。",
     "resolvedHint": "根據權杖解析。使用者關聯帳號時會看到此機器人。"
   },
   "slack": {

@@ -425,7 +425,7 @@
     "botConfigured": "Pengguna menghubungkan akun Telegram mereka dengan membuka obrolan dengan bot ini dari pengaturan notifikasi.",
     "botMissing": "Buat bot dengan @BotFather di Telegram dan tempelkan tokennya di sini.",
     "botToken": "Token bot",
-    "botTokenHint": "Token diverifikasi dengan Telegram saat Anda menyimpan, jadi token yang salah akan ditolak di sini daripada gagal tanpa peringatan nanti.",
+    "botTokenHint": "Token diverifikasi dengan Telegram saat Anda menyimpan, jadi token yang salah akan ditolak di sini daripada gagal tanpa peringatan nanti. Token bot lain memutus semua orang yang terhubung ke bot saat ini.",
     "resolvedHint": "Diresolusi dari token. Ini adalah bot yang akan dilihat pengguna saat menghubungkan."
   },
   "slack": {

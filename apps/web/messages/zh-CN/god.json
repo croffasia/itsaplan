@@ -425,7 +425,7 @@
     "botConfigured": "用户可以在通知设置中打开此机器人的对话，以关联 Telegram 账户。",
     "botMissing": "在 Telegram 中通过 @BotFather 创建机器人，然后在此粘贴机器人令牌。",
     "botToken": "机器人令牌",
-    "botTokenHint": "保存时会通过 Telegram 验证令牌，错误令牌会立即被拒绝。",
+    "botTokenHint": "保存时会通过 Telegram 验证令牌，错误令牌会立即被拒绝。另一个机器人的令牌会断开所有已关联到当前机器人的用户。",
     "resolvedHint": "根据令牌解析。用户关联账户时会看到此机器人。"
   },
   "slack": {

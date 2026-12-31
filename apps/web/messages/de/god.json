@@ -425,7 +425,7 @@
     "botConfigured": "Personen verbinden ihr Telegram-Konto, indem sie aus ihren Benachrichtigungseinstellungen einen Chat mit diesem Bot öffnen.",
     "botMissing": "Erstellen Sie einen Bot mit @BotFather in Telegram und fügen Sie dessen Token hier ein.",
     "botToken": "Bot-Token",
-    "botTokenHint": "Der Token wird beim Speichern mit Telegram überprüft, daher wird ein falscher hier abgelehnt statt später stillschweigend fehlzuschlagen.",
+    "botTokenHint": "Der Token wird beim Speichern mit Telegram überprüft, daher wird ein falscher hier abgelehnt statt später stillschweigend fehlzuschlagen. Der Token eines anderen Bots trennt alle, die mit dem aktuellen verbunden sind.",
     "resolvedHint": "Aus dem Token aufgelöst. Dies ist der Bot, den Personen beim Verbinden sehen."
   },
   "slack": {

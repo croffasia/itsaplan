@@ -1614,11 +1614,12 @@ export const userNotificationDefault = pgTable('user_notification_default', {
 
 // The Telegram accounts a user connected, one per bot: Telegram lets a bot write only to
 // people who pressed Start in it. `bot` is the Telegram id of a workspace's own bot, or
-// 'instance' for the instance's, whose links stay when its token is replaced. The user
-// asks for a link, the row is created with a one-time link_code, and the bot fills chat_id
-// when that code arrives as `/start <code>`. So the row is pending while chat_id is null
-// and linked once it is set, with link_code cleared. In one bot, a Telegram account serves
-// one product account.
+// 'instance' for the instance's, whose links stay when a new token of the same bot replaces
+// its token and are removed when the instance changes bot. The user asks for a link, the
+// row is created with a one-time link_code, and the bot fills chat_id when that code
+// arrives as `/start <code>`. So the row is pending while chat_id is null and linked once
+// it is set, with link_code cleared. In one bot, a Telegram account serves one product
+// account.
 export const userTelegramAccount = pgTable(
   'user_telegram_account',
   {

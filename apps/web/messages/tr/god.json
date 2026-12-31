@@ -425,7 +425,7 @@
     "botConfigured": "Kullanıcılar bildirim ayarlarından bu botla sohbet açarak Telegram hesaplarını bağlarlar.",
     "botMissing": "Telegram'da @BotFather ile bir bot oluşturun ve jetonunu (token) buraya yapıştırın.",
     "botToken": "Bot jetonu (token)",
-    "botTokenHint": "Kaydettiğinizde jeton Telegram ile doğrulanır, böylece hatalı bir jeton sessizce başarısız olmak yerine burada reddedilir.",
+    "botTokenHint": "Kaydettiğinizde jeton Telegram ile doğrulanır, böylece hatalı bir jeton sessizce başarısız olmak yerine burada reddedilir. Başka bir botun jetonu, mevcut bota bağlı herkesin bağlantısını keser.",
     "resolvedHint": "Jetondan çözümlendi. Kullanıcıların bağlanırken göreceği bot budur."
   },
   "slack": {

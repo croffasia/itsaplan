@@ -759,7 +759,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       detail: {
         summary: 'Update Telegram bot settings',
         description:
-          'Update the instance Telegram bot token and whether the bot is in use. The token is verified with Telegram before it is stored.',
+          'Update the instance Telegram bot token and whether the bot is in use. The token is verified with Telegram before it is stored. A token of another bot removes the accounts connected to the current one.',
       },
     },
   )

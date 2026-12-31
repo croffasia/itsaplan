@@ -312,8 +312,8 @@ type DropRefusal = {
 };
 
 // The board's projects a new issue with `defaults` can be created in: the person may create
-// there, and the project has the column, type, cycle, initiative and people the defaults
-// name (see localDrop). `among` narrows them to the projects the board's filters leave
+// there, and the project has the column, type, cycle and people the defaults name, and
+// initiatives on if they name an initiative (see localDrop). `among` narrows them to the projects the board's filters leave
 // reachable.
 export function createTargets(
   project: ProjectDetail,
@@ -336,8 +336,8 @@ export function createTargets(
 }
 
 // What a drop on the board writes to the issue's own project `own`: the column or type of
-// the same name there. A column, type, cycle, initiative or person `own` lacks, or another
-// project's group, refuses it.
+// the same name there. A column, type, cycle or person `own` lacks, an initiative while `own`
+// has initiatives off, or another project's group, refuses it.
 export function localDrop(
   project: ProjectDetail,
   own: ProjectDetail,

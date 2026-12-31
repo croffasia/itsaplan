@@ -73,12 +73,14 @@
     "invitedBy": "Invitado por {name} · ",
     "createdAt": "creada el {date}",
     "expiredAt": "caducó el {date}",
+    "cannotBeAcceptedHint": "Quien la envió ya no puede conceder este rango. Revócala y envía una invitación nueva.",
     "respondedAt": "{status, select, accepted {aceptada} rejected {rechazada} other {actualizada}} el {date}",
     "status": {
       "pending": "Pendiente",
       "accepted": "Aceptada",
       "rejected": "Rechazada",
-      "expired": "Caducada"
+      "expired": "Caducada",
+      "cannotBeAccepted": "No se puede aceptar"
     },
     "revokeConfirm": "Revocar invitación",
     "revokeDescription": "El enlace de invitación de <b>{email}</b> dejará de funcionar. Puedes volver a invitar a este correo más tarde."

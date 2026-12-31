@@ -73,12 +73,14 @@
     "invitedBy": "دعوت‌شده توسط {name} · ",
     "createdAt": "ایجاد {date}",
     "expiredAt": "منقضی شده در {date}",
+    "cannotBeAcceptedHint": "فرستنده دیگر نمی‌تواند این رتبه را بدهد. آن را لغو کنید و دعوت تازه‌ای بفرستید.",
     "respondedAt": "{status, select, accepted {پذیرفت} rejected {رد کرد} other {به‌روزرسانی شد}} {date}",
     "status": {
       "pending": "در انتظار",
       "accepted": "پذیرفته‌شده",
       "rejected": "رد‌شده",
-      "expired": "منقضی شده"
+      "expired": "منقضی شده",
+      "cannotBeAccepted": "قابل پذیرش نیست"
     },
     "revokeConfirm": "لغو دعوت",
     "revokeDescription": "لینک دعوت <b>{email}</b> دیگر کار نمی‌کند. می‌توانید بعداً این ایمیل را دوباره دعوت کنید."

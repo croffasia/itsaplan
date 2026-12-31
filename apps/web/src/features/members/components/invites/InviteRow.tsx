@@ -17,7 +17,8 @@ const STATUS_VARIANT = { pending: 'secondary', accepted: 'default', rejected: 'o
 // a pending invite — email, copy-link (when the API sent its token), and revoke
 // actions. Copy reads the link from the current web origin so it works in any
 // deployment. An expired invite offers no link to copy or mail, only a renewal,
-// which sends a new one.
+// which sends a new one. Neither does an invite whose sender can no longer grant it,
+// since accepting it answers 409.
 export default function InviteRow({
   invite,
   onResend,
@@ -38,6 +39,8 @@ export default function InviteRow({
   const [copied, setCopied] = useState(false);
   const expired = invite.status === 'pending' && isInviteExpired(invite);
   const pending = invite.status === 'pending' && !expired;
+  const refused = pending && invite.cannotBeAccepted;
+  const live = pending && !refused;
 
   let timestamp: string;
   if (expired) {
@@ -91,10 +94,15 @@ export default function InviteRow({
             {roleLabel}
           </Badge>
           <Badge
-            variant={expired ? 'destructive' : STATUS_VARIANT[invite.status]}
+            variant={expired || refused ? 'destructive' : STATUS_VARIANT[invite.status]}
             className="px-1.5 py-0 text-[10px] font-normal"
+            title={refused ? t('cannotBeAcceptedHint') : undefined}
           >
-            {expired ? t('status.expired') : t(`status.${invite.status}`)}
+            {expired
+              ? t('status.expired')
+              : refused
+                ? t('status.cannotBeAccepted')
+                : t(`status.${invite.status}`)}
           </Badge>
         </ItemTitle>
         <span className="text-xs text-muted-foreground">
@@ -115,7 +123,7 @@ export default function InviteRow({
             {renewing ? t('renewing') : t('renew')}
           </Button>
         )}
-        {pending && onResend && (
+        {live && onResend && (
           <Button
             variant="ghost"
             size="sm"
@@ -127,7 +135,7 @@ export default function InviteRow({
             {resending ? t('resendingEmail') : t('resendEmail')}
           </Button>
         )}
-        {pending && invite.token && (
+        {live && invite.token && (
           <Button
             variant="ghost"
             size="sm"

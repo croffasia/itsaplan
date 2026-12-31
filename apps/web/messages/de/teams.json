@@ -133,6 +133,8 @@
     "revokeDescription": "Der Link für <b>{email}</b> funktioniert nicht mehr. Sie können die Person später erneut einladen.",
     "pending": "Eingeladen",
     "expiredAt": "abgelaufen {date}",
+    "cannotBeAccepted": "Kann nicht angenommen werden",
+    "cannotBeAcceptedHint": "Wer sie gesendet hat, kann diesen Rang nicht mehr vergeben. Widerrufen Sie sie und senden Sie eine neue Einladung.",
     "renew": "Erneuern",
     "renewing": "Wird erneuert…"
   },

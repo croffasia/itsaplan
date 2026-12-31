@@ -9,7 +9,7 @@ import members from '../../../../../messages/en/members.json';
 import common from '../../../../../messages/en/common.json';
 
 // An expired invite has a dead link: the row offers a renewal instead of copying or
-// mailing it.
+// mailing it. One whose sender can no longer grant it offers neither.
 const replacedGlobals = [
   'window',
   'document',
@@ -45,6 +45,7 @@ const invite = (expiresInDays: number): Invite => ({
   respondedAt: null,
   invitedByName: null,
   invitedByEmail: null,
+  cannotBeAccepted: false,
 });
 
 async function render(row: Invite) {
@@ -114,6 +115,15 @@ describe('InviteRow', () => {
 
     assert.ok(button(members.invites.copyLink));
     assert.ok(button(members.invites.resendEmail));
+    assert.equal(button(members.invites.renew), undefined);
+  });
+
+  it('marks an invite whose sender can no longer grant it and offers only to revoke it', async () => {
+    await render({ ...invite(3), token: null, cannotBeAccepted: true });
+
+    assert.ok(document.body.textContent?.includes(members.invites.status.cannotBeAccepted));
+    assert.equal(button(members.invites.copyLink), undefined);
+    assert.equal(button(members.invites.resendEmail), undefined);
     assert.equal(button(members.invites.renew), undefined);
   });
 });

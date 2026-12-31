@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { formatShortDate } from '@/utils/dates';
 
 // An expired invite's link no longer works, so it offers a renewal in place of copying
-// or mailing that link.
+// or mailing that link. A live invite the API marks as refused on accept offers neither:
+// the API renews no live invite, so revoking it is what is left.
 export default function TeamInviteRow({
   invite,
   onRevoke,
@@ -33,6 +34,7 @@ export default function TeamInviteRow({
   const tManage = useTranslations('teams.manage');
   const [copied, setCopied] = useState(false);
   const expired = isInviteExpired(invite);
+  const refused = !expired && invite.cannotBeAccepted;
 
   async function copy() {
     if (!invite.token) return;
@@ -56,13 +58,21 @@ export default function TeamInviteRow({
           {tManage(`roles.${invite.teamRole}`)}
         </Badge>
         <span
-          className={cn('shrink-0 text-xs', expired ? 'text-destructive' : 'text-muted-foreground')}
+          className={cn(
+            'shrink-0 text-xs',
+            expired || refused ? 'text-destructive' : 'text-muted-foreground',
+          )}
+          title={refused ? t('cannotBeAcceptedHint') : undefined}
         >
-          {expired ? t('expiredAt', { date: formatShortDate(invite.expiresAt!) }) : t('pending')}
+          {refused
+            ? t('cannotBeAccepted')
+            : expired
+              ? t('expiredAt', { date: formatShortDate(invite.expiresAt!) })
+              : t('pending')}
         </span>
       </div>
       <div className="ms-auto flex items-center justify-end gap-1">
-        {expired ? (
+        {refused ? null : expired ? (
           onRenew && (
             <Button
               variant="ghost"

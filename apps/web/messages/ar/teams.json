@@ -133,6 +133,8 @@
     "revokeDescription": "رابط الدعوة الخاص بـ <b>{email}</b> هيبطل يشتغل. تقدر تدعوه تاني بعدين.",
     "pending": "مدعو",
     "expiredAt": "انتهت في {date}",
+    "cannotBeAccepted": "لا يمكن قبولها",
+    "cannotBeAcceptedHint": "لم يعد بإمكان من أرسلها منح هذه الرتبة. ألغِها وأرسل دعوة جديدة.",
     "renew": "تجديد",
     "renewing": "جارٍ التجديد…"
   },

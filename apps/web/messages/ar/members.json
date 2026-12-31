@@ -73,12 +73,14 @@
     "invitedBy": "بدعوة من {name} · ",
     "createdAt": "أُنشئت {date}",
     "expiredAt": "انتهت في {date}",
+    "cannotBeAcceptedHint": "لم يعد بإمكان من أرسلها منح هذه الرتبة. ألغِها وأرسل دعوة جديدة.",
     "respondedAt": "{status, select, accepted {قُبلت} rejected {رُفضت} other {حُدّثت}} {date}",
     "status": {
       "pending": "معلّقة",
       "accepted": "مقبولة",
       "rejected": "مرفوضة",
-      "expired": "منتهية"
+      "expired": "منتهية",
+      "cannotBeAccepted": "لا يمكن قبولها"
     },
     "revokeConfirm": "إلغاء الدعوة",
     "revokeDescription": "رابط الدعوة الخاص بـ <b>{email}</b> هيبطّل يشتغل. تقدر تبعت دعوة تانية لنفس البريد بعدين."

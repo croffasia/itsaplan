@@ -20,6 +20,7 @@ import {
   inArray,
   isNull,
   lt,
+  ne,
   notExists,
   notInArray,
   or,
@@ -83,7 +84,12 @@ export interface InviteRow {
 
 // A row of an invite listing. The token is null where the viewer could not have issued
 // the invite: whoever holds the link can register the invited address and accept it.
-export type ListedInvite = Omit<InviteRow, 'token'> & { token: string | null };
+// cannotBeAccepted marks a pending invite whose sender no longer holds the standing its
+// ranks take: accept re-checks it and answers 409, so the link is not handed out either.
+export type ListedInvite = Omit<InviteRow, 'token'> & {
+  token: string | null;
+  cannotBeAccepted: boolean;
+};
 
 // Row shown to the invitee opening the link, with enough context to decide. Never
 // exposes the internal project id; the team is named by its ref, which the project's
@@ -157,6 +163,7 @@ function selectInvites() {
       respondedAt: teamInvite.respondedAt,
       invitedByName: user.name,
       invitedByEmail: user.email,
+      invitedByUserId: teamInvite.invitedByUserId,
     })
     .from(teamInvite)
     .leftJoin(project, eq(project.id, teamInvite.projectId))
@@ -334,8 +341,12 @@ async function toListed(rows: InviteSelection[], issuerId: string | null): Promi
     rows.map(async (r) => {
       const row = toRow(r, ttlDays);
       const grant = { ...r, projectRole: r.role };
-      if (issuerId && (await mayGrantInviteRanks(grant, issuerId))) return row;
-      return { ...row, token: null };
+      const cannotBeAccepted =
+        r.status === 'pending' && !(await mayGrantInviteRanks(grant, r.invitedByUserId));
+      if (!cannotBeAccepted && issuerId && (await mayGrantInviteRanks(grant, issuerId))) {
+        return { ...row, cannotBeAccepted };
+      }
+      return { ...row, token: null, cannotBeAccepted };
     }),
   );
 }
@@ -629,11 +640,44 @@ export async function rejectInvite(inviteId: number): Promise<void> {
     .where(eq(teamInvite.id, inviteId));
 }
 
-// The invitations an email may still accept: pending, unexpired, into an open workspace.
+// Accept checks a rank invite against its sender again, so one whose sender lost that
+// standing answers 409 however often it is tried.
+async function senderRefusedInviteIds(email: string): Promise<number[]> {
+  const rows = await db
+    .select({
+      id: teamInvite.id,
+      teamId: teamInvite.teamId,
+      projectId: teamInvite.projectId,
+      teamRole: teamInvite.teamRole,
+      projectRole: teamInvite.projectRole,
+      invitedByUserId: teamInvite.invitedByUserId,
+    })
+    .from(teamInvite)
+    .where(
+      and(
+        eq(teamInvite.email, email),
+        eq(teamInvite.status, 'pending'),
+        or(ne(teamInvite.teamRole, 'member'), eq(teamInvite.projectRole, 'owner')),
+      ),
+    );
+  const refused: number[] = [];
+  for (const row of rows) {
+    if (!(await mayGrantInviteRanks(row, row.invitedByUserId))) refused.push(row.id);
+  }
+  return refused;
+}
+
+// The invitations an email may still accept: pending, unexpired, into an open workspace,
+// from a sender who may still grant them.
 async function receivedInvitesWhere(email: string) {
-  const [since, locked] = await Promise.all([inviteValidSince(), lockedWorkspaceIds()]);
+  const normalized = normalizeEmail(email);
+  const [since, locked, refused] = await Promise.all([
+    inviteValidSince(),
+    lockedWorkspaceIds(),
+    senderRefusedInviteIds(normalized),
+  ]);
   return and(
-    eq(teamInvite.email, normalizeEmail(email)),
+    eq(teamInvite.email, normalized),
     eq(teamInvite.status, 'pending'),
     since ? gte(teamInvite.createdAt, since) : undefined,
     // One into a locked workspace cannot be accepted until it opens again.
@@ -646,6 +690,7 @@ async function receivedInvitesWhere(email: string) {
             .where(inArray(team.workspaceId, [...locked])),
         )
       : undefined,
+    refused.length > 0 ? notInArray(teamInvite.id, refused) : undefined,
   );
 }
 

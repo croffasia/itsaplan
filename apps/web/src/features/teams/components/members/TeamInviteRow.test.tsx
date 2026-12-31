@@ -9,7 +9,8 @@ import teams from '../../../../../messages/en/teams.json';
 import common from '../../../../../messages/en/common.json';
 
 // A team's expired invite says so in place of "Invited" and offers a renewal instead of
-// its dead link; a valid one is mailed again or its link copied.
+// its dead link; a valid one is mailed again or its link copied; one whose sender can no
+// longer grant it can only be revoked.
 const replacedGlobals = [
   'window',
   'document',
@@ -46,6 +47,7 @@ const invite = (expiresInDays: number): InviteRow => ({
   respondedAt: null,
   invitedByName: null,
   invitedByEmail: null,
+  cannotBeAccepted: false,
 });
 
 async function render(row: InviteRow, { mayRenew = true } = {}) {
@@ -127,5 +129,16 @@ describe('TeamInviteRow', () => {
     assert.equal(button(teams.invite.renew), undefined);
     await act(async () => button(teams.invite.resendEmail)!.click());
     assert.deepEqual(resent, [9]);
+  });
+
+  it('marks an invite whose sender can no longer grant it and offers only to revoke it', async () => {
+    await render({ ...invite(3), token: null, cannotBeAccepted: true });
+
+    assert.ok(document.body.textContent?.includes(teams.invite.cannotBeAccepted));
+    assert.equal(document.body.textContent?.includes(teams.invite.pending), false);
+    assert.equal(button(teams.invite.copyLink), undefined);
+    assert.equal(button(teams.invite.resendEmail), undefined);
+    assert.equal(button(teams.invite.renew), undefined);
+    assert.ok(document.querySelector(`button[title="${teams.invite.revokeAction}"]`));
   });
 });

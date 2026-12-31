@@ -73,12 +73,14 @@
     "invitedBy": "{name} tarafından davet edildi · ",
     "createdAt": "{date} tarihinde oluşturuldu",
     "expiredAt": "süresi {date} tarihinde doldu",
+    "cannotBeAcceptedHint": "Gönderen kişi artık bu rütbeyi veremez. Daveti iptal edip yeni bir davet gönderin.",
     "respondedAt": "{date} tarihinde {status, select, accepted {kabul edildi} rejected {reddedildi} other {güncellendi}}",
     "status": {
       "pending": "Bekliyor",
       "accepted": "Kabul edildi",
       "rejected": "Reddedildi",
-      "expired": "Süresi doldu"
+      "expired": "Süresi doldu",
+      "cannotBeAccepted": "Kabul edilemez"
     },
     "revokeConfirm": "Daveti iptal et",
     "revokeDescription": "<b>{email}</b> için davet bağlantısı geçersiz hale gelecektir. Bu e-posta adresini daha sonra tekrar davet edebilirsiniz."

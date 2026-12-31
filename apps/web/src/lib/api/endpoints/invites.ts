@@ -34,9 +34,12 @@ export interface InviteRow {
   respondedAt: string | null;
   invitedByName: string | null;
   invitedByEmail: string | null;
+  // Its sender can no longer grant the rank it carries, so accepting it answers 409 and
+  // the API sends no token for it.
+  cannotBeAccepted: boolean;
 }
 
-export interface InviteCreateResult extends InviteRow {
+export interface InviteCreateResult extends Omit<InviteRow, 'cannotBeAccepted'> {
   token: string;
   emailQueued: boolean;
   // A mail provider is set but the email could not go out; the link still works.

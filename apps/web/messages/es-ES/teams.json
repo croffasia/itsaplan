@@ -133,6 +133,8 @@
     "revokeDescription": "El enlace de <b>{email}</b> deja de funcionar. Puedes volver a invitarlo más tarde.",
     "pending": "Invitado",
     "expiredAt": "caducó el {date}",
+    "cannotBeAccepted": "No se puede aceptar",
+    "cannotBeAcceptedHint": "Quien la envió ya no puede conceder este rango. Revócala y envía una invitación nueva.",
     "renew": "Renovar",
     "renewing": "Renovando…"
   },

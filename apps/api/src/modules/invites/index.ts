@@ -148,7 +148,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
       detail: {
         summary: 'List invitations received by your verified email',
         description:
-          'Pending, unexpired invitations for the signed-in account. Open an invitation to review its role and explicitly accept or decline it.',
+          'Pending, unexpired invitations for the signed-in account that can still be accepted. Open an invitation to review its role and explicitly accept or decline it.',
       },
     },
   )
@@ -300,7 +300,8 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         summary: "List a project's invites",
         description:
           "List a project's invites. token is null on an invite you could not send: you cannot " +
-          'create invites, or it is an owner invite you cannot grant.',
+          'create invites, or it is an owner invite you cannot grant. cannotBeAccepted marks ' +
+          'an invite whose sender can no longer grant what it carries: accepting it answers 409.',
         ...mcpTool('list_invites'),
       },
     },
@@ -381,7 +382,9 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         summary: "List a team's invites",
         description:
           'Every invite into the team, including the ones that also name one of its projects. ' +
-          'The token is null on an invite granting a rank only a team owner may grant.',
+          'The token is null on an invite granting a rank only a team owner may grant. ' +
+          'cannotBeAccepted marks an invite whose sender can no longer grant what it carries: ' +
+          'accepting it answers 409, and its token is null.',
       },
     },
   )

@@ -73,12 +73,14 @@
     "invitedBy": "{name}이(가) 초대 · ",
     "createdAt": "{date}에 생성",
     "expiredAt": "{date}에 만료",
+    "cannotBeAcceptedHint": "보낸 사람이 더 이상 이 등급을 부여할 수 없습니다. 초대를 취소하고 새 초대를 보내세요.",
     "respondedAt": "{status, select, accepted {수락} rejected {거절} other {업데이트}} · {date}",
     "status": {
       "pending": "대기 중",
       "accepted": "수락됨",
       "rejected": "거절됨",
-      "expired": "만료됨"
+      "expired": "만료됨",
+      "cannotBeAccepted": "수락할 수 없음"
     },
     "revokeConfirm": "초대 취소",
     "revokeDescription": "<b>{email}</b> 초대 링크를 더 이상 사용할 수 없게 됩니다. 나중에 이 이메일 주소로 다시 초대할 수 있습니다."

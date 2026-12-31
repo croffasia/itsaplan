@@ -73,12 +73,14 @@
     "invitedBy": "由 {name} 邀請 · ",
     "createdAt": "建立於 {date}",
     "expiredAt": "已於 {date} 過期",
+    "cannotBeAcceptedHint": "傳送者已無法授予此層級。請撤銷並重新傳送邀請。",
     "respondedAt": "{status, select, accepted {已接受} rejected {已拒絕} other {已更新}} {date}",
     "status": {
       "pending": "待處理",
       "accepted": "已接受",
       "rejected": "已拒絕",
-      "expired": "已過期"
+      "expired": "已過期",
+      "cannotBeAccepted": "無法接受"
     },
     "revokeConfirm": "撤銷邀請",
     "revokeDescription": "<b>{email}</b> 的邀請連結將失效，之後仍可再次邀請此電子郵件。"

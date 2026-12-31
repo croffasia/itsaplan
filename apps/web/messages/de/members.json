@@ -73,12 +73,14 @@
     "invitedBy": "Eingeladen von {name} · ",
     "createdAt": "erstellt {date}",
     "expiredAt": "abgelaufen {date}",
+    "cannotBeAcceptedHint": "Wer sie gesendet hat, kann diesen Rang nicht mehr vergeben. Widerrufen Sie sie und senden Sie eine neue Einladung.",
     "respondedAt": "{status, select, accepted {angenommen} rejected {abgelehnt} other {aktualisiert}} {date}",
     "status": {
       "pending": "Ausstehend",
       "accepted": "Angenommen",
       "rejected": "Abgelehnt",
-      "expired": "Abgelaufen"
+      "expired": "Abgelaufen",
+      "cannotBeAccepted": "Kann nicht angenommen werden"
     },
     "revokeConfirm": "Einladung widerrufen",
     "revokeDescription": "Der Einladungslink für <b>{email}</b> funktioniert nicht mehr. Sie können diese E-Mail später erneut einladen."

@@ -73,12 +73,14 @@
     "invitedBy": "Пригласил {name} · ",
     "createdAt": "создано {date}",
     "expiredAt": "истекло {date}",
+    "cannotBeAcceptedHint": "Отправитель больше не может выдать этот уровень. Отзовите приглашение и отправьте новое.",
     "respondedAt": "{status, select, accepted {принято} rejected {отклонено} other {обновлено}} {date}",
     "status": {
       "pending": "В ожидании",
       "accepted": "Принято",
       "rejected": "Отклонено",
-      "expired": "Истекло"
+      "expired": "Истекло",
+      "cannotBeAccepted": "Нельзя принять"
     },
     "revokeConfirm": "Отозвать приглашение",
     "revokeDescription": "Ссылка-приглашение для <b>{email}</b> перестанет работать. Вы сможете пригласить этот адрес снова."

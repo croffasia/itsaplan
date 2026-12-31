@@ -73,12 +73,14 @@
     "invitedBy": "由 {name} 邀请 · ",
     "createdAt": "创建于 {date}",
     "expiredAt": "已于 {date} 过期",
+    "cannotBeAcceptedHint": "发送者已无法授予此级别。请撤销并重新发送邀请。",
     "respondedAt": "{status, select, accepted {已接受} rejected {已拒绝} other {已更新}} {date}",
     "status": {
       "pending": "待处理",
       "accepted": "已接受",
       "rejected": "已拒绝",
-      "expired": "已过期"
+      "expired": "已过期",
+      "cannotBeAccepted": "无法接受"
     },
     "revokeConfirm": "撤销邀请",
     "revokeDescription": "<b>{email}</b> 的邀请链接将失效，之后仍可再次邀请此邮箱。"

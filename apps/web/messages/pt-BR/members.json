@@ -73,12 +73,14 @@
     "invitedBy": "Convidado por {name} · ",
     "createdAt": "criado em {date}",
     "expiredAt": "expirou em {date}",
+    "cannotBeAcceptedHint": "Quem o enviou não pode mais conceder este nível. Revogue-o e envie um novo convite.",
     "respondedAt": "{status, select, accepted {aceito} rejected {recusado} other {atualizado}} em {date}",
     "status": {
       "pending": "Pendente",
       "accepted": "Aceito",
       "rejected": "Recusado",
-      "expired": "Expirado"
+      "expired": "Expirado",
+      "cannotBeAccepted": "Não pode ser aceito"
     },
     "revokeConfirm": "Revogar convite",
     "revokeDescription": "O link do convite de <b>{email}</b> deixará de funcionar. Você pode convidar este e-mail novamente depois."

@@ -392,7 +392,7 @@ export const attachmentRoutes = new Elysia({
   .get('/attachments/view', ({ viewed }) => viewFile(viewed.row, viewed.dto), {
     query: viewAttachmentQuery,
     viewableAttachment: true,
-    response: { 200: ViewAttachmentsResponse, ...commonErrors, ...errors(502) },
+    response: { 200: ViewAttachmentsResponse, ...commonErrors, ...errors(413, 502) },
     detail: {
       summary: 'View an attachment',
       description:

@@ -119,7 +119,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     {
       body: copyProjectBody,
       teamRunsProject: true,
-      response: { 201: ProjectResponse, ...commonErrors, ...errors(409) },
+      response: { 201: ProjectResponse, ...commonErrors, ...errors(409, 413) },
       detail: {
         summary: 'Copy a project',
         description:

@@ -75,7 +75,7 @@ export const importRoutes = new Elysia({
     {
       params: importIdParams,
       importFile: 'create',
-      response: { 200: ConfirmResponse, ...commonErrors, ...errors(409, 502) },
+      response: { 200: ConfirmResponse, ...commonErrors, ...errors(409, 413, 502) },
       detail: { summary: 'Confirm an import and create its issues' },
     },
   )

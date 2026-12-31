@@ -974,7 +974,7 @@ export const documentRoutes = new Elysia({
     {
       document: 'read',
       params: documentAssetParams,
-      response: { 200: ViewDocumentAssetResponse, ...commonErrors, ...errors(502) },
+      response: { 200: ViewDocumentAssetResponse, ...commonErrors, ...errors(413, 502) },
       detail: {
         summary: 'View a document asset',
         description:

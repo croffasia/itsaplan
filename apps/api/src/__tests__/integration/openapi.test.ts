@@ -104,6 +104,21 @@ describe('OpenAPI document', () => {
     }
   });
 
+  it('declares 413 on the routes that read a file or copy stored files', async () => {
+    const doc = await document();
+
+    expect(doc.paths['/chat-attachments/{publicId}']!.get!.responses).toHaveProperty('413');
+    expect(doc.paths['/attachments/view']!.get!.responses).toHaveProperty('413');
+    expect(
+      doc.paths['/documents/{documentId}/assets/{publicId}/view']!.get!.responses,
+    ).toHaveProperty('413');
+    expect(doc.paths['/projects/{projectKey}/copy']!.post!.responses).toHaveProperty('413');
+    expect(doc.paths['/teams/{teamId}/projects/{projectId}/copy']!.post!.responses).toHaveProperty(
+      '413',
+    );
+    expect(doc.paths['/imports/{importId}/confirm']!.post!.responses).toHaveProperty('413');
+  });
+
   it('groups SCIM and gives every operation a description', async () => {
     const doc = await document();
     const operations = Object.values(doc.paths).flatMap((path) =>

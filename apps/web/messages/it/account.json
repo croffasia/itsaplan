@@ -279,6 +279,6 @@
     "projectsSaved": "Impostazioni salvate in {count, plural, one {# progetto} other {# progetti}}",
     "undo": "Annulla",
     "autoWatch": "Segui automaticamente",
-    "autoWatchDescription": "Le issue che crei, commenti, ti vengono assegnate o in cui sei menzionato. Le pagine e le iniziative di cui sei proprietario, che commenti o in cui sei menzionato."
+    "autoWatchDescription": "Le issue che crei, commenti, ti vengono assegnate o in cui sei menzionato. Le pagine e le iniziative di cui sei proprietario o che commenti, o in cui un commento ti menziona."
   }
 }

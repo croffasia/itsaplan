@@ -279,6 +279,6 @@
     "projectsSaved": "Pengaturan disimpan di {count, plural, other {# proyek}}",
     "undo": "Urungkan",
     "autoWatch": "Ikuti secara otomatis",
-    "autoWatchDescription": "Issue yang Anda buat, Anda komentari, ditugaskan kepada Anda, atau yang menyebut Anda. Halaman dan inisiatif milik Anda, yang Anda komentari, atau yang menyebut Anda."
+    "autoWatchDescription": "Issue yang Anda buat, Anda komentari, ditugaskan kepada Anda, atau yang menyebut Anda. Halaman dan inisiatif milik Anda atau yang Anda komentari, atau yang salah satu komentarnya menyebut Anda."
   }
 }

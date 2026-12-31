@@ -279,6 +279,6 @@
     "projectsSaved": "Settings saved in {count, plural, one {# project} other {# projects}}",
     "undo": "Undo",
     "autoWatch": "Watch automatically",
-    "autoWatchDescription": "Issues you create, comment on, are assigned to, or are mentioned in. Pages and initiatives you own, comment on, or are mentioned in."
+    "autoWatchDescription": "Issues you create, comment on, are assigned to, or are mentioned in. Pages and initiatives you own or comment on, or where a comment mentions you."
   }
 }

@@ -279,6 +279,6 @@
     "projectsSaved": "{count, plural, one {# projede ayarlar kaydedildi} other {# projede ayarlar kaydedildi}}",
     "undo": "Geri al",
     "autoWatch": "Otomatik takip et",
-    "autoWatchDescription": "Oluşturduğunuz, yorum yaptığınız, size atanan veya sizden bahsedilen işler. Sahibi olduğunuz, yorum yaptığınız veya sizden bahsedilen sayfalar ve girişimler."
+    "autoWatchDescription": "Oluşturduğunuz, yorum yaptığınız, size atanan veya sizden bahsedilen işler. Sahibi olduğunuz, yorum yaptığınız veya bir yorumda sizden bahsedilen sayfalar ve girişimler."
   }
 }

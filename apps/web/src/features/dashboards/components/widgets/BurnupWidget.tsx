@@ -27,7 +27,11 @@ export default function BurnupWidget({
   const forecastWeeks = config.forecastWeeks ?? 4;
   const initiativeId = config.initiativeId ?? null;
   const range = config.forecast !== 'line';
-  const { data, isLoading } = useBurnupQuery(source, { days, initiativeId, forecastWeeks });
+  const { data, isLoading, isError } = useBurnupQuery(source, {
+    days,
+    initiativeId,
+    forecastWeeks,
+  });
 
   const chartConfig: ChartConfig = {
     scope: { label: t('scope'), color: BURNUP_COLORS.scope },
@@ -61,6 +65,14 @@ export default function BurnupWidget({
 
   function body() {
     if (isLoading) return <Skeleton className="h-[180px] w-full" />;
+    // The API answers 404 for an initiative that is gone or out of reach.
+    if (isError) {
+      return initiativeId == null ? (
+        <WidgetEmpty>{tDashboards('loadFailed')}</WidgetEmpty>
+      ) : (
+        <WidgetEmpty setup>{tDashboards('initiative.unavailable')}</WidgetEmpty>
+      );
+    }
     const today = data?.days.at(-1);
     if (!data || !today || data.days.every((d) => d.scope === 0)) {
       return <WidgetEmpty>{t('empty')}</WidgetEmpty>;

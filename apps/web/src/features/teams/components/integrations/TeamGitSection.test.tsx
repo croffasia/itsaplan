@@ -24,6 +24,7 @@ let originals: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
 let connections: GitProviderConnection[];
 let deleted: string[];
+let failedWebhooks: number;
 
 const connection = (
   id: number,
@@ -96,12 +97,13 @@ beforeEach(async () => {
     Object.defineProperty(globalThis, key, { configurable: true, value });
   connections = [];
   deleted = [];
+  failedWebhooks = 0;
   originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input, init) => {
     const { pathname } = new URL(String(input));
     if (init?.method === 'DELETE') {
       deleted.push(pathname);
-      return Response.json({ failedWebhooks: 0 });
+      return Response.json({ failedWebhooks });
     }
     if (pathname === '/teams/7') return Response.json({ id: 7, role: 'owner' });
     if (pathname === '/teams/7/settings/git/connections') return Response.json(connections);
@@ -206,6 +208,27 @@ describe('TeamGitSection', () => {
     await act(async () => confirm!.click());
     await settle();
     assert.deepEqual(deleted, ['/teams/7/settings/git/connections/5']);
+  });
+
+  it('says how many webhooks the host kept', async () => {
+    connections = [connection(5, 'gitlab', 'https://gitlab.com')];
+    failedWebhooks = 2;
+    await render();
+    await act(async () =>
+      button(git.nativeDisconnectProvider.replace('{provider}', 'GitLab'))!.click(),
+    );
+    await settle();
+    const confirm = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
+      (el) => el.textContent === git.nativeDisconnect,
+    );
+    await act(async () => confirm!.click());
+    await settle();
+
+    const { toast } = await import('sonner');
+    const shown = toast.getToasts().at(-1);
+    assert.ok(shown && 'title' in shown);
+    assert.equal(shown.type, 'warning');
+    assert.equal(shown.title, 'GitLab disconnected. 2 webhooks could not be removed on the host.');
   });
 
   it('leaves out the address and the token link for Bitbucket', async () => {

@@ -133,7 +133,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'Disconnect a team Git provider account and its managed webhooks',
         description:
-          'Delete the connection and try to remove its unshared webhooks at the provider. Reports how many webhooks could not be removed.',
+          'Delete the connection and try to remove its webhooks at the provider, except one ' +
+          'another connection uses. The issue links of its repositories stay for the next ' +
+          'connection. Reports how many webhooks could not be removed.',
       },
     },
   )
@@ -240,7 +242,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'Connect repositories and install their webhooks',
         description:
-          'Add the selected repositories to the project and create or reconcile provider webhooks for pull request and CI events.',
+          'Add the selected repositories to the project and create or reconcile provider webhooks ' +
+          'for pull request and CI events. A repository the project disconnected, or has ' +
+          'through another connection, moves to this one with its issue links and settings.',
       },
     },
   )
@@ -255,7 +259,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'Disconnect a repository and remove its managed webhook',
         description:
-          'Disconnect the repository and try to remove its unshared webhook at the provider. Reports how many webhooks could not be removed.',
+          'Stop the sync and try to remove the webhook at the provider, unless another ' +
+          'connection of the project uses it. The issue links stay for the next connection. ' +
+          'Reports how many webhooks could not be removed.',
       },
     },
   )

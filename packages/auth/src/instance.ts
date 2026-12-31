@@ -10,6 +10,7 @@ import {
   defaultInstanceEmailConfig,
   getInstanceEmailConfig,
   INSTANCE_EMAIL_SECRET_KEY,
+  type DbExecutor,
   type InstanceEmailConfig,
 } from '@repo/db';
 import { and, eq, gte, like, lt, sql } from 'drizzle-orm';
@@ -670,6 +671,14 @@ export async function rotateScimToken(workspaceId: number | null): Promise<strin
   const next: ScimConfig = { ...current, token };
   await writeSecret(scimSecretKey(workspaceId), next, toScimDto(next));
   return token;
+}
+
+// A workspace's token carries its id, so it would still verify for a deleted workspace.
+export async function deleteWorkspaceScim(
+  workspaceId: number,
+  executor: DbExecutor,
+): Promise<void> {
+  await executor.delete(appSecret).where(eq(appSecret.key, scimSecretKey(workspaceId)));
 }
 
 // The comparison is constant-time, so a wrong token cannot be recovered by timing the

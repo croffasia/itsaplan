@@ -1220,6 +1220,7 @@ export {
   getScimSettings,
   setScimSettings,
   rotateScimToken,
+  deleteWorkspaceScim,
   verifyScimToken,
   setWorkspaceScim,
   workspaceScim,

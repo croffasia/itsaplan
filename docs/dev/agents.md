@@ -289,8 +289,9 @@ The usage pages show the runs, errors, tokens and model cost of agents: Usage in
 AI usage in a workspace's settings. The api reads these figures from the traces. External agents
 count only while [Track external agents' cost](#counting-external-agents) is on.
 
-A retried run counts once, and counts as an error only when its last attempt failed. Its tokens
-and cost include every attempt.
+A retried run counts once, in the period of its last attempt. It counts as an error only when
+that attempt failed. Its tokens and cost include every attempt, each in the period of its own
+attempt.
 
 ### Cost
 
@@ -314,7 +315,7 @@ and cost include every attempt.
 
 - A run of an external agent whose command reports no model calls counts with no tokens and no
   cost.
-- A chat answer of an external agent that the api claims again counts once for each attempt.
+- A chat answer of an external agent that the api claims again counts each attempt as a run.
 - A model with no own price and no built-in price adds its tokens and no cost.
 - The api deletes traces older than the trace retention, 30 days by default. The usage pages have
   no figures for those days.

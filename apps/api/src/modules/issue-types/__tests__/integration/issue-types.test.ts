@@ -214,11 +214,6 @@ describe('issue-types', () => {
     });
   });
 
-  // A type is addressed as /projects/:projectKey/issue-types/:typeId. The
-  // permission guard runs on :projectKey, so the service must scope the type to
-  // that project — otherwise a request under one project could edit or delete another
-  // project's type by passing its id. delete has no existence check (always 204),
-  // so the isolation is asserted by the foreign type surviving, not by the status.
   describe('issue count', () => {
     it('counts the archived issues together with the active ones', async () => {
       const { asOwner } = await setupProject();
@@ -258,6 +253,11 @@ describe('issue-types', () => {
     });
   });
 
+  // A type is addressed as /projects/:projectKey/issue-types/:typeId. The
+  // permission guard runs on :projectKey, so the service must scope the type to
+  // that project — otherwise a request under one project could edit or delete another
+  // project's type by passing its id. delete has no existence check (always 204),
+  // so the isolation is asserted by the foreign type surviving, not by the status.
   describe('cross-project isolation', () => {
     async function twoProjects() {
       const { asOwner: api } = await setupProject();

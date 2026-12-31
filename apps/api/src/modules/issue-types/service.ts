@@ -88,7 +88,6 @@ export async function updateIssueType(
   return row ? mapIssueType(row) : null;
 }
 
-// Scoped to projectId: an id outside the project deletes nothing.
 // The issues a delete leaves without a type, archived ones included.
 export async function countIssueTypeIssues(
   typeId: number,
@@ -109,6 +108,7 @@ export async function countIssueTypeIssues(
   return counts;
 }
 
+// Scoped to projectId: an id outside the project deletes nothing.
 export async function deleteIssueType(id: number, projectId: number): Promise<void> {
   await db.delete(issueType).where(and(eq(issueType.id, id), eq(issueType.projectId, projectId)));
 }

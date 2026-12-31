@@ -86,15 +86,24 @@ export async function emitWebhookEvents(
 ): Promise<void> {
   let loaded: Promise<unknown[]> | undefined;
   const loadOnce = () => (loaded ??= load());
+  await emitToListeners(projectId, eventType, loadOnce, actor);
+  await deliver(projectId, eventType, CORE_WEBHOOK_EVENTS[eventType], loadOnce, actor);
+}
+
+// Gives the event to the listeners of onProjectEvent alone, for what no webhook may tell of.
+export async function emitToListeners(
+  projectId: number,
+  type: WebhookEventType,
+  load: () => Promise<unknown[]>,
+  actor: ActivityActor,
+): Promise<void> {
   for (const listener of listeners) {
     try {
-      await listener({ projectId, type: eventType, actor, load: loadOnce });
+      await listener({ projectId, type, actor, load });
     } catch (error) {
       console.error('[webhooks] event listener failed:', error);
     }
   }
-
-  await deliver(projectId, eventType, CORE_WEBHOOK_EVENTS[eventType], loadOnce, actor);
 }
 
 // Sends an event an extension adds (setWebhookEvents) to the webhooks of the project that

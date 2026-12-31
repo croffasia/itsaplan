@@ -20,7 +20,7 @@ export default function DisplaySubtaskRows({
   const t = useTranslations('display');
   const filterLabel = byKey(useTranslations('display.subtaskFilters'));
   const features = useProjectFeatures();
-  if (!features.subtasks) return null;
+  if (!features.subtasks || settings.parentSwimlanes) return null;
 
   const kanban = view === 'kanban';
   return (

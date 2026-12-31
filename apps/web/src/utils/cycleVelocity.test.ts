@@ -8,6 +8,7 @@ const late: VelocityCycle = {
   startDate: '2026-01-01',
   endDate: '2026-01-07',
   completedAt: null,
+  timezone: 'UTC',
   planned: { issues: 2, points: 5 },
   added: { issues: 3, points: 6 },
   completed: { issues: 3, points: 6 },

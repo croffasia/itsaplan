@@ -460,11 +460,15 @@ describe('team cycles', () => {
     await switchOn(api, teamId, 0, 13);
     const past = (await api.teams({ teamId }).cycles.post(sprint('Past', -20, -14))).data!;
     expect(past.status).toBe('completed');
-    expect((await issue(api, 'MKT', mkt.todo, past.id)).status).toBe(400);
+    expect((await issue(api, 'MKT', mkt.todo, past.id)).status).toBe(201);
 
     const velocity = await api.projects({ projectKey: 'MKT' }).cycles.velocity.get();
     expect(velocity.data!.cycles.map((c) => c.id)).toEqual([past.id]);
-    expect(velocity.data!.cycles[0]!.completedAt).toBeNull();
+    expect(velocity.data!.cycles[0]).toMatchObject({
+      completedAt: null,
+      planned: { issues: 1 },
+      completed: { issues: 0 },
+    });
   });
 
   it("counts a team's velocity over the team's projects the reader counts", async () => {

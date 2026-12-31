@@ -383,6 +383,33 @@ describe('createLocalCycleAndRecord', () => {
     expect(row).toMatchObject({ projectId, teamId: null, name: 'S1' });
   });
 
+  it("runs in the team's time zone, which its issues join it in", async () => {
+    const { projectId, userId, columnId } = await makeProject();
+    const teamId = await projectTeamId(projectId);
+    await db.update(team).set({ timezone: 'America/New_York' }).where(eq(team.id, teamId!));
+    const jobId = await makeImportJob(projectId, userId);
+    const made = await createLocalCycleAndRecord(jobId, 'c1', projectId, sprint('S1'));
+    const [row] = await db.select().from(cycle).where(eq(cycle.id, made!.id));
+    expect(row!.timezone).toBe('America/New_York');
+
+    const issueId = await createLocalIssueAndRecord(jobId, 'i1', 'ROOMS-1', {
+      ...newIssue(projectId, columnId, 'Made before the start'),
+      cycleId: made!.id,
+      createdAt: '2024-03-01T09:30:00.000Z',
+    });
+    const [joined] = await db.select().from(issueCycle).where(eq(issueCycle.issueId, issueId));
+    expect(joined!.enteredAt).toEqual(new Date('2024-03-04T05:00:00.000Z'));
+
+    const before = Date.now() - 60_000;
+    const lateId = await createLocalIssueAndRecord(jobId, 'i2', 'ROOMS-2', {
+      ...newIssue(projectId, columnId, 'Made after the end'),
+      cycleId: made!.id,
+      createdAt: '2024-06-01T09:30:00.000Z',
+    });
+    const [late] = await db.select().from(issueCycle).where(eq(issueCycle.issueId, lateId));
+    expect(late!.enteredAt.getTime()).toBeGreaterThan(before);
+  });
+
   it('joins a cycle the project already runs in those days, up to the day it was finished', async () => {
     const { projectId, userId } = await makeProject();
     const [own] = await db
@@ -622,6 +649,7 @@ describe('createLocalAttachmentAndRecord', () => {
       filename: 'notes.txt',
       contentType: 'text/plain',
       bytes: Buffer.from('hello from plane'),
+      internal: true,
     });
 
     const [row] = await db
@@ -629,6 +657,7 @@ describe('createLocalAttachmentAndRecord', () => {
       .from(issueAttachment)
       .where(eq(issueAttachment.id, attachmentId));
     expect(row?.filename).toBe('notes.txt');
+    expect(row?.internal).toBe(true);
     expect(row?.sizeBytes).toBe(Buffer.byteLength('hello from plane'));
     expect(await findImportRecord(jobId, 'attachment', 'plane-attachment-1')).toEqual({
       localId: attachmentId,

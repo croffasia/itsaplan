@@ -173,18 +173,14 @@ export const memberRoutes = new Elysia({ name: 'members', detail: { tags: ['Memb
       if (target === 'owner') await assertProjectAdmin(project, user);
 
       if (body.role === 'owner') {
-        await setMembership(project.id, params.userId, 'owner', null);
+        await setMembership(project.id, params.userId, 'owner', null, target);
         return noContent();
       }
 
       const role = await getMemberRole(project.teamId, body.roleId);
       if (!role) throw new HttpError(400, "roleId does not belong to this project's team");
       await assertGrantablePermissions(project, user, role.permissions);
-      // Demoting an owner to a member must keep at least one owner on the project.
-      if (target === 'owner' && (await countOwners(project.id)) === 1) {
-        throw new HttpError(400, 'A project must have at least one owner');
-      }
-      await setMembership(project.id, params.userId, 'member', role.id);
+      await setMembership(project.id, params.userId, 'member', role.id, target);
       return noContent();
     },
     {
@@ -235,10 +231,7 @@ export const memberRoutes = new Elysia({ name: 'members', detail: { tags: ['Memb
       // Removing an owner is owner business (leaving yourself still works: an owner
       // passes this check). A non-owner cannot expel an owner.
       if (target === 'owner') await assertProjectAdmin(project, user);
-      if (target === 'owner' && (await countOwners(project.id)) === 1) {
-        throw new HttpError(400, 'A project must have at least one owner');
-      }
-      await removeMember(project.id, params.userId);
+      await removeMember(project.id, params.userId, target);
       return noContent();
     },
     {

@@ -21,13 +21,19 @@ export default function TeamAgentSkillsEmpty({
         art={<TeamAgentSkillsEmptyArt />}
         title={t('sharedEmpty')}
         description={children ? tSection('workspaceDescription') : t('sharedManagers')}
+        docs="skills"
       >
         {children}
       </EmptyState>
     );
   }
   return (
-    <EmptyState art={<TeamAgentSkillsEmptyArt />} title={t('empty')} description={t('emptyHint')}>
+    <EmptyState
+      art={<TeamAgentSkillsEmptyArt />}
+      title={t('empty')}
+      description={t('emptyHint')}
+      docs="skills"
+    >
       {children || <p className="text-muted-foreground">{tAsk('skillsEmptyAsk')}</p>}
     </EmptyState>
   );

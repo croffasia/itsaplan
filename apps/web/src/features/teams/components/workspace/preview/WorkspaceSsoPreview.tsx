@@ -21,7 +21,7 @@ export default function WorkspaceSsoPreview() {
   const t = useTranslations('sections.previews.sso');
 
   return (
-    <SectionPageView title={t('title')} description={t('description')}>
+    <SectionPageView title={t('title')} description={t('description')} docs="sso">
       <SectionPreview feature="sso">
         <SettingsSection
           title={t('provider')}

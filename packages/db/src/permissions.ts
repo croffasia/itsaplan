@@ -5,6 +5,9 @@
 
 const CORE_RESOURCES = [
   'work_items',
+  'comments',
+  'internal_comments',
+  'attachments',
   'initiatives',
   'global_initiatives',
   'cycles',
@@ -50,12 +53,16 @@ export type Permissions = Record<PermissionResource, ResourcePermissions>;
 // settings page and its deletion, the workflow config is read and written, an invite
 // is created and revoked but never edited, the repository settings are shown only to
 // whoever may change them, and what the agents spent is only read. Everyone in a
-// workspace reads its global initiatives, and whoever reads cycles in a project of a team
-// reads its team cycles, so a role only grants changing them. A resource left out here
+// workspace reads its global initiatives, whoever reads cycles in a project of a team reads
+// its team cycles, and whoever reads work items reads their comments and attachments, so a role
+// only grants changing them. The author of a comment edits and deletes it. A resource left out here
 // supports every action. Unsupported cells stay present and false, so a caller reads any
 // cell without a lookup.
 const RESOURCE_ACTIONS: Partial<Record<PermissionResource, readonly PermissionAction[]>> = {
   danger_zone: ['read', 'delete'],
+  comments: ['create'],
+  internal_comments: ['read', 'create'],
+  attachments: ['create', 'edit', 'delete'],
   global_initiatives: ['create', 'edit', 'delete'],
   team_cycles: ['create', 'edit', 'delete'],
   workflow_config: ['read', 'edit'],
@@ -63,6 +70,20 @@ const RESOURCE_ACTIONS: Partial<Record<PermissionResource, readonly PermissionAc
   agent_usage: ['read'],
   members_invite: ['read', 'create', 'delete'],
 };
+
+// What a role that holds nothing of these yet holds of them: each action together with the
+// work_items action named here.
+const FROM_WORK_ITEMS: Partial<
+  Record<PermissionResource, Partial<Record<PermissionAction, PermissionAction>>>
+> = {
+  comments: { create: 'edit' },
+  internal_comments: { read: 'edit', create: 'edit' },
+  attachments: { create: 'edit', edit: 'edit', delete: 'delete' },
+};
+
+export function fromWorkItems(resource: PermissionResource) {
+  return FROM_WORK_ITEMS[resource];
+}
 
 // A resource a build adds to the matrix. It is listed right after `after`, or right before
 // `before`, in the matrix and in that resource's group of the role editor; resources placed
@@ -124,8 +145,15 @@ export function resourceActions(resource: PermissionResource): readonly Permissi
   return extensions.get(resource)?.actions ?? RESOURCE_ACTIONS[resource] ?? PERMISSION_ACTIONS;
 }
 
-// What a role that holds nothing of an added resource yet holds of it.
+// What a role that holds nothing of the resource yet holds of it.
 function heldBefore(resource: PermissionResource, src: Record<string, unknown>): unknown {
+  const sources = FROM_WORK_ITEMS[resource];
+  if (sources) {
+    const held = normalizeResource('work_items', src.work_items);
+    return Object.fromEntries(
+      Object.entries(sources).map(([action, source]) => [action, held[source]]),
+    );
+  }
   const extension = extensions.get(resource);
   if (extension?.from) return src[extension.from];
   return extension?.grants && Object.fromEntries(extension.grants.map((action) => [action, true]));
@@ -197,6 +225,9 @@ export function normalizePermissions(input: unknown): Permissions {
 }
 
 const WORK_ITEM_RESOURCES: readonly PermissionResource[] = [
+  'comments',
+  'internal_comments',
+  'attachments',
   'views',
   'cycles',
   'team_cycles',

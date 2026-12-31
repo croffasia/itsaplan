@@ -659,6 +659,7 @@ async function createComments(
       comment.bodyMarkdown,
       new Date(comment.createdAt),
       replyToId,
+      comment.internal,
     );
     await upsertImportRecord(job.id, 'comment', comment.sourceId, 'comment', localId);
     localIdBySourceId.set(comment.sourceId, localId);
@@ -903,6 +904,7 @@ async function storeAttachments(
         filename: attachment.filename,
         contentType: attachment.contentType,
         bytes,
+        internal: attachment.internal,
       };
       await createLocalAttachmentAndRecord(job.id, attachment.sourceId, input);
     } catch (error) {

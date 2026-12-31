@@ -1,8 +1,13 @@
 import { useTranslations } from 'next-intl';
-import { isActiveFilterSet, type FilterSet } from '@/utils/filters';
+import { isActiveFilterSet } from '@/utils/filters';
+import type { WorkItemsViewProps } from '@/utils/project';
 import { EmptyState } from '@/components/common/page/EmptyState';
 
-export function WorkItemsEmpty({ filters }: { filters: FilterSet }) {
+export function WorkItemsEmpty({
+  filters,
+  readOnly,
+  scoped,
+}: Pick<WorkItemsViewProps, 'filters' | 'readOnly' | 'scoped'>) {
   const t = useTranslations('workItems.empty');
   const filtered = isActiveFilterSet(filters);
   return (
@@ -10,6 +15,7 @@ export function WorkItemsEmpty({ filters }: { filters: FilterSet }) {
       <EmptyState
         title={filtered ? t('filteredTitle') : t('title')}
         description={filtered ? t('filteredDescription') : t('description')}
+        docs={filtered || readOnly || scoped ? undefined : 'work-items'}
       />
     </div>
   );

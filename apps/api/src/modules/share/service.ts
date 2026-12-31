@@ -40,7 +40,7 @@ import {
 import { getParentRef, listSubtasks, type IssueRef } from '#modules/issues/subtasks';
 import { applyFilters } from '#modules/views/filters';
 import { revokedDocumentShare } from '#modules/documents/access';
-import { documentJsonOf } from '#modules/documents/markdown';
+import { storedDocumentJson } from '#modules/documents/markdown';
 import { expandDocumentBlocks, rewriteAssetUrls } from '#modules/documents/service';
 import { projectSharingEnabled, spaceSharingEnabled } from '#modules/workspaces/service';
 import {
@@ -135,6 +135,11 @@ async function buildScaffold(project: ProjectRow, extended: boolean): Promise<Sh
     })),
     customFields,
   };
+}
+
+// Only the filter needs these ids. Even extended public links omit them.
+function withoutInitiativeLabels({ initiativeLabelIds: _, ...row }: IssueRow): IssueRow {
+  return row;
 }
 
 // Cuts an issue down to what a non-extended share exposes: its title, description,
@@ -396,7 +401,7 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
   // Apply the view's own filters here so the bundle carries only the issues the
   // view shows, not the whole project. A public link must not expose issues the
   // filter excludes.
-  const visible = applyFilters(issues, view.filters, scaffold.columns);
+  const visible = applyFilters(issues, view.filters, scaffold.columns).map(withoutInitiativeLabels);
   // The board renders relations and subtask counts on its cards, the same way the
   // authenticated board does. Both are counted over the issues the view shows, so a
   // card cannot name or count one its filter excludes.
@@ -452,7 +457,7 @@ export async function getSharedViewIssue(
   const project = await getProjectById(rows[0].projectId);
   if (!project) return null;
   const [columns, issues] = await Promise.all([listColumns(project.id), listIssues(project)]);
-  const shown = applyFilters(issues, rows[0].filters, columns);
+  const shown = applyFilters(issues, rows[0].filters, columns).map(withoutInitiativeLabels);
   const issueRow = shown.find((i) => i.id === issueId);
   if (!issueRow) return null;
   return issueBundle(issueRow, {
@@ -677,7 +682,7 @@ export async function getSharedDocument(
   if (!stored) return null;
   const { project } = shared;
   const row = await expandDocumentBlocks(
-    stored,
+    { ...stored, contentJson: await storedDocumentJson(projectDocument, stored) },
     { ...shared.space, documentId: id, userId: null },
     true,
   );
@@ -686,7 +691,6 @@ export async function getSharedDocument(
   // value of its own, so a page written as Markdown is sent as JSON too.
   const assetUrl = (_match: string, _prefix: string | undefined, publicId: string) =>
     `/media/share/document/${token}/assets/${publicId}/raw`;
-  const contentJson = row.contentJson ?? documentJsonOf(row.content);
   return {
     space: { name: shared.name, key: project?.key ?? null },
     document: {
@@ -696,7 +700,7 @@ export async function getSharedDocument(
       cover: rewriteAssetUrls(row.cover, null, assetUrl, true),
       coverPosition: row.coverPosition,
       content: row.content,
-      contentJson: rewriteAssetUrls(contentJson, null, assetUrl, true),
+      contentJson: rewriteAssetUrls(row.contentJson, null, assetUrl, true),
       fullWidth: row.fullWidth,
       updatedAt: iso(row.updatedAt),
     },

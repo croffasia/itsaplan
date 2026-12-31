@@ -51,11 +51,12 @@ export default function WorklogForm({ entry, day, saving, onSubmit, onCancel }: 
     onSubmit(patch);
   }
 
-  // An Escape left unhandled also closes the issue the form is on. One that closed the
-  // calendar arrives here already handled.
-  function cancelOnEscape(e: KeyboardEvent) {
-    if (e.key !== 'Escape' || e.defaultPrevented) return;
+  // An Escape that goes on from here also closes the issue the form is on. The calendar's own
+  // Escape is told apart by its target: a dialog around the form prevents every Escape.
+  function cancelOnEscape(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'Escape' || !e.currentTarget.contains(e.target as Node)) return;
     e.preventDefault();
+    e.stopPropagation();
     onCancel();
   }
 

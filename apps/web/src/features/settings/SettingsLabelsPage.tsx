@@ -20,6 +20,7 @@ export default function SettingsLabelsPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
+      docs="types-and-fields#labels"
       toolbar={
         <LabelsToolbar
           projectKey={project.project.ref}

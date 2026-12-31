@@ -11,6 +11,8 @@ export interface RunOrigin {
   requestedByUserId: string | null;
   startedByUserId: string | null;
   parentRunId: number | null;
+  // Set when the agent's own run is deleted: the new one cannot take its limits from it.
+  openOnly?: boolean;
 }
 
 // What an agent works on: the initiator and its queued run, null in a chat. A chat names its
@@ -20,6 +22,8 @@ export interface AgentWork {
   runId: number | null;
   threadId?: string | null;
   projectIds?: number[];
+  // Called before a tool that changes something runs: its change can stay even when the call fails.
+  onWrite?: () => void;
 }
 
 const working = new AsyncLocalStorage<AgentWork>();
@@ -42,6 +46,8 @@ const CHAT_ANSWER = /^chat-(\d+)$/;
 
 // The work of the run or the chat answer an external agent names, when it is the agent's and
 // runs now. Any other names no work, so an agent cannot act for the person of a run not its own.
+// A run steered from outside the team keeps its limits when it was stopped or deleted: its command
+// can work on for a while.
 export async function namedRunWork(
   agentUserId: string,
   headers: Headers,
@@ -52,17 +58,16 @@ export async function namedRunWork(
   const runId = Number(named);
   if (!Number.isSafeInteger(runId) || runId <= 0) return null;
   const [run] = await db
-    .select({ initiator: agentRun.requestedByUserId, runId: agentRun.id })
+    .select({
+      initiator: agentRun.requestedByUserId,
+      isWork: sql<boolean>`${aiAgent.userId} = ${agentUserId}
+        AND (${agentRun.openOnly} OR ${executionState} = 'running')`,
+    })
     .from(agentRun)
     .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
-    .where(
-      and(
-        eq(agentRun.id, runId),
-        eq(aiAgent.userId, agentUserId),
-        sql`${executionState} = 'running'`,
-      ),
-    );
-  return run ?? null;
+    .where(eq(agentRun.id, runId));
+  if (!run) return { initiator: null, runId };
+  return run.isWork ? { initiator: run.initiator, runId } : null;
 }
 
 async function chatWork(agentUserId: string, answerId: number): Promise<AgentWork | null> {
@@ -92,9 +97,13 @@ export async function runOrigin(actorUserId: string | null | undefined): Promise
     return { requestedByUserId: actorUserId, startedByUserId: actorUserId, parentRunId: null };
   }
   const work = working.getStore();
-  return {
-    requestedByUserId: work?.initiator ?? null,
-    startedByUserId: actorUserId,
-    parentRunId: work?.runId ?? null,
-  };
+  const origin = { requestedByUserId: work?.initiator ?? null, startedByUserId: actorUserId };
+  if (work?.runId == null) return { ...origin, parentRunId: null };
+  const [run] = await db
+    .select({ id: agentRun.id })
+    .from(agentRun)
+    .where(eq(agentRun.id, work.runId));
+  return run
+    ? { ...origin, parentRunId: run.id }
+    : { ...origin, parentRunId: null, openOnly: true };
 }

@@ -142,20 +142,6 @@
     "whatsNewDescription": "Die Versionshinweise einmal anzeigen, wenn Sie die App nach einem Update zum ersten Mal öffnen.",
     "timezone": "Zeitzone",
     "timezoneDescription": "Datum und Uhrzeit werden in der gesamten App in dieser Zone angezeigt.",
-    "timezonePlaceholder": "Zeitzone auswählen",
-    "timezoneEmpty": "Keine Zeitzonen gefunden.",
-    "timezoneGroups": {
-      "America": "Amerika",
-      "Europe": "Europa",
-      "Africa": "Afrika",
-      "Asia": "Asien",
-      "Australia": "Australien",
-      "Pacific": "Pazifik",
-      "Atlantic": "Atlantik",
-      "Indian": "Indischer Ozean",
-      "Antarctica": "Antarktis",
-      "Other": "Sonstige"
-    },
     "timeFormat": "Zeitformat",
     "timeFormatDescription": "„Wie im System“ richtet sich nach Sprache und Region Ihres Browsers.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "Vorgänge öffnen in",
     "issueOpenModeOptions": {
       "panel": "Seitenpanel",
+      "dialog": "Dialogfenster",
       "page": "Ganze Seite"
     },
     "startPage": "Startseite",

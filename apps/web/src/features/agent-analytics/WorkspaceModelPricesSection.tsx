@@ -29,7 +29,12 @@ export default function WorkspaceModelPricesSection({ workspaceId }: { workspace
   const unpriced = used?.filter((row) => !row.own && !row.builtIn).length ?? 0;
 
   return (
-    <SectionPageView title={t('title')} description={t('description')} wide>
+    <SectionPageView
+      title={t('title')}
+      description={t('description')}
+      docs="ai-usage#model-prices"
+      wide
+    >
       <div className="space-y-10">
         <SettingsSection title={t('used.title')} description={t('used.description')}>
           {unpriced > 0 && (

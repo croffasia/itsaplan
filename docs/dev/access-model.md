@@ -111,6 +111,11 @@ or on the request body is checked in the handler or the service.
   sets `sharingTeamsOnly` and the chosen teams. While any of them closes a project, its links
   answer 404 and a new link gets 403. Revoking still works. The tokens stay, so the same links open
   when sharing is on again.
+- A shared view, its issue links and its calendar feed evaluate rolling due dates on each request
+  using the same UTC day. Readers cannot change the time zone to see other issues. Inside the app,
+  a saved view uses the reader's account time zone. Overdue means an open issue due before today. The
+  next 3 or 7 days start tomorrow and include the final day. Issues without a due date match none of
+  these filters.
 - **Personal workspaces:** no route creates a workspace. While a build allows them
   (`setPersonalWorkspaces`, off by default) and `personalWorkspaces` is on in the auth settings (the
   default), a person who owns none gets one at sign-up, or on the next request through
@@ -133,9 +138,9 @@ or on the request body is checked in the handler or the service.
   any other team owner, a team with a Docs page answers 409.
 - **Locked workspaces** (`shared/workspace-locks.ts`): a person owns as many workspaces as
   `getOwnedWorkspaceLimit` gives, one unless a build raises it. Past it, the oldest stay open and
-  the rest are locked: their teams, projects and settings answer 403 `WORKSPACE_LOCKED` to whoever
-  has access to them, they are left out of the project list, the lists across projects, the inbox
-  and what an account links to its projects (notification settings, git accounts, Slack and
+  the rest are locked: their teams, projects, Docs and settings answer 403 `WORKSPACE_LOCKED` to
+  whoever has access to them, they are left out of the project list, the lists across projects, the
+  inbox and what an account links to its projects (notification settings, git accounts, Slack and
   Discord), their public links and file addresses answer 404, their invites are not listed and
   cannot be accepted, and an invite's link says the workspace is locked, and their git webhooks
   change nothing. Their agent runs and chat answers fail, external ones too, unless already under

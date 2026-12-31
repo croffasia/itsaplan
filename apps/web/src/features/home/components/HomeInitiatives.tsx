@@ -1,9 +1,9 @@
 import { useTranslations } from 'next-intl';
-import { toDateStr } from '@/utils/dates';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import type { HomeTabProps } from '@/utils/homeTabs';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useAwaitingInitiativesQuery } from '../services/home.service';
-import { homeInitiativeGroup, weekEndOf } from '../utils/homeDue';
+import { homeInitiativeGroup } from '../utils/homeDue';
 import HomeEmpty from './HomeEmpty';
 import HomeInitiativeRow from './HomeInitiativeRow';
 import HomeListGroup from './HomeListGroup';
@@ -12,11 +12,9 @@ const GROUPS = ['waiting', 'today', 'thisWeek'] as const;
 
 // The initiatives the user owns that need them. Waiting for them: those past their target
 // date or off track. Then those due today and this week.
-export default function HomeInitiatives() {
+export default function HomeInitiatives({ dates }: HomeTabProps) {
   const t = useTranslations('home.forYou');
-  const now = new Date();
-  const today = toDateStr(now);
-  const weekEnd = weekEndOf(now);
+  const { today, weekEnd } = dates;
   const awaiting = useAwaitingInitiativesQuery(useCurrentWorkspace()?.id, weekEnd);
 
   if (awaiting.isPending) return <ListSkeleton rows={3} />;

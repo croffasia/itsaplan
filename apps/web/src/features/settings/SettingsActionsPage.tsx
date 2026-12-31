@@ -26,6 +26,7 @@ export default function SettingsActionsPage() {
     <SectionPageView
       title={sectionText.label}
       description={sectionText.description}
+      docs="actions"
       wide
       toolbar={
         <PageToolbar

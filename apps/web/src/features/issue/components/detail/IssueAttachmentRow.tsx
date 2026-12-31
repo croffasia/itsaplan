@@ -1,5 +1,5 @@
 import { type DragEvent } from 'react';
-import { Download, MessageSquare, PenLine, Plus, Trash } from 'lucide-react';
+import { Download, Lock, MessageSquare, PenLine, Plus, Trash } from 'lucide-react';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
 import { isImage, setEmbedDragData } from '@/components/common/editor/attachmentEmbed';
 import { attachmentPreviewKind } from '@/components/common/attachments/attachmentPreviewKind';
@@ -10,8 +10,8 @@ import { useTranslations } from 'next-intl';
 
 // One attachment in the Attachments section: a small preview, the name and the size.
 // The actions take the place of the size while the row is hovered or focused, and
-// stay shown on a phone. Unless read-only, the whole row is the drag source, so it
-// can be dropped into the description.
+// stay shown on a phone. One the person may not take is left out. With `onInsert` the whole
+// row is the drag source, so it can be dropped into the description.
 export default function IssueAttachmentRow({
   attachment,
   thumbnailUrl,
@@ -19,27 +19,23 @@ export default function IssueAttachmentRow({
   onInsert,
   onAnnotate,
   onDelete,
-  readOnly,
 }: {
   attachment: Attachment;
   // The preview URL, which carries a version after the file was replaced.
   thumbnailUrl: string;
   onOpen: () => void;
-  onInsert: () => void;
-  onAnnotate: () => void;
-  onDelete: () => void;
-  readOnly?: boolean;
+  onInsert?: () => void;
+  onAnnotate?: () => void;
+  onDelete?: () => void;
 }) {
   const t = useTranslations('issue.attachments');
   const tCommon = useTranslations('common');
   const viewable = attachmentPreviewKind(attachment) !== null;
-  const dragProps = readOnly
-    ? {}
-    : {
-        draggable: true,
-        onDragStart: (e: DragEvent<HTMLElement>) => setEmbedDragData(e.dataTransfer, attachment),
-        title: t('dragIntoDescription'),
-      };
+  const dragProps = onInsert && {
+    draggable: true,
+    onDragStart: (e: DragEvent<HTMLElement>) => setEmbedDragData(e.dataTransfer, attachment),
+    title: t('dragIntoDescription'),
+  };
   const file = (
     <>
       <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted [&_svg]:size-4">
@@ -71,12 +67,23 @@ export default function IssueAttachmentRow({
         <div className="flex min-w-0 flex-1 items-center gap-2.5">{file}</div>
       )}
 
+      {attachment.internal && (
+        <span
+          role="img"
+          title={t('internal')}
+          aria-label={t('internal')}
+          className="shrink-0 text-warning"
+        >
+          <Lock className="size-3.5" />
+        </span>
+      )}
+
       <span className="shrink-0 text-xs text-subtle-foreground tabular-nums group-focus-within:hidden group-hover:hidden max-sm:hidden">
         {formatSize(attachment.sizeBytes)}
       </span>
 
       <div className="hidden shrink-0 items-center gap-0.5 group-focus-within:flex group-hover:flex max-sm:flex">
-        {!readOnly && (
+        {onInsert && (
           <Button
             variant="ghost"
             size="icon"
@@ -88,7 +95,7 @@ export default function IssueAttachmentRow({
             <Plus className="size-4" />
           </Button>
         )}
-        {!readOnly && isImage(attachment) && (
+        {onAnnotate && isImage(attachment) && (
           <Button
             variant="ghost"
             size="icon"
@@ -110,7 +117,7 @@ export default function IssueAttachmentRow({
             <Download className="size-4" />
           </a>
         </Button>
-        {!readOnly && !!attachment.commentCount && (
+        {onDelete && !!attachment.commentCount && (
           <span
             className="flex h-7 items-center gap-1 px-1.5 text-xs text-subtle-foreground tabular-nums"
             title={t('inComments', { count: attachment.commentCount })}
@@ -120,7 +127,7 @@ export default function IssueAttachmentRow({
             {attachment.commentCount}
           </span>
         )}
-        {!readOnly && !attachment.commentCount && (
+        {onDelete && !attachment.commentCount && (
           <Button
             variant="ghost"
             size="icon"

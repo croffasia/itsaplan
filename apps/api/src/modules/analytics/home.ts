@@ -81,8 +81,9 @@ export const homeAnalyticsRoutes = new Elysia({
     '/analytics/pulse',
     async ({ query, user }) => {
       const { unit, columns } = pulseParams(query);
-      const actorUserId = query.scope === 'me' ? requireUser(user).id : undefined;
-      return getPulse(await counted(query, user), unit, columns, actorUserId);
+      const viewerId = requireUser(user).id;
+      const actorUserId = query.scope === 'me' ? viewerId : undefined;
+      return getPulse(await counted(query, user), viewerId, unit, columns, actorUserId);
     },
     {
       query: homePulseQuery,
@@ -123,7 +124,8 @@ export const homeAnalyticsRoutes = new Elysia({
 
   .get(
     '/analytics/activity',
-    async ({ query, user }) => listActivity(await counted(query, user), activityParams(query)),
+    async ({ query, user }) =>
+      listActivity(await counted(query, user), requireUser(user).id, activityParams(query)),
     {
       query: homeActivityQuery,
       response: { 200: ActivityPage, ...commonErrors },
@@ -134,7 +136,10 @@ export const homeAnalyticsRoutes = new Elysia({
   .get(
     '/analytics/agent-runs',
     async ({ query, user }) =>
-      listAgentRunFeed(await counted(query, user), { status: query.status, limit: query.limit }),
+      listAgentRunFeed(await counted(query, user), requireUser(user).id, {
+        status: query.status,
+        limit: query.limit,
+      }),
     {
       query: homeAgentRunFeedQuery,
       response: { 200: AgentRunFeedListResponse, ...commonErrors },
@@ -144,7 +149,8 @@ export const homeAnalyticsRoutes = new Elysia({
 
   .get(
     '/analytics/agent-run-stats',
-    async ({ query, user }) => getAgentRunStats(await counted(query, user), windowDays(query)),
+    async ({ query, user }) =>
+      getAgentRunStats(await counted(query, user), requireUser(user).id, windowDays(query)),
     {
       query: homeDaysQuery,
       response: { 200: AgentRunStatsDto, ...commonErrors },
@@ -164,7 +170,7 @@ export const homeAnalyticsRoutes = new Elysia({
 
   .get(
     '/analytics/agent-workload',
-    async ({ query, user }) => getAgentWorkload(await counted(query, user)),
+    async ({ query, user }) => getAgentWorkload(await counted(query, user), requireUser(user).id),
     {
       query: homeAgentWorkloadQuery,
       response: { 200: AgentWorkloadListResponse, ...commonErrors },

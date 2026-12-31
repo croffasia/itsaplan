@@ -15,7 +15,6 @@ import { useTranslations } from 'next-intl';
 import { useHomeSections } from '@/cloud';
 import { AI_TEAM_SPACE, HOME_SPACE, PROJECTS_SPACE, type HomeSections } from '@/utils/homeSections';
 import { homePath } from '@/utils/paths';
-import { useRunningRunsQuery } from '@/services/runnerQueue.service';
 import { useApprovalCountsQuery } from '@/services/agentApprovals.service';
 import SidebarAgentList from '@/components/layout/SidebarAgentList';
 import SidebarProjectTree from '@/components/layout/SidebarProjectTree';
@@ -24,6 +23,7 @@ import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { useDiscussionsUnread } from './useDiscussionsUnread';
 import { useHomeReadsWorkItems } from './useHomeReadsWorkItems';
 import { useInboxUnread } from './useInboxUnread';
+import { useRunningRuns } from './useRunningRuns';
 import { useWorkspaceSlug } from './useWorkspaceSlug';
 
 // The workspace's menu: the spaces on the rail, the groups of their panels and the places in
@@ -37,7 +37,8 @@ export function useHomeNavSections(): HomeSections {
   const { data: unread } = useInboxUnread(workspaceId ? { workspaceId } : null);
   const { data: unreadDiscussions } = useDiscussionsUnread(workspaceId ?? null);
   const requests = useApprovalCountsQuery(workspaceId ? { workspaceId } : null).data?.mine;
-  const running = useRunningRunsQuery(null, true).data ?? 0;
+  // The rail shows on every page, a project's too, so the count is kept live here.
+  const running = useRunningRuns(null, true);
   const readsWorkItems = useHomeReadsWorkItems();
   return useHomeSections({
     spaces: [

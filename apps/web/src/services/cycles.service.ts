@@ -22,6 +22,7 @@ import {
   getCyclePermissions,
   getCycleMode,
   setCycleMode,
+  setTeamTimezone,
   getCycle,
   createCycle,
   createTeamCycle,
@@ -129,6 +130,20 @@ export function useSetCycleMode(teamId: number) {
       void qc.invalidateQueries({ queryKey: qk.teams });
       void qc.invalidateQueries({ queryKey: qk.projects });
       void qc.invalidateQueries({ queryKey: qk.anyProject });
+    },
+  });
+}
+
+// The running and upcoming cycles move to the zone, so one can start or end, and the issues
+// carry their cycle's status.
+export function useSetTeamTimezone(teamId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (timezone: string) => setTeamTimezone(teamId, timezone),
+    onSuccess: () => {
+      invalidateCycles(qc);
+      invalidateCycleIssues(qc);
+      return qc.invalidateQueries({ queryKey: qk.teams });
     },
   });
 }

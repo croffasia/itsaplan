@@ -1,13 +1,13 @@
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
-import { formatDurationShort, formatShortDate, isDueOverdue } from '@/utils/dates';
+import { formatDurationShort, formatShortDate } from '@/utils/dates';
 import { formatMinutes } from '@/utils/estimate';
-import { cn } from '@/lib/utils';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { AssigneeAvatar, DelegateAvatar } from '@/components/common/IssueBadges';
 import { PriorityIcon } from '@/components/common/IssueIcons';
 import StateIcon from '@/components/common/StateIcon';
 import { type TableColumn } from '../../utils/table';
+import { TableDueDateCell } from './TableDueDateCell';
 import { TableLabelsCell } from './TableLabelsCell';
 import { useDelegateWorking } from '../../context/useDelegateWorking';
 
@@ -139,21 +139,14 @@ export function TableBuiltinCell({
           {issue.startDate ? formatShortDate(issue.startDate) : DASH}
         </div>
       );
-    case 'dueDate': {
+    case 'dueDate':
       if (!issue.dueDate) return <div className="text-xs">{DASH}</div>;
-      // Only a missed date stands out; the rest read like the start date beside them.
-      const overdue = isDueOverdue(issue.dueDate, maps.columnById.get(issue.columnId)?.stateType);
       return (
-        <div
-          className={cn(
-            'text-xs',
-            overdue ? 'font-medium text-destructive-text' : 'text-muted-foreground',
-          )}
-        >
-          {formatShortDate(issue.dueDate)}
-        </div>
+        <TableDueDateCell
+          dueDate={issue.dueDate}
+          stateType={maps.columnById.get(issue.columnId)?.stateType}
+        />
       );
-    }
     case 'created':
       return (
         <div className="text-xs text-muted-foreground">{formatShortDate(issue.createdAt)}</div>

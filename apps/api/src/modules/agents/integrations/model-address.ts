@@ -100,7 +100,7 @@ export function modelAt(address: ModelAddress, budget?: RunBudget) {
       const result = await stream(options);
       return {
         ...result,
-        stream: trackOutput(result.stream, budget, endWait, options.abortSignal),
+        stream: trackOutput(result.stream, endWait, options.abortSignal),
       };
     } catch (error) {
       endWait();
@@ -112,7 +112,6 @@ export function modelAt(address: ModelAddress, budget?: RunBudget) {
 
 function trackOutput<T extends { type: string; delta?: string }>(
   source: ReadableStream<T>,
-  budget: RunBudget,
   endWait: () => void,
   signal?: AbortSignal,
 ) {
@@ -127,7 +126,6 @@ function trackOutput<T extends { type: string; delta?: string }>(
         part.type === 'finish'
       )
         endWait();
-      if (part.type === 'tool-call') budget.toolStarted();
       controller.enqueue(part);
     },
   });

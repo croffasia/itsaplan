@@ -42,7 +42,12 @@ export default function NotesList({
 
   const create = initial && (() => setCreating(true));
   const emptyState = (
-    <EmptyState art={<NotesEmptyArt />} title={t('emptyTitle')} description={t('emptyDescription')}>
+    <EmptyState
+      art={<NotesEmptyArt />}
+      title={t('emptyTitle')}
+      description={t('emptyDescription')}
+      docs="notes"
+    >
       {create && (
         <IconActionButton icon={PlusIcon} size="sm" className="h-8 gap-1.5" onClick={create}>
           {t('newBoard')}

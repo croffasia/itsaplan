@@ -1,11 +1,44 @@
-import { getHTMLFromFragment } from '@tiptap/core';
-import { Table } from '@tiptap/extension-table';
+import { getHTMLFromFragment, type Attributes } from '@tiptap/core';
+import { Table, TableCell, TableHeader } from '@tiptap/extension-table';
 import { Fragment, type Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { MarkdownState } from './markdown-state';
+import { MAX_CELL_SPAN, MAX_COLUMN_WIDTH, integerIn } from './rules';
 
-// A pipe table carries a header row and one block per cell. A table with merged
-// cells or a cell holding two paragraphs has no markdown form, so it is written as
-// raw HTML instead (the editor runs tiptap-markdown with html:true).
+// A cell read from HTML keeps the spans and widths a page may hold.
+function cellAttributes(parent: Attributes): Attributes {
+  const span = (name: 'colspan' | 'rowspan') => ({
+    ...parent[name],
+    parseHTML: (element: HTMLElement) => integerIn(element.getAttribute(name), 1, MAX_CELL_SPAN),
+  });
+  return {
+    ...parent,
+    colspan: span('colspan'),
+    rowspan: span('rowspan'),
+    colwidth: {
+      ...parent.colwidth,
+      parseHTML: (element) => {
+        const widths = parent.colwidth!.parseHTML!(element) as number[] | null;
+        const allowed = widths?.every((width) => width >= 1 && width <= MAX_COLUMN_WIDTH);
+        return allowed && widths!.length <= MAX_CELL_SPAN ? widths : null;
+      },
+    },
+  };
+}
+
+export const DocumentTableCell = TableCell.extend({
+  addAttributes() {
+    return cellAttributes(this.parent!() as Attributes);
+  },
+});
+
+export const DocumentTableHeader = TableHeader.extend({
+  addAttributes() {
+    return cellAttributes(this.parent!() as Attributes);
+  },
+});
+
+// A pipe table can only represent a single paragraph per cell. Other blocks
+// need HTML even when the cell holds only one (e.g. a list or a block image).
 function isPipeTable(table: ProseMirrorNode): boolean {
   let plain = true;
   table.forEach((row, _offset, rowIndex) => {
@@ -16,7 +49,8 @@ function isPipeTable(table: ProseMirrorNode): boolean {
         isHeaderCell !== inHeaderRow ||
         cell.attrs.colspan > 1 ||
         cell.attrs.rowspan > 1 ||
-        cell.childCount > 1
+        cell.childCount !== 1 ||
+        cell.firstChild?.type.name !== 'paragraph'
       ) {
         plain = false;
       }
@@ -45,7 +79,9 @@ export const MarkdownTable = Table.extend({
       markdown: {
         serialize(state: MarkdownState, node: ProseMirrorNode) {
           if (!isPipeTable(node)) {
-            state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
+            const html = getHTMLFromFragment(Fragment.from(node), node.type.schema);
+            // Blank lines inside code would end the HTML block when Markdown is parsed again.
+            state.write(html.replaceAll('\n', '&#10;'));
             state.closeBlock(node);
             return;
           }

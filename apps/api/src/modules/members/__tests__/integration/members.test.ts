@@ -68,6 +68,47 @@ describe('members', () => {
     await resetDb();
   });
 
+  describe('overlapping owner changes', () => {
+    for (const action of ['a demotion', 'a removal', 'a team departure']) {
+      it(`keeps one project owner when leaving overlaps ${action}`, async () => {
+        const owner = await setupOwner();
+        const other = await addMember(owner, 'owner');
+        const project = (await owner.api.projects.get()).data!.find((p) => p.key === 'MKT')!;
+        const members = owner.api.projects({ projectKey: 'MKT' }).members;
+        const target = members({ userId: other.user.userId });
+        const teamExit = action === 'a team departure';
+        const requests = await db.transaction(async (tx) => {
+          // Hold the first change on its membership row while the other owner tries to leave.
+          const firstId = teamExit ? owner.user.userId : other.user.userId;
+          await tx.execute(sql`
+            SELECT 1 FROM project_member
+            WHERE project_id = ${project.id} AND user_id = ${firstId} FOR UPDATE
+          `);
+          const leave = () => members({ userId: owner.user.userId }).delete();
+          const first = send(() =>
+            teamExit
+              ? leave()
+              : action === 'a demotion'
+                ? target.patch({ role: 'member' })
+                : target.delete(),
+          );
+          const pid = await blockedBy(tx, null, () => first.done);
+          if (pid === null) throw new Error('Expected the first owner change to be held');
+          const second = send(() =>
+            teamExit ? other.api.teams({ teamId: project.teamId }).leave.post() : leave(),
+          );
+          await blockedBy(tx, pid, () => second.done);
+          return [first.response, second.response] as const;
+        });
+        const [first, second] = await Promise.all(requests);
+        const list = await members.get();
+        expect(list.data!.items.filter((member) => member.role === 'owner')).toHaveLength(1);
+        expect(first.status).toBe(204);
+        expect(second.status).toBe(teamExit ? 409 : 400);
+      });
+    }
+  });
+
   describe('add — POST /projects/:projectKey/members', () => {
     it('lists a team member who is not in the project as a candidate', async () => {
       const owner = await setupOwner();

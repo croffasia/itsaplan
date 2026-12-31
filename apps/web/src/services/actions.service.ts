@@ -8,7 +8,8 @@ import {
   deleteAction,
   reorderActions,
 } from '@/lib/api/endpoints/actions';
-import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
+import { useFilterDay } from '@/hooks/useFilterDay';
+import { EMPTY_FILTER_SET, hasRollingDueFilter, type FilterSet } from '@/utils/filters';
 import { useOptimisticReorder } from '@/services/optimisticReorder';
 import { qk } from '@/services/queryKeys';
 
@@ -29,12 +30,14 @@ export function normalizeAction(a: ActionDef): ActionDef {
 // Reads the member-accessible list, so the issue quick actions work for a member
 // without the `actions` read permission. Managing actions still requires it.
 export function useQuickActionsQuery(projectKey: string | null) {
-  return useQuery({
+  const query = useQuery({
     queryKey: qk.quickActions(projectKey ?? ''),
     queryFn: () => listQuickActions(projectKey!),
     enabled: projectKey != null,
     select: (rows) => rows.map(normalizeAction),
   });
+  useFilterDay(query.data?.find((action) => hasRollingDueFilter(action.condition))?.condition);
+  return query;
 }
 
 // Every action, for the settings that manage them: the quick list leaves out those no issue

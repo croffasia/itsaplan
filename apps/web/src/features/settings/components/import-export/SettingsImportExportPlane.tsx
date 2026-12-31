@@ -40,7 +40,11 @@ export default function SettingsImportExportPlane({ project }: { project: Projec
   const host = connection?.baseUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
   return (
-    <SettingsSection title={t('title', { source: 'Plane' })} description={t('connectHint')}>
+    <SettingsSection
+      title={t('title', { source: 'Plane' })}
+      description={t('connectHint')}
+      docs="import-from-plane"
+    >
       <SettingsCard className="p-6">
         <ol>
           <SettingsImportExportStep

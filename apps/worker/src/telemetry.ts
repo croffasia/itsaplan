@@ -1,6 +1,14 @@
 import { existsSync } from 'node:fs';
-import { db, getOrCreateSetting, getSetting, setSetting } from '@repo/db';
-import { sql } from 'drizzle-orm';
+import {
+  db,
+  getInstanceBotConfig,
+  getOrCreateSetting,
+  getSetting,
+  hasConfiguredEmailProvider,
+  isInstanceBotUsable,
+  setSetting,
+} from '@repo/db';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { equalJitterBackoffMs } from './backoff';
 import {
   buildPulse,
@@ -166,8 +174,22 @@ interface Snapshot {
   featuresDisabled: Record<string, boolean>;
 }
 
+// A config that does not decrypt with this APP_ENCRYPTION_KEY cannot be used either, and
+// must not hold back the rest of the snapshot. A failed query still fails it, so the next
+// tick retries the send. The warning leaves out the error: a failed JSON.parse quotes the
+// decrypted text.
+async function usable(name: string, read: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof DrizzleQueryError) throw error;
+    console.warn(`[telemetry] the ${name} config cannot be read with this APP_ENCRYPTION_KEY`);
+    return false;
+  }
+}
+
 // ::int because postgres-js returns bigint as a string, which would bucket as NaN.
-async function readSnapshot(): Promise<Snapshot> {
+export async function readSnapshot(): Promise<Snapshot> {
   const rows = await db.execute(sql`
     SELECT
       (SELECT count(*)::int FROM "user") AS "users",
@@ -214,19 +236,12 @@ async function readSnapshot(): Promise<Snapshot> {
       -- only once the integration is switched on.
       EXISTS(SELECT 1 FROM project_setting
         WHERE key = 'git' AND (value->>'enabled')::boolean) AS "hasGit",
-      -- The app_secret row appears on any save, so read the plaintext mirror of the
-      -- config: same conditions as hasEmailProvider, isGoogleUsable, isInstanceBotUsable.
-      EXISTS(SELECT 1 FROM app_secret WHERE key = 'auth.email'
-        AND (((redacted->'smtp'->>'enabled')::boolean AND redacted->'smtp'->>'host' <> '')
-          OR ((redacted->'resend'->>'enabled')::boolean
-            AND (redacted->'resend'->>'hasApiKey')::boolean))) AS "hasEmail",
+      -- The Google reader is in @repo/auth, which the worker does not load, so this
+      -- repeats isGoogleUsable on the redacted mirror of the config.
       EXISTS(SELECT 1 FROM app_secret WHERE key = 'auth.google'
         AND (redacted->>'enabled')::boolean
         AND redacted->>'clientId' <> ''
         AND (redacted->>'hasClientSecret')::boolean) AS "hasGoogleOauth",
-      EXISTS(SELECT 1 FROM app_secret WHERE key = 'telegram.bot'
-        AND (redacted->>'enabled')::boolean
-        AND (redacted->>'hasBotToken')::boolean) AS "hasTelegramBot",
       EXISTS(SELECT 1 FROM integration_credential) AS "hasProjectIntegrations",
       ${sql.raw(flagSelects())}
   `);
@@ -242,6 +257,10 @@ async function readSnapshot(): Promise<Snapshot> {
     else if (column.startsWith(OFF)) featuresDisabled[column.slice(OFF.length)] = value === true;
     else counts[column] = value;
   }
+  counts.hasEmail = await usable('email', hasConfiguredEmailProvider);
+  counts.hasTelegramBot = await usable('Telegram bot', async () =>
+    isInstanceBotUsable(await getInstanceBotConfig()),
+  );
   return {
     counts: counts as unknown as InstanceCounts,
     features,
@@ -374,8 +393,7 @@ export async function readActivity(): Promise<Activity> {
 // The instance-wide sign-up policy, from the same app_setting row better-auth reads.
 // Defaults match packages/auth: an instance that never saved the settings is open.
 async function readAuthPolicy(): Promise<AuthPolicy> {
-  const rows = await db.execute(sql`SELECT value FROM app_setting WHERE key = 'auth'`);
-  const value = (rows as unknown as { value: Record<string, unknown> }[])[0]?.value ?? {};
+  const value = (await getSetting<Record<string, unknown>>('auth')) ?? {};
   const registration = value.registration;
   return {
     registration: registration === 'invite' || registration === 'closed' ? registration : 'open',

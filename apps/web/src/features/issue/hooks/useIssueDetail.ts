@@ -7,7 +7,6 @@ import type { IssueRelations } from '@/lib/api/endpoints/issues';
 import { useIssueQuery } from '@/services/issues.service';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { revScope } from '@/utils/revScopes';
-import { qk } from '@/services/queryKeys';
 import { useAttachmentsQuery, useUploadAttachment } from '../services/attachments.service';
 import {
   useFeedCountsQuery,
@@ -20,6 +19,7 @@ import { useActivityFeedView } from './useActivityFeedView';
 import { useIssueEdits } from '@/hooks/useIssueEdits';
 import { attachmentMarkdown, isImage } from '@/components/common/editor/attachmentEmbed';
 import { fieldDefsForType } from '@/utils/fieldDefs';
+import { issueLiveTargets } from '../utils/liveTargets';
 
 // Loads one issue and exposes the edit operations for the detail surfaces.
 // onIssueLoaded surfaces the loaded issue to the surrounding chrome.
@@ -54,17 +54,9 @@ export function useIssueDetail(
     patch,
   );
 
-  // Live detail: refetch the issue, its feed and its files on any change, so edits and
-  // new comments (including an agent's reply to a mention) show without a manual reload.
-  // A comment decides whether a file can be deleted, so the files follow the feed.
   useLiveRefresh({
     scope: revScope.issue(issueId),
-    targets: [
-      qk.issue(issueId),
-      qk.feed(issueId),
-      qk.attachments(issueId),
-      qk.issueDocumentLinks(project.project.ref, issueId),
-    ],
+    targets: issueLiveTargets(project.project.ref, issueId),
   });
 
   // Upload a file dropped onto a markdown editor. Returns the attachment so the

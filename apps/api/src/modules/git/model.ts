@@ -183,6 +183,12 @@ export const GitProviderConnectionResponse = t.Object({
 
 export const GitProviderConnectionListResponse = t.Array(GitProviderConnectionResponse);
 
+export const GitDisconnectResponse = t.Object({
+  failedWebhooks: t.Number({
+    description: 'Webhooks the host did not remove; they stay on the host until deleted there.',
+  }),
+});
+
 export const createGitProviderConnectionBody = t.Object({
   provider: GitProvider,
   baseUrl: t.Optional(t.String({ maxLength: 2048 })),

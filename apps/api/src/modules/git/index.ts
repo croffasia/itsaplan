@@ -9,6 +9,7 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import {
   AvailableGitRepositoryPageResponse,
   DevelopmentRepositoryResponse,
+  GitDisconnectResponse,
   GitProviderConnectionListResponse,
   GitManagedRepositoryResponse,
   GitProviderConnectionResponse,
@@ -124,18 +125,17 @@ export const gitSettingsRoutes = new Elysia({
   )
   .delete(
     '/teams/:teamId/settings/git/connections/:connectionId',
-    async ({ membership, params }) => {
-      await disconnectGitProvider(membership.teamId, params.connectionId);
-      return noContent();
-    },
+    ({ membership, params }) => disconnectGitProvider(membership.teamId, params.connectionId),
     {
       teamManager: true,
       params: teamGitProviderConnectionParams,
-      response: { 204: t.Void(), ...commonErrors },
+      response: { 200: GitDisconnectResponse, ...commonErrors },
       detail: {
         summary: 'Disconnect a team Git provider account and its managed webhooks',
         description:
-          'Delete the connection and remove its webhooks at the provider. A webhook the provider does not remove stays there.',
+          'Delete the connection and try to remove its webhooks at the provider, except one ' +
+          'another connection uses. The issue links of its repositories stay for the next ' +
+          'connection. Reports how many webhooks could not be removed.',
       },
     },
   )
@@ -242,24 +242,26 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'Connect repositories and install their webhooks',
         description:
-          'Add the selected repositories to the project and create or reconcile provider webhooks for pull request and CI events.',
+          'Add the selected repositories to the project and create or reconcile provider webhooks ' +
+          'for pull request and CI events. A repository the project disconnected, or has ' +
+          'through another connection, moves to this one with its issue links and settings.',
       },
     },
   )
   .delete(
     '/projects/:projectKey/settings/git/connections/:connectionId/repositories/:repositoryId',
-    async ({ project, params }) => {
-      await disconnectRepository(project.id, params.connectionId, params.repositoryId);
-      return noContent();
-    },
+    ({ project, params }) =>
+      disconnectRepository(project.id, params.connectionId, params.repositoryId),
     {
       permission: ['repositories', 'edit'],
       params: gitManagedRepositoryParams,
-      response: { 204: t.Void(), ...commonErrors },
+      response: { 200: GitDisconnectResponse, ...commonErrors },
       detail: {
         summary: 'Disconnect a repository and remove its managed webhook',
         description:
-          'Delete the repository connection and remove the webhook that Plan installed at the provider. A webhook the provider does not remove stays there.',
+          'Stop the sync and try to remove the webhook at the provider, unless another ' +
+          'connection of the project uses it. The issue links stay for the next connection. ' +
+          'Reports how many webhooks could not be removed.',
       },
     },
   )

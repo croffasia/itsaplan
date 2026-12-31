@@ -106,9 +106,11 @@ export default function GitRepositoryPickerDialog({
           {repositoriesQuery.isPending && (
             <p className="p-3 text-sm text-muted-foreground">{t('nativeLoadingRepositories')}</p>
           )}
-          {!repositoriesQuery.isPending && repositories.length === 0 && (
-            <p className="p-3 text-sm text-muted-foreground">{t('nativeNoRepositories')}</p>
-          )}
+          {!repositoriesQuery.isPending &&
+            repositories.length === 0 &&
+            !repositoriesQuery.hasNextPage && (
+              <p className="p-3 text-sm text-muted-foreground">{t('nativeNoRepositories')}</p>
+            )}
           {repositories.map((repository) => {
             const connected = repository.managedRepositoryId !== null;
             return (

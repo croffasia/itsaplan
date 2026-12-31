@@ -1417,9 +1417,11 @@ export const gitManagedRepository = pgTable(
     projectId: integer('project_id')
       .notNull()
       .references(() => project.id, { onDelete: 'cascade' }),
-    connectionId: integer('connection_id')
-      .notNull()
-      .references(() => gitProviderConnection.id, { onDelete: 'cascade' }),
+    // Null once disconnected. The row keeps the issue and comment links, the label mappings
+    // and the sync settings for when the project connects the repository again.
+    connectionId: integer('connection_id').references(() => gitProviderConnection.id, {
+      onDelete: 'set null',
+    }),
     externalId: text('external_id').notNull(),
     fullName: text('full_name').notNull(),
     webUrl: text('web_url').notNull(),

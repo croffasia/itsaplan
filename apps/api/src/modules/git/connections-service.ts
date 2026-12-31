@@ -1,12 +1,13 @@
 import {
   db,
+  gitIssueLink,
   gitManagedRepository,
   gitProviderConnection,
   gitRepositoryLabel,
   project,
 } from '@repo/db';
 import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
   createProviderPullRequest,
@@ -227,21 +228,22 @@ async function managedDevelopmentRepository(
   repositoryId: number,
 ): Promise<ManagedDevelopmentRepository> {
   const [row] = await db
-    .select(providerCallColumns)
+    .select({
+      ...providerCallColumns,
+      status: gitManagedRepository.status,
+      lastError: gitManagedRepository.lastError,
+    })
     .from(gitManagedRepository)
     .innerJoin(
       gitProviderConnection,
       eq(gitManagedRepository.connectionId, gitProviderConnection.id),
     )
     .where(
-      and(
-        eq(gitManagedRepository.id, repositoryId),
-        eq(gitManagedRepository.projectId, projectId),
-        eq(gitManagedRepository.status, 'connected'),
-      ),
+      and(eq(gitManagedRepository.id, repositoryId), eq(gitManagedRepository.projectId, projectId)),
     )
     .limit(1);
   if (!row) throw new HttpError(404, 'Managed repository not found');
+  if (row.status === 'error') throw new HttpError(400, row.lastError ?? 'Webhook update failed');
   ensureDevelopmentProvider(row.provider);
   const { input, repository } = providerCallArgs(row);
   return { input: { ...input, provider: row.provider }, repository };
@@ -279,6 +281,7 @@ export async function listManagedPullRequests(
   repositoryId: number,
   state: 'open' | 'all',
   page: number,
+  search: string,
 ): Promise<{
   provider: DevelopmentProvider;
   repository: string;
@@ -287,7 +290,7 @@ export async function listManagedPullRequests(
   const managed = await managedDevelopmentRepository(projectId, repositoryId);
   const [provider, pullRequests] = await Promise.all([
     resolveLinkProvider(managed.input),
-    listProviderPullRequests(managed.input, managed.repository, state, page),
+    listProviderPullRequests(managed.input, managed.repository, state, page, search.trim()),
   ]);
   return { provider, repository: managed.repository.fullName, page: pullRequests };
 }
@@ -347,9 +350,9 @@ async function repositoriesByConnection(
     .orderBy(asc(gitManagedRepository.fullName));
   const grouped = new Map<number, GitManagedRepositoryDto[]>();
   for (const row of rows) {
-    const repositories = grouped.get(row.connectionId) ?? [];
+    const repositories = grouped.get(row.connectionId!) ?? [];
     repositories.push(mapRepository(row));
-    grouped.set(row.connectionId, repositories);
+    grouped.set(row.connectionId!, repositories);
   }
   return grouped;
 }
@@ -627,36 +630,60 @@ export async function connectRepositories(
   if (ids.length > 50) throw new HttpError(400, 'Select at most 50 repositories');
   const connection = await connectionSecret(connectionId, projectId);
   const existing = await db
-    .select({ externalId: gitManagedRepository.externalId })
+    .select()
     .from(gitManagedRepository)
     .where(
       and(
-        eq(gitManagedRepository.connectionId, connectionId),
         eq(gitManagedRepository.projectId, projectId),
         inArray(gitManagedRepository.externalId, ids),
       ),
+    )
+    // A project can have one repository in two rows. The first is reused: one with issue
+    // links, then a disconnected one.
+    .orderBy(
+      desc(
+        exists(
+          db
+            .select()
+            .from(gitIssueLink)
+            .where(eq(gitIssueLink.repositoryId, gitManagedRepository.id)),
+        ),
+      ),
+      desc(isNull(gitManagedRepository.connectionId)),
+      asc(gitManagedRepository.id),
     );
-  const existingIds = new Set(existing.map((repo) => repo.externalId));
   const settings = await getOrCreateGitSettings(projectId);
   for (const externalId of ids) {
-    if (existingIds.has(externalId)) continue;
+    const rows = existing.filter((row) => row.externalId === externalId);
+    if (rows.some((row) => row.connectionId === connectionId)) continue;
     const repository = await getProviderRepository(providerInput(connection), externalId);
+    // One the project disconnected, or has through another connection, moves to this one, so
+    // its issues stay linked. An id is unique only on its host.
+    const host = new URL(repository.webUrl).origin;
+    const known = rows.find((row) => new URL(row.webUrl).origin === host);
     const webhookExternalId = await installProviderWebhook(
       providerInput(connection),
       repository,
       settings.payloadUrl,
       settings.secret,
       null,
-      false,
+      known !== undefined && known.issueSync !== 'off',
     );
-    await db.insert(gitManagedRepository).values({
-      projectId,
+    const fields = {
       connectionId,
-      externalId: repository.externalId,
       fullName: repository.fullName,
       webUrl: repository.webUrl,
       webhookExternalId,
-    });
+    };
+    if (known)
+      await db
+        .update(gitManagedRepository)
+        .set({ ...fields, status: 'connected', lastError: null, updatedAt: new Date() })
+        .where(eq(gitManagedRepository.id, known.id));
+    else
+      await db
+        .insert(gitManagedRepository)
+        .values({ projectId, externalId: repository.externalId, ...fields });
   }
   return connectionDto(projectId, connectionId);
 }
@@ -672,7 +699,7 @@ export async function disconnectRepository(
   projectId: number,
   connectionId: number,
   repositoryId: number,
-): Promise<void> {
+): Promise<{ failedWebhooks: number }> {
   const connection = await teamConnection(connectionId, await projectTeamId(projectId));
   const [row] = await db
     .select()
@@ -686,29 +713,89 @@ export async function disconnectRepository(
     )
     .limit(1);
   if (!row) throw new HttpError(404, 'Managed repository not found');
-  await removeProviderWebhooks(connection, [row]);
-  await db.delete(gitManagedRepository).where(eq(gitManagedRepository.id, repositoryId));
+  await db
+    .update(gitManagedRepository)
+    .set({ connectionId: null, updatedAt: new Date() })
+    .where(eq(gitManagedRepository.id, repositoryId));
+  return { failedWebhooks: await removeUnusedWebhooks(connection, [row]) };
 }
 
-export async function disconnectGitProvider(teamId: number, connectionId: number): Promise<void> {
+export async function disconnectGitProvider(
+  teamId: number,
+  connectionId: number,
+): Promise<{ failedWebhooks: number }> {
   const connection = await teamConnection(connectionId, teamId);
   const repositories = await db
     .select()
     .from(gitManagedRepository)
     .where(eq(gitManagedRepository.connectionId, connection.id));
-  await removeProviderWebhooks(connection, repositories);
   await db.delete(gitProviderConnection).where(eq(gitProviderConnection.id, connection.id));
+  return { failedWebhooks: await removeUnusedWebhooks(connection, repositories) };
+}
+
+// Removes the webhooks of a project's repositories. They are read while the project still
+// has its rows, and removed at the host once it is deleted.
+export async function projectWebhookCleanup(projectId: number): Promise<() => Promise<void>> {
+  const targets = await db
+    .select({ connection: gitProviderConnection, repository: gitManagedRepository })
+    .from(gitManagedRepository)
+    .innerJoin(
+      gitProviderConnection,
+      eq(gitManagedRepository.connectionId, gitProviderConnection.id),
+    )
+    .where(eq(gitManagedRepository.projectId, projectId));
+  return async () => {
+    await removeWebhooks(targets);
+  };
+}
+
+// Leaves a webhook that a repository connected through another connection still uses.
+async function removeUnusedWebhooks(
+  connection: typeof gitProviderConnection.$inferSelect,
+  repositories: (typeof gitManagedRepository.$inferSelect)[],
+): Promise<number> {
+  const connected = await db
+    .select({
+      externalId: gitManagedRepository.externalId,
+      webhookExternalId: gitManagedRepository.webhookExternalId,
+    })
+    .from(gitManagedRepository)
+    .innerJoin(
+      gitProviderConnection,
+      eq(gitManagedRepository.connectionId, gitProviderConnection.id),
+    )
+    .where(
+      and(
+        eq(gitProviderConnection.baseUrl, connection.baseUrl),
+        inArray(
+          gitManagedRepository.externalId,
+          repositories.map((repository) => repository.externalId),
+        ),
+      ),
+    );
+  const unused = repositories.filter(
+    (repository) =>
+      !connected.some(
+        (row) =>
+          row.externalId === repository.externalId &&
+          row.webhookExternalId === repository.webhookExternalId,
+      ),
+  );
+  return removeWebhooks(unused.map((repository) => ({ connection, repository })));
 }
 
 // Best-effort: a token that is revoked or cannot be decrypted, or a host that is down, must
-// not keep a connection or a repository from being disconnected. A webhook the host did not
-// remove stays there. The calls run together, so a host that does not answer costs one timeout.
-async function removeProviderWebhooks(
-  connection: typeof gitProviderConnection.$inferSelect,
-  repositories: (typeof gitManagedRepository.$inferSelect)[],
-): Promise<void> {
+// not keep a connection, repository or project from being removed. A webhook the host did
+// not remove stays there. The calls run together, so a host that does not answer costs one
+// timeout. Returns how many webhooks failed to remove.
+async function removeWebhooks(
+  targets: {
+    connection: typeof gitProviderConnection.$inferSelect;
+    repository: typeof gitManagedRepository.$inferSelect;
+  }[],
+): Promise<number> {
   const results = await Promise.allSettled(
-    repositories.map(async (repository) =>
+    targets.map(async ({ connection, repository }) =>
       deleteProviderWebhook(
         providerInput(secretOf(connection)),
         {
@@ -724,11 +811,12 @@ async function removeProviderWebhooks(
   results.forEach((result, index) => {
     if (result.status === 'rejected') {
       console.error(
-        `[git] webhook of ${repositories[index]!.fullName} not removed:`,
+        `[git] webhook of ${targets[index]!.repository.fullName} not removed:`,
         result.reason instanceof Error ? result.reason.message : result.reason,
       );
     }
   });
+  return results.filter((result) => result.status === 'rejected').length;
 }
 
 export async function reconcileManagedWebhooks(
@@ -829,7 +917,11 @@ export async function updateManagedRepository(
   },
 ): Promise<GitManagedRepositoryDto> {
   const [row] = await db
-    .select({ repository: gitManagedRepository, provider: gitProviderConnection.provider })
+    .select({
+      repository: gitManagedRepository,
+      connectionId: gitProviderConnection.id,
+      provider: gitProviderConnection.provider,
+    })
     .from(gitManagedRepository)
     .innerJoin(
       gitProviderConnection,
@@ -880,7 +972,7 @@ export async function updateManagedRepository(
   }
   // The webhook carries issue events only while the sync is on.
   if (updated && issuesOn(updated.issueSync) !== issuesOn(row.repository.issueSync)) {
-    const connection = await connectionSecret(updated.connectionId, projectId);
+    const connection = await connectionSecret(row.connectionId, projectId);
     await reconcileRepositoryWebhook(
       providerInput(connection),
       updated,

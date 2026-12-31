@@ -25,8 +25,9 @@ export default function GitManagedRepositoryRow({
   const syncsIssues = connection.provider !== 'bitbucket';
 
   async function remove() {
-    await disconnect.mutateAsync(repository.id);
-    toast.success(t('nativeRepositoryDisconnected'));
+    const { failedWebhooks } = await disconnect.mutateAsync(repository.id);
+    if (failedWebhooks > 0) toast.warning(t('nativeRepositoryDisconnectedWebhookFailed'));
+    else toast.success(t('nativeRepositoryDisconnected'));
   }
 
   return (

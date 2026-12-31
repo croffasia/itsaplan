@@ -92,13 +92,13 @@ export function useIssueDevelopmentRepositoriesQuery(issueId: number, enabled: b
 export function useLinkablePullRequestsQuery(
   issueId: number,
   repositoryId: number | null,
-  state: 'open' | 'all',
+  params: { state: 'open' | 'all'; search: string },
   enabled: boolean,
 ) {
   return useInfiniteQuery({
-    queryKey: qk.issueDevelopmentPullRequests(issueId, repositoryId ?? -1, state),
+    queryKey: qk.issueDevelopmentPullRequests(issueId, repositoryId ?? -1, params),
     queryFn: ({ pageParam }) =>
-      listLinkablePullRequests(issueId, repositoryId!, { state, page: pageParam }),
+      listLinkablePullRequests(issueId, repositoryId!, { ...params, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (page) => page.nextPage ?? undefined,
     enabled: enabled && repositoryId !== null,

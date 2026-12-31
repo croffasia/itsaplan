@@ -32,6 +32,7 @@ export const issueDevelopmentRepositoryParams = t.Object({
 export const issueDevelopmentListQuery = t.Object({
   page: t.Optional(t.Numeric({ minimum: 1 })),
   state: t.Optional(t.Union([t.Literal('open'), t.Literal('all')])),
+  search: t.Optional(t.String({ maxLength: 200 })),
 });
 
 export const linkIssueDevelopmentBody = t.Object({

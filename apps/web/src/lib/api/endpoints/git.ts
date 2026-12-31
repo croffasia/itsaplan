@@ -219,8 +219,12 @@ export const connectGitProvider = (
     body: JSON.stringify(input),
   });
 
+export interface GitDisconnectResult {
+  failedWebhooks: number;
+}
+
 export const disconnectGitProvider = (teamId: number, connectionId: number) =>
-  request<void>(`/teams/${teamId}/settings/git/connections/${connectionId}`, {
+  request<GitDisconnectResult>(`/teams/${teamId}/settings/git/connections/${connectionId}`, {
     method: 'DELETE',
   });
 
@@ -284,7 +288,7 @@ export const disconnectGitRepository = (
   connectionId: number,
   repositoryId: number,
 ) =>
-  request<void>(
+  request<GitDisconnectResult>(
     `/projects/${projectKey}/settings/git/connections/${connectionId}/repositories/${repositoryId}`,
     { method: 'DELETE' },
   );
@@ -322,13 +326,14 @@ export const listIssueDevelopmentRepositories = (issueId: number) =>
 export const listLinkablePullRequests = (
   issueId: number,
   repositoryId: number,
-  input: { state: 'open' | 'all'; page: number },
-) =>
-  request<LinkablePullRequestPage>(
-    `/issues/${issueId}/development/repositories/${repositoryId}/pull-requests?${new URLSearchParams(
-      { state: input.state, page: String(input.page) },
-    )}`,
+  input: { state: 'open' | 'all'; page: number; search: string },
+) => {
+  const query = new URLSearchParams({ state: input.state, page: String(input.page) });
+  if (input.search) query.set('search', input.search);
+  return request<LinkablePullRequestPage>(
+    `/issues/${issueId}/development/repositories/${repositoryId}/pull-requests?${query}`,
   );
+};
 
 export const listDevelopmentBranches = (issueId: number, repositoryId: number, page: number) =>
   request<DevelopmentBranchPage>(

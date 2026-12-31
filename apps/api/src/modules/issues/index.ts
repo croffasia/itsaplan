@@ -1111,6 +1111,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         params.repositoryId,
         query.state ?? 'open',
         query.page ?? 1,
+        query.search ?? '',
       ),
     {
       params: issueDevelopmentRepositoryParams,
@@ -1119,7 +1120,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: LinkablePullRequestPageResponse, ...commonErrors },
       detail: {
         summary: 'List pull requests available to an issue',
-        description: 'List current pull requests or merge requests from a connected repository.',
+        description:
+          'List current pull requests or merge requests from a connected repository. `search` ' +
+          'matches the title, the source branch or the number.',
       },
     },
   )

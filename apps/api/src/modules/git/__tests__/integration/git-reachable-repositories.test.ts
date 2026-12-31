@@ -20,12 +20,18 @@ function fakeGithub() {
     html_url: 'https://git.example/acme/docs',
     permissions: { admin: false, push: true },
   };
+  const more: (typeof site)[] = [];
   const server = Bun.serve({
     port: 0,
     fetch(req) {
-      const path = new URL(req.url).pathname.replace(/^\/api\/v3/, '');
+      const { pathname, searchParams } = new URL(req.url);
+      const path = pathname.replace(/^\/api\/v3/, '');
       if (path === '/user') return Response.json({ id: 7, login: 'octo' });
-      if (path === '/user/repos') return Response.json([site, docs]);
+      if (path === '/user/repos') {
+        const start = (Number(searchParams.get('page')) - 1) * Number(searchParams.get('per_page'));
+        const all = [site, docs, ...more];
+        return Response.json(all.slice(start, start + Number(searchParams.get('per_page'))));
+      }
       if (path === '/repositories/1') return Response.json(site);
       if (path === '/repos/acme/site/hooks' && req.method === 'GET') return Response.json([]);
       if (path === '/repos/acme/site/hooks' && req.method === 'POST')
@@ -33,7 +39,7 @@ function fakeGithub() {
       return Response.json({ message: 'Not Found' }, { status: 404 });
     },
   });
-  return { baseUrl: `http://127.0.0.1:${server.port}`, stop: () => server.stop(true) };
+  return { baseUrl: `http://127.0.0.1:${server.port}`, more, stop: () => server.stop(true) };
 }
 
 describe('Repositories a token reaches', () => {
@@ -91,6 +97,37 @@ describe('Repositories a token reaches', () => {
       .settings.git.connections({ connectionId })
       .repositories.get({ query: {} });
     expect(outsider.status).toBe(404);
+  });
+
+  it('finds a repository past the first pages of the host', async () => {
+    const { ana, teamId, connectionId } = await syncedProject();
+    for (let id = 3; id <= 250; id++)
+      fake.more.push({
+        id,
+        full_name: id === 240 ? 'acme/Needle' : `acme/repo-${id}`,
+        html_url: `https://git.example/acme/${id}`,
+        permissions: { admin: true, push: true },
+      });
+    const project = ana.projects({ projectKey: 'MKT' }).settings.git;
+
+    const picker = await project
+      .connections({ connectionId })
+      .repositories.get({ query: { search: 'needle' } });
+    expect(picker.data).toMatchObject({
+      repositories: [{ fullName: 'acme/Needle' }],
+      nextPage: null,
+    });
+    const team = await ana
+      .teams({ teamId })
+      .settings.git.connections({ connectionId })
+      .repositories.get({ query: { search: 'nothing' } });
+    expect(team.data).toEqual({ repositories: [], nextPage: null });
+    // Enough matches end the read, and the next page goes on from there.
+    const many = await project
+      .connections({ connectionId })
+      .repositories.get({ query: { search: 'repo-' } });
+    expect(many.data!.repositories).toHaveLength(98);
+    expect(many.data!.nextPage).toBe(2);
   });
 
   it('lists the repositories a team connection syncs with projects, without the host', async () => {

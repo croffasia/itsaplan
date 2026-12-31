@@ -8,7 +8,7 @@ import {
   issueActivity,
   issueAttachment,
 } from '@repo/db';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { rewriteMentions } from '#shared/mentions';
 import type { FeedItemRow } from '#modules/issues/activity';
 import { memberAccountInput } from './accounts';
@@ -222,7 +222,7 @@ export async function hostCommentDelete(
   };
 }
 
-// Whether the issue is linked to a repository issue, whatever its sync settings.
+// Whether the issue is linked to an issue of a connected repository, whatever its sync settings.
 export async function isRepositoryIssue(issueId: number): Promise<boolean> {
   const [row] = await db
     .select({ issueId: gitIssueLink.issueId })
@@ -230,7 +230,11 @@ export async function isRepositoryIssue(issueId: number): Promise<boolean> {
     .innerJoin(issue, eq(gitIssueLink.issueId, issue.id))
     .innerJoin(gitManagedRepository, eq(gitIssueLink.repositoryId, gitManagedRepository.id))
     .where(
-      and(eq(gitIssueLink.issueId, issueId), eq(issue.projectId, gitManagedRepository.projectId)),
+      and(
+        eq(gitIssueLink.issueId, issueId),
+        eq(issue.projectId, gitManagedRepository.projectId),
+        isNotNull(gitManagedRepository.connectionId),
+      ),
     )
     .limit(1);
   return row !== undefined;

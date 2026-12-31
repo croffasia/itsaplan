@@ -449,6 +449,24 @@ async function listBitbucketRepositories(
   };
 }
 
+// Reads a list the host cannot search from `page` on, until `enough` rows match or ten pages
+// are read. The caller continues at nextPage.
+async function readMatches<T>(
+  page: number,
+  enough: number,
+  matches: (row: T) => boolean,
+  read: (page: number) => Promise<{ rows: T[]; nextPage: number | null }>,
+): Promise<{ rows: T[]; nextPage: number | null }> {
+  const rows: T[] = [];
+  let nextPage: number | null = page;
+  for (let reads = 0; nextPage !== null && rows.length < enough && reads < 10; reads++) {
+    const result = await read(nextPage);
+    rows.push(...result.rows.filter(matches));
+    nextPage = result.nextPage;
+  }
+  return { rows, nextPage };
+}
+
 // `reach` picks the repositories: `admin` those whose webhooks the token manages, `any`
 // every one it can read. Bitbucket is listed only by `admin`: no account of a member
 // is on Bitbucket.
@@ -461,9 +479,8 @@ export async function listProviderRepositories(
   const perPage = 30;
   if (input.provider === 'bitbucket')
     return listBitbucketRepositories(input, page, search, perPage);
-  const params = new URLSearchParams({ page: String(page) });
+  const params = new URLSearchParams();
   if (input.provider === 'gitlab') {
-    params.set('per_page', String(perPage));
     params.set('membership', 'true');
     // 40 is Maintainer, the least that manages webhooks; 10 is Guest.
     params.set('min_access_level', reach === 'admin' ? '40' : '10');
@@ -472,31 +489,34 @@ export async function listProviderRepositories(
     params.set('sort', 'desc');
     if (search) params.set('search', search);
   } else if (input.provider === 'github') {
-    params.set('per_page', String(perPage));
     params.set('affiliation', 'owner,collaborator,organization_member');
     params.set('sort', 'pushed');
     params.set('direction', 'desc');
-  } else if (input.provider === 'gitea' || input.provider === 'forgejo') {
-    params.set('limit', String(perPage));
-    if (search) params.set('q', search);
   }
   const endpoint = input.provider === 'gitlab' ? '/projects' : '/user/repos';
-  const response = await providerRequest(input, `${endpoint}?${params}`);
-  const responseBody: unknown = await response.json();
-  const body = responseBody;
-  if (!Array.isArray(body))
-    throw new HttpError(502, `${input.provider} returned an invalid repository list`);
   let map = gitlabRepository;
   if (input.provider !== 'gitlab') map = reach === 'admin' ? githubRepository : readableRepository;
-  let repositories = body.map(map).filter((repo): repo is ProviderRepository => repo !== null);
-  if (
-    (input.provider === 'github' || input.provider === 'gitea' || input.provider === 'forgejo') &&
-    search
-  ) {
-    const needle = search.toLowerCase();
-    repositories = repositories.filter((repo) => repo.fullName.toLowerCase().includes(needle));
-  }
-  return { repositories, nextPage: nextPageNumber(response, page, body.length, perPage) };
+  // GitLab searches its list itself.
+  const needle = input.provider === 'gitlab' ? '' : search.toLowerCase();
+  const size = needle ? 100 : perPage;
+  params.set(pageSizeParam(input.provider), String(size));
+  const { rows, nextPage } = await readMatches(
+    page,
+    needle ? perPage : 1,
+    (repo) => repo.fullName.toLowerCase().includes(needle),
+    async (hostPage: number) => {
+      params.set('page', String(hostPage));
+      const response = await providerRequest(input, `${endpoint}?${params}`);
+      const body: unknown = await response.json();
+      if (!Array.isArray(body))
+        throw new HttpError(502, `${input.provider} returned an invalid repository list`);
+      return {
+        rows: body.map(map).filter((repo): repo is ProviderRepository => repo !== null),
+        nextPage: nextPageNumber(response, hostPage, body.length, size),
+      };
+    },
+  );
+  return { repositories: rows, nextPage };
 }
 
 export async function getProviderRepository(
@@ -698,7 +718,13 @@ function nextPageNumber(
   return count === perPage ? page + 1 : null;
 }
 
-function pageSizeParam(provider: DevelopmentProvider): 'limit' | 'per_page' {
+// The last page a Gitea or Forgejo Link header names. The last page itself names none.
+function lastPageNumber(response: Response): number {
+  const last = response.headers.get('link')?.match(/[?&]page=(\d+)[^>]*>;\s*rel="last"/);
+  return last ? Number(last[1]) : 1;
+}
+
+function pageSizeParam(provider: GitProvider): 'limit' | 'per_page' {
   return provider === 'gitea' || provider === 'forgejo' ? 'limit' : 'per_page';
 }
 
@@ -707,13 +733,11 @@ export async function listProviderPullRequests(
   repository: ProviderRepository,
   state: 'open' | 'all',
   page: number,
+  search: string,
 ): Promise<ProviderPullRequestPage> {
   ensureDevelopmentProvider(input.provider);
-  const perPage = 50;
-  const params = new URLSearchParams({
-    page: String(page),
-    [pageSizeParam(input.provider)]: String(perPage),
-  });
+  const perPage = search ? 100 : 50;
+  const params = new URLSearchParams({ [pageSizeParam(input.provider)]: String(perPage) });
   if (input.provider === 'gitlab') {
     params.set('scope', 'all');
     params.set('state', state === 'open' ? 'opened' : 'all');
@@ -729,17 +753,32 @@ export async function listProviderPullRequests(
   }
   const path =
     input.provider === 'gitlab'
-      ? `/projects/${encodeURIComponent(repository.externalId)}/merge_requests?${params}`
-      : `${githubRepoPath(repository.fullName)}/pulls?${params}`;
-  const response = await providerRequest(input, path);
-  const body: unknown = await response.json();
-  if (!Array.isArray(body))
-    throw new HttpError(502, `${input.provider} returned an invalid pull request list`);
+      ? `/projects/${encodeURIComponent(repository.externalId)}/merge_requests`
+      : `${githubRepoPath(repository.fullName)}/pulls`;
   const normalize = input.provider === 'gitlab' ? gitlabPullRequest : githubPullRequest;
-  const pullRequests = body
-    .map(normalize)
-    .filter((pullRequest): pullRequest is ProviderPullRequest => pullRequest !== null);
-  return { pullRequests, nextPage: nextPageNumber(response, page, body.length, perPage) };
+  const needle = search.toLowerCase();
+  const { rows, nextPage } = await readMatches(
+    page,
+    search ? 30 : 1,
+    (pullRequest) =>
+      pullRequest.title.toLowerCase().includes(needle) ||
+      !!pullRequest.sourceBranch?.toLowerCase().includes(needle) ||
+      String(pullRequest.number).includes(needle),
+    async (hostPage: number) => {
+      params.set('page', String(hostPage));
+      const response = await providerRequest(input, `${path}?${params}`);
+      const body: unknown = await response.json();
+      if (!Array.isArray(body))
+        throw new HttpError(502, `${input.provider} returned an invalid pull request list`);
+      return {
+        rows: body
+          .map(normalize)
+          .filter((pullRequest): pullRequest is ProviderPullRequest => pullRequest !== null),
+        nextPage: nextPageNumber(response, hostPage, body.length, perPage),
+      };
+    },
+  );
+  return { pullRequests: rows, nextPage };
 }
 
 export async function getProviderPullRequest(
@@ -1067,10 +1106,7 @@ export async function listProviderOpenIssues(
 ): Promise<{ issues: (IssueSnapshot & { hasComments: boolean })[]; nextPage: number | null }> {
   ensureDevelopmentProvider(input.provider);
   const perPage = 50;
-  const params = new URLSearchParams({
-    page: String(page),
-    [pageSizeParam(input.provider)]: String(perPage),
-  });
+  const params = new URLSearchParams({ [pageSizeParam(input.provider)]: String(perPage) });
   if (input.provider === 'gitlab') {
     params.set('state', 'opened');
     params.set('order_by', 'created_at');
@@ -1083,14 +1119,30 @@ export async function listProviderOpenIssues(
     params.set('state', 'open');
     params.set('type', 'issues');
   }
-  const response = await providerRequest(
-    input,
-    `${repositoryApiPath(input, repository)}/issues?${params}`,
-  );
+  const read = (hostPage: number) => {
+    params.set('page', String(hostPage));
+    return providerRequest(input, `${repositoryApiPath(input, repository)}/issues?${params}`);
+  };
+  // Both list the newest first and Gitea takes no sort parameter, so their pages are read
+  // from the last to the first.
+  const newestFirst = input.provider === 'gitea' || input.provider === 'forgejo';
+  let response = await read(newestFirst ? 1 : page);
+  let hostPage = page;
+  if (newestFirst) {
+    hostPage = lastPageNumber(response) - page + 1;
+    // Issues closed since the previous page left fewer pages.
+    if (hostPage < 1) return { issues: [], nextPage: null };
+    if (hostPage > 1) response = await read(hostPage);
+  }
   const body: unknown = await response.json();
   if (!Array.isArray(body))
     throw new HttpError(502, `${PROVIDER_LABEL[input.provider]} returned an invalid issue list`);
   const normalize = input.provider === 'gitlab' ? gitlabIssueSnapshot : githubIssueSnapshot;
+  let nextPage = nextPageNumber(response, page, body.length, perPage);
+  if (newestFirst) {
+    body.reverse();
+    nextPage = hostPage > 1 ? page + 1 : null;
+  }
   return {
     issues: body.flatMap((item) => {
       const issue = normalize(item);
@@ -1098,7 +1150,7 @@ export async function listProviderOpenIssues(
       const count = record(item)?.comments ?? record(item)?.user_notes_count;
       return issue ? [{ ...issue, hasComments: typeof count !== 'number' || count > 0 }] : [];
     }),
-    nextPage: nextPageNumber(response, page, body.length, perPage),
+    nextPage,
   };
 }
 

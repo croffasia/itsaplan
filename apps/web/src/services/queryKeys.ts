@@ -370,8 +370,11 @@ export const qk = {
   issue: (id: number) => ['issue', id] as const,
   issueDevelopmentRepositories: (id: number) =>
     ['issue', id, 'development', 'repositories'] as const,
-  issueDevelopmentPullRequests: (id: number, repositoryId: number, state: 'open' | 'all') =>
-    ['issue', id, 'development', 'repositories', repositoryId, 'pullRequests', state] as const,
+  issueDevelopmentPullRequests: (
+    id: number,
+    repositoryId: number,
+    params: { state: 'open' | 'all'; search: string },
+  ) => ['issue', id, 'development', 'repositories', repositoryId, 'pullRequests', params] as const,
   issueDevelopmentBranches: (id: number, repositoryId: number) =>
     ['issue', id, 'development', 'repositories', repositoryId, 'branches'] as const,
   // Under the issue prefix, so every issue mutation refreshes the cycles with it.

@@ -83,8 +83,12 @@ export default function TeamGitConnectionRow({
           confirmLabel={t('nativeDisconnect')}
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
-            await disconnect.mutateAsync(connection.id);
-            toast.success(t('nativeDisconnected', { provider: label }));
+            const { failedWebhooks } = await disconnect.mutateAsync(connection.id);
+            if (failedWebhooks > 0)
+              toast.warning(
+                t('nativeDisconnectedWebhookFailed', { provider: label, count: failedWebhooks }),
+              );
+            else toast.success(t('nativeDisconnected', { provider: label }));
             setConfirming(false);
           }}
         >

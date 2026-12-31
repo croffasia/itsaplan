@@ -18,6 +18,10 @@ export class UrlNotAllowedError extends Error {}
 // A refusal of a private or local address, the one SSRF_ALLOWED_HOSTS can lift.
 export class PrivateAddressError extends UrlNotAllowedError {}
 
+// A hostname DNS gave no answer for. A caller that checks a credential reads it apart
+// from the other refusals: an outage of the resolver says nothing about the setting.
+export class HostNotResolvedError extends UrlNotAllowedError {}
+
 // A response body larger than the caller's maxBytes.
 export class ResponseTooLargeError extends Error {}
 
@@ -199,7 +203,7 @@ async function vetHost(hostname: string, policy: UrlPolicy): Promise<Pin | undef
     }
   } catch {
     policy.signal?.throwIfAborted();
-    throw new UrlNotAllowedError('url host could not be resolved');
+    throw new HostNotResolvedError('url host could not be resolved');
   } finally {
     if (abort) policy.signal?.removeEventListener('abort', abort);
   }

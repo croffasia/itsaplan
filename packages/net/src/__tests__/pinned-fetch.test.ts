@@ -3,6 +3,7 @@ import { createServer, type IncomingHttpHeaders } from 'node:http';
 import { isIP } from 'node:net';
 import {
   assertPublicHttpUrl,
+  HostNotResolvedError,
   pinnedFetch,
   PrivateAddressError,
   resolvePublicHost,
@@ -46,6 +47,13 @@ describe('resolvePublicHost', () => {
       expect(refusal).toBeInstanceOf(UrlNotAllowedError);
       expect(refusal).not.toBeInstanceOf(PrivateAddressError);
     }
+  });
+
+  // .invalid never resolves (RFC 6761), so this holds with or without a network.
+  it('tells a name DNS cannot resolve apart from a refused one', async () => {
+    const refusal = await resolvePublicHost('mail.example.invalid').catch((err: unknown) => err);
+    expect(refusal).toBeInstanceOf(HostNotResolvedError);
+    expect(refusal).not.toBeInstanceOf(PrivateAddressError);
   });
 
   it('returns the address a public hostname resolves to', async () => {

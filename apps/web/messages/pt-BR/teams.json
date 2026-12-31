@@ -78,7 +78,7 @@
     "leads": "Donos e gerentes",
     "leadsHint": "Pessoas que podem gerenciar este time e seus projetos.",
     "saved": "Equipe salva",
-    "leaveHint": "Você também sai de todos os projetos do time. Para voltar, um dono precisa convidá-lo.",
+    "leaveHint": "Você também sai de todos os projetos do time. Para voltar, um dono ou gerente precisa convidá-lo.",
     "delete": {
       "action": "Excluir equipe",
       "hint": "O time é excluído com suas configurações. Os membros mantêm suas contas e seus outros times.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Sair do time",
-    "description": "Você sai de <strong>{name}</strong> e de todos os seus projetos. Os projetos ficam com o time. Para voltar, peça a um dono para convidá-lo."
+    "description": "Você sai de <strong>{name}</strong> e de todos os seus projetos. Os projetos ficam com o time. Para voltar, peça a um dono ou gerente para convidá-lo."
   },
   "notifications": {
     "ownerOnly": "Só o dono do time pode gerenciar provedores de notificação.",
@@ -935,7 +935,7 @@
       "saved": "Configurações SCIM salvas",
       "provisioning": "Provisionamento",
       "provisioningConfigured": "Seu provedor de identidade adiciona pessoas a este workspace e as remove.",
-      "provisioningInstance": "Seu provedor de identidade cria, atualiza e desativa contas nesta instância.",
+      "provisioningInstance": "Seu provedor de identidade cria, atualiza, desativa e exclui contas nesta instância.",
       "provisioningMissing": "Gere um token primeiro.",
       "token": "Token",
       "noToken": "Nenhum token gerado ainda",

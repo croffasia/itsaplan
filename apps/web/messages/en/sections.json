@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Let an identity provider create, update and deactivate accounts on this instance, and grant project access through its groups."
+      "description": "Let an identity provider create, update, deactivate and delete accounts on this instance, and grant project access through its groups."
     },
     "audit-log": {
       "label": "Audit log",

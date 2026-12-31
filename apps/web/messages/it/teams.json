@@ -78,7 +78,7 @@
     "leads": "Proprietari e manager",
     "leadsHint": "Le persone che possono gestire questa squadra e i suoi progetti.",
     "saved": "Squadra salvata",
-    "leaveHint": "Lasci anche tutti i progetti della squadra. Per tornare, un proprietario deve invitarti.",
+    "leaveHint": "Lasci anche tutti i progetti della squadra. Per tornare, un proprietario o un manager deve invitarti.",
     "delete": {
       "action": "Elimina squadra",
       "hint": "La squadra viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Lascia la squadra",
-    "description": "Lasci <strong>{name}</strong> e tutti i suoi progetti. I progetti restano con la squadra. Per tornare, chiedi a un proprietario di invitarti."
+    "description": "Lasci <strong>{name}</strong> e tutti i suoi progetti. I progetti restano con la squadra. Per tornare, chiedi a un proprietario o a un manager di invitarti."
   },
   "notifications": {
     "ownerOnly": "Solo il proprietario della squadra può gestire i provider di notifica.",
@@ -935,7 +935,7 @@
       "saved": "Impostazioni SCIM salvate",
       "provisioning": "Provisioning",
       "provisioningConfigured": "Il tuo provider di identità aggiunge persone a questo workspace e le rimuove.",
-      "provisioningInstance": "Il tuo provider di identità crea, aggiorna e disattiva account su questa istanza.",
+      "provisioningInstance": "Il tuo provider di identità crea, aggiorna, disattiva ed elimina account su questa istanza.",
       "provisioningMissing": "Genera prima un token.",
       "token": "Token",
       "noToken": "Nessun token generato",

@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Bir kimlik sağlayıcısının bu örneklemde hesap oluşturmasına, güncellemesine ve devre dışı bırakmasına izin verin."
+      "description": "Bir kimlik sağlayıcısının bu örneklemde hesap oluşturmasına, güncellemesine, devre dışı bırakmasına ve silmesine izin verin."
     },
     "audit-log": {
       "label": "Denetim Günlüğü",

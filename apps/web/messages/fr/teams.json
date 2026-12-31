@@ -78,7 +78,7 @@
     "leads": "Propriétaires et responsables",
     "leadsHint": "Les personnes qui peuvent gérer cette équipe et ses projets.",
     "saved": "Équipe enregistrée",
-    "leaveHint": "Vous quittez aussi tous les projets de l'équipe. Pour revenir, un propriétaire doit vous inviter.",
+    "leaveHint": "Vous quittez aussi tous les projets de l'équipe. Pour revenir, un propriétaire ou un responsable doit vous inviter.",
     "delete": {
       "action": "Supprimer l'équipe",
       "hint": "L'équipe est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Quitter l'équipe",
-    "description": "Vous quittez <strong>{name}</strong> et tous ses projets. Les projets restent à l'équipe. Pour revenir, demandez à un propriétaire de vous inviter."
+    "description": "Vous quittez <strong>{name}</strong> et tous ses projets. Les projets restent à l'équipe. Pour revenir, demandez à un propriétaire ou à un responsable de vous inviter."
   },
   "notifications": {
     "ownerOnly": "Seul le propriétaire de l'équipe peut gérer les fournisseurs de notifications.",
@@ -935,7 +935,7 @@
       "saved": "Paramètres SCIM enregistrés",
       "provisioning": "Provisionnement",
       "provisioningConfigured": "Votre fournisseur d'identité ajoute des personnes à cet espace de travail et les en retire.",
-      "provisioningInstance": "Votre fournisseur d'identité crée, met à jour et désactive les comptes de cette instance.",
+      "provisioningInstance": "Votre fournisseur d'identité crée, met à jour, désactive et supprime les comptes de cette instance.",
       "provisioningMissing": "Générez d'abord un token.",
       "token": "Token",
       "noToken": "Aucun token généré pour l'instant",

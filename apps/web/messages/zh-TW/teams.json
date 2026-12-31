@@ -78,7 +78,7 @@
     "leads": "所有者和管理者",
     "leadsHint": "可以管理此團隊及其專案的成員。",
     "saved": "團隊已儲存",
-    "leaveHint": "你也會退出該團隊的全部專案。若要回來，需由所有者邀請你。",
+    "leaveHint": "你也會退出該團隊的全部專案。若要回來，需由所有者或管理者邀請你。",
     "delete": {
       "action": "刪除團隊",
       "hint": "團隊及其設定將被刪除。成員會保留自己的帳號和其他團隊。",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "退出團隊",
-    "description": "你將離開 <strong>{name}</strong> 和它的全部專案。專案仍歸團隊所有。若要回來，請讓所有者邀請你。"
+    "description": "你將離開 <strong>{name}</strong> 和它的全部專案。專案仍歸團隊所有。若要回來，請讓所有者或管理者邀請你。"
   },
   "notifications": {
     "ownerOnly": "只有團隊所有者可以管理通知服務供應商。",
@@ -935,7 +935,7 @@
       "saved": "SCIM 設定已儲存",
       "provisioning": "帳號佈建",
       "provisioningConfigured": "身分提供者會將成員加入此工作區或將其移出。",
-      "provisioningInstance": "身分提供者會在此執行個體上建立、更新和停用帳號。",
+      "provisioningInstance": "身分提供者會在此執行個體上建立、更新、停用和刪除帳號。",
       "provisioningMissing": "請先生成權杖。",
       "token": "權杖",
       "noToken": "尚未生成權杖",

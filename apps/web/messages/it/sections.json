@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Consenti a un provider di identità di creare, aggiornare e disattivare account su questa istanza, e di concedere l'accesso ai progetti tramite i suoi gruppi."
+      "description": "Consenti a un provider di identità di creare, aggiornare, disattivare ed eliminare account su questa istanza, e di concedere l'accesso ai progetti tramite i suoi gruppi."
     },
     "audit-log": {
       "label": "Registro di audit",

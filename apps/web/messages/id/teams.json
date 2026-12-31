@@ -78,7 +78,7 @@
     "leads": "Pemilik dan manajer",
     "leadsHint": "Orang yang dapat mengelola tim ini beserta proyeknya.",
     "saved": "Tim disimpan",
-    "leaveHint": "Anda juga keluar dari semua proyek tim. Untuk bergabung kembali, pemilik harus mengundang Anda.",
+    "leaveHint": "Anda juga keluar dari semua proyek tim. Untuk bergabung kembali, pemilik atau manajer harus mengundang Anda.",
     "delete": {
       "action": "Hapus tim",
       "hint": "Tim dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Tinggalkan tim",
-    "description": "Anda akan meninggalkan <strong>{name}</strong> dan semua proyeknya. Proyek tetap berada di tim. Untuk bergabung kembali, minta pemilik untuk mengundang Anda."
+    "description": "Anda akan meninggalkan <strong>{name}</strong> dan semua proyeknya. Proyek tetap berada di tim. Untuk bergabung kembali, minta pemilik atau manajer untuk mengundang Anda."
   },
   "notifications": {
     "ownerOnly": "Hanya pemilik tim yang dapat mengelola penyedia notifikasi.",
@@ -935,7 +935,7 @@
       "saved": "Pengaturan SCIM disimpan",
       "provisioning": "Provisioning",
       "provisioningConfigured": "Penyedia identitas Anda menambahkan orang ke workspace ini dan mengeluarkan mereka.",
-      "provisioningInstance": "Penyedia identitas Anda membuat, memperbarui, dan menonaktifkan akun pada instance ini.",
+      "provisioningInstance": "Penyedia identitas Anda membuat, memperbarui, menonaktifkan, dan menghapus akun pada instance ini.",
       "provisioningMissing": "Buat token terlebih dahulu.",
       "token": "Token",
       "noToken": "Belum ada token yang dibuat",

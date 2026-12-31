@@ -78,7 +78,7 @@
     "leads": "所有者和管理员",
     "leadsHint": "可以管理此团队及其项目的成员。",
     "saved": "团队已保存",
-    "leaveHint": "你也会退出该团队的全部项目。若要回来，需由所有者邀请你。",
+    "leaveHint": "你也会退出该团队的全部项目。若要回来，需由所有者或管理者邀请你。",
     "delete": {
       "action": "删除团队",
       "hint": "团队及其设置将被删除。成员会保留自己的账户和其他团队。",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "退出团队",
-    "description": "你将离开 <strong>{name}</strong> 和它的全部项目。项目仍归团队所有。若要回来，请让所有者邀请你。"
+    "description": "你将离开 <strong>{name}</strong> 和它的全部项目。项目仍归团队所有。若要回来，请让所有者或管理者邀请你。"
   },
   "notifications": {
     "ownerOnly": "只有团队所有者可以管理通知提供商。",
@@ -935,7 +935,7 @@
       "saved": "SCIM 设置已保存",
       "provisioning": "账号预配",
       "provisioningConfigured": "身份提供方会将成员加入此工作区或将其移出。",
-      "provisioningInstance": "身份提供方会在此实例上创建、更新和停用账号。",
+      "provisioningInstance": "身份提供方会在此实例上创建、更新、停用和删除账号。",
       "provisioningMissing": "请先生成令牌。",
       "token": "令牌",
       "noToken": "尚未生成令牌",

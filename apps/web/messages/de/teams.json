@@ -78,7 +78,7 @@
     "leads": "Inhaber und Manager",
     "leadsHint": "Personen, die dieses Team und seine Projekte verwalten können.",
     "saved": "Team gespeichert",
-    "leaveHint": "Sie verlassen auch alle Projekte des Teams. Um zurückzukehren, muss ein Inhaber Sie erneut einladen.",
+    "leaveHint": "Sie verlassen auch alle Projekte des Teams. Um zurückzukehren, muss ein Inhaber oder Manager Sie erneut einladen.",
     "delete": {
       "action": "Team löschen",
       "hint": "Das Team und seine Einstellungen werden gelöscht. Mitglieder behalten ihre Konten und andere Teams.",
@@ -299,7 +299,7 @@
   },
   "leaveDialog": {
     "confirm": "Team verlassen",
-    "description": "Sie verlassen <strong>{name}</strong> und alle seine Projekte. Die Projekte bleiben beim Team. Um zurückzukehren, bitten Sie einen Inhaber, Sie erneut einzuladen."
+    "description": "Sie verlassen <strong>{name}</strong> und alle seine Projekte. Die Projekte bleiben beim Team. Um zurückzukehren, bitten Sie einen Inhaber oder Manager, Sie erneut einzuladen."
   },
   "notifications": {
     "ownerOnly": "Nur der Team-Inhaber kann Benachrichtigungsanbieter verwalten.",
@@ -935,7 +935,7 @@
       "saved": "SCIM-Einstellungen gespeichert",
       "provisioning": "Bereitstellung",
       "provisioningConfigured": "Ihr Identity Provider fügt Personen zu diesem Workspace hinzu und entfernt sie.",
-      "provisioningInstance": "Ihr Identity Provider erstellt, aktualisiert und deaktiviert Konten auf dieser Instanz.",
+      "provisioningInstance": "Ihr Identity Provider erstellt, aktualisiert, deaktiviert und löscht Konten auf dieser Instanz.",
       "provisioningMissing": "Generieren Sie zuerst ein Token.",
       "token": "Token",
       "noToken": "Noch kein Token generiert",

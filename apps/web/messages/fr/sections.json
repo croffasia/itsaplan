@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Permettez à un fournisseur d'identité de créer, mettre à jour et désactiver des comptes sur cette instance, et d'accorder l'accès aux projets via ses groupes."
+      "description": "Permettez à un fournisseur d'identité de créer, mettre à jour, désactiver et supprimer des comptes sur cette instance, et d'accorder l'accès aux projets via ses groupes."
     },
     "audit-log": {
       "label": "Journal d'audit",

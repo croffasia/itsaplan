@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Permite que un proveedor de identidades cree, actualize y desactive cuentas en esta instancia, y conceda acceso a proyectos a través de sus grupos."
+      "description": "Permite que un proveedor de identidades cree, actualice, desactive y elimine cuentas en esta instancia, y conceda acceso a proyectos a través de sus grupos."
     },
     "audit-log": {
       "label": "Registro de auditoría",

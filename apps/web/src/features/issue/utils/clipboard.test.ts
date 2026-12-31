@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { copyIssueLinkWithTitle } from './clipboard';
+import { toast } from 'sonner';
+import { copyAndTell, copyIssueLinkWithTitle } from './clipboard';
+
+const spyOn = createRequire(import.meta.url)('bun:test').spyOn as (
+  target: object,
+  method: string,
+) => { mock: { calls: unknown[][] }; mockRestore(): void };
 
 test('copies a titled issue link as HTML and Markdown, with a plain text fallback', async () => {
   const dom = new JSDOM();
@@ -46,5 +53,27 @@ test('copies a titled issue link as HTML and Markdown, with a plain text fallbac
       else Reflect.deleteProperty(globalThis, key);
     }
     dom.window.close();
+  }
+});
+
+test('says the copy failed when the page has no clipboard API', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const error = spyOn(toast, 'error');
+  const success = spyOn(toast, 'success');
+  try {
+    // A page served over plain http.
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
+    await copyAndTell(
+      () => navigator.clipboard.writeText('https://plan.example.com/IAP-42'),
+      'Short link copied',
+      'Could not copy to clipboard',
+    );
+    assert.deepEqual(error.mock.calls, [['Could not copy to clipboard']]);
+    assert.deepEqual(success.mock.calls, []);
+  } finally {
+    error.mockRestore();
+    success.mockRestore();
+    if (descriptor) Object.defineProperty(globalThis, 'navigator', descriptor);
+    else Reflect.deleteProperty(globalThis, 'navigator');
   }
 });

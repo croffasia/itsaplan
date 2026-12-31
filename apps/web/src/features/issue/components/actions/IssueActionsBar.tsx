@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import {
   Archive,
   ArchiveRestore,
@@ -32,7 +31,7 @@ import { useIssueFavoriteItem } from '../../hooks/useIssueFavoriteItem';
 import { ApplyActionDialog } from './ApplyActionDialog';
 import { DeleteIssueDialog } from './DeleteIssueDialog';
 import { buildIssueBranchName, buildIssuePrompt } from '../../utils/issuePrompt';
-import { writeClipboardText } from '../../utils/clipboard';
+import { copyAndTell, writeClipboardText } from '../../utils/clipboard';
 import { useSession } from '@/lib/auth-client';
 import { shareIssuePath } from '@/utils/paths';
 import ShareDialog from '@/components/common/share/ShareDialog';
@@ -64,6 +63,7 @@ export default function IssueActionsBar({
   onDeleted?: () => void;
 }) {
   const t = useTranslations('issue.actionsBar');
+  const tMenu = useTranslations('issue.menu');
   const tCommon = useTranslations('common');
   const { can } = usePermissions();
   const { data: session } = useSession();
@@ -106,21 +106,27 @@ export default function IssueActionsBar({
   // Manual actions whose condition matches this issue, applied as one patch.
   const issueActions = canEdit ? matchedActions(actionsQuery.data ?? [], project, issue) : [];
 
-  async function copyPrompt() {
-    await writeClipboardText(buildIssuePrompt(issue, project, session?.user));
-    toast.success(t('copied'));
-  }
+  const copyPrompt = () =>
+    copyAndTell(
+      () => writeClipboardText(buildIssuePrompt(issue, project, session?.user)),
+      t('copied'),
+      tMenu('copyFailed'),
+    );
 
   // The issue's short identifier link (/IAP-62) redirects to the canonical page URL.
-  async function copyLink() {
-    await navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`);
-    toast.success(t('shortLinkCopied'));
-  }
+  const copyLink = () =>
+    copyAndTell(
+      () => navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`),
+      t('shortLinkCopied'),
+      tMenu('copyFailed'),
+    );
 
-  async function copyBranch() {
-    await writeClipboardText(buildIssueBranchName(issue, session?.user));
-    toast.success(t('branchCopied'));
-  }
+  const copyBranch = () =>
+    copyAndTell(
+      () => writeClipboardText(buildIssueBranchName(issue, session?.user)),
+      t('branchCopied'),
+      tMenu('copyFailed'),
+    );
 
   const toggleArchived = () => (issue.archivedAt ? restoreIssue.mutate(issue.id) : archive(issue));
 

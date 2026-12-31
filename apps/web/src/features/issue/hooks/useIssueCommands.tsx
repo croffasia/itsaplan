@@ -49,7 +49,7 @@ import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { dueDatePresets } from '../utils/dueDatePresets';
 import { useDueDatePresetLabel } from './useDueDatePresetLabel';
 import { buildIssuePrompt } from '../utils/issuePrompt';
-import { writeClipboardText } from '../utils/clipboard';
+import { copyAndTell, writeClipboardText } from '../utils/clipboard';
 import { delegatableAgents } from '../utils/delegates';
 import { assignableMembers } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
@@ -65,6 +65,7 @@ export function useIssueCommands(
   onDeleted?: () => void,
 ): { section: CommandSection | null; dialogs: ReactNode } {
   const t = useTranslations('issue.commands');
+  const tMenu = useTranslations('issue.menu');
   const tPriority = useTranslations('common.priority');
   const format = useFormatter();
   const priorityLabel = usePriorityLabel();
@@ -121,15 +122,19 @@ export function useIssueCommands(
   const actions = matchedActions(actionsQuery.data ?? [], project, issue);
   const currentColumn = project.columns.find((c) => c.id === issue.columnId);
 
-  const copyPrompt = async () => {
-    await writeClipboardText(buildIssuePrompt(issue, project, session?.user));
-    toast.success(t('promptCopied'));
-  };
+  const copyPrompt = () =>
+    copyAndTell(
+      () => writeClipboardText(buildIssuePrompt(issue, project, session?.user)),
+      t('promptCopied'),
+      tMenu('copyFailed'),
+    );
 
-  const copyLink = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`);
-    toast.success(t('shortLinkCopied'));
-  };
+  const copyLink = () =>
+    copyAndTell(
+      () => navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`),
+      t('shortLinkCopied'),
+      tMenu('copyFailed'),
+    );
 
   const items: Command[] = [
     {

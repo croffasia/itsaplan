@@ -340,6 +340,7 @@ export const updateWorklogBody = t.Partial(createWorklogBody);
 export const IssueWithFieldsResponse = t.Composite([
   IssueResponse,
   t.Object({
+    initiativeLabelIds: t.Optional(t.Array(t.Number())),
     fields: t.Array(IssueFieldValueRow),
     links: t.Array(IssueLinkResponse),
     watchers: t.Array(IssueWatcherResponse),

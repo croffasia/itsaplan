@@ -37,8 +37,8 @@ import {
   ISSUE_STATE_TYPES,
   type IssueStateType,
   listArchivedIssues,
-  getIssue,
   getIssueBySequence,
+  getFilterableIssue,
   getIssueProjectId,
   updateIssue,
   deleteIssue,
@@ -955,7 +955,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/issues/:issueId',
     async ({ params, user, request }) => {
-      const issue = await getIssue(params.issueId);
+      const issue = await getFilterableIssue(params.issueId);
       if (!issue) throw new HttpError(404, 'Issue not found');
       await assertPermission(issue.projectId, user, 'work_items', 'read');
       // This route resolves the project itself, so it also enforces the per-project
@@ -1056,7 +1056,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: applyActionBody,
       workItem: 'edit',
       response: { 200: IssueResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Apply a saved action to an issue' },
+      detail: {
+        summary: 'Apply a saved action to an issue',
+        description:
+          'Apply a saved action to an issue. An issue the action condition does not match ' +
+          'returns 409 (code ACTION_CONDITION_UNMET); dates in the condition are counted in ' +
+          "the time zone of the caller's preferences. An effect that differs from the saved " +
+          'one returns 409 (code ACTION_EFFECT_CHANGED).',
+      },
     },
   )
 

@@ -116,6 +116,9 @@ or on the request body is checked in the handler or the service.
   a saved view uses the reader's account time zone. Overdue means an open issue due before today. The
   next 3 or 7 days start tomorrow and include the final day. Issues without a due date match none of
   these filters.
+- Applying a saved action checks its condition with the server copy of the filter engine, in the
+  caller's account time zone. The route refuses with 409 `ACTION_CONDITION_UNMET` what the action
+  menu would not offer.
 - **Personal workspaces:** no route creates a workspace. While a build allows them
   (`setPersonalWorkspaces`, off by default) and `personalWorkspaces` is on in the auth settings (the
   default), a person who owns none gets one at sign-up, or on the next request through

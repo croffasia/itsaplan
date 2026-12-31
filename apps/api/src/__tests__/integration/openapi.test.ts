@@ -51,6 +51,7 @@ describe('OpenAPI document', () => {
     expect(doc.paths['/']!.get!.security).toEqual([]);
     expect(doc.paths['/me']!.get!.security).toEqual([{}, { apiKey: [] }]);
     expect(doc.paths['/share/issue/{token}']!.get!.security).toEqual([]);
+    expect(doc.paths['/embed-sites']!.get!.security).toEqual([]);
     expect(doc.paths['/attachment-uploads/{token}']!.put!.security).toEqual([]);
     expect(doc.paths['/attachment-uploads/{token}']!.post!.security).toEqual([]);
     expect(doc.paths['/scim/v2/Users']!.post!.security).toEqual([{ scimBearer: [] }]);

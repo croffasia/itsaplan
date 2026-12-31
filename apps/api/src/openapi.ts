@@ -24,6 +24,7 @@ const PUBLIC_GET_PATHS = [
   /^\/auth-config$/,
   /^\/attachments\/\{publicId\}\/raw$/,
   /^\/avatars\/\{id\}\/raw$/,
+  /^\/embed-sites$/,
   /^\/invites\/\{token\}$/,
   /^\/share\//,
 ];

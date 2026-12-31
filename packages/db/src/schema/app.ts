@@ -3458,11 +3458,12 @@ export const webhook = pgTable(
   (t) => [index('webhook_project_idx').on(t.projectId)],
 );
 
-// Delivery queue (transactional outbox) for webhooks. One row per (event ×
-// subscribed webhook), inserted in the same transaction as the domain change so
-// it is atomic with it. The worker claims due rows, posts the payload to the
-// webhook, and records the outcome. event_id is stable across retries so the
-// receiver can deduplicate. status: pending | success | failed.
+// Delivery queue for webhooks. One row per (event × subscribed webhook), inserted
+// by emitWebhookEvents and emitExtensionWebhookEvent outside the transaction of
+// the domain change, so a failure after the change can lose the event. The worker
+// claims due rows, posts the payload to the webhook, and records the outcome.
+// event_id is stable across retries so the receiver can deduplicate. status:
+// pending | success | failed.
 export const webhookDelivery = pgTable(
   'webhook_delivery',
   {

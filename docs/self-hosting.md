@@ -353,6 +353,8 @@ which reaches neither the database nor the object store:
 1. In `.env`, set `COMPOSE_PROFILES=tools` and `CUSTOM_TOOLS_TOKEN`. Generate the token with
    `openssl rand -hex 32`. Without the token, `docker compose up` fails and does not start the
    api. An api that already runs can keep running, with the integrations inside it.
+   The message that names the missing token is in
+   `docker compose -f docker-compose.pro.yml logs tools-check`.
 2. Start the stack with `docker compose -f docker-compose.pro.yml up -d`.
 3. Optional: put integration builds in `./tools`, then click **Reload** in god mode.
    `CUSTOM_TOOLS_PATH` in `.env` sets another folder.

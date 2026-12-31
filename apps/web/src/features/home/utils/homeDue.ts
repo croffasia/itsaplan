@@ -1,4 +1,5 @@
 import type { Initiative } from '@/lib/api/endpoints/initiatives';
+import type { HomeDates } from '@/utils/homeTabs';
 import { addDays, displayDay, localeWeekStart, parseDate, toDateStr } from '@/utils/dates';
 
 export type HomeDue = 'overdue' | 'today' | 'thisWeek' | 'later' | 'none';
@@ -16,12 +17,10 @@ export function cycleEndWindow(today: Date): { from: string; to: string } {
 }
 
 // All Home tabs and counts use the same calendar day in the account's time zone.
-export function homeDates(today = displayDay()) {
+export function homeDates(today = displayDay()): HomeDates {
   const date = parseDate(today)!;
   return { today, weekEnd: weekEndOf(date), cycleEnd: cycleEndWindow(date) };
 }
-
-export type HomeDates = ReturnType<typeof homeDates>;
 
 // Where a due date falls from `today`: both are "YYYY-MM-DD", so they compare as text.
 export function homeDue(dueDate: string | null, today: string, weekEnd: string): HomeDue {

@@ -118,6 +118,7 @@
     "toolOutput": "출력",
     "thinking": "생각 중…",
     "waitingForRunner": "러너를 기다리는 중…",
+    "waitingForAgent": "에이전트를 기다리는 중…",
     "waitingToSend": "전송 대기 중",
     "removePending": "메시지 제거",
     "title": "{agent}와 대화",

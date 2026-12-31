@@ -3,6 +3,8 @@ import { authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpe
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { joinProject } from '#tests/helpers/members';
+import { db, projectDocumentRevision } from '@repo/db';
+import { eq } from 'drizzle-orm';
 
 // Discussions read the comments of the issues, Docs pages and initiatives a person follows as
 // chats. The list holds the followed objects that have comments, unread then the latest first; what is
@@ -384,6 +386,30 @@ describe('discussions', () => {
 
     await comments({ commentId: thread.id }).patch({ resolved: false });
     expect((await chat.get()).data!.openThreads).toBe(1);
+  });
+
+  it('sizes the first edit of a page created without text, and edits stored without editor JSON', async () => {
+    const { owner, member } = await setup();
+    const page = (
+      await owner.api.projects({ projectKey: 'MKT' }).documents.post({ title: 'Report' })
+    ).data!;
+    const filled = (
+      await member.api
+        .documents({ documentId: page.id })
+        .patch({ version: page.version, content: 'First\n\nSecond' })
+    ).data!;
+    const editOf = async () =>
+      (await discussion(owner.api, 'document', page.id).messages.get({ query: {} })).data!.items[0]
+        .edit;
+    const edit = { from: page.version, to: filled.version, blocks: 2 };
+    expect(await editOf()).toEqual(edit);
+
+    // The API stores the JSON of every version it writes now.
+    await db
+      .update(projectDocumentRevision)
+      .set({ contentJson: null })
+      .where(eq(projectDocumentRevision.documentId, page.id));
+    expect(await editOf()).toEqual(edit);
   });
 
   it('follows a page for a mention an edit adds, and takes no comment once the project is archived', async () => {

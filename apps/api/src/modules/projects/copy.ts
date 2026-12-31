@@ -44,7 +44,7 @@ import {
   cloneAttachmentObject,
   deleteAttachmentObject,
 } from '#modules/attachments/storage';
-import { assertValidDocumentContentJson, replaceAssetReferences } from '#modules/documents/service';
+import { replaceAssetReferences } from '#modules/documents/service';
 import { copyBlocks, emptiedAction } from '#modules/actions/extensions';
 import { copySections } from './copy-extension';
 import { mapDisplay, mapEffect, mapFilters, mapLayout, type References } from './references';
@@ -696,7 +696,6 @@ export async function copyProject(
         .orderBy(projectDocument.position, projectDocument.id);
       const documentMap = new Map<number, number>();
       for (const d of documentRows) {
-        assertValidDocumentContentJson(d.contentJson);
         const [created] = await tx
           .insert(projectDocument)
           .values({
@@ -716,6 +715,7 @@ export async function copyProject(
             isPinned: d.isPinned,
             pinPosition: d.pinPosition,
             archivedAt: d.archivedAt,
+            archivedByUserId: d.archivedAt ? ownerId : null,
             position: d.position,
             ownerUserId: ownerId,
             createdByUserId: ownerId,
@@ -724,12 +724,18 @@ export async function copyProject(
           .returning({ id: projectDocument.id });
         documentMap.set(d.id, created.id);
       }
+      // archivedByAncestorId keeps an archived subpage with its archived page, so restoring
+      // that page in the copy restores the subpage too.
       for (const d of documentRows) {
-        if (d.parentId == null) continue;
         const id = documentMap.get(d.id);
-        const parentId = documentMap.get(d.parentId);
-        if (id == null || parentId == null) continue;
-        await tx.update(projectDocument).set({ parentId }).where(eq(projectDocument.id, id));
+        const parentId = d.parentId == null ? undefined : documentMap.get(d.parentId);
+        const archivedByAncestorId =
+          d.archivedByAncestorId == null ? undefined : documentMap.get(d.archivedByAncestorId);
+        if (id == null || (parentId == null && archivedByAncestorId == null)) continue;
+        await tx
+          .update(projectDocument)
+          .set({ parentId, archivedByAncestorId })
+          .where(eq(projectDocument.id, id));
       }
       const sourceDocumentIds = documentRows.map((document) => document.id);
       if (sourceDocumentIds.length > 0) {

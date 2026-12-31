@@ -647,6 +647,29 @@ describe('ai agents', () => {
     expect(res.data?.apiKey).not.toBe(created.data?.apiKey);
   });
 
+  it('keeps one key when two rotations overlap', async () => {
+    const { asOwner, teamId } = await setup();
+    const created = await createAgent(asOwner, 'MKT', {
+      name: 'Bot',
+      username: 'bot',
+      kind: 'external',
+    });
+    const agentId = created.data!.agent.id;
+    const rotate = () => agents(asOwner, teamId)({ agentId })['regenerate-key'].post();
+
+    const results = await Promise.all([rotate(), rotate()]);
+    for (const res of results) expect([200, 409]).toContain(res.status);
+
+    const list = await agents(asOwner, teamId).get();
+    expect(list.data?.filter((agent) => agent.id === agentId)).toHaveLength(1);
+    const keys = results.flatMap((res) => (res.data ? [res.data.apiKey] : []));
+    const live = await Promise.all(
+      keys.map(async (key) => (await apiKeyApi(key).teams({ teamId }).get()).status === 200),
+    );
+    expect(live.filter(Boolean)).toHaveLength(1);
+    expect((await apiKeyApi(created.data!.apiKey!).teams({ teamId }).get()).status).toBe(401);
+  });
+
   it('issues keys for agents whose name is over 32 characters', async () => {
     const { asOwner, teamId } = await setup();
     const name = 'Inside Architecture Guardian of the Backlog';

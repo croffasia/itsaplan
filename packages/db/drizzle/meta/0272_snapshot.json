@@ -1,5 +1,5 @@
 {
-  "id": "ef144ed8-1d9f-42c5-9c78-6c6a7bb784a4",
+  "id": "fd341dd9-1ab1-4baf-8ad6-33146ddf3e02",
   "prevId": "56892a60-a6a6-4ff1-a60e-1cab65054316",
   "version": "7",
   "dialect": "postgresql",
@@ -4195,12 +4195,6 @@
         "credential_id": {
           "name": "credential_id",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "definition_hash": {
-          "name": "definition_hash",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -12128,103 +12122,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.mcp_server_tool": {
-      "name": "mcp_server_tool",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "credential_id": {
-          "name": "credential_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tool_name": {
-          "name": "tool_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "input_schema": {
-          "name": "input_schema",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "definition_hash": {
-          "name": "definition_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "discovered_at": {
-          "name": "discovered_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "mcp_server_tool_credential_idx": {
-          "name": "mcp_server_tool_credential_idx",
-          "columns": [
-            {
-              "expression": "credential_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "mcp_server_tool_credential_id_integration_credential_id_fk": {
-          "name": "mcp_server_tool_credential_id_integration_credential_id_fk",
-          "tableFrom": "mcp_server_tool",
-          "tableTo": "integration_credential",
-          "columnsFrom": [
-            "credential_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "mcp_server_tool_credential_id_tool_name_unique": {
-          "name": "mcp_server_tool_credential_id_tool_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "credential_id",
-            "tool_name"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.model_price": {
       "name": "model_price",
       "schema": "",
@@ -13671,6 +13568,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "archived_by_user_id": {
+          "name": "archived_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "position": {
           "name": "position",
           "type": "double precision",
@@ -13942,6 +13845,19 @@
           "tableTo": "project_document",
           "columnsFrom": [
             "archived_by_ancestor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "project_document_archived_by_user_id_user_id_fk": {
+          "name": "project_document_archived_by_user_id_user_id_fk",
+          "tableFrom": "project_document",
+          "tableTo": "user",
+          "columnsFrom": [
+            "archived_by_user_id"
           ],
           "columnsTo": [
             "id"

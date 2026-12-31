@@ -42,6 +42,7 @@ import {
   readsItemsOf,
   type DeciderReach,
 } from './access';
+import { isSettled } from './continue';
 import { approvalExtension } from './extension';
 import type { ApprovalSubject, SubjectContent } from './subjects';
 
@@ -227,6 +228,7 @@ function toDto(
     comment: isClosed && row.decidedByUserId !== reach?.userId ? null : row.comment,
     result: reach === null ? row.result : resultForPeople(row, isClosed),
     failed: row.failed,
+    isCutOff: row.status === 'approved' && row.result === null && isSettled(row),
     canDecide: row.status === 'pending' && reach !== null && decidesOn(reach, row),
     canOpen: true,
     createdAt: iso(row.createdAt),
@@ -409,7 +411,10 @@ export async function listApprovals(
 // those the caller reads.
 export async function countApprovals(
   userId: string,
-  filter: Pick<ApprovalFilter, 'workspaceId' | 'projectIds' | 'teamIds' | 'channelId'>,
+  filter: Pick<
+    ApprovalFilter,
+    'workspaceId' | 'projectIds' | 'teamIds' | 'issueId' | 'documentId' | 'channelId'
+  >,
 ): Promise<{ mine: number; all: number; total: number }> {
   const open = eq(agentApproval.status, 'pending');
   const [row] = await db

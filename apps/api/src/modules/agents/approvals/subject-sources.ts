@@ -40,7 +40,9 @@ import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { HttpError, numOrNull } from '#shared/lib';
 import { documentVisibleTo } from '#modules/documents/access';
-import { assertDeletable } from '#modules/documents/service';
+import { assertDeletable, documentSubtreeIds } from '#modules/documents/service';
+import { spaceOf } from '#modules/documents/space';
+import { isRepositoryIssue } from '#modules/git/comment-sync';
 import { noteBoardVisibleTo } from '#modules/note-boards/service';
 import { agentsForCaller, getAgentById } from '../core/service';
 import { commentsAmong, filesOf } from './issues';
@@ -217,6 +219,20 @@ const issues = source<number>('issue', async (id, { projects }, args, effect) =>
 
 const parentPage = alias(projectDocument, 'subject_parent_page');
 
+// Picked as archiveDocument picks them, so a subpage it leaves alone is not told.
+async function archivedAlong(
+  page: typeof projectDocument.$inferSelect,
+  userId: string,
+): Promise<number> {
+  const ids = await documentSubtreeIds(db, spaceOf(page), page.id, userId, true);
+  const below = ids.filter((one) => one !== page.id);
+  if (below.length === 0) return 0;
+  return db.$count(
+    projectDocument,
+    and(inArray(projectDocument.id, below), isNull(projectDocument.archivedAt)),
+  );
+}
+
 const documents = source<number>('document', async (id, { userId }, args, effect) => {
   const [row] = await db
     .select({ page: projectDocument, person: personFields, parent: parentPage.title })
@@ -232,7 +248,7 @@ const documents = source<number>('document', async (id, { userId }, args, effect
   // Nobody is asked to approve what the api would then refuse.
   if (effect === 'delete') assertDeletable(page, Number(args.version));
   const [pages, comments, files] = await Promise.all([
-    under(projectDocument, id, effect === 'archive'),
+    effect === 'archive' ? archivedAlong(page, userId) : under(projectDocument, id, false),
     db.$count(documentComment, eq(documentComment.documentId, id)),
     db.$count(documentAsset, eq(documentAsset.documentId, id)),
   ]);
@@ -463,6 +479,7 @@ const comments = source<number>('comment', async (id, reach) => {
       internal: issueActivity.internal,
       actorName: issueActivity.actorName,
       person: personFields,
+      issueId: issueActivity.issueId,
       projectId: issue.projectId,
       issue: issueName,
       initiative: initiative.title,
@@ -474,6 +491,10 @@ const comments = source<number>('comment', async (id, reach) => {
     .leftJoin(initiative, eq(initiative.id, issueActivity.initiativeId))
     .where(and(eq(issueActivity.id, id), eq(issueActivity.kind, 'comment')));
   if (!row || (row.projectId !== null && !reach.projects.includes(row.projectId))) return undefined;
+  const [replies, repliesStay] = await Promise.all([
+    commentsAmong('replies', eq(issueActivity.replyToId, id)),
+    row.issueId !== null && isRepositoryIssue(row.issueId),
+  ]);
   return {
     card: {
       id,
@@ -481,7 +502,7 @@ const comments = source<number>('comment', async (id, reach) => {
       person: row.person,
       ...(row.internal ? {} : { text: start(row.body) }),
       place: row.initiative ?? row.issue,
-      contents: await commentsAmong('replies', eq(issueActivity.replyToId, id)),
+      contents: repliesStay ? replies.map((one) => ({ ...one, stays: true })) : replies,
     },
     values: row.internal ? {} : { body: row.body },
   };

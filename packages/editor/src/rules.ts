@@ -2,6 +2,14 @@
 // reads Markdown and HTML with them, so a page written either way stays valid.
 
 export const TEXT_ALIGNMENTS = ['left', 'center', 'right'];
+export const ORDERED_LIST_TYPES = ['a', 'A', 'i', 'I', '1'];
+// Markdown numbers a list from 0 up to nine digits.
+export const MAX_LIST_START = 999_999_999;
+export const MAX_CELL_SPAN = 100;
+export const MAX_COLUMN_WIDTH = 10_000;
+export const MAX_CODE_LANGUAGE = 100;
+// The alt of an image, and its title or a link's.
+export const MAX_TITLE = 1_000;
 
 // The nodes that carry a blockId, the target of a link to one block.
 export const DOCUMENT_BLOCK_TYPES = [
@@ -160,7 +168,14 @@ export function isAllowedImageStyle(css: unknown): boolean {
   return declarations.length > 0 && declarations.every((declaration) => declaration.allowed);
 }
 
-export function imageWidth(value: string | null): number | null {
-  const width = Number.parseInt(value ?? '', 10);
-  return width >= 1 && width <= 4_096 ? width : null;
+export function integerIn(value: string | null, minimum: number, maximum: number): number | null {
+  const number = Number.parseInt(value ?? '', 10);
+  return number >= minimum && number <= maximum ? number : null;
 }
+
+export const imageWidth = (value: string | null) => integerIn(value, 1, 4_096);
+
+// Cut to the length a page may hold, and not between the halves of a surrogate pair: jsonb
+// refuses half of one.
+export const titleText = (value: string | null) =>
+  value?.slice(0, MAX_TITLE).replace(/[\ud800-\udbff]$/, '') ?? null;

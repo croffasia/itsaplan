@@ -12,13 +12,13 @@ import {
 } from '@repo/db';
 import { and, asc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { assertPermission, getProjectAccess, getTeamAccess, type AuthUser } from '#shared/access';
+import { assertPermission, getProjectAccess, heldTeamAccess, type AuthUser } from '#shared/access';
 import { assertReachable, permissionDetail } from '#shared/guards';
 import { getLimits } from '#shared/limits';
 import { boundProjectIds, isMcpRequest } from '#shared/mcp-request';
 import { hasPermission } from '#shared/permissions';
 import { HttpError } from '#shared/lib';
-import { lockedWorkspaceIds } from '#shared/workspace-locks';
+import { assertWorkspaceOpen, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { getTeamPermissions } from '#modules/members/service';
 import type { ProjectRow } from '#modules/projects/service';
 import { runsTeam, teamMcpEnabled } from '#modules/teams/service';
@@ -222,7 +222,7 @@ function editorsLet(settings: SpaceEditors, userId: string): boolean {
 // editors setting says. A workspace admin with no place in the team only reads, as in its projects.
 async function teamRights(space: DocumentSpace, userId: string) {
   const [access, settings] = await Promise.all([
-    getTeamAccess(space.teamId!, userId),
+    heldTeamAccess(space.teamId!, userId),
     getSpaceEditors(space),
   ]);
   if (!access) return null;
@@ -246,13 +246,12 @@ async function workspaceRanks(workspaceId: number, userId: string) {
 // The workspace space: everyone in the workspace reads it; its owner and admins run it; the rest
 // edit as the space's editors setting says.
 async function workspaceRights(space: DocumentSpace, userId: string) {
-  const [role, ranks, settings, locked] = await Promise.all([
+  const [role, ranks, settings] = await Promise.all([
     getWorkspaceRole(space.workspaceId, userId),
     workspaceRanks(space.workspaceId, userId),
     getSpaceEditors(space),
-    lockedWorkspaceIds(),
   ]);
-  if (locked.has(space.workspaceId) || (role === null && ranks.length === 0)) return null;
+  if (role === null && ranks.length === 0) return null;
   const manage = role === 'owner' || role === 'admin';
   let write = manage;
   if (!manage && ranks.length > 0 && editorsLet(settings, userId)) {
@@ -260,6 +259,13 @@ async function workspaceRights(space: DocumentSpace, userId: string) {
     write = agentTeam === undefined || (await agentEdits(agentTeam, userId));
   }
   return { rights: rightsOf(true, write), manage };
+}
+
+// What the person may do in a team space or the workspace space, the workspace lock aside.
+async function heldSpaceAccess(space: DocumentSpace, userId: string) {
+  const held =
+    space.teamId !== null ? await teamRights(space, userId) : await workspaceRights(space, userId);
+  return held ? { space, ...held } : null;
 }
 
 // What the person may do in a space, or null when they do not reach it.
@@ -276,9 +282,8 @@ export async function getSpaceAccess(
       manage: access.role === 'owner',
     };
   }
-  const held =
-    space.teamId !== null ? await teamRights(space, userId) : await workspaceRights(space, userId);
-  return held ? { space, ...held } : null;
+  if ((await lockedWorkspaceIds()).has(space.workspaceId)) return null;
+  return heldSpaceAccess(space, userId);
 }
 
 // An internal agent's run works in its projects: of a team space and the workspace space it
@@ -318,8 +323,10 @@ export async function requireSpaceAccess(
     const access = await getSpaceAccess(space, user.id);
     return { ...access!, project: found };
   }
-  const access = await getSpaceAccess(space, user.id);
+  const access = await heldSpaceAccess(space, user.id);
   if (!access) throw new HttpError(404, 'Document space not found');
+  // After the access check, as for project pages, so only someone with access learns of the lock.
+  await assertWorkspaceOpen(space.workspaceId);
   if (!whileOff && (await getLimits(space.workspaceId)).blockedFeatures.includes('documents')) {
     throw new HttpError(403, 'Docs are turned off for this workspace');
   }

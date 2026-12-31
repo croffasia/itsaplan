@@ -1,5 +1,5 @@
 import { db, integrationCredential } from '@repo/db';
-import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import {
   coerceConfig,
   MCP_SERVER_INTEGRATION_KEY,
@@ -157,7 +157,12 @@ export async function getCredentialById(id: number, teamId: number): Promise<Cre
   return rows[0] ? mapRow(rows[0]) : null;
 }
 
-async function decrypt(id: number, teamId: number): Promise<ToolConfig | null> {
+// The stored credential and the iv it was encrypted with. Every write draws a new iv, so
+// the iv also tells whether the row changed since it was read.
+async function decrypt(
+  id: number,
+  teamId: number,
+): Promise<{ config: ToolConfig; iv: string } | null> {
   const rows = await db
     .select({
       ciphertext: integrationCredential.ciphertext,
@@ -168,7 +173,7 @@ async function decrypt(id: number, teamId: number): Promise<ToolConfig | null> {
     .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
   const row = rows[0];
   if (!row) return null;
-  return JSON.parse(decryptSecret(row)) as ToolConfig;
+  return { config: JSON.parse(decryptSecret(row)) as ToolConfig, iv: row.iv };
 }
 
 export interface NewCredentialInput {
@@ -325,22 +330,26 @@ function mergeHeaderPatch(current: Record<string, string>, rawPatch: unknown): u
 }
 
 // The stored credential with the changed fields over it, so unchanged secrets (left out
-// by the form) are kept, re-validated as a whole.
+// by the form) are kept, re-validated as a whole. Null when the credential is gone.
 async function mergedConfig(
   id: number,
   teamId: number,
   schema: ConfigField[],
   patch: Record<string, unknown>,
-): Promise<ToolConfig> {
-  const current = (await decrypt(id, teamId)) ?? {};
-  assertSecretsResent(schema, current, patch);
-  const combined: Record<string, unknown> = { ...current, ...patch };
+): Promise<{ config: ToolConfig; iv: string } | null> {
+  const current = await decrypt(id, teamId);
+  if (!current) return null;
+  assertSecretsResent(schema, current.config, patch);
+  const combined: Record<string, unknown> = { ...current.config, ...patch };
   for (const field of schema) {
     if (field.type === 'headers' && field.key in patch) {
-      combined[field.key] = mergeHeaderPatch(storedHeadersOf(current[field.key]), patch[field.key]);
+      combined[field.key] = mergeHeaderPatch(
+        storedHeadersOf(current.config[field.key]),
+        patch[field.key],
+      );
     }
   }
-  return coerce(schema, combined);
+  return { config: coerce(schema, combined), iv: current.iv };
 }
 
 export async function updateCredential(
@@ -361,22 +370,33 @@ export async function updateCredential(
 
   let updatedMcpConfig: ToolConfig | null = null;
   let updatedCheck: CredentialCheck | null = null;
+  let unchanged: SQL | undefined;
   if (patch.credential !== undefined) {
     const merged = await mergedConfig(id, teamId, schema, patch.credential);
-    updatedCheck = await assertAccepted(existing.integrationKey, merged);
-    const enc = encryptSecret(JSON.stringify(merged));
+    if (!merged) return null;
+    updatedCheck = await assertAccepted(existing.integrationKey, merged.config);
+    const enc = encryptSecret(JSON.stringify(merged.config));
     set.ciphertext = enc.ciphertext;
     set.iv = enc.iv;
     set.authTag = enc.authTag;
-    set.redacted = redactConfig(schema, merged);
-    if (existing.integrationKey === MCP_SERVER_INTEGRATION_KEY) updatedMcpConfig = merged;
+    set.redacted = redactConfig(schema, merged.config);
+    // The merge carries every stored field, so writing it over a save made since the read
+    // would put back what that save replaced, such as a rotated token.
+    unchanged = eq(integrationCredential.iv, merged.iv);
+    if (existing.integrationKey === MCP_SERVER_INTEGRATION_KEY) updatedMcpConfig = merged.config;
   }
 
   if (Object.keys(set).length > 0) {
-    await db
+    const updated = await db
       .update(integrationCredential)
       .set(set)
-      .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
+      .where(
+        and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId), unchanged),
+      )
+      .returning({ id: integrationCredential.id });
+    if (updated.length === 0 && unchanged && (await getCredentialById(id, teamId))) {
+      throw new HttpError(409, 'The credential was changed by another save. Try again.');
+    }
   }
   if (updatedMcpConfig && updatedCheck === 'valid') {
     await syncMcpServerToolsBestEffort(id, updatedMcpConfig);
@@ -393,7 +413,7 @@ export async function refreshMcpTools(
   if (existing.integrationKey !== MCP_SERVER_INTEGRATION_KEY) {
     throw new HttpError(400, 'Credential is not a custom MCP server');
   }
-  const config = (await decrypt(id, teamId)) ?? {};
+  const config = (await decrypt(id, teamId))?.config ?? {};
   const tools = await discoverMcpServerTools(id, config);
   return { credentialId: id, tools };
 }
@@ -422,10 +442,11 @@ export async function checkStoredCredential(
   const schema = credentialSchemaFor(existing.integrationKey);
   if (!schema) throw new HttpError(400, `Unknown integration: ${existing.integrationKey}`);
   const merged = await mergedConfig(id, teamId, schema, credential);
+  if (!merged) return null;
   if (existing.integrationKey === MCP_SERVER_INTEGRATION_KEY) {
-    await assertMcpUrl(String(merged.url ?? ''));
+    await assertMcpUrl(String(merged.config.url ?? ''));
   }
-  return checkCredential(existing.integrationKey, merged);
+  return checkCredential(existing.integrationKey, merged.config);
 }
 
 export async function deleteCredential(id: number, teamId: number): Promise<boolean> {
@@ -445,6 +466,6 @@ export async function getCredentialSecret(
 ): Promise<{ integrationKey: string; config: ToolConfig } | null> {
   const existing = await getCredentialById(id, teamId);
   if (!existing) return null;
-  const config = (await decrypt(id, teamId)) ?? {};
+  const config = (await decrypt(id, teamId))?.config ?? {};
   return { integrationKey: existing.integrationKey, config };
 }

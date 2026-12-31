@@ -87,6 +87,7 @@ export interface ProjectDocumentSummary extends DocumentSpace {
   pinPosition: number | null;
   isFavorite: boolean;
   archivedAt: string | null;
+  archivedByUserId: string | null;
   position: number;
   version: number;
   ownerUserId: string | null;

@@ -30,8 +30,8 @@ function updateToolPart(
   );
 }
 
-// 'queued' is the wait an external agent's message goes through: it is on the feed and
-// no runner has taken it yet, so nothing is being written.
+// 'queued' is the wait an external agent's message goes through: no runner has taken it
+// from the feed yet, or its endpoint has not started answering, so nothing is being written.
 export type ChatStatus = 'ready' | 'queued' | 'streaming';
 
 // A message typed while the agent was answering, waiting for its turn.
@@ -42,9 +42,9 @@ export type PendingMessage = { id: string; text: string };
 // is currently using (for the status marker).
 //
 // An internal agent answers in the API process (streamAiAgentRun); an external one is
-// answered by its runner on the operator's machine (streamAiAgentChat), which is why
-// its answer starts only once that runner picks the message up. Both produce the same
-// events, so everything below is the same for either.
+// answered by its runner on the operator's machine or by its endpoint (streamAiAgentChat),
+// which is why its answer starts only once the runner picks the message up or the endpoint
+// starts answering. Both produce the same events, so everything below is the same for either.
 //
 // When the agent has memory enabled, the run belongs to a conversation thread: the
 // thread id the first message starts is kept so follow-up messages continue it, and it
@@ -60,8 +60,8 @@ export type PendingMessage = { id: string; text: string };
 //
 // stop() ends the reply being produced. What the agent wrote before it stays in the
 // transcript, marked stopped. An internal agent's run is bound to the stream, so
-// dropping it is the stop; an external one is answered on the operator's machine and is
-// stopped through the API, which its runner reads on its next report.
+// dropping it is the stop; an external one is stopped through the API, which its runner or
+// its endpoint reads on its next report.
 export function useAgentChat(projectKey: string | null, agentId: number, external: boolean) {
   const t = useTranslations('common.agentChat');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -118,8 +118,9 @@ export function useAgentChat(projectKey: string | null, agentId: number, externa
         )) {
           switch (event.type) {
             case 'text':
-              // The first thing the agent produces is what says a runner took the
-              // message, so the wait ends here rather than on a status of its own.
+              // The first thing the agent produces is what says a runner took the message
+              // or the endpoint started answering, so the wait ends here rather than on a
+              // status of its own.
               setStatus('streaming');
               // Writing the answer means the tool it was using is behind it, which is
               // the only end some CLIs report at all.

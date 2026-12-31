@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useUpdateProject } from '@/services/projects.service';
+import { PROJECT_NAME_MAX } from '@/utils/projectName';
 import AutosaveInput from '@/components/common/fields/AutosaveInput';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,6 +38,7 @@ export default function SettingsGeneral({ project }: { project: ProjectDetail })
               <AutosaveInput
                 id="project-name"
                 value={name}
+                maxLength={PROJECT_NAME_MAX}
                 onSave={(next) => save({ name: next })}
               />
             </div>

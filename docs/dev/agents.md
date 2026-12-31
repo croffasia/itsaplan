@@ -114,6 +114,9 @@ page works in several projects at once.
   options.
 - When a credential is saved, the api asks its service whether it accepts the credential. The api
   refuses only a credential the service rejected, so an outage does not block a save.
+- A save that changes the credential answers 409 when another change of that credential was saved
+  since it was read. A request that sends only the label is never refused. The web dialog sends
+  the credential with every save.
 - The web dialog also stops a save when the service did not answer.
 - An internal agent gets its configured tools in runs and chat. An external agent gets them over
   MCP.

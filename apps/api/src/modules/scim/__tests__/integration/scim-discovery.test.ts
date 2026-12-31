@@ -168,5 +168,27 @@ describe('SCIM discovery and authentication', () => {
 
       expect((await scim.scim.v2.Schemas({ id: 'urn:nope' }).get()).status).toBe(404);
     });
+
+    it('describes a group name as case-sensitive, the way a filter matches it', async () => {
+      const { scim } = await setupScim();
+      await scim.scim.v2.Groups.post({
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+        displayName: 'Engineering',
+      });
+
+      const found = await scim.scim.v2.Groups.get({
+        query: { filter: 'displayName eq "engineering"' },
+      });
+      expect(found.data).toMatchObject({ totalResults: 0 });
+
+      const schema = await scim.scim.v2
+        .Schemas({ id: 'urn:ietf:params:scim:schemas:core:2.0:Group' })
+        .get();
+      expect(schema.data).toMatchObject({
+        attributes: expect.arrayContaining([
+          expect.objectContaining({ name: 'displayName', caseExact: true }),
+        ]),
+      });
+    });
   });
 });

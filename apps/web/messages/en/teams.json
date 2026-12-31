@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {Add} one {Add to # project} other {Add to # projects}}",
     "added": "{count, plural, one {Added to # project} other {Added to # projects}}",
     "remove": "Remove from project",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> is a team owner and keeps full access to every project.} manager {<b>{name}</b> is a team manager and can still view every project.} other {<b>{name}</b> loses access to this project. You can add them again later.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> is a team owner and keeps full access to every project.} manager {<b>{name}</b> is a team manager and can still view every project.} other {<b>{name}</b> will no longer be a member of this project and will stop getting its notifications. They lose access unless their role in the workspace gives it to them. You can add them again later.}}",
     "emptyTitle": "No projects yet",
     "rank": {
       "owner": "Team owners have full access to every project.",

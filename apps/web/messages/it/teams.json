@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {Aggiungi} one {Aggiungi a # progetto} other {Aggiungi a # progetti}}",
     "added": "{count, plural, one {Aggiunta a # progetto completata} other {Aggiunta a # progetti completata}}",
     "remove": "Rimuovi dal progetto",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> è tra i proprietari della squadra e mantiene l'accesso completo a tutti i progetti.} manager {<b>{name}</b> è tra i manager della squadra e può ancora vedere tutti i progetti.} other {<b>{name}</b> perderà l'accesso a questo progetto. Potrai aggiungere di nuovo questa persona in seguito.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> è tra i proprietari della squadra e mantiene l'accesso completo a tutti i progetti.} manager {<b>{name}</b> è tra i manager della squadra e può ancora vedere tutti i progetti.} other {<b>{name}</b> non sarà più membro di questo progetto e non riceverà più le sue notifiche. Perderà l'accesso, a meno che il suo ruolo nel workspace non glielo dia. Potrai aggiungere di nuovo questa persona in seguito.}}",
     "emptyTitle": "Nessun progetto",
     "rank": {
       "owner": "I proprietari della squadra hanno accesso completo a tutti i progetti.",

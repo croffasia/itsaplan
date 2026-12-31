@@ -37,7 +37,7 @@
   },
   "leaveDialog": {
     "confirm": "Sair do projeto",
-    "description": "Você perderá acesso a <strong>{name}</strong> e seus itens de trabalho. Para entrar novamente, precisa de um novo convite de um dono."
+    "description": "Você deixará de ser membro de <strong>{name}</strong> e de receber suas notificações. Você perderá acesso aos seus itens de trabalho, a menos que seu nível na equipe ou seu papel no workspace o dê a você. Quem gerencia os membros pode adicioná-lo de volta."
   },
   "editDialog": {
     "title": "Editar projeto",

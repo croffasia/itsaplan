@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {Adicionar} one {Adicionar a # projeto} other {Adicionar a # projetos}}",
     "added": "{count, plural, one {Acesso adicionado em # projeto} other {Acesso adicionado em # projetos}}",
     "remove": "Remover do projeto",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> faz parte dos donos do time e mantém acesso total a todos os projetos.} manager {<b>{name}</b> faz parte dos gerentes do time e ainda pode ver todos os projetos.} other {<b>{name}</b> perderá acesso a este projeto. Você pode adicionar essa pessoa de novo depois.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> faz parte dos donos do time e mantém acesso total a todos os projetos.} manager {<b>{name}</b> faz parte dos gerentes do time e ainda pode ver todos os projetos.} other {<b>{name}</b> deixará de ser membro deste projeto e de receber suas notificações. Perderá acesso, a menos que seu papel no workspace o dê. Você pode adicionar essa pessoa de novo depois.}}",
     "emptyTitle": "Nenhum projeto ainda",
     "rank": {
       "owner": "Donos do time têm acesso total a todos os projetos.",

@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {Hinzufügen} one {Zu # Projekt hinzufügen} other {Zu # Projekten hinzufügen}}",
     "added": "{count, plural, one {Zu # Projekt hinzugefügt} other {Zu # Projekten hinzugefügt}}",
     "remove": "Aus dem Projekt entfernen",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> gehört zu den Team-Inhabern und behält vollen Zugriff auf alle Projekte.} manager {<b>{name}</b> gehört zu den Team-Managern und kann weiterhin alle Projekte ansehen.} other {<b>{name}</b> verliert den Zugriff auf dieses Projekt. Sie können die Person später wieder hinzufügen.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> gehört zu den Team-Inhabern und behält vollen Zugriff auf alle Projekte.} manager {<b>{name}</b> gehört zu den Team-Managern und kann weiterhin alle Projekte ansehen.} other {<b>{name}</b> ist dann kein Mitglied dieses Projekts mehr und erhält keine Benachrichtigungen daraus. Die Person verliert den Zugriff, außer ihre Rolle im Workspace gibt ihn ihr. Sie können die Person später wieder hinzufügen.}}",
     "emptyTitle": "Noch keine Projekte",
     "rank": {
       "owner": "Team-Inhaber haben vollen Zugriff auf alle Projekte.",

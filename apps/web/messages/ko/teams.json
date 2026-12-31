@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {추가} other {프로젝트 #개에 추가}}",
     "added": "{count, plural, other {프로젝트 #개에 추가했습니다}}",
     "remove": "프로젝트에서 제거",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> 님은 팀 소유자이므로 모든 프로젝트에 대한 전체 접근 권한을 유지합니다.} manager {<b>{name}</b> 님은 팀 관리자이므로 계속 모든 프로젝트를 볼 수 있습니다.} other {<b>{name}</b> 님은 이 프로젝트에 더 이상 접근할 수 없습니다. 나중에 다시 추가할 수 있습니다.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> 님은 팀 소유자이므로 모든 프로젝트에 대한 전체 접근 권한을 유지합니다.} manager {<b>{name}</b> 님은 팀 관리자이므로 계속 모든 프로젝트를 볼 수 있습니다.} other {<b>{name}</b> 님은 더 이상 이 프로젝트의 멤버가 아니며 알림도 받지 않습니다. 워크스페이스 역할로 접근할 수 있는 경우가 아니면 더 이상 접근할 수 없습니다. 나중에 다시 추가할 수 있습니다.}}",
     "emptyTitle": "아직 프로젝트가 없습니다",
     "rank": {
       "owner": "팀 소유자는 모든 프로젝트에 대한 전체 접근 권한이 있습니다.",

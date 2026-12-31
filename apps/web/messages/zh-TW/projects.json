@@ -37,7 +37,7 @@
   },
   "leaveDialog": {
     "confirm": "退出專案",
-    "description": "你將失去對 <strong>{name}</strong> 及其工作項目的存取權限。如需重新加入，需要專案所有者重新邀請。"
+    "description": "你將不再是 <strong>{name}</strong> 的成員，也不再收到它的通知。除非你在團隊中的等級或在工作區中的角色賦予你存取權限，否則你將失去對其工作項目的存取。管理其成員的人可以重新新增你。"
   },
   "editDialog": {
     "title": "編輯專案",

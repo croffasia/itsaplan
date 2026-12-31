@@ -412,7 +412,7 @@ export const documentRoutes = new Elysia({
   .get('/teams/:teamId/documents/settings', ({ docs }) => spaceSettings(docs), {
     teamDocuments: 'read',
     params: teamParams,
-    response: { 200: DocumentSpaceSettingsResponse, ...accessErrors },
+    response: { 200: DocumentSpaceSettingsResponse, ...commonErrors },
     detail: { summary: "Read who edits a team's own Docs" },
   })
   .patch(

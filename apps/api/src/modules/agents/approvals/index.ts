@@ -7,7 +7,7 @@ import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { paginate } from '#shared/pagination';
-import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import { idList } from '#shared/schemas';
 import { resolveDiscussion } from '#modules/discussions/service';
 import { initiativeIssueProjects } from '#modules/initiatives/access';
@@ -230,7 +230,7 @@ export const agentApprovalRoutes = new Elysia({
     {
       params: teamParams,
       teamPermission: ['agent_tools', 'read'],
-      response: { 200: ApprovalActionOptionsResponse, ...accessErrors },
+      response: { 200: ApprovalActionOptionsResponse, ...commonErrors },
       detail: {
         summary: 'List the actions of agents',
         description:

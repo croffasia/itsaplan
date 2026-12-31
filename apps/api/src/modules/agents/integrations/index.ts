@@ -3,7 +3,7 @@ import { noContent } from '#shared/http';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
-import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { getAgentSettings } from '#modules/settings/service';
@@ -60,7 +60,7 @@ export const integrationRoutes = new Elysia({
   .get('/teams/:teamId/integrations/catalog', formCatalog, {
     params: teamParams,
     teamMember: true,
-    response: { 200: IntegrationCatalogResponse, ...accessErrors },
+    response: { 200: IntegrationCatalogResponse, ...commonErrors },
     detail: {
       summary: 'List available integrations',
       description:
@@ -81,7 +81,7 @@ export const integrationRoutes = new Elysia({
     {
       params: providerParams,
       teamMember: true,
-      response: { 200: ProviderModelListResponse, ...accessErrors },
+      response: { 200: ProviderModelListResponse, ...commonErrors },
       detail: {
         summary: "List a provider's models",
         description:
@@ -235,7 +235,7 @@ export const integrationRoutes = new Elysia({
     {
       params: credentialParams,
       teamPermission: ['integrations', 'delete'],
-      response: { 204: t.Void(), ...accessErrors },
+      response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Delete a credential',
         description: 'Delete an integration credential.',

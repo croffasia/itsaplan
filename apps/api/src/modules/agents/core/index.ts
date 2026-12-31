@@ -233,7 +233,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       params: teamParams,
       query: agentListQuery,
       teamPermission: ['ai_agents', 'read'],
-      response: { 200: AiAgentListResponse, ...accessErrors },
+      response: { 200: AiAgentListResponse, ...commonErrors },
       detail: {
         summary: 'List AI agents',
         description: "List the team's AI agents with their config.",

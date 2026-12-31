@@ -3,7 +3,7 @@ import { noContent } from '#shared/http';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
-import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { teamParams } from '#modules/teams/model';
@@ -67,7 +67,7 @@ export const agentSkillRoutes = new Elysia({
       params: teamParams,
       query: teamSkillListQuery,
       teamPermission: ['agent_skills', 'read'],
-      response: { 200: SkillPageResponse, ...accessErrors },
+      response: { 200: SkillPageResponse, ...commonErrors },
       detail: {
         summary: 'List agent skills',
         description:
@@ -84,7 +84,7 @@ export const agentSkillRoutes = new Elysia({
     {
       params: teamParams,
       teamPermission: ['agent_skills', 'read'],
-      response: { 200: SkillListResponse, ...accessErrors },
+      response: { 200: SkillListResponse, ...commonErrors },
       detail: {
         summary: 'List every agent skill',
         description: 'List team and shared workspace skills available to this team.',
@@ -99,7 +99,7 @@ export const agentSkillRoutes = new Elysia({
     {
       params: skillParams,
       teamPermission: ['agent_skills', 'read'],
-      response: { 200: SkillResponse, ...accessErrors },
+      response: { 200: SkillResponse, ...commonErrors },
       detail: {
         summary: 'Get an agent skill',
         description:
@@ -120,7 +120,7 @@ export const agentSkillRoutes = new Elysia({
     {
       params: skillParams,
       teamPermission: ['agent_skills', 'read'],
-      response: { 200: SkillMarkdownResponse, ...accessErrors },
+      response: { 200: SkillMarkdownResponse, ...commonErrors },
       detail: {
         summary: 'Get skill markdown',
         description: "Get a skill's SKILL.md text.",
@@ -144,7 +144,7 @@ export const agentSkillRoutes = new Elysia({
       params: skillParams,
       query: refPathQuery,
       teamPermission: ['agent_skills', 'read'],
-      response: { 200: RefContentResponse, ...accessErrors },
+      response: { 200: RefContentResponse, ...commonErrors },
       detail: {
         summary: 'Get reference file content',
         description: "Get the text of a skill's reference file by path.",
@@ -221,7 +221,7 @@ export const agentSkillRoutes = new Elysia({
     {
       params: skillParams,
       teamPermission: ['agent_skills', 'delete'],
-      response: { 204: t.Void(), ...accessErrors },
+      response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Delete an agent skill',
         description:
@@ -277,7 +277,7 @@ export const agentSkillRoutes = new Elysia({
       params: skillParams,
       query: refPathQuery,
       teamPermission: ['agent_skills', 'edit'],
-      response: { 200: SkillResponse, ...accessErrors },
+      response: { 200: SkillResponse, ...commonErrors },
       detail: {
         summary: 'Delete a reference file',
         description: "Delete a skill's reference file by path.",
@@ -297,7 +297,7 @@ export const agentSkillRoutes = new Elysia({
     {
       params: agentParams,
       teamPermission: ['agent_skills', 'read'],
-      response: { 200: SkillListResponse, ...accessErrors },
+      response: { 200: SkillListResponse, ...commonErrors },
       detail: {
         summary: "List an agent's enabled skills",
         description: 'List the skills enabled on an agent.',

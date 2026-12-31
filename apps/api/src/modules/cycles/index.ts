@@ -382,7 +382,7 @@ export const cycleRoutes = new Elysia({
     {
       params: teamParams,
       teamMember: true,
-      response: { 200: CycleModeResponse, ...accessErrors },
+      response: { 200: CycleModeResponse, ...commonErrors },
       detail: { summary: "Preview a switch of the team's cycle mode" },
     },
   )

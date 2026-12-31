@@ -175,6 +175,7 @@ god mode, under **License**.
 | `imagePullSecrets`   | Image pull secrets for private registries                      | `[]`    |
 | `podSecurityContext` | Pod-level security context                                     | `{}`    |
 | `securityContext`    | Container-level security context                               | `{}`    |
+| `extraEnv`           | Extra `env` entries of the api, web, worker and bot pods       | `[]`    |
 
 ### Service account
 
@@ -197,6 +198,10 @@ god mode, under **License**.
 | `api.env.API_URL`                     | Public API origin                                         | `""`                             |
 | `api.env.APP_URL`                     | Public web origin                                         | `""`                             |
 | `api.env.COOKIE_DOMAIN`               | Cookie domain override                                    | (unset)                          |
+| `api.env.PASSKEY_RP_ID`               | WebAuthn passkey relying party ID                         | (unset, `APP_URL` host)          |
+| `api.env.PASSKEY_RP_NAME`             | WebAuthn passkey relying party name                       | (unset, `"It's a Plan"`)         |
+| `api.env.EMAIL_FROM`                  | Fallback From address for outbound email                  | (unset)                          |
+| `api.env.BACKUP_RETENTION_DAYS`       | Days to keep pre-migration database dumps                 | (unset, `30`)                    |
 | `api.env.CLIENT_IP_HEADER`            | Header the client IP for the rate limit is read from      | (unset, `X-Forwarded-For`)       |
 | `api.env.TRUSTED_PROXIES`             | Proxies skipped in an `X-Forwarded-For` chain (CSV)       | (unset)                          |
 | `api.env.GIT_WEBHOOK_BASE_URL`        | Public origin for incoming Git webhooks                   | (unset, uses `API_URL`)          |
@@ -253,6 +258,7 @@ god mode, under **License**.
 | `worker.image.pullPolicy`       | Image pull policy                    | `IfNotPresent`                      |
 | `worker.env.TELEMETRY_DISABLED` | Disable telemetry                    | `"1"`                               |
 | `worker.env.DO_NOT_TRACK`       | Do not track                         | `"1"`                               |
+| `worker.env.TELEMETRY_DEBUG`    | Log telemetry payloads before send   | (unset)                             |
 | `worker.resources`              | CPU/memory requests and limits       | `{}`                                |
 | `worker.nodeSelector`           | Node selector                        | `{}`                                |
 | `worker.tolerations`            | Tolerations                          | `[]`                                |

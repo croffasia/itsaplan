@@ -14,6 +14,18 @@ data:
   {{- with .Values.api.env.COOKIE_DOMAIN }}
   COOKIE_DOMAIN: {{ . | quote }}
   {{- end }}
+  {{- with .Values.api.env.PASSKEY_RP_ID }}
+  PASSKEY_RP_ID: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.api.env.PASSKEY_RP_NAME }}
+  PASSKEY_RP_NAME: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.api.env.EMAIL_FROM }}
+  EMAIL_FROM: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.api.env.BACKUP_RETENTION_DAYS }}
+  BACKUP_RETENTION_DAYS: {{ . | quote }}
+  {{- end }}
   {{- with .Values.api.env.CLIENT_IP_HEADER }}
   CLIENT_IP_HEADER: {{ . | quote }}
   {{- end }}
@@ -42,6 +54,9 @@ data:
   SERVICE_URL_API: {{ include "itsaplan.internalApiUrl" . | quote }}
   TELEMETRY_DISABLED: {{ .Values.api.env.TELEMETRY_DISABLED | quote }}
   DO_NOT_TRACK: {{ .Values.worker.env.DO_NOT_TRACK | default "1" | quote }}
+  {{- with .Values.worker.env.TELEMETRY_DEBUG }}
+  TELEMETRY_DEBUG: {{ . | quote }}
+  {{- end }}
   {{- if and .Values.pro .Values.customTools.enabled }}
   CUSTOM_TOOLS_URL: "http://{{ include "itsaplan.fullname" . }}-custom-tools:{{ .Values.customTools.port }}"
   {{- end }}

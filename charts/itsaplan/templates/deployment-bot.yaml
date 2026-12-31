@@ -61,6 +61,10 @@ spec:
                 name: {{ include "itsaplan.fullname" . }}
             - secretRef:
                 name: {{ include "itsaplan.secretName" . }}
+          {{- with .Values.extraEnv }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- with .Values.bot.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

@@ -432,6 +432,9 @@ the agent did. The steps are the traces of the run's attempts: see [Traces](#tra
   subtasks. The issue, its traces and the queues then show none of its earlier runs, so the new
   project does not see the old project's prompts. The agent's run history shows those runs to the
   members of the old project and to the team owner or manager.
+- When a page moves to another project, the api cancels the pending runs of the page and its
+  subpages. The queues then show none of its earlier runs, and the api answers 404 for one of them.
+  The agent's run history shows them as it shows the runs of a moved issue.
 - A run from a private document is read only by the people who can open the document.
 - An extension hides the runs it queues on objects of its own from the people who cannot open them
   (`setRunVisibility`).

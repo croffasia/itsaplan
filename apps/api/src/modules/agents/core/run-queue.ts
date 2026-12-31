@@ -21,7 +21,7 @@ import { limitAnswer, limitError } from './answer-limit';
 import { equalJitterBackoffMs } from './helpers/backoff';
 import type { Conversation } from './conversations';
 import { emitRunsFinished } from './run-finished';
-import { runVisibleTo } from './run-visibility';
+import { historyRunVisibleTo } from './run-visibility';
 import { readsInternalComments } from '#modules/issues/internal-comments';
 import { runThreadId } from './runtime/thread-ids';
 import { actorText } from '#modules/git/providers';
@@ -774,7 +774,7 @@ export interface AgentRunPage {
 // An agent works in several projects of its team and a run carries the one it ran in,
 // so `projectIds` bounds the page to the projects the reader may see. Omitted, it
 // reads every project — only a caller who runs the team passes nothing. A run from a
-// document private from the reader is left out.
+// document private from the reader is left out; one from a document that moved since is kept.
 export async function listAgentRuns(
   agentId: number,
   viewerId: string,
@@ -814,7 +814,7 @@ export async function listAgentRuns(
     .where(
       and(
         eq(agentRun.agentId, agentId),
-        await runVisibleTo(viewerId),
+        await historyRunVisibleTo(viewerId),
         opts.projectIds ? inArray(agentRun.projectId, opts.projectIds) : undefined,
         opts.before ? lt(agentRun.id, opts.before) : undefined,
       ),

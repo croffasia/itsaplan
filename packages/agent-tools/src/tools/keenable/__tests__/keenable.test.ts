@@ -64,27 +64,54 @@ describe('keenable', () => {
     expect(result).toEqual({ results: [] });
   });
 
-  it('fetches a page as markdown through the public endpoint', async () => {
+  it('fetches a page as markdown with a POST to the public endpoint', async () => {
     respond(200, {
-      url: 'https://example.com/a?b=1',
-      title: 'Example',
-      content: '# Example',
-      description: '',
+      status: 'ok',
+      results: [
+        {
+          status: 'ok',
+          url: 'https://example.com/a?b=1',
+          title: 'Example',
+          content: '# Example',
+          description: '',
+        },
+      ],
     });
     const result = await keenableFetch.execute({}, { url: 'https://example.com/a?b=1' });
 
     const { url, init } = lastCall();
-    expect(url).toBe(
-      'https://api.keenable.ai/v1/fetch/public?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1',
-    );
-    expect(init.method).toBe('GET');
-    expect(init.body).toBeUndefined();
-    expect(init.headers).toMatchObject({ 'X-Keenable-Title': 'itsaplan' });
+    expect(url).toBe('https://api.keenable.ai/v1/fetch/public');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ urls: ['https://example.com/a?b=1'] });
+    expect(init.headers).toMatchObject({
+      'X-Keenable-Title': 'itsaplan',
+      'Content-Type': 'application/json',
+    });
     expect(result).toEqual({
       title: 'Example',
       url: 'https://example.com/a?b=1',
       content: '# Example',
     });
+  });
+
+  it('reports a page that failed inside a successful fetch call', async () => {
+    respond(200, {
+      status: 'failed',
+      results: [
+        {
+          url: 'https://example.com/x',
+          status: 'no_content',
+          error: {
+            status: 404,
+            code: 'page_not_found',
+            message: 'The page does not exist at this URL.',
+          },
+        },
+      ],
+    });
+    await expect(keenableFetch.execute({}, { url: 'https://example.com/x' })).rejects.toThrow(
+      'Keenable fetch failed: The page does not exist at this URL.',
+    );
   });
 
   it('sends a key to the keyed endpoints instead of the public ones', async () => {
@@ -95,11 +122,16 @@ describe('keenable', () => {
     expect(call.init.headers).toMatchObject({ 'X-API-Key': 'keen_test' });
     expect(call.init.headers).not.toHaveProperty('X-Keenable-Title');
 
-    respond(200, { url: 'https://example.com', title: '', content: '' });
+    respond(200, {
+      status: 'ok',
+      results: [{ status: 'ok', url: 'https://example.com', title: '', content: '' }],
+    });
     await keenableFetch.execute({ apiKey: 'keen_test' }, { url: 'https://example.com' });
     call = lastCall();
-    expect(call.url).toBe('https://api.keenable.ai/v1/fetch?url=https%3A%2F%2Fexample.com');
+    expect(call.url).toBe('https://api.keenable.ai/v1/fetch');
+    expect(call.init.method).toBe('POST');
     expect(call.init.headers).toMatchObject({ 'X-API-Key': 'keen_test' });
+    expect(call.init.headers).not.toHaveProperty('X-Keenable-Title');
   });
 
   it('checks a key with a search that has no query', async () => {

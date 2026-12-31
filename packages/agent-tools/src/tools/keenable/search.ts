@@ -31,11 +31,9 @@ export const keenableSearch: CustomToolEntry = {
       credential,
       'search',
       {
-        body: {
-          query: String(input.query),
-          max_results: Number(input.count ?? 5),
-          ...(input.site ? { site: String(input.site) } : {}),
-        },
+        query: String(input.query),
+        max_results: Number(input.count ?? 5),
+        ...(input.site ? { site: String(input.site) } : {}),
       },
       'Keenable search',
     )) as { results?: { title?: string; url?: string; snippet?: string }[] };

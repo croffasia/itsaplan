@@ -2,6 +2,14 @@ import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
 import { keenableRequest } from './client';
 
+type FetchResult = {
+  status?: string;
+  url?: string;
+  title?: string;
+  content?: string;
+  error?: { message?: string };
+};
+
 export const keenableFetch: CustomToolEntry = {
   key: 'keenable_fetch',
   label: 'Keenable Fetch',
@@ -12,13 +20,20 @@ export const keenableFetch: CustomToolEntry = {
     const body = (await keenableRequest(
       credential,
       'fetch',
-      { params: { url: String(input.url) } },
+      { urls: [String(input.url)] },
       'Keenable fetch',
-    )) as { url?: string; title?: string; content?: string };
+    )) as { results?: FetchResult[] };
+    const page = body.results?.[0];
+    // A URL without a page still answers 200, with the reason in its own result.
+    if (page?.status !== 'ok') {
+      throw new Error(
+        `Keenable fetch failed: ${page?.error?.message ?? page?.status ?? 'no result'}`,
+      );
+    }
     return {
-      title: body.title ?? '',
-      url: body.url ?? String(input.url),
-      content: body.content ?? '',
+      title: page.title ?? '',
+      url: page.url ?? String(input.url),
+      content: page.content ?? '',
     };
   },
 };

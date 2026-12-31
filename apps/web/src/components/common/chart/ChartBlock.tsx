@@ -115,9 +115,18 @@ function legendOf(spec: ChartSpec, nameKey?: string) {
   return <ChartLegend content={<ChartLegendContent nameKey={nameKey} />} />;
 }
 
-function valueLabels(spec: ChartSpec, position: 'top' | 'right' | 'insideStart') {
+// A scatter point holds both of its numbers, so its label is told which one to print.
+function valueLabels(spec: ChartSpec, position: 'top' | 'right' | 'insideStart', dataKey?: string) {
   if (!spec.showValues) return null;
-  return <LabelList position={position} offset={6} fontSize={11} className="fill-current" />;
+  return (
+    <LabelList
+      dataKey={dataKey}
+      position={position}
+      offset={6}
+      fontSize={11}
+      className="fill-current"
+    />
+  );
 }
 
 // One measure per pie, so it draws the first series and colors by slice.
@@ -216,7 +225,8 @@ function funnel(spec: ChartSpec, legend: ChartLegendEntry[]) {
 // One rectangle per row, its area the row's number — what a pie cannot do past a
 // handful of categories. The name is drawn in the rectangle where it fits, so this
 // chart carries no legend either; the colors are handed over as the panel recharts
-// picks from by position.
+// picks from by position. The number is left to the tooltip whatever showValues says,
+// because the cell recharts draws holds the name only.
 function treemap(spec: ChartSpec, legend: ChartLegendEntry[]) {
   return (
     <Treemap
@@ -298,7 +308,11 @@ function mark(spec: ChartSpec, series: ChartSeries, color: string) {
         </Area>
       );
     case 'scatter':
-      return <Scatter key={key} dataKey={key} fill={color} />;
+      return (
+        <Scatter key={key} dataKey={key} fill={color}>
+          {valueLabels(spec, 'top', key)}
+        </Scatter>
+      );
     default:
       return (
         <Bar key={key} dataKey={key} stackId={stackId} fill={color} radius={3}>

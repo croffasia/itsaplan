@@ -107,7 +107,7 @@ export function parseLabelsText(text: string): {
 // Decides what applying the incoming groups and labels does against the current ones,
 // matching by name (case-insensitive). A match with a different color is recolored; a
 // match with the same color is a no-op; otherwise it is created. A matched label keeps
-// its current group (only its color is updated).
+// its current group (only its color is updated), so its plan names that group.
 export function planLabelsImport(
   incoming: { groups: LabelGroupTransfer[]; labels: LabelTransfer[] },
   existingGroups: LabelGroup[],
@@ -115,6 +115,7 @@ export function planLabelsImport(
 ): LabelsImportPlan {
   const groupByName = new Map(existingGroups.map((g) => [g.name.toLowerCase(), g]));
   const labelByName = new Map(existingLabels.map((l) => [l.name.toLowerCase(), l]));
+  const groupNameById = new Map(existingGroups.map((g) => [g.id, g.name]));
 
   const groups: PlannedGroup[] = incoming.groups.map((group) => {
     const match = groupByName.get(group.name.toLowerCase());
@@ -131,6 +132,7 @@ export function planLabelsImport(
     if (!match) return { ...label, action: 'create' };
     return {
       ...label,
+      group: match.groupId != null ? (groupNameById.get(match.groupId) ?? null) : null,
       action: match.color.toLowerCase() === label.color.toLowerCase() ? 'unchanged' : 'update',
       existingId: match.id,
     };

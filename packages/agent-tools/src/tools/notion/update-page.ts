@@ -50,21 +50,34 @@ export const notionUpdatePage: CustomToolEntry = {
     const mode = String(input.mode ?? 'append');
     const markdown = input.markdown ? String(input.markdown) : '';
 
-    if (input.title) {
-      await notionRequest(token, 'PATCH', `pages/${pageId}`, {
-        properties: titleProperty(String(input.title)),
-      });
-    }
-
-    if (!markdown) {
-      if (!input.title) throw new Error('Nothing to update: give markdown, a title, or both.');
-      return { id: pageId, renamed: true };
-    }
-
     const find = input.find ? String(input.find) : '';
-    if (mode === 'edit' && !find) throw new Error('Mode "edit" needs the text to replace in find.');
+    if (!markdown && !input.title) {
+      throw new Error('Nothing to update: give markdown, a title, or both.');
+    }
+    if (markdown && mode === 'edit' && !find) {
+      throw new Error('Mode "edit" needs the text to replace in find.');
+    }
 
-    await notionRequest(token, 'PATCH', `pages/${pageId}/markdown`, command(mode, markdown, find));
-    return { id: pageId, mode, updated: true };
+    // The body goes first: its edit is the call that fails on bad input, and a failed
+    // call should leave the page as it was.
+    if (markdown) {
+      await notionRequest(
+        token,
+        'PATCH',
+        `pages/${pageId}/markdown`,
+        command(mode, markdown, find),
+      );
+    }
+    if (input.title) {
+      try {
+        await notionRequest(token, 'PATCH', `pages/${pageId}`, {
+          properties: titleProperty(String(input.title)),
+        });
+      } catch (err) {
+        if (!markdown) throw err;
+        throw new Error(`The body was updated, but the rename failed: ${(err as Error).message}`);
+      }
+    }
+    return markdown ? { id: pageId, mode, updated: true } : { id: pageId, renamed: true };
   },
 };

@@ -161,8 +161,10 @@ describe('instagram', () => {
   });
 
   // Meta requires the Page permission for publishing when the token comes from Facebook Login.
-  it('names pages_read_engagement among the scopes of every publishing tool', () => {
-    const publishing = instagram.tools.filter((tool) => tool.group === 'Publishing');
+  it('lists the Facebook Login publishing scopes on every publishing tool', () => {
+    const publishing = instagram.tools.filter(
+      (tool) => tool.group === 'Publishing' || tool.key === 'instagram_content_publishing_limit',
+    );
     expect(publishing.length).toBeGreaterThan(0);
     for (const tool of publishing) {
       expect({ tool: tool.key, scopes: tool.scopes }).toEqual({

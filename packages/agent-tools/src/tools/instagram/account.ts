@@ -126,7 +126,7 @@ export const instagramListLiveMedia: CustomToolEntry = {
 export const instagramContentPublishingLimit: CustomToolEntry = {
   key: 'instagram_content_publishing_limit',
   group: 'Account',
-  scopes: ['instagram_basic', 'instagram_content_publish'],
+  scopes: ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'],
   label: 'Instagram Content Publishing Limit',
   description:
     'Read how many containers the account has published in the rolling 24-hour window (quota_usage) and the allowed quota (config.quota_total / config.quota_duration). Check before bulk publishing.',

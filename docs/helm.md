@@ -274,6 +274,19 @@ Config and secret changes trigger a rolling restart automatically (the deploymen
 ConfigMap and Secret). With `existingSecret`, a change to that Secret does not; see
 [Secrets in production](#secrets-in-production).
 
+### Pre-migration dump
+
+When an upgrade has migrations to apply, the `migrate` init container of the api pod first dumps the database into
+`/backups`. By default `/backups` is an `emptyDir`, deleted with the pod. A `helm rollback`, a later upgrade or a
+rescheduled pod removes the dump. Copy it out before that:
+
+```bash
+kubectl exec <api-pod> -c api -- ls /backups
+kubectl exec <api-pod> -c api -- cat /backups/<dump-file> > <dump-file>
+```
+
+With `api.backups.persistence.enabled`, the dumps are kept on a volume for 30 days.
+
 ## Disabling the Telegram bot
 
 ```yaml

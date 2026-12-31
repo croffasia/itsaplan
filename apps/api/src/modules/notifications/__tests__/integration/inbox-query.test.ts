@@ -43,6 +43,10 @@ describe('inbox query', () => {
     const second = await member.notifications.get({ query: { limit: 1, cursor } });
     expect(second.data!.items.map((n) => n.type)).toEqual(['assigned']);
     expect(second.data!.nextCursor).toBeNull();
+
+    const all = await member.notifications.get({ query: { limit: 100 } });
+    expect(all.status).toBe(200);
+    expect(all.data!.items).toHaveLength(2);
   });
 
   it('serves the first page for a cursor it did not give', async () => {
@@ -54,13 +58,14 @@ describe('inbox query', () => {
     }
   });
 
-  it('refuses a projectId that is not a number', async () => {
+  it('refuses a projectId that is not a whole number from 1 to 2147483647', async () => {
     const { member, projectId } = await inboxWithTwo();
-    const bad = { projectId: 'abc' as never };
-
-    expect((await member.notifications.get({ query: bad })).status).toBe(400);
-    expect((await member.notifications.unread.get({ query: bad })).status).toBe(400);
-    expect((await member.notifications.delete(undefined, { query: bad })).status).toBe(400);
+    for (const value of ['abc', '1.5', '2147483648']) {
+      const bad = { projectId: value as never };
+      expect((await member.notifications.get({ query: bad })).status).toBe(400);
+      expect((await member.notifications.unread.get({ query: bad })).status).toBe(400);
+      expect((await member.notifications.delete(undefined, { query: bad })).status).toBe(400);
+    }
 
     const scoped = await member.notifications.unread.get({ query: { projectId } });
     expect(scoped.data).toEqual({ unread: 2 });

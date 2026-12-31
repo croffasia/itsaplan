@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { PG_INT_MAX } from '#shared/lib';
 import { idListQuery } from '#shared/schemas';
 
 export const notificationParams = t.Object({ id: t.Numeric() });
@@ -74,7 +75,7 @@ export const listNotificationsQuery = t.Object({
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
   types: t.Optional(t.String({ description: 'Comma-separated notification types.' })),
   from: t.Optional(t.String({ description: 'Actor user id.' })),
-  projectId: t.Optional(t.Numeric({ minimum: 1 })),
+  projectId: t.Optional(t.Numeric({ minimum: 1, maximum: PG_INT_MAX, multipleOf: 1 })),
   projectIds: projectIdsQuery,
   teamIds: teamIdsQuery,
   workspaceId: workspaceIdQuery,
@@ -83,7 +84,14 @@ export const listNotificationsQuery = t.Object({
 });
 
 export const unreadCountQuery = t.Object({
-  projectId: t.Optional(t.Numeric({ minimum: 1, description: 'Scope the count to one project.' })),
+  projectId: t.Optional(
+    t.Numeric({
+      minimum: 1,
+      maximum: PG_INT_MAX,
+      multipleOf: 1,
+      description: 'Scope the count to one project.',
+    }),
+  ),
   projectIds: projectIdsQuery,
   teamIds: teamIdsQuery,
   workspaceId: workspaceIdQuery,
@@ -137,7 +145,14 @@ export const deleteNotificationsQuery = t.Object({
       },
     ),
   ),
-  projectId: t.Optional(t.Numeric({ minimum: 1, description: 'Scope the delete to one project.' })),
+  projectId: t.Optional(
+    t.Numeric({
+      minimum: 1,
+      maximum: PG_INT_MAX,
+      multipleOf: 1,
+      description: 'Scope the delete to one project.',
+    }),
+  ),
   projectIds: projectIdsQuery,
   teamIds: teamIdsQuery,
   workspaceId: workspaceIdQuery,

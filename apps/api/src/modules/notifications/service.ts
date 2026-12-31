@@ -649,7 +649,7 @@ export interface NotificationCursor {
   id: number;
 }
 
-// A cursor that is not one nextCursor gave serves the first page. JSON of another shape would
+// A cursor without the shape of nextCursor serves the first page. JSON of another shape would
 // otherwise reach the ::timestamptz and ::integer casts and fail the query.
 export function readNotificationCursor(raw: string | undefined): NotificationCursor | null {
   if (!raw) return null;

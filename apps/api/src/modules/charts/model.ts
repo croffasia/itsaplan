@@ -88,7 +88,9 @@ export const chartSpec = t.Object({
   ),
   showValues: t.Optional(
     t.Boolean({
-      description: 'Show each number on the chart. Leave off above about a dozen rows.',
+      description:
+        'Show each number on the chart. Leave off above about a dozen rows. A treemap shows ' +
+        'its numbers only in the tooltip.',
     }),
   ),
 });

@@ -1350,7 +1350,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: setIssueFieldValueBody,
       params: issueFieldParams,
       workItem: 'edit',
-      response: { 200: WatchStateResponse, ...commonErrors },
+      response: { 200: WatchStateResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Set a custom field value',
         description:

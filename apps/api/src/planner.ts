@@ -20,6 +20,7 @@ import { agentToolRoutes } from './modules/agents/tools';
 import { agentApprovalRoutes } from './modules/agents/approvals';
 import { approvalGate } from './modules/agents/approvals/gate';
 import { customFieldRoutes } from './modules/custom-fields';
+import { responsibilityRoutes } from './modules/responsibilities';
 import { issueTemplateRoutes } from './modules/issue-templates';
 import { projectTemplateRoutes } from './modules/project-templates';
 import { issueRoutes } from './modules/issues';
@@ -106,6 +107,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(agentToolRoutes)
   .use(agentApprovalRoutes)
   .use(customFieldRoutes)
+  .use(responsibilityRoutes)
   .use(issueTemplateRoutes)
   .use(issueRoutes)
   .use(initiativeRoutes)

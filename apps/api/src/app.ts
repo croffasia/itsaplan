@@ -197,6 +197,7 @@ export const app = new Elysia()
                 description: 'Actions of agents that wait for a person, and which actions do',
               },
               { name: 'Custom Fields', description: 'Global and type-scoped custom fields' },
+              { name: 'Responsibilities', description: 'Project responsibility matrices' },
               { name: 'Issue Templates', description: 'Presets a new issue can be created from' },
               { name: 'Issues', description: 'Issues, their fields, feed, and comments' },
               {

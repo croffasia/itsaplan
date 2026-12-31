@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {Ekle} one {# projeye ekle} other {# projeye ekle}}",
     "added": "{count, plural, one {# projeye eklendi} other {# projeye eklendi}}",
     "remove": "Projeden çıkar",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> takım sahibidir ve tüm projelere tam erişimini korur.} manager {<b>{name}</b> takım yöneticisidir ve tüm projeleri görüntülemeye devam eder.} other {<b>{name}</b> bu projeye erişimini kaybeder. Daha sonra yeniden ekleyebilirsiniz.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> takım sahibidir ve tüm projelere tam erişimini korur.} manager {<b>{name}</b> takım yöneticisidir ve tüm projeleri görüntülemeye devam eder.} other {<b>{name}</b> artık bu projenin üyesi olmayacak ve bildirimlerini almayacak. Çalışma alanındaki rolü erişim vermiyorsa erişimini kaybeder. Daha sonra yeniden ekleyebilirsiniz.}}",
     "emptyTitle": "Henüz proje yok",
     "rank": {
       "owner": "Takım sahiplerinin tüm projelere tam erişimi vardır.",

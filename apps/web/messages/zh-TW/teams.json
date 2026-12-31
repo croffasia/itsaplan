@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {新增} other {新增到 # 個專案}}",
     "added": "{count, plural, other {已新增到 # 個專案}}",
     "remove": "移出專案",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> 是團隊所有者，仍可完整存取所有專案。} manager {<b>{name}</b> 是團隊管理者，仍可檢視所有專案。} other {<b>{name}</b> 將無法存取此專案，之後可以重新新增。}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> 是團隊所有者，仍可完整存取所有專案。} manager {<b>{name}</b> 是團隊管理者，仍可檢視所有專案。} other {<b>{name}</b> 將不再是此專案的成員，也不再收到它的通知。除非其在工作區中的角色賦予存取權限，否則將失去存取權限。之後可以重新新增。}}",
     "emptyTitle": "還沒有專案",
     "rank": {
       "owner": "團隊所有者可完整存取所有專案。",

@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {Tambah} other {Tambahkan ke # proyek}}",
     "added": "{count, plural, other {Ditambahkan ke # proyek}}",
     "remove": "Hapus dari proyek",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> adalah pemilik tim dan tetap memiliki akses penuh ke semua proyek.} manager {<b>{name}</b> adalah manajer tim dan tetap dapat melihat semua proyek.} other {<b>{name}</b> akan kehilangan akses ke proyek ini. Anda dapat menambahkannya lagi nanti.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> adalah pemilik tim dan tetap memiliki akses penuh ke semua proyek.} manager {<b>{name}</b> adalah manajer tim dan tetap dapat melihat semua proyek.} other {<b>{name}</b> tidak lagi menjadi anggota proyek ini dan tidak lagi menerima notifikasinya. Mereka kehilangan akses, kecuali peran mereka di workspace memberikannya. Anda dapat menambahkannya lagi nanti.}}",
     "emptyTitle": "Belum ada proyek",
     "rank": {
       "owner": "Pemilik tim memiliki akses penuh ke semua proyek.",

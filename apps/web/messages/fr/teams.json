@@ -828,7 +828,7 @@
     "submit": "{count, plural, =0 {Ajouter} one {Ajouter à # projet} other {Ajouter à # projets}}",
     "added": "{count, plural, one {Ajout à # projet effectué} other {Ajout à # projets effectué}}",
     "remove": "Retirer du projet",
-    "removeDescription": "{rank, select, owner {<b>{name}</b> fait partie des propriétaires de l'équipe et garde un accès complet à tous les projets.} manager {<b>{name}</b> fait partie des responsables de l'équipe et peut toujours consulter tous les projets.} other {<b>{name}</b> perdra l'accès à ce projet. Vous pourrez ajouter cette personne de nouveau plus tard.}}",
+    "removeDescription": "{rank, select, owner {<b>{name}</b> fait partie des propriétaires de l'équipe et garde un accès complet à tous les projets.} manager {<b>{name}</b> fait partie des responsables de l'équipe et peut toujours consulter tous les projets.} other {<b>{name}</b> ne sera plus membre de ce projet et ne recevra plus ses notifications. Cette personne perdra l'accès, sauf si son rôle dans l'espace de travail le lui donne. Vous pourrez ajouter cette personne de nouveau plus tard.}}",
     "emptyTitle": "Pas encore de projets",
     "rank": {
       "owner": "Les propriétaires de l'équipe ont un accès complet à tous les projets.",

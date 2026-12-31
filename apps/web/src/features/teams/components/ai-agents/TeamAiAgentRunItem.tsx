@@ -9,7 +9,11 @@ import { AgentContextSize } from '@/components/common/agent-chat/AgentContextSiz
 import AgentRunBlock from '@/components/common/agent-runs/AgentRunBlock';
 import TeamAiAgentRunStatus from './TeamAiAgentRunStatus';
 
-function runSubject(r: AgentRun, t: ReturnType<typeof useTranslations<'teams.agents'>>): string {
+function runSubject(
+  r: AgentRun,
+  t: ReturnType<typeof useTranslations<'teams.agents'>>,
+  tRuns: ReturnType<typeof useTranslations<'issue.agentRuns'>>,
+): string {
   if (r.documentId != null) {
     return [t('documentTask'), r.documentTitle?.trim()].filter(Boolean).join(' · ');
   }
@@ -18,7 +22,9 @@ function runSubject(r: AgentRun, t: ReturnType<typeof useTranslations<'teams.age
   }
   if (r.issueId == null) {
     if (r.trigger === 'api') return t('apiTask');
-    return r.trigger === 'manual' ? t('manualTask') : t('scheduledTask');
+    if (r.trigger === 'manual') return t('manualTask');
+    // The run after an approval names no issue when its task had none or the issue moved away.
+    return r.trigger === 'schedule' ? t('scheduledTask') : tRuns(`triggers.${r.trigger}`);
   }
   if (!r.issueIdentifier) return `#${r.issueId}`;
   return `${r.issueIdentifier}${r.issueTitle ? ` · ${r.issueTitle}` : ''}`;
@@ -45,7 +51,7 @@ export default function TeamAiAgentRunItem({
   const t = useTranslations('teams.agents');
   const tRuns = useTranslations('issue.agentRuns');
   const [open, setOpen] = useState(false);
-  const subject = runSubject(r, t);
+  const subject = runSubject(r, t, tRuns);
   const outcome = r.status === 'failed' ? (r.lastError ?? t('failed')) : '';
   return (
     <div>

@@ -42,6 +42,11 @@ export function internalLinkTarget(url: URL): InternalLinkTarget | null {
     const id = page ? positiveId(parts.at(-1)) : null;
     return id ? { kind: 'documentId', id } : null;
   }
+  // Only a project ref holds a dot, so no other segment there can name a board's project.
+  if (parts[1] === '-' && parts[2] === 'notes') {
+    const id = parts.length === 5 && parts[3]!.includes('.') ? positiveId(parts[4]) : null;
+    return id ? { kind: 'notes', projectKey: parts[3]!, id } : null;
+  }
 
   // A path starts with the workspace's slug, /acme/ops/MKT/…. A legacy team-first path,
   // /ops/MKT/…, has 'issue' or a key second, which no team slug is.

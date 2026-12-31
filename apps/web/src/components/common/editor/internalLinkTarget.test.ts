@@ -40,6 +40,7 @@ describe('internal link targets', () => {
       ['/acme/-/docs/ops.SYR/9', { kind: 'documentId', id: 9 }],
       ['/acme/-/docs/team/ops/9', { kind: 'documentId', id: 9 }],
       ['/acme/-/docs/workspace/9', { kind: 'documentId', id: 9 }],
+      ['/acme/-/notes/ops.SYR/18', { kind: 'notes', projectKey: 'ops.SYR', id: 18 }],
     ] as const;
     for (const [path, expected] of examples)
       assert.deepEqual(internalLinkTarget(new URL(path, 'https://planner.test')), expected);
@@ -50,6 +51,9 @@ describe('internal link targets', () => {
       '/acme/-/docs/team/12',
       '/acme/-/docs/-/drafts',
       '/acme/-/docs/workspace/9/extra',
+      '/acme/-/notes',
+      '/acme/-/notes/SYR/18',
+      '/acme/-/notes/ops.SYR/18/extra',
     ])
       assert.equal(internalLinkTarget(new URL(path, 'https://planner.test')), null, path);
   });

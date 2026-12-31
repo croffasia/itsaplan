@@ -32,7 +32,8 @@ export default function ApprovalCards({
     approvals.length === ids.length &&
     approvals.some(({ status }) => status !== 'canceled') &&
     approvals.every(
-      ({ status, result }) => status !== 'pending' && (status !== 'approved' || result !== null),
+      ({ status, result, isCutOff }) =>
+        status !== 'pending' && (status !== 'approved' || result !== null || isCutOff),
     );
   const report = () => {
     reported.current = true;

@@ -143,11 +143,17 @@ export const ApprovalResponse = t.Object({
   result: t.Nullable(
     t.String({
       description:
-        'What the approved action answered, or why it failed. Null while it is being done. For a ' +
-        'person it is empty once the action succeeded: the answer can hold a secret of the agent.',
+        'What the approved action answered, or why it failed. Null while it is being done, and ' +
+        'after a call that was cut off (`isCutOff`). For a person it is empty once the action ' +
+        'succeeded: the answer can hold a secret of the agent.',
     }),
   ),
   failed: t.Boolean(),
+  isCutOff: t.Boolean({
+    description:
+      'True for an approved action that never answered, as when the api restarted while it ran. ' +
+      'Whether it was done is unknown.',
+  }),
   canDecide: t.Boolean(),
   canOpen: t.Boolean({
     description:

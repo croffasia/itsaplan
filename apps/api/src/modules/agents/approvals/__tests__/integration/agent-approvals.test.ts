@@ -1110,6 +1110,32 @@ describe('agent approvals', () => {
     expect(await chatDecisions(work.threadId)).toContain('Approved by Owner and done');
   });
 
+  it('tells people an approved call of a chat that never answered was cut off', async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const work = { initiator: owner.userId, runId: null, threadId: 'chat-cut-off' };
+    await actFor(work, () => apiKeyApi(apiKey).issues({ issueId }).delete());
+    const [request] = await openRequests(asOwner);
+    // The api stopped while the approved call ran, so no answer was ever written.
+    const decide = (minutesAgo: number) =>
+      db
+        .update(agentApproval)
+        .set({
+          status: 'approved',
+          decidedByUserId: owner.userId,
+          decidedAt: new Date(Date.now() - minutesAgo * 60_000),
+        })
+        .where(eq(agentApproval.id, request.id));
+    const read = async () =>
+      (await asOwner['agent-approvals']({ approvalId: request.id }).get()).data!;
+
+    await decide(1);
+    expect(await read()).toMatchObject({ status: 'approved', result: null, isCutOff: false });
+    await decide(20);
+    expect(await read()).toMatchObject({ status: 'approved', result: null, isCutOff: true });
+    expect(await chatDecisions(work.threadId)).toContain('but it was cut off');
+  });
+
   it('of a chat is told to the agent with the next message', async () => {
     await setTestJobSettings({ agentChat: { claimWaitMs: 50, claimPollMs: 10 } });
     const { owner, asOwner, issueId } = await setup();

@@ -161,7 +161,7 @@ function decidedRows() {
 type DecidedRow = Awaited<ReturnType<typeof decidedRows>>[number];
 
 // An approved request is settled once its call answered, or was cut off with its api process.
-const isSettled = ({
+export const isSettled = ({
   status,
   result,
   decidedAt,

@@ -133,7 +133,7 @@ describe('document Markdown', () => {
       try {
         const expected = editor.schema.nodeFromJSON(content).toJSON();
         expect(editor.getJSON()).toEqual(expected);
-        expect(markdownToDocumentJson(saved, window)).toEqual(expected);
+        expect(markdownToDocumentJson(saved)).toEqual(expected);
       } finally {
         editor.destroy();
       }

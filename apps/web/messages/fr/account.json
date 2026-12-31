@@ -278,7 +278,7 @@
     "turnedOff": "Notifications désactivées dans {count, plural, one {# projet} other {# projets}}",
     "projectsSaved": "Paramètres enregistrés dans {count, plural, one {# projet} other {# projets}}",
     "undo": "Annuler",
-    "autoWatch": "Suivre les tickets automatiquement",
-    "autoWatchDescription": "Les tickets que vous créez, que vous commentez, qui vous sont assignés ou où l'on vous mentionne."
+    "autoWatch": "Suivre automatiquement",
+    "autoWatchDescription": "Les tickets que vous créez, que vous commentez, qui vous sont assignés ou où l'on vous mentionne. Les pages et initiatives que vous commentez ou dans lesquelles un commentaire vous mentionne, et celles dont vous êtes propriétaire dès que quelqu'un les commente."
   }
 }

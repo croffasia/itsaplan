@@ -343,7 +343,9 @@ export const projectSetting = pgTable(
 // (a block per stretch the issue spent in a status). Switching either on an issue is
 // not stored — it lasts as long as that issue stays open. auto_watch is whether the
 // user is subscribed to the issues they create, are assigned, comment on or are
-// mentioned in (see issue_watcher); off means they only ever subscribe by hand.
+// mentioned in (see issue_watcher), and to the pages and initiatives they comment on,
+// are mentioned in a comment on, or own once someone comments (document_watcher,
+// initiative_watcher); off means they only ever subscribe by hand.
 // discussion_preview_open is whether the object pinned above a discussion shows its text:
 // folding or unfolding it in any discussion sets it for all of them.
 // palette is the color theme drawn in the light or dark mode `theme` picks; like

@@ -278,7 +278,7 @@
     "turnedOff": "Notifiche disattivate in {count, plural, one {# progetto} other {# progetti}}",
     "projectsSaved": "Impostazioni salvate in {count, plural, one {# progetto} other {# progetti}}",
     "undo": "Annulla",
-    "autoWatch": "Segui le issue automaticamente",
-    "autoWatchDescription": "Le issue che crei, commenti, ti vengono assegnate o in cui sei menzionato."
+    "autoWatch": "Segui automaticamente",
+    "autoWatchDescription": "Le issue che crei, commenti, ti vengono assegnate o in cui sei menzionato. Le pagine e le iniziative che commenti o in cui un commento ti menziona, e quelle di cui sei proprietario non appena qualcuno le commenta."
   }
 }

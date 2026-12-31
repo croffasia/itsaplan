@@ -278,7 +278,7 @@
     "turnedOff": "Notificaciones desactivadas en {count, plural, one {# proyecto} other {# proyectos}}",
     "projectsSaved": "Ajustes guardados en {count, plural, one {# proyecto} other {# proyectos}}",
     "undo": "Deshacer",
-    "autoWatch": "Seguir tickets automáticamente",
-    "autoWatchDescription": "Tickets que creas, que comentas, que te asignan o en los que te mencionan."
+    "autoWatch": "Seguir automáticamente",
+    "autoWatchDescription": "Tickets que creas, que comentas, que te asignan o en los que te mencionan. Páginas e iniciativas que comentas o en las que un comentario te menciona, y aquellas de las que eres propietario en cuanto alguien las comenta."
   }
 }

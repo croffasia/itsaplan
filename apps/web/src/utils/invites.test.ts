@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { mayRenewInvite } from './invites';
 
-// The same rules as mayGrantInviteRanks on the API, which answers 403 to anyone else.
+// The same rules as the API's renew route, which answers 403 to anyone else.
 describe('mayRenewInvite', () => {
   const teamOwner = { teamRole: 'owner', ownsProject: false };
   const manager = { teamRole: 'manager', ownsProject: false };

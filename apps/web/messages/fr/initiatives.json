@@ -32,6 +32,8 @@
     "from": "À partir du {date}",
     "target": "Date cible",
     "start": "Date de début",
+    "targetOn": "Date cible : {date}",
+    "startOn": "Date de début : {date}",
     "late": "{days, plural, one {# jour de retard} other {# jours de retard}}"
   },
   "team": {

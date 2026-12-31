@@ -32,6 +32,8 @@
     "from": "از {date}",
     "target": "تاریخ هدف",
     "start": "تاریخ شروع",
+    "targetOn": "تاریخ هدف: {date}",
+    "startOn": "تاریخ شروع: {date}",
     "late": "{days, plural, other {# روز تأخیر}}"
   },
   "team": {

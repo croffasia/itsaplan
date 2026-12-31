@@ -49,7 +49,7 @@ export default function InitiativeTimelineBar({
     : { onClick: onOpen };
 
   if (span.kind !== 'range') {
-    const label = t(span.kind === 'target' ? 'dates.target' : 'dates.start', {
+    const label = t(span.kind === 'target' ? 'dates.targetOn' : 'dates.startOn', {
       date: formatShortDate(toDateStr(span.at)),
     });
     return (

@@ -32,6 +32,8 @@
     "from": "A partir de {date}",
     "target": "Data-alvo",
     "start": "Data de início",
+    "targetOn": "Data-alvo: {date}",
+    "startOn": "Data de início: {date}",
     "late": "{days, plural, one {# dia de atraso} other {# dias de atraso}}"
   },
   "team": {

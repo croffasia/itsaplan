@@ -32,6 +32,8 @@
     "from": "Mulai {date}",
     "target": "Tanggal target",
     "start": "Tanggal mulai",
+    "targetOn": "Tanggal target: {date}",
+    "startOn": "Tanggal mulai: {date}",
     "late": "{days, plural, other {terlambat # hari}}"
   },
   "team": {

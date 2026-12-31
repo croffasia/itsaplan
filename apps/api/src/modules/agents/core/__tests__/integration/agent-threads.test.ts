@@ -515,6 +515,16 @@ describe('agent chat history', () => {
     expect(res.status).toBe(404);
   });
 
+  it('400s a fractional page of a thread transcript', async () => {
+    const { asOwner } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+
+    const res = await agents(asOwner)({ agentId: agent.id })
+      .threads({ threadId: 'nope' })
+      .messages.get({ query: { page: 1.5 } });
+    expect(res.status).toBe(400);
+  });
+
   it('404s a thread owned by another user (no cross-user read)', async () => {
     const { asOwner } = await setup();
     const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');

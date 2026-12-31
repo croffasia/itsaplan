@@ -147,19 +147,22 @@ async function render() {
   await settle();
 }
 
-// Picks "Unlink workspace" from the gallery account menu.
-async function chooseUnlink() {
-  await render();
+async function chooseFromMenu(label: string) {
   const menu = document.querySelector(`button[aria-label="${strings.account}"]`)!;
   await act(async () => {
     menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   });
   const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
-    (i) => i.textContent === strings.unlink,
+    (i) => i.textContent === label,
   );
   assert.ok(item);
   await act(async () => item.click());
   await settle();
+}
+
+async function chooseUnlink() {
+  await render();
+  await chooseFromMenu(strings.unlink);
 }
 
 // The pages it published stay up, and only that address can take them down.
@@ -181,6 +184,16 @@ it('keeps the link when the question is answered with Keep', async () => {
   await chooseUnlink();
 
   await act(async () => button(strings.keep)!.click());
+  assert.equal(unlinks, 0);
+  assert.ok(!(document.body.textContent ?? '').includes(strings.unlinkConfirm));
+});
+
+it('closes the unlink question when Change email is chosen', async () => {
+  await chooseUnlink();
+  await chooseFromMenu(strings.changeEmail);
+
+  await act(async () => button(common.cancel)!.click());
+  await settle();
   assert.equal(unlinks, 0);
   assert.ok(!(document.body.textContent ?? '').includes(strings.unlinkConfirm));
 });

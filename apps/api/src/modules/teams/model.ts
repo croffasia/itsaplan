@@ -15,6 +15,8 @@ export const teamProjectParams = t.Object({ teamId: t.Numeric(), projectId: t.Nu
 
 export const teamMemberParams = t.Object({ teamId: t.Numeric(), userId: t.String() });
 
+export const teamAgentParams = t.Object({ teamId: t.Numeric(), agentId: t.Numeric() });
+
 export const setTeamMemberRoleBody = t.Object({
   role: t.Union([t.Literal('owner'), t.Literal('manager'), t.Literal('member')]),
 });

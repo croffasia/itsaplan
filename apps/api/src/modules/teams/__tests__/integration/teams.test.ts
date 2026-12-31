@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db, team } from '@repo/db';
 import {
   api as anonApi,
@@ -14,6 +14,7 @@ import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createAgent } from '#tests/helpers/agents';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { teamSkillObjectKeys } from '#modules/agents/skills/service';
 import { getObjectText } from '@repo/storage';
 
@@ -120,6 +121,64 @@ describe('teams', () => {
       const memberIds = members.data?.items.map((member) => member.userId);
       expect(memberIds).toContain(sourceAgent.data!.agent.userId);
       expect(memberIds).not.toContain(defaultAgent.data!.agent.userId);
+    });
+
+    it('keeps both agents when two managers switch them on at once', async () => {
+      const owner = await signUpClient();
+      const teamId = (await owner.api.teams.get()).data![0].id;
+      const manager = await addTeamMember(owner, teamId, 'manager');
+      await createProject(owner.api, { key: 'SRC', name: 'Source' });
+      const first = (
+        await createAgent(owner.api, 'SRC', { name: 'One', username: 'one', kind: 'external' })
+      ).data!.agent;
+      const second = (
+        await createAgent(owner.api, 'SRC', { name: 'Two', username: 'two', kind: 'external' })
+      ).data!.agent;
+      const defaults = (api: Api) => api.teams({ teamId })['project-defaults'];
+
+      const requests = await db.transaction(async (tx) => {
+        // Both switches wait on the team row, so each reads the list after the other's write.
+        await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
+        const one = send(() => defaults(owner.api).agents({ agentId: first.id }).put());
+        const pid = await blockedBy(tx, null, () => one.done);
+        if (pid === null) throw new Error('Expected the first switch to be held');
+        const two = send(() => defaults(manager.api).agents({ agentId: second.id }).put());
+        await blockedBy(tx, pid, () => two.done);
+        return [one.response, two.response] as const;
+      });
+      const [one, two] = await Promise.all(requests);
+      expect(one.status).toBe(200);
+      expect(two.status).toBe(200);
+      const saved = (await defaults(owner.api).get()).data?.defaultAgentIds;
+      expect([...(saved ?? [])].sort((a, b) => a - b)).toEqual(
+        [first.id, second.id].sort((a, b) => a - b),
+      );
+
+      const off = await defaults(manager.api).agents({ agentId: first.id }).delete();
+      expect(off.status).toBe(200);
+      expect(off.data?.defaultAgentIds).toEqual([second.id]);
+    });
+
+    it('switches only agents of the team, and only for its owner and managers', async () => {
+      const owner = await signUpClient();
+      const teamId = (await owner.api.teams.get()).data![0].id;
+      const member = await addTeamMember(owner, teamId);
+      await createProject(owner.api, { key: 'SRC', name: 'Source' });
+      const own = (
+        await createAgent(owner.api, 'SRC', { name: 'Own', username: 'own', kind: 'external' })
+      ).data!.agent;
+      const other = await signUpClient();
+      const otherTeamId = (await other.api.teams.get()).data![0].id;
+      await other.api.teams({ teamId: otherTeamId }).projects.post({ key: 'OTH', name: 'Other' });
+      const foreign = (
+        await createAgent(other.api, 'OTH', { name: 'Other', username: 'other', kind: 'external' })
+      ).data!.agent;
+      const agents = (api: Api, agentId: number) =>
+        api.teams({ teamId })['project-defaults'].agents({ agentId });
+
+      expect((await agents(owner.api, foreign.id).put()).status).toBe(404);
+      expect((await agents(member.api, own.id).put()).status).toBe(403);
+      expect((await agents(member.api, own.id).delete()).status).toBe(403);
     });
 
     it('rejects agents from another team and member edits', async () => {

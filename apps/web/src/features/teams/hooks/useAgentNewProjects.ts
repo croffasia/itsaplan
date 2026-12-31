@@ -24,12 +24,15 @@ export function useAgentNewProjects(teamId: number) {
   const switchOf = (agent: AiAgent) =>
     canEdit && defaults
       ? (on: boolean) =>
-          update.mutate(on ? [...ids, agent.id] : ids.filter((id) => id !== agent.id), {
-            onSuccess: () =>
-              toast.success(
-                t(on ? 'joinsNewProjectsSaved' : 'skipsNewProjectsSaved', { agent: agent.name }),
-              ),
-          })
+          update.mutate(
+            { agentId: agent.id, on },
+            {
+              onSuccess: () =>
+                toast.success(
+                  t(on ? 'joinsNewProjectsSaved' : 'skipsNewProjectsSaved', { agent: agent.name }),
+                ),
+            },
+          )
       : undefined;
 
   return { ids, canEdit, pending, switchOf };

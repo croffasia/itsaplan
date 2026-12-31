@@ -270,10 +270,9 @@ export const updateTeamMcp = (
 export const getTeamProjectDefaults = (teamId: number) =>
   request<TeamProjectDefaults>(`/teams/${teamId}/project-defaults`);
 
-export const updateTeamProjectDefaults = (teamId: number, defaultAgentIds: number[]) =>
-  request<TeamProjectDefaults>(`/teams/${teamId}/project-defaults`, {
-    method: 'PATCH',
-    body: JSON.stringify({ defaultAgentIds }),
+export const setTeamDefaultAgent = (teamId: number, agentId: number, on: boolean) =>
+  request<TeamProjectDefaults>(`/teams/${teamId}/project-defaults/agents/${agentId}`, {
+    method: on ? 'PUT' : 'DELETE',
   });
 
 // The projects a team owns: created, copied, and deleted by the team's own ranks

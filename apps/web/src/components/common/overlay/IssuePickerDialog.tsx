@@ -78,7 +78,9 @@ export default function IssuePickerDialog({
               onSelect={() => onPick(hit, hit.projectRef)}
             >
               <Hash />
-              <span className="flex-1 truncate">{hit.title}</span>
+              <span dir="auto" className="flex-1 truncate">
+                {hit.title}
+              </span>
               {hit.archived && <ArchivedBadge />}
               {hit.source && <SourceMark source={hit.source} />}
               <span className="shrink-0 font-mono text-xs text-muted-foreground">

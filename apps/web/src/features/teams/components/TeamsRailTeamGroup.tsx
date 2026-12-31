@@ -59,7 +59,11 @@ export default function TeamsRailTeamGroup({
                     ? 'bg-secondary font-medium text-secondary-foreground'
                     : sectionNavIdleClass,
                 ),
-                children: <span className="min-w-0 flex-1 truncate">{team.name}</span>,
+                children: (
+                  <span dir="auto" className="min-w-0 flex-1 truncate">
+                    {team.name}
+                  </span>
+                ),
               };
               return (
                 <li key={team.id}>

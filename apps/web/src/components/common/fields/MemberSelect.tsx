@@ -84,7 +84,7 @@ export default function MemberSelect({
             ) : (
               <CircleDashed />
             )}
-            <span className="truncate">
+            <span dir="auto" className="truncate">
               {picked.length > 0 ? picked.map((a) => a.name).join(', ') : (placeholder ?? none)}
             </span>
           </Pill>

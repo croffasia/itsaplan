@@ -35,13 +35,19 @@ export default function IssueChecklistEditableText({
     setEditing(false);
   }
 
-  if (readOnly) return <span className={className}>{value}</span>;
+  if (readOnly)
+    return (
+      <span dir="auto" className={className}>
+        {value}
+      </span>
+    );
 
   if (!editing)
     return (
       <button
         type="button"
-        className={cn('flex-1 cursor-text truncate text-left', className)}
+        dir="auto"
+        className={cn('flex-1 cursor-text truncate text-start', className)}
         onClick={() => {
           canceled.current = false;
           setDraft(value);
@@ -55,6 +61,7 @@ export default function IssueChecklistEditableText({
   return (
     <input
       ref={ref}
+      dir="auto"
       value={draft}
       maxLength={maxLength}
       className={cn(

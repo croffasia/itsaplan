@@ -24,5 +24,9 @@ export default function AgentChatUserText({ text }: { text: string }) {
     last = match.index + match[0].length;
   }
   parts.push(text.slice(last));
-  return <span className="whitespace-pre-wrap">{parts}</span>;
+  return (
+    <span dir="auto" className="whitespace-pre-wrap">
+      {parts}
+    </span>
+  );
 }

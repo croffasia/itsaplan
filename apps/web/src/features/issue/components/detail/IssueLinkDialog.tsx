@@ -91,7 +91,9 @@ export default function IssueLinkDialog({
           {hits.map((hit) => (
             <CommandItem key={hit.id} value={String(hit.id)} onSelect={() => void pick(hit.id)}>
               <Hash />
-              <span className="flex-1 truncate">{hit.title}</span>
+              <span dir="auto" className="flex-1 truncate">
+                {hit.title}
+              </span>
               {hit.archived && <ArchivedBadge />}
               {hit.source && <SourceMark source={hit.source} />}
               <span className="shrink-0 font-mono text-xs text-muted-foreground">

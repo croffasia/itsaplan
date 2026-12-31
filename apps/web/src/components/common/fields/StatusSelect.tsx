@@ -35,7 +35,9 @@ export default function StatusSelect({
         trigger ?? (
           <Pill active={column != null}>
             {column ? colorDot(column.color) : <CircleDashed />}
-            <span className="truncate">{column?.name ?? t('state')}</span>
+            <span dir="auto" className="truncate">
+              {column?.name ?? t('state')}
+            </span>
           </Pill>
         )
       }

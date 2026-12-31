@@ -56,7 +56,7 @@ export default function IssueRefRow({
         {issue.identifier}
       </span>
       <span className="flex min-w-0 items-center gap-2">
-        <span className={cn('truncate text-sm', closed && 'text-subtle-foreground')}>
+        <span dir="auto" className={cn('truncate text-sm', closed && 'text-subtle-foreground')}>
           {issue.title}
         </span>
         {issue.archived && <ArchivedBadge />}

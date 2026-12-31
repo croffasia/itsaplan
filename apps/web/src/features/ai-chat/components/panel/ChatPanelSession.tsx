@@ -57,7 +57,7 @@ export function ChatPanelSession({
   );
   const handlePromptSent = useCallback(() => onPromptSent(session.id), [session.id, onPromptSent]);
   const thread = useShownThread(projectKey, session.threadId);
-  const providerLabel = useProviderLabel();
+  const providerLabel = useProviderLabel(agent.teamId);
   const t = useTranslations('aiChat');
   // An internal agent with memory off stores no thread and no message, so it has no
   // history to list and its conversation ends with the page.

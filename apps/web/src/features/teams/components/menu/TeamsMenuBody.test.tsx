@@ -16,6 +16,7 @@ import common from '../../../../../messages/en/common.json';
 import meta from '../../../../../messages/en/meta.json';
 import nav from '../../../../../messages/en/nav.json';
 import sections from '../../../../../messages/en/sections.json';
+import releases from '../../../../../messages/en/releases.json';
 import teamsText from '../../../../../messages/en/teams.json';
 
 // The menu opens on the sections of the page behind it. An entry with sections of its own shows
@@ -118,7 +119,7 @@ async function open(pathname: string, routeTeam: Team | null = null) {
           <QueryClientProvider client={client}>
             <NextIntlClientProvider
               locale="en"
-              messages={{ approvals, common, meta, nav, sections, teams: teamsText }}
+              messages={{ approvals, common, meta, nav, releases, sections, teams: teamsText }}
               timeZone="UTC"
             >
               <TooltipProvider>
@@ -167,6 +168,7 @@ it('shows the sections of a team without leaving the page, and the list as it wa
   await open('/acme/settings/audit-log');
   await pick('Your teams');
   await pick('Design');
+  assert.equal(entry(releases.title)?.getAttribute('href'), '/acme/design/settings/releases');
   assert.equal(entry('Project roles')?.getAttribute('href'), '/acme/design/settings/roles');
   assert.equal(closes, 0);
 

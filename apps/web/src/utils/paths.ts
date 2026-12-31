@@ -213,6 +213,7 @@ export const manageTeamsPath = () => '/account/teams';
 // The team itself is the index of the team, so it carries no section segment.
 export type TeamSection =
   | 'info'
+  | 'releases'
   | 'projects'
   | 'members'
   | 'roles'

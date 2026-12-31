@@ -203,6 +203,7 @@ export const app = new Elysia()
                 name: 'Initiatives',
                 description: 'Initiatives (issue groupings) and their activity feed',
               },
+              { name: 'Releases', description: 'Team releases, their issues and checklists' },
               {
                 name: 'Cycles',
                 description: 'Cycles (time-boxed periods of work) and their issues',

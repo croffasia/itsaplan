@@ -1,10 +1,10 @@
 import { db, initiative, project, projectMember, revision, teamMember } from '@repo/db';
 import { and, eq, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
 import { getSpaceAccess, teamSpaceOf, workspaceSpaceOf } from '#modules/documents/space';
-import { escapeLike } from '#shared/lib';
+import { escapeLike, PG_INT_MAX } from '#shared/lib';
 import { seesInitiativeOf } from '#modules/initiatives/access';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
-import { reachedProjectIds } from '#shared/access';
+import { reachedProjectIds, teamAccesses } from '#shared/access';
 import { memberPermissions } from '#shared/member-roles';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
 import { projectAccess, type ProjectGrant } from '#shared/workspace-roles';
@@ -25,6 +25,7 @@ export interface ScopeKind {
 const scopeKind: Record<string, ScopeKind> = {
   board: { key: (projectId) => `board:${projectId}`, resource: 'work_items' },
   documents: { key: (projectId) => `documents:${projectId}`, resource: 'documents' },
+  releases: { key: (teamId) => `releases:${teamId}`, resource: null },
   // A team's own Docs and the workspace's: read through spaceRevs, as they have no project.
   teamDocuments: { key: (teamId) => `team-documents:${teamId}`, resource: 'documents' },
   workspaceDocuments: {
@@ -122,8 +123,31 @@ export async function readRevs(
     }
     out[row.scope] = String(row.rev);
   }
-  Object.assign(out, await initiativeRevs(wanted, userId), await spaceRevs(wanted, userId));
+  Object.assign(
+    out,
+    await initiativeRevs(wanted, userId),
+    await spaceRevs(wanted, userId),
+    await releaseRevs(wanted, userId),
+  );
   return out;
+}
+
+async function releaseRevs(wanted: ScopeRead[], userId: string): Promise<Record<string, string>> {
+  const ids = wanted.flatMap(({ key }) => {
+    const match = /^releases:(\d+)$/.exec(key);
+    return match && Number(match[1]) <= PG_INT_MAX ? [Number(match[1])] : [];
+  });
+  if (!ids.length) return {};
+  const access = await teamAccesses(ids, userId);
+  const scopes = [...access]
+    .filter(([, member]) => member.role !== 'agent')
+    .map(([id]) => `releases:${id}`);
+  if (!scopes.length) return {};
+  const rows = await db
+    .select({ scope: revision.scope, rev: revision.rev })
+    .from(revision)
+    .where(and(inArray(revision.scope, scopes), isNull(revision.projectId)));
+  return Object.fromEntries(rows.map(({ scope, rev }) => [scope, String(rev)]));
 }
 
 // The markers of a team's own Docs and of the workspace's: whoever reads the space reads them.

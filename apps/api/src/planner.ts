@@ -24,6 +24,7 @@ import { issueTemplateRoutes } from './modules/issue-templates';
 import { projectTemplateRoutes } from './modules/project-templates';
 import { issueRoutes } from './modules/issues';
 import { initiativeRoutes } from './modules/initiatives';
+import { releaseRoutes } from './modules/releases';
 import { cycleRoutes } from './modules/cycles';
 import { attachmentRoutes } from './modules/attachments';
 import { chatAttachmentRoutes } from './modules/chat-attachments';
@@ -109,6 +110,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(issueTemplateRoutes)
   .use(issueRoutes)
   .use(initiativeRoutes)
+  .use(releaseRoutes)
   .use(cycleRoutes)
   .use(attachmentRoutes)
   .use(chatAttachmentRoutes)

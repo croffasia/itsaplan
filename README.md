@@ -62,7 +62,7 @@ Compare with [Linear](https://itsaplan.dev/linear-alternative) ·
 
 ## Key features
 
-- **Planning:** Kanban, table, timeline and calendar views, cycles, initiatives and dashboards.
+- **Planning:** Kanban, table, timeline and calendar views, cycles, initiatives, [team releases](docs/team-releases.md) and dashboards.
 - **Docs:** Markdown pages in a tree, with revision history, comments, @mentions and links to
   issues.
 - **Notes:** sticky notes on a canvas, with colors, checklists and connections.

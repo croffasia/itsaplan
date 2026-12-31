@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b> é excluído para todos que o veem. Os projetos dele continuam como estão.",
     "deleted": "Dashboard excluído",
     "noProjectsTitle": "Nenhum projeto para mostrar",
-    "noProjectsDescription": "Você não tem acesso aos dashboards em nenhum dos projetos dele."
+    "noProjectsDescription": "Você não tem acesso aos dashboards em nenhum dos projetos dele.",
+    "noSourceProjectsDescription": "Os times e projetos dele ainda não têm nenhum projeto que você possa abrir. Projetos arquivados não são mostrados."
   }
 }

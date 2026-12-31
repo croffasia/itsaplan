@@ -432,6 +432,7 @@
     "deleteText": "<b>{name}</b> onu gören herkes için silinir. Projeleri olduğu gibi kalır.",
     "deleted": "Gösterge paneli silindi",
     "noProjectsTitle": "Gösterilecek proje yok",
-    "noProjectsDescription": "Projelerinin hiçbirinde gösterge panellerine erişiminiz yok."
+    "noProjectsDescription": "Projelerinin hiçbirinde gösterge panellerine erişiminiz yok.",
+    "noSourceProjectsDescription": "Ekiplerinde ve projelerinde henüz açabileceğiniz bir proje yok. Arşivlenmiş projeler gösterilmez."
   }
 }

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Board } from '@/lib/api/endpoints/boards';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { mergeProjects } from '@/utils/mergedProjects';
+import { sourceProjectIds } from '@/utils/projectSources';
 import { useProjectsWorkItems } from './useProjectsWorkItems';
 
 // What a merged project is made of: a board or a Home dashboard, or an initiative or a cycle
@@ -16,19 +17,7 @@ export type MergedSource = Pick<Board, 'id' | 'name' | 'teamIds' | 'projectIds'>
 // issues the person may read, merged into one. One request loads them all into each
 // project's own query keys: a later change refetches only its project.
 export function useMergedProject(board: MergedSource | null, projects: Project[]) {
-  const ids = useMemo(
-    () =>
-      board
-        ? projects
-            .filter(
-              (p) =>
-                !p.archivedAt &&
-                (board.teamIds.includes(p.teamId) || board.projectIds.includes(p.id)),
-            )
-            .map((p) => p.id)
-        : [],
-    [board, projects],
-  );
+  const ids = useMemo(() => (board ? sourceProjectIds(board, projects) : []), [board, projects]);
 
   const {
     projects: loaded,

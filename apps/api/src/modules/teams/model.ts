@@ -73,6 +73,14 @@ export const TeamResponse = t.Object({
     [t.Literal('owner'), t.Literal('manager'), t.Literal('member'), t.Literal('agent')],
     { description: 'Your standing in this team.' },
   ),
+  memberRole: t.Union(
+    [t.Literal('owner'), t.Literal('manager'), t.Literal('member'), t.Literal('agent'), t.Null()],
+    {
+      description:
+        'The rank your own membership holds, which leaving the team checks. role can be higher, ' +
+        'raised by your role in the workspace. null when you are not in the team.',
+    },
+  ),
   via: t.Union([t.Literal('member'), t.Literal('workspace')], {
     description:
       "'workspace' when you are not in the team and reach it through your role in its " +

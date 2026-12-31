@@ -39,6 +39,9 @@ export interface Team {
   // The caller's rank in the team. The API also answers an agent's own key, which reads
   // 'agent' there; an agent never opens this app, so a person's rank is what arrives.
   role: TeamRole;
+  // The rank of the caller's own membership, which leaving checks: role can be higher,
+  // raised by their role in the workspace. null when they are not in the team.
+  memberRole: TeamRole | null;
   // 'workspace' when the caller is not in the team and reaches it through their role in
   // its workspace; source and joinedAt are then the team's defaults.
   via: 'member' | 'workspace';

@@ -117,6 +117,9 @@ export interface TeamRow {
   // The caller's standing in the team, not a property of the team itself. An agent
   // reading its own team is 'agent', which runs nothing.
   role: TeamStanding;
+  // The rank of the caller's own team_member row, which leaving checks; role may be raised
+  // above it by a workspace grant. Null when the caller is not in the team.
+  memberRole: TeamStanding | null;
   // 'workspace' when the caller is not in the team and reaches it through their role
   // in its workspace. Their source and joinedAt are then the team's defaults.
   via: TeamAccessVia;
@@ -412,6 +415,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       timezone: row.timezone ?? DEFAULT_TIMEZONE,
       ownNotificationSettings: row.ownNotificationSettings,
       role: standing,
+      memberRole: row.role as TeamStanding | null,
       via: access.via,
       source: (row.source as MemberSource | null) ?? 'invite',
       joinedAt: iso(row.joinedAt ?? row.createdAt),
@@ -1004,6 +1008,7 @@ export async function createTeam(
         timezone: row.timezone ?? DEFAULT_TIMEZONE,
         ownNotificationSettings: false,
         role: 'owner',
+        memberRole: 'owner',
         via: 'member',
         source: 'invite',
         joinedAt: iso(membership.createdAt),

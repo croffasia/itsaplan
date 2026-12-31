@@ -130,6 +130,25 @@ describe('agent analytics', () => {
     expect(body.tokensPerDay).toHaveLength(2);
   });
 
+  it('counts a retried run once, with the result of its last attempt', async () => {
+    const { asOwner, teamId } = await setup();
+    const agentId = await createScout(asOwner);
+    const projectId = await projectIdOf(asOwner, 'MKT');
+    const meta = { agentId, teamId, projectId };
+    const usage = { inputTokens: 100, outputTokens: 10 };
+    // The api writes one trace per attempt; no route retries a run on demand.
+    await seedRun('an-fixed-1', { ...meta, runId: 1 }, daysAgo(3), usage, true);
+    await seedRun('an-fixed-2', { ...meta, runId: 1 }, daysAgo(2), usage);
+    await seedRun('an-broken-1', { ...meta, runId: 2 }, daysAgo(3), usage);
+    await seedRun('an-broken-2', { ...meta, runId: 2 }, daysAgo(2), usage, true);
+
+    const res = await teamDashboard(asOwner, teamId).get({ query: { days: 30 } });
+    expect(res.status).toBe(200);
+    // Every attempt's model calls still count.
+    expect(res.data!.totals).toMatchObject({ runs: 2, errors: 1, inputTokens: 400 });
+    expect(res.data!.agents).toMatchObject([{ agentId, runs: 2, errors: 1 }]);
+  });
+
   it('prices each call at the long-input price its own input reaches', async () => {
     const { asOwner, teamId } = await setup();
     const agentId = await createScout(asOwner);

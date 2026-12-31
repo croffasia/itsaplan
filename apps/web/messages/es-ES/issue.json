@@ -565,7 +565,8 @@
     "error": "Último error",
     "result": "Resultado",
     "noTrace": "Todavía no se ha registrado ningún paso.",
-    "externalHint": "No se registró ningún paso. Para verlos, actualiza el ejecutor a la última versión.",
+    "externalHint": "No se conserva ningún paso de esta sesión. Un endpoint o un ejecutor anterior a la última versión puede no enviarlos, o la retención de trazas de la instancia puede haberlos borrado.",
+    "noSteps": "No se conserva ningún paso de esta sesión. Puede haber terminado antes de su primer paso, o la retención de trazas de la instancia puede haberlos borrado.",
     "notReceived": "El agente no recibió esta sesión.",
     "triggers": {
       "mention": "Mención",

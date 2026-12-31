@@ -565,7 +565,8 @@
     "error": "Ultimo errore",
     "result": "Risultato",
     "noTrace": "Nessun passo registrato.",
-    "externalHint": "Nessun passo è stato registrato. Per vederli, aggiorna il runner all'ultima versione.",
+    "externalHint": "Nessun passo è conservato per questa sessione. Un endpoint o un runner precedente all'ultima versione può non inviarne, oppure i passi possono essere stati eliminati dopo la conservazione dei tracciati dell'istanza.",
+    "noSteps": "Nessun passo è conservato per questa sessione. Può essersi conclusa prima del suo primo passo, oppure i passi possono essere stati eliminati dopo la conservazione dei tracciati dell'istanza.",
     "notReceived": "L'agente non ha ricevuto questa sessione.",
     "triggers": {
       "mention": "Menzione",

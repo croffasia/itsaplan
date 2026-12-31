@@ -565,7 +565,8 @@
     "error": "Son hata",
     "result": "Sonuç",
     "noTrace": "Henüz kaydedilmiş adım yok.",
-    "externalHint": "Hiç adım kaydedilmedi. Adımları görmek için runner'ı en son sürüme güncelleyin.",
+    "externalHint": "Bu oturum için saklanan adım yok. Bir endpoint veya en son sürümden eski bir runner adım göndermeyebilir ya da adımlar, örneklemin iz saklama süresinden sonra silinmiş olabilir.",
+    "noSteps": "Bu oturum için saklanan adım yok. Oturum ilk adımından önce bitmiş olabilir ya da adımlar, örneklemin iz saklama süresinden sonra silinmiş olabilir.",
     "notReceived": "Ajan bu oturumu almadı.",
     "triggers": {
       "mention": "Bahsetme",

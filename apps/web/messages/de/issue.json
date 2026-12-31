@@ -565,7 +565,8 @@
     "error": "Letzter Fehler",
     "result": "Ergebnis",
     "noTrace": "Noch keine Schritte aufgezeichnet.",
-    "externalHint": "Es wurden keine Schritte aufgezeichnet. Aktualisieren Sie den Runner auf die neueste Version, um sie zu sehen.",
+    "externalHint": "Für diese Sitzung sind keine Schritte gespeichert. Ein Endpunkt oder ein Runner vor der neuesten Version sendet möglicherweise keine, oder sie wurden möglicherweise nach Ablauf der Aufbewahrungsdauer der Sitzungsprotokolle dieser Instanz gelöscht.",
+    "noSteps": "Für diese Sitzung sind keine Schritte gespeichert. Möglicherweise wurde sie vor ihrem ersten Schritt beendet, oder ihre Schritte wurden nach Ablauf der Aufbewahrungsdauer der Sitzungsprotokolle dieser Instanz gelöscht.",
     "notReceived": "Der Agent hat diese Sitzung nicht erhalten.",
     "triggers": {
       "mention": "Erwähnung",

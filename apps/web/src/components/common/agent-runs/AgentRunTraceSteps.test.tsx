@@ -139,16 +139,32 @@ it('hides cached steps and session links when access is denied', () => {
   assert.doesNotMatch(html, /Private trace|codex:\/\/threads/);
 });
 
-it('tells a run the agent never received from one its runner sent no steps of', () => {
+it('tells a run the agent never received from one its agent sent no steps of', () => {
   const refused = markup({
     run: { id: 1, kind: 'external', status: 'failed', receivedAt: null },
     traced: false,
   });
   assert.match(refused, /did not receive this session/);
-  assert.doesNotMatch(refused, /update the runner/);
-  assert.match(markup({ traced: false }), /update the runner/);
+  assert.doesNotMatch(refused, /older than the latest version/);
+  assert.match(markup({ traced: false }), /older than the latest version/);
   const waiting = { id: 1, kind: 'external', status: 'pending' as const, receivedAt: null };
   assert.match(markup({ run: waiting, traced: false }), /yet/);
   const internal = { id: 1, kind: 'internal', status: 'success' as const, receivedAt: null };
-  assert.doesNotMatch(markup({ run: internal, traced: false }), /update the runner/);
+  assert.doesNotMatch(markup({ run: internal, traced: false }), /older than the latest version/);
+});
+
+// The trace retention deletes the steps of an old run and keeps the run.
+it('does not tell an ended run with no steps that they are not recorded yet', () => {
+  const internal = { id: 1, kind: 'internal', status: 'success' as const, receivedAt: null };
+  const ended = markup({ run: internal, traced: false });
+  assert.doesNotMatch(ended, /yet/);
+  assert.match(ended, /trace retention/);
+  assert.match(markup({ traced: false }), /trace retention/);
+});
+
+// An endpoint agent has no runner to update.
+it('does not tell an external agent that sent no steps only to update its runner', () => {
+  const html = markup({ traced: false });
+  assert.doesNotMatch(html, /update the runner/);
+  assert.match(html, /endpoint/);
 });

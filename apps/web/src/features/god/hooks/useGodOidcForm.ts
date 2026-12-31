@@ -22,8 +22,8 @@ export interface GodOidcForm {
   scopes: string;
   setScopes: (v: string) => void;
   // Discovery URL, client id and secret are all present, counting a stored secret
-  // the user has not retyped. The switch stays off without them: the API refuses it,
-  // and the sign-in button would otherwise only fail at the provider.
+  // the user has not retyped. The switch cannot be turned on without them: the API
+  // refuses it, and the sign-in button would otherwise only fail at the provider.
   hasCredentials: boolean;
   settings: InstanceOidcSettings;
   dirty: boolean;

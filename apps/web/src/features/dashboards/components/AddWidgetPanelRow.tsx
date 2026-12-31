@@ -8,12 +8,13 @@ import WidgetPreview from './WidgetPreview';
 // One widget of the add panel: a click, Enter or Space picks it (`onPick`), which adds it on top
 // of the dashboard, and a drag adds it where it is dropped. Once added it says how many times,
 // so another click reads as another copy. A locked one is neither added nor dragged: picking it
-// opens the note on the edition that has it (`open`). The row is no <button>: Firefox does not
-// drag one.
+// opens the note on the edition that has it (`open`). No row drags while the grid takes no drop
+// (`droppable`). The row is no <button>: Firefox does not drag one.
 export default function AddWidgetPanelRow({
   kind,
   addedCount,
   open,
+  droppable,
   onPick,
   onDragStart,
   onDragEnd,
@@ -21,6 +22,7 @@ export default function AddWidgetPanelRow({
   kind: WidgetKind;
   addedCount: number;
   open: boolean;
+  droppable: boolean;
   onPick: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
@@ -28,9 +30,10 @@ export default function AddWidgetPanelRow({
   const t = useTranslations('dashboards');
   const text = useWidgetText();
   const locked = kind.locked != null;
+  const draggable = !locked && droppable;
   return (
     <div
-      draggable={!locked}
+      draggable={draggable}
       role="button"
       tabIndex={0}
       aria-expanded={locked ? open : undefined}
@@ -52,7 +55,7 @@ export default function AddWidgetPanelRow({
       onDragEnd={onDragEnd}
       className={cn(
         'group flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring',
-        !locked && 'active:cursor-grabbing',
+        draggable && 'active:cursor-grabbing',
         open && 'bg-muted/60',
       )}
     >

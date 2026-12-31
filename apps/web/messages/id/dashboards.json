@@ -18,6 +18,7 @@
   "addPanel": {
     "title": "Tambah widget",
     "description": "Klik widget untuk menambahkannya di bagian atas, atau seret ke tempat yang diinginkan.",
+    "descriptionClick": "Klik widget untuk menambahkannya di bagian atas.",
     "added": "{count, plural, =1 {Ditambahkan} other {Ditambahkan #}}",
     "status": "{count, plural, =0 {Belum ada yang ditambahkan} other {# widget ditambahkan}}",
     "undo": "Hapus yang terakhir",

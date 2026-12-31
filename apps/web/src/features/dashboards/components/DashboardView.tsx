@@ -30,6 +30,7 @@ export default function DashboardView({
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [dragKind, setDragKind] = useState<WidgetKind | null>(null);
+  const [stacked, setStacked] = useState(false);
   const kinds = useWidgetKinds(project);
   // Undo, a discard or the widget's own menu can take an added widget away again.
   const addedWidgets = addedIds.flatMap((id) => editor.layout.filter((w) => w.id === id));
@@ -76,6 +77,7 @@ export default function DashboardView({
               newIds={addedWidgets.map((w) => w.id)}
               lastAdded={lastAdded}
               onAdded={markAdded}
+              onStackedChange={setStacked}
             />
           </div>
         </div>
@@ -84,6 +86,7 @@ export default function DashboardView({
             kinds={kinds.offered}
             addedTypes={addedWidgets.map((w) => w.type)}
             dragging={dragKind != null}
+            droppable={!stacked}
             onDragStart={setDragKind}
             onDragEnd={() => setDragKind(null)}
             onAdd={(kind) => {

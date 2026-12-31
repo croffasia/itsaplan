@@ -23,8 +23,9 @@ const groupRank = (group: string) => {
 // on top of the dashboard (`onAdd`), or dragged out onto the grid; while one is dragged
 // (`dragging`) the panel fades out and lets the drag through, so the whole grid takes the drop.
 // It lies over the grid rather than beside it: beside it, the grid would get narrow enough to
-// switch to its two-column layout, which takes no drops. Up and down arrows move between the
-// search and the widgets.
+// switch to its two-column layout, which takes no drops. A narrow window gets that layout anyway
+// (`droppable` false), and then the widgets are only clicked. Up and down arrows move between
+// the search and the widgets.
 // `kinds` are the widgets offered on this dashboard, one section per group under a heading that
 // stays in view; a locked one is listed after the others of its group, and picking it opens
 // under it the note on the edition that has it, one at a time.
@@ -35,6 +36,7 @@ export default function AddWidgetPanel({
   kinds,
   addedTypes,
   dragging,
+  droppable,
   onAdd,
   onDragStart,
   onDragEnd,
@@ -44,6 +46,7 @@ export default function AddWidgetPanel({
   kinds: WidgetKind[];
   addedTypes: WidgetType[];
   dragging: boolean;
+  droppable: boolean;
   onAdd: (kind: WidgetKind) => void;
   onDragStart: (kind: WidgetKind) => void;
   onDragEnd: () => void;
@@ -101,7 +104,9 @@ export default function AddWidgetPanel({
           <h2 id="add-widgets-title" className="text-base font-semibold">
             {t('addPanel.title')}
           </h2>
-          <p className="text-sm text-muted-foreground">{t('addPanel.description')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(droppable ? 'addPanel.description' : 'addPanel.descriptionClick')}
+          </p>
         </div>
         <Button
           variant="ghost"
@@ -136,6 +141,7 @@ export default function AddWidgetPanel({
                     kind={kind}
                     addedCount={addedTypes.filter((a) => a === kind.type).length}
                     open={openLocked === kind.type}
+                    droppable={droppable}
                     onPick={() => {
                       if (!kind.locked) onAdd(kind);
                       else setOpenLocked(openLocked === kind.type ? null : kind.type);

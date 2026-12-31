@@ -18,6 +18,7 @@
   "addPanel": {
     "title": "Add widgets",
     "description": "Click a widget to add it at the top, or drag it into place.",
+    "descriptionClick": "Click a widget to add it at the top.",
     "added": "{count, plural, one {Added} other {Added #}}",
     "status": "{count, plural, =0 {Nothing added yet} one {# widget added} other {# widgets added}}",
     "undo": "Remove last added",

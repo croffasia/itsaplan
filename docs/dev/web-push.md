@@ -75,9 +75,9 @@ with the row. A new pair ends every existing subscription:
 
 - `enqueueOutbound` queues nothing for a row made with another key.
 - The worker fails a delivery queued for one before the change without sending.
-- `GET /push/subscriptions` leaves the row out, so the Push column hides.
-- The switch shows push off in those browsers until members turn it on again. The Push column
-  shows again once they do.
+- `GET /push/subscriptions` leaves the row out, so the Push column hides until members turn push
+  on again.
+- The switch shows push off in those browsers until members turn it on again.
 
 The worker leaves such rows alone, since during a deploy it can still hold the old keys while
 the api already stores rows made with the new ones.

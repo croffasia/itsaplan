@@ -180,7 +180,9 @@ export const analyticsRoutes = new Elysia({
       response: { 200: AgentRunFeedListResponse, ...commonErrors },
       detail: {
         summary: 'List agent runs',
-        description: "List the project's agent runs.",
+        description:
+          "List the project's newest agent runs, newest first: 20 by default, `limit` up to 50. " +
+          'There is no next page.',
         ...mcpTool('list_agent_runs'),
       },
     },

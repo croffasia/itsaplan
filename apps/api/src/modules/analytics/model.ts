@@ -174,7 +174,7 @@ export const activityQuery = t.Object({
 
 export const agentRunFeedQuery = t.Object({
   status: t.Optional(t.Union([t.Literal('pending'), t.Literal('success'), t.Literal('failed')])),
-  limit: t.Optional(t.Numeric()),
+  limit: t.Optional(t.Numeric({ description: '1-50. Default 20.' })),
 });
 
 export const daysQuery = t.Object({ days: t.Optional(t.Numeric()) });

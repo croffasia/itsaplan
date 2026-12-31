@@ -415,16 +415,23 @@ export async function readableSpaces(
 // A route macro for Docs addressed by a page id, a team or a workspace: `find` names the space
 // from the route params (null when it is not found, or the page is one the caller may not see),
 // and the caller must hold `action` there. The handler reads what they may do from `docs`.
+// `projectSpace: false` marks a guard that only finds team or workspace spaces. There a person
+// writes by their team or workspace standing and an agent also needs `documents` `edit`, so no
+// one matrix pair describes the route and the guard publishes none.
 export function spaceGuard(
   notFound: string,
   find: (
     params: Record<string, unknown>,
     user: AuthUser | null | undefined,
   ) => Promise<DocumentSpace | null>,
-  options: { check?: (space: DocumentSpace) => Promise<void>; whileOff?: boolean } = {},
+  options: {
+    check?: (space: DocumentSpace) => Promise<void>;
+    whileOff?: boolean;
+    projectSpace?: boolean;
+  } = {},
 ) {
   return (action: DocumentAction) => ({
-    ...permissionDetail(['documents', action]),
+    ...(options.projectSpace === false ? {} : permissionDetail(['documents', action])),
     async resolve({
       params,
       user,

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { db, projectTemplate } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -1122,6 +1124,28 @@ describe('project templates', () => {
       gallery.down = false;
       expect((await one.delete()).status).toBe(204);
       expect(gallery.pages.size).toBe(0);
+    });
+
+    it('keeps the date the page went up when it updates the page', async () => {
+      const { templates, template, one } = await linked();
+      await one.publication.post();
+      // A page that went up on an earlier day, which no route can backdate.
+      const wentUp = new Date('2026-01-02T03:04:05.000Z');
+      await db
+        .update(projectTemplate)
+        .set({ publishedAt: wentUp })
+        .where(eq(projectTemplate.id, template.id));
+
+      await one.patch({ name: 'Renamed' });
+      const updated = await one.publication.post();
+      expect(new Date(updated.data!.publishedAt).getTime()).toBe(wentUp.getTime());
+      const listed = (await templates.get()).data![0].publication!;
+      expect(new Date(listed.publishedAt).getTime()).toBe(wentUp.getTime());
+
+      // A page published again under a new address went up now.
+      gallery.pages.clear();
+      const republished = await one.publication.post();
+      expect(new Date(republished.data!.publishedAt).getTime()).toBeGreaterThan(wentUp.getTime());
     });
 
     it('publishes again when the gallery no longer holds the page', async () => {

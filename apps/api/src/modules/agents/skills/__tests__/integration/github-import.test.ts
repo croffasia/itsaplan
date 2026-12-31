@@ -10,16 +10,17 @@ import { resetDb } from '#tests/helpers/db';
 const SHA = 'a'.repeat(40);
 const realFetch = globalThis.fetch;
 
-let github: { branches: string[]; files: Record<string, string> };
+let github: { branches: string[]; files: Record<string, string>; feeds: string[] };
 
 beforeEach(async () => {
   await resetDb();
-  github = { branches: ['main'], files: {} };
+  github = { branches: ['main'], files: {}, feeds: [] };
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.hostname === 'github.com') {
       const feed = /^\/o\/r\/commits\/(.+)\.atom$/.exec(url.pathname);
       const ref = feed ? decodeURIComponent(feed[1]) : null;
+      if (ref) github.feeds.push(ref);
       return ref && github.branches.includes(ref)
         ? new Response(`<link href="https://github.com/o/r/commit/${SHA}"/>`)
         : new Response('Not Found', { status: 404 });
@@ -57,6 +58,61 @@ async function setup() {
 }
 
 describe('GitHub skill import', () => {
+  it('imports from a branch whose name has a slash', async () => {
+    const { api, teamId } = await setup();
+    github.branches = ['main', 'feature/x'];
+    github.files = { 'skills/foo/SKILL.md': skillMd('Foo') };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/feature/x/skills/foo',
+    });
+    expect(created.status).toBe(201);
+    expect(created.data).toMatchObject({ name: 'Foo', source: 'github' });
+    expect(github.feeds).toEqual(['feature', 'feature/x']);
+
+    const found = await skills(api, teamId).github.discover.post({
+      url: 'https://github.com/o/r/blob/feature/x/skills/foo/SKILL.md',
+    });
+    expect(found.status).toBe(200);
+    expect(found.data).toMatchObject([{ name: 'Foo', subpath: 'skills/foo' }]);
+  });
+
+  it('asks GitHub once for a branch without a slash', async () => {
+    const { api, teamId } = await setup();
+    github.files = { 'skills/foo/SKILL.md': skillMd('Foo') };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/main/skills/foo',
+    });
+    expect(created.status).toBe(201);
+    expect(github.feeds).toEqual(['main']);
+  });
+
+  it('answers 404 when no prefix of the path is a branch', async () => {
+    const { api, teamId } = await setup();
+    github.files = { 'skills/foo/SKILL.md': skillMd('Foo') };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/nope/skills/foo',
+    });
+    expect(created.status).toBe(404);
+    expect(github.feeds).toEqual(['nope', 'nope/skills', 'nope/skills/foo']);
+  });
+
+  it('asks GitHub for refs of at most five segments', async () => {
+    const { api, teamId } = await setup();
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/nope/a/b/c/d/e/f/g',
+    });
+    expect(created.status).toBe(404);
+    expect(github.feeds).toEqual(['nope', 'nope/a', 'nope/a/b', 'nope/a/b/c', 'nope/a/b/c/d']);
+  });
+
   it('keeps a reference file whose path has a space or a non-ASCII letter', async () => {
     const { api, teamId } = await setup();
     github.files = {

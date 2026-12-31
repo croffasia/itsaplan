@@ -2292,8 +2292,8 @@ describe('issues', () => {
     });
   });
 
-  // Each test holds the first label write at the insert of a label a test transaction has
-  // locked, then sends a second write.
+  // Each test holds a label write on a row lock of a test transaction (a label it locks or
+  // deletes, or the issue it locks), then sends the next write where there is one.
   describe('label writes at once', () => {
     async function threeLabels(client: Api) {
       const labels = client.projects({ projectKey: 'MKT' }).labels;
@@ -2368,6 +2368,34 @@ describe('issues', () => {
       expect(edited.status).toBe(200);
 
       expect((await edit.get()).data!.labelIds).toEqual([other.id]);
+    });
+
+    it('adds to the labels an edit changed while a bulk add waited', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept, other } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+
+      // The labels change in the test transaction: a request sent now would wait for the
+      // issue lock as well.
+      const { adding } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${created.id} FOR UPDATE`);
+        await tx.execute(sql`DELETE FROM issue_label WHERE issue_id = ${created.id}`);
+        await tx.execute(
+          sql`INSERT INTO issue_label (issue_id, label_id) VALUES (${created.id}, ${other.id})`,
+        );
+        const adding = asOwner
+          .projects({ projectKey: 'MKT' })
+          .issues.bulk.labels.post({ ids: [created.id], add: [held.id] });
+        if ((await blockedBy(tx, null)) === null)
+          throw new Error('Expected the bulk add to be held');
+        return { adding };
+      });
+      const added = await adding;
+      expect(added.status).toBe(200);
+      expect(added.data).toMatchObject({ updated: 1 });
+
+      const labelIds = (await asOwner.issues({ issueId: created.id }).get()).data!.labelIds;
+      expect(labelIds.sort()).toEqual([held.id, other.id].sort());
     });
   });
 

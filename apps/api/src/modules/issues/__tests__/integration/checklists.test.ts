@@ -517,6 +517,25 @@ describe('checklists', () => {
       );
     });
 
+    it('logs an item rename, but not a patch that keeps the text', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { issue, checklist } = await issueWithChecklist(asOwner, columnId);
+      const item = (await addItem(asOwner, checklist.id, 'Tag the release')).data!;
+      const row = asOwner.checklists.items({ itemId: item.id });
+
+      expect((await row.patch({ content: 'Tag v2' })).status).toBe(200);
+      await row.patch({ content: 'Tag v2', done: true });
+
+      const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: {} });
+      const renames = feed.data!.items.filter((entry) => entry.action === 'checklist_item_rename');
+      expect(renames).toHaveLength(1);
+      expect(renames[0].payload).toEqual({
+        subject: { value: 'Release steps', id: checklist.id },
+        from: { value: 'Tag the release', id: item.id },
+        to: { value: 'Tag v2', id: item.id },
+      });
+    });
+
     it('writes nothing when an item is only checked off', async () => {
       const { asOwner, columnId } = await setupProject();
       const { issue, checklist } = await issueWithChecklist(asOwner, columnId);

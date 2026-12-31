@@ -380,6 +380,7 @@ export async function createChecklistItems(
 export async function updateChecklistItem(
   itemId: number,
   patch: { content?: string; done?: boolean },
+  actorUserId?: string | null,
 ): Promise<ChecklistItemRow> {
   // Both fields are optional, so a patch can carry neither. Drizzle rejects an
   // empty `set`, so read the item back instead of writing nothing.
@@ -392,12 +393,32 @@ export async function updateChecklistItem(
     return current;
   }
 
+  const [previous] = await db
+    .select({ content: issueChecklistItem.content, checklistId: issueChecklistItem.checklistId })
+    .from(issueChecklistItem)
+    .where(eq(issueChecklistItem.id, itemId));
   const [row] = await db
     .update(issueChecklistItem)
     .set(patch)
     .where(eq(issueChecklistItem.id, itemId))
     .returning(itemColumns);
-  if (!row) throw new HttpError(404, 'Checklist item not found');
+  if (!previous || !row) throw new HttpError(404, 'Checklist item not found');
+
+  if (previous.content !== row.content) {
+    const checklist = await checklistContext(previous.checklistId);
+    await recordActivity(
+      checklist.issueId,
+      [
+        {
+          action: 'checklist_item_rename',
+          subject: rowSide(checklist.title, previous.checklistId),
+          from: rowSide(previous.content, itemId),
+          to: rowSide(row.content, itemId),
+        },
+      ],
+      actorUserId,
+    );
+  }
   return row;
 }
 

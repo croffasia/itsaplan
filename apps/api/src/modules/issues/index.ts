@@ -1554,7 +1554,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // frequent write here, so it deliberately does not reach the activity feed.
   .patch(
     '/checklists/items/:itemId',
-    async ({ params, body }) => updateChecklistItem(params.itemId, body),
+    async ({ params, body, user }) =>
+      updateChecklistItem(params.itemId, body, requireUser(user).id),
     {
       body: updateChecklistItemBody,
       params: checklistItemParams,

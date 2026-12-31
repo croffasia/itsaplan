@@ -281,7 +281,7 @@ the web app offers 30/90/180/365 days. The plugin's option is documented as mill
 handler passes the value to `getDate(value, "sec")`, so `API_KEY_DEFAULT_EXPIRES_IN_SEC` is in
 seconds. `maxExpiresIn` is in days, as the plugin reads it. The plugin treats a NULL `expires_at` as
 no expiry. No migration sets one, so a personal key made before v1.0.0 works until its owner
-deletes it.
+deletes it. Deleting an account deletes its keys.
 
 The plugin resolves a key to the owner's session on every better-auth endpoint, and what that
 session sets up there stays after the key is gone: a passkey enrolled with it signs in after the key

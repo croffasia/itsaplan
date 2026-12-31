@@ -920,7 +920,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       detail: {
         summary: 'Delete a user',
         description:
-          'Remove an account from the instance, with its sessions, memberships and preferences. A workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise. The teams and projects it owns alone pass to the owner of their workspace.',
+          'Remove an account from the instance, with its sessions, API keys, memberships and preferences. A workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise. The teams and projects it owns alone pass to the owner of their workspace.',
       },
     },
   )

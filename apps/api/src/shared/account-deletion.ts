@@ -1,4 +1,12 @@
-import { aiAgent, db, documentAsset, projectDocument, user, workspaceManager } from '@repo/db';
+import {
+  aiAgent,
+  apikey,
+  db,
+  documentAsset,
+  projectDocument,
+  user,
+  workspaceManager,
+} from '@repo/db';
 import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
 import { stopAnswersOfAccount } from '#modules/agents/chat/answer-traces';
@@ -115,6 +123,9 @@ export async function deleteAccount(userId: string): Promise<boolean> {
       agents.map((agent) => agent.id),
     );
     await tx.delete(user).where(eq(user.id, userId));
+    // apikey.reference_id has no foreign key to user, so nothing cascades to it. After the
+    // user row, so the cascade locks the agent row before its keys, as regenerateKey does.
+    await tx.delete(apikey).where(eq(apikey.referenceId, userId));
     return { deleted: true, assetKeys: assets.map((asset) => asset.s3Key), image: account.image };
   });
 

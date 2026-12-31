@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { agentRun, apikey, db } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { agentRun, aiAgent, apikey, db } from '@repo/db';
+import { eq, sql } from 'drizzle-orm';
 import { apiKeyApi, authedApi, type Api, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { createRole, listProjectRoles } from '#tests/helpers/roles';
 import { addProjectMember } from '#tests/helpers/members';
@@ -67,6 +67,19 @@ function stubModelEndpoint() {
     },
   });
   return { baseUrl: `http://127.0.0.1:${server.port}/v1`, bodies, stop: () => server.stop(true) };
+}
+
+// Polls until an account deletion waits on a row lock another transaction holds.
+async function waitForUserDeleteOnLock() {
+  for (let i = 0; i < 250; i++) {
+    const [row] = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'
+        AND query ILIKE 'delete from "user"%'`);
+    if (row && row.n > 0) return;
+    await Bun.sleep(20);
+  }
+  throw new Error('The deletion never waited on a lock');
 }
 
 describe('ai agents', () => {
@@ -811,6 +824,33 @@ describe('ai agents', () => {
     });
     expect((await asOwner.documents({ documentId: privatePage.id }).get()).status).toBe(404);
   });
+
+  // regenerateKey locks the agent row and then deletes the bot's keys. A deletion that
+  // took the keys first would deadlock with it, and one of the two would fail.
+  it('deletes an agent while its key is being regenerated', async () => {
+    const { asOwner, teamId } = await setup();
+    const created = await createAgent(asOwner, 'MKT', {
+      name: 'Bot',
+      username: 'bot',
+      kind: 'external',
+    });
+    const { id: agentId, userId } = created.data!.agent;
+    let deletion: Promise<{ status: number }> | undefined;
+    await db.transaction(async (tx) => {
+      await tx
+        .select({ id: aiAgent.id })
+        .from(aiAgent)
+        .where(eq(aiAgent.id, agentId))
+        .for('update');
+      deletion = agents(asOwner, teamId)({ agentId }).delete();
+      await waitForUserDeleteOnLock();
+      await tx.delete(apikey).where(eq(apikey.referenceId, userId));
+    });
+    expect((await deletion!).status).toBe(204);
+    expect((await agents(asOwner, teamId).get()).data).toHaveLength(0);
+    // No route lists the keys of a bot user.
+    expect(await db.select().from(apikey).where(eq(apikey.referenceId, userId))).toEqual([]);
+  }, 20000);
 
   it('rejects a duplicate username with 409', async () => {
     const { asOwner } = await setup();

@@ -16,10 +16,11 @@ import {
   useInvitesQuery,
   useMemberCandidatesQuery,
 } from '@/services/members.service';
+import type { Permissions } from '@/lib/api/endpoints/roles';
 import { useTeamRoleOptionsQuery } from '@/services/roles.service';
 import MemberAddTargets from './MemberAddTargets';
 import MemberPicker from './MemberPicker';
-import { OWNER_VALUE, chosenRole, ownerOffered } from '../../utils/addMemberRole';
+import { OWNER_VALUE, chosenRole, grantableRole, ownerOffered } from '../../utils/addMemberRole';
 import { optionKey, type MemberOption } from '../../utils/memberOption';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,6 +35,7 @@ export default function MemberAddDialog({
   canAdd,
   canInvite,
   canGrantOwner,
+  grantLimit,
   canReadInvites,
   onClose,
 }: {
@@ -45,6 +47,8 @@ export default function MemberAddDialog({
   // An owner bypasses the role matrix, so only a project owner or someone who runs
   // the team hands that rank out, whether by adding a member or by inviting one.
   canGrantOwner: boolean;
+  // The viewer's own permissions, or null for someone who may grant any role.
+  grantLimit: Permissions | null;
   // Reading the pending invites is a permission of its own: whoever may invite
   // without it goes without the "already invited" marker.
   canReadInvites: boolean;
@@ -61,7 +65,7 @@ export default function MemberAddDialog({
   const invitesQuery = useInvitesQuery(projectKey, canInvite && canReadInvites);
 
   const candidates = candidatesQuery.data ?? [];
-  const roles = rolesQuery.data ?? [];
+  const roles = (rolesQuery.data ?? []).filter((r) => grantableRole(r, grantLimit));
   // Start on the default role until another option is picked. Empty until
   // the roles load, so a submit before that cannot fall back to Owner.
   const defaultRoleId = roles.find((r) => r.isDefault)?.id ?? roles[0]?.id;

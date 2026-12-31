@@ -525,6 +525,31 @@ describe('internal agent route tools', () => {
     expect(thread[0]!.resolvedAt).not.toBeNull();
   });
 
+  it('deletes only an archived document', async () => {
+    const { asOwner } = await setup();
+    const tools = await toolsFor(asOwner, [
+      'create_document',
+      'archive_document',
+      'delete_document',
+    ]);
+    const page = (await run(tools, 'create_document', { title: 'Draft' })) as {
+      id: number;
+      version: number;
+    };
+
+    expect(
+      await run(tools, 'delete_document', { documentId: page.id, version: page.version }),
+    ).toEqual({ error: { error: 'Archive this document before deleting it.' } });
+    expect((await asOwner.documents({ documentId: page.id }).get()).status).toBe(200);
+
+    const archived = (await run(tools, 'archive_document', {
+      documentId: page.id,
+      version: page.version,
+    })) as { version: number };
+    await run(tools, 'delete_document', { documentId: page.id, version: archived.version });
+    expect((await asOwner.documents({ documentId: page.id }).get()).status).toBe(404);
+  });
+
   it('adds a file to a document, opens it and deletes it', async () => {
     const { asOwner } = await setup();
     const tools = await toolsFor(asOwner, [

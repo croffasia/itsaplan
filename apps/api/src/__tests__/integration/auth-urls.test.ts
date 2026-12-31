@@ -89,6 +89,23 @@ const EMAIL_LINKS = `
   console.log(JSON.stringify(links));
 `;
 
+// Signs up and reads the relying party a new passkey is registered for.
+const PASSKEY_RP = `
+  const { auth } = await import('@repo/auth');
+  const signUp = await auth.api.signUpEmail({
+    body: { email: 'user@example.test', password: 'test-password-123', name: 'User' },
+    asResponse: true,
+  });
+  const cookie = signUp.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  const res = await auth.handler(
+    new Request(
+      process.env.API_URL + '/api/auth/passkey/generate-register-options',
+      { headers: { cookie } },
+    ),
+  );
+  console.log(JSON.stringify((await res.json()).rp));
+`;
+
 describe('auth URLs from the environment', () => {
   beforeEach(resetDb);
 
@@ -137,6 +154,21 @@ describe('auth URLs from the environment', () => {
     for (const link of Object.values(links)) {
       expect(link).toStartWith('https://example.test/api/api/auth/');
     }
+  });
+
+  // The deploy stacks pass both variables as empty strings when they are unset.
+  it('uses the APP_URL host and the default name for an empty passkey relying party', async () => {
+    const rp = await runAuth(
+      {
+        API_URL: 'https://api.example.test',
+        APP_URL: 'https://app.example.test',
+        PASSKEY_RP_ID: '',
+        PASSKEY_RP_NAME: '',
+      },
+      PASSKEY_RP,
+    );
+
+    expect(rp).toEqual({ id: 'app.example.test', name: "It's a Plan" });
   });
 
   it('refuses to start with an API_URL that is not a URL', async () => {

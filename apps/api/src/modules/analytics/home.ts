@@ -143,7 +143,13 @@ export const homeAnalyticsRoutes = new Elysia({
     {
       query: homeAgentRunFeedQuery,
       response: { 200: AgentRunFeedListResponse, ...commonErrors },
-      detail: { summary: 'List the agent runs of several projects', ...reading },
+      detail: {
+        summary: 'List the agent runs of several projects',
+        description:
+          'The newest agent runs of the projects, newest first: 20 by default, `limit` up to 50. ' +
+          'There is no next page.',
+        ...reading,
+      },
     },
   )
 

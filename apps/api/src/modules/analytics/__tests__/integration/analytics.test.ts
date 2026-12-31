@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { db, issue, issueStatus } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
-import { authedApi, type Api, createProject } from '#tests/helpers/app';
+import { app, authedApi, type Api, createProject } from '#tests/helpers/app';
+import { routeTools } from '#mcp/generate';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
@@ -934,6 +935,12 @@ describe('analytics', () => {
         .projects({ projectKey: 'MKT' })
         ['analytics']['agent-runs'].get({ query: { status: 'nonsense' as unknown as 'failed' } });
       expect(res.status).toBe(400);
+    });
+
+    it('tells MCP clients how many runs the feed returns', () => {
+      const tool = routeTools(app).find((t) => t.name === 'list_agent_runs')!;
+      expect(tool.description).toContain('50');
+      expect(tool.inputSchema.properties.limit).toMatchObject({ description: '1-50. Default 20.' });
     });
   });
 

@@ -1010,7 +1010,7 @@ export async function createTeam(
         projectCount: 0,
         memberCount: 1,
         ownerCount: 1,
-        roleCount: 1,
+        roleCount: 0,
         integrationCount: 0,
         agentCount: 0,
         skillCount: 0,

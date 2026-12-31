@@ -87,7 +87,10 @@ export const TeamResponse = t.Object({
   projectCount: t.Number(),
   memberCount: t.Number(),
   ownerCount: t.Number({ description: 'How many members are owners; the last one cannot leave.' }),
-  roleCount: t.Number({ description: "How many roles the team's projects assign from." }),
+  roleCount: t.Number({
+    description:
+      'How many roles the team made. The system roles every team assigns are not counted.',
+  }),
   integrationCount: t.Number({ description: 'How many integration credentials the team holds.' }),
   agentCount: t.Number({ description: 'How many AI agents the team owns.' }),
   skillCount: t.Number({ description: 'How many agent skills the team library holds.' }),

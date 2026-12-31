@@ -1,4 +1,4 @@
-import { getHTMLFromFragment } from '@tiptap/core';
+import { getHTMLFromFragment, type Attributes } from '@tiptap/core';
 import Heading from '@tiptap/extension-heading';
 import Paragraph from '@tiptap/extension-paragraph';
 import { Fragment, type Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -32,6 +32,11 @@ export const AlignedParagraph = Paragraph.extend({
 });
 
 export const AlignedHeading = Heading.extend({
+  // The tag names the level; an attribute of that name would replace it.
+  addAttributes() {
+    const parent = this.parent!() as Attributes;
+    return { ...parent, level: { ...parent.level, parseHTML: () => null } };
+  },
   addStorage() {
     return {
       markdown: {

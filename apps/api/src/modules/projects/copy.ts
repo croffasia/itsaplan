@@ -44,7 +44,7 @@ import {
   cloneAttachmentObject,
   deleteAttachmentObject,
 } from '#modules/attachments/storage';
-import { assertValidDocumentContentJson, replaceAssetReferences } from '#modules/documents/service';
+import { replaceAssetReferences } from '#modules/documents/service';
 import { copyBlocks, emptiedAction } from '#modules/actions/extensions';
 import { copySections } from './copy-extension';
 import { mapDisplay, mapEffect, mapFilters, mapLayout, type References } from './references';
@@ -696,7 +696,6 @@ export async function copyProject(
         .orderBy(projectDocument.position, projectDocument.id);
       const documentMap = new Map<number, number>();
       for (const d of documentRows) {
-        assertValidDocumentContentJson(d.contentJson);
         const [created] = await tx
           .insert(projectDocument)
           .values({

@@ -17,7 +17,7 @@ import { iso } from '#shared/lib';
 import { listReactions, type CommentReactionRow } from '#modules/issues/reactions';
 import { readableVersions } from '#modules/documents/changes';
 import { listDocumentCommentReactions } from '#modules/documents/comments';
-import { documentJsonOf } from '#modules/documents/markdown';
+import { storedDocumentJson } from '#modules/documents/markdown';
 import { initiativeIssueProjects } from '#modules/initiatives/access';
 import {
   internalCommentProjects,
@@ -368,6 +368,7 @@ async function withEditSizes(
   if (!versions.length) return messages;
   const rows = await db
     .select({
+      id: projectDocumentRevision.id,
       version: projectDocumentRevision.version,
       content: projectDocumentRevision.content,
       contentJson: projectDocumentRevision.contentJson,
@@ -376,9 +377,9 @@ async function withEditSizes(
     .where(
       and(readableVersions(documentId, userId), inArray(projectDocumentRevision.version, versions)),
     );
-  const json = new Map(
-    rows.map((row) => [row.version, row.contentJson ?? documentJsonOf(row.content)]),
-  );
+  const json = new Map<number, Record<string, unknown>>();
+  for (const row of rows)
+    json.set(row.version, await storedDocumentJson(projectDocumentRevision, row));
   return messages.map((message) => {
     if (!message.edit) return message;
     const before = json.get(message.edit.from);

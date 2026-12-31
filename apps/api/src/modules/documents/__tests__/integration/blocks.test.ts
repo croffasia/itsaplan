@@ -3,6 +3,8 @@ import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { documentBlockKey, setDocumentBlockSource } from '#modules/documents/blocks';
+import { db, projectDocument } from '@repo/db';
+import { eq } from 'drizzle-orm';
 
 // A block an extension draws keeps its kind and ref on the page; a reader outside the editor
 // gets its text from the extension.
@@ -106,6 +108,27 @@ describe('document blocks', () => {
     expect(asked[2]).toMatchObject({ reader: { documentId: page.id, userId: null } });
   });
 
+  it('gives a shared link of a page written as Markdown the text of each block it knows', async () => {
+    const { asOwner, docs } = await setup();
+    const page = (await docs.post({ title: 'Notes', content: `Intro\n\n${element('a1')}` })).data!;
+    setDocumentBlockSource(
+      async () =>
+        new Map([
+          [
+            documentBlockKey('template', 'a1'),
+            { markdown: '## Steps\n\nDo it', json: [paragraph('Do it')] },
+          ],
+        ]),
+    );
+
+    const { token } = (await asOwner.documents({ documentId: page.id }).share.post()).data!;
+    const shared = await api.share.document({ token }).get();
+
+    expect(shared.data!.document.contentJson).toMatchObject({
+      content: [paragraph('Intro'), paragraph('Do it')],
+    });
+  });
+
   it('leaves out of a shared link a block whose content is not a valid page', async () => {
     const { asOwner, page } = await setup();
     setDocumentBlockSource(
@@ -168,9 +191,12 @@ describe('document blocks', () => {
       { length: 5_000 },
       (_, i) => `<div data-document-block="a" data-ref="r${i}">`,
     ).join('');
-    const created = await docs.post({ title: 'Unclosed', content });
-    expect(created.status).toBe(201);
-    const page = created.data!;
+    const page = (await docs.post({ title: 'Unclosed', content: 'Old' })).data!;
+    // Written to the database: the API refuses a page nested this deep.
+    await db
+      .update(projectDocument)
+      .set({ content, contentJson: null })
+      .where(eq(projectDocument.id, page.id));
 
     const started = performance.now();
     const read = await asOwner.documents({ documentId: page.id }).get();

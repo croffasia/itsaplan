@@ -3,13 +3,17 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { clearedSection, sectionInUse, type FilterSection } from './FilterMenu';
 
-// The filters in force, one chip per section, each removed on its own or all at once.
+// The filters in force, one chip per section, each removed on its own or all at once. A list
+// whose onChange writes from the state it rendered with, such as the address, passes `onClear`:
+// one onChange per section would keep only the last one.
 export default function FilterChips({
   sections,
   onChange,
+  onClear,
 }: {
   sections: FilterSection[];
   onChange: (key: string, selected: string[]) => void;
+  onClear?: () => void;
 }) {
   const t = useTranslations('common');
   const active = sections.filter(sectionInUse);
@@ -45,7 +49,9 @@ export default function FilterChips({
           size="sm"
           className="ms-auto h-7 text-muted-foreground"
           onClick={() =>
-            active.forEach((section) => onChange(section.key, clearedSection(section)))
+            onClear
+              ? onClear()
+              : active.forEach((section) => onChange(section.key, clearedSection(section)))
           }
         >
           {t('clearFilters')}

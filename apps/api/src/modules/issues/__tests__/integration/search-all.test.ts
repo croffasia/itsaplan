@@ -256,11 +256,19 @@ describe('cross-project issue search', () => {
     for (let i = 1; i <= 3; i++) await createIssue(api, 'MKT', `Zephyr launch ${i}`);
     const ops = await createIssue(api, 'OPS', 'Zephyr');
     const opsId = (await api.projects({ projectKey: 'OPS' }).get()).data!.project.id;
+    const other = authedApi((await signUpTestUser()).cookie);
+    await createProject(other, { key: 'SEC', name: 'Secret' });
+    await createIssue(other, 'SEC', 'Zephyr launch secret');
+    const sec = (await other.projects({ projectKey: 'SEC' }).get()).data!.project.id;
 
     const narrowed = await search(api, { q: 'zephyr launch', projectIds: String(opsId) });
     expect(narrowed.status).toBe(200);
     expect(narrowed.data!.map((hit) => hit.id)).toEqual([ops.id]);
+    const withSec = await search(api, { q: 'zephyr launch', projectIds: `${opsId},${sec}` });
+    expect(withSec.data!.map((hit) => hit.id)).toEqual([ops.id]);
+    expect((await search(api, { q: 'zephyr', projectIds: `${sec}` })).data).toEqual([]);
     expect((await search(api, { q: 'zephyr', projectIds: '' })).data).toEqual([]);
+    expect((await search(api, { q: 'zephyr', projectIds: 'x' })).status).toBe(400);
   });
 
   it('takes at most perProjectLimit hits from each project, five by default', async () => {

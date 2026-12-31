@@ -567,7 +567,6 @@
     "nativeLoadMore": "Daha fazla yükle",
     "nativeConnectSelected": "{count, plural, one {# depoyu bağla} other {# depoyu bağla}}",
     "nativeRepositoriesConnected": "{count, plural, one {# depo bağlandı} other {# depo bağlandı}}",
-    "nativeRepositoryConnectFailed": "Seçilen depolar bağlanamadı.",
     "nativeRepositoryLimit": "Tek seferde en fazla 50 depo bağlayabilirsiniz.",
     "nativeWebhookActive": "Webhook aktif",
     "nativeWebhookError": "İlgilenilmesi gerekiyor",

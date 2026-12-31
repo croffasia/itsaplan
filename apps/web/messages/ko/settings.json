@@ -567,7 +567,6 @@
     "nativeLoadMore": "더 불러오기",
     "nativeConnectSelected": "{count, plural, one {저장소 #개 연결} other {저장소 #개 연결}}",
     "nativeRepositoriesConnected": "{count, plural, one {저장소 #개가 연결되었습니다} other {저장소 #개가 연결되었습니다}}",
-    "nativeRepositoryConnectFailed": "선택한 저장소를 연결할 수 없습니다.",
     "nativeRepositoryLimit": "한 번에 최대 50개의 저장소를 연결할 수 있습니다.",
     "nativeWebhookActive": "웹훅 활성",
     "nativeWebhookError": "확인 필요",

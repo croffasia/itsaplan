@@ -164,7 +164,8 @@ export default function NewIssueModal({
   const [template, setTemplate] = useState<IssueTemplate | null>(null);
   const [applyCount, setApplyCount] = useState(0);
 
-  const createIssue = useCreateIssue();
+  // A refused create shows in the form, which stays open to correct and resend.
+  const createIssue = useCreateIssue({ suppressErrorToast: true });
   const updateIssue = useUpdateIssue(project.project.ref);
   const setFieldValueMutation = useSetFieldValue(project.project.ref);
   const attachments = useNewIssueAttachments(initialFiles);

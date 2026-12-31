@@ -567,7 +567,6 @@
     "nativeLoadMore": "Muat lebih banyak",
     "nativeConnectSelected": "Hubungkan {count, plural, one {# repositori} other {# repositori}}",
     "nativeRepositoriesConnected": "Berhasil menghubungkan {count, plural, one {# repositori} other {# repositori}}",
-    "nativeRepositoryConnectFailed": "Gagal menghubungkan repositori yang dipilih.",
     "nativeRepositoryLimit": "Hubungkan hingga 50 repositori sekaligus.",
     "nativeWebhookActive": "Webhook aktif",
     "nativeWebhookError": "Perlu perhatian",

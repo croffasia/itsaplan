@@ -61,14 +61,13 @@ export default function GitRepositoryPickerDialog({
     });
   }
 
-  async function submit() {
-    try {
-      await connect.mutateAsync([...selected]);
-      toast.success(t('nativeRepositoriesConnected', { count: selected.size }));
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('nativeRepositoryConnectFailed'));
-    }
+  function submit() {
+    connect.mutate([...selected], {
+      onSuccess: () => {
+        toast.success(t('nativeRepositoriesConnected', { count: selected.size }));
+        onOpenChange(false);
+      },
+    });
   }
 
   if (!open) return null;
@@ -87,7 +86,7 @@ export default function GitRepositoryPickerDialog({
           <Button
             type="button"
             disabled={selected.size === 0 || connect.isPending}
-            onClick={() => void submit()}
+            onClick={submit}
           >
             {connect.isPending
               ? t('nativeConnecting')

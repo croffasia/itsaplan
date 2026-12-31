@@ -44,8 +44,7 @@
     "noCycle": "Aucun cycle",
     "submit": "Déplacer les tickets",
     "moving": "Déplacement…",
-    "moved": "{count, plural, one {# ticket déplacé} other {# tickets déplacés}}",
-    "failed": "Impossible de déplacer les tickets"
+    "moved": "{count, plural, one {# ticket déplacé} other {# tickets déplacés}}"
   },
   "finish": {
     "action": "Terminer le cycle",
@@ -64,7 +63,6 @@
     "title": "Supprimer le cycle",
     "description": "<b>{cycle}</b> est supprimé définitivement. {count, plural, =0 {Il ne contient aucun ticket.} one {# ticket reste sans cycle.} other {# tickets restent sans cycle.}}"
   },
-  "dragFailed": "Impossible de déplacer le cycle",
   "notFound": "Cycle introuvable.",
   "defaultName": "Sprint {n}",
   "tabs": {

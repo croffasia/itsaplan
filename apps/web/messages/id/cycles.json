@@ -44,8 +44,7 @@
     "noCycle": "Tanpa cycle",
     "submit": "Pindahkan issue",
     "moving": "Memindahkan…",
-    "moved": "{count, plural, one {# issue dipindahkan} other {# issue dipindahkan}}",
-    "failed": "Gagal memindahkan issue"
+    "moved": "{count, plural, one {# issue dipindahkan} other {# issue dipindahkan}}"
   },
   "finish": {
     "action": "Selesaikan cycle",
@@ -64,7 +63,6 @@
     "title": "Hapus cycle",
     "description": "<b>{cycle}</b> dihapus secara permanen. {count, plural, =0 {Tidak ada issue di dalamnya.} one {# issue tetap ada, tanpa cycle.} other {# issue tetap ada, tanpa cycle.}}"
   },
-  "dragFailed": "Gagal memindahkan cycle",
   "notFound": "Cycle tidak ditemukan.",
   "defaultName": "Sprint {n}",
   "tabs": {

@@ -44,8 +44,7 @@
     "noCycle": "No cycle",
     "submit": "Move issues",
     "moving": "Moving…",
-    "moved": "{count, plural, one {# issue moved} other {# issues moved}}",
-    "failed": "Could not move the issues"
+    "moved": "{count, plural, one {# issue moved} other {# issues moved}}"
   },
   "finish": {
     "action": "Finish cycle",
@@ -64,7 +63,6 @@
     "title": "Delete cycle",
     "description": "<b>{cycle}</b> is deleted for good. {count, plural, =0 {It holds no issues.} one {# issue is left without a cycle.} other {# issues are left without a cycle.}}"
   },
-  "dragFailed": "Could not move the cycle",
   "notFound": "Cycle not found.",
   "defaultName": "Sprint {n}",
   "tabs": {

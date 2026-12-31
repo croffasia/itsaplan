@@ -567,7 +567,6 @@
     "nativeLoadMore": "Mehr laden",
     "nativeConnectSelected": "{count, plural, one {# Repository verbinden} other {# Repositories verbinden}}",
     "nativeRepositoriesConnected": "{count, plural, one {# Repository verbunden} other {# Repositories verbunden}}",
-    "nativeRepositoryConnectFailed": "Ausgewählte Repositories konnten nicht verbunden werden.",
     "nativeRepositoryLimit": "Höchstens 50 Repositories auf einmal verbinden.",
     "nativeWebhookActive": "Webhook aktiv",
     "nativeWebhookError": "Benötigt Aufmerksamkeit",

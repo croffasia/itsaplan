@@ -41,7 +41,8 @@ export default function IssueAttachmentsPanel({
   const tCommon = useTranslations('common');
   const attachmentsQuery = useAttachmentsQuery(issueId);
   const items = attachmentsQuery.data ?? [];
-  const uploadAttachment = useUploadAttachment();
+  // The panel shows a refused upload above its files.
+  const uploadAttachment = useUploadAttachment({ suppressErrorToast: true });
   const deleteAttachment = useDeleteAttachment(issueId);
   const limits = useStorageSettingsQuery().data;
   const { can } = usePermissions();

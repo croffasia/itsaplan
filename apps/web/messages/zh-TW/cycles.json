@@ -44,8 +44,7 @@
     "noCycle": "不屬於任何週期",
     "submit": "移動工作項目",
     "moving": "正在移動…",
-    "moved": "{count, plural, other {已移動 # 個工作項目}}",
-    "failed": "無法移動工作項目"
+    "moved": "{count, plural, other {已移動 # 個工作項目}}"
   },
   "finish": {
     "action": "結束週期",
@@ -64,7 +63,6 @@
     "title": "刪除週期",
     "description": "<b>{cycle}</b> 將被永久刪除。{count, plural, =0 {裡面沒有工作項目。} other {# 個工作項目會保留，但不再屬於任何週期。}}"
   },
-  "dragFailed": "無法移動週期",
   "notFound": "未找到週期。",
   "defaultName": "迭代 {n}",
   "tabs": {

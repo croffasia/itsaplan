@@ -60,15 +60,17 @@ export default function IssueDevelopmentLinkDialog({
     }
   }, [open, repositoryId, repositoriesQuery.data]);
 
-  async function submit() {
+  function submit() {
     if (repositoryId === null || selectedNumber === null) return;
-    try {
-      await link.mutateAsync({ repositoryId, number: selectedNumber });
-      toast.success(t('linkedSuccess'));
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('linkFailed'));
-    }
+    link.mutate(
+      { repositoryId, number: selectedNumber },
+      {
+        onSuccess: () => {
+          toast.success(t('linkedSuccess'));
+          onOpenChange(false);
+        },
+      },
+    );
   }
 
   if (!open) return null;
@@ -87,7 +89,7 @@ export default function IssueDevelopmentLinkDialog({
           <Button
             type="button"
             disabled={selectedNumber === null || link.isPending}
-            onClick={() => void submit()}
+            onClick={submit}
           >
             {link.isPending ? t('linking') : t('linkPullRequest')}
           </Button>

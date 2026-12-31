@@ -44,8 +44,7 @@
     "noCycle": "Nenhum ciclo",
     "submit": "Mover issues",
     "moving": "Movendo…",
-    "moved": "{count, plural, one {# issue movida} other {# issues movidas}}",
-    "failed": "Não foi possível mover as issues"
+    "moved": "{count, plural, one {# issue movida} other {# issues movidas}}"
   },
   "finish": {
     "action": "Concluir ciclo",
@@ -64,7 +63,6 @@
     "title": "Excluir ciclo",
     "description": "<b>{cycle}</b> é excluído permanentemente. {count, plural, =0 {Ele não contém issues.} one {# issue fica sem ciclo.} other {# issues ficam sem ciclo.}}"
   },
-  "dragFailed": "Não foi possível mover o ciclo",
   "notFound": "Ciclo não encontrado.",
   "defaultName": "Sprint {n}",
   "tabs": {

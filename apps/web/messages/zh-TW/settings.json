@@ -567,7 +567,6 @@
     "nativeLoadMore": "載入更多",
     "nativeConnectSelected": "連線 {count} 個存放庫",
     "nativeRepositoriesConnected": "已連線 {count} 個存放庫",
-    "nativeRepositoryConnectFailed": "無法連線所選存放庫。",
     "nativeRepositoryLimit": "每次最多連線 50 個存放庫。",
     "nativeWebhookActive": "Webhook 已啟用",
     "nativeWebhookError": "需要處理",

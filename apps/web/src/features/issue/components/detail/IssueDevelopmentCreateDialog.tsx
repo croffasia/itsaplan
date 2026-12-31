@@ -75,24 +75,19 @@ export default function IssueDevelopmentCreateDialog({
     if (!targetBranch && defaultBranch) setTargetBranch(defaultBranch);
   }, [defaultBranch, identifier, issueTitle, open, targetBranch, title]);
 
-  async function submit() {
+  function submit() {
     if (repositoryId === null) return;
     const magicWord = relation === 'closes' ? 'Fixes' : 'Refs';
     const description = [notes.trim(), `${magicWord} ${identifier}`].filter(Boolean).join('\n\n');
-    try {
-      await create.mutateAsync({
-        repositoryId,
-        sourceBranch,
-        targetBranch,
-        title: title.trim(),
-        description,
-        draft,
-      });
-      toast.success(t('createdSuccess'));
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('createFailed'));
-    }
+    create.mutate(
+      { repositoryId, sourceBranch, targetBranch, title: title.trim(), description, draft },
+      {
+        onSuccess: () => {
+          toast.success(t('createdSuccess'));
+          onOpenChange(false);
+        },
+      },
+    );
   }
 
   const valid =
@@ -115,7 +110,7 @@ export default function IssueDevelopmentCreateDialog({
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
-          <Button type="button" disabled={!valid || create.isPending} onClick={() => void submit()}>
+          <Button type="button" disabled={!valid || create.isPending} onClick={submit}>
             {create.isPending ? t('creating') : t('createPullRequest')}
           </Button>
         </>

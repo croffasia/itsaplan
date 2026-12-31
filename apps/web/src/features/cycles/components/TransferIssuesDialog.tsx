@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
-import { ApiError } from '@/lib/api/core/client';
 import { formatShortDate } from '@/utils/dates';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { emphasis } from '@/utils/emphasis';
@@ -66,17 +65,16 @@ export default function TransferIssuesDialog({
     if (landOnProgress) router.push(cycleHref(ws, source, cycle, 'progress'));
   };
 
-  const submit = async () => {
-    try {
-      const { moved } = await transfer.mutateAsync({
-        id: cycle.id,
-        targetCycleId: target === NO_CYCLE ? null : Number(target),
-      });
-      toast.success(t('moved', { count: moved }));
-      close();
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t('failed'));
-    }
+  const submit = () => {
+    transfer.mutate(
+      { id: cycle.id, targetCycleId: target === NO_CYCLE ? null : Number(target) },
+      {
+        onSuccess: ({ moved }) => {
+          toast.success(t('moved', { count: moved }));
+          close();
+        },
+      },
+    );
   };
 
   return (
@@ -107,7 +105,7 @@ export default function TransferIssuesDialog({
           <Button variant="ghost" onClick={close}>
             {tCommon('cancel')}
           </Button>
-          <Button disabled={transfer.isPending} onClick={() => void submit()}>
+          <Button disabled={transfer.isPending} onClick={submit}>
             {transfer.isPending ? t('moving') : t('submit')}
           </Button>
         </div>

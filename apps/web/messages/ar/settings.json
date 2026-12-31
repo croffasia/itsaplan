@@ -567,7 +567,6 @@
     "nativeLoadMore": "تحميل المزيد",
     "nativeConnectSelected": "ربط {count} من المستودعات",
     "nativeRepositoriesConnected": "تم ربط {count} من المستودعات",
-    "nativeRepositoryConnectFailed": "تعذّر ربط المستودعات المحددة.",
     "nativeRepositoryLimit": "يمكن ربط ما يصل إلى 50 مستودعًا في كل مرة.",
     "nativeWebhookActive": "خطاف الويب نشط",
     "nativeWebhookError": "يتطلب الانتباه",

@@ -16,7 +16,7 @@ export function useAttachmentsQuery(id: number, enabled = true) {
   return useQuery({ queryKey: qk.attachments(id), queryFn: () => listAttachments(id), enabled });
 }
 
-export function useUploadAttachment() {
+export function useUploadAttachment(meta?: { suppressErrorToast: true }) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -28,6 +28,7 @@ export function useUploadAttachment() {
       file: File;
       internal?: boolean;
     }): Promise<Attachment> => uploadAttachment(issueId, file, internal),
+    meta,
     onSuccess: (_data, { issueId }) =>
       void qc.invalidateQueries({ queryKey: qk.attachments(issueId) }),
   });

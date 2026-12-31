@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { signIn } from '@/lib/auth-client';
 import { useRefusalMessage } from '@/hooks/useRefusalMessage';
+import { MAGIC_LINK_ERROR_PATH } from '@/utils/authRefusals';
 
 export function useConfirmSession(userId: string, email: string, onConfirmed: () => void) {
   const t = useTranslations('account.security');
@@ -63,7 +64,7 @@ export function useConfirmSession(userId: string, email: string, onConfirmed: ()
         const result = await signIn.magicLink({
           email,
           callbackURL: `${window.location.origin}/account/security`,
-          errorCallbackURL: `${window.location.origin}/login`,
+          errorCallbackURL: `${window.location.origin}${MAGIC_LINK_ERROR_PATH}`,
         });
         if (result.error) throw result.error;
         setLinkSent(true);

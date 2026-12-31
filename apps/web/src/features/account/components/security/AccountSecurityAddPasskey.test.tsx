@@ -315,7 +315,7 @@ describe('AccountSecurityConfirmSession', () => {
       {
         email,
         callbackURL: 'https://example.test/account/security',
-        errorCallbackURL: 'https://example.test/login',
+        errorCallbackURL: 'https://example.test/login?via=magic-link',
       },
     ]);
     assert.ok(

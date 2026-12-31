@@ -37,3 +37,8 @@ export function authRefusalKey(
     ? AUTH_REFUSAL_KEYS[code as keyof typeof AUTH_REFUSAL_KEYS]
     : undefined;
 }
+
+// A magic link and an address confirmation link both fail with INVALID_TOKEN, and only the
+// magic link fails that way once expired or used. So a magic link comes back to the sign-in
+// screen with this mark, which tells the two apart.
+export const MAGIC_LINK_ERROR_PATH = '/login?via=magic-link';

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
-import { AuthError, EmailNotConfirmedError, authError } from './auth.service';
+import * as sdk from '@/lib/auth-client';
+import { AuthError, EmailNotConfirmedError, authError, sendMagicLink } from './auth.service';
+
+const { spyOn } = createRequire(import.meta.url)('bun:test') as {
+  spyOn: (target: object, method: string) => { mockRestore: () => void };
+};
 
 describe('authError', () => {
   // The form words a refusal by these, since the server's message is English.
@@ -39,5 +45,33 @@ describe('authError', () => {
       status: 403,
     });
     assert.ok(!(error instanceof EmailNotConfirmedError));
+  });
+});
+
+describe('sendMagicLink', () => {
+  // The sign-in screen tells a refused magic link from a refused confirmation link by this
+  // mark: both come back with INVALID_TOKEN.
+  it('brings a refused link back to the sign-in screen marked as a magic link', async () => {
+    const inputs: unknown[] = [];
+    const spy = spyOn(sdk, 'signIn');
+    Object.assign(sdk.signIn, {
+      magicLink: async (input: unknown) => {
+        inputs.push(input);
+        return { data: { status: true }, error: null };
+      },
+    });
+    try {
+      await sendMagicLink('ada@example.test', '/acme');
+    } finally {
+      spy.mockRestore();
+    }
+
+    assert.deepEqual(inputs, [
+      {
+        email: 'ada@example.test',
+        callbackURL: '/acme',
+        errorCallbackURL: '/login?via=magic-link',
+      },
+    ]);
   });
 });

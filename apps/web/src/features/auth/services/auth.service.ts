@@ -6,6 +6,7 @@ import {
   sendVerificationEmail,
 } from '@/lib/auth-client';
 import type { Locale } from '@/i18n/locales';
+import { MAGIC_LINK_ERROR_PATH } from '@/utils/authRefusals';
 
 // Where a link in an email lands the reader. The auth handler runs on the API
 // origin, so every link it builds needs the web origin passed in explicitly —
@@ -127,7 +128,7 @@ export async function sendMagicLink(email: string, returnTo: string): Promise<vo
   const result = await signIn.magicLink({
     email,
     callbackURL: appUrl(returnTo),
-    errorCallbackURL: appUrl('/login'),
+    errorCallbackURL: appUrl(MAGIC_LINK_ERROR_PATH),
   });
   if (result.error) throw authError(result.error);
 }

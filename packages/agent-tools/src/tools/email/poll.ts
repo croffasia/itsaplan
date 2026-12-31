@@ -120,24 +120,24 @@ export async function pollInbox(
 
       const batchUids = found.slice(0, limit);
       const hasMore = found.length > batchUids.length;
-      const fetched = await client.fetchAll(
-        batchUids,
-        { uid: true, envelope: true, internalDate: true, bodyStructure: true },
-        { uid: true },
-      );
-      fetched.sort((a, b) => a.uid - b.uid);
-
       const messages: IncomingEmailMessage[] = [];
-      for (const msg of fetched) {
-        // A row with neither is a flag update the server sent during the fetch.
-        if (!msg.envelope && !msg.bodyStructure) continue;
+      // One at a time: fetchOne merges the rows of a message, and fetchAll can drop messages when
+      // it retries a throttled fetch.
+      for (const uid of batchUids) {
+        const msg = await client.fetchOne(
+          String(uid),
+          { uid: true, envelope: true, internalDate: true, bodyStructure: true },
+          { uid: true },
+        );
+        // A message that is gone has no row, or only that of an earlier flag update.
+        if (!msg || (!msg.envelope && !msg.bodyStructure)) continue;
         const parts = messageParts(msg.bodyStructure);
         const bodyPart = parts.text ?? parts.html;
         let text = '';
         let truncated = false;
         if (bodyPart) {
           try {
-            const buf = await downloadPart(client, msg.uid, bodyPart, maxBodyBytes + 1);
+            const buf = await downloadPart(client, uid, bodyPart, maxBodyBytes + 1);
             if (buf) {
               if (buf.length > maxBodyBytes) truncated = true;
               const raw = buf.subarray(0, maxBodyBytes).toString('utf8');
@@ -157,7 +157,7 @@ export async function pollInbox(
         const messageId = msg.envelope?.messageId?.trim() || null;
         messages.push({
           folder,
-          uid: msg.uid,
+          uid,
           uidValidity,
           messageId,
           date: isoDate(msg.envelope?.date ?? msg.internalDate),

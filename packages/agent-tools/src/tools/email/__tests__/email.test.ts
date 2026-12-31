@@ -55,14 +55,15 @@ const imap = {
   },
   searchUids: [5, 9, 7] as number[] | false,
   searchCalls: [] as unknown[],
-  fetchAllCalls: [] as unknown[],
   query: undefined as unknown,
   calls: [] as unknown[][],
   appended: [] as { path: string; raw: string; flags: string[] }[],
   structure: undefined as unknown,
   parts: {} as Record<string, string>,
   big: undefined as string | undefined,
-  extraRows: [] as unknown[],
+  // What fetchAll yields in place of one whole row for each message.
+  onFetchAll: undefined as ((rows: { uid: number }[]) => unknown[]) | undefined,
+  gone: undefined as number | undefined,
   // Stands in for a download, by its number from 1.
   onDownload: undefined as ((count: number) => unknown) | undefined,
   downloads: 0,
@@ -100,7 +101,6 @@ class FakeImapFlow {
     return imap.searchUids;
   }
   async fetchAll(uids: number[]) {
-    imap.fetchAllCalls.push(uids);
     const rows = uids.map((uid) => ({
       uid,
       flags: new Set(uid === 9 ? ['\\Seen'] : []),
@@ -113,15 +113,16 @@ class FakeImapFlow {
         to: [address('', 'agent@example.com')],
       },
     }));
-    return [...rows, ...imap.extraRows];
+    return imap.onFetchAll?.(rows) ?? rows;
   }
   async fetchOne(uid: string) {
     if (imap.ended) throw new Error('Connection not available');
+    if (imap.gone === Number(uid)) return false;
     return {
       uid: Number(uid),
       flags: new Set(['\\Seen']),
       headers: Buffer.from('References: <a@x>\r\n <b@x>\r\n'),
-      bodyStructure: imap.structure,
+      bodyStructure: imap.structure ?? { part: '1', type: 'text/plain' },
       envelope: {
         subject: 'Invoice',
         messageId: '<c@x>',
@@ -190,13 +191,13 @@ describe('email', () => {
       mailbox: { path: 'INBOX', exists: 3, uidValidity: 100n, uidNext: 10 },
       searchUids: [5, 9, 7],
       searchCalls: [],
-      fetchAllCalls: [],
       calls: [],
       appended: [],
       structure: undefined,
       parts: {},
       big: undefined,
-      extraRows: [],
+      onFetchAll: undefined,
+      gone: undefined,
       onDownload: undefined,
       downloads: 0,
       ended: false,
@@ -461,7 +462,6 @@ describe('email', () => {
       });
       expect(imap.opened).toEqual([['INBOX', { readOnly: true }]]);
       expect(imap.searchCalls).toEqual([]);
-      expect(imap.fetchAllCalls).toEqual([]);
     });
 
     it('falls back to searching all UIDs when uidNext is absent on baseline', async () => {
@@ -496,8 +496,8 @@ describe('email', () => {
       expect(res.cursor).toEqual({ uidValidity: '500', lastUid: 43 });
       expect(res.hasMore).toBe(false);
       expect(res.messages.map((m) => [m.uid, m.subject, m.messageId, m.text])).toEqual([
-        [42, 'm42', '<m42@example.com>', 'Hello from mail'],
-        [43, 'm43', '<m43@example.com>', 'Hello from mail'],
+        [42, 'Invoice', '<c@x>', 'Hello from mail'],
+        [43, 'Invoice', '<c@x>', 'Hello from mail'],
       ]);
     });
 
@@ -509,7 +509,6 @@ describe('email', () => {
         messages: [],
         hasMore: false,
       });
-      expect(imap.fetchAllCalls).toEqual([]);
     });
 
     it('caps per-tick batch size and reports hasMore while advancing cursor only through the batch', async () => {
@@ -587,9 +586,36 @@ describe('email', () => {
       });
 
       it('takes no message from a flag update that arrives during the fetch', async () => {
-        imap.extraRows = [{ uid: 42, flags: new Set(['\\Seen']) }];
+        imap.onFetchAll = (rows) => [...rows, { uid: 42, flags: new Set(['\\Seen']) }];
         const res = await pollInbox(password, cursor);
         expect(res.messages.map((m) => m.uid)).toEqual([42, 43]);
+      });
+
+      it('takes every message when a flag update precedes a throttled fetch', async () => {
+        // The retry skips every row up to the highest UID it yielded, the flag update included.
+        imap.onFetchAll = () => [{ uid: 43, flags: new Set(['\\Seen']) }];
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => m.uid)).toEqual([42, 43]);
+      });
+
+      it('takes one whole message from metadata split over two rows', async () => {
+        imap.onFetchAll = (rows) =>
+          rows.flatMap((row) => [
+            { ...row, bodyStructure: undefined },
+            { ...row, envelope: undefined },
+          ]);
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => [m.uid, m.from, m.text])).toEqual([
+          [42, 'Ann <ann@example.com>', 'Body'],
+          [43, 'Ann <ann@example.com>', 'Body'],
+        ]);
+      });
+
+      it('skips a message that is gone before its fetch', async () => {
+        imap.gone = 42;
+        const res = await pollInbox(password, cursor);
+        expect(res.cursor.lastUid).toBe(43);
+        expect(res.messages.map((m) => m.uid)).toEqual([43]);
       });
 
       it('sets no baseline when the server refuses the search for it', async () => {

@@ -855,11 +855,14 @@ function createAuth() {
           return;
         }
 
+        // better-auth passes a route's pattern as the path, so the callback is
+        // '/callback/:id' and the provider comes from its params.
+        const onCallback = ctx.path === '/callback/:id';
         const provider =
           ctx.path === '/sign-in/social' || ctx.path === '/link-social'
             ? (ctx.body as { provider?: string } | undefined)?.provider
-            : ctx.path.startsWith('/callback/')
-              ? ctx.path.slice('/callback/'.length)
+            : onCallback
+              ? ctx.params?.id
               : undefined;
         // No screen links an OIDC identity to the signed-in account, and better-auth
         // already attaches a sign-in to a matching confirmed address on its own.
@@ -869,23 +872,23 @@ function createAuth() {
 
         // Both halves of an OAuth round trip: starting it and coming back from it. This
         // is where the stored settings are loaded into the provider, so a request never
-        // runs on a value the owner has since changed. The OIDC refusal carries a code
-        // because the callback turns it into the ?error= it redirects with; without one
-        // the callback fails the request instead.
+        // runs on a value the owner has since changed, and a replica that did not serve
+        // the start still has the provider. The web words a refusal by its code. The
+        // callback is a browser navigation, so there the code goes to the sign-in page
+        // as ?error=: an error thrown here skips the callback's own error redirect.
+        const refuse = (code: string, message: string) =>
+          onCallback
+            ? ctx.redirect(`${oauthErrorURL}?error=${code}`)
+            : new APIError('FORBIDDEN', { code, message });
         if (provider === OIDC_PROVIDER_ID) {
           if (!(await refreshOidcProvider())) {
-            throw new APIError('FORBIDDEN', {
-              code: 'OIDC_DISABLED',
-              message: 'Single sign-on is disabled on this instance',
-            });
+            throw refuse('OIDC_DISABLED', 'Single sign-on is disabled on this instance');
           }
           return;
         }
         if (provider === 'google') {
           if (!(await refreshGoogleOptions())) {
-            throw new APIError('FORBIDDEN', {
-              message: 'Google sign-in is disabled on this instance',
-            });
+            throw refuse('GOOGLE_DISABLED', 'Google sign-in is disabled on this instance');
           }
           return;
         }

@@ -26,6 +26,11 @@ describe('authRefusalKey', () => {
     assert.equal(authRefusalKey('EMAIL_NOT_VERIFIED'), 'emailNotVerified');
   });
 
+  it('names a sign-in provider that is turned off', () => {
+    assert.equal(authRefusalKey('OIDC_DISABLED'), 'ssoDisabled');
+    assert.equal(authRefusalKey('GOOGLE_DISABLED'), 'googleDisabled');
+  });
+
   it('names a rate-limited request by its status, which carries no code', () => {
     assert.equal(authRefusalKey(undefined, 429), 'tooManyRequests');
   });

@@ -84,6 +84,14 @@ describe('useRefusalMessage', () => {
     );
   });
 
+  it('words a refused single sign-on or Google start in the visitor language', () => {
+    const spanish = { locale: 'es-ES', messages: { auth: es } };
+    const sso = refusal('Single sign-on is disabled on this instance', 'OIDC_DISABLED', 403);
+    const google = refusal('Google sign-in is disabled on this instance', 'GOOGLE_DISABLED', 403);
+    assert.equal(render(sso, spanish), es.errors.ssoDisabled);
+    assert.equal(render(google, spanish), es.errors.googleDisabled);
+  });
+
   it('words a rate-limited request by its status', () => {
     const err = refusal('Too many requests. Please try again later.', undefined, 429);
     assert.equal(render(err), auth.errors.tooManyRequests);

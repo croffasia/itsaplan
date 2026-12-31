@@ -187,8 +187,11 @@ to prove it owns the address's domain first, and is not part of this repository.
 while this provider changes in god mode without a restart. So better-auth holds a proxy
 (`oidcProvider`, registered by the `instanceOidc` plugin), and `refreshOidcProvider()` in
 `hooks.before` builds the real provider with genericOAuth from the stored settings whenever they
-change, on both halves of the round trip. When the provider is off or incomplete, the request is
-refused with `OIDC_DISABLED`.
+change, on both halves of the round trip. better-auth passes the callback's route pattern,
+`/callback/:id`, as the path, so the hook reads the provider from the route's `id` param. When the
+provider is off or incomplete, the start is refused with 403 `OIDC_DISABLED`, and the callback
+redirects to `/login?error=OIDC_DISABLED`, so a round trip started before the provider was turned
+off opens no session.
 
 The redirect URI registered with the identity provider is `OIDC_REDIRECT_URI`,
 `/api/auth/oauth2/callback/oidc`. The api passes that path on to better-auth's
@@ -237,7 +240,8 @@ can change them without a restart.
 better-auth builds the provider list once per process, on first use, but the provider keeps that
 object by reference and reads `clientId` / `clientSecret` off it on every call. So
 `refreshGoogleOptions()` in `hooks.before` reloads it on `/sign-in/social`, `/link-social` and
-`/callback/google`, and refuses the request when the credentials are missing or the toggle is off.
+`/callback/google`. When the credentials are missing or the toggle is off, the start is refused
+with 403 `GOOGLE_DISABLED` and the callback redirects to `/login?error=GOOGLE_DISABLED`.
 
 By default a provider address that has an account but no link to that identity signs into the
 account only when the provider reports the address verified and the account's email is confirmed.

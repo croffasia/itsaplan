@@ -46,7 +46,8 @@ import {
 import type { Command, CommandSection } from '@/utils/commands';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
-// Every place the palette can navigate to, filtered by what the viewer may read.
+// Every place the palette can navigate to, filtered by what the viewer may open: a section by
+// the action it names to view it (read unless set).
 // The destinations mirror the sidebars one-to-one: the project panel, the project
 // settings nav (useSettingsNavGroups, which already applies the permission gate),
 // the rail tools, the account pages and god mode. Grouped under one "Sections"
@@ -118,7 +119,7 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
     addWork('documents');
     addWork('notes');
     for (const s of aiTeamSections) {
-      if (can(s.resource, 'read'))
+      if (can(s.resource, s.viewAction ?? 'read'))
         add(
           `nav.ai-team.${s.slug}`,
           sectionText(s.slug).label,

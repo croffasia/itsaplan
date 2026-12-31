@@ -15,7 +15,7 @@ import SidebarNavSubmenu from '@/components/layout/SidebarNavSubmenu';
 import { useProjectGroupOpen } from './hooks/useProjectGroupOpen';
 
 // The AI Team group of a project's panel, folding under its label: the project's agents, then the
-// AI Team sections the viewer may read. Nothing when none of them is readable.
+// AI Team sections the viewer may open, by each one's view action. Nothing when none of them is.
 export default function SidebarProjectAiTeam({ projectKey }: { projectKey: string }) {
   const t = useTranslations('nav');
   const sectionText = useSettingsSectionText();
@@ -23,7 +23,7 @@ export default function SidebarProjectAiTeam({ projectKey }: { projectKey: strin
   const ws = useWorkspaceSlug();
   const { aiTeamSection } = useShellRoute();
   const { can } = usePermissions();
-  const sections = useAiTeamSections().filter((s) => can(s.resource, 'read'));
+  const sections = useAiTeamSections().filter((s) => can(s.resource, s.viewAction ?? 'read'));
   const showAgents = can(AI_AGENTS_SECTION.resource, 'read');
   const fold = useProjectGroupOpen('ai-team');
   if (sections.length === 0 && !showAgents) return null;

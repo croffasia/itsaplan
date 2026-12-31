@@ -4,7 +4,13 @@ import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/services/queryKeys';
 import { useAuthConfigQuery } from '@/services/authConfig.service';
-import { accountInfo, linkSocial, listAccounts, unlinkAccount } from '@/lib/auth-client';
+import {
+  accountInfo,
+  linkSocial,
+  listAccounts,
+  requestPasswordReset,
+  unlinkAccount,
+} from '@/lib/auth-client';
 
 // Data for the Accounts page: the sign-in providers connected to the account, read
 // and changed through better-auth (so its baseURL and the session cookie are reused).
@@ -62,6 +68,22 @@ export function useDisconnectProvider() {
       if (error) throw new Error(error.message ?? t('disconnectFailed'));
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.linkedAccounts }),
+  });
+}
+
+// Mails the account a link to set its password. better-auth's reset creates the password
+// when the account has none. The reset screen signs back in with it, since the reset ends
+// every session of the account.
+export function useSendSetPasswordLink() {
+  const t = useTranslations('account.accounts');
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const { error } = await requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/reset-password?email=${encodeURIComponent(email)}`,
+      });
+      if (error) throw new Error(error.message ?? t('setPasswordLinkFailed'));
+    },
   });
 }
 

@@ -137,6 +137,7 @@
     "noType": "{project} نوع «{name}» ندارد.",
     "noCycle": "سیکل «{name}» در {project} نیست.",
     "noMember": "{name} عضو {project} نیست.",
+    "initiativesOff": "ابتکارها در {project} غیرفعال هستند.",
     "moved": "با شناسه {identifier} منتقل شد"
   },
   "boards": {

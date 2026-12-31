@@ -137,6 +137,7 @@
     "noType": "{project} non ha il tipo «{name}».",
     "noCycle": "Il ciclo «{name}» non è in {project}.",
     "noMember": "{name} non è membro di {project}.",
+    "initiativesOff": "Le iniziative sono disattivate in {project}.",
     "moved": "Spostato come {identifier}"
   },
   "boards": {

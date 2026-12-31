@@ -278,7 +278,8 @@ const canAssign = (project: ProjectDetail, userId: string) =>
 
 // What a new issue on the board takes into `target`: the column, type and labels of the
 // same names there, and its initiative, which is of the whole workspace. A cycle or person
-// `target` has no counterpart for is left to the dialog's own defaults.
+// `target` has no counterpart for, or an initiative while `target` has initiatives off, is
+// left to the dialog's own defaults.
 export function localDefaults(
   project: ProjectDetail,
   target: ProjectDetail,
@@ -296,6 +297,7 @@ export function localDefaults(
   }
   if (out.cycleId != null && !target.plannedCycles.some((c) => c.id === out.cycleId))
     delete out.cycleId;
+  if (out.initiativeId != null && !target.project.initiativesEnabled) delete out.initiativeId;
   if (out.assigneeUserId != null && !canAssign(target, out.assigneeUserId))
     delete out.assigneeUserId;
   if (out.delegateUserId != null && !canAssign(target, out.delegateUserId))
@@ -305,7 +307,7 @@ export function localDefaults(
 
 // Why a drop on the board cannot be written, with the name the message shows.
 type DropRefusal = {
-  reason: 'otherProject' | 'noColumn' | 'noType' | 'noCycle' | 'noMember';
+  reason: 'otherProject' | 'noColumn' | 'noType' | 'noCycle' | 'initiativesOff' | 'noMember';
   name: string;
 };
 
@@ -368,6 +370,9 @@ export function localDrop(
   if (patch.cycleId != null && !own.plannedCycles.some((c) => c.id === patch.cycleId)) {
     const name = project.plannedCycles.find((c) => c.id === patch.cycleId)?.name ?? '';
     return { refused: { reason: 'noCycle', name } };
+  }
+  if (patch.initiativeId != null && !own.project.initiativesEnabled) {
+    return { refused: { reason: 'initiativesOff', name: '' } };
   }
   for (const userId of [patch.assigneeUserId, patch.delegateUserId]) {
     if (userId != null && !canAssign(own, userId)) {

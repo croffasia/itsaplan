@@ -137,6 +137,7 @@
     "noType": "لا يحتوي {project} على النوع «{name}».",
     "noCycle": "الدورة «{name}» ليست في {project}.",
     "noMember": "{name} ليس عضوًا في {project}.",
+    "initiativesOff": "المبادرات غير مفعّلة في {project}.",
     "moved": "نُقل باسم {identifier}"
   },
   "boards": {

@@ -144,7 +144,7 @@
     "saved": "Project updated",
     "project": "Project",
     "projectHint": "The key prefixes every issue and cannot change.",
-    "projectHintOldKey": "The key prefixes every issue. This one does not form issue links, so a team owner or manager can replace it once, from the team's project list.",
+    "projectHintOldKey": "The key prefixes every issue. This one was stored before the current key rules, so a team owner or manager can replace it once, from the team's project list.",
     "key": "Key",
     "ownerOnly": "Only a project owner changes the name and description.",
     "features": "Features",

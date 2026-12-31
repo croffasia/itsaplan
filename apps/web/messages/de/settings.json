@@ -144,7 +144,7 @@
     "saved": "Projekt aktualisiert",
     "project": "Projekt",
     "projectHint": "Der Schlüssel steht vor jedem Vorgang und kann nicht geändert werden.",
-    "projectHintOldKey": "Der Schlüssel steht vor jedem Vorgang. Dieser bildet keine Vorgangslinks, daher kann ein Team-Inhaber oder -Manager ihn einmal in der Projektliste des Teams ersetzen.",
+    "projectHintOldKey": "Der Schlüssel steht vor jedem Vorgang. Dieser wurde vor den aktuellen Regeln für Schlüssel gespeichert, daher kann ein Team-Inhaber oder -Manager ihn einmal in der Projektliste des Teams ersetzen.",
     "key": "Schlüssel",
     "ownerOnly": "Nur ein Projektinhaber ändert Name und Beschreibung.",
     "features": "Funktionen",

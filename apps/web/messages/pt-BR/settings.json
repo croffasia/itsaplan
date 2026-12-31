@@ -144,7 +144,7 @@
     "saved": "Projeto atualizado",
     "project": "Projeto",
     "projectHint": "A chave prefixa cada issue e não pode mudar.",
-    "projectHintOldKey": "A chave prefixa cada issue. Esta não forma links de issues, então um dono ou gerente do time pode trocá-la uma vez na lista de projetos do time.",
+    "projectHintOldKey": "A chave prefixa cada issue. Esta foi salva antes das regras atuais de chave, então um dono ou gerente do time pode trocá-la uma vez na lista de projetos do time.",
     "key": "Chave",
     "ownerOnly": "Só um proprietário do projeto altera o nome e a descrição.",
     "features": "Recursos",

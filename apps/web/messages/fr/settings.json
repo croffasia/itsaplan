@@ -144,7 +144,7 @@
     "saved": "Projet mis à jour",
     "project": "Projet",
     "projectHint": "La clé préfixe chaque ticket et ne peut pas être modifiée.",
-    "projectHintOldKey": "La clé préfixe chaque ticket. Celle-ci ne forme pas de liens vers les tickets : un propriétaire ou un responsable de l'équipe peut la remplacer une fois depuis la liste des projets de l'équipe.",
+    "projectHintOldKey": "La clé préfixe chaque ticket. Celle-ci a été enregistrée avant les règles actuelles des clés : un propriétaire ou un responsable de l'équipe peut la remplacer une fois depuis la liste des projets de l'équipe.",
     "key": "Clé",
     "ownerOnly": "Seul un propriétaire du projet modifie le nom et la description.",
     "features": "Sections",

@@ -12,7 +12,7 @@ import SettingsSection from '@/components/common/page/SettingsSection';
 import { isValidKey } from '@/utils/projectKey';
 
 // The Project block of the General page. The key is shown read-only: it prefixes
-// every issue. One stored before keys had to start with a letter can be replaced once,
+// every issue. One stored before the key pattern existed can be replaced once,
 // in the team's project list (TeamProjectEditModal), so the hint says where.
 export default function SettingsGeneral({ project }: { project: ProjectDetail }) {
   const t = useTranslations('settings.general');

@@ -144,7 +144,7 @@
     "saved": "Progetto aggiornato",
     "project": "Progetto",
     "projectHint": "La key è il prefisso di ogni issue e non può cambiare.",
-    "projectHintOldKey": "La key è il prefisso di ogni issue. Questa non forma link alle issue, quindi un proprietario o un manager della squadra può sostituirla una volta dall'elenco dei progetti della squadra.",
+    "projectHintOldKey": "La key è il prefisso di ogni issue. Questa è stata salvata prima delle regole attuali delle key, quindi un proprietario o un manager della squadra può sostituirla una volta dall'elenco dei progetti della squadra.",
     "key": "Key",
     "ownerOnly": "Solo un proprietario del progetto cambia nome e descrizione.",
     "features": "Funzionalità",

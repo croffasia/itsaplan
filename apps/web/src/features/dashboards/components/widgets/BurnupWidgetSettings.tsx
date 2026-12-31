@@ -76,7 +76,11 @@ export default function BurnupWidgetSettings({
       ) : (
         <>
           <WidgetSettingsField label={t('settings.period')}>
-            <Select value={String(days)} onValueChange={(v) => onConfigChange({ days: Number(v) })}>
+            {/* Saves the window shown: a stored one longer than the old period would come back. */}
+            <Select
+              value={String(days)}
+              onValueChange={(v) => onConfigChange({ days: Number(v), forecastWeeks })}
+            >
               <SelectTrigger size="sm" className="w-[130px]" aria-label={t('settings.period')}>
                 <SelectValue />
               </SelectTrigger>

@@ -423,8 +423,8 @@ export function useInstanceUsersQuery(filters: InstanceUserFilters) {
   });
 }
 
-// One account with its project access. The detail panel mounts only while a user is
-// selected, so there is no unselected state to fetch for.
+// One account with the projects it is a member of. The detail panel mounts only while a
+// user is selected, so there is no unselected state to fetch for.
 export function useInstanceUserQuery(userId: string) {
   return useQuery({
     queryKey: qk.instanceUser(userId),

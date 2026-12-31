@@ -18,10 +18,8 @@ import {
   useUpdateLabelGroup,
 } from '../../services/settings.service';
 import { SettingsDraggableLabelRow } from './SettingsDraggableLabelRow';
-import {
-  SettingsLabelDeleteDialog,
-  SettingsLabelGroupDeleteDialog,
-} from './SettingsLabelDeleteDialogs';
+import { SettingsLabelDeleteDialog } from './SettingsLabelDeleteDialog';
+import { SettingsLabelGroupDeleteDialog } from './SettingsLabelGroupDeleteDialog';
 import { SettingsLabelGroupSection } from './SettingsLabelGroupSection';
 import { SettingsLabelsAddMenu } from './SettingsLabelsAddMenu';
 

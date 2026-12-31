@@ -77,7 +77,7 @@ async function waitForText(text: string) {
 }
 
 it('counts the archived issues the delete takes the label off', async () => {
-  const { SettingsLabelDeleteDialog } = await import('./SettingsLabelDeleteDialogs');
+  const { SettingsLabelDeleteDialog } = await import('./SettingsLabelDeleteDialog');
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.getElementById('root')!);
   await act(async () => {

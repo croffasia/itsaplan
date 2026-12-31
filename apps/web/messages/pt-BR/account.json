@@ -279,6 +279,6 @@
     "projectsSaved": "Configurações salvas em {count, plural, one {# projeto} other {# projetos}}",
     "undo": "Desfazer",
     "autoWatch": "Acompanhar automaticamente",
-    "autoWatchDescription": "Issues que você cria, comenta, que são atribuídas a você ou em que mencionam você. Páginas e iniciativas das quais você é dono ou que você comenta, ou em que um comentário menciona você."
+    "autoWatchDescription": "Issues que você cria, comenta, que são atribuídas a você ou em que mencionam você. Páginas e iniciativas que você comenta ou em que um comentário menciona você, e aquelas das quais você é dono assim que alguém as comenta."
   }
 }

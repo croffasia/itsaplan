@@ -279,6 +279,6 @@
     "projectsSaved": "Einstellungen in {count, plural, one {# Projekt} other {# Projekten}} gespeichert",
     "undo": "Rückgängig",
     "autoWatch": "Automatisch beobachten",
-    "autoWatchDescription": "Vorgänge, die Sie erstellen oder kommentieren, die Ihnen zugewiesen sind oder in denen Sie erwähnt werden. Seiten und Initiativen, die Ihnen gehören oder die Sie kommentieren, oder in denen ein Kommentar Sie erwähnt."
+    "autoWatchDescription": "Vorgänge, die Sie erstellen oder kommentieren, die Ihnen zugewiesen sind oder in denen Sie erwähnt werden. Seiten und Initiativen, die Sie kommentieren oder in denen ein Kommentar Sie erwähnt, und solche, die Ihnen gehören, sobald jemand sie kommentiert."
   }
 }

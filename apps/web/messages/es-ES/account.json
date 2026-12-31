@@ -279,6 +279,6 @@
     "projectsSaved": "Ajustes guardados en {count, plural, one {# proyecto} other {# proyectos}}",
     "undo": "Deshacer",
     "autoWatch": "Seguir automáticamente",
-    "autoWatchDescription": "Tickets que creas, que comentas, que te asignan o en los que te mencionan. Páginas e iniciativas de las que eres propietario o que comentas, o en las que un comentario te menciona."
+    "autoWatchDescription": "Tickets que creas, que comentas, que te asignan o en los que te mencionan. Páginas e iniciativas que comentas o en las que un comentario te menciona, y aquellas de las que eres propietario en cuanto alguien las comenta."
   }
 }

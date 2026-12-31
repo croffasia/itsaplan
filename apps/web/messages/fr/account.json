@@ -279,6 +279,6 @@
     "projectsSaved": "Paramètres enregistrés dans {count, plural, one {# projet} other {# projets}}",
     "undo": "Annuler",
     "autoWatch": "Suivre automatiquement",
-    "autoWatchDescription": "Les tickets que vous créez, que vous commentez, qui vous sont assignés ou où l'on vous mentionne. Les pages et initiatives dont vous êtes propriétaire ou que vous commentez, ou dans lesquelles un commentaire vous mentionne."
+    "autoWatchDescription": "Les tickets que vous créez, que vous commentez, qui vous sont assignés ou où l'on vous mentionne. Les pages et initiatives que vous commentez ou dans lesquelles un commentaire vous mentionne, et celles dont vous êtes propriétaire dès que quelqu'un les commente."
   }
 }

@@ -92,8 +92,9 @@ export interface UserPreferenceDto {
   // any discussion sets it for all of them.
   discussionPreviewOpen: boolean;
   // Whether the user is subscribed to the issues they create, are assigned, comment
-  // on or are mentioned in, and to the pages and initiatives they own, comment on or
-  // are mentioned in a comment on. Off means they only ever subscribe by hand.
+  // on or are mentioned in, and to the pages and initiatives they comment on, are
+  // mentioned in a comment on, or own once someone comments. Off means they only ever
+  // subscribe by hand.
   autoWatch: boolean;
   // Whether the user closed the tour of the product the web app shows once.
   onboardingSeen: boolean;

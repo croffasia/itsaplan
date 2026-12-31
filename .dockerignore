@@ -4,8 +4,12 @@
 **/.turbo
 .git
 .gitignore
+# Local env files hold secrets (`bun run setup` writes .env.test with the dev database
+# password and the S3 keys); the committed examples hold none.
 **/.env
-**/.env.local
+**/.env.*
+!**/.env.example
+!**/.env.test.example
 **/*.log
 **/.DS_Store
 README.md

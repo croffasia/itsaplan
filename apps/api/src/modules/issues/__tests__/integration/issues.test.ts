@@ -5,6 +5,7 @@ import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/ap
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Issues live under a project. Create is /projects/:projectKey/issues (permission
 // guard on :projectKey); the other routes address the issue by its own id
@@ -2288,6 +2289,85 @@ describe('issues', () => {
             .issues.bulk.delete.post({ ids: [issue.id] })
         ).status,
       ).toBe(403);
+    });
+  });
+
+  // Each test holds the first label write at the insert of a label a test transaction has
+  // locked, then sends a second write.
+  describe('label writes at once', () => {
+    async function threeLabels(client: Api) {
+      const labels = client.projects({ projectKey: 'MKT' }).labels;
+      const held = (await labels.post({ name: 'held' })).data!;
+      const kept = (await labels.post({ name: 'kept' })).data!;
+      const other = (await labels.post({ name: 'other' })).data!;
+      return { held, kept, other };
+    }
+
+    it('runs two label edits of one issue one after the other', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, other } = await threeLabels(asOwner);
+      const edit = asOwner.issues({ issueId: (await createIssue(asOwner, columnId)).data!.id });
+
+      const requests = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const first = edit.patch({ labelIds: [held.id] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the first edit to be held');
+        const second = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => second.done);
+        return { first, second: second.response };
+      });
+      const [first, second] = await Promise.all([requests.first, requests.second]);
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds).toEqual([other.id]);
+    });
+
+    it('keeps the labels when a label is deleted during the edit', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const { editing } = await db.transaction(async (tx) => {
+        await tx.execute(sql`DELETE FROM label WHERE id = ${held.id}`);
+        const editing = send(() => edit.patch({ labelIds: [kept.id, held.id] }));
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // Wrapped: a returned promise would keep the transaction open until the edit it
+        // holds answers.
+        return { editing: editing.response };
+      });
+      // The deleted label fails the insert after the label check passed; no status of its
+      // own is mapped for that race.
+      expect((await editing).status).toBe(500);
+
+      expect((await edit.get()).data!.labelIds).toEqual([kept.id]);
+    });
+
+    it('keeps a label edit made while a bulk add waits', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept, other } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const requests = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const adding = asOwner
+          .projects({ projectKey: 'MKT' })
+          .issues.bulk.labels.post({ ids: [created.id], add: [held.id] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the bulk add to be held');
+        const editing = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => editing.done);
+        return { adding, editing: editing.response };
+      });
+      const [added, edited] = await Promise.all([requests.adding, requests.editing]);
+      expect(added.status).toBe(200);
+      expect(edited.status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds).toEqual([other.id]);
     });
   });
 

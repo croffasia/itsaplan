@@ -32,7 +32,7 @@ export default function StartEmpty({
 }) {
   return (
     <div className="relative flex h-svh items-center justify-center p-6">
-      <div className="absolute top-3 right-4 flex items-center gap-1">
+      <div className="absolute end-4 top-3 flex items-center gap-1">
         <InterfaceMenu />
         <UserMenu />
       </div>

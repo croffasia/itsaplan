@@ -32,7 +32,7 @@ export default function RolePanel({
       className="fixed inset-0 z-50 flex bg-black/20"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="ml-auto flex h-full w-full flex-col border-l bg-card sm:w-[480px] sm:max-w-[92vw]">
+      <div className="ms-auto flex h-full w-full flex-col border-s bg-card sm:w-[480px] sm:max-w-[92vw]">
         <div className="flex shrink-0 items-center justify-between gap-3 bg-muted/30 px-6 py-4">
           <h2 className="min-w-0 truncate text-base font-semibold">{title}</h2>
           <Button

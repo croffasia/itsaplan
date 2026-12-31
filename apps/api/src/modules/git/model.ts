@@ -220,7 +220,7 @@ export const managedRepositoryParams = t.Object({
 });
 
 export const availableRepositoriesQuery = t.Object({
-  page: t.Optional(t.Numeric({ minimum: 1 })),
+  page: t.Optional(t.Numeric({ minimum: 1, multipleOf: 1 })),
   search: t.Optional(t.String({ maxLength: 200 })),
 });
 

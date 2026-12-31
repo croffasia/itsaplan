@@ -83,7 +83,7 @@ export const memberRoutes = new Elysia({ name: 'members', detail: { tags: ['Memb
     {
       memberAdmin: ['members_manage', 'read'],
       query: memberListQuery,
-      response: { 200: MemberPageResponse, ...accessErrors },
+      response: { 200: MemberPageResponse, ...commonErrors },
       detail: {
         summary: 'List project members',
         description: 'List project members, one page at a time, newest first.',

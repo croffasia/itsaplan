@@ -102,7 +102,7 @@ export const agentScheduleRoutes = new Elysia({
     {
       permission: ['agent_schedules', 'read'],
       query: agentSchedulePageQuery,
-      response: { 200: AgentSchedulePageResponse, ...accessErrors },
+      response: { 200: AgentSchedulePageResponse, ...commonErrors },
       detail: {
         summary: 'List agent schedules',
         description:

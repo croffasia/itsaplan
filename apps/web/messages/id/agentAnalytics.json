@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {24 jam terakhir} other {# hari terakhir}}",
   "period": "Periode",
-  "retentionNote": "Hanya agen internal. Sesi yang lebih lama dari masa simpan trace instance tidak dihitung.",
+  "retentionNote": "Agen internal, dan agen eksternal selama instance melacak biayanya. Sesi yang lebih lama dari masa simpan trace instance tidak dihitung.",
   "noComparison": "Tidak ada pembanding",
   "vsPrevious": "sebelumnya {value}",
   "deletedAgent": "Agen dihapus",

@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {最近 24 小时} other {最近 # 天}}",
   "period": "时间段",
-  "retentionNote": "仅统计内部代理。早于实例追踪保留期的会话不计入。",
+  "retentionNote": "统计内部代理；实例跟踪外部代理费用期间，也统计外部代理。早于实例追踪保留期的会话不计入。",
   "noComparison": "没有可对比的数据",
   "vsPrevious": "之前为 {value}",
   "deletedAgent": "已删除的代理",

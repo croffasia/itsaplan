@@ -2346,6 +2346,29 @@ describe('issues', () => {
       expect((await edit.get()).data!.labelIds).toEqual([kept.id]);
     });
 
+    it('waits for a label before it deletes the old set', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const { editing, unlocked } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const editing = send(() => edit.patch({ labelIds: [kept.id, held.id] }));
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // A label delete cascades into these rows: the held edit must not have them yet.
+        const rows = await tx.execute(
+          sql`SELECT 1 FROM issue_label WHERE issue_id = ${created.id} FOR UPDATE SKIP LOCKED`,
+        );
+        return { editing: editing.response, unlocked: rows.length };
+      });
+      expect(unlocked).toBe(1);
+      expect((await editing).status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds.sort()).toEqual([kept.id, held.id].sort());
+    });
+
     it('keeps a label edit made while a bulk add waits', async () => {
       const { asOwner, columnId } = await setupProject();
       const { held, kept, other } = await threeLabels(asOwner);

@@ -1628,6 +1628,15 @@ async function replaceIssueLabels(
       .where(eq(issueLabel.issueId, issueId));
     const before = beforeRows.map((r) => r.labelId);
     const next = [...new Set(nextOf(before))];
+    // Locked before the old rows, in the order a label delete takes them, so a delete that
+    // started first is waited for here instead of deadlocking with its cascade.
+    if (next.length)
+      await tx
+        .select({ id: label.id })
+        .from(label)
+        .where(inArray(label.id, next))
+        .orderBy(label.id)
+        .for('key share');
     await tx.delete(issueLabel).where(eq(issueLabel.issueId, issueId));
     if (next.length) {
       await tx

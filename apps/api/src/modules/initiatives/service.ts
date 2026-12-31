@@ -1210,6 +1210,15 @@ async function setInitiativeLabels(
       .select({ labelId: initiativeLabel.labelId })
       .from(initiativeLabel)
       .where(eq(initiativeLabel.initiativeId, initiativeId));
+    // Locked before the old rows, in the order a label delete takes them, so a delete that
+    // started first is waited for here instead of deadlocking with its cascade.
+    if (next.length)
+      await tx
+        .select({ id: label.id })
+        .from(label)
+        .where(inArray(label.id, next))
+        .orderBy(label.id)
+        .for('key share');
     await tx.delete(initiativeLabel).where(eq(initiativeLabel.initiativeId, initiativeId));
     if (next.length) {
       await tx

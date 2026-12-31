@@ -23,7 +23,7 @@ const MAX_DEPTH = 128;
 // so both can grow with the square of the page. A save reads a page up to a smaller cap; this one
 // is for a page stored before its editor JSON was.
 const MAX_NODES = 50_000;
-export const MAX_ATTRIBUTE_CHARS = 1_000_000;
+const MAX_ATTRIBUTE_CHARS = 1_000_000;
 // The nodes ProseMirror makes of the tree, each times the tags around it (limitWork).
 const MAX_WORK = 1_000_000;
 const MAX_SPACES = 1_000;

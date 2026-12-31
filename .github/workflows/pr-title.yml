@@ -16,7 +16,7 @@ jobs:
     name: Validate conventional title
     runs-on: ubuntu-latest
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - uses: amannn/action-semantic-pull-request@b0fd9c20aede61f407aa35cbbc880859a51ceac5 # v6.1.5
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:

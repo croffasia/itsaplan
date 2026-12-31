@@ -104,7 +104,8 @@ export type AgentRunTrigger =
   | 'status'
   | 'event'
   | 'api'
-  | 'approval';
+  | 'approval'
+  | 'email';
 
 // One row of an agent's autonomous run history. A run triggered on an issue references
 // it; a cron schedule's run, a manual one and an API task do not.

@@ -96,6 +96,7 @@ export default function SettingsScheduleHomeEditor({
   return (
     <ScheduleDialog
       projectKey={project.ref}
+      teamId={project.teamId}
       scope={
         <ProjectTitlePick
           value={project}

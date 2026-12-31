@@ -147,6 +147,7 @@ type ClaimedRow = Omit<
   initiativeId: number | null;
   initiativeTitle: string | null;
   scheduleId: number | null;
+  threadId: string;
 };
 
 // Records that a runner polled, which is what the UI shows as the agent's presence.
@@ -278,6 +279,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     RETURNING
       r.id,
       r.trigger,
+      r.thread_id AS "threadId",
       r.prompt,
       r.attempts,
       r.issue_id AS "issueId",

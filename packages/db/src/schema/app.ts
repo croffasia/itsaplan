@@ -824,15 +824,23 @@ export const agentSchedule = pgTable(
     // Empty on a 'status' schedule that sends no task of its own.
     prompt: text('prompt').notNull(),
     // 'cron' runs on `cron` and carries `next_run_at`; 'status' runs on an issue each
-    // time one enters `column_id`, `delay_sec` after it does. Any other type is one an
-    // extension of the api adds (modules/agents/schedules/extension.ts), which queues
-    // its runs itself.
+    // time one enters `column_id`, `delay_sec` after it does; 'email' polls the
+    // mailbox of `credential_id` for new messages. Any other type is one an extension
+    // of the api adds (modules/agents/schedules/extension.ts), which queues its runs
+    // itself.
     type: text('type').notNull().default('cron'),
     cron: text('cron'),
     timezone: text('timezone').notNull(),
     status: text('status').notNull().default('active'),
     nextRunAt: timestamp('next_run_at', { withTimezone: true }),
     columnId: integer('column_id').references(() => projectColumn.id, { onDelete: 'cascade' }),
+    credentialId: integer('credential_id').references(() => integrationCredential.id, {
+      onDelete: 'cascade',
+    }),
+    // IMAP watermark and next poll / lease timestamp for an 'email' schedule.
+    emailUidValidity: text('email_uid_validity'),
+    emailLastUid: bigint('email_last_uid', { mode: 'number' }),
+    emailNextCheckAt: timestamp('email_next_check_at', { withTimezone: true }),
     delaySec: integer('delay_sec').notNull().default(0),
     // Settings an extension of the api keeps on the schedule. The core stores and
     // copies them and reads none.
@@ -845,18 +853,25 @@ export const agentSchedule = pgTable(
     check('agent_schedule_status_check', sql`${t.status} IN ('active', 'paused')`),
     check(
       'agent_schedule_type_check',
-      sql`(${t.type} = 'cron' AND ${t.cron} IS NOT NULL AND ${t.nextRunAt} IS NOT NULL AND ${t.columnId} IS NULL)
-        OR (${t.type} = 'status' AND ${t.columnId} IS NOT NULL AND ${t.cron} IS NULL AND ${t.nextRunAt} IS NULL)
-        OR (${t.type} NOT IN ('cron', 'status') AND ${t.cron} IS NULL AND ${t.nextRunAt} IS NULL AND ${t.columnId} IS NULL)`,
+      sql`(${t.type} = 'cron' AND ${t.cron} IS NOT NULL AND ${t.nextRunAt} IS NOT NULL AND ${t.columnId} IS NULL AND ${t.credentialId} IS NULL)
+        OR (${t.type} = 'status' AND ${t.columnId} IS NOT NULL AND ${t.cron} IS NULL AND ${t.nextRunAt} IS NULL AND ${t.credentialId} IS NULL)
+        OR (${t.type} = 'email' AND ${t.credentialId} IS NOT NULL AND ${t.cron} IS NULL AND ${t.nextRunAt} IS NULL AND ${t.columnId} IS NULL)
+        OR (${t.type} NOT IN ('cron', 'status', 'email') AND ${t.cron} IS NULL AND ${t.nextRunAt} IS NULL AND ${t.columnId} IS NULL AND ${t.credentialId} IS NULL)`,
     ),
     check('agent_schedule_delay_check', sql`${t.delaySec} >= 0 AND ${t.delaySec} <= 86400`),
     // A schedule works in one project, and one agent works in several projects of
     // its team, so the same name is free again in each of them.
     unique().on(t.projectId, t.agentId, t.name),
     index('agent_schedule_due_idx').on(t.status, t.nextRunAt),
+    index('agent_schedule_email_due_idx')
+      .on(t.status, t.emailNextCheckAt)
+      .where(sql`${t.type} = 'email'`),
     index('agent_schedule_agent_idx').on(t.agentId),
     index('agent_schedule_project_idx').on(t.projectId),
     index('agent_schedule_column_idx').on(t.columnId),
+    index('agent_schedule_credential_idx')
+      .on(t.credentialId)
+      .where(sql`${t.credentialId} IS NOT NULL`),
   ],
 );
 
@@ -913,6 +928,9 @@ export const agentRun = pgTable(
     // 'approval' goes on with `parentRunId` once a person decided on the actions it asked for.
     trigger: text('trigger').notNull().default('delegation'),
     scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
+    // Deduplication key for an 'email' schedule run (Message-ID or uidValidity:uid), so
+    // each incoming email starts at most one run across reconnects and concurrent ticks.
+    emailMessageKey: text('email_message_key'),
     // The comment that mentioned the agent, kept for traceability. The prompt is
     // snapshotted into `prompt` so a run still works if the comment is later deleted.
     sourceActivityId: integer('source_activity_id').references(() => issueActivity.id, {
@@ -1000,9 +1018,12 @@ export const agentRun = pgTable(
     ),
     check(
       'agent_run_trigger_check',
-      sql`${t.trigger} IN ('mention', 'delegation', 'field', 'schedule', 'manual', 'status', 'event', 'api', 'approval')`,
+      sql`${t.trigger} IN ('mention', 'delegation', 'field', 'schedule', 'manual', 'status', 'event', 'api', 'approval', 'email')`,
     ),
     uniqueIndex('agent_run_schedule_fire_uq').on(t.scheduleId, t.scheduledFor),
+    uniqueIndex('agent_run_schedule_email_uq')
+      .on(t.scheduleId, t.emailMessageKey)
+      .where(sql`${t.emailMessageKey} IS NOT NULL`),
     index('agent_run_due_idx').on(t.status, t.nextAttemptAt),
     index('agent_run_schedule_idx').on(t.scheduleId),
     // Backs the dashboard reads of a project's runs over the last days.

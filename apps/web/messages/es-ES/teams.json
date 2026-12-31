@@ -373,7 +373,7 @@
     "empty": "Aún no hay integraciones",
     "emptyHint": "Una integración da a los agentes acceso a un servicio externo: el modelo de un proveedor de IA o una herramienta. La clave se guarda cifrada y sirve para todos los proyectos del equipo.",
     "emptyAsk": "Pide al propietario o a un administrador del equipo que añada una integración.",
-    "deleteMessage": "{kind, select, llm {Los agentes que funcionan con ella dejarán de funcionar hasta que les elijas otra credencial.} tool {Las herramientas que la usan se eliminarán y los agentes ya no podrán llamarlas.} service {Las herramientas que la usan se eliminarán y los agentes ya no podrán llamarlas.} other {}} Esta acción no se puede deshacer.",
+    "deleteMessage": "{kind, select, llm {Los agentes que funcionan con ella dejarán de funcionar hasta que les elijas otra credencial.} email {Las herramientas y programaciones de correo que la usan, junto con su historial de ejecuciones, se eliminarán y los agentes ya no podrán llamarlas.} tool {Las herramientas que la usan se eliminarán y los agentes ya no podrán llamarlas.} service {Las herramientas que la usan se eliminarán y los agentes ya no podrán llamarlas.} other {}} Esta acción no se puede deshacer.",
     "groups": {
       "llm": {
         "title": "Proveedores de IA",

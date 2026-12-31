@@ -15,7 +15,8 @@
     "type": "Runs",
     "types": {
       "cron": "On a schedule",
-      "status": "When an issue enters a state"
+      "status": "When an issue enters a state",
+      "email": "When a new email arrives"
     },
     "moreTypes": "Available in It's a Plan Pro",
     "taskOptional": "Task (optional)",
@@ -121,7 +122,19 @@
       "issue": "Issue",
       "document": "Docs",
       "request": "Request"
-    }
+    },
+    "emailTaskPlaceholder": "Turn the incoming email into an issue and label it by topic.",
+    "emailTaskHint": "The agent gets the new email as untrusted data. Add what to do with it.",
+    "emailIntegration": "Email integration",
+    "selectEmailIntegration": "Select an Email integration",
+    "emailHint": "Checks the inbox for new messages without calling the model. Mail already in the mailbox does not start a session.",
+    "noEmailIntegrations": "No Email integration is connected for this team yet. Connect Email or Microsoft 365 Mail in Team settings → Integrations first.",
+    "nextRunOnEmail": "When a new email arrives",
+    "emailProviders": {
+      "email": "Email",
+      "outlook": "Microsoft 365 Mail"
+    },
+    "newEmailIn": "New email in {integration}"
   },
   "agents": {
     "emptyHint": "If the team already has an agent, add it to the project in the team's settings."

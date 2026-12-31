@@ -373,7 +373,7 @@
     "empty": "Pas encore d'intégrations",
     "emptyHint": "Une intégration donne aux agents l'accès à un service externe : le modèle d'un fournisseur d'IA ou un outil. La clé est stockée chiffrée et sert à tous les projets de l'équipe.",
     "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe d'ajouter une intégration.",
-    "deleteMessage": "{kind, select, llm {Les agents qui les utilisent cesseront de fonctionner jusqu'à ce que vous leur choisissiez d'autres identifiants.} tool {Les outils qui utilisent ces identifiants seront supprimés, et les agents ne pourront plus les appeler.} service {Les outils qui utilisent ces identifiants seront supprimés, et les agents ne pourront plus les appeler.} other {}} Cette action est irréversible.",
+    "deleteMessage": "{kind, select, llm {Les agents qui les utilisent cesseront de fonctionner jusqu'à ce que vous leur choisissiez d'autres identifiants.} email {Les outils et planifications d'e-mail qui utilisent ces identifiants, ainsi que leur historique d'exécution, seront supprimés, et les agents ne pourront plus les appeler.} tool {Les outils qui utilisent ces identifiants seront supprimés, et les agents ne pourront plus les appeler.} service {Les outils qui utilisent ces identifiants seront supprimés, et les agents ne pourront plus les appeler.} other {}} Cette action est irréversible.",
     "groups": {
       "llm": {
         "title": "Fournisseurs d'IA",

@@ -15,7 +15,8 @@
     "type": "執行方式",
     "types": {
       "cron": "依排程",
-      "status": "工作項目進入某狀態時"
+      "status": "工作項目進入某狀態時",
+      "email": "當收到新郵件時"
     },
     "moreTypes": "在 It's a Plan Pro 中可用",
     "taskOptional": "任務（可選）",
@@ -121,7 +122,19 @@
       "issue": "工作項目",
       "document": "文件",
       "request": "請求"
-    }
+    },
+    "emailTaskPlaceholder": "將收到的郵件轉為問題並依主題加上標籤。",
+    "emailTaskHint": "代理會將新郵件視為不受信任的資料接收。請補充要如何處理。",
+    "emailIntegration": "郵件整合",
+    "selectEmailIntegration": "選擇郵件整合",
+    "emailHint": "檢查收件匣中的新郵件時不呼叫模型。信箱中既有的郵件不會觸發工作階段。",
+    "noEmailIntegrations": "此團隊尚未連接郵件整合。請先在團隊設定 → 整合中連接 Email 或 Microsoft 365 Mail。",
+    "nextRunOnEmail": "當收到新郵件時",
+    "emailProviders": {
+      "email": "郵件",
+      "outlook": "Microsoft 365 Mail"
+    },
+    "newEmailIn": "{integration} 中的新郵件"
   },
   "agents": {
     "emptyHint": "如果團隊已有代理，請在團隊設定中將其加入專案。"

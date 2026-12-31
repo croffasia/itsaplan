@@ -15,7 +15,8 @@
     "type": "실행 조건",
     "types": {
       "cron": "정해진 일정에 따라",
-      "status": "이슈가 특정 상태로 변경될 때"
+      "status": "이슈가 특정 상태로 변경될 때",
+      "email": "새 이메일이 도착할 때"
     },
     "moreTypes": "It's a Plan Pro에서 사용 가능",
     "taskOptional": "작업 (선택 사항)",
@@ -121,7 +122,19 @@
       "issue": "이슈",
       "document": "문서",
       "request": "요청"
-    }
+    },
+    "emailTaskPlaceholder": "수신된 이메일을 이슈로 만들고 주제에 맞는 라벨을 붙이세요.",
+    "emailTaskHint": "에이전트는 새 이메일을 신뢰할 수 없는 데이터로 받습니다. 처리할 작업을 추가하세요.",
+    "emailIntegration": "이메일 연동",
+    "selectEmailIntegration": "이메일 연동 선택",
+    "emailHint": "모델을 호출하지 않고 받은편지함의 새 메시지를 확인합니다. 이미 받은편지함에 있던 메일은 세션을 시작하지 않습니다.",
+    "noEmailIntegrations": "이 팀에 연결된 이메일 연동이 아직 없습니다. 먼저 팀 설정 → 연동에서 Email 또는 Microsoft 365 Mail을 연결하세요.",
+    "nextRunOnEmail": "새 이메일이 도착할 때",
+    "emailProviders": {
+      "email": "이메일",
+      "outlook": "Microsoft 365 Mail"
+    },
+    "newEmailIn": "{integration}의 새 이메일"
   },
   "agents": {
     "emptyHint": "팀에 이미 AI 에이전트가 있다면 팀 설정에서 프로젝트에 추가하세요."

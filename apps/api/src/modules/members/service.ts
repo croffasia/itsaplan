@@ -2,6 +2,7 @@ import { isAccountDeactivated } from '@repo/auth';
 import {
   db,
   type DbExecutor,
+  agentSchedule,
   noteBoard,
   noteBoardMember,
   project,
@@ -530,6 +531,25 @@ export async function addMember(
       .values({ projectId: project.id, userId, role, roleId })
       .onConflictDoNothing()
       .returning({ userId: projectMember.userId });
+    if (inserted.length > 0) {
+      const [agent] = await tx
+        .select({ id: aiAgent.id })
+        .from(aiAgent)
+        .where(eq(aiAgent.userId, userId));
+      if (agent) {
+        await tx
+          .update(agentSchedule)
+          .set({ emailUidValidity: null, emailLastUid: null, emailNextCheckAt: new Date() })
+          .where(
+            and(
+              eq(agentSchedule.agentId, agent.id),
+              eq(agentSchedule.projectId, project.id),
+              eq(agentSchedule.type, 'email'),
+              eq(agentSchedule.status, 'active'),
+            ),
+          );
+      }
+    }
     return inserted.length > 0;
   });
 }

@@ -30,6 +30,7 @@ export const agentRunTrigger = t.Union([
   t.Literal('event'),
   t.Literal('api'),
   t.Literal('approval'),
+  t.Literal('email'),
 ]);
 
 export type AgentRunTrigger = typeof agentRunTrigger.static;

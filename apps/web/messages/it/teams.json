@@ -373,7 +373,7 @@
     "empty": "Nessuna integrazione",
     "emptyHint": "Un'integrazione dà agli agenti l'accesso a un servizio esterno: il modello di un provider AI o uno strumento. La chiave è salvata cifrata e vale per tutti i progetti del team.",
     "emptyAsk": "Chiedi a un proprietario o a un manager del team di aggiungere un'integrazione.",
-    "deleteMessage": "{kind, select, llm {Gli agenti che girano su di essa smetteranno di funzionare finché non sceglierai un'altra credenziale per loro.} tool {Gli strumenti che la usano verranno eliminati e gli agenti non potranno più chiamarli.} service {Gli strumenti che la usano verranno eliminati e gli agenti non potranno più chiamarli.} other {}} Non è possibile annullare.",
+    "deleteMessage": "{kind, select, llm {Gli agenti che girano su di essa smetteranno di funzionare finché non sceglierai un'altra credenziale per loro.} email {Gli strumenti e le pianificazioni email che la usano, insieme alla cronologia delle esecuzioni, verranno eliminati e gli agenti non potranno più chiamarli.} tool {Gli strumenti che la usano verranno eliminati e gli agenti non potranno più chiamarli.} service {Gli strumenti che la usano verranno eliminati e gli agenti non potranno più chiamarli.} other {}} Non è possibile annullare.",
     "groups": {
       "llm": {
         "title": "Provider AI",

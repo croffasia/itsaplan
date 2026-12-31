@@ -576,7 +576,8 @@
       "api": "API",
       "status": "Statusänderung",
       "event": "Ereignis",
-      "approval": "Freigabe"
+      "approval": "Freigabe",
+      "email": "E-Mail"
     },
     "queued": "Wartend",
     "running": "Läuft",

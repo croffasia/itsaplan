@@ -19,6 +19,12 @@ export function isOwnChatThread(threadId: string, agentId: number, userId: strin
   return threadId.startsWith(`chat:${agentId}:${userId}:`);
 }
 
+// Whether the thread belongs to an email run. The worker names it as it queues the run, and a run
+// that goes on after a decision keeps it.
+export function isEmailThreadId(threadId: string): boolean {
+  return threadId.startsWith('email:');
+}
+
 // The thread an autonomous run continues, named as it is queued: one per (agent, issue,
 // project) for an issue run, one per (agent, document, project) for a mention in a page's
 // comments, one per (agent, initiative, project) for a mention in an initiative's, and one per

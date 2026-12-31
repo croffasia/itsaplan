@@ -1,5 +1,6 @@
 import {
   db,
+  agentSchedule,
   aiAgent,
   chatAttachment,
   documentAsset,
@@ -736,10 +737,25 @@ export async function setProjectArchived(
   projectId: number,
   archived: boolean,
 ): Promise<ProjectRow | null> {
-  await db
-    .update(project)
-    .set({ archivedAt: archived ? new Date() : null })
-    .where(eq(project.id, projectId));
+  await db.transaction(async (tx) => {
+    const changed = await tx
+      .update(project)
+      .set({ archivedAt: archived ? new Date() : null })
+      .where(and(eq(project.id, projectId), archived ? undefined : isNotNull(project.archivedAt)))
+      .returning({ id: project.id });
+    if (!archived && changed.length > 0) {
+      await tx
+        .update(agentSchedule)
+        .set({ emailUidValidity: null, emailLastUid: null, emailNextCheckAt: new Date() })
+        .where(
+          and(
+            eq(agentSchedule.projectId, projectId),
+            eq(agentSchedule.type, 'email'),
+            eq(agentSchedule.status, 'active'),
+          ),
+        );
+    }
+  });
   return getProjectById(projectId);
 }
 

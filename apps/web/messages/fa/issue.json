@@ -576,7 +576,8 @@
       "api": "API",
       "status": "تغییر وضعیت",
       "event": "رویداد",
-      "approval": "تأیید"
+      "approval": "تأیید",
+      "email": "ایمیل"
     },
     "queued": "در انتظار",
     "running": "در حال اجرا",

@@ -27,7 +27,8 @@ export const scheduleType = t.String({
   maxLength: 40,
   description:
     "'cron' runs on a cron. 'status' runs on each issue that enters a column, by a move or by " +
-    'creation. Instance-added types take no cron and no column.',
+    "creation. 'email' runs when a new email arrives in a connected Email integration's inbox. " +
+    'Instance-added types take no cron, no column and no credential.',
 });
 
 export const scheduleOptions = t.Record(t.String(), t.Any(), {
@@ -64,13 +65,20 @@ export const createScheduleBody = t.Object({
         "a run. Required for 'status', refused for other types.",
     }),
   ),
+  credentialId: t.Optional(
+    t.Number({
+      description:
+        'Email integration credential id from list_integration_credentials. New messages in its ' +
+        "inbox start a run. Required for 'email', refused for other types.",
+    }),
+  ),
   delaySec: t.Optional(
     t.Integer({
       minimum: 0,
       maximum: 86400,
       description:
         "Seconds an issue run waits before the agent may pick it up. Default 0. On 'status', the " +
-        "run ends if the issue leaves the column in that time. Refused for 'cron'.",
+        "run ends if the issue leaves the column in that time. Refused for 'cron' and 'email'.",
     }),
   ),
   options: t.Optional(scheduleOptions),
@@ -92,6 +100,9 @@ export const AgentScheduleResponse = t.Object({
   cron: t.Nullable(t.String()),
   timezone: t.Literal('UTC'),
   columnId: t.Nullable(t.Number()),
+  credentialId: t.Nullable(t.Number()),
+  credentialLabel: t.Nullable(t.String()),
+  credentialIntegrationKey: t.Nullable(t.String()),
   delaySec: t.Number(),
   options: scheduleOptions,
   status: scheduleStatus,
@@ -121,7 +132,7 @@ const scheduleFilterFields = {
   ),
   type: valueListQuery(
     '[A-Za-z0-9_.:-]{1,40}',
-    "Comma-separated types: 'cron', 'status', or a type this instance adds.",
+    "Comma-separated types: 'cron', 'status', 'email', or a type this instance adds.",
   ),
   agentId: valueListQuery('[1-9][0-9]{0,8}', 'Comma-separated agent ids from list_ai_agents.'),
   status: valueListQuery('(active|paused)', 'Comma-separated: active, paused.'),

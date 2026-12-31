@@ -26,6 +26,10 @@ export interface AgentSchedule {
   timezone: 'UTC';
   // Set on a status schedule only.
   columnId: number | null;
+  // Set on an email schedule only.
+  credentialId: number | null;
+  credentialLabel: string | null;
+  credentialIntegrationKey: string | null;
   delaySec: number;
   options: AgentScheduleOptions;
   status: AgentScheduleStatus;
@@ -51,6 +55,7 @@ export interface AgentScheduleInput {
   prompt: string;
   cron?: string;
   columnId?: number;
+  credentialId?: number;
   delaySec?: number;
   options?: AgentScheduleOptions;
   status?: AgentScheduleStatus;
@@ -61,7 +66,7 @@ export interface AgentScheduleRun {
   id: number;
   status: AgentRunStatus;
   executionState: AgentRun['executionState'];
-  trigger: 'schedule' | 'manual' | 'status' | 'event' | 'approval';
+  trigger: 'schedule' | 'manual' | 'status' | 'event' | 'approval' | 'email';
   prompt: string;
   attempts: number;
   lastError: string | null;

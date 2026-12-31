@@ -33,6 +33,7 @@ export function SettingsScheduleEditor({
   return (
     <ScheduleDialog
       projectKey={projectKey}
+      teamId={project.project.teamId}
       agents={agents}
       columns={project.columns}
       initial={schedule}

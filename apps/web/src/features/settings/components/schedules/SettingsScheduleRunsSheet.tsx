@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetDescription } from '@/components/ui/sheet';
 import { useScheduleTypeName } from '../../hooks/useScheduleTypeName';
 import { formatUtc, parseScheduleInput } from '../../utils/cronSchedule';
+import { emailProviderKey } from '../../utils/emailSchedule';
 import SettingsScheduleRunsList from './SettingsScheduleRunsList';
 import { useTranslations } from 'next-intl';
 
@@ -37,11 +38,18 @@ export function SettingsScheduleRunsSheet({
   const runs = query.isError ? [] : (query.data ?? []);
   const typeName = useScheduleTypeName();
   // A type the hosted build added, which starts when its trigger fires.
-  const addedType = schedule && !schedule.cron && schedule.type !== 'status' ? schedule.type : null;
+  const addedType =
+    schedule && !schedule.cron && schedule.type !== 'status' && schedule.type !== 'email'
+      ? schedule.type
+      : null;
   let when = t('entersColumn', { column: columnName ?? '' });
   if (schedule?.cron) {
     const parsed = parseScheduleInput(schedule.cron);
     when = parsed.ok ? parsed.description : schedule.cron;
+  } else if (schedule?.type === 'email') {
+    const integration =
+      schedule.credentialLabel ?? t(emailProviderKey(schedule.credentialIntegrationKey));
+    when = t('newEmailIn', { integration });
   } else if (addedType) {
     when = typeName(addedType);
   }

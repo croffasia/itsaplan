@@ -870,6 +870,10 @@ export async function copyProject(
         cron: s.cron,
         nextRunAt: s.cron === null ? null : nextCronRun(s.cron),
         columnId: s.columnId === null ? null : maps.column.get(s.columnId)!,
+        credentialId: s.credentialId,
+        emailUidValidity: null,
+        emailLastUid: null,
+        emailNextCheckAt: s.type === 'email' ? new Date() : null,
         delaySec: s.delaySec,
         options: await checkScheduleOptions({
           type: s.type,

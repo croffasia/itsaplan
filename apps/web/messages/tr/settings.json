@@ -15,7 +15,8 @@
     "type": "Çalışma kuralı",
     "types": {
       "cron": "Bir zaman çizelgesine göre",
-      "status": "Bir iş belirli bir duruma girdiğinde"
+      "status": "Bir iş belirli bir duruma girdiğinde",
+      "email": "Yeni bir e-posta geldiğinde"
     },
     "moreTypes": "It's a Plan Pro'da mevcut",
     "taskOptional": "Görev (isteğe bağlı)",
@@ -121,7 +122,19 @@
       "issue": "İş",
       "document": "Belgeler",
       "request": "Talep"
-    }
+    },
+    "emailTaskPlaceholder": "Gelen e-postayı bir göreve dönüştür ve konusuna göre etiketle.",
+    "emailTaskHint": "Ajan yeni e-postayı güvenilmeyen veri olarak alır. Bununla ne yapılacağını ekleyin.",
+    "emailIntegration": "E-posta entegrasyonu",
+    "selectEmailIntegration": "Bir e-posta entegrasyonu seçin",
+    "emailHint": "Modeli çağırmadan gelen kutusundaki yeni mesajları kontrol eder. Posta kutusunda zaten bulunan e-postalar oturum başlatmaz.",
+    "noEmailIntegrations": "Bu ekip için henüz bir e-posta entegrasyonu bağlı değil. Önce Ekip ayarları → Entegrasyonlar bölümünden Email veya Microsoft 365 Mail bağlayın.",
+    "nextRunOnEmail": "Yeni bir e-posta geldiğinde",
+    "emailProviders": {
+      "email": "E-posta",
+      "outlook": "Microsoft 365 Mail"
+    },
+    "newEmailIn": "{integration} içinde yeni e-posta"
   },
   "agents": {
     "emptyHint": "Takımın zaten bir ajanı varsa takım ayarlarından projeye ekleyin."

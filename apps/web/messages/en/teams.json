@@ -373,7 +373,7 @@
     "empty": "No integrations yet",
     "emptyHint": "An integration gives agents access to an outside service: the model of an AI provider, or a tool. The key is stored encrypted and works for every project of the team.",
     "emptyAsk": "Ask a team owner or manager to add an integration.",
-    "deleteMessage": "{kind, select, llm {Agents that run on it will stop working until you choose another credential for them.} tool {The tools that use it will be deleted, and agents will no longer be able to call them.} service {The tools that use it will be deleted, and agents will no longer be able to call them.} other {}} This cannot be undone.",
+    "deleteMessage": "{kind, select, llm {Agents that run on it will stop working until you choose another credential for them.} email {The tools and email schedules that use it, along with their run history, will be deleted, and agents will no longer be able to call them.} tool {The tools that use it will be deleted, and agents will no longer be able to call them.} service {The tools that use it will be deleted, and agents will no longer be able to call them.} other {}} This cannot be undone.",
     "groups": {
       "llm": {
         "title": "AI providers",

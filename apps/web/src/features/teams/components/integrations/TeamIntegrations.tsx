@@ -4,7 +4,7 @@ import type { ResourcePermissions } from '@/lib/api/endpoints/roles';
 import type { IntegrationCredential, IntegrationMeta } from '@/lib/api/endpoints/integrations';
 import { useDeleteCredential } from '@/services/integrations.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { integrationOf } from '@/utils/integrationLabels';
+import { integrationOf, isEmailIntegrationKey } from '@/utils/integrationLabels';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { CredentialDialog } from './CredentialDialog';
 import { CredentialRow } from './CredentialRow';
@@ -99,7 +99,11 @@ export default function TeamIntegrations({
             <bdi className="text-muted-foreground">{deleting.label}</bdi>
           </p>
           <div className="text-sm text-muted-foreground">
-            {t('deleteMessage', { kind: integrationOf(catalog, deleting.integrationKey).kind })}
+            {t('deleteMessage', {
+              kind: isEmailIntegrationKey(deleting.integrationKey)
+                ? 'email'
+                : integrationOf(catalog, deleting.integrationKey).kind,
+            })}
           </div>
         </ConfirmDialog>
       )}

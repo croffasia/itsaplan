@@ -15,7 +15,8 @@
     "type": "Esecuzioni",
     "types": {
       "cron": "Secondo una pianificazione",
-      "status": "Quando un'issue entra in uno stato"
+      "status": "Quando un'issue entra in uno stato",
+      "email": "Quando arriva una nuova email"
     },
     "moreTypes": "Disponibile in It's a Plan Pro",
     "taskOptional": "Task (facoltativo)",
@@ -121,7 +122,19 @@
       "issue": "Issue",
       "document": "Documenti",
       "request": "Richiesta"
-    }
+    },
+    "emailTaskPlaceholder": "Trasforma l’email in arrivo in un problema e aggiungi un’etichetta per argomento.",
+    "emailTaskHint": "L’agente riceve la nuova email come dati non attendibili. Aggiungi cosa farne.",
+    "emailIntegration": "Integrazione email",
+    "selectEmailIntegration": "Seleziona un’integrazione email",
+    "emailHint": "Controlla la casella di posta senza chiamare il modello. I messaggi già presenti nella casella non avviano alcuna sessione.",
+    "noEmailIntegrations": "Nessuna integrazione email collegata per questo team. Collega prima Email o Microsoft 365 Mail in Impostazioni del team → Integrazioni.",
+    "nextRunOnEmail": "Quando arriva una nuova email",
+    "emailProviders": {
+      "email": "Email",
+      "outlook": "Microsoft 365 Mail"
+    },
+    "newEmailIn": "Nuova email in {integration}"
   },
   "agents": {
     "emptyHint": "Se il team ha già un agente, aggiungilo al progetto nelle impostazioni del team."

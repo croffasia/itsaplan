@@ -311,7 +311,8 @@
       "schedule": "lancée par planification",
       "status": "lancée sur changement d'état de",
       "event": "lancée sur un événement de",
-      "approval": "reprise après décision dans"
+      "approval": "reprise après décision dans",
+      "email": "s’est lancé à la réception d’un e-mail"
     }
   },
   "agentHealth": {

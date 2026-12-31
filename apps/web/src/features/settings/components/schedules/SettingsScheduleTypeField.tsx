@@ -5,6 +5,7 @@ import {
   Clock,
   FileText,
   Lock,
+  Mail,
   Merge,
   MessageSquare,
   SquareKanban,
@@ -52,9 +53,11 @@ const LOCKED: Record<'issue' | 'document' | 'request', { key: string; icon: Luci
 export function SettingsScheduleTypeField({
   value,
   onChange,
+  showEmail = true,
 }: {
   value: AgentScheduleType;
   onChange: (value: AgentScheduleType) => void;
+  showEmail?: boolean;
 }) {
   const t = useTranslations('settings.schedules');
   return (
@@ -78,6 +81,12 @@ export function SettingsScheduleTypeField({
             <SquareKanban />
             {t('types.status')}
           </SelectItem>
+          {showEmail && (
+            <SelectItem value="email">
+              <Mail />
+              {t('types.email')}
+            </SelectItem>
+          )}
           <SelectSeparator />
           <SelectGroup>
             <SelectLabel className="flex items-center justify-between gap-2">

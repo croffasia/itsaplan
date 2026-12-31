@@ -47,17 +47,33 @@ const imap = {
   connect: mock(async () => {}),
   capabilities: new Map<string, boolean>(),
   opened: [] as unknown[],
+  mailbox: { path: 'INBOX', exists: 3, uidValidity: 100n, uidNext: 10 } as {
+    path: string;
+    exists: number;
+    uidValidity: bigint;
+    uidNext?: number;
+  },
+  searchUids: [5, 9, 7] as number[] | false,
+  searchCalls: [] as unknown[],
   query: undefined as unknown,
   calls: [] as unknown[][],
   appended: [] as { path: string; raw: string; flags: string[] }[],
   structure: undefined as unknown,
   parts: {} as Record<string, string>,
   big: undefined as string | undefined,
+  // What fetchAll yields in place of one whole row for each message.
+  onFetchAll: undefined as ((rows: { uid: number }[]) => unknown[]) | undefined,
+  gone: undefined as number | undefined,
+  // Stands in for a download, by its number from 1.
+  onDownload: undefined as ((count: number) => unknown) | undefined,
+  downloads: 0,
+  ended: false,
 };
 
 class FakeImapFlow {
   usable = true;
   capabilities = imap.capabilities;
+  mailbox: typeof imap.mailbox | false = false;
   constructor(options: Record<string, unknown>) {
     imap.options = options;
   }
@@ -69,6 +85,8 @@ class FakeImapFlow {
   close() {}
   async mailboxOpen(path: string, options?: unknown) {
     imap.opened.push([path, options]);
+    this.mailbox = { ...imap.mailbox, path };
+    return this.mailbox;
   }
   async list() {
     return [
@@ -79,21 +97,32 @@ class FakeImapFlow {
   }
   async search(query: unknown) {
     imap.query = query;
-    return [5, 9, 7];
+    imap.searchCalls.push(query);
+    return imap.searchUids;
   }
   async fetchAll(uids: number[]) {
-    return uids.map((uid) => ({
+    const rows = uids.map((uid) => ({
       uid,
       flags: new Set(uid === 9 ? ['\\Seen'] : []),
-      envelope: { subject: `m${uid}`, from: [address('Ann', 'ann@example.com')] },
+      bodyStructure: imap.structure ?? { part: '1', type: 'text/plain' },
+      internalDate: new Date('2026-06-14T10:00:00Z'),
+      envelope: {
+        subject: `m${uid}`,
+        messageId: `<m${uid}@example.com>`,
+        from: [address('Ann', 'ann@example.com')],
+        to: [address('', 'agent@example.com')],
+      },
     }));
+    return imap.onFetchAll?.(rows) ?? rows;
   }
   async fetchOne(uid: string) {
+    if (imap.ended) throw new Error('Connection not available');
+    if (imap.gone === Number(uid)) return false;
     return {
       uid: Number(uid),
       flags: new Set(['\\Seen']),
       headers: Buffer.from('References: <a@x>\r\n <b@x>\r\n'),
-      bodyStructure: imap.structure,
+      bodyStructure: imap.structure ?? { part: '1', type: 'text/plain' },
       envelope: {
         subject: 'Invoice',
         messageId: '<c@x>',
@@ -105,6 +134,8 @@ class FakeImapFlow {
     };
   }
   async download(_uid: string, part: string, options?: { maxBytes?: number }) {
+    const other = imap.onDownload?.(++imap.downloads);
+    if (other) return other;
     const data =
       imap.big === part ? Buffer.alloc(60 * 1024 * 1024) : Buffer.from(imap.parts[part] ?? '');
     return { content: Readable.from([data.subarray(0, options?.maxBytes)]) };
@@ -127,6 +158,7 @@ mock.module('imapflow', () => ({ ImapFlow: FakeImapFlow }));
 const { getTool } = await import('../../../registry');
 const { htmlToText } = await import('../read');
 const { verifyEmail } = await import('../verify');
+const { pollInbox } = await import('../poll');
 
 const tool = (key: string) => getTool(key)!.tool;
 const emailSearch = tool('email_search');
@@ -156,11 +188,19 @@ describe('email', () => {
       options: undefined,
       capabilities: new Map(),
       opened: [],
+      mailbox: { path: 'INBOX', exists: 3, uidValidity: 100n, uidNext: 10 },
+      searchUids: [5, 9, 7],
+      searchCalls: [],
       calls: [],
       appended: [],
       structure: undefined,
       parts: {},
       big: undefined,
+      onFetchAll: undefined,
+      gone: undefined,
+      onDownload: undefined,
+      downloads: 0,
+      ended: false,
     });
     imap.connect.mockImplementation(async () => {});
     smtp.options = [];
@@ -190,6 +230,9 @@ describe('email', () => {
       servername: 'imap.example.com',
       port: 993,
       secure: true,
+      connectionTimeout: 30_000,
+      greetingTimeout: 30_000,
+      socketTimeout: 30_000,
       auth: { user: 'agent@example.com', pass: 'app-password' },
     });
 
@@ -406,5 +449,181 @@ describe('email', () => {
       throw new PrivateAddressError('url must not point to a private or local address');
     });
     await expect(verifyEmail(password, signal)).rejects.toBeInstanceOf(UrlNotAllowedError);
+  });
+
+  describe('pollInbox', () => {
+    it('baselines an existing mailbox without returning old messages', async () => {
+      imap.mailbox = { path: 'INBOX', exists: 40, uidValidity: 500n, uidNext: 42 };
+      const res = await pollInbox(password, null);
+      expect(res).toEqual({
+        cursor: { uidValidity: '500', lastUid: 41 },
+        messages: [],
+        hasMore: false,
+      });
+      expect(imap.opened).toEqual([['INBOX', { readOnly: true }]]);
+      expect(imap.searchCalls).toEqual([]);
+    });
+
+    it('falls back to searching all UIDs when uidNext is absent on baseline', async () => {
+      imap.mailbox = { path: 'INBOX', exists: 3, uidValidity: 500n };
+      imap.searchUids = [2, 11, 7];
+      const res = await pollInbox(password, null);
+      expect(res).toEqual({
+        cursor: { uidValidity: '500', lastUid: 11 },
+        messages: [],
+        hasMore: false,
+      });
+    });
+
+    it('skips searching when uidNext has not advanced past the cursor', async () => {
+      imap.mailbox = { path: 'INBOX', exists: 10, uidValidity: 500n, uidNext: 42 };
+      const res = await pollInbox(password, { uidValidity: '500', lastUid: 41 });
+      expect(res).toEqual({
+        cursor: { uidValidity: '500', lastUid: 41 },
+        messages: [],
+        hasMore: false,
+      });
+      expect(imap.searchCalls).toEqual([]);
+    });
+
+    it('fetches only messages strictly above lastUid in ascending order and filters RFC 3501 N:* spillover', async () => {
+      imap.mailbox = { path: 'INBOX', exists: 12, uidValidity: 500n, uidNext: 45 };
+      // Simulate RFC 3501 N:* returning lastUid (41) along with new UIDs 43 and 42.
+      imap.searchUids = [41, 43, 42];
+      imap.parts = { '1': 'Hello from mail' };
+      const res = await pollInbox(password, { uidValidity: '500', lastUid: 41 });
+      expect(imap.searchCalls).toEqual([{ uid: '42:*' }]);
+      expect(res.cursor).toEqual({ uidValidity: '500', lastUid: 43 });
+      expect(res.hasMore).toBe(false);
+      expect(res.messages.map((m) => [m.uid, m.subject, m.messageId, m.text])).toEqual([
+        [42, 'Invoice', '<c@x>', 'Hello from mail'],
+        [43, 'Invoice', '<c@x>', 'Hello from mail'],
+      ]);
+    });
+
+    it('re-baselines without returning messages when UIDVALIDITY changes', async () => {
+      imap.mailbox = { path: 'INBOX', exists: 5, uidValidity: 999n, uidNext: 6 };
+      const res = await pollInbox(password, { uidValidity: '500', lastUid: 41 });
+      expect(res).toEqual({
+        cursor: { uidValidity: '999', lastUid: 5 },
+        messages: [],
+        hasMore: false,
+      });
+    });
+
+    it('caps per-tick batch size and reports hasMore while advancing cursor only through the batch', async () => {
+      imap.mailbox = { path: 'INBOX', exists: 20, uidValidity: 500n, uidNext: 50 };
+      imap.searchUids = [42, 43, 44, 45];
+      imap.parts = { '1': 'Body' };
+      const res = await pollInbox(password, { uidValidity: '500', lastUid: 41 }, { limit: 2 });
+      expect(res.cursor).toEqual({ uidValidity: '500', lastUid: 43 });
+      expect(res.hasMore).toBe(true);
+      expect(res.messages.map((m) => m.uid)).toEqual([42, 43]);
+    });
+
+    it('truncates oversized bodies and marks truncated', async () => {
+      imap.mailbox = { path: 'INBOX', exists: 2, uidValidity: 500n, uidNext: 43 };
+      imap.searchUids = [42];
+      imap.parts = { '1': 'x'.repeat(200) };
+      const res = await pollInbox(
+        password,
+        { uidValidity: '500', lastUid: 41 },
+        { maxBodyChars: 50 },
+      );
+      expect(res.messages[0]).toMatchObject({ text: 'x'.repeat(50), truncated: true });
+    });
+
+    describe('a read that ends early', () => {
+      const cursor = { uidValidity: '500', lastUid: 41 };
+
+      beforeEach(() => {
+        imap.mailbox = { path: 'INBOX', exists: 3, uidValidity: 500n, uidNext: 44 };
+        imap.searchUids = [42, 43];
+        imap.parts = { '1': 'Body' };
+      });
+
+      const failure = (code: string, responseStatus?: string) =>
+        Object.assign(new Error('Command failed'), { code, responseStatus });
+      const poll = () => pollInbox(password, cursor).catch((err: Error) => err);
+
+      it('fails when the session closes between two bodies', async () => {
+        // A download on a closed client answers an empty object.
+        imap.onDownload = (count) => {
+          if (count === 1) return undefined;
+          imap.ended = true;
+          return {};
+        };
+        expect(await poll()).toBeInstanceOf(Error);
+      });
+
+      it('fails when the server says goodbye between two bodies', async () => {
+        // The client stays usable until its deferred close runs.
+        imap.onDownload = (count) => {
+          if (count === 1) return undefined;
+          imap.ended = true;
+          throw failure('NoMailboxSelected');
+        };
+        expect(await poll()).toBeInstanceOf(Error);
+      });
+
+      it('fails when the server throttles a body', async () => {
+        imap.onDownload = () => {
+          throw failure('ETHROTTLE', 'NO');
+        };
+        expect(await poll()).toBeInstanceOf(Error);
+      });
+
+      it('marks a body the server refused or no longer has as truncated', async () => {
+        imap.onDownload = (count) => {
+          if (count === 1) return {};
+          throw failure('', 'NO');
+        };
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => [m.uid, m.text, m.truncated])).toEqual([
+          [42, '', true],
+          [43, '', true],
+        ]);
+      });
+
+      it('takes no message from a flag update that arrives during the fetch', async () => {
+        imap.onFetchAll = (rows) => [...rows, { uid: 42, flags: new Set(['\\Seen']) }];
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => m.uid)).toEqual([42, 43]);
+      });
+
+      it('takes every message when a flag update precedes a throttled fetch', async () => {
+        // The retry skips every row up to the highest UID it yielded, the flag update included.
+        imap.onFetchAll = () => [{ uid: 43, flags: new Set(['\\Seen']) }];
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => m.uid)).toEqual([42, 43]);
+      });
+
+      it('takes one whole message from metadata split over two rows', async () => {
+        imap.onFetchAll = (rows) =>
+          rows.flatMap((row) => [
+            { ...row, bodyStructure: undefined },
+            { ...row, envelope: undefined },
+          ]);
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => [m.uid, m.from, m.text])).toEqual([
+          [42, 'Ann <ann@example.com>', 'Body'],
+          [43, 'Ann <ann@example.com>', 'Body'],
+        ]);
+      });
+
+      it('skips a message that is gone before its fetch', async () => {
+        imap.gone = 42;
+        const res = await pollInbox(password, cursor);
+        expect(res.cursor.lastUid).toBe(43);
+        expect(res.messages.map((m) => m.uid)).toEqual([43]);
+      });
+
+      it('sets no baseline when the server refuses the search for it', async () => {
+        imap.mailbox = { path: 'INBOX', exists: 3, uidValidity: 500n };
+        imap.searchUids = false;
+        const res = await pollInbox(password, null).catch((err: Error) => err);
+        expect(res).toBeInstanceOf(Error);
+      });
+    });
   });
 });

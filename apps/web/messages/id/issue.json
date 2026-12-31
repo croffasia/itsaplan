@@ -576,7 +576,8 @@
       "api": "API",
       "status": "Perubahan status",
       "event": "Peristiwa",
-      "approval": "Persetujuan"
+      "approval": "Persetujuan",
+      "email": "Email"
     },
     "queued": "Menunggu",
     "running": "Berjalan",

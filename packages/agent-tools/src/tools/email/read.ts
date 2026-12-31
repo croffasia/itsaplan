@@ -15,7 +15,7 @@ import { messageSummary } from './search';
 // a download from filling memory before that.
 const MAX_ATTACHMENT_MB = 50;
 
-interface MessageParts {
+export interface MessageParts {
   text?: string;
   html?: string;
   attachments: { id: string; filename: string; type: string; size?: number }[];
@@ -25,7 +25,7 @@ interface MessageParts {
 // text/html one. Every other part is an attachment, an inline image too. A forwarded
 // message is one attachment: its own parts are not the body of this one. A message
 // that is not multipart has only part 1.
-function messageParts(
+export function messageParts(
   node: MessageStructureObject | undefined,
   out: MessageParts = { attachments: [] },
 ): MessageParts {
@@ -130,7 +130,7 @@ export async function htmlToText(html: string): Promise<string> {
 }
 
 // The part decoded from its transfer encoding. A text part also comes in UTF-8.
-async function downloadPart(
+export async function downloadPart(
   client: ImapFlow,
   uid: number,
   part: string,

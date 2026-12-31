@@ -1,4 +1,13 @@
-import { db, agentRun, agentSchedule, aiAgent, projectColumn, user } from '@repo/db';
+import {
+  db,
+  agentRun,
+  agentSchedule,
+  aiAgent,
+  integrationCredential,
+  projectColumn,
+  user,
+} from '@repo/db';
+import { isEmailIntegrationKey } from '@repo/agent-tools';
 import {
   and,
   asc,
@@ -16,6 +25,7 @@ import { HttpError, iso, likePattern, rethrowDuplicate } from '#shared/lib';
 import { getTeamLimits } from '#shared/limits';
 import { isOpenOnlyWork } from '#modules/issues/internal-comments';
 import { minCronIntervalSeconds, nextCronRun } from './cron';
+import { readEmailBaseline } from './email-baseline';
 import { isScheduleSupported, type ScheduleOptions } from './extension';
 import { agentWorksInProject, canTriggerAgent, inProject, isTriggerableBy } from '../core/service';
 import { contextTokensOf, executionState, rootRunOf } from '../core/run-queue';
@@ -26,8 +36,10 @@ import { deleteThreadsWhere } from '../core/runtime/memory';
 import { runThreadId } from '../core/runtime/thread-ids';
 
 export type AgentScheduleStatus = 'active' | 'paused';
-// 'cron', 'status', or a type an extension adds (./extension).
+// 'cron', 'status', 'email', or a type an extension adds (./extension).
 export type AgentScheduleType = string;
+
+const EMAIL_POLL_INTERVAL_MS = 60_000;
 
 export interface AgentScheduleRow {
   id: number;
@@ -43,6 +55,10 @@ export interface AgentScheduleRow {
   timezone: 'UTC';
   // Set on a 'status' schedule only.
   columnId: number | null;
+  // Set on an 'email' schedule only.
+  credentialId: number | null;
+  credentialLabel: string | null;
+  credentialIntegrationKey: string | null;
   delaySec: number;
   options: ScheduleOptions;
   status: AgentScheduleStatus;
@@ -71,6 +87,9 @@ const columns = {
   cron: agentSchedule.cron,
   timezone: agentSchedule.timezone,
   columnId: agentSchedule.columnId,
+  credentialId: agentSchedule.credentialId,
+  credentialLabel: integrationCredential.label,
+  credentialIntegrationKey: integrationCredential.integrationKey,
   delaySec: agentSchedule.delaySec,
   options: agentSchedule.options,
   status: agentSchedule.status,
@@ -99,7 +118,8 @@ function baseQuery() {
     .select(columns)
     .from(agentSchedule)
     .innerJoin(aiAgent, eq(aiAgent.id, agentSchedule.agentId))
-    .innerJoin(user, eq(user.id, aiAgent.userId));
+    .innerJoin(user, eq(user.id, aiAgent.userId))
+    .leftJoin(integrationCredential, eq(integrationCredential.id, agentSchedule.credentialId));
 }
 
 type SelectedSchedule = Awaited<ReturnType<typeof baseQuery>>[number];
@@ -231,6 +251,10 @@ interface ScheduleTrigger {
   cron: string | null;
   nextRunAt: Date | null;
   columnId: number | null;
+  credentialId: number | null;
+  emailUidValidity: string | null;
+  emailLastUid: number | null;
+  emailNextCheckAt: Date | null;
   delaySec: number;
 }
 
@@ -238,6 +262,7 @@ interface ScheduleTriggerInput {
   prompt?: string;
   cron?: string;
   columnId?: number;
+  credentialId?: number;
   delaySec?: number;
 }
 
@@ -255,6 +280,36 @@ async function assertProjectColumn(projectId: number, columnId: number): Promise
   if (!row) throw new HttpError(400, 'Select a column of this project');
 }
 
+async function assertTeamEmailCredential(teamId: number, credentialId: number): Promise<void> {
+  const [row] = await db
+    .select({
+      id: integrationCredential.id,
+      integrationKey: integrationCredential.integrationKey,
+    })
+    .from(integrationCredential)
+    .where(
+      and(eq(integrationCredential.id, credentialId), eq(integrationCredential.teamId, teamId)),
+    );
+  if (!row || !isEmailIntegrationKey(row.integrationKey)) {
+    throw new HttpError(400, 'Select an email integration of this team');
+  }
+}
+
+async function emailWatermarkFor(
+  credentialId: number,
+  teamId: number,
+): Promise<Pick<ScheduleTrigger, 'emailUidValidity' | 'emailLastUid' | 'emailNextCheckAt'>> {
+  const baseline = await readEmailBaseline(credentialId, teamId);
+  if (baseline) {
+    return {
+      emailUidValidity: baseline.uidValidity,
+      emailLastUid: baseline.lastUid,
+      emailNextCheckAt: new Date(Date.now() + EMAIL_POLL_INTERVAL_MS),
+    };
+  }
+  return { emailUidValidity: null, emailLastUid: null, emailNextCheckAt: new Date() };
+}
+
 // Checks the fields of the given type that a write sets, and returns them as stored. A
 // field of another type is refused rather than ignored, so a caller that mixes them up
 // learns it. An extension's type takes the fields of a 'status' one but the column.
@@ -264,8 +319,12 @@ export async function scheduleTriggerFields(
   input: ScheduleTriggerInput,
 ): Promise<Partial<ScheduleTrigger>> {
   if (type === 'cron') {
-    if (input.columnId !== undefined || input.delaySec !== undefined) {
-      throw new HttpError(400, 'A cron schedule takes no column and no delay');
+    if (
+      input.columnId !== undefined ||
+      input.delaySec !== undefined ||
+      input.credentialId !== undefined
+    ) {
+      throw new HttpError(400, 'A cron schedule takes no column, credential or delay');
     }
     const out: Partial<ScheduleTrigger> = {};
     if (input.prompt !== undefined) out.prompt = requiredText(input.prompt, 'Task');
@@ -278,6 +337,21 @@ export async function scheduleTriggerFields(
     return out;
   }
   if (input.cron !== undefined) throw new HttpError(400, 'Only a cron schedule takes a cron');
+  if (type === 'email') {
+    if (input.columnId !== undefined || input.delaySec !== undefined) {
+      throw new HttpError(400, 'An email schedule takes no column and no delay');
+    }
+    const out: Partial<ScheduleTrigger> = {};
+    if (input.prompt !== undefined) out.prompt = input.prompt.trim();
+    if (input.credentialId !== undefined) {
+      await assertTeamEmailCredential(project.teamId, input.credentialId);
+      out.credentialId = input.credentialId;
+    }
+    return out;
+  }
+  if (input.credentialId !== undefined) {
+    throw new HttpError(400, 'Only an email schedule takes an email integration');
+  }
   const out: Partial<ScheduleTrigger> = {};
   if (input.prompt !== undefined) out.prompt = input.prompt.trim();
   if (input.columnId !== undefined) {
@@ -300,6 +374,8 @@ export async function newScheduleTrigger(
     if (input.cron === undefined) throw new HttpError(400, 'Cron is required');
   } else if (type === 'status' && input.columnId === undefined) {
     throw new HttpError(400, 'Column is required');
+  } else if (type === 'email' && input.credentialId === undefined) {
+    throw new HttpError(400, 'Email integration is required');
   }
   const fields = await scheduleTriggerFields(project, type, input);
   return {
@@ -307,6 +383,10 @@ export async function newScheduleTrigger(
     cron: fields.cron ?? null,
     nextRunAt: fields.nextRunAt ?? null,
     columnId: fields.columnId ?? null,
+    credentialId: fields.credentialId ?? null,
+    emailUidValidity: fields.emailUidValidity ?? null,
+    emailLastUid: fields.emailLastUid ?? null,
+    emailNextCheckAt: fields.emailNextCheckAt ?? null,
     delaySec: fields.delaySec ?? 0,
   };
 }
@@ -314,6 +394,7 @@ export async function newScheduleTrigger(
 export async function createAgentSchedule(
   input: {
     projectId: number;
+    teamId?: number;
     agentId: number;
     actorUserId: string;
     name: string;
@@ -324,6 +405,18 @@ export async function createAgentSchedule(
 ): Promise<AgentScheduleRow | null> {
   if (!(await agentWorksInProject(input.agentId, input.projectId))) return null;
   await assertTriggerable(input.agentId, input.actorUserId);
+  let watermark = {
+    emailUidValidity: input.emailUidValidity,
+    emailLastUid: input.emailLastUid,
+    emailNextCheckAt: input.emailNextCheckAt,
+  };
+  if (input.type === 'email') {
+    if (input.status === 'paused') {
+      watermark = { emailUidValidity: null, emailLastUid: null, emailNextCheckAt: null };
+    } else if (input.credentialId != null && input.teamId != null) {
+      watermark = await emailWatermarkFor(input.credentialId, input.teamId);
+    }
+  }
   const [row] = await db
     .insert(agentSchedule)
     .values({
@@ -335,6 +428,10 @@ export async function createAgentSchedule(
       cron: input.cron,
       timezone: 'UTC',
       columnId: input.columnId,
+      credentialId: input.credentialId,
+      emailUidValidity: watermark.emailUidValidity,
+      emailLastUid: watermark.emailLastUid,
+      emailNextCheckAt: watermark.emailNextCheckAt,
       delaySec: input.delaySec,
       options: input.options,
       status: input.status,
@@ -355,6 +452,7 @@ export async function updateAgentSchedule(
     status?: AgentScheduleStatus;
   },
   actorUserId: string,
+  teamId?: number,
 ): Promise<AgentScheduleRow | null> {
   const current = await getAgentSchedule(projectId, scheduleId, actorUserId);
   if (!current) return null;
@@ -362,9 +460,30 @@ export async function updateAgentSchedule(
     if (!(await agentWorksInProject(patch.agentId, projectId))) return null;
     await assertTriggerable(patch.agentId, actorUserId);
   }
+  const updates = { ...patch };
+  if (current.type === 'email') {
+    const credentialChanged =
+      updates.credentialId != null && updates.credentialId !== current.credentialId;
+    // A trigger is not polled while it is paused or its agent is out of the project.
+    const held =
+      current.status === 'paused' ||
+      (patch.agentId !== undefined && !(await agentWorksInProject(current.agentId, projectId)));
+    if ((updates.status ?? current.status) === 'paused') {
+      Object.assign(updates, {
+        emailUidValidity: null,
+        emailLastUid: null,
+        emailNextCheckAt: null,
+      });
+    } else if ((held || credentialChanged) && teamId != null) {
+      const credentialId = updates.credentialId ?? current.credentialId;
+      if (credentialId != null) {
+        Object.assign(updates, await emailWatermarkFor(credentialId, teamId));
+      }
+    }
+  }
   await db
     .update(agentSchedule)
-    .set({ ...patch, updatedAt: new Date() })
+    .set({ ...updates, updatedAt: new Date() })
     .where(eq(agentSchedule.id, scheduleId))
     .catch((err) => rethrowDuplicate(err, 'schedule for this agent'));
   return getAgentSchedule(projectId, scheduleId, actorUserId);

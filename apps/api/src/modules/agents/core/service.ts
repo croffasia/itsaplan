@@ -1,5 +1,6 @@
 import {
   db,
+  agentSchedule,
   aiAgent,
   user,
   apikey,
@@ -1169,7 +1170,7 @@ async function setAgentProjects(agent: AiAgentRow, projectIds: number[]): Promis
         ),
       );
     if (wanted.length > 0) {
-      await tx
+      const added = await tx
         .insert(projectMember)
         .values(
           wanted.map((projectId) => ({
@@ -1179,7 +1180,24 @@ async function setAgentProjects(agent: AiAgentRow, projectIds: number[]): Promis
             roleId,
           })),
         )
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning({ projectId: projectMember.projectId });
+      if (added.length > 0) {
+        await tx
+          .update(agentSchedule)
+          .set({ emailUidValidity: null, emailLastUid: null, emailNextCheckAt: new Date() })
+          .where(
+            and(
+              eq(agentSchedule.agentId, agent.id),
+              inArray(
+                agentSchedule.projectId,
+                added.map((row) => row.projectId),
+              ),
+              eq(agentSchedule.type, 'email'),
+              eq(agentSchedule.status, 'active'),
+            ),
+          );
+      }
     }
   });
   return wanted;

@@ -130,7 +130,7 @@ describe('lists of agent schedules', () => {
     const { owner, writer } = await setup();
     const types = await owner['agent-schedules'].types.options.get();
     expect(types.status).toBe(200);
-    expect(types.data).toEqual(['cron', 'status']);
+    expect(types.data).toEqual(['cron', 'status', 'email']);
     const agents = await schedules(owner, 'MKT').agents.options.get();
     expect(agents.status).toBe(200);
     expect(agents.data).toEqual([{ id: writer, name: 'writer', image: null }]);

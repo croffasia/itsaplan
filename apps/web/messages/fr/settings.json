@@ -15,7 +15,8 @@
     "type": "Exécution",
     "types": {
       "cron": "Selon une planification",
-      "status": "Quand un ticket entre dans un état"
+      "status": "Quand un ticket entre dans un état",
+      "email": "À la réception d’un nouvel e-mail"
     },
     "moreTypes": "Disponible dans It's a Plan Pro",
     "taskOptional": "Tâche (facultatif)",
@@ -121,7 +122,19 @@
       "issue": "Ticket",
       "document": "Documents",
       "request": "Demande"
-    }
+    },
+    "emailTaskPlaceholder": "Transforme l’e-mail entrant en ticket et ajoute une étiquette selon le sujet.",
+    "emailTaskHint": "L’agent reçoit le nouvel e-mail comme des données non fiables. Précisez quoi en faire.",
+    "emailIntegration": "Intégration e-mail",
+    "selectEmailIntegration": "Sélectionner une intégration e-mail",
+    "emailHint": "Vérifie la boîte de réception sans appeler le modèle. Les messages déjà présents dans la boîte ne lancent aucune session.",
+    "noEmailIntegrations": "Aucune intégration e-mail n’est encore connectée pour cette équipe. Connectez Email ou Microsoft 365 Mail dans Paramètres de l’équipe → Intégrations d’abord.",
+    "nextRunOnEmail": "À la réception d’un nouvel e-mail",
+    "emailProviders": {
+      "email": "E-mail",
+      "outlook": "Microsoft 365 Mail"
+    },
+    "newEmailIn": "Nouvel e-mail dans {integration}"
   },
   "agents": {
     "emptyHint": "Si l'équipe a déjà un agent, ajoutez-le au projet dans les paramètres de l'équipe."

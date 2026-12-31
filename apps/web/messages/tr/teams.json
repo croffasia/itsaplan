@@ -373,7 +373,7 @@
     "empty": "Henüz entegrasyon yok",
     "emptyHint": "Entegrasyon, ajanlara dış bir hizmete erişim verir: bir yapay zekâ sağlayıcısının modeli veya bir araç. Anahtar şifreli saklanır ve takımın tüm projelerinde çalışır.",
     "emptyAsk": "Bir entegrasyon eklemesi için takım sahibine veya yöneticisine danışın.",
-    "deleteMessage": "{kind, select, llm {Bununla çalışan ajanlar, onlar için başka bir kimlik bilgisi seçene kadar çalışmayacak.} tool {Bunu kullanan araçlar silinecek ve ajanlar artık onları çağıramayacak.} service {Bunu kullanan araçlar silinecek ve ajanlar artık onları çağıramayacak.} other {}} Bu işlem geri alınamaz.",
+    "deleteMessage": "{kind, select, llm {Bununla çalışan ajanlar, onlar için başka bir kimlik bilgisi seçene kadar çalışmayacak.} email {Bunu kullanan araçlar ve e-posta zamanlamaları çalışma geçmişleriyle birlikte silinecek ve ajanlar artık onları çağıramayacak.} tool {Bunu kullanan araçlar silinecek ve ajanlar artık onları çağıramayacak.} service {Bunu kullanan araçlar silinecek ve ajanlar artık onları çağıramayacak.} other {}} Bu işlem geri alınamaz.",
     "groups": {
       "llm": {
         "title": "Yapay zekâ sağlayıcıları",

@@ -27,3 +27,14 @@ export {
   coerceConfig,
   redactConfig,
 } from './registry';
+export { CredentialError } from './tools/email/client';
+export {
+  isEmailIntegrationKey,
+  pollInbox,
+  readInboxCursor,
+  type IncomingEmailAttachment,
+  type IncomingEmailMessage,
+  type MailboxCursor,
+  type PollInboxOptions,
+  type PollInboxResult,
+} from './tools/email/poll';

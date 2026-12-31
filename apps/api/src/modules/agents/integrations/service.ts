@@ -1,7 +1,8 @@
-import { db, integrationCredential } from '@repo/db';
+import { db, agentSchedule, integrationCredential } from '@repo/db';
 import { and, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import {
   coerceConfig,
+  isEmailIntegrationKey,
   redactConfig,
   ToolConfigError,
   type CredentialCheck,
@@ -17,6 +18,7 @@ import {
   integrationKind,
   type UnifiedIntegration,
 } from './catalog';
+import { deleteThreadsWhere } from '../core/runtime/memory';
 import { checkCredential } from './credential-check';
 import { assertModelAddress } from './model-address';
 
@@ -276,9 +278,10 @@ export async function updateCredential(
   const set: Partial<typeof integrationCredential.$inferInsert> = {};
   if (patch.label !== undefined) set.label = patch.label;
 
+  let merged: { config: ToolConfig; iv: string } | null = null;
   let unchanged: SQL | undefined;
   if (patch.credential !== undefined) {
-    const merged = await mergedConfig(id, teamId, schema, patch.credential);
+    merged = await mergedConfig(id, teamId, schema, patch.credential);
     if (!merged) return null;
     await assertAccepted(existing.integrationKey, merged.config);
     const enc = encryptSecret(JSON.stringify(merged.config));
@@ -292,13 +295,33 @@ export async function updateCredential(
   }
 
   if (Object.keys(set).length > 0) {
-    const updated = await db
-      .update(integrationCredential)
-      .set(set)
-      .where(
-        and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId), unchanged),
-      )
-      .returning({ id: integrationCredential.id });
+    const updated = await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(integrationCredential)
+        .set(set)
+        .where(
+          and(
+            eq(integrationCredential.id, id),
+            eq(integrationCredential.teamId, teamId),
+            unchanged,
+          ),
+        )
+        .returning({ id: integrationCredential.id });
+      if (rows.length > 0 && merged && isEmailIntegrationKey(existing.integrationKey)) {
+        const { config } = merged;
+        const mailboxChanged = ['address', 'imapHost', 'tenantId'].some(
+          (key) => String(existing.redacted[key] ?? '') !== String(config[key] ?? ''),
+        );
+        await tx
+          .update(agentSchedule)
+          .set({
+            emailNextCheckAt: new Date(),
+            ...(mailboxChanged ? { emailUidValidity: null, emailLastUid: null } : {}),
+          })
+          .where(eq(agentSchedule.credentialId, id));
+      }
+      return rows;
+    });
     if (updated.length === 0 && unchanged && (await getCredentialById(id, teamId))) {
       throw new HttpError(409, 'The credential was changed by another save. Try again.');
     }
@@ -332,12 +355,25 @@ export async function checkStoredCredential(
 }
 
 export async function deleteCredential(id: number, teamId: number): Promise<boolean> {
-  const existing = await getCredentialById(id, teamId);
-  if (!existing) return false;
-  await db
-    .delete(integrationCredential)
-    .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
-  return true;
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: integrationCredential.id })
+      .from(integrationCredential)
+      .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)))
+      .for('update');
+    if (!existing) return false;
+    const schedules = await tx
+      .select({ id: agentSchedule.id })
+      .from(agentSchedule)
+      .where(eq(agentSchedule.credentialId, id));
+    await tx.delete(integrationCredential).where(eq(integrationCredential.id, id));
+    await deleteThreadsWhere(
+      tx,
+      'scheduleId',
+      schedules.map((s) => s.id),
+    );
+    return true;
+  });
 }
 
 // The decrypted credential for the runtime: its integration key and config. Not

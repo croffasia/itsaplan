@@ -518,6 +518,7 @@ describe('discussions', () => {
       `issue:${issue.id}`,
       `initiative:${initiative.id}`,
     ]);
+    expect(list.items[1]).toMatchObject({ lastMessage: { body: 'Started' } });
   });
 
   it('lists a followed initiative whose only comments are on the issues its reader sees', async () => {

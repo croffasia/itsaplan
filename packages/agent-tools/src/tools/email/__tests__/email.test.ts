@@ -215,6 +215,13 @@ describe('email', () => {
     ]);
   });
 
+  it('finds a recipient in Cc and Bcc as well as in To', async () => {
+    await emailSearch.execute(password, { to: 'carol@example.com' });
+    expect(imap.query).toEqual({
+      or: [{ to: 'carol@example.com' }, { cc: 'carol@example.com' }, { bcc: 'carol@example.com' }],
+    });
+  });
+
   it('reads the text part, lists the attachments and opens one', async () => {
     imap.structure = {
       type: 'multipart/mixed',

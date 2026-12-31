@@ -150,6 +150,7 @@ export interface DocumentSummaryRow {
   pinPosition: number | null;
   isFavorite: boolean;
   archivedAt: string | null;
+  archivedByUserId: string | null;
   position: number;
   version: number;
   ownerUserId: string | null;
@@ -1988,6 +1989,7 @@ export async function archiveDocument(
       .set({
         archivedAt: sql`now()`,
         archivedByAncestorId: null,
+        archivedByUserId: userId,
         // An archived page has no public link, and restoring it does not bring the link back.
         ...revokedDocumentShare,
         updatedByUserId: userId,
@@ -2012,6 +2014,7 @@ export async function archiveDocument(
         .set({
           archivedAt: sql`now()`,
           archivedByAncestorId: documentId,
+          archivedByUserId: userId,
           ...revokedDocumentShare,
           updatedByUserId: userId,
           updatedAt: sql`now()`,
@@ -2237,6 +2240,7 @@ export async function restoreDocument(
       .set({
         archivedAt: null,
         archivedByAncestorId: null,
+        archivedByUserId: null,
         ...(detachFromParent ? { parentId: null } : {}),
         updatedByUserId: userId,
         updatedAt: sql`now()`,
@@ -2260,6 +2264,7 @@ export async function restoreDocument(
         .set({
           archivedAt: null,
           archivedByAncestorId: null,
+          archivedByUserId: null,
           updatedByUserId: userId,
           updatedAt: sql`now()`,
           version: sql`${projectDocument.version} + 1`,

@@ -122,9 +122,10 @@ export async function deleteAccount(userId: string): Promise<boolean> {
       'agentId',
       agents.map((agent) => agent.id),
     );
-    // apikey.reference_id has no foreign key to user, so nothing cascades to it.
-    await tx.delete(apikey).where(eq(apikey.referenceId, userId));
     await tx.delete(user).where(eq(user.id, userId));
+    // apikey.reference_id has no foreign key to user, so nothing cascades to it. After the
+    // user row, so the cascade locks the agent row before its keys, as regenerateKey does.
+    await tx.delete(apikey).where(eq(apikey.referenceId, userId));
     return { deleted: true, assetKeys: assets.map((asset) => asset.s3Key), image: account.image };
   });
 

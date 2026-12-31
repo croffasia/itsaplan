@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Lassen Sie einen Identity Provider Konten auf dieser Instanz erstellen, aktualisieren und deaktivieren und Projektzugriff über seine Gruppen gewähren."
+      "description": "Lassen Sie einen Identity Provider Konten auf dieser Instanz erstellen, aktualisieren, deaktivieren und löschen und Projektzugriff über seine Gruppen gewähren."
     },
     "audit-log": {
       "label": "Audit-Protokoll",

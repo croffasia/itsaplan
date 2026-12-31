@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Izinkan penyedia identitas membuat, memperbarui, dan menonaktifkan akun di instance ini, serta memberikan akses proyek melalui grupnya."
+      "description": "Izinkan penyedia identitas membuat, memperbarui, menonaktifkan, dan menghapus akun di instance ini, serta memberikan akses proyek melalui grupnya."
     },
     "audit-log": {
       "label": "Log audit",

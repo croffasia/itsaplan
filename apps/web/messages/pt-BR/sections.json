@@ -80,7 +80,7 @@
     },
     "scim": {
       "label": "SCIM",
-      "description": "Permita que um provedor de identidade crie, atualize e desative contas nesta instância e conceda acesso a projetos por seus grupos."
+      "description": "Permita que um provedor de identidade crie, atualize, desative e exclua contas nesta instância e conceda acesso a projetos por seus grupos."
     },
     "audit-log": {
       "label": "Log de auditoria",

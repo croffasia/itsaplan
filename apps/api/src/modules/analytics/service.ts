@@ -799,7 +799,7 @@ export interface AgentRunStatsDto {
 }
 
 // Agent run outcome counts over the last `days` days for the projects. Backs the
-// agent health widget's success rate and failure count.
+// agent health widget's success rate and its failed, running and queued counts.
 export async function getAgentRunStats(
   projectIds: number[],
   viewerId: string,

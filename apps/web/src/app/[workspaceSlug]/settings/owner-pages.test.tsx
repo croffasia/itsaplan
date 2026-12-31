@@ -48,7 +48,10 @@ describe('the owner-only workspace settings pages', () => {
     });
 
     it(`loads the ${name} settings for the owner`, () => {
-      assert.ok(!render(Page, 'owner').includes(teams.workspace.ownerOnly.title));
+      const html = render(Page, 'owner');
+      assert.ok(!html.includes(teams.workspace.ownerOnly.title));
+      // With no settings in the cache, the mounted section shows its skeleton.
+      assert.ok(html.includes('animate-pulse'));
     });
   }
 });

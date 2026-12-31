@@ -202,23 +202,20 @@ describe('issue-types', () => {
       expect(types.map((t) => t.id)).not.toContain(type.id);
     });
 
-    // The service deletes by (id, projectId) with no existence check, so a missing
-    // id is a no-op that still returns 204.
-    it('returns 204 for a missing type', async () => {
+    it('returns 404 for a missing type', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner
         .projects({ projectKey: 'MKT' })
         ['issue-types']({ typeId: 999999 })
         .delete();
-      expect(res.status).toBe(204);
+      expect(res.status).toBe(404);
     });
   });
 
   // A type is addressed as /projects/:projectKey/issue-types/:typeId. The
   // permission guard runs on :projectKey, so the service must scope the type to
   // that project — otherwise a request under one project could edit or delete another
-  // project's type by passing its id. delete has no existence check (always 204),
-  // so the isolation is asserted by the foreign type surviving, not by the status.
+  // project's type by passing its id.
   describe('cross-project isolation', () => {
     async function twoProjects() {
       const { asOwner: api } = await setupProject();
@@ -243,7 +240,11 @@ describe('issue-types', () => {
 
     it('does not delete a type from another project', async () => {
       const { api, foreign } = await twoProjects();
-      await api.projects({ projectKey: 'MKT' })['issue-types']({ typeId: foreign.id }).delete();
+      const res = await api
+        .projects({ projectKey: 'MKT' })
+        ['issue-types']({ typeId: foreign.id })
+        .delete();
+      expect(res.status).toBe(404);
 
       const ops = await typesOf(api, 'OPS');
       expect(ops.some((t) => t.id === foreign.id)).toBe(true);

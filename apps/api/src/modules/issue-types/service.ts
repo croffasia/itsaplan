@@ -87,7 +87,11 @@ export async function updateIssueType(
   return row ? mapIssueType(row) : null;
 }
 
-// Scoped to projectId: an id outside the project deletes nothing.
-export async function deleteIssueType(id: number, projectId: number): Promise<void> {
-  await db.delete(issueType).where(and(eq(issueType.id, id), eq(issueType.projectId, projectId)));
+// Scoped to projectId: an id outside the project deletes nothing and returns false.
+export async function deleteIssueType(id: number, projectId: number): Promise<boolean> {
+  const deleted = await db
+    .delete(issueType)
+    .where(and(eq(issueType.id, id), eq(issueType.projectId, projectId)))
+    .returning({ id: issueType.id });
+  return deleted.length > 0;
 }

@@ -61,6 +61,44 @@ jobs:
       - name: Runner tests
         run: bun test packages/runner/
 
+      - name: Agent tools tests
+        working-directory: packages/agent-tools
+        run: bun run test
+
+      - name: Net tests
+        run: bun test packages/net/
+
+      - name: Crypto tests
+        run: bun test packages/crypto/
+
+      - name: Storage tests
+        run: bun test packages/storage/
+
+  # The web suite has six times as many test files as the quality job's suites together,
+  # so it runs in a job of its own, beside them.
+  web-test:
+    name: Web tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # Cache the global bun install cache, keyed by the lockfile.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - run: bun install --frozen-lockfile
+
+      - name: Web tests
+        working-directory: apps/web
+        run: bun run test
+
   build:
     name: Build apps
     runs-on: ubuntu-latest

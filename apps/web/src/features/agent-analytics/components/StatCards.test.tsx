@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { AgentAnalytics, AgentAnalyticsTotals } from '@/lib/api/endpoints/agentAnalytics';
 import agentAnalytics from '../../../../messages/en/agentAnalytics.json';
+import { formatPercent } from '../utils/format';
 
 const replacedGlobals = [
   'window',
@@ -94,12 +95,12 @@ describe('StatCards', () => {
 
     const card = costCard();
     assert.ok(card.includes(agentAnalytics.noComparison), card);
-    assert.ok(!card.includes('100%'), card);
+    assert.ok(!card.includes(formatPercent(-1)), card);
   });
 
   it('compares a priced cost with the one before it', async () => {
     await render(analytics(1, 2));
 
-    assert.ok(costCard().includes('-50%'), costCard());
+    assert.ok(costCard().includes(formatPercent(-0.5)), costCard());
   });
 });

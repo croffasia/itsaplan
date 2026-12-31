@@ -189,9 +189,9 @@ while this provider changes in god mode without a restart. So better-auth holds 
 `hooks.before` builds the real provider with genericOAuth from the stored settings whenever they
 change, on both halves of the round trip. better-auth passes the callback's route pattern,
 `/callback/:id`, as the path, so the hook reads the provider from the route's `id` param. When the
-provider is off or incomplete, the start is refused with 403 `OIDC_DISABLED`, and the callback
-redirects to `/login?error=OIDC_DISABLED`, so a round trip started before the provider was turned
-off opens no session.
+provider is off or incomplete, the start is refused with 403 `OIDC_DISABLED`. On the callback, the
+same case redirects to `/login?error=OIDC_DISABLED`. A round trip started before the provider was
+turned off opens no session.
 
 The redirect URI registered with the identity provider is `OIDC_REDIRECT_URI`,
 `/api/auth/oauth2/callback/oidc`. The api passes that path on to better-auth's

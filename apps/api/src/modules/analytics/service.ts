@@ -369,7 +369,7 @@ export interface ThroughputWeek {
 
 // Creations come from the change log, closings from the status history; the two are
 // counted in one pass over their union so the weeks need no merging afterwards. A
-// week with neither is absent from the result.
+// week with neither comes back with zeros, so a chart of the weeks keeps its gaps.
 export async function getThroughput(
   projectIds: number[],
   weeks: number,
@@ -379,10 +379,13 @@ export async function getThroughput(
   );
   const since = sql`${first}::timestamptz`;
   const rows = (await db.execute(sql`
-    SELECT to_char(e.week, 'YYYY-MM-DD') AS week,
+    SELECT to_char(w.week, 'YYYY-MM-DD') AS week,
            (count(*) FILTER (WHERE e.kind = 'created'))::int AS created,
            (count(*) FILTER (WHERE e.kind = 'closed'))::int AS closed
-      FROM (
+      FROM generate_series(
+             ${since}, ${since} + make_interval(weeks => ${weeks - 1}), interval '1 week'
+           ) AS w(week)
+      LEFT JOIN (
         SELECT date_trunc('week', a.created_at) AS week, 'created' AS kind
           FROM issue_activity a
           JOIN issue i ON i.id = a.issue_id
@@ -392,9 +395,9 @@ export async function getThroughput(
         UNION ALL
         SELECT date_trunc('week', c.closed_at), 'closed'
           FROM (${closings(projectIds, since)}) c
-      ) e
-     GROUP BY e.week
-     ORDER BY e.week`)) as unknown as ThroughputWeek[];
+      ) e ON e.week = w.week
+     GROUP BY w.week
+     ORDER BY w.week`)) as unknown as ThroughputWeek[];
   return rows.map((r) => ({ week: r.week, created: Number(r.created), closed: Number(r.closed) }));
 }
 

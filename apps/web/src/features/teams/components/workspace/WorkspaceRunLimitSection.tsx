@@ -16,6 +16,9 @@ export default function WorkspaceRunLimitSection({ workspace }: { workspace: Wor
   const isOwner = workspace.role === 'owner';
   const cap = workspace.maxConcurrentRunsCap;
   const max = cap > 0 ? cap : MAX_RUN_LIMIT;
+  // What a reader sees is the limit in force: as the owner's hint says, 0 leaves the ceiling.
+  const limits = [workspace.maxConcurrentRuns, cap].filter((limit) => limit > 0);
+  const limit = limits.length > 0 ? Math.min(...limits) : null;
   let hint = t('runLimit.description');
   if (!isOwner) hint = t('runLimit.ownerOnly');
   else if (cap > 0) hint = t('runLimit.descriptionCapped', { max: cap });
@@ -42,9 +45,7 @@ export default function WorkspaceRunLimitSection({ workspace }: { workspace: Wor
             }}
           />
         ) : (
-          <span className="text-sm">
-            {workspace.maxConcurrentRuns > 0 ? workspace.maxConcurrentRuns : t('runLimit.none')}
-          </span>
+          <span className="text-sm">{limit ?? t('runLimit.none')}</span>
         )
       }
     />

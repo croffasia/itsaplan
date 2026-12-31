@@ -15,6 +15,7 @@ let originals: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
 let sent: unknown[];
 let answerGets: ((labelIds: number[]) => void)[];
+let answerPatches: (() => void)[];
 
 beforeEach(async () => {
   dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://planner.test' });
@@ -35,12 +36,15 @@ beforeEach(async () => {
   originalFetch = globalThis.fetch;
   sent = [];
   answerGets = [];
+  answerPatches = [];
   // The server has not answered a PATCH yet when the next pick is made. A test answers a
-  // GET of the issue itself.
+  // PATCH or a GET of the issue itself.
   globalThis.fetch = (async (_input, init) => {
     if (init?.method === 'PATCH') {
       sent.push(JSON.parse(String(init.body)));
-      return new Promise<Response>(() => {});
+      return new Promise<Response>((resolve) =>
+        answerPatches.push(() => resolve(Response.json({ id: 7 }))),
+      );
     }
     return new Promise<Response>((resolve) =>
       answerGets.push((labelIds) => resolve(Response.json({ id: 7, labelIds }))),
@@ -105,5 +109,20 @@ describe('useIssueEdits', () => {
 
     await act(async () => edits.toggleLabel(4));
     assert.deepEqual(sent, [{ labelIds: [1, 2, 3] }, { labelIds: [1, 2, 3, 4] }]);
+  });
+
+  it('reads the issue back only after the last of two pending picks is saved', async () => {
+    await renderIssue([1]);
+    await act(async () => edits.toggleLabel(2));
+    await act(async () => edits.toggleLabel(3));
+
+    await act(async () => answerPatches[0]!());
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    assert.equal(answerGets.length, 0);
+    assert.equal(document.querySelector('span')!.textContent, '1,2,3');
+
+    await act(async () => answerPatches[1]!());
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    assert.equal(answerGets.length, 1);
   });
 });

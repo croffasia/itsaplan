@@ -302,7 +302,13 @@ export function useUpdateIssue(projectKey: string | null) {
     },
     onSettled: (_data, _err, { id, projectKey: own = projectKey }) => {
       if (own) void qc.invalidateQueries({ queryKey: qk.boardIssues(own) });
-      void qc.invalidateQueries({ queryKey: qk.issue(id) });
+      // A read-back while a later write to the same issue is pending would replace what that
+      // write put in the cache, so only the last write in flight reads the issue back.
+      const pending = qc.isMutating({
+        mutationKey: issueUpdateMutationKey,
+        predicate: (m) => (m.state.variables as { id?: number } | undefined)?.id === id,
+      });
+      if (pending === 1) void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
       invalidateGroupings(qc, own);
     },

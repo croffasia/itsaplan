@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Ultime 24 ore} other {Ultimi # giorni}}",
   "period": "Periodo",
-  "retentionNote": "Solo agenti interni. Le sessioni più vecchie della conservazione dei tracciati dell'istanza non vengono conteggiate.",
+  "retentionNote": "Agenti interni, e agenti esterni finché l'istanza ne monitora il costo. Le sessioni più vecchie della conservazione dei tracciati dell'istanza non vengono conteggiate.",
   "noComparison": "Niente da confrontare",
   "vsPrevious": "vs {value} prima",
   "deletedAgent": "Agente eliminato",

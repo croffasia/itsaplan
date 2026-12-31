@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Letzte 24 Stunden} other {Letzte # Tage}}",
   "period": "Zeitraum",
-  "retentionNote": "Nur interne Agenten. Sitzungen, die älter als die Aufbewahrungsdauer der Agentenprotokolle dieser Instanz sind, werden nicht gezählt.",
+  "retentionNote": "Interne Agenten, und externe Agenten, solange die Instanz ihre Kosten erfasst. Sitzungen, die älter als die Aufbewahrungsdauer der Agentenprotokolle dieser Instanz sind, werden nicht gezählt.",
   "noComparison": "Nichts zu vergleichen",
   "vsPrevious": "gegenüber {value} zuvor",
   "deletedAgent": "Gelöschter Agent",

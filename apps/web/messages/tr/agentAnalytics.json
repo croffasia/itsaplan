@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Son 24 saat} other {Son # gün}}",
   "period": "Dönem",
-  "retentionNote": "Yalnızca dahili ajanlar. Örneklemin iz saklama süresinden eski oturumlar dahil edilmez.",
+  "retentionNote": "Dahili ajanlar ve örnek maliyetlerini izlediği sürece harici ajanlar. Örneklemin iz saklama süresinden eski oturumlar dahil edilmez.",
   "noComparison": "Karşılaştırılacak veri yok",
   "vsPrevious": "önceki {value} döneme göre",
   "deletedAgent": "Silinmiş ajan",

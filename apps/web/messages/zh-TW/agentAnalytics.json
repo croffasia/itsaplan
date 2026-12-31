@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {最近 24 小時} other {最近 # 天}}",
   "period": "期間",
-  "retentionNote": "僅統計內部代理。早於執行個體追蹤保留期的工作階段不計入。",
+  "retentionNote": "統計內部代理；執行個體追蹤外部代理費用期間，也統計外部代理。早於執行個體追蹤保留期的工作階段不計入。",
   "noComparison": "沒有可對比的資料",
   "vsPrevious": "之前為 {value}",
   "deletedAgent": "已刪除的代理",

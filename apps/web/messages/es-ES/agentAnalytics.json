@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Últimas 24 horas} other {Últimos # días}}",
   "period": "Periodo",
-  "retentionNote": "Solo agentes internos. No se cuentan las sesiones más antiguas que la retención de trazas de la instancia.",
+  "retentionNote": "Agentes internos, y los externos mientras la instancia registra su coste. No se cuentan las sesiones más antiguas que la retención de trazas de la instancia.",
   "noComparison": "Nada con lo que comparar",
   "vsPrevious": "frente a {value} antes",
   "deletedAgent": "Agente eliminado",

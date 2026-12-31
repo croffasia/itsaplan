@@ -1,7 +1,7 @@
 {
   "window": "{days, plural, =1 {Last 24 hours} other {Last # days}}",
   "period": "Period",
-  "retentionNote": "Internal agents only. Sessions older than the instance's trace retention are not counted.",
+  "retentionNote": "Internal agents, and external agents while the instance tracks their cost. Sessions older than the instance's trace retention are not counted.",
   "noComparison": "Nothing to compare with",
   "vsPrevious": "vs {value} before",
   "deletedAgent": "Deleted agent",

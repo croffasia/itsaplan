@@ -63,12 +63,14 @@ let opened: string[];
 let picked: number;
 let originals: Map<string, PropertyDescriptor | undefined>;
 
-async function renderList(sessions: ChatSession[], threads: AiChatThread[]) {
+// `threads` null leaves the history to the request.
+async function renderList(sessions: ChatSession[], threads: AiChatThread[] | null) {
   client.setQueryData(qk.workspaces, []);
-  client.setQueryData(qk.chatThreads('eng.RUN'), {
-    pages: [{ items: threads, nextPage: null }],
-    pageParams: [0],
-  });
+  if (threads)
+    client.setQueryData(qk.chatThreads('eng.RUN'), {
+      pages: [{ items: threads, nextPage: null }],
+      pageParams: [0],
+    });
   client.setQueryData(qk.favoriteChatThreads('eng.RUN'), {
     items: [thread('starred', { favorite: true, agentId: 2 })],
     nextPage: null,
@@ -175,5 +177,17 @@ describe('ChatPanelList', () => {
     await act(async () => row('Title of recent').click());
     assert.deepEqual(opened, ['session s1', 'thread recent']);
     assert.equal(picked, 2);
+  });
+
+  it('says the history could not be loaded instead of calling it empty', async () => {
+    Object.defineProperty(globalThis, 'fetch', {
+      configurable: true,
+      value: async () => Response.json({ error: 'Unavailable' }, { status: 500 }),
+    });
+    await renderList([], null);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    const text = document.body.textContent!;
+    assert.ok(text.includes(common.loadFailed.title));
+    assert.ok(!text.includes(aiChat.noThreads));
   });
 });

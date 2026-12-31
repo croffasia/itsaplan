@@ -329,11 +329,20 @@ export async function completeSlackLink(
     .delete(slackLinkRequest)
     .where(and(eq(slackLinkRequest.code, state), eq(slackLinkRequest.userId, userId)))
     .returning();
-  if (!request)
+  if (!request) {
+    // One request per account: a newer one replaces it and a completed one is deleted, so a
+    // state still stored belongs to someone else.
+    const [other] = await db
+      .select({ userId: slackLinkRequest.userId })
+      .from(slackLinkRequest)
+      .where(eq(slackLinkRequest.code, state));
     throw new HttpError(
       404,
-      'This Slack connection was started from another account. Connect again from your notification settings',
+      other
+        ? 'This Slack connection was started from another account. Connect again from your notification settings'
+        : 'This Slack connection was replaced by a newer one or already used. Connect again from your notification settings',
     );
+  }
   if (request.expiresAt.getTime() < Date.now()) {
     throw new HttpError(
       400,

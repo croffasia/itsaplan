@@ -347,11 +347,20 @@ export async function completeDiscordLink(
     .delete(discordLinkRequest)
     .where(and(eq(discordLinkRequest.code, state), eq(discordLinkRequest.userId, userId)))
     .returning();
-  if (!request)
+  if (!request) {
+    // One request per account: a newer one replaces it and a completed one is deleted, so a
+    // state still stored belongs to someone else.
+    const [other] = await db
+      .select({ userId: discordLinkRequest.userId })
+      .from(discordLinkRequest)
+      .where(eq(discordLinkRequest.code, state));
     throw new HttpError(
       404,
-      'This Discord connection was started from another account. Connect again from your notification settings',
+      other
+        ? 'This Discord connection was started from another account. Connect again from your notification settings'
+        : 'This Discord connection was replaced by a newer one or already used. Connect again from your notification settings',
     );
+  }
   if (request.expiresAt.getTime() < Date.now()) {
     throw new HttpError(
       400,

@@ -271,6 +271,43 @@ describe('slack', () => {
       expect((await api.slack.accounts.complete.post({ code: 'other', state })).status).toBe(404);
     });
 
+    it('tells a replaced or used request apart from one started by someone else', async () => {
+      const { api } = await setup();
+      await instance(api).put({ enabled: true, ...app });
+      slack.codes.ok = (nonce) => ({
+        aud: '1.2',
+        nonce,
+        'https://slack.com/user_id': 'U1',
+        'https://slack.com/team_id': 'T1',
+      });
+      const stranger = authedApi((await signUpTestUser()).cookie);
+      const replaced = (await startLink(api)).searchParams.get('state')!;
+      const current = (await startLink(api)).searchParams.get('state')!;
+
+      const fromStranger = await stranger.slack.accounts.complete.post({
+        code: 'ok',
+        state: current,
+      });
+      const old = await api.slack.accounts.complete.post({ code: 'ok', state: replaced });
+      expect((await api.slack.accounts.complete.post({ code: 'ok', state: current })).status).toBe(
+        204,
+      );
+      const again = await api.slack.accounts.complete.post({ code: 'ok', state: current });
+
+      expect(fromStranger.status).toBe(404);
+      expect(fromStranger.error?.value).toMatchObject({
+        error:
+          'This Slack connection was started from another account. Connect again from your notification settings',
+      });
+      for (const res of [old, again]) {
+        expect(res.status).toBe(404);
+        expect(res.error?.value).toMatchObject({
+          error:
+            'This Slack connection was replaced by a newer one or already used. Connect again from your notification settings',
+        });
+      }
+    });
+
     it('moves a Slack account to the account that connects it again', async () => {
       const { api } = await setup();
       await instance(api).put({ enabled: true, ...app });

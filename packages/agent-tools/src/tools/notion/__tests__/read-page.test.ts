@@ -20,7 +20,7 @@ describe('notion read page', () => {
     const first = (await notionReadPage.execute({ token: 't' }, { pageId })) as {
       content: string;
       truncated: boolean;
-      nextOffset?: number;
+      nextOffset: number | null;
     };
     expect(first.content).toBe('x'.repeat(59_000));
     expect(first.truncated).toBe(true);
@@ -30,16 +30,19 @@ describe('notion read page', () => {
     const second = (await notionReadPage.execute(
       { token: 't' },
       { pageId, offset: first.nextOffset },
-    )) as { content: string; truncated: boolean; nextOffset?: number };
+    )) as { content: string; truncated: boolean; nextOffset: number | null };
     expect(first.content + second.content).toBe(markdown);
     expect(second.truncated).toBe(false);
-    expect(second.nextOffset).toBeUndefined();
+    expect(second.nextOffset).toBeNull();
   });
 
   it('returns a short body whole, without an offset to read on', async () => {
     serve('# Title\n\nBody');
     const result = await notionReadPage.execute({ token: 't' }, { pageId });
-    expect(result).toMatchObject({ content: '# Title\n\nBody', truncated: false });
-    expect(result).not.toHaveProperty('nextOffset');
+    expect(result).toMatchObject({
+      content: '# Title\n\nBody',
+      truncated: false,
+      nextOffset: null,
+    });
   });
 });

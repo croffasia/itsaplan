@@ -27,7 +27,7 @@ export const notionReadPage: CustomToolEntry = {
   label: 'Notion Read Page',
   scopes: ['Read content'],
   description:
-    'Read a Notion page: its properties and its body as markdown, tables, callouts and sub-pages included. The body comes back in parts of up to 60,000 characters: `truncated: true` means the page goes on, and `nextOffset`, when present, is the offset that reads the next part. The exact text that comes back is what notion_update_page matches against when editing part of the page. Do not rewrite a truncated page with mode "replace": the part not read would be deleted.',
+    'Read a Notion page: its properties and its body as markdown, tables, callouts and sub-pages included. The body comes back in parts of up to 60,000 characters: while nextOffset is not null, call again with it as offset to read the next part. `truncated: true` means the page goes on; with nextOffset null, Notion stopped rendering the page there and the rest cannot be read. The exact text that comes back is what notion_update_page matches against when editing part of the page. Use mode "replace" only with the whole body in hand: a part, or a read that Notion truncated, would delete the text not read.',
   inputSchema: z.object({
     pageId: z.string().min(1).describe('The page id, or the page URL copied from Notion.'),
     offset: z
@@ -56,7 +56,7 @@ export const notionReadPage: CustomToolEntry = {
       lastEditedTime: page.last_edited_time ?? null,
       content,
       truncated: body.truncated === true || more,
-      ...(more ? { nextOffset: start + content.length } : {}),
+      nextOffset: more ? start + content.length : null,
     };
   },
 };

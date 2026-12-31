@@ -28,11 +28,15 @@ export default function GodAuthProviderForm({
   const saving = google.saving || oidc.saving;
 
   // Only the sections that changed are written, so saving one provider does not
-  // resubmit the other's credentials.
+  // resubmit the other's credentials. While password sign-in is off, the API checks each
+  // write against the other provider as stored, so Google goes last when this Save turns
+  // it off: OIDC turned on in the same Save is then already stored.
   async function save() {
+    const googleOff = google.settings.enabled && !(google.enabled && google.hasCredentials);
     try {
-      if (google.dirty) await google.save();
-      if (oidc.dirty) await oidc.save();
+      for (const section of googleOff ? [oidc, google] : [google, oidc]) {
+        if (section.dirty) await section.save();
+      }
       toast.success(t('saved'));
     } catch {
       // The failure already surfaced through the global mutation error toast.

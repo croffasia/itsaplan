@@ -68,15 +68,19 @@ and other tabs read it from their `storage` event.
 worker, and returns null while any is unset. Then `GET /push/config` answers
 `{ enabled: false }`, the web hides the switch and the Push column, the api refuses new
 subscriptions, and `enqueueOutbound` queues no push. While push is on, the column shows once
-the user turned push on in any browser.
+the user turned push on in a browser with the current keys.
 
 A browser subscription is bound to the public key it was made with, and the api stores that key
-with the row. A new pair ends every existing subscription: `enqueueOutbound` queues nothing for
-a row made with another key, the worker fails a delivery queued for one before the change
-without sending, `GET /push/subscriptions` leaves the row out, and the switch shows push off in
-those browsers until members turn it on again. The Push column shows again once they do. The
-worker leaves such rows alone, since during a deploy it can still hold the old keys while the
-api already stores rows made with the new ones.
+with the row. A new pair ends every existing subscription:
+
+- `enqueueOutbound` queues nothing for a row made with another key.
+- The worker fails a delivery queued for one before the change without sending.
+- `GET /push/subscriptions` leaves the row out, so the Push column hides.
+- The switch shows push off in those browsers until members turn it on again. The Push column
+  shows again once they do.
+
+The worker leaves such rows alone, since during a deploy it can still hold the old keys while
+the api already stores rows made with the new ones.
 
 ## Trying it locally
 

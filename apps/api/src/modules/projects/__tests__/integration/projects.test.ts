@@ -605,6 +605,50 @@ describe('projects', () => {
       expect(filters.conditions[0].values).toEqual([dstReview.id]);
     });
 
+    it('copies the issue type a copied dashboard names', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'SRC', name: 'Source' });
+      const source = api.projects({ projectKey: 'SRC' });
+      const bug = (await source['issue-types'].post({ name: 'Bug' })).data!;
+      await source.dashboards.post({
+        name: 'Bugs',
+        layout: [{ id: 'w1', type: 'counter', config: { typeId: bug.id } }],
+      });
+
+      await source.copy.post({ key: 'DST', name: 'Destination', include: { dashboards: true } });
+
+      const dstBug = (await viewOf(api, 'DST')).data!.issueTypes.find((t) => t.name === 'Bug');
+      expect(dstBug).toBeDefined();
+      const dashboards = (await api.projects({ projectKey: 'DST' }).dashboards.get()).data!;
+      expect(dashboards[0].layout).toMatchObject([{ config: { typeId: dstBug!.id } }]);
+    });
+
+    it('copies the custom field a copied action condition names', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'SRC', name: 'Source' });
+      const source = api.projects({ projectKey: 'SRC' });
+      const severity = (await source['custom-fields'].post({ name: 'Severity', fieldType: 'text' }))
+        .data!;
+      await source.actions.post({
+        name: 'Escalate',
+        condition: {
+          conditions: [{ id: '1', field: `cf:${severity.id}`, op: 'contains', values: ['high'] }],
+        },
+        effect: { priority: 'urgent' },
+      });
+
+      await source.copy.post({ key: 'DST', name: 'Destination', include: { actions: true } });
+
+      const dstSeverity = (await viewOf(api, 'DST')).data!.customFields.find(
+        (f) => f.name === 'Severity',
+      );
+      expect(dstSeverity).toBeDefined();
+      const actions = (await api.projects({ projectKey: 'DST' }).actions.get()).data!;
+      expect(actions[0].condition).toMatchObject({
+        conditions: [{ field: `cf:${dstSeverity!.id}`, values: ['high'] }],
+      });
+    });
+
     it("points a copied status schedule at the copy's own column", async () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'SRC', name: 'Source' });

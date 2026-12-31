@@ -32,7 +32,7 @@ export function useCopyColumns(template = false): CopyGroup[][] {
     ],
     [
       group('automation', [
-        option('actions', ['states', 'issueTypes', 'labels']),
+        option('actions', ['states', 'issueTypes', 'labels', 'customFields']),
         option('schedules', ['agents', 'states'], false),
         option('webhooks', [], false),
       ]),
@@ -41,7 +41,7 @@ export function useCopyColumns(template = false): CopyGroup[][] {
     [
       group('views', [
         option('views', ['states', 'issueTypes', 'labels', 'customFields']),
-        option('dashboards'),
+        option('dashboards', ['states', 'issueTypes', 'labels', 'customFields']),
       ]),
       group('knowledge', [option('documents', [], false)]),
     ],

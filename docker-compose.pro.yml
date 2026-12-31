@@ -109,6 +109,22 @@ services:
     volumes:
       - db-backups:/backups
 
+  # One-shot: fails when COMPOSE_PROFILES turns the tools profile on without a token. The api
+  # depends on it, because with an empty token it would run the tools itself.
+  tools-check:
+    image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
+    restart: 'no'
+    command:
+      - sh
+      - -c
+      - |
+        case ",$$COMPOSE_PROFILES," in
+          *,tools,*) [ -n "$$CUSTOM_TOOLS_TOKEN" ] || { echo "COMPOSE_PROFILES=tools needs CUSTOM_TOOLS_TOKEN in .env" >&2; exit 1; } ;;
+        esac
+    environment:
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
+
   api:
     image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
     restart: unless-stopped
@@ -120,6 +136,8 @@ services:
       migrate:
         condition: service_completed_successfully
       minio-init:
+        condition: service_completed_successfully
+      tools-check:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
@@ -176,20 +194,6 @@ services:
       start_period: 30s
     ports:
       - '${API_PORT:-3000}:3000'
-
-  # One-shot: fails `docker compose up` when the tools profile is on without a token, which
-  # would leave the api running the tools itself.
-  tools-check:
-    image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
-    profiles: [tools]
-    restart: 'no'
-    command:
-      - sh
-      - -c
-      - '[ -n "$$CUSTOM_TOOLS_TOKEN" ] || { echo "COMPOSE_PROFILES=tools needs CUSTOM_TOOLS_TOKEN in .env" >&2; exit 1; }'
-    environment:
-      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
-    networks: [tools]
 
   # Custom agent tools: the api image's tool runner, which loads each integration in the
   # tools folder, and each uploaded in god mode, in a process of its own and runs the calls

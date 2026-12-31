@@ -3,6 +3,9 @@
   "canView": "Может смотреть",
   "resources": {
     "work_items": "Задачи",
+    "comments": "Комментарии",
+    "internal_comments": "Внутренние комментарии",
+    "attachments": "Вложения",
     "initiatives": "Инициативы",
     "global_initiatives": "Глобальные инициативы",
     "cycles": "Циклы",

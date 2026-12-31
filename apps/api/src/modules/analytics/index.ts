@@ -87,12 +87,9 @@ export const analyticsRoutes = new Elysia({
     '/projects/:projectKey/analytics/pulse',
     async ({ project, query, user }) => {
       const { unit, columns } = pulseParams(query);
-      return getPulse(
-        [project.id],
-        unit,
-        columns,
-        query.scope === 'me' ? requireUser(user).id : undefined,
-      );
+      const viewerId = requireUser(user).id;
+      const actorUserId = query.scope === 'me' ? viewerId : undefined;
+      return getPulse([project.id], viewerId, unit, columns, actorUserId);
     },
     {
       query: pulseQuery,
@@ -154,9 +151,8 @@ export const analyticsRoutes = new Elysia({
 
   .get(
     '/projects/:projectKey/analytics/activity',
-    async ({ project, query }) => {
-      return listActivity([project.id], activityParams(query));
-    },
+    async ({ project, query, user }) =>
+      listActivity([project.id], requireUser(user).id, activityParams(query)),
     {
       query: activityQuery,
       permission: ['dashboards', 'read'],
@@ -173,9 +169,11 @@ export const analyticsRoutes = new Elysia({
 
   .get(
     '/projects/:projectKey/analytics/agent-runs',
-    async ({ project, query }) => {
-      return listAgentRunFeed([project.id], { status: query.status, limit: query.limit });
-    },
+    async ({ project, query, user }) =>
+      listAgentRunFeed([project.id], requireUser(user).id, {
+        status: query.status,
+        limit: query.limit,
+      }),
     {
       query: agentRunFeedQuery,
       permission: ['dashboards', 'read'],
@@ -190,9 +188,8 @@ export const analyticsRoutes = new Elysia({
 
   .get(
     '/projects/:projectKey/analytics/agent-run-stats',
-    async ({ project, query }) => {
-      return getAgentRunStats([project.id], windowDays(query));
-    },
+    async ({ project, query, user }) =>
+      getAgentRunStats([project.id], requireUser(user).id, windowDays(query)),
     {
       query: daysQuery,
       permission: ['dashboards', 'read'],
@@ -224,9 +221,7 @@ export const analyticsRoutes = new Elysia({
 
   .get(
     '/projects/:projectKey/analytics/agent-workload',
-    async ({ project }) => {
-      return getAgentWorkload([project.id]);
-    },
+    async ({ project, user }) => getAgentWorkload([project.id], requireUser(user).id),
     {
       permission: ['dashboards', 'read'],
       response: { 200: AgentWorkloadListResponse, ...accessErrors },

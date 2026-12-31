@@ -59,6 +59,7 @@ function projectDocument(version: number, content: string): ProjectDocument {
     pinPosition: null,
     isFavorite: false,
     archivedAt: null,
+    archivedByUserId: null,
     position: 0,
     version,
     ownerUserId: 'user-1',

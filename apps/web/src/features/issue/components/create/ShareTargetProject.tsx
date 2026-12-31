@@ -62,7 +62,6 @@ export default function ShareTargetProject({ draft }: { draft: SharedDraft }) {
     return <ShareTargetCard failure={failure} onClose={() => void discard()} />;
 
   const canCreate = viewerCan(project, 'work_items', 'create');
-  const canAttach = viewerCan(project, 'work_items', 'edit');
 
   return (
     <ProjectAccessCtx.Provider value={project}>
@@ -72,10 +71,7 @@ export default function ShareTargetProject({ draft }: { draft: SharedDraft }) {
           project={{ ...project, issues: [], plannedCycles: [] }}
           defaults={{ title: content.title, description: content.description }}
           initialFiles={content.files}
-          refusal={(hasFiles) => {
-            if (!canCreate) return t('denied');
-            return hasFiles && !canAttach ? t('cannotAttach') : null;
-          }}
+          refusal={canCreate ? null : t('denied')}
           beforeCreate={async () => {
             // The form stays open on an expired share or a storage failure.
             if (!(await claim())) throw new Error(t('unavailable'));

@@ -11,6 +11,7 @@ import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useInitiativeLeadTeams, type LeadTeam } from '@/hooks/useInitiativeLeadTeams';
 import { parseDate } from '@/utils/dates';
+import { ownerChoices } from '@/utils/initiativeOwners';
 import {
   useCreateInitiative,
   useInitiativeLabelOptionsQuery,
@@ -98,13 +99,7 @@ export default function InitiativeDialog({
   const latestStart = parseDate(targetDate);
   const earliestTarget = parseDate(startDate);
 
-  // The owner is anyone in the workspace; the one it has stays named when they are no longer
-  // offered.
-  const people =
-    owners &&
-    (initiative?.owner && !owners.some((o) => o.userId === initiative.owner!.id)
-      ? [...owners, { userId: initiative.owner.id, ...initiative.owner }]
-      : owners);
+  const people = owners && ownerChoices(owners, initiative?.owner);
 
   // A new initiative takes the labels of its team's projects, so they go with the team left
   // behind; an existing one keeps the labels it has.

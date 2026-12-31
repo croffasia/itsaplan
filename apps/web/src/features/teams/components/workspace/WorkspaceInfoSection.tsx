@@ -1,11 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { WorkspaceSectionExtras } from '@/cloud';
+import { WorkspaceDeleteSection, WorkspaceSectionExtras } from '@/cloud';
 import { useWorkspaceQuery } from '@/services/workspaces.service';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import SectionPageSkeleton from '@/components/common/skeleton/SectionPageSkeleton';
-import WorkspaceDeleteSection from './WorkspaceDeleteSection';
 import WorkspaceDetailsCard from './WorkspaceDetailsCard';
 import WorkspaceJoinRequestsSection from './WorkspaceJoinRequestsSection';
 import WorkspaceRunLimitSection from './WorkspaceRunLimitSection';

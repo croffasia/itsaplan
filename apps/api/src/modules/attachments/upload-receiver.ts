@@ -86,12 +86,13 @@ async function receiveUpload({
   const effectiveMaxBytes = Math.min(ticket.maxBytes, maxAttachmentMb * MB);
 
   if (ticket.target.kind === 'issue') {
-    const { projectId, issueId } = ticket.target;
+    const { projectId, issueId, internal } = ticket.target;
     if (await getAttachmentByPublicId(ticket.jti)) alreadyUsed();
     if ((await getIssueProjectId(issueId)) !== projectId) {
       throw new HttpError(404, 'Issue not found');
     }
-    const project = await assertPermission(projectId, account, 'work_items', 'edit');
+    const project = await assertPermission(projectId, account, 'attachments', 'create');
+    if (internal) await assertPermission(projectId, account, 'internal_comments', 'create');
     assertReachable(project, effectiveRequest);
 
     const bytes = await readRawUploadBytes(
@@ -114,6 +115,7 @@ async function receiveUpload({
         filename: ticket.filename,
         contentType: ticket.contentType,
         sizeBytes: bytes.length,
+        internal,
       });
     } catch (error) {
       await deleteAttachmentObject(key);

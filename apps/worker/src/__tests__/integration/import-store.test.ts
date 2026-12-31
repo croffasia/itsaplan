@@ -649,6 +649,7 @@ describe('createLocalAttachmentAndRecord', () => {
       filename: 'notes.txt',
       contentType: 'text/plain',
       bytes: Buffer.from('hello from plane'),
+      internal: true,
     });
 
     const [row] = await db
@@ -656,6 +657,7 @@ describe('createLocalAttachmentAndRecord', () => {
       .from(issueAttachment)
       .where(eq(issueAttachment.id, attachmentId));
     expect(row?.filename).toBe('notes.txt');
+    expect(row?.internal).toBe(true);
     expect(row?.sizeBytes).toBe(Buffer.byteLength('hello from plane'));
     expect(await findImportRecord(jobId, 'attachment', 'plane-attachment-1')).toEqual({
       localId: attachmentId,

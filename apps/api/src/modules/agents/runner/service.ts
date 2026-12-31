@@ -141,6 +141,7 @@ type ClaimedRow = Omit<
   requesterUsername: string | null;
   requesterUserId: string | null;
   sourceActivityId: number | null;
+  internal: boolean;
   documentId: number | null;
   sourceDocumentCommentId: string | null;
   initiativeId: number | null;
@@ -249,7 +250,7 @@ export async function runTaken(agent: RunnerAgent, run: RunnerRun): Promise<void
     .where(and(eq(agentRun.id, run.id), isNull(agentRun.receivedAt)))
     .returning({ status: agentRun.status });
   if (first?.status !== 'pending') return;
-  await agentRunStarted({ issueId: run.issueId, trigger: run.trigger, agentUserId: agent.userId });
+  await agentRunStarted({ ...run, agentUserId: agent.userId });
 }
 
 // Claims the agent's next due run, or null when it has none. FOR UPDATE SKIP LOCKED
@@ -317,6 +318,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
          LEFT JOIN ai_agent ag ON ag.user_id = u.id
          WHERE i.id = r.issue_id) AS "assigneeUsername",
       r.source_activity_id AS "sourceActivityId",
+      r.internal,
       r.document_id AS "documentId",
       r.source_document_comment_id AS "sourceDocumentCommentId",
       r.initiative_id AS "initiativeId",

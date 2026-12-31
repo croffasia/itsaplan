@@ -1,5 +1,5 @@
 {
-  "id": "2d137715-b57f-4151-a0f5-4b73b638523e",
+  "id": "56892a60-a6a6-4ff1-a60e-1cab65054316",
   "prevId": "e85cd856-aec9-422b-8e2d-164cd2d41842",
   "version": "7",
   "dialect": "postgresql",
@@ -2019,6 +2019,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "internal": {
+          "name": "internal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "bound_project_ids": {
           "name": "bound_project_ids",
           "type": "integer[]",
@@ -3066,6 +3073,20 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "internal": {
+          "name": "internal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "open_only": {
+          "name": "open_only",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "requested_by_user_id": {
           "name": "requested_by_user_id",
@@ -9571,6 +9592,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "internal": {
+          "name": "internal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "action": {
           "name": "action",
           "type": "text",
@@ -9929,6 +9957,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "internal": {
+          "name": "internal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

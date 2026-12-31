@@ -1902,8 +1902,22 @@
     {
       "idx": 271,
       "version": "7",
-      "when": 1798646079035,
-      "tag": "0271_document_space_rev",
+      "when": 1798665336966,
+      "tag": "0271_comment_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1798704546895,
+      "tag": "0272_document_archived_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1798704959438,
+      "tag": "0273_document_space_rev",
       "breakpoints": true
     }
   ]

@@ -190,6 +190,14 @@ describe('attachments', () => {
       expect(list.data).toHaveLength(1);
     });
 
+    it('returns 400 for a publicId that is not a uuid', async () => {
+      const { asOwner } = await setupIssue();
+      const res = await asOwner.attachments({ publicId: 'not-a-uuid' }).put({
+        file: new File(['after'], 'shot.png', { type: 'image/png' }),
+      });
+      expect(res.status).toBe(400);
+    });
+
     it('counts a replacement as the new bytes minus the current bytes under the quota lock', async () => {
       const { asOwner, issueId } = await setupIssue();
       await asOwner.god['storage-settings'].put({ projectQuotaMb: 1 });
@@ -279,6 +287,12 @@ describe('attachments', () => {
         .attachments({ publicId: '00000000-0000-0000-0000-000000000000' })
         .delete();
       expect(res.status).toBe(404);
+    });
+
+    it('returns 400 for a publicId that is not a uuid', async () => {
+      const { asOwner } = await setupIssue();
+      const res = await asOwner.attachments({ publicId: 'not-a-uuid' }).delete();
+      expect(res.status).toBe(400);
     });
 
     it('denies a non-member deleting an attachment', async () => {

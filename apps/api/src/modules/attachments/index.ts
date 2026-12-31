@@ -9,7 +9,7 @@ import { HttpError } from '#shared/lib';
 import { isMcpRequest } from '#shared/mcp-request';
 import { inLockedWorkspace } from '#shared/workspace-locks';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
-import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import {
   isInternalWork,
   readsInternalComments,
@@ -336,6 +336,7 @@ export const attachmentRoutes = new Elysia({
       return attachmentDto(replacement.attachment);
     },
     {
+      params: publicIdParams,
       body: uploadAttachmentBody,
       attachment: 'edit',
       response: { 200: AttachmentResponse, ...commonErrors, ...errors(413, 502) },
@@ -377,8 +378,9 @@ export const attachmentRoutes = new Elysia({
       return noContent();
     },
     {
+      params: publicIdParams,
       attachment: 'delete',
-      response: { 204: t.Void(), ...accessErrors, ...errors(409) },
+      response: { 204: t.Void(), ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Delete an attachment',
         description:

@@ -2,6 +2,7 @@ import { peoplePreamble, type Person } from './run-context';
 import { parseMentionHandles } from '#shared/mentions';
 import { PROJECT_DESCRIPTION_LIMIT } from '#modules/projects/model';
 import type { AgentRunTrigger } from '../../model';
+import { isEmailThreadId } from '../runtime/thread-ids';
 
 // Frames a triggered run into the text an agent receives: the framed user
 // prompt (framePrompt) and the system-instruction blocks about the run mode
@@ -13,6 +14,7 @@ import type { AgentRunTrigger } from '../../model';
 export interface RunForPrompt {
   id: number;
   trigger: AgentRunTrigger;
+  threadId: string;
   prompt: string;
   issueId: number | null;
   issueIdentifier: string | null;
@@ -54,7 +56,7 @@ export interface RunForPrompt {
 // Kept in the system prompt (not the framed user message) so it outweighs the task
 // text and applies even when a schedule's task prompt is vague.
 export function runModePreamble(
-  run: Pick<RunForPrompt, 'trigger' | 'documentId' | 'issueId' | 'initiativeId'>,
+  run: Pick<RunForPrompt, 'trigger' | 'threadId' | 'documentId' | 'issueId' | 'initiativeId'>,
 ): string {
   const lines = ['## Run mode'];
   if (run.trigger === 'schedule' || run.trigger === 'manual') {
@@ -63,7 +65,7 @@ export function runModePreamble(
       'watching it and no one will answer questions. Complete the task with your tools,',
       'making reasonable assumptions; never ask for clarification or wait for input.',
     );
-  } else if (run.trigger === 'email') {
+  } else if (run.trigger === 'email' || isEmailThreadId(run.threadId)) {
     lines.push(
       'This run was started automatically because a new email arrived. No human is',
       'watching it and no one will answer questions. Complete the task with your tools,',
@@ -106,8 +108,9 @@ export function framePrompt(run: RunForPrompt): string {
 }
 
 // A run after a decision goes on with the task of the run before it, whose target and prompt it
-// has: they say what kind of trigger the task came from.
+// has: they say what kind of trigger the task came from, and its thread does for an email.
 function firstTrigger(run: RunForPrompt): AgentRunTrigger {
+  if (isEmailThreadId(run.threadId)) return 'email';
   if (run.sourceActivityId != null || run.threadRootId != null) return 'mention';
   if (run.issueId == null) return 'api';
   return run.prompt ? 'field' : 'delegation';

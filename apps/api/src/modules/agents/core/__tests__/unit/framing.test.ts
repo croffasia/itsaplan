@@ -44,6 +44,7 @@ describe('projectPreamble', () => {
 const run: RunForPrompt = {
   id: 1,
   trigger: 'field',
+  threadId: 'issue:7:1:1',
   prompt: 'Work item MKT-7: "Checkout" now has you as its "Reviewer". Review it.',
   issueId: 7,
   issueIdentifier: 'MKT-7',

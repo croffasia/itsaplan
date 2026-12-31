@@ -237,10 +237,12 @@ describe('slack', () => {
     it('refuses a Slack workspace id of another form with 400', async () => {
       const { api } = await setup();
       await instance(api).put({ enabled: true, ...app });
-      const malformed = api.slack.accounts({ slackTeamId: 'not-a-team' });
+      for (const slackTeamId of ['not-a-team', 'T'.repeat(33)]) {
+        const malformed = api.slack.accounts({ slackTeamId });
 
-      expect((await malformed.link.post()).status).toBe(400);
-      expect((await malformed.delete()).status).toBe(400);
+        expect((await malformed.link.post()).status).toBe(400);
+        expect((await malformed.delete()).status).toBe(400);
+      }
     });
 
     it('refuses a connection completed after it expired', async () => {

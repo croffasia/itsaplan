@@ -21,6 +21,7 @@ import {
 } from './model';
 import {
   listNotifications,
+  readNotificationCursor,
   unreadCount,
   setNotificationRead,
   markAllRead,
@@ -50,33 +51,25 @@ export const notificationRoutes = new Elysia({
     '/notifications',
     async ({ user, query, request }) => {
       const userId = requireUser(user).id;
-      const limit = query.limit != null ? Number(query.limit) : 30;
-      let before = null;
-      if (query.cursor) {
-        try {
-          before = JSON.parse(query.cursor);
-        } catch {
-          // Ignore a malformed cursor and serve the first page.
-        }
-      }
+      const before = readNotificationCursor(query.cursor);
       const filters: NotificationFilters = {};
       if (query.types) {
         const types = query.types.split(',').filter(isNotificationType);
         if (types.length) filters.types = types;
       }
       if (query.from) filters.fromUserId = query.from;
-      if (query.projectId) filters.projectId = Number(query.projectId);
+      filters.projectId = query.projectId;
       filters.projectIds = idList(query.projectIds);
       filters.teamIds = idList(query.teamIds);
       filters.workspaceId = query.workspaceId;
       filters.includeRead = query.includeRead !== 'false';
       filters.includeSnoozed = query.includeSnoozed === 'true';
       filters.mcpOnly = isMcpRequest(request.headers);
-      return listNotifications(userId, { before, limit, filters });
+      return listNotifications(userId, { before, limit: query.limit, filters });
     },
     {
       query: listNotificationsQuery,
-      response: { 200: NotificationPageResponse, ...errors(401) },
+      response: { 200: NotificationPageResponse, ...errors(400, 401) },
       detail: {
         summary: 'List inbox notifications',
         description: 'List your inbox notifications, newest first.',
@@ -91,7 +84,7 @@ export const notificationRoutes = new Elysia({
     async ({ user, query, request }) => {
       const userId = requireUser(user).id;
       const unread = await unreadCount(userId, {
-        projectId: query.projectId ? Number(query.projectId) : undefined,
+        projectId: query.projectId,
         projectIds: idList(query.projectIds),
         teamIds: idList(query.teamIds),
         workspaceId: query.workspaceId,
@@ -101,7 +94,7 @@ export const notificationRoutes = new Elysia({
     },
     {
       query: unreadCountQuery,
-      response: { 200: UnreadCountResponse, ...errors(401) },
+      response: { 200: UnreadCountResponse, ...errors(400, 401) },
       detail: {
         summary: 'Get unread notification count',
         description: 'Count your unread inbox notifications, in all projects, one or several.',
@@ -144,7 +137,6 @@ export const notificationRoutes = new Elysia({
     async ({ user, query }) => {
       const userId = requireUser(user).id;
       const scope = (query.scope ?? 'read') as DeleteScope;
-      const projectId = query.projectId ? Number(query.projectId) : undefined;
       let types: NotificationType[] | undefined;
       if (query.types != null) {
         const supplied = query.types.split(',');
@@ -153,7 +145,7 @@ export const notificationRoutes = new Elysia({
         }
         types = supplied;
       }
-      const count = await deleteNotifications(userId, scope, projectId, {
+      const count = await deleteNotifications(userId, scope, query.projectId, {
         projectIds: idList(query.projectIds),
         teamIds: idList(query.teamIds),
         workspaceId: query.workspaceId,

@@ -50,7 +50,7 @@ import {
 import { internalCommentReaders, readByInitiator } from '#modules/issues/internal-comments';
 import { mentionReach } from '#modules/mentions/service';
 import { isAgentUser } from '#modules/agents/core/service';
-import { iso } from '#shared/lib';
+import { iso, PG_INT_MAX } from '#shared/lib';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { enqueueOutbound } from './outbound';
 import { documentVisibleTo } from '#modules/documents/access';
@@ -649,6 +649,22 @@ export interface NotificationCursor {
   id: number;
 }
 
+// A cursor without the shape of nextCursor serves the first page. JSON of another shape would
+// otherwise reach the ::timestamptz and ::integer casts and fail the query.
+export function readNotificationCursor(raw: string | undefined): NotificationCursor | null {
+  if (!raw) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const { ts, id } = (value ?? {}) as { ts?: unknown; id?: unknown };
+  if (typeof ts !== 'string' || Number.isNaN(Date.parse(ts))) return null;
+  if (typeof id !== 'number' || !Number.isInteger(id) || id < 1 || id > PG_INT_MAX) return null;
+  return { ts, id };
+}
+
 export interface NotificationPage {
   items: NotificationRow[];
   nextCursor: NotificationCursor | null;
@@ -954,7 +970,8 @@ export async function listNotifications(
       readAt: notification.readAt,
       snoozedUntil: notification.snoozedUntil,
       createdAt: notification.createdAt,
-      cursorTs: sql<string>`${notification.createdAt}::text`,
+      // ISO 8601 under any DateStyle, so readNotificationCursor accepts the cursor it gave.
+      cursorTs: sql<string>`to_json(${notification.createdAt}) #>> '{}'`,
       issueId: notification.issueId,
       issueSeq: issue.sequenceNumber,
       issueTitle: issue.title,

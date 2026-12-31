@@ -42,7 +42,8 @@ no code, no lists of edits.
 An AI agent tagged by @handle in a comment on an issue, a document or an initiative
 starts a run there, so tag one only when you want it to act. One tagged in the text
 of an issue or a document is not run, and a comment written with an agent's key
-starts no run.
+starts no run. Neither does a comment on a team or workspace document, nor a tag
+of an agent that does not take mentions from you.
 
 ## Restraint
 

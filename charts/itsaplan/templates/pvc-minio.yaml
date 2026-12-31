@@ -6,6 +6,8 @@ metadata:
   labels:
     {{- include "itsaplan.labels" . | nindent 4 }}
     app.kubernetes.io/component: minio
+  annotations:
+    helm.sh/resource-policy: keep
 spec:
   accessModes:
     - ReadWriteOnce

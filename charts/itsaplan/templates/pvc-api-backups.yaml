@@ -6,6 +6,8 @@ metadata:
   labels:
     {{- include "itsaplan.labels" . | nindent 4 }}
     app.kubernetes.io/component: api
+  annotations:
+    helm.sh/resource-policy: keep
 spec:
   accessModes:
     - {{ .Values.api.backups.persistence.accessMode }}

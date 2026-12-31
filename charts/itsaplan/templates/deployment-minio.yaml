@@ -17,6 +17,9 @@ spec:
       app.kubernetes.io/component: minio
   template:
     metadata:
+      annotations:
+        # Of the values: the rendered Secret has a label that changes with every chart version.
+        checksum/secret: {{ .Values.secrets | toJson | sha256sum }}
       labels:
         {{- include "itsaplan.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: minio

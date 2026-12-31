@@ -173,17 +173,17 @@ god mode, under **License**.
 | `affinity`           | Global affinity                                                | `{}`    |
 | `pro`                | Run the Pro images (set by `values-pro.yaml`)                  | `false` |
 | `imagePullSecrets`   | Image pull secrets for private registries                      | `[]`    |
-| `podSecurityContext` | Pod-level security context                                     | `{}`    |
-| `securityContext`    | Container-level security context                               | `{}`    |
+| `podSecurityContext` | Pod security context, except PostgreSQL and RustFS             | `{}`    |
+| `securityContext`    | Container security context of the api, web, worker and bot     | `{}`    |
 | `extraEnv`           | Extra `env` entries of the api, web, worker and bot pods       | `[]`    |
 
 ### Service account
 
-| Key                          | Description                                | Default |
-|------------------------------|--------------------------------------------|---------|
-| `serviceAccount.create`      | Create a ServiceAccount                    | `false` |
-| `serviceAccount.name`        | ServiceAccount name (defaults to fullname) | `""`    |
-| `serviceAccount.annotations` | ServiceAccount annotations                 | `{}`    |
+| Key                          | Description                                                                      | Default |
+|------------------------------|----------------------------------------------------------------------------------|---------|
+| `serviceAccount.create`      | Create a ServiceAccount                                                          | `false` |
+| `serviceAccount.name`        | Name of the created account (defaults to fullname), or of an existing one to use | `""`    |
+| `serviceAccount.annotations` | ServiceAccount annotations                                                       | `{}`    |
 
 ### API
 

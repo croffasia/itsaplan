@@ -14,11 +14,11 @@ pro: false
 # -- Image pull secrets for private registries
 imagePullSecrets: []
 
-# -- Pod security context (applied to all pods)
+# -- Pod security context of the api, web, worker, bot and custom tools pods
 podSecurityContext: {}
   # fsGroup: 1000
 
-# -- Container security context (applied to all containers)
+# -- Container security context of the api, web, worker and bot pods
 securityContext: {}
   # runAsNonRoot: true
   # runAsUser: 1000
@@ -32,6 +32,7 @@ extraEnv: []
 # -- Service account
 serviceAccount:
   create: false
+  # With create false, an account that already exists, for the api, web, worker and bot pods.
   name: ""
   annotations: {}
 

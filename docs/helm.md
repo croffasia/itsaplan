@@ -194,6 +194,9 @@ secrets:
   s3SecretAccessKey: ""
 ```
 
+To use a ServiceAccount that already exists, set its name in `serviceAccount.name` and leave
+`serviceAccount.create` at `false`.
+
 Set both keys or neither: with only one of them set, uploads fail with an error that says so.
 
 ## Custom agent tools
@@ -273,6 +276,27 @@ helm upgrade itsaplan charts/itsaplan -f values.yaml
 Config and secret changes trigger a rolling restart automatically (the deployments carry a checksum annotation on the
 ConfigMap and Secret). With `existingSecret`, a change to that Secret does not; see
 [Secrets in production](#secrets-in-production).
+
+A change to `secrets.*` also restarts RustFS. Attachments are unavailable until it is ready again.
+
+## Uninstalling
+
+```bash
+helm uninstall itsaplan
+```
+
+These volume claims of a release named `itsaplan` stay in the namespace, with their data:
+
+| Claim                        | Data                                                            |
+|------------------------------|-----------------------------------------------------------------|
+| `data-itsaplan-postgresql-0` | the PostgreSQL database                                         |
+| `itsaplan-minio`             | the attachments                                                 |
+| `itsaplan-api-backups`       | the pre-migration dumps, with `api.backups.persistence.enabled` |
+
+- An install with the same release name and namespace uses them again. Keep the values of `secrets.*`:
+  the database holds the PostgreSQL password and data encrypted with `appEncryptionKey`.
+- `minio.enabled: false` and `api.backups.persistence.enabled: false` keep their claim too.
+- To delete the data, delete the claims with `kubectl delete pvc <claim>`.
 
 ## Disabling the Telegram bot
 

@@ -393,18 +393,25 @@ export async function updateChecklistItem(
     return current;
   }
 
-  const [previous] = await db
-    .select({ content: issueChecklistItem.content, checklistId: issueChecklistItem.checklistId })
-    .from(issueChecklistItem)
-    .where(eq(issueChecklistItem.id, itemId));
+  // Only a new text is logged, so a toggle skips the read of the old one.
+  const [previous] =
+    patch.content === undefined
+      ? []
+      : await db
+          .select({
+            content: issueChecklistItem.content,
+            checklistId: issueChecklistItem.checklistId,
+          })
+          .from(issueChecklistItem)
+          .where(eq(issueChecklistItem.id, itemId));
   const [row] = await db
     .update(issueChecklistItem)
     .set(patch)
     .where(eq(issueChecklistItem.id, itemId))
     .returning(itemColumns);
-  if (!previous || !row) throw new HttpError(404, 'Checklist item not found');
+  if (!row) throw new HttpError(404, 'Checklist item not found');
 
-  if (previous.content !== row.content) {
+  if (previous && previous.content !== row.content) {
     const checklist = await checklistContext(previous.checklistId);
     await recordActivity(
       checklist.issueId,

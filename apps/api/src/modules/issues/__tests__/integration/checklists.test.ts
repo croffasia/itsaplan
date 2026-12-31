@@ -12,6 +12,7 @@ import { untaggedRoutes } from '#tests/helpers/mcp';
 
 interface Setup {
   asOwner: Api;
+  ownerId: string;
   columnId: number;
 }
 
@@ -20,7 +21,7 @@ async function setupProject(): Promise<Setup> {
   const asOwner = authedApi(owner.cookie);
   await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
   const view = await asOwner.projects({ projectKey: 'MKT' }).get();
-  return { asOwner, columnId: view.data!.columns[0].id };
+  return { asOwner, ownerId: owner.userId, columnId: view.data!.columns[0].id };
 }
 
 function createIssue(client: Api, columnId: number, title = 'Task') {
@@ -518,7 +519,7 @@ describe('checklists', () => {
     });
 
     it('logs an item rename, but not a patch that keeps the text', async () => {
-      const { asOwner, columnId } = await setupProject();
+      const { asOwner, ownerId, columnId } = await setupProject();
       const { issue, checklist } = await issueWithChecklist(asOwner, columnId);
       const item = (await addItem(asOwner, checklist.id, 'Tag the release')).data!;
       const row = asOwner.checklists.items({ itemId: item.id });
@@ -529,6 +530,7 @@ describe('checklists', () => {
       const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: {} });
       const renames = feed.data!.items.filter((entry) => entry.action === 'checklist_item_rename');
       expect(renames).toHaveLength(1);
+      expect(renames[0].actorUserId).toBe(ownerId);
       expect(renames[0].payload).toEqual({
         subject: { value: 'Release steps', id: checklist.id },
         from: { value: 'Tag the release', id: item.id },

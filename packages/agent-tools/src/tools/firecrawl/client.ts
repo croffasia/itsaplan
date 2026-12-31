@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { jsonOrThrow } from '../../http';
 import { sleep } from '../time';
 
@@ -9,6 +10,14 @@ import { sleep } from '../time';
 export const FIRECRAWL_BASE = 'https://api.firecrawl.dev/v2';
 
 const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
+
+// A job id from the model goes into the request path, so only Firecrawl's id form passes.
+export const jobIdInput = z
+  .string()
+  .regex(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    'jobId is a Firecrawl job id, as an earlier call returned it.',
+  );
 
 // Posts to a Firecrawl endpoint and returns its parsed JSON body. `what` names the
 // call in the error message a failure throws.

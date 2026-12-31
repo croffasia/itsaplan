@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { Readable } from 'node:stream';
-import { PrivateAddressError, UrlNotAllowedError } from '@repo/net';
+import { HostNotResolvedError, PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 
 const resolvePublicHost = mock(async (_host: string) => '203.0.113.5');
-mock.module('@repo/net', () => ({ resolvePublicHost, PrivateAddressError, UrlNotAllowedError }));
+mock.module('@repo/net', () => ({
+  resolvePublicHost,
+  HostNotResolvedError,
+  PrivateAddressError,
+  UrlNotAllowedError,
+}));
 
 class TokenError extends Error {
   constructor(
@@ -406,5 +411,17 @@ describe('email', () => {
       throw new PrivateAddressError('url must not point to a private or local address');
     });
     await expect(verifyEmail(password, signal)).rejects.toBeInstanceOf(UrlNotAllowedError);
+  });
+
+  it('reports a failed DNS lookup as unavailable for both kinds of mailbox', async () => {
+    const signal = new AbortController().signal;
+    resolvePublicHost.mockImplementation(async () => {
+      throw new HostNotResolvedError('url host could not be resolved');
+    });
+    expect(await verifyEmail(password, signal)).toBe('unavailable');
+    expect(await verifyEmail(microsoft, signal)).toBe('unavailable');
+    await expect(emailSearch.execute(password, {})).rejects.toThrow(
+      'The mail server "imap.example.com" could not be found in DNS.',
+    );
   });
 });

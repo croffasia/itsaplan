@@ -2,7 +2,12 @@ import { isIP } from 'node:net';
 import { ImapFlow, type FetchQueryObject, type MessageAddressObject } from 'imapflow';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { microsoftAccessToken, TokenError } from '@repo/mailer';
-import { PrivateAddressError, resolvePublicHost, UrlNotAllowedError } from '@repo/net';
+import {
+  HostNotResolvedError,
+  PrivateAddressError,
+  resolvePublicHost,
+  UrlNotAllowedError,
+} from '@repo/net';
 import { z } from 'zod';
 import type { ToolConfig } from '../../types';
 
@@ -78,7 +83,8 @@ function server(credential: ToolConfig, kind: 'imap' | 'smtp'): { host: string; 
 // The connection goes to the address the SSRF guard checked, and TLS verifies the
 // certificate against the hostname, so a second DNS answer cannot send it elsewhere. A
 // private address stays a UrlNotAllowedError, which the credential check reports as one it
-// cannot make; a malformed or unknown name is a setting to fix.
+// cannot make; a value that is not a hostname is a setting to fix. A failed lookup can be a
+// DNS outage, which the credential check reports as unavailable.
 async function pin(host: string): Promise<{ address: string; servername?: string }> {
   try {
     return { address: await resolvePublicHost(host), servername: isIP(host) ? undefined : host };
@@ -87,6 +93,9 @@ async function pin(host: string): Promise<{ address: string; servername?: string
       throw new UrlNotAllowedError(
         `The mail server ${host} is on a private network. To reach it, name it in SSRF_ALLOWED_HOSTS on the instance.`,
       );
+    }
+    if (err instanceof HostNotResolvedError) {
+      throw new Error(`The mail server "${host}" could not be found in DNS.`);
     }
     if (err instanceof UrlNotAllowedError) {
       throw new CredentialError(`The mail server "${host}" cannot be used: ${err.message}.`);

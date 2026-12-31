@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, one {# sesión} other {# sesiones}}",
     "noResultYet": "El resultado aparece cuando el agente responde.",
     "noResult": "La sesión terminó sin respuesta.",
-    "outputTail": "La respuesta era demasiado larga, así que solo se muestra el final.",
     "openWorkItem": "Abrir elemento de trabajo",
     "scheduleRun": "Programación: {name}",
     "projectWork": "Proyecto",

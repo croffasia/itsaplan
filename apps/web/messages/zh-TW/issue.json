@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, other {# 個工作階段}}",
     "noResultYet": "代理回答後會顯示結果。",
     "noResult": "工作階段已結束，但沒有回答。",
-    "outputTail": "回答過長，僅顯示結尾部分。",
     "openWorkItem": "開啟工作項目",
     "scheduleRun": "排程：{name}",
     "projectWork": "專案",

@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, other {# 个会话}}",
     "noResultYet": "代理回答后会显示结果。",
     "noResult": "会话已结束，但没有回答。",
-    "outputTail": "回答过长，仅显示末尾部分。",
     "openWorkItem": "打开工作项",
     "scheduleRun": "定时任务：{name}",
     "projectWork": "项目",

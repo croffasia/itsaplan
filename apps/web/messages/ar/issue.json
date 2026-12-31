@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, zero {# جلسة} one {جلسة واحدة} two {جلستان} few {# جلسات} many {# جلسة} other {# جلسة}}",
     "noResultYet": "تظهر النتيجة عندما يجيب الوكيل.",
     "noResult": "انتهت الجلسة دون إجابة.",
-    "outputTail": "كانت الإجابة طويلة جدًا، لذا يظهر جزؤها الأخير فقط.",
     "openWorkItem": "فتح عنصر العمل",
     "scheduleRun": "الجدولة: {name}",
     "projectWork": "المشروع",

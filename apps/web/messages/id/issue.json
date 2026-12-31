@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, other {# sesi}}",
     "noResultYet": "Hasil muncul saat agen menjawab.",
     "noResult": "Sesi berakhir tanpa jawaban.",
-    "outputTail": "Jawaban terlalu panjang, jadi hanya bagian akhirnya yang ditampilkan.",
     "openWorkItem": "Buka item pekerjaan",
     "scheduleRun": "Jadwal: {name}",
     "projectWork": "Proyek",

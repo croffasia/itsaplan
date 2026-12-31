@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, other {세션 #개}}",
     "noResultYet": "에이전트가 응답하면 결과가 표시됩니다.",
     "noResult": "응답 없이 세션이 종료되었습니다.",
-    "outputTail": "응답이 너무 길어 끝부분만 표시됩니다.",
     "openWorkItem": "작업 열기",
     "scheduleRun": "일정: {name}",
     "projectWork": "프로젝트",

@@ -606,7 +606,6 @@
     "runsCount": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",
     "noResultYet": "Результат з’явиться, коли агент відповість.",
     "noResult": "Сесія завершилася без відповіді.",
-    "outputTail": "Відповідь задовга, тому показано лише її кінець.",
     "openWorkItem": "Відкрити задачу",
     "scheduleRun": "Розклад: {name}",
     "projectWork": "Проєкт",

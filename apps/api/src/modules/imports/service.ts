@@ -139,8 +139,8 @@ export interface ConfirmResult {
 // Re-reads the file, applies the saved mapping, and creates one issue per mappable
 // row through the same service an interactive create uses — sequence numbers,
 // WIP limits, and validation all behave exactly as in the UI. A row that fails on
-// its own is reported and skipped; a failure of the whole run marks the import
-// failed and rethrows.
+// its own is reported and skipped; any other failure once rows are being created
+// marks the import failed and rethrows.
 export async function confirmImport(
   publicId: string,
   project: ProjectRow,

@@ -100,11 +100,11 @@
       "on_track": "Pekerjaan berjalan sesuai dengan jadwal.",
       "at_risk": "Pekerjaan mulai tertinggal dari jadwal.",
       "off_track": "Pekerjaan jauh tertinggal, atau tanggal target telah terlewati.",
-      "unknown": "Data belum cukup: tidak ada issue atau belum ada tanggal target."
+      "unknown": "Data belum cukup: tidak ada issue, semuanya dibatalkan, atau masih ada pekerjaan terbuka tanpa tanggal target."
     },
     "howCalculated": "Cara penghitungan",
     "workDone": "Pekerjaan selesai",
-    "timeElapsed": "Waktu berlalu",
+    "timeElapsed": "Waktu berlalu (dari tanggal dibuat jika tidak ada tanggal mulai)",
     "trail": "Seberapa jauh pekerjaan tertinggal dari waktu",
     "trailOnTrack": "hingga 10% tertinggal",
     "trailAtRisk": "10-25% tertinggal",

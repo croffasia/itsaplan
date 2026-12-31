@@ -100,11 +100,11 @@
       "on_track": "O trabalho acompanha o cronograma.",
       "at_risk": "O trabalho está ficando para trás do cronograma.",
       "off_track": "O trabalho está bem atrasado, ou a data alvo já passou.",
-      "unknown": "Dados insuficientes ainda: sem issues ou sem data alvo."
+      "unknown": "Dados insuficientes ainda: sem issues, só issues canceladas ou trabalho em aberto sem data alvo."
     },
     "howCalculated": "Como é calculada",
     "workDone": "Trabalho feito",
-    "timeElapsed": "Tempo decorrido",
+    "timeElapsed": "Tempo decorrido (a partir da data de criação quando não há data de início)",
     "trail": "O quanto o trabalho fica atrás do tempo",
     "trailOnTrack": "até 10% atrás",
     "trailAtRisk": "10–25% atrás",

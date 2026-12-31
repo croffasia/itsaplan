@@ -100,11 +100,11 @@
       "on_track": "İlerleme planlanan takvime uygun gidiyor.",
       "at_risk": "İlerleme takvimin biraz gerisinde kalıyor.",
       "off_track": "İşler belirgin şekilde geride veya hedef tarih aşıldı.",
-      "unknown": "Yeterli veri yok: Henüz iş veya hedef tarih tanımlanmamış."
+      "unknown": "Yeterli veri yok: Henüz iş yok, tümü iptal edildi veya hedef tarihi olmayan açık iş var."
     },
     "howCalculated": "Nasıl hesaplanır?",
     "workDone": "Tamamlanan iş",
-    "timeElapsed": "Geçen süre",
+    "timeElapsed": "Geçen süre (başlangıç tarihi yoksa oluşturulma tarihinden itibaren)",
     "trail": "İşin süreden sapma oranı",
     "trailOnTrack": "%10'a kadar geride",
     "trailAtRisk": "%10-25 arası geride",

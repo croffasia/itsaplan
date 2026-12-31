@@ -100,11 +100,11 @@
       "on_track": "Il lavoro procede al passo con la pianificazione.",
       "at_risk": "Il lavoro sta rallentando rispetto alla pianificazione.",
       "off_track": "Il lavoro è molto in ritardo, o la data obiettivo è passata.",
-      "unknown": "Dati insufficienti: nessuna issue o nessuna data obiettivo."
+      "unknown": "Dati insufficienti: nessuna issue, solo issue annullate o lavoro aperto senza data obiettivo."
     },
     "howCalculated": "Come viene calcolata",
     "workDone": "Lavoro svolto",
-    "timeElapsed": "Tempo trascorso",
+    "timeElapsed": "Tempo trascorso (dalla data di creazione se manca la data di inizio)",
     "trail": "Quanto il lavoro è in ritardo rispetto al tempo",
     "trailOnTrack": "in ritardo fino al 10%",
     "trailAtRisk": "in ritardo del 10-25%",

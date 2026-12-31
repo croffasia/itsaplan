@@ -3,14 +3,7 @@ import { DOMParser, type Attrs } from '@tiptap/pm/model';
 import MarkdownIt from 'markdown-it';
 import { documentExtensions, TightLists } from './document';
 import { extractElements } from './extract-element';
-import {
-  MAX_ATTRIBUTE_CHARS,
-  TooLarge,
-  limitWork,
-  readFragment,
-  readPage,
-  writeHtml,
-} from './html-tree';
+import { TooLarge, limitWork, readFragment, readPage, writeHtml } from './html-tree';
 import { extractLinkedImages } from './image';
 import { markMentions } from './mention';
 import { MAX_CODE_LANGUAGE } from './rules';
@@ -26,15 +19,6 @@ const markdown = MarkdownIt({ html: true, linkify: true, breaks: true }).set({
   langPrefix: 'language-',
 });
 useTaskLists(markdown);
-// The HTML writes out the address and the title of a reference at each of its uses, so they are
-// counted before it is made, against the limit its tree has.
-markdown.core.ruler.push('attribute-limit', ({ tokens }) => {
-  let chars = 0;
-  for (const { children } of tokens)
-    for (const { attrs } of children ?? [])
-      for (const [, value] of attrs ?? []) chars += value.length;
-  if (chars > MAX_ATTRIBUTE_CHARS) throw new TooLarge();
-});
 // tiptap-markdown drops the newline markdown-it ends a rendered tag with, except a soft break.
 const withoutNewLine =
   <A extends unknown[]>(render: (...args: A) => string) =>

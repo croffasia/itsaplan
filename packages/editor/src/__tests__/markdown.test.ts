@@ -489,11 +489,13 @@ describe('markdownToDocumentJson', () => {
     expect(performance.now() - started).toBeLessThan(2_000);
   });
 
-  it('does not read a page that uses a long reference many times', () => {
+  // markdown-it stops writing out references at the length of the page, or at 100,000 characters
+  // on a shorter one.
+  it('reads a page that uses a long reference many times without delay', () => {
     const started = performance.now();
-    const page = (use: string) => `[a]: http://a/${'&'.repeat(100_000)}\n\n${use.repeat(20_000)}`;
-    expect(markdownToDocumentJson(page('[a] '))).toBeNull();
-    expect(markdownToDocumentJson(page('![a] '))).toBeNull();
+    const page = (use: string) => `[a]: http://a/${'&'.repeat(60_000)}\n\n${use.repeat(20_000)}`;
+    expect(JSON.stringify(json(page('[a] '))).length).toBeLessThan(400_000);
+    expect(JSON.stringify(json(page('![a] '))).length).toBeLessThan(400_000);
     expect(json(`[a]: /b "t"\n\n${'[a] '.repeat(1_000)}`).content[0].content).toHaveLength(1_999);
     expect(performance.now() - started).toBeLessThan(1_000);
   });

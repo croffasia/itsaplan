@@ -26,7 +26,7 @@
     "chip": "全域",
     "tooltipTitle": "全域計畫",
     "tooltipProjects": "包含來自 {projects} 的工作項目。",
-    "tooltipNoProjects": "暫無工作項目。"
+    "tooltipNoProjects": "在你可見的專案中沒有工作項目。"
   },
   "dates": {
     "from": "自 {date} 起",

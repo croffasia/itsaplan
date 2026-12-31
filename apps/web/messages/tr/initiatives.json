@@ -26,7 +26,7 @@
     "chip": "Genel",
     "tooltipTitle": "Genel girişim",
     "tooltipProjects": "{projects} projelerinden işler içerir.",
-    "tooltipNoProjects": "Henüz iş içermiyor."
+    "tooltipNoProjects": "Görebildiğiniz projelerde iş içermiyor."
   },
   "dates": {
     "from": "{date} itibarıyla",

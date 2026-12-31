@@ -26,7 +26,7 @@
     "chip": "Global",
     "tooltipTitle": "Iniciativa global",
     "tooltipProjects": "Contiene tickets de {projects}.",
-    "tooltipNoProjects": "Aún no contiene tickets."
+    "tooltipNoProjects": "No contiene tickets en los proyectos que puedes ver."
   },
   "dates": {
     "from": "Desde el {date}",

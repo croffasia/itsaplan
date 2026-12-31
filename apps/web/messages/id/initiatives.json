@@ -26,7 +26,7 @@
     "chip": "Global",
     "tooltipTitle": "Inisiatif global",
     "tooltipProjects": "Berisi issue dari {projects}.",
-    "tooltipNoProjects": "Belum berisi issue."
+    "tooltipNoProjects": "Tidak berisi issue di proyek yang dapat Anda lihat."
   },
   "dates": {
     "from": "Mulai {date}",

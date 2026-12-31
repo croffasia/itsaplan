@@ -26,7 +26,7 @@
     "chip": "글로벌",
     "tooltipTitle": "글로벌 이니셔티브",
     "tooltipProjects": "{projects}의 이슈가 있습니다.",
-    "tooltipNoProjects": "아직 이슈가 없습니다."
+    "tooltipNoProjects": "볼 수 있는 프로젝트에는 이슈가 없습니다."
   },
   "dates": {
     "from": "{date}부터",

@@ -26,7 +26,7 @@
     "chip": "全局",
     "tooltipTitle": "全局计划",
     "tooltipProjects": "包含来自 {projects} 的工作项。",
-    "tooltipNoProjects": "暂无工作项。"
+    "tooltipNoProjects": "在你可见的项目中没有工作项。"
   },
   "dates": {
     "from": "自 {date} 起",

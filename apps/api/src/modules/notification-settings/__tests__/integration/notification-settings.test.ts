@@ -185,6 +185,23 @@ describe('workspace notification settings', () => {
     const kept = await settings.put({ telegram: { enabled: true } });
     expect(kept.data!.telegram).toMatchObject({ own: false });
   });
+
+  it('check a new bot token while Telegram is off', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+
+    const wrong = await settings.put({ telegram: { enabled: false, botToken: '9:x' } });
+    expect(wrong.status).toBe(400);
+    expect((await settings.get()).data!.telegram).toMatchObject({ hasBotToken: false });
+
+    const saved = await settings.put({ telegram: { enabled: false, botToken: '111:own' } });
+    expect(saved.data!.telegram).toEqual({
+      enabled: false,
+      own: true,
+      hasBotToken: true,
+      botUsername: 'acme_bot',
+    });
+  });
 });
 
 describe('saving at the same time', () => {

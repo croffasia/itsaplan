@@ -114,7 +114,7 @@ const JSDELIVR_CDN = 'https://cdn.jsdelivr.net/gh';
 export interface GithubSkillLocation {
   owner: string;
   repo: string;
-  ref: string; // branch/tag/sha, or its first segment if it has slashes; "" is the default branch
+  ref: string; // decoded branch/tag/sha, or its first segment if a slash is unencoded; "" = default
   subpath: string; // folder holding SKILL.md; "" is the repository root
 }
 

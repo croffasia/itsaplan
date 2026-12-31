@@ -80,6 +80,12 @@ describe('parseGithubSkillUrl', () => {
     expect(parseGithubSkillUrl('https://github.com/o/r/tree/main/café').subpath).toBe('café');
   });
 
+  it('decodes the ref', () => {
+    expect(parseGithubSkillUrl('https://github.com/o/r/tree/caf%C3%A9/skills').ref).toBe('café');
+    const slashed = parseGithubSkillUrl('https://github.com/o/r/tree/feature%2Fx/skills/foo');
+    expect(slashed).toMatchObject({ ref: 'feature/x', subpath: 'skills/foo' });
+  });
+
   it('rejects an encoded slash that leaves the repository', () => {
     expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/main/a%2F..%2F..%2Fx')).toThrow();
     expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/a%2F..%2F..%2Fx')).toThrow();

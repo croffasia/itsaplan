@@ -218,7 +218,8 @@
       "title": "Hapus templat \"{name}\"?",
       "description": "Proyek yang dibuat dari templat ini tidak berubah.",
       "confirm": "Hapus templat",
-      "galleryNote": "Halamannya di galeri juga diturunkan."
+      "galleryNote": "Halamannya di galeri juga diturunkan.",
+      "galleryUnlinked": "Halamannya tetap ada di galeri selama workspace tidak terhubung ke galeri. Hubungkan lagi alamat yang dipakai untuk menerbitkannya agar template bisa dihapus."
     },
     "panel": {
       "saved": "Disimpan {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "Turunkan halaman?",
       "unpublishHint": "Tautannya tidak akan berfungsi lagi.",
       "keep": "Biarkan",
+      "unlinkConfirm": "Putuskan workspace dari galeri?",
+      "unlinkHint": "Template yang sudah diterbitkan tetap ada di galeri. Sampai {email} dihubungkan lagi, template itu tidak bisa diturunkan dan template asalnya tidak bisa dihapus.",
       "publishedToast": "Diterbitkan",
       "updatedToast": "Halaman diperbarui",
       "badge": "Publik",

@@ -218,7 +218,8 @@
       "title": "刪除範本「{name}」？",
       "description": "以此範本建立的專案不受影響。",
       "confirm": "刪除範本",
-      "galleryNote": "它在圖庫中的頁面也會下架。"
+      "galleryNote": "它在圖庫中的頁面也會下架。",
+      "galleryUnlinked": "工作區未連結圖庫期間，它在圖庫中的頁面會一直保留。要刪除範本，請重新連結發佈它時使用的地址。"
     },
     "panel": {
       "saved": "儲存於 {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "下架頁面？",
       "unpublishHint": "它的連結將失效。",
       "keep": "保留",
+      "unlinkConfirm": "解除工作區與圖庫的連結？",
+      "unlinkHint": "已發佈的範本會留在圖庫中。在重新連結 {email} 之前，無法下架它們，也無法刪除對應的範本。",
       "publishedToast": "已發布",
       "updatedToast": "頁面已更新",
       "badge": "公開",

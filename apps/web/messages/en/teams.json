@@ -218,7 +218,8 @@
       "title": "Delete template \"{name}\"?",
       "description": "Projects created from it stay as they are.",
       "confirm": "Delete template",
-      "galleryNote": "Its gallery page goes offline too."
+      "galleryNote": "Its gallery page goes offline too.",
+      "galleryUnlinked": "Its gallery page stays up while the workspace is unlinked from the gallery. Link the address it was published from again to delete the template."
     },
     "panel": {
       "saved": "Saved {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "Take the page down?",
       "unpublishHint": "Its link stops working.",
       "keep": "Keep",
+      "unlinkConfirm": "Unlink the workspace from the gallery?",
+      "unlinkHint": "Published templates stay in the gallery. Until {email} is linked again, they can't be unpublished and their templates can't be deleted.",
       "publishedToast": "Published",
       "updatedToast": "Page updated",
       "badge": "Public",

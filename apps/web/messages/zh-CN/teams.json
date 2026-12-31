@@ -218,7 +218,8 @@
       "title": "删除模板“{name}”？",
       "description": "基于该模板创建的项目不受影响。",
       "confirm": "删除模板",
-      "galleryNote": "它在图库中的页面也会下架。"
+      "galleryNote": "它在图库中的页面也会下架。",
+      "galleryUnlinked": "工作区未关联图库期间，它在图库中的页面会一直保留。要删除模板，请重新关联发布它时使用的地址。"
     },
     "panel": {
       "saved": "保存于 {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "下架页面？",
       "unpublishHint": "它的链接将失效。",
       "keep": "保留",
+      "unlinkConfirm": "解除工作区与图库的关联？",
+      "unlinkHint": "已发布的模板会留在图库中。在重新关联 {email} 之前，无法下架它们，也无法删除对应的模板。",
       "publishedToast": "已发布",
       "updatedToast": "页面已更新",
       "badge": "公开",

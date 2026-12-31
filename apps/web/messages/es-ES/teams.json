@@ -218,7 +218,8 @@
       "title": "¿Eliminar la plantilla «{name}»?",
       "description": "Los proyectos creados con ella no cambian.",
       "confirm": "Eliminar plantilla",
-      "galleryNote": "Su página en la galería también se retira."
+      "galleryNote": "Su página en la galería también se retira.",
+      "galleryUnlinked": "Su página en la galería sigue publicada mientras el espacio de trabajo no esté vinculado a la galería. Vuelve a vincular la dirección desde la que se publicó para eliminar la plantilla."
     },
     "panel": {
       "saved": "Guardada el {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "¿Retirar la página?",
       "unpublishHint": "Su enlace dejará de funcionar.",
       "keep": "Mantener",
+      "unlinkConfirm": "¿Desvincular el espacio de trabajo de la galería?",
+      "unlinkHint": "Las plantillas publicadas siguen en la galería. Hasta que vuelvas a vincular {email}, no se pueden retirar ni se pueden eliminar sus plantillas.",
       "publishedToast": "Publicada",
       "updatedToast": "Página actualizada",
       "badge": "Pública",

@@ -218,7 +218,8 @@
       "title": "\"{name}\" şablonu silinsin mi?",
       "description": "Bu şablondan oluşturulan projeler değişmez.",
       "confirm": "Şablonu sil",
-      "galleryNote": "Galerideki sayfası da kaldırılır."
+      "galleryNote": "Galerideki sayfası da kaldırılır.",
+      "galleryUnlinked": "Çalışma alanının galeriyle bağlantısı yokken galerideki sayfası yayında kalır. Şablonu silmek için yayınlandığı adresi yeniden bağlayın."
     },
     "panel": {
       "saved": "{date} tarihinde kaydedildi",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "Sayfa kaldırılsın mı?",
       "unpublishHint": "Bağlantısı artık çalışmaz.",
       "keep": "Kalsın",
+      "unlinkConfirm": "Çalışma alanının galeriyle bağlantısı kaldırılsın mı?",
+      "unlinkHint": "Yayınlanan şablonlar galeride kalır. {email} yeniden bağlanana kadar kaldırılamaz ve şablonları silinemez.",
       "publishedToast": "Yayınlandı",
       "updatedToast": "Sayfa güncellendi",
       "badge": "Herkese açık",

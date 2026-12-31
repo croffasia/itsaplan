@@ -2709,6 +2709,41 @@ export async function deleteDocument(
     const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertDeletable(current, version);
+    // After this page is gone, a page of its archive batch, or a subpage in the batch of a page
+    // above it, is out of that head's reach: the children move to the top level, out of reach of
+    // a head above, and the foreign key empties archived_by_ancestor_id where this page is the
+    // head. A restore or a move can leave part of this page's batch outside its subtree. Each
+    // such part of a batch gets its top page as its head.
+    await tx.execute(sql`
+      with recursive tree as (
+        select id from ${projectDocument} where parent_id = ${documentId}
+        union all
+        select page.id from ${projectDocument} page join tree on page.parent_id = tree.id
+      ),
+      scope as (
+        select id from tree
+        union
+        select id from ${projectDocument} where archived_by_ancestor_id = ${documentId}
+      ),
+      batch as (
+        select page.id, page.id as head, page.archived_by_ancestor_id as batch_id
+        from ${projectDocument} page
+        join scope on scope.id = page.id
+        left join ${projectDocument} parent on parent.id = page.parent_id
+        where page.archived_by_ancestor_id is not null
+          and page.archived_by_ancestor_id not in (select id from tree)
+          and (page.parent_id = ${documentId}
+            or parent.archived_by_ancestor_id is distinct from page.archived_by_ancestor_id)
+        union all
+        select page.id, batch.head, batch.batch_id
+        from ${projectDocument} page join batch on page.parent_id = batch.id
+        where page.archived_by_ancestor_id = batch.batch_id
+      )
+      update ${projectDocument} page
+      set archived_by_ancestor_id = nullif(batch.head, page.id)
+      from batch
+      where page.id = batch.id
+    `);
     await tx
       .update(projectDocument)
       .set({

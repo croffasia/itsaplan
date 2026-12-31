@@ -266,6 +266,7 @@ describe('agent traces', () => {
     const meta = { agentId: agent.id, teamId };
     // A chat across projects, or with an external agent, records no project.
     await seedTrace('trace-home', { ...meta, userId: user.userId }, new Date());
+    await seedTrace('trace-mine-mkt', { ...meta, projectId, userId: user.userId }, new Date());
     await seedTrace('trace-queued', { ...meta, projectId, runId: 11 }, new Date());
 
     const mine = await traces(member, teamId, agent.id).get();

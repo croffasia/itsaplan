@@ -149,7 +149,7 @@ const DEFAULT_ANALYTICS_DAYS = 30;
 // Whether the caller may read the traces of that project: an owner or a manager of the
 // team reads every project the agent works in, anyone else only a project they belong to
 // themselves. The list names the project in the query and one trace carries it in its own
-// metadata, so a trace that names none is refused to everyone else.
+// metadata. The routes let the caller's own chat with no project past this check.
 async function assertTraceScope(
   membership: TeamMembership,
   projectId: number | null,

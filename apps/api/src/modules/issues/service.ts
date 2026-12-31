@@ -175,8 +175,8 @@ export interface IssueRow {
   initiativeLabelIds?: number[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
-  // UI can filter by custom fields without a per-issue fetch. Only the lists fill
-  // it; a single issue carries it empty.
+  // UI can filter by custom fields without a per-issue fetch. The lists and the
+  // issue reads by id and by number fill it; getIssue carries it empty.
   fieldValues: IssueFieldValueEntry[];
   source: string | null;
 }

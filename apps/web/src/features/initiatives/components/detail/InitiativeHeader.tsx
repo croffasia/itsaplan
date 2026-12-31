@@ -14,10 +14,10 @@ import ProgressBar from '@/components/common/ProgressBar';
 import InitiativeActions from './InitiativeActions';
 import InitiativeHeaderTitle from './InitiativeHeaderTitle';
 
-// The initiative detail header. The pills patch the initiative inline; title and
-// description are read-only here and edited from the overflow menu dialog, which
-// is also the only way in on a narrow screen, where the pills are not shown. `projectKey` is the
-// project it is open in, or null under Home.
+// The initiative detail header. The pills patch the initiative inline, or show its values to
+// someone who may not edit it; title and description are read-only here and edited from the
+// overflow menu dialog, which is also the only way in on a narrow screen, where the pills are not
+// shown. `projectKey` is the project it is open in, or null under Home.
 export default function InitiativeHeader({
   initiative,
   projectKey,
@@ -64,7 +64,11 @@ export default function InitiativeHeader({
           <span className="mx-1 h-4 w-px bg-border" />
 
           <InitiativeTeamPill initiative={initiative} onChange={(teamId) => patch({ teamId })} />
-          <InitiativeFields initiative={initiative} onPatch={patch} />
+          <InitiativeFields
+            initiative={initiative}
+            onPatch={patch}
+            readOnly={!initiative.editable}
+          />
         </div>
       </div>
 

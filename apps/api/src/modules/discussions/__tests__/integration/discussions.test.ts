@@ -3,6 +3,7 @@ import { authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpe
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { joinProject } from '#tests/helpers/members';
+import { createRole } from '#tests/helpers/roles';
 import { db, projectDocumentRevision } from '@repo/db';
 import { eq } from 'drizzle-orm';
 
@@ -517,5 +518,75 @@ describe('discussions', () => {
       `issue:${issue.id}`,
       `initiative:${initiative.id}`,
     ]);
+    expect(list.items[1]).toMatchObject({ lastMessage: { body: 'Started' } });
+  });
+
+  it('lists a followed initiative whose only comments are on the issues its reader sees', async () => {
+    const { owner, member, workspaceId, columnId } = await setup();
+    await createProject(owner.api, { key: 'OPS', name: 'Operations' });
+    const opsColumn = (await owner.api.projects({ projectKey: 'OPS' }).get()).data!.columns[0]!.id;
+    const initiative = (
+      await owner.api.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!;
+    const hidden = (
+      await owner.api.projects({ projectKey: 'OPS' }).issues.post({
+        columnId: opsColumn,
+        title: 'Hidden',
+        initiativeId: initiative.id,
+      })
+    ).data!;
+    await owner.api.issues({ issueId: hidden.id }).comments.post({ body: 'Secret' });
+    for (const api of [owner.api, member.api]) {
+      const res = await discussion(api, 'initiative', initiative.id).following.put({
+        following: true,
+      });
+      expect(res.status).toBe(204);
+    }
+    const row = async (api: Api) =>
+      (await listOf(api, workspaceId)).items.find((item) => item.kind === 'initiative');
+
+    expect(await row(owner.api)).toMatchObject({
+      id: initiative.id,
+      lastMessage: { authorName: 'Owner', body: 'Secret' },
+    });
+    expect(await row(member.api)).toBeUndefined();
+
+    const visible = await createIssue(owner.api, columnId, 'Visible');
+    await owner.api.issues({ issueId: visible.id }).patch({ initiativeId: initiative.id });
+    await owner.api.issues({ issueId: visible.id }).comments.post({ body: 'Started' });
+    expect(await row(member.api)).toMatchObject({
+      id: initiative.id,
+      lastMessage: { body: 'Started' },
+    });
+    const header = (await discussion(member.api, 'initiative', initiative.id).get()).data!;
+    expect(header.comments).toBe(1);
+  });
+
+  it("leaves the internal comments of an initiative's issues out for who does not read them", async () => {
+    const { owner, workspaceId, columnId } = await setup();
+    const role = await createRole(owner.api, 'MKT', {
+      name: 'Client',
+      permissions: { work_items: { read: true }, initiatives: { read: true } },
+    });
+    const client = await joinProject(owner.api, 'MKT', { roleId: role.data!.id, name: 'Client' });
+    const initiative = (
+      await owner.api.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!;
+    const task = await createIssue(owner.api, columnId);
+    await owner.api.issues({ issueId: task.id }).patch({ initiativeId: initiative.id });
+    for (const api of [owner.api, client.api]) {
+      await discussion(api, 'initiative', initiative.id).following.put({ following: true });
+    }
+    const comments = owner.api.issues({ issueId: task.id }).comments;
+    const row = async (api: Api) =>
+      (await listOf(api, workspaceId)).items.find((item) => item.kind === 'initiative');
+
+    await comments.post({ body: 'Secret', internal: true });
+    expect(await row(client.api)).toBeUndefined();
+
+    await comments.post({ body: 'Open' });
+    await comments.post({ body: 'Later', internal: true });
+    expect(await row(client.api)).toMatchObject({ lastMessage: { body: 'Open' } });
+    expect(await row(owner.api)).toMatchObject({ lastMessage: { body: 'Later' } });
   });
 });

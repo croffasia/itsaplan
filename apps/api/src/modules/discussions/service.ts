@@ -47,6 +47,7 @@ import {
   commentsOnInitiatives,
   getInitiativeOwner,
   initiativeReach,
+  initiativeReadAccess,
   reachesTeam,
   visibleInitiatives,
   type InitiativeOwner,
@@ -155,15 +156,49 @@ async function readScope(workspaceId: number, userId: string) {
           .filter((access) => access.rights.read)
           .map((access) => access.space),
       ];
+  const initiativeAccess = await initiativeReadAccess(workspaceId, userId);
   return {
     issueProjects: reads('work_items').map((row) => row.id),
     internalProjects: reads('internal_comments').map((row) => row.id),
     spaces,
-    initiatives: visibleInitiatives(
-      workspaceId,
-      await initiativeReach(workspaceId, userId, 'read'),
-    ),
+    initiatives: visibleInitiatives(workspaceId, initiativeAccess.reach),
+    initiativeIssueProjects: initiativeAccess.issueProjects,
   };
+}
+
+type ReadScope = Awaited<ReturnType<typeof readScope>>;
+
+// The comments of the initiative row in the query, as a lateral subquery, as its discussion
+// shows them to the reader (listDiscussionMessages): its own, and those of its issues in
+// `projectIds` but the internal ones outside `internalProjects`. Each part reads its own index;
+// one join condition with OR scans every comment.
+function initiativeComments(projectIds: number[], internalProjects: number[]) {
+  const fields = {
+    id: issueActivity.id,
+    actorUserId: issueActivity.actorUserId,
+    actorName: issueActivity.actorName,
+    body: issueActivity.body,
+    createdAt: issueActivity.createdAt,
+  };
+  const own = db
+    .select(fields)
+    .from(issueActivity)
+    .where(and(eq(issueActivity.initiativeId, initiative.id), eq(issueActivity.kind, 'comment')));
+  const ofItsIssues = db
+    .select(fields)
+    .from(issue)
+    .innerJoin(
+      issueActivity,
+      and(eq(issueActivity.issueId, issue.id), eq(issueActivity.kind, 'comment')),
+    )
+    .where(
+      and(
+        eq(issue.initiativeId, initiative.id),
+        inArray(issue.projectId, projectIds),
+        shownEntriesAcross(internalProjects),
+      ),
+    );
+  return (projectIds.length ? own.unionAll(ofItsIssues) : own).as('comment');
 }
 
 interface ListCursor {
@@ -210,13 +245,10 @@ export interface DiscussionListItem {
 }
 
 // The discussions the person follows and reads that have comments, as rows of (kind, id,
-// last_at), last_at being the time of the latest comment. `term` matches the title, and an
-// issue's key.
-function followedDiscussions(
-  scope: Awaited<ReturnType<typeof readScope>>,
-  userId: string,
-  term: string | null,
-): SQL {
+// last_at), last_at being the time of the latest comment. An initiative's comments include
+// those of its issues the person reads, as its discussion shows them. `term` matches the
+// title, and an issue's key.
+function followedDiscussions(scope: ReadScope, userId: string, term: string | null): SQL {
   const issues = db
     .select({
       kind: sql<string>`'issue'`.as('kind'),
@@ -267,18 +299,16 @@ function followedDiscussions(
       ),
     )
     .groupBy(projectDocument.id);
+  const comment = initiativeComments(scope.initiativeIssueProjects, scope.internalProjects);
   const initiatives = db
     .select({
       kind: sql<string>`'initiative'`.as('kind'),
       id: sql<number>`${initiative.id}`.as('id'),
-      lastAt: sql<string>`max(${issueActivity.createdAt})`.as('last_at'),
+      lastAt: sql<string>`max(${comment.createdAt})`.as('last_at'),
     })
     .from(initiativeWatcher)
     .innerJoin(initiative, eq(initiative.id, initiativeWatcher.initiativeId))
-    .innerJoin(
-      issueActivity,
-      and(eq(issueActivity.initiativeId, initiative.id), eq(issueActivity.kind, 'comment')),
-    )
+    .innerJoinLateral(comment, sql`true`)
     .where(
       and(
         eq(initiativeWatcher.userId, userId),
@@ -331,7 +361,7 @@ export async function listDiscussions(
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   return {
-    items: await describeDiscussions(page, userId, scope.internalProjects),
+    items: await describeDiscussions(page, userId, scope),
     nextCursor:
       rows.length > limit && last
         ? JSON.stringify({ unread: last.unread, at: last.lastAt, kind: last.kind, id: last.id })
@@ -350,12 +380,21 @@ function lineOf(body: string | null): string {
 async function describeDiscussions(
   rows: { kind: DiscussionKind; id: number }[],
   userId: string,
-  internalProjects: number[],
+  scope: ReadScope,
 ): Promise<DiscussionListItem[]> {
   const issueIds = ofKind(rows, 'issue');
   const documentIds = ofKind(rows, 'document');
   const initiativeIds = ofKind(rows, 'initiative');
-  const [issues, pages, initiatives, lastActivity, lastPageComment, unread] = await Promise.all([
+  const comment = initiativeComments(scope.initiativeIssueProjects, scope.internalProjects);
+  const [
+    issues,
+    pages,
+    initiatives,
+    lastIssueComment,
+    lastInitiativeComment,
+    lastPageComment,
+    unread,
+  ] = await Promise.all([
     issueIds.length
       ? db
           .select({
@@ -380,11 +419,10 @@ async function describeDiscussions(
           .from(initiative)
           .where(inArray(initiative.id, initiativeIds))
       : [],
-    issueIds.length || initiativeIds.length
+    issueIds.length
       ? db
-          .selectDistinctOn([issueActivity.issueId, issueActivity.initiativeId], {
+          .selectDistinctOn([issueActivity.issueId], {
             issueId: issueActivity.issueId,
-            initiativeId: issueActivity.initiativeId,
             authorName: issueActivity.actorName,
             authorImage: user.image,
             agent: isAgent,
@@ -398,21 +436,28 @@ async function describeDiscussions(
           .where(
             and(
               eq(issueActivity.kind, 'comment'),
-              shownEntriesAcross(internalProjects),
-              or(
-                issueIds.length ? inArray(issueActivity.issueId, issueIds) : undefined,
-                initiativeIds.length
-                  ? inArray(issueActivity.initiativeId, initiativeIds)
-                  : undefined,
-              ),
+              shownEntriesAcross(scope.internalProjects),
+              inArray(issueActivity.issueId, issueIds),
             ),
           )
-          .orderBy(
-            issueActivity.issueId,
-            issueActivity.initiativeId,
-            desc(issueActivity.createdAt),
-            desc(issueActivity.id),
-          )
+          .orderBy(issueActivity.issueId, desc(issueActivity.createdAt), desc(issueActivity.id))
+      : [],
+    initiativeIds.length
+      ? db
+          .selectDistinctOn([initiative.id], {
+            initiativeId: initiative.id,
+            authorName: comment.actorName,
+            authorImage: user.image,
+            agent: isAgent,
+            body: comment.body,
+            createdAt: comment.createdAt,
+          })
+          .from(initiative)
+          .innerJoinLateral(comment, sql`true`)
+          .leftJoin(user, eq(user.id, comment.actorUserId))
+          .leftJoin(aiAgent, eq(aiAgent.userId, comment.actorUserId))
+          .where(inArray(initiative.id, initiativeIds))
+          .orderBy(initiative.id, desc(comment.createdAt), desc(comment.id))
       : [],
     documentIds.length
       ? db
@@ -430,7 +475,7 @@ async function describeDiscussions(
           .where(inArray(documentComment.documentId, documentIds))
           .orderBy(documentComment.documentId, desc(documentComment.createdAt))
       : [],
-    unreadCounts(userId, internalProjects, { issueIds, documentIds, initiativeIds }),
+    unreadCounts(userId, scope.internalProjects, { issueIds, documentIds, initiativeIds }),
   ]);
   const message = (found?: {
     authorName: string | null;
@@ -470,7 +515,7 @@ async function describeDiscussions(
         stateColor: found.stateColor,
         projectRef: found.projectRef,
         sequenceNumber: found.sequenceNumber,
-        lastMessage: message(lastActivity.find((one) => one.issueId === row.id)),
+        lastMessage: message(lastIssueComment.find((one) => one.issueId === row.id)),
         unread: unread.get(`issue:${row.id}`) ?? 0,
       });
     } else if (row.kind === 'document') {
@@ -496,7 +541,7 @@ async function describeDiscussions(
         id: row.id,
         title: found.title,
         status: found.status,
-        lastMessage: message(lastActivity.find((one) => one.initiativeId === row.id)),
+        lastMessage: message(lastInitiativeComment.find((one) => one.initiativeId === row.id)),
         unread: unread.get(`initiative:${row.id}`) ?? 0,
       });
     }

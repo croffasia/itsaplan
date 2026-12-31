@@ -3,7 +3,12 @@ import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { noContent } from '#shared/http';
 import { errors } from '#shared/responses';
-import { SlackAccountResponse, SlackLinkCompleteBody, SlackLinkStartResponse } from './model';
+import {
+  SlackAccountResponse,
+  SlackLinkCompleteBody,
+  SlackLinkStartResponse,
+  slackTeamParams,
+} from './model';
 import { completeSlackLink, getSlackAccounts, startSlackLink, unlinkSlack } from './service';
 
 // The session user's own Slack connections, one per Slack workspace their projects send
@@ -26,7 +31,8 @@ export const slackRoutes = new Elysia({ name: 'slack', detail: { tags: ['Slack']
       url: await startSlackLink(requireUser(user).id, params.slackTeamId),
     }),
     {
-      response: { 200: SlackLinkStartResponse, ...errors(401, 404) },
+      params: slackTeamParams,
+      response: { 200: SlackLinkStartResponse, ...errors(400, 401, 404) },
       detail: {
         summary: 'Start connecting a Slack account',
         description: 'Returns the Sign in with Slack address that completes the connection.',
@@ -41,7 +47,8 @@ export const slackRoutes = new Elysia({ name: 'slack', detail: { tags: ['Slack']
       return noContent();
     },
     {
-      response: { 204: t.Void(), ...errors(401) },
+      params: slackTeamParams,
+      response: { 204: t.Void(), ...errors(400, 401) },
       detail: { summary: 'Disconnect a Slack account' },
     },
   )

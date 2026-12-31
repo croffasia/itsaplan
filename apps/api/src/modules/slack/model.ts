@@ -45,6 +45,13 @@ export const SlackAccountResponse = t.Object({
   link: t.Nullable(t.Object({ name: t.Nullable(t.String()), linkedAt: t.String() })),
 });
 
+export const slackTeamParams = t.Object({
+  slackTeamId: t.String({
+    pattern: '^[A-Z0-9]{1,32}$',
+    description: 'Slack workspace id, as GET /slack/accounts lists it.',
+  }),
+});
+
 export const SlackLinkStartResponse = t.Object({ url: t.String() });
 
 export const SlackLinkCompleteBody = t.Object({

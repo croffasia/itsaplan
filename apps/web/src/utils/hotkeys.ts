@@ -108,14 +108,15 @@ export const DEFAULT_COMBOS = Object.fromEntries(
 
 // Lays a set of overrides over a resolved map. Ids the app does not know are
 // ignored, so a stale override left by a removed command cannot shadow a current
-// binding.
+// binding. So is a combination its binding cannot take (see bindable).
 export function applyOverrides(
   base: HotkeyCombos,
   overrides: Record<string, string>,
 ): HotkeyCombos {
   const next = { ...base };
   for (const [id, combo] of Object.entries(overrides)) {
-    if (id in next) next[id as HotkeyId] = combo;
+    const def = HOTKEYS.find((h) => h.id === id);
+    if (def && bindable(def, combo)) next[def.id] = combo;
   }
   return next;
 }
@@ -159,6 +160,13 @@ export function pressedKey(e: Pick<KeyEventLike, 'key' | 'code'>): string {
   if (digit) return digit;
   if (letter && !/^[!-~]$/.test(key)) return letter.toLowerCase();
   return key;
+}
+
+// A global binding fires while the user types, so a plain key or Shift with a key would
+// take that character out of every text field. It needs ⌘/Ctrl or Alt.
+export function bindable(def: Pick<HotkeyDef, 'scope'>, combo: string): boolean {
+  const c = parseCombo(combo);
+  return def.scope !== 'global' || c.mod || c.alt;
 }
 
 export function matchesCombo(e: KeyEventLike, combo: string): boolean {

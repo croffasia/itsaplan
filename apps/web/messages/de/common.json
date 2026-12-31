@@ -52,6 +52,7 @@
   "brandSubtitle": "Vorgänge auf einem Board planen. Melden Sie sich an, um Ihre Projekte zu öffnen.",
   "hotkeys": {
     "pressKeys": "Tasten drücken",
+    "needsModifier": "Mit ⌘/Strg oder Alt: Dieses Tastenkürzel funktioniert auch beim Tippen.",
     "fixed": "Kann nicht geändert werden",
     "changeShortcut": "Tastenkombination ändern: {command}",
     "resetShortcut": "Tastenkombination zurücksetzen: {command}",

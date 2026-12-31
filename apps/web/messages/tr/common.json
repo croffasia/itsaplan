@@ -52,6 +52,7 @@
   "brandSubtitle": "İşleri bir pano üzerinde planlayın. Projelerinizi açmak için giriş yapın.",
   "hotkeys": {
     "pressKeys": "Tuşlara basın",
+    "needsModifier": "⌘/Ctrl veya Alt ekleyin: bu kısayol yazarken de çalışır.",
     "fixed": "Değiştirilemez",
     "changeShortcut": "Kısayolu değiştir: {command}",
     "resetShortcut": "Kısayolu sıfırla: {command}",

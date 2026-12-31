@@ -8,6 +8,7 @@ import {
   type ParsedMagicWords,
 } from './magic-words';
 import {
+  hasDraftPullRequestLink,
   hasOpenDevelopmentLinks,
   promoteBranchLinksToPullRequest,
   removeBranchLinks,
@@ -100,6 +101,13 @@ export async function handleGitEvent(
     return 'branch';
   }
 
+  // Bitbucket reports a draft marked ready as one more update. The stored link still
+  // holds the draft flag the pull request had before it.
+  const markedReady =
+    event.action === 'updated' &&
+    event.state === 'open' &&
+    !event.draft &&
+    (await hasDraftPullRequestLink(project.id, origin.key, event));
   if (!(await updatePullRequestLinks(project.id, origin.key, event))) return 'ignored';
   const refs = parseMagicWords(`${event.title}\n${event.body}`);
   refs.references.push(...parseIssueIdentifiers(event.sourceBranch ?? ''));
@@ -147,7 +155,8 @@ export async function handleGitEvent(
       // not make a verified webhook fail or repeat its issue automation.
     }
   }
-  return handlePullRequestEvent(project, settings, origin, event, refs, skippedIds);
+  const pullRequest = markedReady ? { ...event, action: 'opened' as const } : event;
+  return handlePullRequestEvent(project, settings, origin, pullRequest, refs, skippedIds);
 }
 
 async function handlePullRequestEvent(

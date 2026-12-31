@@ -1413,6 +1413,32 @@ describe('Repository webhook', () => {
     });
   });
 
+  it('moves an issue when a Bitbucket draft pull request is marked ready', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const started = columns.find((c) => c.stateType === 'started')!;
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.patch({ onOpenColumnId: started.id });
+    const issue = (await createIssue(asOwner, columns[0].id)).data!;
+    const payload = bitbucketPayload(`Refs MKT-${issue.sequenceNumber}`);
+    const send = (eventKey: string, draft: boolean) => {
+      const body = { ...payload, pullrequest: { ...payload.pullrequest, draft } };
+      return deliverRaw(webhookId, body, {
+        'x-event-key': eventKey,
+        'x-hub-signature': `sha256=${createHmac('sha256', secret).update(JSON.stringify(body)).digest('hex')}`,
+        'x-request-uuid': crypto.randomUUID(),
+      });
+    };
+
+    expect((await send('pullrequest:created', true)).data).toMatchObject({ handled: 'ignored' });
+    expect((await send('pullrequest:updated', true)).data).toMatchObject({ handled: 'ignored' });
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(columns[0].id);
+
+    expect((await send('pullrequest:updated', false)).data).toMatchObject({ handled: 'opened' });
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(started.id);
+    expect((await send('pullrequest:updated', false)).data).toMatchObject({ handled: 'ignored' });
+  });
+
   it('links every issue whose branch one Bitbucket push created', async () => {
     const { asOwner, webhookId, secret, columns } = await setupProject();
     const first = (await createIssue(asOwner, columns[0].id)).data!;

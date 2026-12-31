@@ -11,7 +11,7 @@ import { useBurnupInitiatives } from '../../hooks/useBurnupInitiatives';
 import WidgetSettingsField from './WidgetSettingsField';
 
 // The initiative the widget shows: one of the project's open ones, or on a Home dashboard
-// one its projects' issues are in.
+// one its projects' issues are in. The picked one stays listed in both.
 export default function InitiativeWidgetSettings({
   widget,
   project,

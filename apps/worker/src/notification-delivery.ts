@@ -32,17 +32,22 @@ async function claimDueDeliveries({
   batchSize,
   leaseSeconds,
 }: NotificationJobs): Promise<ClaimedNotification[]> {
+  // MATERIALIZED picks the rows once. As `d.id IN (...)` the planner may rescan the pick
+  // for every row it updates, and each rescan skips the rows already claimed and hands
+  // out the next ones, past the batch.
   const rows = await db.execute(sql`
-    UPDATE notification_delivery d
-    SET attempts = d.attempts + 1,
-        next_attempt_at = now() + make_interval(secs => ${leaseSeconds})
-    WHERE d.id IN (
+    WITH due AS MATERIALIZED (
       SELECT id FROM notification_delivery
       WHERE status = 'pending' AND next_attempt_at <= now()
       ORDER BY next_attempt_at, id
       FOR UPDATE SKIP LOCKED
       LIMIT ${batchSize}
     )
+    UPDATE notification_delivery d
+    SET attempts = d.attempts + 1,
+        next_attempt_at = now() + make_interval(secs => ${leaseSeconds})
+    FROM due
+    WHERE d.id = due.id
     RETURNING
       d.id,
       d.project_id AS "projectId",

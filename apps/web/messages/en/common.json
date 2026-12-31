@@ -211,7 +211,7 @@
   "copy": "Copy",
   "copied": "Copied",
   "change": "Change",
-  "featureOffHint": "An owner can turn this section back on in General settings.",
+  "featureOffHint": "The project's owner, or an owner or manager of its team, can turn this section back on in General settings.",
   "description": "Description",
   "pickColor": "Pick color",
   "new": "New",

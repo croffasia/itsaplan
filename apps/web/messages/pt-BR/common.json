@@ -211,7 +211,7 @@
   "copy": "Copiar",
   "copied": "Copiado",
   "change": "Alterar",
-  "featureOffHint": "Um dono pode reativar esta seção nas configurações gerais.",
+  "featureOffHint": "O dono do projeto, ou um dono ou gerente da equipe dele, pode reativar esta seção nas configurações gerais.",
   "description": "Descrição",
   "pickColor": "Escolher cor",
   "new": "Novo",

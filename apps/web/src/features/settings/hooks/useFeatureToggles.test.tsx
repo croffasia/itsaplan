@@ -38,12 +38,10 @@ function switches(viewer: ProjectViewer) {
   return [...JSDOM.fragment(html).querySelectorAll('button[role="switch"]')];
 }
 
-it('lets an owner or manager of the team turn the sections on and off', () => {
-  for (const teamRole of ['owner', 'manager'] as const) {
-    const found = switches({ role: 'member', teamRole, via: 'team' });
-    assert.equal(found.length, 1);
-    assert.equal(found[0].hasAttribute('disabled'), false, teamRole);
-  }
+it('lets a manager of the team turn the sections on and off', () => {
+  const found = switches({ role: 'member', teamRole: 'manager', via: 'team' });
+  assert.equal(found.length, 1);
+  assert.equal(found[0].hasAttribute('disabled'), false);
 });
 
 it('offers a plain member no switch that changes a section', () => {

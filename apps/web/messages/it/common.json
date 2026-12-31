@@ -211,7 +211,7 @@
   "copy": "Copia",
   "copied": "Copiato",
   "change": "Cambia",
-  "featureOffHint": "Un proprietario può riattivare questa sezione nelle impostazioni Generali.",
+  "featureOffHint": "Il proprietario del progetto, o un proprietario o un manager del suo team, può riattivare questa sezione nelle impostazioni Generali.",
   "description": "Descrizione",
   "pickColor": "Scegli colore",
   "new": "Nuovo",

@@ -211,7 +211,7 @@
   "copy": "Kopieren",
   "copied": "Kopiert",
   "change": "Ändern",
-  "featureOffHint": "Ein Inhaber kann diesen Abschnitt in den allgemeinen Einstellungen wieder aktivieren.",
+  "featureOffHint": "Der Inhaber des Projekts oder ein Inhaber oder Manager seines Teams kann diesen Abschnitt in den allgemeinen Einstellungen wieder aktivieren.",
   "description": "Beschreibung",
   "pickColor": "Farbe wählen",
   "new": "Neu",

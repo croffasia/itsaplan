@@ -83,7 +83,7 @@
     "connect": "اتصال",
     "disconnect": "قطع اتصال",
     "disconnectTitle": "قطع اتصال {service}؟",
-    "googleDisconnectWarning": "دیگر نمی‌توانید با Google وارد شوید.",
+    "googleDisconnectWarning": "این کار فقط اتصال را حذف می‌کند. ورود بعدی با Google با همان ایمیل حساب شما می‌تواند دوباره آن را متصل کند.",
     "repositoryDisconnectWarning": "نظرهای شما روی تسک‌های همگام‌شده اینجا می‌مانند و دیگر به {provider} ارسال نمی‌شوند.",
     "telegramDisconnectWarning": "اعلان‌ها دیگر به Telegram ارسال نمی‌شوند.",
     "telegramBotDisconnectWarning": "‎{bot}‎ دیگر برای شما اعلان نمی‌فرستد.",

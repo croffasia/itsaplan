@@ -83,7 +83,7 @@
     "connect": "连接",
     "disconnect": "断开连接",
     "disconnectTitle": "断开 {service}？",
-    "googleDisconnectWarning": "你将无法再使用 Google 登录。",
+    "googleDisconnectWarning": "这只会移除连接。之后使用你账户的邮箱地址通过 Google 登录，可能会再次连接。",
     "repositoryDisconnectWarning": "你在同步工作项上的评论将只保留在这里，不再发送到 {provider}。",
     "telegramDisconnectWarning": "通知将不再发送到 Telegram。",
     "telegramBotDisconnectWarning": "{bot} 将不再向你发送通知。",

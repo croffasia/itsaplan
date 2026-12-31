@@ -83,7 +83,7 @@
     "connect": "Bağla",
     "disconnect": "Bağlantıyı kes",
     "disconnectTitle": "{service} bağlantısı kesilsin mi?",
-    "googleDisconnectWarning": "Artık Google ile giriş yapamayacaksınız.",
+    "googleDisconnectWarning": "Bu, bağlantıyı kaldırır. Daha sonra hesabınızın e-posta adresiyle Google ile giriş yapmak onu yeniden bağlayabilir.",
     "repositoryDisconnectWarning": "Eşitlenen işlerdeki yorumlarınız burada kalır ve artık {provider} hizmetine gönderilmez.",
     "telegramDisconnectWarning": "Bildirimler artık Telegram'a gönderilmeyecek.",
     "telegramBotDisconnectWarning": "{bot} artık size bildirim göndermeyecek.",

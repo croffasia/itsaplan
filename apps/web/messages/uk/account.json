@@ -83,7 +83,7 @@
     "connect": "Підключити",
     "disconnect": "Відключити",
     "disconnectTitle": "Відключити {service}?",
-    "googleDisconnectWarning": "Ви більше не зможете входити через Google.",
+    "googleDisconnectWarning": "Зв’язок буде видалено. Якщо згодом увійти через Google з адресою пошти вашого акаунта, він може відновитися.",
     "repositoryDisconnectWarning": "Ваші коментарі до синхронізованих задач залишаться тут і не надсилатимуться в {provider}.",
     "telegramDisconnectWarning": "Сповіщення більше не надходитимуть у Telegram.",
     "telegramBotDisconnectWarning": "{bot} більше не надсилатиме вам сповіщень.",

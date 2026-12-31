@@ -83,7 +83,7 @@
     "connect": "連線",
     "disconnect": "斷開連線",
     "disconnectTitle": "中斷 {service} 的連結？",
-    "googleDisconnectWarning": "你將無法再使用 Google 登入。",
+    "googleDisconnectWarning": "這只會移除連結。之後使用你帳號的電子郵件地址透過 Google 登入，可能會再次連結。",
     "repositoryDisconnectWarning": "你在同步工作項目上的留言將只保留在這裡，不再傳送到 {provider}。",
     "telegramDisconnectWarning": "通知將不再傳送到 Telegram。",
     "telegramBotDisconnectWarning": "{bot} 將不再向你傳送通知。",

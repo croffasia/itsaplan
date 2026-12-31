@@ -83,7 +83,7 @@
     "connect": "Hubungkan",
     "disconnect": "Putuskan",
     "disconnectTitle": "Putuskan {service}?",
-    "googleDisconnectWarning": "Anda tidak bisa lagi masuk dengan Google.",
+    "googleDisconnectWarning": "Ini menghapus koneksinya. Masuk dengan Google nanti menggunakan alamat email akun Anda dapat menghubungkannya kembali.",
     "repositoryDisconnectWarning": "Komentar Anda di issue yang disinkronkan tetap di sini dan tidak lagi dikirim ke {provider}.",
     "telegramDisconnectWarning": "Notifikasi tidak lagi dikirim ke Telegram.",
     "telegramBotDisconnectWarning": "{bot} tidak akan lagi mengirimi Anda notifikasi.",

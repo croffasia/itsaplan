@@ -83,7 +83,7 @@
     "connect": "ربط",
     "disconnect": "فصل",
     "disconnectTitle": "فصل {service}؟",
-    "googleDisconnectWarning": "لن تتمكن بعد الآن من تسجيل الدخول باستخدام Google.",
+    "googleDisconnectWarning": "ده بيشيل الربط بس. لو سجّلت دخول بـ Google بعد كده بنفس البريد بتاع حسابك، ممكن يتربط تاني.",
     "repositoryDisconnectWarning": "ستبقى تعليقاتك على المهام المتزامنة هنا ولن تُرسل بعد الآن إلى {provider}.",
     "telegramDisconnectWarning": "لن تُرسل الإشعارات بعد الآن إلى Telegram.",
     "telegramBotDisconnectWarning": "لن يرسل إليك ‎{bot}‎ إشعارات بعد الآن.",

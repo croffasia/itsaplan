@@ -442,6 +442,23 @@ describe('internal agent route tools', () => {
     ]);
   });
 
+  // Team and workspace Docs grant by team or workspace rights, so no matrix cell names
+  // what they need.
+  it('publishes no matrix permission on team and workspace Docs', () => {
+    const table = new Map(routeTools(getMcpApp()).map((route) => [route.name, route]));
+    const tools = [
+      'list_team_documents',
+      'create_team_document',
+      'list_workspace_documents',
+      'create_workspace_document',
+    ];
+
+    for (const name of tools) {
+      expect(table.has(name)).toBe(true);
+      expect(table.get(name)!.permission).toBeUndefined();
+    }
+  });
+
   it('links a document to an issue and an initiative, and reads each link from both sides', async () => {
     const { asOwner } = await setup();
     const project = asOwner.projects({ projectKey: 'MKT' });

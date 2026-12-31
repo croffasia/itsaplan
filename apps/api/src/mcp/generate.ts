@@ -57,7 +57,8 @@ export interface McpRouteTool {
   compact: readonly string[] | null;
   // The cell of the role matrix the route's guard asserts, published by the guard as
   // `x-permission` on the route's detail. Absent on a route that asks only for
-  // project membership.
+  // project membership, and on team and workspace Docs, which grant by team or workspace
+  // rights.
   permission?: Permission;
 }
 

@@ -10,8 +10,12 @@ export const documentGuards = new Elysia({ name: 'document-guards' }).use(authCo
   document: spaceGuard('Document not found', (params, user) =>
     visibleDocumentSpace(Number(params.documentId), documentVisibleTo(requireUser(user).id)),
   ),
-  teamDocuments: spaceGuard('Team not found', (params) => teamSpaceOf(Number(params.teamId))),
-  workspaceDocuments: spaceGuard('Workspace not found', (params) =>
-    workspaceSpaceOf(Number(params.workspaceId)),
+  teamDocuments: spaceGuard('Team not found', (params) => teamSpaceOf(Number(params.teamId)), {
+    projectSpace: false,
+  }),
+  workspaceDocuments: spaceGuard(
+    'Workspace not found',
+    (params) => workspaceSpaceOf(Number(params.workspaceId)),
+    { projectSpace: false },
   ),
 });

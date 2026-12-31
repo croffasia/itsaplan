@@ -48,8 +48,8 @@ export default function TeamProjectActions({
 
   const userId = session?.user.id;
   const isLastOwner = project.owners.length === 1 && project.owners[0].userId === userId;
-  // A provisioned membership ends at the identity provider, so it is not given up here.
   const archived = project.archivedAt != null;
+  // A provisioned membership ends at the identity provider, so it is not given up here.
   const canLeave =
     !archived && viewer?.via === 'member' && !isLastOwner && viewer.source !== 'scim';
   const canEdit = teamRole !== 'member';

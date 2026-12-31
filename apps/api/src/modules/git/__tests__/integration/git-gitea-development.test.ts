@@ -271,6 +271,8 @@ describe('Gitea and Forgejo development links', () => {
     }
     const none = await pullRequests.get({ query: { state: 'all', search: 'nothing' } });
     expect(none.data).toEqual({ pullRequests: [], nextPage: null });
+    const longest = await pullRequests.get({ query: { search: 'x'.repeat(200) } });
+    expect(longest.status).toBe(200);
     const tooLong = await pullRequests.get({ query: { search: 'x'.repeat(201) } });
     expect(tooLong.status).toBe(400);
   });

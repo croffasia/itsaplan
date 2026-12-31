@@ -1230,6 +1230,35 @@ describe('teams', () => {
       expect((await api.workspaces({ workspaceId }).get()).data?.slug).not.toBe('design');
     });
 
+    it('gives a new account another workspace slug than a team being created takes', async () => {
+      const { api } = await signUpClient();
+      const workspaceId = await ownWorkspaceId(api);
+
+      const [requests, waited] = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT 1 FROM workspace WHERE id = ${workspaceId} FOR UPDATE`);
+        const creating = send(() =>
+          api.teams.post({ name: 'Design', slug: 'design', workspaceId }),
+        );
+        const pid = await blockedBy(tx, null, () => creating.done);
+        if (pid === null) throw new Error('Expected the team create to be held');
+        // The new account's workspace slug is made from the local part of its address.
+        let signedUp = false;
+        const signingUp = signUpTestUser({ email: 'design@example.com' }).finally(() => {
+          signedUp = true;
+        });
+        const signUpPid = await blockedBy(tx, pid, () => signedUp);
+        return [[creating.response, signingUp] as const, signUpPid] as const;
+      });
+      const [created, newcomer] = await Promise.all(requests);
+      expect(created.status).toBe(201);
+      const own = await authedApi(newcomer.cookie)
+        .workspaces({ workspaceId: newcomer.workspaceId! })
+        .get();
+      expect(own.status).toBe(200);
+      expect(own.data!.slug).not.toBe('design');
+      expect(waited).not.toBeNull();
+    });
+
     it('rejects a slug another team uses with 409', async () => {
       const { api } = await signUpClient();
       const other = await signUpClient();

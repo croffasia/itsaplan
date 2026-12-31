@@ -100,11 +100,11 @@
       "on_track": "Le travail suit le rythme prévu.",
       "at_risk": "Le travail commence à prendre du retard.",
       "off_track": "Le travail est nettement en retard, ou la date cible est dépassée.",
-      "unknown": "Pas encore assez de données : aucun ticket ou aucune date cible."
+      "unknown": "Pas encore assez de données : aucun ticket, uniquement des tickets annulés ou aucune date cible."
     },
     "howCalculated": "Comment c'est calculé",
     "workDone": "Travail réalisé",
-    "timeElapsed": "Temps écoulé",
+    "timeElapsed": "Temps écoulé (depuis la date de création sans date de début)",
     "trail": "Écart du travail sur le temps",
     "trailOnTrack": "jusqu'à 10 % de retard",
     "trailAtRisk": "10 à 25 % de retard",

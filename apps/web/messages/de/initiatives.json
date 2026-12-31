@@ -100,11 +100,11 @@
       "on_track": "Die Arbeit hält mit dem Zeitplan Schritt.",
       "at_risk": "Die Arbeit fällt hinter den Zeitplan zurück.",
       "off_track": "Die Arbeit liegt deutlich zurück oder das Zieldatum ist überschritten.",
-      "unknown": "Noch nicht genug Daten: keine Vorgänge oder kein Zieldatum."
+      "unknown": "Noch nicht genug Daten: keine Vorgänge, nur abgebrochene oder kein Zieldatum."
     },
     "howCalculated": "Wie berechnet",
     "workDone": "Geleistete Arbeit",
-    "timeElapsed": "Verstrichene Zeit",
+    "timeElapsed": "Verstrichene Zeit (ohne Startdatum ab dem Erstellungsdatum)",
     "trail": "Wie weit die Arbeit hinter der Zeit zurückliegt",
     "trailOnTrack": "bis zu 10 % zurück",
     "trailAtRisk": "10–25 % zurück",

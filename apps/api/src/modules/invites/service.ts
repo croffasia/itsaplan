@@ -495,6 +495,7 @@ export async function getInviteGrant(id: number) {
       roleId: teamInvite.roleId,
       status: teamInvite.status,
       createdAt: teamInvite.createdAt,
+      invitedByUserId: teamInvite.invitedByUserId,
     })
     .from(teamInvite)
     .where(eq(teamInvite.id, id));
@@ -660,11 +661,10 @@ async function senderRefusedInviteIds(email: string): Promise<number[]> {
         or(ne(teamInvite.teamRole, 'member'), eq(teamInvite.projectRole, 'owner')),
       ),
     );
-  const refused: number[] = [];
-  for (const row of rows) {
-    if (!(await mayGrantInviteRanks(row, row.invitedByUserId))) refused.push(row.id);
-  }
-  return refused;
+  const allowed = await Promise.all(
+    rows.map((row) => mayGrantInviteRanks(row, row.invitedByUserId)),
+  );
+  return rows.filter((_, i) => !allowed[i]).map((row) => row.id);
 }
 
 // The invitations an email may still accept: pending, unexpired, into an open workspace,

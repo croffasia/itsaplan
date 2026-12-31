@@ -267,8 +267,9 @@ answers 400.
   accepted, so a sender who was demoted or deleted leaves the link refused (409). It covers project
   `owner` and a team rank above `member`. A plain or custom-role link stays valid. The project and
   team invite lists mark a refused invite (`cannotBeAccepted`) and give no link for it. The
-  invitee's received list, its count, auto-join and the join request checks leave it out. Removing
-  the sender from the team deletes their pending invites there (404).
+  invitee's received list, its count, auto-join and the join request checks leave it out, and the
+  project and team invite email routes refuse to send it (409). Removing the sender from the team
+  deletes their pending invites there (404).
 - **Member roles:** adding, re-roling, inviting or renewing goes through
   `assertGrantablePermissions` on the role it grants: the `roleId`, or the default role when there
   is none. It refuses a role that grants more than the granter holds. A project owner, or an owner

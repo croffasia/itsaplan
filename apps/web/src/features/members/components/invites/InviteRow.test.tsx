@@ -57,6 +57,7 @@ async function render(row: Invite) {
           invite={row}
           onResend={() => {}}
           onRenew={(i) => renewed.push(i.id)}
+          onRevoke={() => {}}
           resending={false}
           renewing={false}
         />
@@ -125,5 +126,6 @@ describe('InviteRow', () => {
     assert.equal(button(members.invites.copyLink), undefined);
     assert.equal(button(members.invites.resendEmail), undefined);
     assert.equal(button(members.invites.renew), undefined);
+    assert.ok(document.querySelector(`button[title="${members.invites.revokeAction}"]`));
   });
 });

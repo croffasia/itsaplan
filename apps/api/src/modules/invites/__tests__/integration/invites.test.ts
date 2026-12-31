@@ -1127,7 +1127,7 @@ describe('invites', () => {
       expect(accept.status).toBe(409);
     });
 
-    it('lists an owner invite whose sender lost the standing as one that cannot be accepted', async () => {
+    it('lists an owner invite whose sender lost the standing as one that cannot be accepted and does not mail it', async () => {
       const owner = await setupOwner();
       const teamId = await ownTeamId(owner.api);
       const manager = await addTeamMember(owner, teamId, 'manager');
@@ -1165,6 +1165,15 @@ describe('invites', () => {
       });
       expect(after.received).toMatchObject({ items: [], total: 0 });
       expect(after.count?.invites).toBe(0);
+
+      const inviteId = created.data!.id;
+      const projectEmail = await owner.api
+        .projects({ projectKey: 'MKT' })
+        .invites({ inviteId })
+        .email.post();
+      expect(projectEmail.status).toBe(409);
+      const teamEmail = await owner.api.teams({ teamId }).invites({ inviteId }).email.post();
+      expect(teamEmail.status).toBe(409);
     });
   });
 });

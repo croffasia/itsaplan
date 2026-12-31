@@ -236,7 +236,7 @@ async function readProjects(
 ): Promise<{ items: ProjectListItem[]; total: number }> {
   const [grants, locked] = await Promise.all([projectGrants(userId), lockedWorkspaceIds()]);
   const grantedTeams = [...grants.keys()];
-  const term = opts.q?.trim().replace(/[\\%_]/g, '\\$&');
+  const term = opts.q?.trim();
   const callerMember = and(
     eq(projectMember.projectId, project.id),
     eq(projectMember.userId, userId),

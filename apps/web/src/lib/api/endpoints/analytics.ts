@@ -101,6 +101,7 @@ export interface WebhookStats {
   pending: number;
   activeWebhooks: number;
   disabledWebhooks: number;
+  autoDisabledWebhooks: number;
 }
 
 // One agent's workload row: delegated open issues and lifetime run outcomes.

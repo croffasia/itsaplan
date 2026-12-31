@@ -829,11 +829,15 @@ export interface WebhookStatsDto {
   pending: number;
   activeWebhooks: number;
   disabledWebhooks: number;
+  autoDisabledWebhooks: number;
 }
 
+const failingWebhook = sql<boolean>`${webhook.consecutiveFailures} > 0`;
+
 // Webhook delivery outcome counts over the last `days` days plus the current
-// active/disabled subscription split (a dead endpoint is auto-disabled once its
-// consecutive failures cross the worker threshold). Backs the webhook health widget.
+// active/disabled subscription split. A dead endpoint is auto-disabled once its
+// consecutive failures cross the worker threshold; a webhook someone switches off
+// keeps no failures, so the failures tell the two apart. Backs the webhook health widget.
 export async function getWebhookStats(
   projectIds: number[],
   days: number,
@@ -851,10 +855,14 @@ export async function getWebhookStats(
       )
       .groupBy(webhookDelivery.status),
     db
-      .select({ isActive: webhook.isActive, count: sql<number>`count(*)::int` })
+      .select({
+        isActive: webhook.isActive,
+        failing: failingWebhook,
+        count: sql<number>`count(*)::int`,
+      })
       .from(webhook)
       .where(inArray(webhook.projectId, projectIds))
-      .groupBy(webhook.isActive),
+      .groupBy(webhook.isActive, failingWebhook),
   ]);
 
   const stats: WebhookStatsDto = {
@@ -864,6 +872,7 @@ export async function getWebhookStats(
     pending: 0,
     activeWebhooks: 0,
     disabledWebhooks: 0,
+    autoDisabledWebhooks: 0,
   };
   for (const r of deliveryRows) {
     stats.total += r.count;
@@ -872,8 +881,11 @@ export async function getWebhookStats(
     else if (r.status === 'pending') stats.pending = r.count;
   }
   for (const r of webhookRows) {
-    if (r.isActive) stats.activeWebhooks = r.count;
-    else stats.disabledWebhooks = r.count;
+    if (r.isActive) stats.activeWebhooks += r.count;
+    else {
+      stats.disabledWebhooks += r.count;
+      if (r.failing) stats.autoDisabledWebhooks += r.count;
+    }
   }
   return stats;
 }

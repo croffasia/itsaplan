@@ -36,10 +36,10 @@ export default function WebhookHealthWidget({
         {data.pending > 0 && <span>{t('webhookHealth.pending', { count: data.pending })}</span>}
         {data.failed === 0 && data.pending === 0 && <span>{t('webhookHealth.allDelivered')}</span>}
       </div>
-      {data.disabledWebhooks > 0 && (
+      {data.autoDisabledWebhooks > 0 && (
         <p className="flex items-center gap-1 text-xs text-destructive">
           <AlertTriangle className="size-3.5 shrink-0" />
-          {t('webhookHealth.disabled', { count: data.disabledWebhooks })}
+          {t('webhookHealth.disabled', { count: data.autoDisabledWebhooks })}
         </p>
       )}
     </div>

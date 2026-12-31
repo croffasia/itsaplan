@@ -192,8 +192,10 @@ export async function updateWebhook(
   // The worker keeps a webhook active while its consecutive failures stay under the
   // disable threshold, and clears that counter only on a delivery that succeeds. A
   // webhook switched back on therefore starts at the threshold, and its next failed
-  // attempt disables it again, so turning it on clears the counter with it.
-  if (patch.isActive === true) set.consecutiveFailures = 0;
+  // attempt disables it again, so turning it on clears the counter with it. Turning it
+  // off clears it too: the webhook stats read failures on an inactive webhook as one
+  // the worker disabled.
+  if (patch.isActive !== undefined) set.consecutiveFailures = 0;
   if (Object.keys(set).length === 0) return getWebhook(id);
   const [row] = await db.update(webhook).set(set).where(eq(webhook.id, id)).returning();
   return row ? mapWebhook(row) : null;

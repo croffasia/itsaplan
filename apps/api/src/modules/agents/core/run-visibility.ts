@@ -16,9 +16,9 @@ export function setRunVisibility(next?: RunVisibility): void {
   extensionRuns = next;
 }
 
-// A run started in a document reads as missing once the document moved to another project or
-// is private from the viewer, as the run of an issue that moved to another project does.
-function documentVisible(viewerId: string) {
+// A run started in a document reads as missing once the document is private from the viewer,
+// and, unless `keepMoved`, once it moved to other Docs, as the run of a moved issue does.
+function documentVisible(viewerId: string, keepMoved: boolean) {
   return or(
     isNull(agentRun.documentId),
     exists(
@@ -28,7 +28,7 @@ function documentVisible(viewerId: string) {
         .where(
           and(
             eq(projectDocument.id, agentRun.documentId),
-            eq(projectDocument.projectId, agentRun.projectId),
+            keepMoved ? undefined : eq(projectDocument.projectId, agentRun.projectId),
             documentVisibleTo(viewerId),
           ),
         ),
@@ -59,9 +59,9 @@ export async function internalVisibleTo(
   );
 }
 
-export async function runVisibleTo(viewerId: string): Promise<SQL> {
+async function runVisibility(viewerId: string, keepMoved: boolean): Promise<SQL> {
   return and(
-    documentVisible(viewerId),
+    documentVisible(viewerId, keepMoved),
     await internalVisibleTo(viewerId, {
       internal: agentRun.internal,
       openOnly: agentRun.openOnly,
@@ -70,4 +70,14 @@ export async function runVisibleTo(viewerId: string): Promise<SQL> {
     }),
     await extensionRuns?.(viewerId),
   )!;
+}
+
+export async function runVisibleTo(viewerId: string): Promise<SQL> {
+  return runVisibility(viewerId, false);
+}
+
+// The agent's run history keeps the runs of a moved page, as it keeps those of a moved issue:
+// it is bounded by the project each run ran in, so the new project does not see them.
+export async function historyRunVisibleTo(viewerId: string): Promise<SQL> {
+  return runVisibility(viewerId, true);
 }

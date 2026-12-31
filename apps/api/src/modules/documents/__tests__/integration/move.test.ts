@@ -331,6 +331,41 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     expect(await queue()).toEqual([]);
   });
 
+  it("keeps a moved page's runs, without its title, in the agent's run history of the old project", async () => {
+    const { asOwner, mkt, ops, deploy } = await setup();
+    const created = await createAgent(asOwner, 'MKT', {
+      name: 'Doc Bot',
+      username: 'docbot',
+      kind: 'internal',
+    });
+    const agentId = created.data!.agent.id;
+    await asOwner.documents({ documentId: deploy.id }).comments.post({
+      body: '@docbot summarize',
+      quote: 'Hello',
+      from: 1,
+      to: 6,
+      version: deploy.version,
+    });
+    const member = await addProjectMember(asOwner, 'MKT');
+    const history = async (client: Api) => {
+      const runs = client.teams({ teamId: mkt.teamId })['ai-agents']({ agentId }).runs;
+      return (await runs.get()).data!.items;
+    };
+    expect(await history(member)).toMatchObject([
+      { documentId: deploy.id, documentTitle: 'Deploy' },
+    ]);
+
+    await asOwner.documents({ documentId: deploy.id }).move.post({
+      projectId: ops.id,
+      parentId: null,
+      version: deploy.version,
+    });
+
+    const moved = { documentId: deploy.id, documentTitle: null, status: 'canceled' };
+    expect(await history(asOwner)).toMatchObject([moved]);
+    expect(await history(member)).toMatchObject([moved]);
+  });
+
   it('refuses a move it cannot make', async () => {
     const { asOwner, mkt, ops, docs, deploy } = await setup();
     const page = asOwner.documents({ documentId: deploy.id });

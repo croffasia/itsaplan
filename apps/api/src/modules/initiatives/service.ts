@@ -787,16 +787,11 @@ export async function listInitiativeOptions(
     inArray(initiative.id, include),
     or(ledByTeamsOf([projectId]), holdingIssuesOf([projectId])),
   );
-  // The included ones are ordered first so the row cap can never drop them: they are what
-  // labels the picker trigger.
-  const order = [asc(initiative.position), desc(initiative.id)];
-  if (include.length) order.unshift(desc(inArray(initiative.id, include)));
   return db
     .select(optionFields)
     .from(initiative)
     .where(or(and(projectInitiatives([projectId]), open), chosen))
-    .orderBy(...order)
-    .limit(50);
+    .orderBy(asc(initiative.position), desc(initiative.id));
 }
 
 export interface InitiativePick {

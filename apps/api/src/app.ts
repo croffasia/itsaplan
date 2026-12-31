@@ -30,6 +30,7 @@ import { syncOidcGroupsAfterCallback } from './modules/scim/oidc-sync';
 import { createGettingStarted } from './modules/getting-started/service';
 import { joinNewAccount } from './modules/join-requests/auto-join';
 import { normalizeOpenApiResponse } from './openapi';
+import { apiReferencePage } from './api-reference-page';
 import { requestTracking } from './shared/request-tracker';
 import { requestUser } from './shared/auth-context';
 import pkg from '../../../package.json';
@@ -86,7 +87,7 @@ function isCrossSiteCookieRequest(request: Request): boolean {
   return site !== null && site !== 'same-origin' && site !== 'none';
 }
 
-// better-auth's API reference and its raw document. The planner's are the swagger routes.
+// The auth handler's API reference and its raw document. The planner's are the swagger routes.
 const AUTH_REFERENCE_PATHS = new Set(['/api/auth/reference', '/api/auth/open-api/generate-schema']);
 
 // The response that refuses a request for an API reference, or undefined when the caller may
@@ -132,18 +133,16 @@ export const app = new Elysia()
   // accepts (a trailing slash, a path shifted by a short Host).
   .use(
     new Elysia()
-      .onBeforeHandle(({ request, set }) => apiDocsRefusal(request, set))
+      // @elysiajs/swagger's own page loads Scalar unpinned and offers no integrity attribute,
+      // so the page is answered here and its handler never runs.
+      .onBeforeHandle(
+        async ({ request, set, route }) =>
+          (await apiDocsRefusal(request, set)) ??
+          (route === '/docs' ? apiReferencePage("It's a Plan API", 'docs/json') : undefined),
+      )
       .use(
         swagger({
           path: '/docs',
-          // Render with Scalar's own "default" theme to match the better-auth reference
-          // at /api/auth/reference. `customCss: ""` drops the gradient theme that
-          // @elysiajs/swagger injects by default (it falls back to elysiajsTheme only
-          // when customCss is null/undefined).
-          scalarConfig: {
-            theme: 'default',
-            customCss: '',
-          },
           documentation: {
             info: {
               title: "It's a Plan API",
@@ -357,10 +356,15 @@ export const app = new Elysia()
   // access on an OIDC-only instance too, not just one that also runs a SCIM sync.
   .all('/api/auth/*', async ({ request, set }) => {
     const url = new URL(request.url);
-    // better-auth routes on this same pathname and serves a reference on an exact match only.
+    // Both are answered on an exact pathname only: the page below, and the schema by
+    // better-auth, which routes on this same pathname.
     if (AUTH_REFERENCE_PATHS.has(url.pathname)) {
       const refusal = await apiDocsRefusal(request, set);
       if (refusal) return refusal;
+    }
+    // better-auth's page loads Scalar unpinned (openAPI disableDefaultReference in @repo/auth).
+    if (url.pathname === '/api/auth/reference') {
+      return apiReferencePage('Better Auth API', 'open-api/generate-schema');
     }
     if (url.pathname === LEGACY_OIDC_CALLBACK) {
       url.pathname = OIDC_CALLBACK;

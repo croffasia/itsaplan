@@ -93,6 +93,23 @@ describe('god API docs settings', () => {
       for (const path of REFERENCES) expect((await read(path, user.cookie)).status).toBe(200);
     });
 
+    it('loads Scalar on both pages from a pinned version checked by its hash', async () => {
+      const user = await signUpTestUser();
+
+      for (const path of ['/docs', '/api/auth/reference']) {
+        const html = await (await read(path, user.cookie)).text();
+        const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)];
+        expect(scripts).toHaveLength(1);
+        expect(scripts[0]![1]).toMatch(/\/@scalar\/api-reference@\d+\.\d+\.\d+\//);
+        expect(scripts[0]![0]).toMatch(/\bintegrity="sha384-[A-Za-z0-9+/]{64}"/);
+
+        const specUrl = html.match(/\bdata-url="([^"]+)"/)![1]!;
+        const spec = await read(new URL(specUrl, `http://localhost${path}`).pathname, user.cookie);
+        expect(spec.status).toBe(200);
+        expect(await spec.json()).toHaveProperty('openapi');
+      }
+    });
+
     it('refuses the instance owner while the audience is nobody', async () => {
       const god = await signUpTestUser();
       await authedApi(god.cookie).god['api-docs-settings'].put({ audience: 'nobody' });

@@ -123,8 +123,9 @@ export async function listLinkablePullRequests(
   repositoryId: number,
   state: 'open' | 'all',
   page: number,
+  search: string,
 ): Promise<LinkablePullRequestPage> {
-  const result = await listManagedPullRequests(projectId, repositoryId, state, page);
+  const result = await listManagedPullRequests(projectId, repositoryId, state, page, search);
   const linked = result.page.pullRequests.length
     ? await db
         .select({ number: issueDevelopmentLink.number })

@@ -91,6 +91,21 @@ function fakeServer(server: Server, { versionStatus }: { versionStatus?: number 
           pulls.filter((item) => state === 'all' || item.state === state),
         );
       }
+      // The newest first, two per page, with the Link header Gitea sends.
+      if (path === `${repoPath}/issues`) {
+        const page = Number(url.searchParams.get('page'));
+        const last = 3;
+        const link = (to: number, rel: string) =>
+          `<https://git.example/api/v1${repoPath}/issues?limit=50&page=${to}&state=open>; rel="${rel}"`;
+        return Response.json(
+          [5, 4, 3, 2, 1]
+            .slice((page - 1) * 2, page * 2)
+            .map((number) => ({ number, title: `Issue ${number}`, body: '', state: 'open' })),
+          page < last
+            ? { headers: { link: `${link(page + 1, 'next')},${link(last, 'last')}` } }
+            : { headers: { link: `${link(1, 'first')},${link(page - 1, 'prev')}` } },
+        );
+      }
       if (path === `${repoPath}/pulls/7`) return Response.json(pulls[0]);
       if (path === `${repoPath}/branches`) {
         return onePerPage(url, [{ name: 'main' }, { name: 'feature/9' }]);
@@ -242,6 +257,46 @@ describe('Gitea and Forgejo development links', () => {
       nextPage: null,
     });
   });
+
+  it('finds a pull request on a later page by title, branch or number', async () => {
+    fake = fakeServer('gitea');
+    const { asOwner, issueId, repositoryId } = await setup('gitea', fake);
+    const pullRequests = asOwner.issues({ issueId }).development.repositories({ repositoryId })[
+      'pull-requests'
+    ];
+
+    for (const search of ['OLD', 'feature/8', '8']) {
+      const found = await pullRequests.get({ query: { state: 'all', search } });
+      expect(found.data).toMatchObject({ pullRequests: [{ number: 8 }], nextPage: null });
+    }
+    const none = await pullRequests.get({ query: { state: 'all', search: 'nothing' } });
+    expect(none.data).toEqual({ pullRequests: [], nextPage: null });
+    const tooLong = await pullRequests.get({ query: { search: 'x'.repeat(201) } });
+    expect(tooLong.status).toBe(400);
+  });
+
+  for (const server of ['gitea', 'forgejo'] as const) {
+    it(`imports the open issues of ${server} oldest first`, async () => {
+      fake = fakeServer(server);
+      const { asOwner, repositoryId } = await setup(server, fake);
+      const repository = asOwner
+        .projects({ projectKey: 'MKT' })
+        .settings.git.repositories({ repositoryId });
+      await repository.patch({ issueSync: 'one_way' });
+
+      for (let page: number | null = 1; page !== null;)
+        page = (await repository.issues.import.post({ page })).data!.nextPage;
+
+      const issues = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.get({ query: { limit: 500 } })
+      ).data!;
+      const titles = issues
+        .sort((a, b) => a.sequenceNumber - b.sequenceNumber)
+        .map((item) => item.title)
+        .filter((title) => title.startsWith('Issue '));
+      expect(titles).toEqual(['Issue 1', 'Issue 2', 'Issue 3', 'Issue 4', 'Issue 5']);
+    });
+  }
 
   it('links an existing Gitea pull request that the server webhook then updates', async () => {
     fake = fakeServer('gitea');

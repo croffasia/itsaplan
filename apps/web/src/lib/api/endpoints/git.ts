@@ -326,13 +326,14 @@ export const listIssueDevelopmentRepositories = (issueId: number) =>
 export const listLinkablePullRequests = (
   issueId: number,
   repositoryId: number,
-  input: { state: 'open' | 'all'; page: number },
-) =>
-  request<LinkablePullRequestPage>(
-    `/issues/${issueId}/development/repositories/${repositoryId}/pull-requests?${new URLSearchParams(
-      { state: input.state, page: String(input.page) },
-    )}`,
+  input: { state: 'open' | 'all'; page: number; search: string },
+) => {
+  const query = new URLSearchParams({ state: input.state, page: String(input.page) });
+  if (input.search) query.set('search', input.search);
+  return request<LinkablePullRequestPage>(
+    `/issues/${issueId}/development/repositories/${repositoryId}/pull-requests?${query}`,
   );
+};
 
 export const listDevelopmentBranches = (issueId: number, repositoryId: number, page: number) =>
   request<DevelopmentBranchPage>(

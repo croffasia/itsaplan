@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "Komut kopyalandı. Depo dizininden çalıştırın.",
     "copied": "{label} kopyalandı",
     "repositories": "Bağlı depolar",
-    "repositoriesHint": "Dallar ve pull request'ler, KEY-123 gibi andıkları işlere bağlanır.",
+    "repositoriesHint": "Bir dal, adında anahtar varsa işe bağlanır, örneğin feature/KEY-123. Bir pull request, dalı üzerinden ya da başlığındaki veya açıklamasındaki “Fixes KEY-123” veya “Refs KEY-123” ile bağlanır.",
     "automations": "Pull request otomasyonları",
     "automationsHint": "Birleştirmede işi kapatmak için pull request başlığına veya açıklamasına “Fixes KEY-123” yazın. “Skip KEY-123” bağlantıyı kaldırır.",
     "linkbackComments": "Bağlı pull request'lere yorum yaz",

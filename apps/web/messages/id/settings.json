@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "Perintah disalin. Jalankan dari direktori repositori.",
     "copied": "{label} disalin",
     "repositories": "Repositori terhubung",
-    "repositoriesHint": "Branch dan pull request ditautkan ke issue yang disebutnya, seperti KEY-123.",
+    "repositoriesHint": "Branch ditautkan ke issue jika namanya memuat kuncinya, seperti feature/KEY-123. Pull request ditautkan lewat branch-nya, atau lewat “Fixes KEY-123” atau “Refs KEY-123” di judul atau deskripsinya.",
     "automations": "Otomatisasi pull request",
     "automationsHint": "Tulis “Fixes KEY-123” di judul atau deskripsi pull request untuk menutup issue itu saat digabungkan. “Skip KEY-123” melepas tautannya.",
     "linkbackComments": "Komentari pull request yang ditautkan",

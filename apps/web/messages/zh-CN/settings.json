@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "命令已复制。请在仓库目录中运行。",
     "copied": "已复制 {label}",
     "repositories": "已连接的仓库",
-    "repositoriesHint": "分支和拉取请求会关联到其中提及的工作项，例如 KEY-123。",
+    "repositoriesHint": "分支名称包含编号时会关联到工作项，例如 feature/KEY-123。拉取请求通过其分支关联，或通过标题或描述中的“Fixes KEY-123”或“Refs KEY-123”关联。",
     "automations": "拉取请求自动化",
     "automationsHint": "在拉取请求的标题或描述中写“Fixes KEY-123”，合并时即关闭该工作项。“Skip KEY-123”会取消关联。",
     "linkbackComments": "在关联的拉取请求中评论",

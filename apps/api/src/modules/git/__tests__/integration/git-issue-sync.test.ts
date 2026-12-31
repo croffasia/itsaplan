@@ -634,6 +634,73 @@ describe('Repository issue sync', () => {
     expect(await boardIssues(s.asOwner)).toHaveLength(52);
   });
 
+  for (const what of ['repository', 'team connection'] as const) {
+    it(`keeps the links and label mappings of a disconnected ${what} for the next connection`, async () => {
+      const s = await setup(fake);
+      const project = s.asOwner.projects({ projectKey: 'MKT' });
+      const bug = (await project.labels.post({ name: 'Bug', color: '#f00' })).data!;
+      const labelMappings = [{ externalName: 'bug', labelId: bug.id, typeId: null }];
+      await repository(s).patch({ issueSync: 'two_way', issueComments: true, labelMappings });
+      fake.issues.push({ ...opened, comments: ['first'] }, { ...opened, number: 8 });
+      await repository(s).issues.import.post({});
+      const before = await boardIssues(s.asOwner);
+      const linked = before.find((item) => item.source === 'github')!;
+
+      const [connection] = (await project.settings.git.connections.get()).data!;
+      const connectionId = connection!.id;
+      const team = s.asOwner.teams({ teamId: (await project.get()).data!.project.teamId });
+      if (what === 'repository')
+        await project.settings.git
+          .connections({ connectionId })
+          .repositories({ repositoryId: s.repositoryId })
+          .delete();
+      else await team.settings.git.connections({ connectionId }).delete();
+
+      const gone = await project.settings.git.connections.get();
+      expect(gone.data!.flatMap((item) => item.repositories)).toEqual([]);
+      expect((await repository(s).mapping.get()).status).toBe(404);
+      expect((await repository(s).issues.import.post({})).status).toBe(404);
+      const unlinked = await s.asOwner.issues({ issueId: linked.id }).get();
+      expect(unlinked.data!.source).toBeNull();
+      expect(
+        (await deliver(s, 'issues', issueEvent('opened', { ...opened, number: 9 }))).handled,
+      ).toBe('ignored');
+
+      // Another account, as when a token is replaced by one of someone else.
+      fake.accounts.other = { id: 2, login: 'hubot' };
+      const other = await team.settings.git.connections.post({
+        provider: 'github',
+        baseUrl: fake.baseUrl,
+        token: 'other',
+      });
+      const again = await project.settings.git
+        .connections({ connectionId: other.data!.id })
+        .repositories.post({ externalIds: ['1'] });
+
+      expect(again.data!.repositories).toMatchObject([
+        { id: s.repositoryId, issueSync: 'two_way', issueComments: true, status: 'connected' },
+      ]);
+      expect([...fake.hooks.values()].at(-1)!.events).toContain('issues');
+      expect((await repository(s).mapping.get()).data).toMatchObject({ labelMappings });
+      expect((await repository(s).issues.import.post({})).data).toMatchObject({
+        created: 0,
+        skipped: 2,
+      });
+      await deliver(
+        s,
+        'issues',
+        issueEvent(
+          'edited',
+          { ...opened, title: 'Renamed' },
+          { changes: { title: { from: opened.title } } },
+        ),
+      );
+      const after = await boardIssues(s.asOwner);
+      expect(after).toHaveLength(before.length);
+      expect(after.filter((item) => item.title === 'Renamed')).toHaveLength(1);
+    });
+  }
+
   it('copies the comments of imported issues only while comment sync is on', async () => {
     const s = await setup(fake);
     await repository(s).patch({ issueSync: 'one_way' });

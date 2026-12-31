@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { db, gitManagedRepository } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -281,53 +283,87 @@ describe('Managed repository webhooks', () => {
     expect(connections.data![0]!.repositories).toEqual([]);
   });
 
-  it('keeps a shared webhook when disconnecting one of two connections to the same repository', async () => {
+  // A project's second row for one repository, which connecting it no longer makes.
+  async function shareRepository(repositoryId: number, connectionId: number) {
+    const [row] = await db
+      .select()
+      .from(gitManagedRepository)
+      .where(eq(gitManagedRepository.id, repositoryId));
+    await db.insert(gitManagedRepository).values({ ...row!, id: undefined, connectionId });
+  }
+
+  it('keeps a webhook another connection of the project uses until the last one goes', async () => {
     fake = fakeProvider('github');
     const { asOwner, teamId, connectionId, repositoryId } = await setup('github', fake);
-    const secondConnection = await saveToken(asOwner, teamId, 'github', fake.baseUrl, 'token-2');
-    const secondConnected = await asOwner
-      .projects({ projectKey: 'MKT' })
-      .settings.git.connections({ connectionId: secondConnection.id })
-      .repositories.post({ externalIds: ['1'] });
-    expect(secondConnected.status).toBe(200);
-    expect(fake.hooks.size).toBe(1);
+    const second = await saveToken(asOwner, teamId, 'github', fake.baseUrl, 'token-2');
+    await shareRepository(repositoryId, second.id);
 
-    const firstDisconnect = await asOwner
+    const first = await asOwner
       .projects({ projectKey: 'MKT' })
       .settings.git.connections({ connectionId })
       .repositories({ repositoryId })
       .delete();
-    expect(firstDisconnect.status).toBe(200);
-    expect(firstDisconnect.data).toEqual({ failedWebhooks: 0 });
+    expect(first.data).toEqual({ failedWebhooks: 0 });
     expect(fake.hooks.size).toBe(1);
 
-    const secondDisconnect = await asOwner
+    const last = await asOwner
       .teams({ teamId })
-      .settings.git.connections({ connectionId: secondConnection.id })
+      .settings.git.connections({ connectionId: second.id })
       .delete();
-    expect(secondDisconnect.status).toBe(200);
-    expect(secondDisconnect.data).toEqual({ failedWebhooks: 0 });
+    expect(last.data).toEqual({ failedWebhooks: 0 });
     expect(fake.hooks.size).toBe(0);
   });
 
-  it('keeps a shared webhook when disconnecting one of two team connections', async () => {
+  it('keeps a webhook another connection uses when a team connection is disconnected', async () => {
     fake = fakeProvider('github');
-    const { asOwner, teamId, connectionId } = await setup('github', fake);
-    const secondConnection = await saveToken(asOwner, teamId, 'github', fake.baseUrl, 'token-2');
-    const secondConnected = await asOwner
-      .projects({ projectKey: 'MKT' })
-      .settings.git.connections({ connectionId: secondConnection.id })
-      .repositories.post({ externalIds: ['1'] });
-    expect(secondConnected.status).toBe(200);
-    expect(fake.hooks.size).toBe(1);
+    const { asOwner, teamId, connectionId, repositoryId } = await setup('github', fake);
+    const second = await saveToken(asOwner, teamId, 'github', fake.baseUrl, 'token-2');
+    await shareRepository(repositoryId, second.id);
 
-    const firstDisconnect = await asOwner
-      .teams({ teamId })
-      .settings.git.connections({ connectionId })
-      .delete();
-    expect(firstDisconnect.status).toBe(200);
-    expect(firstDisconnect.data).toEqual({ failedWebhooks: 0 });
+    await asOwner.teams({ teamId }).settings.git.connections({ connectionId }).delete();
+
     expect(fake.hooks.size).toBe(1);
+  });
+
+  it('moves a repository to the connection it is connected through again', async () => {
+    fake = fakeProvider('github');
+    const { asOwner, teamId, connectionId, repositoryId } = await setup('github', fake);
+    const second = await saveToken(asOwner, teamId, 'github', fake.baseUrl, 'token-2');
+
+    const moved = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections({ connectionId: second.id })
+      .repositories.post({ externalIds: ['1'] });
+
+    expect(moved.data!.repositories).toMatchObject([{ id: repositoryId, status: 'connected' }]);
+    expect(fake.hooks.size).toBe(1);
+    await asOwner.teams({ teamId }).settings.git.connections({ connectionId }).delete();
+    expect(fake.hooks.size).toBe(1);
+    const connections = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections.get();
+    expect(connections.data).toMatchObject([
+      { id: second.id, repositories: [{ id: repositoryId }] },
+    ]);
+  });
+
+  it('answers with the stored error for a repository whose webhook failed', async () => {
+    fake = fakeProvider('github');
+    const { asOwner, repositoryId } = await setup('github', fake);
+    fake.hooks.clear();
+    fake.control.refuseCreate = true;
+    await asOwner.projects({ projectKey: 'MKT' }).settings.git.secret.post();
+
+    const mapping = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.repositories({ repositoryId })
+      .mapping.get();
+
+    expect(mapping.status).toBe(400);
+    expect(mapping.error!.value).toMatchObject({
+      error:
+        'GitHub rejected the request: Validation Failed: Hook already exists on this repository',
+    });
   });
 
   it('removes managed webhooks when a project is deleted', async () => {

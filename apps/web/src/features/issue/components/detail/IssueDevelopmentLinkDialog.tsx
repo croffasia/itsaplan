@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, GitPullRequest } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Button } from '@/components/ui/button';
 import Modal from '@/components/common/overlay/Modal';
 import { Input } from '@/components/ui/input';
@@ -34,19 +35,16 @@ export default function IssueDevelopmentLinkDialog({
   const [state, setState] = useState<'open' | 'all'>('open');
   const [search, setSearch] = useState('');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
-  const pullRequestsQuery = useLinkablePullRequestsQuery(issueId, repositoryId, state, open);
+  const pullRequestsQuery = useLinkablePullRequestsQuery(
+    issueId,
+    repositoryId,
+    { state, search: useDebouncedValue(search.trim(), 250) },
+    open,
+  );
   const link = useLinkIssueDevelopment(issueId);
   const pullRequests = useMemo(
     () => pullRequestsQuery.data?.pages.flatMap((page) => page.pullRequests) ?? [],
     [pullRequestsQuery.data],
-  );
-  const needle = search.trim().toLowerCase();
-  const visiblePullRequests = pullRequests.filter(
-    (pullRequest) =>
-      !needle ||
-      pullRequest.title.toLowerCase().includes(needle) ||
-      pullRequest.sourceBranch?.toLowerCase().includes(needle) ||
-      String(pullRequest.number).includes(needle),
   );
 
   useEffect(() => {
@@ -150,10 +148,12 @@ export default function IssueDevelopmentLinkDialog({
             {pullRequestsQuery.isPending && (
               <p className="p-3 text-sm text-muted-foreground">{t('loadingPullRequests')}</p>
             )}
-            {!pullRequestsQuery.isPending && visiblePullRequests.length === 0 && (
-              <p className="p-3 text-sm text-muted-foreground">{t('noPullRequests')}</p>
-            )}
-            {visiblePullRequests.map((pullRequest) => (
+            {!pullRequestsQuery.isPending &&
+              pullRequests.length === 0 &&
+              !pullRequestsQuery.hasNextPage && (
+                <p className="p-3 text-sm text-muted-foreground">{t('noPullRequests')}</p>
+              )}
+            {pullRequests.map((pullRequest) => (
               <button
                 key={pullRequest.number}
                 type="button"

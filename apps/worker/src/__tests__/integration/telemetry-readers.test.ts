@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import {
   INSTANCE_EMAIL_SECRET_KEY,
   TELEGRAM_BOT_SECRET_KEY,
@@ -34,15 +35,32 @@ describe('readSnapshot instance providers', () => {
   });
 
   it('reports a provider whose config does not decrypt as off', async () => {
-    await db.insert(appSecret).values({
-      key: INSTANCE_EMAIL_SECRET_KEY,
-      ciphertext: 'not-a-ciphertext',
-      iv: 'not-an-iv',
-      authTag: 'not-a-tag',
-      redacted: { resend: { enabled: true, hasApiKey: true } },
-    });
+    const undecryptable = { ciphertext: 'not-a-ciphertext', iv: 'not-an-iv', authTag: 'not-a-tag' };
+    await db.insert(appSecret).values([
+      {
+        key: INSTANCE_EMAIL_SECRET_KEY,
+        ...undecryptable,
+        redacted: { resend: { enabled: true, hasApiKey: true } },
+      },
+      {
+        key: TELEGRAM_BOT_SECRET_KEY,
+        ...undecryptable,
+        redacted: { enabled: true, hasBotToken: true },
+      },
+    ]);
 
     const { counts } = await readSnapshot();
     expect(counts.hasEmail).toBe(false);
+    expect(counts.hasTelegramBot).toBe(false);
+  });
+
+  it('fails when a provider query fails, so the send is retried', async () => {
+    // Only the readers select this column, so the rest of the snapshot still reads.
+    await db.execute(sql`ALTER TABLE app_secret RENAME COLUMN ciphertext TO ciphertext_hidden`);
+    try {
+      await expect(readSnapshot()).rejects.toBeInstanceOf(DrizzleQueryError);
+    } finally {
+      await db.execute(sql`ALTER TABLE app_secret RENAME COLUMN ciphertext_hidden TO ciphertext`);
+    }
   });
 });

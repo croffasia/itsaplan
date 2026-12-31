@@ -8,7 +8,7 @@ import {
   isInstanceBotUsable,
   setSetting,
 } from '@repo/db';
-import { sql } from 'drizzle-orm';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { equalJitterBackoffMs } from './backoff';
 import {
   buildPulse,
@@ -175,11 +175,15 @@ interface Snapshot {
 }
 
 // A config that does not decrypt with this APP_ENCRYPTION_KEY cannot be used either, and
-// must not hold back the rest of the snapshot.
-async function usable(read: () => Promise<boolean>): Promise<boolean> {
+// must not hold back the rest of the snapshot. A failed query still fails it, so the next
+// tick retries the send. The warning leaves out the error: a failed JSON.parse quotes the
+// decrypted text.
+async function usable(name: string, read: () => Promise<boolean>): Promise<boolean> {
   try {
     return await read();
-  } catch {
+  } catch (error) {
+    if (error instanceof DrizzleQueryError) throw error;
+    console.warn(`[telemetry] the ${name} config cannot be read with this APP_ENCRYPTION_KEY`);
     return false;
   }
 }
@@ -253,8 +257,8 @@ export async function readSnapshot(): Promise<Snapshot> {
     else if (column.startsWith(OFF)) featuresDisabled[column.slice(OFF.length)] = value === true;
     else counts[column] = value;
   }
-  counts.hasEmail = await usable(hasConfiguredEmailProvider);
-  counts.hasTelegramBot = await usable(async () =>
+  counts.hasEmail = await usable('email', hasConfiguredEmailProvider);
+  counts.hasTelegramBot = await usable('Telegram bot', async () =>
     isInstanceBotUsable(await getInstanceBotConfig()),
   );
   return {

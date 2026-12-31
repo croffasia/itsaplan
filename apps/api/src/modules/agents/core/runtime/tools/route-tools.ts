@@ -151,11 +151,14 @@ function buildOne(
     id: route.name,
     description: overrides?.description ?? route.description,
     inputSchema: jsonSchemaInput(schema),
+    // Otherwise Mastra drops each null an OpenAI model sends, so it cannot clear a field.
+    strict: false,
     toModelOutput: route.images ? imageModelOutput : undefined,
     execute: async (input, context) => {
       const args: Record<string, unknown> = { ...input };
       for (const name of hidden) delete args[name];
       if (filledProject) args.projectKey = filledProject.ref;
+      if (route.tier !== 'read') work.onWrite?.();
       const { text, isError, workedProjectIds } = await actFor(work, () =>
         dispatchTool(
           getMcpApp(),

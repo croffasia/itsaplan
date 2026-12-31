@@ -1,5 +1,5 @@
 import { savedLocales } from '@repo/auth';
-import { db, project, teamMember, user } from '@repo/db';
+import { db, issueCycle, project, teamMember, user } from '@repo/db';
 import { DEFAULT_LOCALE, type Locale } from '@repo/mailer';
 import { and, eq } from 'drizzle-orm';
 import { listColumns } from '#modules/columns/service';
@@ -134,9 +134,11 @@ export async function createGettingStarted(account: { id: string }): Promise<voi
   const texts = current.texts(locale);
   const guide = await createProject({ key: KEY, ...texts.project }, account.id, own.teamId);
   await updateProjectPreferences(guide.id, account.id, { isFavorite: true });
+  // The time zone of the account comes after its sign-up, and west of UTC it can still be
+  // yesterday. The cycle starts then, so it runs in any zone.
   const period = {
-    start: isoDate(Date.now()),
-    end: isoDate(Date.now() + (CYCLE_DAYS - 1) * DAY_MS),
+    start: isoDate(Date.now() - DAY_MS),
+    end: isoDate(Date.now() + (CYCLE_DAYS - 2) * DAY_MS),
   };
   const initiative = await createInitiative(
     await projectPlace(guide.id),
@@ -199,4 +201,9 @@ export async function createGettingStarted(account: { id: string }): Promise<voi
       });
     }
   }
+  // The cycle began the day before, and its report would count them all as added later.
+  await db
+    .update(issueCycle)
+    .set({ enteredAt: new Date(period.start) })
+    .where(eq(issueCycle.cycleId, cycle.id));
 }

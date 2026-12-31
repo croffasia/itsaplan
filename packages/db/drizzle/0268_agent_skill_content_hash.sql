@@ -1,0 +1,1 @@
+ALTER TABLE "agent_skill" ADD COLUMN "content_hash" text;

@@ -27,6 +27,14 @@ export interface AgentPickItem {
   search?: string;
   // Why it does not work, shown in place of the note.
   warning?: string;
+  // Why it cannot be turned on. One already on can still be turned off.
+  blocked?: string;
+}
+
+// A group the picker names although it holds no item, and what it says there.
+export interface AgentPickEmptyGroup {
+  heading: string;
+  text: string;
 }
 
 // What a section has turned on, a group of chips per group and a row per item outside one,
@@ -34,6 +42,7 @@ export interface AgentPickItem {
 // so an action in it can open its own dialog.
 export function AgentPickList({
   items,
+  emptyGroups,
   selected,
   onToggle,
   heading,
@@ -44,6 +53,7 @@ export function AgentPickList({
   footer,
 }: {
   items: AgentPickItem[];
+  emptyGroups?: AgentPickEmptyGroup[];
   selected: number[];
   onToggle: (ids: number[], on: boolean) => void;
   heading: string;
@@ -77,6 +87,7 @@ export function AgentPickList({
           <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] p-0">
             <AgentPicker
               items={items}
+              emptyGroups={emptyGroups}
               selected={selected}
               onToggle={onToggle}
               searchPlaceholder={searchPlaceholder}

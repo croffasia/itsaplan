@@ -3,6 +3,7 @@ import { continueInterruptedRuns } from '#modules/agents/approvals/continue';
 import { handOverClosedRequests } from '#modules/agents/approvals/decide';
 import { processAgentRuns } from '#modules/agents/core/run-poller';
 import { dispatchInvocations } from '#modules/agents/invocation/service';
+import { hashStoredSkills } from '#modules/agents/skills/content-hash';
 import { pruneAgentTraces } from '#modules/agents/core/runtime/trace-retention';
 import { sweepStaleIssues } from '#modules/issues/auto-archive';
 import { sweepExpiredShares } from '#modules/share/service';
@@ -30,10 +31,13 @@ export function startBackgroundJobs(): void {
   // token away; once a minute keeps the stored state close to what users see.
   startLoop('share-expiry', expireShares, (jobs) => minutes(jobs.sweeps.shareExpiryMinutes));
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
-  // A cycle ends at midnight UTC; checking once a minute moves its issues on soon after.
+  // A cycle ends at midnight in its team's time zone; checking once a minute moves its issues on soon after.
   startLoop('cycle-rollover', rollOver, () => minutes(1));
   startLoop('agent-approvals', continueInterruptedRuns, () => minutes(1));
   startLoop('agent-approval-handover', handOverClosedRequests, () => minutes(1));
+  // The first pass after an upgrade hashes the skills stored before it. Later ones retry those
+  // whose files could not be read.
+  startLoop('skill-hashes', hashSkills, () => minutes(60));
 }
 
 function minutes(value: number): number {
@@ -69,6 +73,11 @@ async function sendInvocations(): Promise<void> {
 async function rollOver(): Promise<void> {
   const rolled = await rollOverCycles();
   if (rolled > 0) console.log(`[background] rolled over ${rolled} ended cycles`);
+}
+
+async function hashSkills(): Promise<void> {
+  const hashed = await hashStoredSkills();
+  if (hashed > 0) console.log(`[background] hashed ${hashed} agent skills`);
 }
 
 async function pruneTraces(): Promise<void> {

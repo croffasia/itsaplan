@@ -142,20 +142,6 @@
     "whatsNewDescription": "更新后首次打开应用时，显示一次版本说明。",
     "timezone": "时区",
     "timezoneDescription": "应用中的所有日期和时间都按此时区显示。",
-    "timezonePlaceholder": "选择时区",
-    "timezoneEmpty": "未找到时区。",
-    "timezoneGroups": {
-      "America": "美洲",
-      "Europe": "欧洲",
-      "Africa": "非洲",
-      "Asia": "亚洲",
-      "Australia": "澳大利亚",
-      "Pacific": "太平洋",
-      "Atlantic": "大西洋",
-      "Indian": "印度洋",
-      "Antarctica": "南极洲",
-      "Other": "其他"
-    },
     "timeFormat": "时间格式",
     "timeFormatDescription": "“跟随系统”会使用浏览器的语言和地区设置。",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "工作项打开方式",
     "issueOpenModeOptions": {
       "panel": "侧边面板",
+      "dialog": "对话框",
       "page": "完整页面"
     },
     "startPage": "起始页面",

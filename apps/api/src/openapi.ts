@@ -16,6 +16,7 @@ const MULTIPART_OPERATIONS = new Set([
   'POST /teams/{teamId}/avatar',
   'POST /teams/{teamId}/ai-agents/{agentId}/avatar',
   'POST /teams/{teamId}/agent-skills/{skillId}/references',
+  'POST /workspaces/{workspaceId}/agent-skills/{skillId}/references',
 ]);
 
 const PUBLIC_GET_PATHS = [

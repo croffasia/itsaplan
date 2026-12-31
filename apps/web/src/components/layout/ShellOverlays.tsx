@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issuePath } from '@/utils/paths';
@@ -14,6 +15,7 @@ import { createTargets, localDefaults } from '@/utils/mergedProjects';
 import type { NewIssueDefaults } from '@/utils/project';
 import { viewerCan } from '@/utils/permissions';
 import type { useOverlays } from '@/hooks/useOverlays';
+import type { NewIssueDraft } from '@/features/issue/components/create/NewIssueModal';
 import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { IssuePanelOpenerCtx } from '@/context/issuePanelContext';
 import ChecklistGateDialog from '@/components/common/checklist-gate/ChecklistGateDialog';
@@ -24,6 +26,9 @@ const NewProjectModal = dynamic(() => import('@/components/layout/NewProjectModa
 const InitiativeDialog = dynamic(() => import('@/components/common/overlay/InitiativeDialog'));
 const NewIssueModal = dynamic(() => import('@/features/issue/components/create/NewIssueModal'));
 const IssueDetail = dynamic(() => import('@/features/issue/components/detail/IssueDetail'));
+const IssueDetailDialog = dynamic(
+  () => import('@/features/issue/components/detail/IssueDetailDialog'),
+);
 
 // The issue side panel's width: one for every project, so a width the person picks holds
 // wherever they open an issue.
@@ -43,6 +48,8 @@ function pageProjectOf(
 // board's filters set (a column, a type, a project…), else every one the person may create in.
 function creatable(project: ProjectDetail, defaults: NewIssueDefaults | undefined) {
   const all = (project.merged?.projects ?? []).filter((p) => viewerCan(p, 'work_items', 'create'));
+  // A subtask must stay in its parent's project even if a board filter has no match there.
+  if (defaults?.parentId != null) return all.filter((p) => p.project.id === defaults.projectId);
   const fitting = defaults ? createTargets(project, defaults, all) : all;
   return fitting.length > 0 ? fitting : all;
 }
@@ -80,18 +87,21 @@ export default function ShellOverlays({
     ISSUE_PANEL_W.max,
   );
   // On a board a new issue goes to the project picked in its dialog, until then the one its
-  // group names, else the first of its choices.
-  const [pickedProjectId, setPickedProjectId] = useState<number | null>(null);
+  // group names, else the first of its choices. What is written so far goes along.
+  const [picked, setPicked] = useState<{ projectId: number; written: NewIssueDraft } | null>(null);
+  const t = useTranslations('issue.create');
+  const parentId = overlays.newIssue?.defaults.parentId;
+  const parent = parentId != null ? project?.issues.find((i) => i.id === parentId) : undefined;
   const choices = project ? creatable(project, overlays.newIssue?.defaults) : [];
   const newIssueTarget = project?.merged
-    ? (choices.find((p) => p.project.id === pickedProjectId) ??
+    ? (choices.find((p) => p.project.id === picked?.projectId) ??
       choices.find((p) => p.project.id === overlays.newIssue?.defaults.projectId) ??
       choices[0] ??
       null)
     : project;
   const closeNewIssue = () => {
     overlays.setNewIssue(null);
-    setPickedProjectId(null);
+    setPicked(null);
   };
   // The project of the panel's issue: from its card on the board, else as its opener named it
   // (an archived issue has no card), else from the issue once it loads.
@@ -109,7 +119,7 @@ export default function ShellOverlays({
   // it (moved to another project), closes the panel and leaves no history entry to come back to.
   const dropped = lookup.isError || (!home && !!project && known && !issueProject);
   useEffect(() => {
-    if (dropped) setOpenIssueId(null, true);
+    if (dropped) setOpenIssueId(null, { replace: true });
   }, [dropped, setOpenIssueId]);
 
   const trail = useIssuePanelTrail(openIssueId);
@@ -120,6 +130,23 @@ export default function ShellOverlays({
     setOpenIssueId(issueId);
   };
   useIssuePanelSteps(issueOrder, issueProject ? openIssueId : null, setOpenIssueId);
+
+  const detailProps = issueProject &&
+    openIssueId != null && {
+      project: issueProject,
+      // A project's own pages need not name it; the home pages span projects, so the panel
+      // names the issue's.
+      showProject: home,
+      issueId: openIssueId,
+      onClose: () => setOpenIssueId(null),
+      onBack: trail.back,
+      onExpand: (seq: number | null) => {
+        // Prefer the number the panel loaded; fall back to the board issue. The page
+        // has no ?issue=, so the panel closes as it opens.
+        const n = seq ?? boardIssue?.sequenceNumber ?? null;
+        if (n != null) router.push(issuePath(ws, issueProject.project.ref, n));
+      },
+    };
 
   return (
     <>
@@ -149,11 +176,19 @@ export default function ShellOverlays({
             project={newIssueTarget}
             defaults={
               project.merged
-                ? localDefaults(project, newIssueTarget, overlays.newIssue.defaults)
+                ? {
+                    ...localDefaults(project, newIssueTarget, overlays.newIssue.defaults),
+                    ...(picked && {
+                      title: picked.written.title,
+                      description: picked.written.description,
+                    }),
+                  }
                 : overlays.newIssue.defaults
             }
-            projectChoices={project.merged ? choices : undefined}
-            onProjectChange={setPickedProjectId}
+            heading={parent && t('subtaskTitle', { issue: parent.identifier })}
+            initialFiles={picked?.written.files}
+            projectChoices={project.merged ? choices.map((p) => p.project) : undefined}
+            onProjectChange={(projectId, written) => setPicked({ projectId, written })}
             onClose={closeNewIssue}
             onCreated={(created) => {
               overlays.newIssue?.onCreated?.(created);
@@ -163,29 +198,21 @@ export default function ShellOverlays({
         </IssueProjectProvider>
       )}
 
-      {issueProject && openIssueId != null && (
-        <IssueProjectProvider project={issueProject}>
+      {detailProps && (
+        <IssueProjectProvider project={detailProps.project}>
           <IssuePanelOpenerCtx.Provider value={openRelated}>
-            <IssueDetail
-              // One panel per issue, so another issue opens at the top with nothing of the last.
-              key={openIssueId}
-              project={issueProject}
-              // A project's own pages need not name it; the home pages span projects, so the panel
-              // names the issue's.
-              showProject={home}
-              issueId={openIssueId}
-              onClose={() => setOpenIssueId(null)}
-              onBack={trail.back}
-              onExpand={(seq) => {
-                // Prefer the number the panel loaded; fall back to the board issue. The page
-                // has no ?issue=, so the panel closes as it opens.
-                const n = seq ?? boardIssue?.sequenceNumber ?? null;
-                if (n != null) router.push(issuePath(ws, issueProject.project.ref, n));
-              }}
-              width={panelWidth.width}
-              onWidthChange={panelWidth.setWidth}
-              onWidthReset={() => panelWidth.setWidth(ISSUE_PANEL_W.initial)}
-            />
+            {overlays.issueInDialog ? (
+              <IssueDetailDialog {...detailProps} />
+            ) : (
+              <IssueDetail
+                // One panel per issue, so another issue opens at the top with nothing of the last.
+                key={openIssueId}
+                {...detailProps}
+                width={panelWidth.width}
+                onWidthChange={panelWidth.setWidth}
+                onWidthReset={() => panelWidth.setWidth(ISSUE_PANEL_W.initial)}
+              />
+            )}
           </IssuePanelOpenerCtx.Provider>
         </IssueProjectProvider>
       )}

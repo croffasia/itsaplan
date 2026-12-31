@@ -137,7 +137,14 @@
     "moveChooseProject": "Elige un proyecto",
     "moveColumn": "Estado",
     "moveColumnMatching": "Estado equivalente",
-    "moveCarriedOver": "El tipo, las etiquetas y los campos personalizados se conservan si el proyecto de destino tiene uno con el mismo nombre. Se quitan el ciclo y los enlaces a incidencias de este proyecto. La iniciativa se mantiene."
+    "moveCarriedOver": "El tipo, las etiquetas y los campos personalizados se conservan si el proyecto de destino tiene uno con el mismo nombre. Se quitan los enlaces a incidencias de este proyecto y todos los enlaces a páginas de documentos. Un ciclo del equipo se mantiene si el proyecto de destino usa ciclos; un ciclo del proyecto se quita. La iniciativa se mantiene si puedes vincularla en el proyecto de destino. Las personas que no son miembros del proyecto de destino se quitan como asignatario, delegado y observador, y de los campos personalizados."
+  },
+  "shareTarget": {
+    "unavailable": "El contenido compartido ha caducado o no se ha podido abrir. Vuelve a compartirlo desde la aplicación de origen.",
+    "tooLarge": "Puedes compartir hasta 10 archivos con un total de 50 MB cada vez.",
+    "tooLong": "El texto compartido es demasiado largo. Comparte un fragmento más corto.",
+    "noProject": "No hay ningún proyecto disponible para este contenido.",
+    "denied": "Elige un proyecto en el que puedas crear tickets."
   },
   "create": {
     "title": "Nuevo ticket",
@@ -152,7 +159,8 @@
     "noTemplates": "Sin plantillas.",
     "pickProject": "Elige un proyecto",
     "subtaskTitle": "Nueva subtarea de {issue}",
-    "submitShort": "Crear"
+    "submitShort": "Crear",
+    "cannotAttach": "Elige un proyecto en el que puedas adjuntar archivos."
   },
   "addBar": {
     "subtask": "Subtarea",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, one {Suelta el fichero} other {Suelta # ficheros}}",
     "dropHint": "Añadidos a la descripción y adjuntos al ticket",
     "insertShort": "Insertar",
-    "attachedCount": "{count, plural, one {# fichero adjunto} other {# ficheros adjuntos}}"
+    "attachedCount": "{count, plural, one {# fichero adjunto} other {# ficheros adjuntos}}",
+    "internal": "Archivo interno. Solo lo ven las personas con acceso."
   },
   "checklists": {
     "title": "Listas de verificación",
@@ -263,6 +272,8 @@
     "you": "Tú",
     "commentAs": "Comentar como {name}",
     "placeholder": "Escribe un comentario… usa @ para mencionar",
+    "internalPlaceholder": "Comentario interno… usa @ para mencionar",
+    "internalDiscussion": "Conversación interna",
     "replyPlaceholder": "Escribe una respuesta… usa @ para mencionar",
     "replyTo": "Responder a {name}… usa @ para mencionar",
     "posting": "Publicando…",
@@ -287,7 +298,14 @@
     "unsentHide": "No volver a mostrar",
     "unsentPostHere": "Publicar solo aquí",
     "unsentConnect": "Conectar {provider}",
-    "openOnHost": "Abrir en {provider}"
+    "openOnHost": "Abrir en {provider}",
+    "visibility": {
+      "label": "Quién ve el comentario",
+      "everyone": "Para todos",
+      "everyoneHint": "Cualquiera que vea el elemento",
+      "internal": "Interno",
+      "internalHint": "Solo personas con acceso"
+    }
   },
   "stats": {
     "title": "Estadísticas",
@@ -321,7 +339,8 @@
     "label": "Ciclo",
     "search": "Planificar en un ciclo…",
     "empty": "Sin ciclos.",
-    "none": "Sin ciclo"
+    "none": "Sin ciclo",
+    "open": "Abrir ciclo"
   },
   "cycleHistory": {
     "title": "Historial de ciclos"

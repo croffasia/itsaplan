@@ -116,6 +116,7 @@ import {
   removeInitiativeAttachmentEmbeds,
   type InitiativeAttachmentRow,
 } from './attachments';
+import { internalCommentProjects } from '#modules/issues/internal-comments';
 import { listFeed } from './activity';
 import { getInitiativeProgress, getInitiativeReport } from './report';
 
@@ -428,8 +429,10 @@ export const initiativeRoutes = new Elysia({
       query: ownerOptionsQuery,
       response: { 200: InitiativeOwnerOptionListResponse, ...commonErrors },
       detail: {
-        summary: 'List the people who may own an initiative',
-        description: 'The people of the workspace, by name.',
+        summary: 'List the people of the workspace, with whether each may own an initiative',
+        description:
+          'The people of the workspace, by name. A deactivated account is listed with ' +
+          '`active` false: it may not be made the owner.',
       },
     },
   )
@@ -684,6 +687,7 @@ export const initiativeRoutes = new Elysia({
         before,
         limit,
         projectIds,
+        internalProjects: await internalCommentProjects(requireUser(user).id, projectIds),
         changesOnly: query.changes === 'true',
       });
     },

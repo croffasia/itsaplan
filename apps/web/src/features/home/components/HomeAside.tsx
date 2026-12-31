@@ -8,9 +8,9 @@ import type { HomeAsideTabProps } from '@/utils/homeAsideTabs';
 import { homeDiscussionsPath, homeInboxPath, homeSectionPath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useApprovalCountsQuery } from '@/services/agentApprovals.service';
+import TabCount from '@/components/common/TabCount';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import HomeAsideLink from './HomeAsideLink';
-import HomeTabCount from './HomeTabCount';
 import HomeDiscussions from './HomeDiscussions';
 import HomeInbox from './HomeInbox';
 import HomeRequests from './HomeRequests';
@@ -83,7 +83,7 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
             {tabs.map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id}>
                 {tab.label}
-                <HomeTabCount count={tab.badge} />
+                <TabCount count={tab.badge} />
               </TabsTrigger>
             ))}
           </TabsList>

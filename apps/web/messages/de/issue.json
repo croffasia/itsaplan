@@ -137,7 +137,14 @@
     "moveChooseProject": "Projekt wählen",
     "moveColumn": "Status",
     "moveColumnMatching": "Passender Status",
-    "moveCarriedOver": "Typ, Labels und benutzerdefinierte Felder bleiben erhalten, wenn das Zielprojekt welche mit demselben Namen hat. Zyklus und Verknüpfungen mit Vorgängen in diesem Projekt werden entfernt. Die Initiative bleibt."
+    "moveCarriedOver": "Typ, Labels und benutzerdefinierte Felder bleiben erhalten, wenn das Zielprojekt welche mit demselben Namen hat. Verknüpfungen mit Vorgängen in diesem Projekt und alle Verknüpfungen mit Dokumentseiten werden entfernt. Ein Teamzyklus bleibt, wenn das Zielprojekt Zyklen nutzt; ein Projektzyklus wird entfernt. Die Initiative bleibt, wenn du sie im Zielprojekt verknüpfen kannst. Personen, die nicht Mitglied des Zielprojekts sind, werden als Zugewiesene, Delegierte und Beobachter sowie aus benutzerdefinierten Feldern entfernt."
+  },
+  "shareTarget": {
+    "unavailable": "Die geteilten Inhalte sind abgelaufen oder konnten nicht geöffnet werden. Teile sie erneut aus der ursprünglichen App.",
+    "tooLarge": "Du kannst bis zu 10 Dateien mit insgesamt höchstens 50 MB auf einmal teilen.",
+    "tooLong": "Der geteilte Text ist zu lang. Teile einen kürzeren Ausschnitt.",
+    "noProject": "Für diese Inhalte steht kein Projekt zur Verfügung.",
+    "denied": "Wähle ein Projekt, in dem du Vorgänge erstellen kannst."
   },
   "create": {
     "title": "Neuer Vorgang",
@@ -152,7 +159,8 @@
     "noTemplates": "Keine Vorlagen.",
     "pickProject": "Projekt wählen",
     "subtaskTitle": "Neue Unteraufgabe von {issue}",
-    "submitShort": "Erstellen"
+    "submitShort": "Erstellen",
+    "cannotAttach": "Wähle ein Projekt, in dem du Dateien anhängen kannst."
   },
   "addBar": {
     "subtask": "Unteraufgabe",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, one {Datei ablegen} other {# Dateien ablegen}}",
     "dropHint": "Zur Beschreibung hinzugefügt und an den Vorgang angehängt",
     "insertShort": "Einfügen",
-    "attachedCount": "{count, plural, one {# Datei angehängt} other {# Dateien angehängt}}"
+    "attachedCount": "{count, plural, one {# Datei angehängt} other {# Dateien angehängt}}",
+    "internal": "Interne Datei. Nur Personen mit Zugriff sehen sie."
   },
   "checklists": {
     "title": "Checklisten",
@@ -263,6 +272,8 @@
     "you": "Sie",
     "commentAs": "Kommentieren als {name}",
     "placeholder": "Kommentar schreiben… @ zum Erwähnen verwenden",
+    "internalPlaceholder": "Interner Kommentar… @ zum Erwähnen verwenden",
+    "internalDiscussion": "Interne Diskussion",
     "replyPlaceholder": "Antwort schreiben… @ zum Erwähnen verwenden",
     "replyTo": "Auf {name} antworten… @ zum Erwähnen verwenden",
     "posting": "Wird gepostet…",
@@ -287,7 +298,14 @@
     "unsentHide": "Nicht mehr anzeigen",
     "unsentPostHere": "Nur hier posten",
     "unsentConnect": "{provider} verbinden",
-    "openOnHost": "In {provider} öffnen"
+    "openOnHost": "In {provider} öffnen",
+    "visibility": {
+      "label": "Wer den Kommentar sieht",
+      "everyone": "Für alle",
+      "everyoneHint": "Alle, die das Arbeitselement sehen",
+      "internal": "Intern",
+      "internalHint": "Nur Personen mit Zugriff"
+    }
   },
   "stats": {
     "title": "Statistiken",
@@ -321,7 +339,8 @@
     "label": "Zyklus",
     "search": "In Zyklus planen…",
     "empty": "Keine Zyklen.",
-    "none": "Kein Zyklus"
+    "none": "Kein Zyklus",
+    "open": "Zyklus öffnen"
   },
   "cycleHistory": {
     "title": "Zyklusverlauf"

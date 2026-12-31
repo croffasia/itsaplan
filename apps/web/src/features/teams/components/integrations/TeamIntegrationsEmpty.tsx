@@ -9,7 +9,12 @@ export default function TeamIntegrationsEmpty({ children }: { children: ReactNod
   const t = useTranslations('teams.integrations');
 
   return (
-    <EmptyState art={<TeamIntegrationsEmptyArt />} title={t('empty')} description={t('emptyHint')}>
+    <EmptyState
+      art={<TeamIntegrationsEmptyArt />}
+      title={t('empty')}
+      description={t('emptyHint')}
+      docs="integrations"
+    >
       {children || <p className="text-muted-foreground">{t('emptyAsk')}</p>}
     </EmptyState>
   );

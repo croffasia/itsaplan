@@ -98,7 +98,19 @@ interface Pin {
 interface UrlPolicy {
   // Public content never uses development or configured private-host exceptions.
   publicOnly?: boolean;
+  // With publicOnly: also takes a file attached in this instance, whose address may be private.
+  ownFiles?: boolean;
   signal?: AbortSignal;
+}
+
+const OWN_FILE = /^\/(?:initiative-)?attachments\/[0-9a-f-]{36}\/raw$/i;
+
+// The operator sets API_URL, and these paths answer anyone who has the link, so a fetch of
+// one reaches nothing that is not public already.
+function isOwnFile(url: URL): boolean {
+  const api = (process.env.API_URL ?? '').replace(/\/+$/, '');
+  const address = url.origin + url.pathname;
+  return api !== '' && address.startsWith(api) && OWN_FILE.test(address.slice(api.length));
 }
 
 function isNonPublicIp(ip: string): boolean {
@@ -150,6 +162,7 @@ async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin
   if (policy.publicOnly && (url.username || url.password)) {
     throw new UrlNotAllowedError('url must not include credentials');
   }
+  if (policy.publicOnly && policy.ownFiles && isOwnFile(url)) return { url };
 
   return { url, pin: await vetHost(url.hostname, policy) };
 }

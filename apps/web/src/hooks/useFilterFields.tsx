@@ -45,6 +45,8 @@ import {
   type FilterValue,
 } from '@/utils/filters';
 import {
+  isRollingDueOperator,
+  needsFilterValue,
   OPERATORS_BY_KIND,
   type FieldKind,
   type FieldOption,
@@ -235,6 +237,16 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
     const columns = same ? firstsOfName(project.columns, same.columns) : project.columns;
     const issueTypes = same ? firstsOfName(project.issueTypes, same.types) : project.issueTypes;
     const labels = same ? firstsOfName(project.labels, same.labels) : project.labels;
+    // A label is also found by the name of its group.
+    const labelOptions = labels.map((l) => {
+      const group = l.groupId != null ? labelGroups.get(l.groupId) : undefined;
+      return {
+        value: l.id,
+        label: l.name,
+        icon: colorDot(l.color),
+        keywords: group ? [group] : undefined,
+      };
+    });
     const specs: FieldSpec[] = [
       {
         field: 'status',
@@ -338,6 +350,13 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
         ],
       },
       {
+        field: 'initiativeLabels',
+        label: t('fields.initiativeLabels'),
+        icon: <Tag />,
+        kind: 'set',
+        options: labelOptions,
+      },
+      {
         field: 'cycle',
         label: t('fields.cycle'),
         icon: <CirclePlay />,
@@ -357,16 +376,7 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
         label: t('fields.labels'),
         icon: <Tag />,
         kind: 'set',
-        // A label is also found by the name of its group.
-        options: labels.map((l) => {
-          const group = l.groupId != null ? labelGroups.get(l.groupId) : undefined;
-          return {
-            value: l.id,
-            label: l.name,
-            icon: colorDot(l.color),
-            keywords: group ? [group] : undefined,
-          };
-        }),
+        options: labelOptions,
       },
       {
         field: 'project',
@@ -378,7 +388,7 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
           label: projectLabel(p),
         })),
       },
-      { field: 'dueDate', label: t('fields.dueDate'), icon: <CalendarClock />, kind: 'date' },
+      { field: 'dueDate', label: t('fields.dueDate'), icon: <CalendarClock />, kind: 'dueDate' },
       { field: 'startDate', label: t('fields.startDate'), icon: <Calendar />, kind: 'date' },
       { field: 'created', label: t('fields.created'), icon: <CalendarPlus />, kind: 'date' },
       { field: 'updated', label: t('fields.updated'), icon: <CalendarSync />, kind: 'date' },
@@ -405,21 +415,22 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
     // grouping fields and display properties are.
     const features = projectFeatures(project.project, project.merged != null);
     const used = new Set((kept?.conditions ?? []).map((c) => c.field));
-    return specs.filter(
-      (s) => isFieldEnabled(s.field as GroupField, features) || used.has(s.field),
-    );
+    return specs.filter((s) => {
+      const field = s.field === 'initiativeLabels' ? 'initiative' : s.field;
+      return isFieldEnabled(field as GroupField, features) || used.has(s.field);
+    });
   };
 
   // Short display of a condition's chosen values for the pill.
   const valuesLabel = (spec: FieldSpec, cond: FilterCondition): string => {
-    if (cond.op === 'is_set' || cond.op === 'is_not_set') return '';
+    if (!needsFilterValue(cond.op)) return '';
     if (spec.kind === 'set' || spec.kind === 'boolean') {
       const labels = cond.values.map(
         (v: FilterValue) => spec.options?.find((o) => o.value === v)?.label ?? String(v),
       );
       return labels.length <= 2 ? labels.join(', ') : t('selected', { count: labels.length });
     }
-    if (spec.kind === 'date' && typeof cond.values[0] === 'string') {
+    if ((spec.kind === 'date' || spec.kind === 'dueDate') && typeof cond.values[0] === 'string') {
       return formatDate(cond.values[0]);
     }
     return String(cond.values[0] ?? '');
@@ -439,9 +450,14 @@ export function useFilterFields(projectKey?: string, filters?: FilterSet | null)
     for (const cond of filters.conditions) {
       const spec = byField.get(cond.field);
       if (!spec) continue;
+      if (isRollingDueOperator(cond.op)) {
+        if (spec.kind === 'dueDate') out.push(`${spec.label} ${operatorLabel(cond.op)}`);
+        continue;
+      }
       const presence = cond.op === 'is_set' || cond.op === 'is_not_set';
-      if (!presence && cond.values.length === 0) continue;
-      const op = operatorLabel(cond.op, cond.values.length);
+      const count = Array.isArray(cond.values) ? cond.values.length : 0;
+      if (!presence && !count) continue;
+      const op = operatorLabel(cond.op, count);
       out.push(presence ? `${spec.label} ${op}` : `${spec.label} ${op} ${valuesLabel(spec, cond)}`);
     }
     return out;

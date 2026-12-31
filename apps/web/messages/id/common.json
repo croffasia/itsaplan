@@ -375,6 +375,8 @@
     "range": "{first}-{last} dari {total}"
   },
   "upgradeToPro": "Upgrade ke Pro",
+  "documentation": "Dokumentasi",
+  "learnMore": "Pelajari lebih lanjut",
   "signingOut": "Sedang keluar…",
   "slackApp": {
     "setup": "Buat aplikasi di api.slack.com/apps dengan bot scope chat:write dan Redirect URL. Pasang aplikasi ke workspace Slack Anda, lalu salin Client ID dan rahasianya dari Basic Information.",
@@ -421,5 +423,21 @@
     "title": "Tidak dapat memuat data",
     "hint": "Periksa koneksi Anda dan coba lagi.",
     "retry": "Coba lagi"
+  },
+  "timezonePicker": {
+    "placeholder": "Pilih zona waktu",
+    "empty": "Tidak ada zona waktu yang ditemukan.",
+    "groups": {
+      "America": "Amerika",
+      "Europe": "Eropa",
+      "Africa": "Afrika",
+      "Asia": "Asia",
+      "Australia": "Australia",
+      "Pacific": "Pasifik",
+      "Atlantic": "Atlantik",
+      "Indian": "Samudra Hindia",
+      "Antarctica": "Antarktika",
+      "Other": "Lainnya"
+    }
   }
 }

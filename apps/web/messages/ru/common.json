@@ -375,6 +375,8 @@
     "range": "{first}-{last} из {total}"
   },
   "upgradeToPro": "Перейти на Pro",
+  "documentation": "Документация",
+  "learnMore": "Подробнее",
   "signingOut": "Выход…",
   "slackApp": {
     "setup": "Создайте приложение на api.slack.com/apps с bot scope chat:write и Redirect URL. Установите его в рабочее пространство Slack, затем скопируйте Client ID и секрет из Basic Information.",
@@ -421,5 +423,21 @@
     "title": "Не удалось загрузить данные",
     "hint": "Проверьте соединение и попробуйте ещё раз.",
     "retry": "Попробовать ещё раз"
+  },
+  "timezonePicker": {
+    "placeholder": "Выберите часовой пояс",
+    "empty": "Часовые пояса не найдены.",
+    "groups": {
+      "America": "Америка",
+      "Europe": "Европа",
+      "Africa": "Африка",
+      "Asia": "Азия",
+      "Australia": "Австралия",
+      "Pacific": "Тихий океан",
+      "Atlantic": "Атлантика",
+      "Indian": "Индийский океан",
+      "Antarctica": "Антарктида",
+      "Other": "Другое"
+    }
   }
 }

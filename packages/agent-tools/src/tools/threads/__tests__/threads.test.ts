@@ -53,6 +53,21 @@ describe('threads', () => {
   afterEach(() => fetchSpy.mockReset());
   afterAll(() => fetchSpy.mockRestore());
 
+  it('keeps the token of a paging link out of the answer', async () => {
+    const link = (token: string) =>
+      `https://graph.threads.net/v1.0/${ID}/replies?access_token=${token}&after=c1`;
+    fetchSpy.mockResolvedValue(
+      Response.json({
+        data: [],
+        paging: { cursors: { after: 'c1' }, next: link('threads-token') },
+      }),
+    );
+    expect(await threadsListReplies.execute(credential, { mediaId: ID })).toEqual({
+      data: [],
+      paging: { cursors: { after: 'c1' }, next: link('hidden') },
+    });
+  });
+
   it('refuses an id that is not a numeric media id', () => {
     for (const [tool, field, rest] of idTools) {
       for (const value of notIds) {

@@ -21,6 +21,8 @@ import {
   customFieldOption,
   projectMember,
   user,
+  userPreference,
+  cycle,
   issueType,
   initiative,
   initiativeLabel,
@@ -88,6 +90,7 @@ async function makeCreateJob(): Promise<ClaimedImportJob> {
     credentialCiphertext: null,
     credentialIv: null,
     credentialAuthTag: null,
+    timezone: 'UTC',
   };
 }
 
@@ -339,7 +342,7 @@ describe('runCreate', () => {
       .select({ userId: issueWatcher.userId })
       .from(issueWatcher)
       .where(eq(issueWatcher.issueId, created!.id));
-    expect(watchers).toEqual([{ userId: bob }]);
+    expect(watchers.map((w) => w.userId).sort()).toEqual([ada, bob].sort());
 
     const fields = await db
       .select({ id: customField.id, name: customField.name, fieldType: customField.fieldType })
@@ -383,6 +386,50 @@ describe('runCreate', () => {
       { content: 'First', done: true },
       { content: 'Second', done: false },
     ]);
+  });
+
+  it('does not make an assignee who turned auto-subscribe off watch the issue', async () => {
+    const job = await makeCreateJob();
+    const email = `ada-${job.id}@example.test`;
+    const ada = await addProjectMember(job.projectId, email);
+    await db.insert(userPreference).values({ userId: ada, autoWatch: false });
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+
+    await runCreate(job, readerForIssues([{ ...ISSUE, assigneeEmail: email }]), log);
+
+    const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    expect(created!.assigneeUserId).toBe(ada);
+    expect(await db.$count(issueWatcher, eq(issueWatcher.issueId, created!.id))).toBe(0);
+  });
+
+  it('creates no parallel cycles: the issues of one go to the cycle that runs those days', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'cycle', ['app', 's2', 's1']);
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const reader = readerForIssues([{ ...ISSUE, cycleSourceId: 'app' }]);
+    reader.listCycles = async () => [
+      { sourceId: 'app', name: 'App', startDate: '2020-01-20', endDate: '2020-02-05' },
+      { sourceId: 's2', name: 'Sprint 2', startDate: '2020-01-15', endDate: '2020-01-28' },
+      { sourceId: 's1', name: 'Sprint 1', startDate: '2020-01-01', endDate: '2020-01-15' },
+    ];
+    const jobLog = new ImportLogBuffer();
+
+    await runCreate(job, reader, jobLog);
+
+    const cycles = await db
+      .select({ id: cycle.id, name: cycle.name, start: cycle.startDate, end: cycle.endDate })
+      .from(cycle)
+      .where(eq(cycle.projectId, job.projectId))
+      .orderBy(cycle.startDate);
+    expect(cycles).toEqual([
+      { id: expect.any(Number), name: 'Sprint 1', start: '2020-01-01', end: '2020-01-14' },
+      { id: expect.any(Number), name: 'Sprint 2', start: '2020-01-15', end: '2020-01-28' },
+    ]);
+    const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    expect(created!.cycleId).toBe(cycles[1]!.id);
+    expect(jobLog.drain().map((line) => line.message)).toContain(
+      'Cycle "App" runs at the same time as "Sprint 2", and a project has one cycle at a time, so its issues go to "Sprint 2"',
+    );
   });
 
   it('leaves out estimates and time entries too large to store', async () => {
@@ -658,6 +705,24 @@ describe('runCreate', () => {
       .where(and(eq(issueActivity.issueId, localId), eq(issueActivity.kind, 'comment')));
     expect(comments.map((comment) => comment.body).sort()).toEqual(['First', 'Second']);
     expect(await findImportRecord(job.id, 'attachment', 'attachment-1')).toEqual({ localId: null });
+  });
+
+  it('keeps a comment the source closes to some people internal', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const reader = readerForIssues([ISSUE]);
+    reader.listIssueComments = async () => [COMMENTS[0]!, { ...COMMENTS[1]!, internal: true }];
+    await runCreate(job, reader, log);
+    const comments = await db
+      .select({ body: issueActivity.body, internal: issueActivity.internal })
+      .from(issueActivity)
+      .innerJoin(issue, eq(issue.id, issueActivity.issueId))
+      .where(and(eq(issue.projectId, job.projectId), eq(issueActivity.kind, 'comment')))
+      .orderBy(issueActivity.id);
+    expect(comments).toEqual([
+      { body: 'First', internal: false },
+      { body: 'Second', internal: true },
+    ]);
   });
 
   it('reuses an unmapped comment after a crash and keeps identical source comments distinct', async () => {

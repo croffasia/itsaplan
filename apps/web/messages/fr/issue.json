@@ -137,7 +137,14 @@
     "moveChooseProject": "Choisir un projet",
     "moveColumn": "Statut",
     "moveColumnMatching": "Statut correspondant",
-    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle et les liens vers des tickets de ce projet sont supprimés. L’initiative est conservée."
+    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Les liens vers des tickets de ce projet et tous les liens vers des documents sont supprimés. Un cycle d’équipe est conservé si le projet cible utilise les cycles ; un cycle de projet est supprimé. L’initiative est conservée si vous pouvez la lier dans le projet cible. Les personnes qui ne sont pas membres du projet cible sont retirées comme responsable, délégué et observateur, ainsi que des champs personnalisés."
+  },
+  "shareTarget": {
+    "unavailable": "Le contenu partagé a expiré ou n’a pas pu être ouvert. Partagez-le à nouveau depuis l’application d’origine.",
+    "tooLarge": "Vous pouvez partager jusqu’à 10 fichiers et 50 Mo au total à la fois.",
+    "tooLong": "Le texte partagé est trop long. Partagez un extrait plus court.",
+    "noProject": "Aucun projet n’est disponible pour ce contenu.",
+    "denied": "Choisissez un projet dans lequel vous pouvez créer des tickets."
   },
   "create": {
     "title": "Nouveau ticket",
@@ -152,7 +159,8 @@
     "noTemplates": "Aucun modèle.",
     "pickProject": "Choisir un projet",
     "subtaskTitle": "Nouvelle sous-tâche de {issue}",
-    "submitShort": "Créer"
+    "submitShort": "Créer",
+    "cannotAttach": "Choisissez un projet dans lequel vous pouvez joindre des fichiers."
   },
   "addBar": {
     "subtask": "Sous-tâche",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, one {Déposez le fichier} other {Déposez les # fichiers}}",
     "dropHint": "Ajoutés à la description et joints au ticket",
     "insertShort": "Insérer",
-    "attachedCount": "{count, plural, one {# fichier joint} other {# fichiers joints}}"
+    "attachedCount": "{count, plural, one {# fichier joint} other {# fichiers joints}}",
+    "internal": "Fichier interne. Seules les personnes autorisées le voient."
   },
   "checklists": {
     "title": "Checklists",
@@ -263,6 +272,8 @@
     "you": "Vous",
     "commentAs": "Commenter en tant que {name}",
     "placeholder": "Écrire un commentaire… utilisez @ pour mentionner",
+    "internalPlaceholder": "Commentaire interne… utilisez @ pour mentionner",
+    "internalDiscussion": "Discussion interne",
     "replyPlaceholder": "Écrire une réponse… utilisez @ pour mentionner",
     "replyTo": "Répondre à {name}… utilisez @ pour mentionner",
     "posting": "Publication…",
@@ -287,7 +298,14 @@
     "unsentHide": "Ne plus afficher",
     "unsentPostHere": "Publier ici seulement",
     "unsentConnect": "Connecter {provider}",
-    "openOnHost": "Ouvrir dans {provider}"
+    "openOnHost": "Ouvrir dans {provider}",
+    "visibility": {
+      "label": "Qui voit le commentaire",
+      "everyone": "Tout le monde",
+      "everyoneHint": "Toute personne qui voit le ticket",
+      "internal": "Interne",
+      "internalHint": "Seulement les personnes autorisées"
+    }
   },
   "stats": {
     "title": "Statistiques",
@@ -321,7 +339,8 @@
     "label": "Cycle",
     "search": "Planifier dans un cycle…",
     "empty": "Aucun cycle.",
-    "none": "Aucun cycle"
+    "none": "Aucun cycle",
+    "open": "Ouvrir le cycle"
   },
   "cycleHistory": {
     "title": "Historique des cycles"

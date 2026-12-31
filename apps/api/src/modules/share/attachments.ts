@@ -1,5 +1,5 @@
 import { db, issueAttachment } from '@repo/db';
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 export type SharedAttachmentKind = 'issue' | 'view' | 'document';
 
@@ -88,7 +88,7 @@ export async function issueAttachmentIdsByIssue(
   const rows = await db
     .select({ issueId: issueAttachment.issueId, publicId: issueAttachment.publicId })
     .from(issueAttachment)
-    .where(inArray(issueAttachment.issueId, issueIds));
+    .where(and(inArray(issueAttachment.issueId, issueIds), eq(issueAttachment.internal, false)));
   const map = new Map<number, Set<string>>();
   for (const row of rows) {
     let set = map.get(row.issueId);

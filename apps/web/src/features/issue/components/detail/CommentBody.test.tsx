@@ -99,7 +99,8 @@ async function show(canEdit: boolean) {
             <CommentBody
               issueId={1}
               body={`What I see:\n\n![shot.png](${shot.url})`}
-              canEdit={canEdit}
+              internal={false}
+              canEditImages={canEdit}
             />
           </NextIntlClientProvider>
         </QueryClientProvider>

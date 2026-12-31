@@ -32,6 +32,8 @@ export interface Cycle {
   goal: string;
   startDate: string;
   endDate: string;
+  // The timezone its days are counted in, whatever the reader's.
+  timezone: string;
   // When the cycle was finished ahead of its planned end date, or null. endDate
   // keeps the date it was planned to run until either way.
   completedAt: string | null;
@@ -194,6 +196,12 @@ export const setCycleMode = (teamId: number, teamCycles: boolean, firstCycle?: N
     { method: 'PUT', body: JSON.stringify({ teamCycles, firstCycle }) },
   );
 
+export const setTeamTimezone = (teamId: number, timezone: string) =>
+  request<{ timezone: string }>(`/teams/${teamId}/timezone`, {
+    method: 'PUT',
+    body: JSON.stringify({ timezone }),
+  });
+
 export const createCycle = (projectKey: string, input: NewCycleInput) =>
   request<Cycle>(`/projects/${projectKey}/cycles`, {
     method: 'POST',
@@ -315,6 +323,7 @@ export interface CycleVelocity {
     startDate: string;
     endDate: string;
     completedAt: string | null;
+    timezone: string;
     planned: CycleCount;
     added: CycleCount;
     completed: CycleCount;

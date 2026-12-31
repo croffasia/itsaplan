@@ -166,12 +166,14 @@ export class Client {
     await this.postResult(`/agent-runs/${runId}/result`, result);
   }
 
-  // True when someone stopped the run.
+  // True when someone stopped the run. `cliSessionId` is the session of a command that is
+  // not Codex, which the server keeps on the run so a stopped run can still be resumed.
   async runEvents(
     run: Run,
     offset: number,
     events: AgUiEvent[],
     sessionId?: string,
+    cliSessionId?: string,
   ): Promise<boolean> {
     return canceled(
       await this.post(`/agent-runs/${run.id}/events`, {
@@ -179,6 +181,7 @@ export class Client {
         offset,
         events,
         ...(sessionId && { sessionId }),
+        ...(cliSessionId && { cliSessionId }),
       }),
     );
   }

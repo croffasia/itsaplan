@@ -2,7 +2,7 @@ import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { getSkillMarkdown, getSkillRefContent, type SkillRow } from '../../skills/service';
 
-// Wires the skills of the agent's team into an internal agent run using progressive
+// Wires the agent's selected skills into an internal agent run using progressive
 // disclosure: the system prompt lists only each enabled skill's name and description,
 // and a read_skill tool loads the full SKILL.md (or a reference file) from the object
 // store when the agent decides it is relevant. This keeps token cost low regardless
@@ -15,7 +15,8 @@ export function skillsPreamble(skills: SkillRow[]): string {
   const lines = skills.map((s) => {
     const refs =
       s.files.length > 0 ? ` Reference files: ${s.files.map((f) => f.path).join(', ')}.` : '';
-    return `- [${s.id}] ${s.name}: ${s.description || '(no description)'}${refs}`;
+    const scope = s.workspaceId == null ? '' : ' (workspace)';
+    return `- [${s.id}] ${s.name}${scope}: ${s.description || '(no description)'}${refs}`;
   });
   return [
     '',
@@ -53,8 +54,8 @@ export function buildSkillTool(teamId: number, skills: SkillRow[]) {
         }
         try {
           const content = path
-            ? await getSkillRefContent(skillId, teamId, path)
-            : await getSkillMarkdown(skillId, teamId);
+            ? await getSkillRefContent(skillId, { teamId }, path)
+            : await getSkillMarkdown(skillId, { teamId });
           return { content };
         } catch {
           return { error: 'Could not read that skill or reference file.' };

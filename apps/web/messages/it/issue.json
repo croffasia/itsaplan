@@ -137,7 +137,14 @@
     "moveChooseProject": "Scegli un progetto",
     "moveColumn": "Stato",
     "moveColumnMatching": "Stato corrispondente",
-    "moveCarriedOver": "Tipo, etichette e campi personalizzati vengono mantenuti se il progetto di destinazione ne ha uno con lo stesso nome. Ciclo e link a issue di questo progetto vengono rimossi. L'iniziativa resta."
+    "moveCarriedOver": "Tipo, etichette e campi personalizzati vengono mantenuti se il progetto di destinazione ne ha uno con lo stesso nome. I link a issue di questo progetto e tutti i link a pagine di documento vengono rimossi. Un ciclo del team resta se il progetto di destinazione usa i cicli; un ciclo del progetto viene rimosso. L'iniziativa resta se puoi collegarla nel progetto di destinazione. Le persone che non sono membri del progetto di destinazione vengono rimosse come assegnatario, delega e osservatore, e dai campi personalizzati."
+  },
+  "shareTarget": {
+    "unavailable": "Il contenuto condiviso è scaduto o non è stato possibile aprirlo. Condividilo di nuovo dall’app di origine.",
+    "tooLarge": "Puoi condividere fino a 10 file per un totale di 50 MB alla volta.",
+    "tooLong": "Il testo condiviso è troppo lungo. Condividi un estratto più breve.",
+    "noProject": "Nessun progetto disponibile per questo contenuto.",
+    "denied": "Scegli un progetto in cui puoi creare issue."
   },
   "create": {
     "title": "Nuova issue",
@@ -152,7 +159,8 @@
     "noTemplates": "Nessun modello.",
     "pickProject": "Scegli un progetto",
     "subtaskTitle": "Nuovo sotto-task di {issue}",
-    "submitShort": "Crea"
+    "submitShort": "Crea",
+    "cannotAttach": "Scegli un progetto in cui puoi allegare file."
   },
   "addBar": {
     "subtask": "Sotto-task",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, one {Rilascia il file} other {Rilascia # file}}",
     "dropHint": "Aggiunto alla descrizione e allegato all'issue",
     "insertShort": "Inserisci",
-    "attachedCount": "{count, plural, one {# file allegato} other {# file allegati}}"
+    "attachedCount": "{count, plural, one {# file allegato} other {# file allegati}}",
+    "internal": "File interno. Lo vedono solo le persone con accesso."
   },
   "checklists": {
     "title": "Checklist",
@@ -263,6 +272,8 @@
     "you": "Tu",
     "commentAs": "Commenta come {name}",
     "placeholder": "Scrivi un commento… usa @ per menzionare",
+    "internalPlaceholder": "Commento interno… usa @ per menzionare",
+    "internalDiscussion": "Discussione interna",
     "replyPlaceholder": "Scrivi una risposta… usa @ per menzionare",
     "replyTo": "Rispondi a {name}… usa @ per menzionare",
     "posting": "Invio…",
@@ -287,7 +298,14 @@
     "unsentHide": "Non mostrare più",
     "unsentPostHere": "Pubblica solo qui",
     "unsentConnect": "Collega {provider}",
-    "openOnHost": "Apri in {provider}"
+    "openOnHost": "Apri in {provider}",
+    "visibility": {
+      "label": "Chi vede il commento",
+      "everyone": "Per tutti",
+      "everyoneHint": "Chiunque veda l'elemento",
+      "internal": "Interno",
+      "internalHint": "Solo le persone con accesso"
+    }
   },
   "stats": {
     "title": "Statistiche",
@@ -321,7 +339,8 @@
     "label": "Ciclo",
     "search": "Pianifica in un ciclo…",
     "empty": "Nessun ciclo.",
-    "none": "Nessun ciclo"
+    "none": "Nessun ciclo",
+    "open": "Apri ciclo"
   },
   "cycleHistory": {
     "title": "Storico cicli"

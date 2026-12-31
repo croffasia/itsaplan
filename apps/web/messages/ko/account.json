@@ -142,20 +142,6 @@
     "whatsNewDescription": "업데이트 후 앱을 처음 열 때 릴리스 노트를 한 번 보여 줍니다.",
     "timezone": "시간대",
     "timezoneDescription": "앱의 모든 날짜와 시간이 이 시간대로 표시됩니다.",
-    "timezonePlaceholder": "시간대 선택",
-    "timezoneEmpty": "시간대를 찾을 수 없습니다.",
-    "timezoneGroups": {
-      "America": "아메리카",
-      "Europe": "유럽",
-      "Africa": "아프리카",
-      "Asia": "아시아",
-      "Australia": "호주",
-      "Pacific": "태평양",
-      "Atlantic": "대서양",
-      "Indian": "인도양",
-      "Antarctica": "남극",
-      "Other": "기타"
-    },
     "timeFormat": "시간 형식",
     "timeFormatDescription": "시스템 설정을 선택하면 브라우저의 언어와 지역 설정을 따릅니다.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "이슈 열기 방식",
     "issueOpenModeOptions": {
       "panel": "사이드 패널",
+      "dialog": "대화 상자",
       "page": "전체 페이지"
     },
     "startPage": "시작 페이지",

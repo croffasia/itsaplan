@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "技能",
+      "workspaceDescription": "此工作区的所有团队都可以为其内置代理启用这些技能。更改将从下次运行起生效。",
       "description": "你为内置代理开启的可复用指令。"
     },
     "agentTools": {
@@ -439,7 +440,30 @@
     "skill": "技能",
     "description": "描述",
     "referenceCount": "{count, plural, other {# 个参考文件}}",
-    "noAccess": "你没有权限查看该团队的技能。"
+    "noAccess": "你没有权限查看该团队的技能。",
+    "viewLabel": "查看 {name}",
+    "sharedEmpty": "暂无共享技能",
+    "sharedManagers": "由工作区的所有者和管理者添加和编辑。",
+    "sharedManage": "在工作区中管理",
+    "createForTeam": "为团队新建",
+    "createForWorkspace": "为工作区新建",
+    "teamEmpty": "此团队暂无技能",
+    "duplicateInWorkspace": "工作区中有重复",
+    "duplicateInTeam": "团队中有重复",
+    "duplicateInTeams": "{count, plural, other {# 个团队中有重复}}",
+    "duplicateNamed": "{place}：{names}",
+    "sameNameInWorkspace": "工作区中有同名技能，内容不同",
+    "sameNameInTeam": "团队中有同名技能，内容不同",
+    "sameNameInTeams": "{count, plural, other {# 个团队中有同名技能，内容不同}}",
+    "sharedGoesFirst": "工作区中有同名技能。请开启该技能，或重命名此技能。",
+    "deleteInTeam": "从团队 {team} 中删除",
+    "deleteInWorkspace": "从工作区中删除",
+    "deleteTeamCopy": "<b>{name}</b>将从团队 {team} 中删除。此操作无法撤销。",
+    "deleteWorkspaceCopy": "<b>{name}</b>将从工作区中删除。此操作无法撤销。",
+    "textDiffers": "仅名称相同，内容不同。",
+    "movedAgents": "{count, plural, other {# 个代理将改用内容相同的副本。}}",
+    "changedAgents": "{count, plural, other {# 个代理将改用名称相同但内容不同的技能。}}",
+    "losingAgents": "{count, plural, other {# 个代理将失去此技能：其团队没有内容相同的副本。}}"
   },
   "tools": {
     "add": "添加工具",
@@ -813,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "向 MCP 客户端开放团队，并选择它们可以访问的项目。客户端能看到的范围由所用 API 密钥决定。",
+    "description": "向 MCP 客户端开放团队，并选择它们可以访问的项目。客户端能看到的内容不会超过连接它的人。",
     "access": "MCP 访问",
     "accessHint": "关闭后，整个团队都无法通过 MCP 访问。",
     "managerOnly": "只有团队所有者或管理者可以修改。",
@@ -1085,6 +1109,9 @@
     "managerOnly": "由团队所有者和管理者以及工作区管理者更改。",
     "on": "开启",
     "off": "关闭",
+    "timezone": "时区",
+    "timezoneHint": "周期在此时区的午夜开始和结束。",
+    "timezoneSaved": "时区已保存",
     "pastKept": "已完成的周期保持不变。",
     "switchOn": {
       "title": "切换到团队周期",

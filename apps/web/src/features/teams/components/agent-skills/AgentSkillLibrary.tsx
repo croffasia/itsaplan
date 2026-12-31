@@ -2,8 +2,14 @@ import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ResourcePermissions } from '@/lib/api/endpoints/roles';
-import type { AgentSkill } from '@/lib/api/endpoints/agentSkills';
-import { useSkillsPageQuery, useDeleteSkill } from '@/services/agentSkills.service';
+import type {
+  AgentSkill,
+  SkillCopy,
+  SkillLibrary,
+  SkillListItem,
+  SkillScope,
+} from '@/lib/api/endpoints/agentSkills';
+import { useSkillsPageQuery } from '@/services/agentSkills.service';
 import FilterChips from '@/components/common/filters/FilterChips';
 import FilterMenu, { type FilterSection } from '@/components/common/filters/FilterMenu';
 import LoadFailed from '@/components/common/page/LoadFailed';
@@ -11,52 +17,58 @@ import PageCreateButton from '@/components/common/page/PageCreateButton';
 import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListPager from '@/components/common/ListPager';
 import { Button } from '@/components/ui/button';
 import { usePaging } from '@/hooks/usePaging';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
-import { emphasis } from '@/utils/emphasis';
+import { SkillDeleteDialog } from './SkillDeleteDialog';
 import { SkillEditDialog } from './SkillEditDialog';
 import { SkillRow } from './SkillRow';
 import { SkillTable } from './SkillTable';
 import TeamAgentSkillsEmpty from './TeamAgentSkillsEmpty';
+import { useCopyLabels } from './useCopyLabels';
 
 const SOURCES: AgentSkill['source'][] = ['github', 'upload', 'inline'];
 
-// The team's skill library as a table: reusable instructions the internal agents of
-// its projects load on demand. A skill is a SKILL.md plus optional reference files;
-// it can be written inline, uploaded, or imported from GitHub. Editing opens a separate
-// dialog that also manages the reference files.
-export default function TeamAgentSkills({
+const libraryOf = (copy: SkillCopy): SkillLibrary =>
+  copy.teamId === null ? { workspaceId: copy.workspaceId! } : { teamId: copy.teamId };
+
+export default function AgentSkillLibrary({
   header,
-  teamId,
+  library,
+  scope,
+  tabs,
   permissions,
   hasSkills,
   onCreate,
 }: {
-  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'wide'>;
-  teamId: number;
-  permissions: ResourcePermissions;
-  hasSkills: boolean;
+  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'docs' | 'wide'>;
+  library: SkillLibrary;
+  // Which of the skills a team can use are listed.
+  scope?: SkillScope;
+  // Given a way back to the first page, which a change of tab needs.
+  tabs?: (resetPage: () => void) => ReactNode;
+  permissions: Pick<ResourcePermissions, 'edit' | 'delete'>;
+  hasSkills?: boolean;
   // Opens the dialog that creates a skill, for whoever may.
   onCreate?: () => void;
 }) {
   const t = useTranslations('teams.skills');
-  const [editing, setEditing] = useState<AgentSkill | null>(null);
-  const [deleting, setDeleting] = useState<AgentSkill | null>(null);
+  const copyLabels = useCopyLabels('workspaceId' in library);
+  const [opened, setOpened] = useState<AgentSkill | null>(null);
+  const [deleting, setDeleting] = useState<{ skill: SkillListItem; copy?: SkillCopy } | null>(null);
   const paging = usePaging();
   const { search, setSearch, term } = useSearchTerm();
   const [sourceFilter, setSourceFilter] = useState<AgentSkill['source'][]>([]);
 
-  const skillsQuery = useSkillsPageQuery(teamId, {
+  const skillsQuery = useSkillsPageQuery(library, {
+    scope,
     search: term,
     sources: sourceFilter.length > 0 ? sourceFilter : undefined,
     ...paging.params,
   });
   const skills = skillsQuery.data?.items ?? [];
   const total = skillsQuery.data?.total ?? 0;
-  const deleteSkill = useDeleteSkill(teamId);
 
   function onSearchChange(next: string) {
     setSearch(next);
@@ -86,7 +98,7 @@ export default function TeamAgentSkills({
     list = <LoadFailed onRetry={() => void skillsQuery.refetch()} />;
   } else if (blank) {
     list = (
-      <TeamAgentSkillsEmpty>
+      <TeamAgentSkillsEmpty shared={scope === 'workspace'}>
         {onCreate && (
           <Button size="sm" className="h-8 gap-1.5" onClick={onCreate}>
             <Plus className="size-3.5" />
@@ -112,10 +124,14 @@ export default function TeamAgentSkills({
                 <SkillRow
                   key={skill.id}
                   skill={skill}
+                  copyLabels={copyLabels(skill)}
+                  copies={
+                    scope !== 'workspace' && skill.copies.length > 0 ? skill.copies : undefined
+                  }
                   canEdit={permissions.edit}
                   canDelete={permissions.delete}
-                  onEdit={() => setEditing(skill)}
-                  onDelete={() => setDeleting(skill)}
+                  onOpen={() => setOpened(skill)}
+                  onDelete={(copy) => setDeleting({ skill, copy })}
                 />
               ))}
             </SkillTable>
@@ -139,38 +155,35 @@ export default function TeamAgentSkills({
             }
           }
           create={
-            onCreate && hasSkills && <PageCreateButton label={t('newSkill')} onClick={onCreate} />
+            onCreate &&
+            (hasSkills ?? listed) && <PageCreateButton label={t('newSkill')} onClick={onCreate} />
           }
         >
           {listed && <FilterMenu sections={filters} onChange={onSourceFilterChange} />}
         </PageToolbar>
       }
     >
-      {list}
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        {tabs?.(paging.reset)}
+        {list}
+      </div>
 
-      {editing && (
+      {opened && (
         <SkillEditDialog
-          teamId={teamId}
-          skill={editing}
+          library={library}
+          skill={opened}
           canEdit={permissions.edit}
-          onClose={() => setEditing(null)}
+          onClose={() => setOpened(null)}
         />
       )}
 
       {deleting && (
-        <ConfirmDialog
-          title={t('delete')}
-          confirmLabel={t('delete')}
-          onConfirm={async () => {
-            await deleteSkill.mutateAsync(deleting.id);
-            setDeleting(null);
-          }}
+        <SkillDeleteDialog
+          library={deleting.copy ? libraryOf(deleting.copy) : library}
+          skill={deleting.skill}
+          copy={deleting.copy}
           onClose={() => setDeleting(null)}
-        >
-          <div className="text-sm text-muted-foreground">
-            {t.rich('deleteMessage', { name: deleting.name, ...emphasis })}
-          </div>
-        </ConfirmDialog>
+        />
       )}
     </SectionPageView>
   );

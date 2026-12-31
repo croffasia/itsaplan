@@ -137,7 +137,14 @@
     "moveChooseProject": "選擇專案",
     "moveColumn": "狀態",
     "moveColumnMatching": "匹配的狀態",
-    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期以及與本專案工作項目的關聯會被移除。計畫會保留。"
+    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。與本專案工作項目的關聯以及所有文件關聯都會被移除。目標專案啟用週期時，團隊週期會保留；專案週期會被移除。你能在目標專案中連結該計畫時，計畫會保留。不是目標專案成員的人會從負責人、委派對象、關注者和自訂欄位中移除。"
+  },
+  "shareTarget": {
+    "unavailable": "分享的內容已過期或無法開啟。請從原應用程式重新分享。",
+    "tooLarge": "每次最多可分享 10 個檔案，總大小不得超過 50 MB。",
+    "tooLong": "分享的文字過長。請選取較短的片段再分享。",
+    "noProject": "沒有可接收此內容的專案。",
+    "denied": "請選擇你可以建立工作項目的專案。"
   },
   "create": {
     "title": "新建工作項目",
@@ -152,7 +159,8 @@
     "noTemplates": "沒有範本。",
     "pickProject": "選擇專案",
     "subtaskTitle": "新建 {issue} 的子任務",
-    "submitShort": "新建"
+    "submitShort": "新建",
+    "cannotAttach": "請選擇你可以附加檔案的專案。"
   },
   "addBar": {
     "subtask": "子任務",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, other {拖放 # 個檔案}}",
     "dropHint": "新增到描述並作為工作項目附件",
     "insertShort": "插入",
-    "attachedCount": "{count, plural, other {已新增 # 個附件}}"
+    "attachedCount": "{count, plural, other {已新增 # 個附件}}",
+    "internal": "內部檔案，僅有權限的人可見。"
   },
   "checklists": {
     "title": "檢查清單",
@@ -263,6 +272,8 @@
     "you": "你",
     "commentAs": "以 {name} 的身分留言",
     "placeholder": "輸入留言…使用 @ 提及成員",
+    "internalPlaceholder": "內部留言…使用 @ 提及成員",
+    "internalDiscussion": "內部討論",
     "replyPlaceholder": "輸入回覆…使用 @ 提及成員",
     "replyTo": "回覆 {name}…使用 @ 提及成員",
     "posting": "正在發布…",
@@ -287,7 +298,14 @@
     "unsentHide": "不再顯示",
     "unsentPostHere": "只發在這裡",
     "unsentConnect": "連結 {provider}",
-    "openOnHost": "在 {provider} 中開啟"
+    "openOnHost": "在 {provider} 中開啟",
+    "visibility": {
+      "label": "誰能看到這則留言",
+      "everyone": "所有人",
+      "everyoneHint": "能檢視此工作項目的所有人",
+      "internal": "內部",
+      "internalHint": "僅限有權限的人"
+    }
   },
   "stats": {
     "title": "統計",
@@ -321,7 +339,8 @@
     "label": "週期",
     "search": "安排到週期…",
     "empty": "暫無週期。",
-    "none": "無週期"
+    "none": "無週期",
+    "open": "開啟週期"
   },
   "cycleHistory": {
     "title": "週期歷史"

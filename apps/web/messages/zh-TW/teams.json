@@ -49,6 +49,7 @@
     },
     "agentSkills": {
       "title": "技能",
+      "workspaceDescription": "此工作區的所有團隊都可以為自己的內建代理啟用這些技能。變更將從下次執行起生效。",
       "description": "你為內建代理開啟的可重複使用指令。"
     },
     "agentTools": {
@@ -439,7 +440,30 @@
     "skill": "技能",
     "description": "描述",
     "referenceCount": "{count, plural, other {# 個參考檔案}}",
-    "noAccess": "你沒有權限檢視該團隊的技能。"
+    "noAccess": "你沒有權限檢視該團隊的技能。",
+    "viewLabel": "檢視 {name}",
+    "sharedEmpty": "暫無共用技能",
+    "sharedManagers": "由工作區的所有者和管理者新增和編輯。",
+    "sharedManage": "在工作區中管理",
+    "createForTeam": "為團隊新建",
+    "createForWorkspace": "為工作區新建",
+    "teamEmpty": "此團隊暫無技能",
+    "duplicateInWorkspace": "工作區中有重複",
+    "duplicateInTeam": "團隊中有重複",
+    "duplicateInTeams": "{count, plural, other {# 個團隊中有重複}}",
+    "duplicateNamed": "{place}：{names}",
+    "sameNameInWorkspace": "工作區中有同名技能，內容不同",
+    "sameNameInTeam": "團隊中有同名技能，內容不同",
+    "sameNameInTeams": "{count, plural, other {# 個團隊中有同名技能，內容不同}}",
+    "sharedGoesFirst": "工作區中有同名技能。請開啟該技能，或重新命名此技能。",
+    "deleteInTeam": "從團隊 {team} 中刪除",
+    "deleteInWorkspace": "從工作區中刪除",
+    "deleteTeamCopy": "<b>{name}</b>將從團隊 {team} 中刪除。此操作無法復原。",
+    "deleteWorkspaceCopy": "<b>{name}</b>將從工作區中刪除。此操作無法復原。",
+    "textDiffers": "僅名稱相同，內容不同。",
+    "movedAgents": "{count, plural, other {# 個代理將改用內容相同的副本。}}",
+    "changedAgents": "{count, plural, other {# 個代理將改用名稱相同但內容不同的技能。}}",
+    "losingAgents": "{count, plural, other {# 個代理將失去此技能：其團隊沒有內容相同的副本。}}"
   },
   "tools": {
     "add": "新增工具",
@@ -813,7 +837,7 @@
   },
   "mcp": {
     "title": "MCP",
-    "description": "向 MCP 用戶端開放團隊，並選擇它們可以存取的專案。用戶端能看到的範圍由所用 API 金鑰決定。",
+    "description": "向 MCP 用戶端開放團隊，並選擇它們可以存取的專案。用戶端能看到的內容不會超過連接它的人。",
     "access": "MCP 存取",
     "accessHint": "關閉後，整個團隊都無法透過 MCP 存取。",
     "managerOnly": "只有團隊所有者或管理者可以修改。",
@@ -1085,6 +1109,9 @@
     "managerOnly": "由團隊擁有者和管理者以及工作區管理者變更。",
     "on": "開啟",
     "off": "關閉",
+    "timezone": "時區",
+    "timezoneHint": "週期在此時區的午夜開始和結束。",
+    "timezoneSaved": "時區已儲存",
     "pastKept": "已完成的週期保持不變。",
     "switchOn": {
       "title": "切換到團隊週期",

@@ -491,6 +491,24 @@ describe('workspace initiatives', () => {
       expect((await options(member.email.slice(0, 12))).data).toEqual([]);
     });
 
+    it('marks a deactivated account, which may not be made the owner', async () => {
+      const { asOwner, owner, workspaceId } = await setup();
+      const leaver = await joinProject(asOwner, 'MKT', { name: 'Lea Leaver' });
+      expect((await asOwner.god.users({ userId: leaver.userId }).deactivate.post()).status).toBe(
+        200,
+      );
+
+      const options = await workspace(asOwner, workspaceId).owners.options.get();
+      expect(options.data).toMatchObject([
+        { userId: leaver.userId, active: false },
+        { userId: owner.userId, active: true },
+      ]);
+      const made = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .initiatives.post({ title: 'Launch', ownerUserId: leaver.userId });
+      expect(made.status).toBe(400);
+    });
+
     it('is closed to a person outside the workspace', async () => {
       const { workspaceId } = await setup();
       const stranger = authedApi((await signUpTestUser()).cookie);
@@ -653,6 +671,25 @@ describe('workspace initiatives', () => {
         ['at_risk', 0],
         ['on_track', 1],
         ['none', 0],
+      ]);
+    });
+
+    it('only carries the initiative labels of the issue project on each board', async () => {
+      const { asOwner, mkt, des } = await setup();
+      const marketing = asOwner.projects({ projectKey: 'MKT' });
+      const design = asOwner.projects({ projectKey: 'DES' });
+      const first = (await marketing.labels.post({ name: 'Operations' })).data!.id;
+      const second = (await design.labels.post({ name: 'Design' })).data!.id;
+      const initiativeId = (await marketing.initiatives.post({ title: 'March' })).data!.id;
+      await issueIn(asOwner, 'MKT', mkt, initiativeId);
+      await issueIn(asOwner, 'DES', des, initiativeId);
+      const before = (await marketing.issues.board.get()).data!;
+      await asOwner.initiatives({ initiativeId }).patch({ labelIds: [first, second] });
+      const after = (await marketing.issues.board.get()).data!;
+      expect(after.boardRev).not.toEqual(before.boardRev);
+      expect(after.issues[0].initiativeLabelIds).toEqual([first]);
+      expect((await design.issues.board.get()).data!.issues[0].initiativeLabelIds).toEqual([
+        second,
       ]);
     });
 

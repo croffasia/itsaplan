@@ -119,6 +119,7 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
     <SectionPageView
       title={t('sections.agentTools.title')}
       description={t('sections.agentTools.description')}
+      docs="tools"
       wide
       toolbar={
         <PageToolbar

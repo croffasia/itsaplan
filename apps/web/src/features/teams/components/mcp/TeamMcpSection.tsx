@@ -28,7 +28,7 @@ export default function TeamMcpSection({ teamId }: { teamId: number }) {
   const busy = update.isPending;
 
   return (
-    <SectionPageView title={t('title')} description={t('description')}>
+    <SectionPageView title={t('title')} description={t('description')} docs="mcp-server">
       <div className="space-y-8">
         <div className="flex items-center justify-between gap-6 rounded-lg bg-muted/40 px-4 py-3.5">
           <div className="space-y-0.5">
@@ -51,6 +51,8 @@ export default function TeamMcpSection({ teamId }: { teamId: number }) {
 
         {enabled && (
           <>
+            <McpConnectionGuide />
+
             <section className="space-y-3">
               <div className="border-b pb-1">
                 <span className="text-xs font-medium text-muted-foreground">{t('projects')}</span>
@@ -91,8 +93,6 @@ export default function TeamMcpSection({ teamId }: { teamId: number }) {
                 </ul>
               )}
             </section>
-
-            <McpConnectionGuide method="apiKey" />
           </>
         )}
       </div>

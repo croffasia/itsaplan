@@ -137,7 +137,14 @@
     "moveChooseProject": "Pilih proyek",
     "moveColumn": "Status",
     "moveColumnMatching": "Status yang sesuai",
-    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Cycle dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada."
+    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Tautan ke isu di proyek ini dan semua tautan ke halaman Dokumen dihapus. Cycle tim tetap ada jika proyek tujuan memakai cycle; cycle proyek dihapus. Inisiatif tetap ada jika Anda dapat menautkannya di proyek tujuan. Orang yang bukan anggota proyek tujuan dihapus sebagai penerima tugas, delegasi, dan pemantau, serta dari bidang kustom."
+  },
+  "shareTarget": {
+    "unavailable": "Konten yang dibagikan sudah kedaluwarsa atau tidak dapat dibuka. Bagikan lagi dari aplikasi asal.",
+    "tooLarge": "Bagikan hingga 10 file dengan ukuran total maksimal 50 MB sekaligus.",
+    "tooLong": "Teks yang dibagikan terlalu panjang. Bagikan bagian yang lebih pendek.",
+    "noProject": "Tidak ada proyek yang tersedia untuk konten ini.",
+    "denied": "Pilih proyek tempat Anda dapat membuat issue."
   },
   "create": {
     "title": "Issue baru",
@@ -152,7 +159,8 @@
     "noTemplates": "Tidak ada templat.",
     "pickProject": "Pilih proyek",
     "subtaskTitle": "Subtugas baru dari {issue}",
-    "submitShort": "Buat"
+    "submitShort": "Buat",
+    "cannotAttach": "Pilih proyek tempat Anda dapat melampirkan file."
   },
   "addBar": {
     "subtask": "Subtugas",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, one {Letakkan file} other {Letakkan # file}}",
     "dropHint": "Ditambahkan ke deskripsi dan dilampirkan ke issue",
     "insertShort": "Sisipkan",
-    "attachedCount": "{count, plural, one {# file terlampir} other {# file terlampir}}"
+    "attachedCount": "{count, plural, one {# file terlampir} other {# file terlampir}}",
+    "internal": "File internal. Hanya orang yang punya akses yang melihatnya."
   },
   "checklists": {
     "title": "Daftar periksa",
@@ -263,6 +272,8 @@
     "you": "Anda",
     "commentAs": "Beri komentar sebagai {name}",
     "placeholder": "Tulis komentar… gunakan @ untuk menyebut",
+    "internalPlaceholder": "Komentar internal… gunakan @ untuk menyebut",
+    "internalDiscussion": "Diskusi internal",
     "replyPlaceholder": "Tulis balasan… gunakan @ untuk menyebut",
     "replyTo": "Balas ke {name}… gunakan @ untuk menyebut",
     "posting": "Mengirim…",
@@ -287,7 +298,14 @@
     "unsentHide": "Jangan tampilkan lagi",
     "unsentPostHere": "Posting di sini saja",
     "unsentConnect": "Hubungkan {provider}",
-    "openOnHost": "Buka di {provider}"
+    "openOnHost": "Buka di {provider}",
+    "visibility": {
+      "label": "Siapa yang melihat komentar",
+      "everyone": "Semua orang",
+      "everyoneHint": "Siapa pun yang bisa melihat item ini",
+      "internal": "Internal",
+      "internalHint": "Hanya orang yang punya akses"
+    }
   },
   "stats": {
     "title": "Statistik",
@@ -321,7 +339,8 @@
     "label": "Cycle",
     "search": "Rencanakan ke dalam cycle…",
     "empty": "Tidak ada cycle.",
-    "none": "Tanpa cycle"
+    "none": "Tanpa cycle",
+    "open": "Buka cycle"
   },
   "cycleHistory": {
     "title": "Riwayat cycle"

@@ -61,13 +61,14 @@ import {
   uploadAvatarImage,
 } from '#modules/avatars/service';
 import { deleteObjects } from '@repo/storage';
+import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 import {
   assertMayCreateTeam,
   projectGrant,
   workspaceGrant,
   workspaceGrants,
   getWorkspaceRole,
-  workspaceAvatars,
+  deleteWorkspace,
   workspaceHoldsWork,
   withSlugConflict,
 } from '#modules/workspaces/service';
@@ -109,6 +110,8 @@ export interface TeamRow {
   mcpEnabled: boolean;
   // Whether the team plans in team cycles instead of cycles of each project.
   teamCycles: boolean;
+  // Where the days of its cycles, and of its projects' cycles, start and end.
+  timezone: string;
   // Whether the team still sends notifications through settings of its own instead of its
   // workspace's.
   ownNotificationSettings: boolean;
@@ -291,6 +294,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       image: team.image,
       mcpEnabled: team.mcpEnabled,
       teamCycles: team.teamCycles,
+      timezone: team.timezone,
       ownNotificationSettings: isNotNull(teamNotificationSetting.teamId).mapWith(Boolean),
       role: teamMember.role,
       source: teamMember.source,
@@ -406,6 +410,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       ref: teamRef(row),
       mcpEnabled: row.mcpEnabled,
       teamCycles: row.teamCycles,
+      timezone: row.timezone ?? DEFAULT_TIMEZONE,
       ownNotificationSettings: row.ownNotificationSettings,
       role: standing,
       via: access.via,
@@ -974,7 +979,14 @@ export async function createTeam(
   return withSlugConflict(() =>
     db.transaction(async (tx) => {
       await releaseSlug(tx, slug);
-      const { team: row, membership } = await insertOwnedTeam(tx, workspaceId, name, ownerId, slug);
+      const { team: row, membership } = await insertOwnedTeam(
+        tx,
+        workspaceId,
+        name,
+        ownerId,
+        slug,
+        DEFAULT_TIMEZONE,
+      );
       const [space] = await tx
         .select({ slug: workspace.slug })
         .from(workspace)
@@ -990,6 +1002,7 @@ export async function createTeam(
         ref: teamRef(row),
         mcpEnabled: row.mcpEnabled,
         teamCycles: row.teamCycles,
+        timezone: row.timezone ?? DEFAULT_TIMEZONE,
         ownNotificationSettings: false,
         role: 'owner',
         via: 'member',
@@ -1384,9 +1397,7 @@ export async function releaseWorkspaces(userId: string): Promise<void> {
   const successor = instanceOwner?.id;
   for (const { workspaceId } of owned) {
     if (!(await workspaceHoldsWork(workspaceId))) {
-      const avatars = await workspaceAvatars(workspaceId);
-      await db.delete(workspace).where(eq(workspace.id, workspaceId));
-      await deleteUnusedAvatars(avatars);
+      await deleteWorkspace(workspaceId, userId);
       continue;
     }
     if (!successor || successor === userId) continue;

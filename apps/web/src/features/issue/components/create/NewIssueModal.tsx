@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { type Editor } from '@tiptap/react';
 import { MoreHorizontal } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueTemplate } from '@/lib/api/endpoints/issueTemplates';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { Project, ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { CycleRef, Issue, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
 import { assignableMembers, newIssueInput, type NewIssueDefaults } from '@/utils/project';
 import { parseDate } from '@/utils/dates';
 import { cn } from '@/lib/utils';
+import { viewerCan } from '@/utils/permissions';
 import { useSession } from '@/lib/auth-client';
 import { useCreateIssue, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import { fieldDefsForType } from '@/utils/fieldDefs';
@@ -58,9 +60,20 @@ import ProjectTitlePick from '@/components/common/fields/ProjectTitlePick';
 import NewIssuePhoneBar from './NewIssuePhoneBar';
 import { useTranslations } from 'next-intl';
 
+// What the person has written so far, for the form of another project.
+export interface NewIssueDraft {
+  title: string;
+  description: string;
+  files: File[];
+}
+
 export default function NewIssueModal({
   project,
   defaults,
+  initialFiles,
+  refusal,
+  beforeCreate,
+  createOnEnter = true,
   heading,
   relation,
   projectChoices,
@@ -70,14 +83,20 @@ export default function NewIssueModal({
 }: {
   project: ProjectDetail;
   defaults: NewIssueDefaults;
+  initialFiles?: File[];
+  // Why this issue cannot be created in this project. Shown in the form and blocks it.
+  refusal?: string | null;
+  beforeCreate?: () => Promise<void>;
+  // Off where the text can come from someone else: a held Enter would create the issue unread.
+  createOnEnter?: boolean;
   // The header's words for an issue created from another one ("New subtask of ISS-12").
   heading?: string;
   // How it relates to the issue it is created from ("Blocked by ISS-12").
   relation?: string;
-  // On a board: the projects the issue can be created in. Picking another one opens the
-  // dialog again for that project.
-  projectChoices?: ProjectDetail[];
-  onProjectChange?: (projectId: number) => void;
+  // The projects the issue can be created in, when it is not tied to one. Picking another one
+  // opens the dialog again for that project, once the returned promise is done.
+  projectChoices?: Project[];
+  onProjectChange?: (projectId: number, written: NewIssueDraft) => void | Promise<void>;
   onClose: () => void;
   onCreated: (created: Issue) => void;
 }) {
@@ -114,7 +133,10 @@ export default function NewIssueModal({
   const [dueDate, setDueDate] = useState(initial.dueDate ?? '');
   const [labelIds, setLabelIds] = useState<number[]>(initial.labelIds ?? []);
   const [error, setError] = useState<string | null>(null);
+  const submitting = useRef(false);
   const [saving, setSaving] = useState(false);
+  const [movingTo, setMovingTo] = useState<Project | null>(null);
+  const busy = saving || movingTo !== null;
   const { fullscreen, onToggleFullscreen } = useModalFullscreen();
   const isMobile = useIsMobile();
 
@@ -145,7 +167,7 @@ export default function NewIssueModal({
   const createIssue = useCreateIssue();
   const updateIssue = useUpdateIssue(project.project.ref);
   const setFieldValueMutation = useSetFieldValue(project.project.ref);
-  const attachments = useNewIssueAttachments();
+  const attachments = useNewIssueAttachments(initialFiles);
 
   // The description editor instance, so a file dropped or pasted anywhere on the
   // modal (not just onto the editor box) can be inserted at the cursor.
@@ -188,6 +210,7 @@ export default function NewIssueModal({
   }
 
   function insertFilesIntoBody(files: FileList) {
+    if (submitting.current || movingTo) return;
     const editor = activeBodyEditor();
     // No editor on screen: still attach the files, they can be inserted later.
     if (!editor) {
@@ -199,7 +222,8 @@ export default function NewIssueModal({
 
   const { draggedFiles, dragHandlers } = useFileDragZone(insertFilesIntoBody);
 
-  useFilePaste(insertFilesIntoBody);
+  const canAttach = viewerCan(project, 'attachments', 'create');
+  useFilePaste(canAttach ? insertFilesIntoBody : null);
 
   const [addFieldOpen, setAddFieldOpen] = useState(false);
 
@@ -216,14 +240,19 @@ export default function NewIssueModal({
   const latestStart = parseDate(dueDate);
   const earliestDue = parseDate(startDate);
 
-  const errorMessage = error ?? attachments.error;
+  // Files the person may not add here come from a share or from the project picked before.
+  const filesRefused = attachments.pending.length > 0 && !canAttach ? t('cannotAttach') : null;
+  const refused = refusal ?? filesRefused;
+  const errorMessage = refused ?? error ?? attachments.error;
   const bodyDefs = fieldDefs.filter((d) => d.showInBody);
   const propertyDefs = fieldDefs.filter((d) => !d.showInBody);
   const activeDefs = propertyDefs.filter((d) => activeFieldIds.includes(d.id));
   const availableDefs = propertyDefs.filter((d) => !activeFieldIds.includes(d.id));
   const isInvalid = (def: CustomField) => invalidFieldIds.includes(def.id);
   const canSubmit =
-    !saving &&
+    !busy &&
+    !refused &&
+    !attachments.blocked &&
     title.trim() !== '' &&
     !pointsInvalid &&
     !minutesInvalid &&
@@ -250,7 +279,7 @@ export default function NewIssueModal({
     setTemplate(next);
     setApplyCount((n) => n + 1);
     if (next.titleTemplate) setTitle(next.titleTemplate);
-    setDescription(next.descriptionTemplate);
+    if (next.descriptionTemplate) setDescription(next.descriptionTemplate);
     if (next.columnId != null) setColumnId(next.columnId);
     if (next.typeId != null) setTypeId(next.typeId);
     if (next.priority != null) setPriority(next.priority);
@@ -263,15 +292,36 @@ export default function NewIssueModal({
     if (next.labelIds.length > 0) setLabelIds(next.labelIds);
   }
 
+  async function changeProject(picked: Project) {
+    if (busy) return;
+    setMovingTo(picked);
+    setError(null);
+    try {
+      await onProjectChange?.(picked.id, {
+        title,
+        description: attachments.resolveEmbeds(description),
+        files: attachments.pending.map((item) => item.file),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMovingTo(null);
+    }
+  }
+
   async function submit() {
+    if (!canSubmit || submitting.current) return;
     // The body shows one section at a time, so the field to correct may be off screen.
     if (bodyDefs.some(isInvalid)) {
       setBodySection(OTHER_SECTION);
       return;
     }
+    const focused = document.activeElement;
+    submitting.current = true;
     setSaving(true);
     setError(null);
     try {
+      if (beforeCreate) await beforeCreate();
       const initialDescription = attachments.resolveEmbeds(description).trim();
       let created = await createIssue.mutateAsync({
         projectKey: project.project.ref,
@@ -302,7 +352,8 @@ export default function NewIssueModal({
       const rewrite = (markdown: string) => attachments.resolveEmbeds(markdown, storedUrls);
 
       const body = rewrite(description).trim();
-      if (body !== initialDescription) {
+      // Without the right to edit the issue its files stay in the attachments panel alone.
+      if (body !== initialDescription && viewerCan(project, 'work_items', 'edit')) {
         // The new issue is already visible. If someone edited it during upload,
         // keep their description and leave the files in the attachments panel.
         created = await updateIssue
@@ -329,7 +380,10 @@ export default function NewIssueModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setSaving(false);
+      submitting.current = false;
+      // The form is inert while it saves and loses the focus, which Enter needs to try again.
+      flushSync(() => setSaving(false));
+      if (focused instanceof HTMLElement) focused.focus();
     }
   }
 
@@ -340,6 +394,7 @@ export default function NewIssueModal({
   // No dependency array: the handler reads the state of the current render, so React
   // registers it again after every render.
   useEffect(() => {
+    if (!createOnEnter) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.isComposing)
         return;
@@ -360,10 +415,10 @@ export default function NewIssueModal({
 
   const place = (
     <ProjectTitlePick
-      value={project.project}
-      projects={(projectChoices ?? []).map((choice) => choice.project)}
+      value={movingTo ?? project.project}
+      projects={projectChoices ?? []}
       label={t('pickProject')}
-      onChange={(picked) => onProjectChange?.(picked.id)}
+      onChange={(picked) => void changeProject(picked)}
     />
   );
   const templatePill = project.issueTemplates.length > 0 && (
@@ -373,7 +428,7 @@ export default function NewIssueModal({
       onApply={applyTemplate}
     />
   );
-  const attachButton = (
+  const attachButton = canAttach && (
     <div className="-ms-2">
       <IssueAttachButton onPick={attachments.attach} />
     </div>
@@ -390,7 +445,7 @@ export default function NewIssueModal({
   return (
     // React sends the dialog's events here through its portal, so files may be dropped anywhere
     // on it, the header and the footer included.
-    <div className="contents" {...dragHandlers}>
+    <div className="contents" {...(canAttach ? dragHandlers : {})}>
       <Modal
         title={heading ?? t('title')}
         description={relation}
@@ -405,7 +460,13 @@ export default function NewIssueModal({
             />
           ) : undefined
         }
-        headerAction={templatePill && <div className="max-w-40 shrink-0">{templatePill}</div>}
+        headerAction={
+          templatePill && (
+            <div inert={busy} className="max-w-40 shrink-0">
+              {templatePill}
+            </div>
+          )
+        }
         scope={place}
         onClose={onClose}
         // The controls of the header come before the title in the DOM, so the title has to
@@ -420,13 +481,15 @@ export default function NewIssueModal({
         footer={
           !isMobile && (
             <>
-              {attachButton}
-              {attachmentStrip && (
-                <>
-                  <span className="h-6 w-px shrink-0 bg-border" />
-                  {attachmentStrip}
-                </>
-              )}
+              <div className="contents" inert={busy}>
+                {attachButton}
+                {attachmentStrip && (
+                  <>
+                    <span className="h-6 w-px shrink-0 bg-border" />
+                    {attachmentStrip}
+                  </>
+                )}
+              </div>
               <Button className="ms-auto" disabled={!canSubmit} onClick={submit}>
                 {t('submit')}
               </Button>
@@ -434,7 +497,7 @@ export default function NewIssueModal({
           )
         }
       >
-        <div className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
+        <div inert={busy} className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
           {draggedFiles !== null && <NewIssueDropOverlay count={draggedFiles} />}
           <input
             ref={titleRef}
@@ -466,7 +529,7 @@ export default function NewIssueModal({
                 if (editor) fieldEditors.current.set(id, editor);
                 else fieldEditors.current.delete(id);
               }}
-              uploadFile={attachments.uploadFile}
+              uploadFile={canAttach ? attachments.uploadFile : undefined}
             />
           </div>
 

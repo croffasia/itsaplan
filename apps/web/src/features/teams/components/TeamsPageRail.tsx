@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-// One rail of TeamsPageView. The caller sets its width.
+// One rail of TeamsPageView. The caller sets its width. Below `lg` TeamsMenu stands in for
+// the rails.
 export default function TeamsPageRail({
   className,
   children,
@@ -10,12 +11,7 @@ export default function TeamsPageRail({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        'shrink-0 border-b p-3 lg:overflow-y-auto lg:border-e lg:border-b-0',
-        className,
-      )}
-    >
+    <div className={cn('hidden shrink-0 overflow-y-auto border-e p-3 lg:block', className)}>
       {children}
     </div>
   );

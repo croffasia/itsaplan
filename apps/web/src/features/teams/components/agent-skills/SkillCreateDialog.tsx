@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search, TriangleAlert, X } from 'lucide-react';
 import type {
   AgentSkill,
+  SkillLibrary,
   GithubSkillCandidate,
   NewSkillInput,
 } from '@/lib/api/endpoints/agentSkills';
@@ -14,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useCreateSkill, useDiscoverGithubSkills } from '@/services/agentSkills.service';
 import { useTranslations } from 'next-intl';
+import SkillWorkspaceName from './SkillWorkspaceName';
 
 type Source = 'inline' | 'upload' | 'github';
 
@@ -38,17 +40,19 @@ function countOccurrences(haystack: string, needle: string): number {
 // two steps: discover the skills at a URL, then pick which ones to import. Each
 // picked skill is imported as its own row (SKILL.md plus its markdown references).
 export function SkillCreateDialog({
-  teamId,
+  library,
   onCreated,
   onClose,
 }: {
-  teamId: number;
+  library: SkillLibrary;
   // Given the skills the dialog created, before it closes.
   onCreated?: (skills: AgentSkill[]) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('teams.skills');
   const tCommon = useTranslations('common');
+  const scope =
+    'workspaceId' in library ? <SkillWorkspaceName workspaceId={library.workspaceId} /> : undefined;
   const [source, setSource] = useState<Source>('inline');
   const [markdown, setMarkdown] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
@@ -86,8 +90,8 @@ export function SkillCreateDialog({
       .map((r) => r.c);
   }, [candidates, query]);
 
-  const create = useCreateSkill(teamId);
-  const discover = useDiscoverGithubSkills(teamId);
+  const create = useCreateSkill(library);
+  const discover = useDiscoverGithubSkills(library);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -186,7 +190,7 @@ export function SkillCreateDialog({
   // The GitHub selection step replaces the rest of the form once skills are found.
   if (source === 'github' && candidates) {
     return (
-      <Modal title={t('importTitle')} onClose={onClose} wide>
+      <Modal title={t('importTitle')} scope={scope} onClose={onClose} wide>
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground">
@@ -273,7 +277,7 @@ export function SkillCreateDialog({
   }
 
   return (
-    <Modal title={t('newSkill')} onClose={onClose} wide>
+    <Modal title={t('newSkill')} scope={scope} onClose={onClose} wide>
       <Tabs value={source} onValueChange={(v) => setSource(v as Source)}>
         <TabsList variant="line">
           <TabsTrigger value="inline">{t('tabInline')}</TabsTrigger>

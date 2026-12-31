@@ -116,6 +116,8 @@ export default function MarkdownEditor({
   const selfHandle = session?.user.username ?? '';
   const selfHandleRef = useRef(selfHandle);
   selfHandleRef.current = selfHandle;
+  const placeholderRef = useRef(placeholder);
+  placeholderRef.current = placeholder;
   const editableRef = useRef(editable);
   editableRef.current = editable;
   const onSubmitRef = useRef(onSubmit);
@@ -149,7 +151,7 @@ export default function MarkdownEditor({
       // Replaces StarterKit's plain code block, keeping the node name codeBlock.
       StarterKit.configure(editorStarterKitOptions),
       CodeBlock,
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({ placeholder: () => placeholderRef.current ?? '' }),
       // Ahead of HardBreak, which takes Mod-Enter for a line break.
       Extension.create({
         name: 'submitShortcut',
@@ -267,7 +269,9 @@ export default function MarkdownEditor({
         return pasteMarkdown(editor, event.clipboardData);
       },
     },
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor, transaction }) => {
+      // Opening a text that ends in a list adds an empty paragraph under it: not an edit.
+      if (!transaction.docChanged) return;
       changedRef.current = true;
       onChange?.(editor.storage.markdown.getMarkdown());
     },

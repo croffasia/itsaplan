@@ -3,8 +3,12 @@ import { auth } from '@repo/auth';
 import { getStorageSettings } from '@repo/db';
 import { api, apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { createAgent } from '#tests/helpers/agents';
 import { resetDb } from '#tests/helpers/db';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { joinProject } from '#tests/helpers/members';
+import { createRole } from '#tests/helpers/roles';
+import { actFor } from '#modules/agents/core/run-initiator';
 
 // Attachments feature: metadata in Postgres, bytes in the object store (shared/
 // s3.ts against a real RustFS — see the Tests setup for S3_* env). This is the
@@ -615,6 +619,50 @@ describe('attachments', () => {
       // Turning the setting off restores public downloads.
       await asGod.god['storage-settings'].put({ requireAttachmentAuth: false });
       expect((await api.attachments({ publicId }).raw.get()).status).toBe(200);
+    });
+
+    it('hides internal attachments on the raw route from callers without internal_comments read', async () => {
+      const { asOwner, issueId } = await setupIssue();
+      await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+
+      const internalUpload = await asOwner.issues({ issueId }).attachments.post({
+        file: new File(['internal-bytes'], 'secret.png', { type: 'image/png' }),
+        internal: true,
+      });
+      expect(internalUpload.status).toBe(201);
+      const publicId = internalUpload.data!.id;
+
+      const clientRole = await createRole(asOwner, 'MKT', {
+        name: 'Client',
+        permissions: { work_items: { read: true }, internal_comments: {} },
+      });
+      const client = await joinProject(asOwner, 'MKT', { roleId: clientRole.data!.id });
+
+      const clientRes = await client.api.attachments({ publicId }).raw.get();
+      expect(clientRes.status).toBe(404);
+      expect(clientRes.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(clientRes.response.headers.get('vary')).toContain('Cookie');
+
+      // An agent with internal_comments read acting for a client cannot download it either.
+      const { apiKey } = (
+        await createAgent(asOwner, 'MKT', { name: 'Helper', username: 'helper', kind: 'external' })
+      ).data!;
+      const agentForClient = await actFor({ initiator: client.userId, runId: null }, () =>
+        apiKeyApi(apiKey!).attachments({ publicId }).raw.get(),
+      );
+      expect(agentForClient.status).toBe(404);
+
+      const ownerRes = await asOwner.attachments({ publicId }).raw.get();
+      expect(ownerRes.status).toBe(200);
+      expect(String(ownerRes.data)).toBe('internal-bytes');
+
+      // Embedding the file in a non-internal comment opens it to project readers.
+      await asOwner
+        .issues({ issueId })
+        .comments.post({ body: `Shared ![secret](/media${internalUpload.data!.url})` });
+      const openedRes = await client.api.attachments({ publicId }).raw.get();
+      expect(openedRes.status).toBe(200);
+      expect(String(openedRes.data)).toBe('internal-bytes');
     });
   });
 });

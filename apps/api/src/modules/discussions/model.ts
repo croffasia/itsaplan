@@ -102,6 +102,9 @@ export const DiscussionResponse = t.Object({
   openThreads: t.Number(),
   following: t.Boolean(),
   canComment: t.Boolean(),
+  canCommentInternally: t.Boolean({
+    description: 'Whether the viewer may write internal comments, which only an issue has.',
+  }),
   canAttach: t.Boolean({
     description: "Whether the viewer may add files to the object, which a message's files go to.",
   }),
@@ -122,6 +125,7 @@ export const DiscussionMessageResponse = t.Object({
     agent: t.Boolean(),
   }),
   body: t.Nullable(t.String()),
+  internal: t.Boolean({ description: 'An internal comment on an issue.' }),
   replyTo: t.Nullable(
     t.Object({ id: t.String(), authorName: t.Nullable(t.String()), body: t.String() }),
   ),

@@ -1,5 +1,6 @@
 import { forgetPersonalWorkspace } from '@repo/auth';
 import {
+  agentSkill,
   aiAgent,
   db,
   documentAsset,
@@ -42,6 +43,7 @@ import {
   forgetWorkspaceLocks,
   lockedWorkspaceIds,
 } from '#shared/workspace-locks';
+import { workspaceSkillObjectKeys } from '#modules/agents/skills/service';
 import { getAgentSettings, getSharingSettings } from '#modules/settings/service';
 import {
   deleteUnusedAvatars,
@@ -362,10 +364,11 @@ function docsPageOf(workspaceId: number) {
   return and(eq(projectDocument.workspaceId, workspaceId), isNull(projectDocument.projectId))!;
 }
 
-// Whether the workspace holds people's work: an initiative, a Docs page, or a team of it with a
-// project or an AI agent. A workspace without any goes with its owner's deleted account.
+// When its owner deletes their account, keep the workspace for its remaining users
+// if it holds work, including shared instructions without an agent yet.
 export async function workspaceHoldsWork(workspaceId: number): Promise<boolean> {
   if (await holdsTeamWork(workspaceId)) return true;
+  if (await db.$count(agentSkill, eq(agentSkill.workspaceId, workspaceId))) return true;
   return (await db.$count(projectDocument, eq(projectDocument.workspaceId, workspaceId))) > 0;
 }
 
@@ -422,7 +425,7 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
       'Delete the projects and AI agents of its teams and its initiatives first',
     );
   }
-  const { pageKeys, avatars } = await db.transaction(async (tx) => {
+  const { keys, avatars } = await db.transaction(async (tx) => {
     // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
     await lockWorkspaceStorage(tx, workspaceId);
     const assets = await tx
@@ -430,20 +433,21 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
       .from(documentAsset)
       .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
       .where(eq(projectDocument.workspaceId, workspaceId));
+    const skillKeys = await workspaceSkillObjectKeys(workspaceId, tx);
     const avatars = await workspaceAvatars(workspaceId, tx);
     await tx.delete(workspace).where(eq(workspace.id, workspaceId));
-    return { pageKeys: assets.map((asset) => asset.s3Key), avatars };
+    return { keys: [...skillKeys, ...assets.map((asset) => asset.s3Key)], avatars };
   });
-  await deleteObjects(pageKeys);
+  await deleteObjects(keys);
   await deleteUnusedAvatars(avatars);
   forgetPersonalWorkspace(ownerId);
   forgetWorkspaceLocks();
 }
 
 // The avatars of the workspace and of its teams, read before a delete removes their rows.
-export async function workspaceAvatars(
+async function workspaceAvatars(
   workspaceId: number,
-  executor: DbExecutor = db,
+  executor: DbExecutor,
 ): Promise<(string | null)[]> {
   const rows = await executor
     .select({ own: workspace.image, team: team.image })
@@ -636,11 +640,17 @@ function workspacePeople(workspaceId: number): SQL {
 
 const CANDIDATE_LIMIT = 20;
 
-// The people of the workspace: those in one of its teams, and its owner and admins.
+// The people of the workspace: those in one of its teams, and its owner and admins. A
+// deactivated account is listed, marked, so a filter still finds what it owns.
 export async function listWorkspacePeople(workspaceId: number, search?: string) {
   const term = search?.trim();
   return db
-    .select({ userId: user.id, name: user.name, image: user.image })
+    .select({
+      userId: user.id,
+      name: user.name,
+      image: user.image,
+      active: sql<boolean>`${user.active} is not false`,
+    })
     .from(user)
     .where(
       and(

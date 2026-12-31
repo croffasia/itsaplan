@@ -137,7 +137,14 @@
     "moveChooseProject": "选择项目",
     "moveColumn": "状态",
     "moveColumnMatching": "匹配的状态",
-    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期以及与本项目事项的关联会被移除。计划会保留。"
+    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。与本项目事项的关联以及所有文档关联都会被移除。目标项目启用周期时，团队周期会保留；项目周期会被移除。你能在目标项目中关联该计划时，计划会保留。不是目标项目成员的人会从负责人、委派对象、关注者和自定义字段中移除。"
+  },
+  "shareTarget": {
+    "unavailable": "分享的内容已过期或无法打开。请从原应用重新分享。",
+    "tooLarge": "每次最多可分享 10 个文件，总大小不超过 50 MB。",
+    "tooLong": "分享的文本过长。请选择较短的片段再分享。",
+    "noProject": "没有可接收此内容的项目。",
+    "denied": "请选择你可以创建工作项的项目。"
   },
   "create": {
     "title": "新建工作项",
@@ -152,7 +159,8 @@
     "noTemplates": "没有模板。",
     "pickProject": "选择项目",
     "subtaskTitle": "新建 {issue} 的子任务",
-    "submitShort": "新建"
+    "submitShort": "新建",
+    "cannotAttach": "请选择你可以添加附件的项目。"
   },
   "addBar": {
     "subtask": "子任务",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, other {拖放 # 个文件}}",
     "dropHint": "添加到描述并作为工作项附件",
     "insertShort": "插入",
-    "attachedCount": "{count, plural, other {已添加 # 个附件}}"
+    "attachedCount": "{count, plural, other {已添加 # 个附件}}",
+    "internal": "内部文件，仅有权限的人可见。"
   },
   "checklists": {
     "title": "检查清单",
@@ -263,6 +272,8 @@
     "you": "你",
     "commentAs": "以 {name} 的身份评论",
     "placeholder": "输入评论…使用 @ 提及成员",
+    "internalPlaceholder": "内部评论…使用 @ 提及成员",
+    "internalDiscussion": "内部讨论",
     "replyPlaceholder": "输入回复…使用 @ 提及成员",
     "replyTo": "回复 {name}…使用 @ 提及成员",
     "posting": "正在发布…",
@@ -287,7 +298,14 @@
     "unsentHide": "不再显示",
     "unsentPostHere": "只发在这里",
     "unsentConnect": "连接 {provider}",
-    "openOnHost": "在 {provider} 中打开"
+    "openOnHost": "在 {provider} 中打开",
+    "visibility": {
+      "label": "谁能看到这条评论",
+      "everyone": "所有人",
+      "everyoneHint": "能查看此工作项的所有人",
+      "internal": "内部",
+      "internalHint": "仅限有权限的人"
+    }
   },
   "stats": {
     "title": "统计",
@@ -321,7 +339,8 @@
     "label": "周期",
     "search": "安排到周期…",
     "empty": "暂无周期。",
-    "none": "无周期"
+    "none": "无周期",
+    "open": "打开周期"
   },
   "cycleHistory": {
     "title": "周期历史"

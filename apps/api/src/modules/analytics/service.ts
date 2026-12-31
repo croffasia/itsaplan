@@ -19,6 +19,8 @@ import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } fro
 import { HttpError, iso } from '#shared/lib';
 import type { AgentRunTrigger } from '#modules/agents/model';
 import type { ActorSource } from '#modules/issues/activity';
+import { runVisibleTo } from '#modules/agents/core/run-visibility';
+import { internalCommentProjects, shownEntriesAcross } from '#modules/issues/internal-comments';
 
 // Read-only metrics for the dashboards feature, each counted over a list of projects: one for
 // a project's dashboard, several for one under Home. Every figure is derived from the
@@ -313,6 +315,7 @@ export function pulseRows(unit: PulseUnit): number {
 // tokens are whitelisted, so the raw interpolation is injection-safe.
 export async function getPulse(
   projectIds: number[],
+  viewerId: string,
   unit: PulseUnit,
   columns: number,
   actorUserId?: string,
@@ -336,6 +339,7 @@ export async function getPulse(
     sql.raw(range.end),
     sql.raw(`${range.end} + ${step}`),
   );
+  const internalProjects = await internalCommentProjects(viewerId, projectIds);
   const q = sql`
     SELECT to_char(s.bucket, ${u.fmt}) AS label, coalesce(c.count, 0)::int AS count
       FROM generate_series(${start}::timestamptz, ${end}::timestamptz, ${sql.raw(step)}) AS s(bucket)
@@ -346,6 +350,7 @@ export async function getPulse(
          WHERE ${inArray(sql`i.project_id`, projectIds)}
            AND a.created_at >= ${start}::timestamptz
            AND a.created_at < ${until}::timestamptz
+           AND (NOT a.internal OR ${inArray(sql`i.project_id`, internalProjects)})
            ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
          GROUP BY 1) c ON c.bucket = s.bucket
      ORDER BY s.bucket
@@ -437,7 +442,7 @@ export interface BurnupParams {
 
 // Unlike closings() above, which dates each issue by the moment it was closed, the
 // burnup asks what state every issue was in at the end of each day: the status row
-// whose stretch covers that midnight. So an issue that was reopened leaves the
+// whose stretch covers UTC midnight. So an issue that was reopened leaves the
 // completed line for the days it was open again, and a canceled issue leaves the
 // scope line — the chart is a history of the project, not of the events. An issue
 // archived unfinished leaves the scope from the day it was archived, as a canceled
@@ -450,20 +455,22 @@ export async function getBurnup(projectIds: number[], params: BurnupParams): Pro
   // and a running sum gives each day's count, so every stretch is read once.
   const rows = (await db.execute(sql`
     WITH bounds AS (
-      SELECT current_date - ${params.days - 1}::int AS first, current_date AS last
+      SELECT today - ${params.days - 1}::int AS first, today AS last
+        FROM (SELECT (now() AT TIME ZONE 'UTC')::date AS today) t
     ), stretches AS (
       SELECT s.state_type,
-             greatest(s.entered_at::date, b.first) AS first_day,
-             least(s.left_at::date,
-                   CASE WHEN s.state_type IS DISTINCT FROM 'completed' THEN i.archived_at::date END)
+             greatest((s.entered_at AT TIME ZONE 'UTC')::date, b.first) AS first_day,
+             least((s.left_at AT TIME ZONE 'UTC')::date,
+                   CASE WHEN s.state_type IS DISTINCT FROM 'completed' THEN
+                          (i.archived_at AT TIME ZONE 'UTC')::date END)
                AS end_day
         FROM issue_status s
         JOIN issue i ON i.id = s.issue_id
        CROSS JOIN bounds b
        WHERE ${inArray(sql`i.project_id`, projectIds)} ${initiativeFilter}
          AND s.state_type IS DISTINCT FROM 'canceled'
-         AND s.entered_at < b.last + 1
-         AND (s.left_at IS NULL OR s.left_at >= b.first + 1)
+         AND s.entered_at < ((b.last + 1)::timestamp AT TIME ZONE 'UTC')
+         AND (s.left_at IS NULL OR s.left_at >= ((b.first + 1)::timestamp AT TIME ZONE 'UTC'))
     ), changes AS (
       SELECT day, sum(delta) AS scope,
              sum(delta) FILTER (WHERE state_type IN ('started', 'completed')) AS started,
@@ -482,7 +489,7 @@ export async function getBurnup(projectIds: number[], params: BurnupParams): Pro
            (sum(coalesce(c.started, 0)) OVER w)::int AS started,
            (sum(coalesce(c.completed, 0)) OVER w)::int AS completed
       FROM bounds b
-     CROSS JOIN LATERAL (SELECT g::date AS day FROM generate_series(b.first, b.last, '1 day') g) d
+     CROSS JOIN LATERAL (SELECT b.first + n AS day FROM generate_series(0, b.last - b.first) n) d
       LEFT JOIN changes c ON c.day = d.day
     WINDOW w AS (ORDER BY d.day)
      ORDER BY d.day`)) as unknown as BurnupDay[];
@@ -616,6 +623,7 @@ export interface ActivityItem {
   body: string | null;
   action: string | null;
   payload: ActivityPayload;
+  internal: boolean;
   createdAt: string;
 }
 
@@ -628,9 +636,11 @@ export interface ActivityPage {
 // (created_at, id) exactly like the per-issue feed. Optional filters narrow by
 // action kind, actor, and — for the dashboard widget's issue filter — a set of
 // issue ids the client resolved from a work items filter set. An empty issueIds array
-// means "the filter matched no issues", so the feed is empty.
+// means "the filter matched no issues", so the feed is empty. Internal comments the
+// viewer does not read are left out.
 export async function listActivity(
   projectIds: number[],
+  viewerId: string,
   opts: {
     before?: ActivityCursor | null;
     limit?: number;
@@ -646,7 +656,10 @@ export async function listActivity(
 
   if (opts.issueIds && opts.issueIds.length === 0) return { items: [], nextCursor: null };
 
-  const conds = [inArray(issue.projectId, projectIds)];
+  const conds = [
+    inArray(issue.projectId, projectIds),
+    shownEntriesAcross(await internalCommentProjects(viewerId, projectIds)),
+  ];
   if (opts.issueIds) conds.push(inArray(issueActivity.issueId, opts.issueIds));
   if (opts.actorUserId != null) conds.push(eq(issueActivity.actorUserId, opts.actorUserId));
   if (opts.action) conds.push(eq(issueActivity.action, opts.action));
@@ -671,6 +684,7 @@ export async function listActivity(
       body: issueActivity.body,
       action: issueActivity.action,
       payload: issueActivity.payload,
+      internal: issueActivity.internal,
       createdAt: issueActivity.createdAt,
       cursorTs: sql<string>`${issueActivity.createdAt}::text`,
     })
@@ -699,6 +713,7 @@ export async function listActivity(
       body: row.body,
       action: row.action,
       payload: row.payload,
+      internal: row.internal,
       createdAt: iso(row.createdAt),
     })),
     nextCursor: hasMore && last ? { ts: last.cursorTs, id: last.id } : null,
@@ -725,10 +740,11 @@ export interface AgentRunFeedItem {
 // when the run is issue-triggered.
 export async function listAgentRunFeed(
   projectIds: number[],
+  viewerId: string,
   opts: { status?: string | null; limit?: number } = {},
 ): Promise<AgentRunFeedItem[]> {
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
-  const conds = [inArray(agentRun.projectId, projectIds)];
+  const conds = [inArray(agentRun.projectId, projectIds), await runVisibleTo(viewerId)];
   if (opts.status) conds.push(eq(agentRun.status, opts.status));
 
   const rows = await db
@@ -779,6 +795,7 @@ export interface AgentRunStatsDto {
 // agent health widget's success rate and failure count.
 export async function getAgentRunStats(
   projectIds: number[],
+  viewerId: string,
   days: number,
 ): Promise<AgentRunStatsDto> {
   const rows = await db
@@ -787,6 +804,7 @@ export async function getAgentRunStats(
     .where(
       and(
         inArray(agentRun.projectId, projectIds),
+        await runVisibleTo(viewerId),
         sql`${agentRun.createdAt} >= now() - make_interval(days => ${days})`,
       ),
     )
@@ -874,7 +892,11 @@ export interface AgentWorkloadItem {
 
 // Per-agent workload for the projects: how many open issues each agent is currently
 // delegated, and its lifetime run outcomes.
-export async function getAgentWorkload(projectIds: number[]): Promise<AgentWorkloadItem[]> {
+export async function getAgentWorkload(
+  projectIds: number[],
+  viewerId: string,
+): Promise<AgentWorkloadItem[]> {
+  const visible = await runVisibleTo(viewerId);
   const [agents, delegatedRows, runRows] = await Promise.all([
     db
       .selectDistinct({
@@ -902,7 +924,7 @@ export async function getAgentWorkload(projectIds: number[]): Promise<AgentWorkl
         failed: sql<number>`(count(*) filter (where ${agentRun.status} = 'failed'))::int`,
       })
       .from(agentRun)
-      .where(inArray(agentRun.projectId, projectIds))
+      .where(and(inArray(agentRun.projectId, projectIds), visible))
       .groupBy(agentRun.agentId),
   ]);
   const delegatedByUser = new Map(delegatedRows.map((r) => [r.userId, r.count]));

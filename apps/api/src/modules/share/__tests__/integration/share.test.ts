@@ -420,6 +420,54 @@ describe('share', () => {
       },
     );
 
+    it('follows initiative labels through renames without publishing label IDs', async () => {
+      const { asOwner, issueId, columnId } = await setup();
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const label = (await project.labels.post({ name: 'Operations' })).data!;
+      const january = await project.initiatives.post({ title: 'January', labelIds: [label.id] });
+      const initiativeId = january.data!.id;
+      await asOwner.issues({ issueId }).patch({ initiativeId });
+      const unlinked = await project.issues.post({
+        columnId,
+        title: 'Operations',
+        labelIds: [label.id],
+      });
+      const view = await project.views.post({
+        name: 'Monthly review',
+        filters: {
+          conditions: [{ id: 'c1', field: 'initiativeLabels', op: 'is', values: [label.id] }],
+        },
+      });
+      const token = (await asOwner.views({ viewId: view.data!.id }).share.post()).data!.token;
+      const shared = api.share.view({ token });
+      const ids = async () => (await shared.get()).data.issues.map((i: { id: number }) => i.id);
+      expect(await ids()).toEqual([issueId]);
+      expect((await shared.get()).data.issues[0].initiative).toBeNull();
+      expect((await shared.issues({ issueId }).get()).data.issue.initiative).toBeNull();
+      expect((await shared.issues({ issueId: unlinked.data!.id }).get()).status).toBe(404);
+
+      expect((await shared.get()).data.issues[0]).not.toHaveProperty('initiativeLabelIds');
+      await asOwner.views({ viewId: view.data!.id }).share.post({ extended: true });
+      expect((await shared.get()).data.issues[0]).not.toHaveProperty('initiativeLabelIds');
+      expect((await shared.issues({ issueId }).get()).data.issue).not.toHaveProperty(
+        'initiativeLabelIds',
+      );
+
+      const march = await project.initiatives.post({ title: 'March', labelIds: [label.id] });
+      const added = await project.issues.post({
+        columnId,
+        title: 'Review',
+        initiativeId: march.data!.id,
+      });
+      expect(await ids()).toEqual(expect.arrayContaining([issueId, added.data!.id]));
+      const renamed = await asOwner.initiatives({ initiativeId }).patch({ title: 'Archive' });
+      expect(renamed.status).toBe(200);
+      expect(await ids()).toEqual(expect.arrayContaining([issueId, added.data!.id]));
+      await asOwner.initiatives({ initiativeId }).patch({ labelIds: [] });
+      expect(await ids()).toEqual([added.data!.id]);
+      expect((await shared.issues({ issueId }).get()).status).toBe(404);
+    });
+
     it('excludes issues a cycle or initiative filter hides, by id and by status', async () => {
       const { asOwner, issueId, columnId } = await setup();
       const project = asOwner.projects({ projectKey: 'MKT' });
@@ -1567,6 +1615,74 @@ describe('share', () => {
         api.share.view({ token: viewToken }).attachments({ publicId }).raw.get();
       expect((await getViewFile(inHistoryTo.id)).status).toBe(200);
       expect((await getViewFile(inHistoryFrom.id)).status).toBe(200);
+    });
+
+    it('never serves or rewrites internal attachments on issue, view, or document shares', async () => {
+      const { asOwner, issueId } = await setup();
+      await asOwner.god['storage-settings'].put({ requireAttachmentAuth: true });
+
+      const secret = (
+        await asOwner.issues({ issueId }).attachments.post({
+          file: new File(['internal-secret'], 'secret.png', { type: 'image/png' }),
+          internal: true,
+        })
+      ).data!;
+      await asOwner
+        .issues({ issueId })
+        .comments.post({ body: `Internal ![s](/media${secret.url})`, internal: true });
+      // Write a description reference directly to verify share routes reject internal rows
+      // even if an embed escaped openEmbeddedAttachments.
+      await db
+        .update(issueTable)
+        .set({ description: `Ref ![s](/media${secret.url})` })
+        .where(eq(issueTable.id, issueId));
+
+      const issueToken = (await asOwner.issues({ issueId }).share.post({ extended: true })).data!
+        .token;
+      const view = (await asOwner.projects({ projectKey: 'MKT' }).views.post({ name: 'All' }))
+        .data!;
+      const viewToken = (await asOwner.views({ viewId: view.id }).share.post({ extended: true }))
+        .data!.token;
+      const doc = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .documents.post({ title: 'Spec', content: 'See MKT-1.' })
+      ).data!;
+      const docToken = (
+        await asOwner.documents({ documentId: doc.id }).share.post({ includeIssues: true })
+      ).data!.token;
+
+      const sharedIssue = await api.share.issue({ token: issueToken }).get();
+      const sharedViewIssue = await api.share.view({ token: viewToken }).issues({ issueId }).get();
+      const sharedDocIssue = await api.share
+        .document({ token: docToken })
+        .issues({ issueId })
+        .get();
+      for (const bundle of [sharedIssue, sharedViewIssue, sharedDocIssue]) {
+        expect(bundle.status).toBe(200);
+        expect(bundle.data.issue.description).not.toContain('/media/share/');
+      }
+
+      expect(
+        (
+          await api.share
+            .issue({ token: issueToken })
+            .attachments({ publicId: secret.id })
+            .raw.get()
+        ).status,
+      ).toBe(404);
+      expect(
+        (await api.share.view({ token: viewToken }).attachments({ publicId: secret.id }).raw.get())
+          .status,
+      ).toBe(404);
+      expect(
+        (
+          await api.share
+            .document({ token: docToken })
+            .attachments({ publicId: secret.id })
+            .raw.get()
+        ).status,
+      ).toBe(404);
     });
   });
 });

@@ -68,11 +68,13 @@ The body of an `agent.run` request:
 `requester` is the person who asked for the run. For a run that another agent started, it is
 the person who started the chain. It is `null` when nobody did, as in a scheduled run.
 
-`sessionId` is set for a run that continues a conversation of the agent: it is the session
-the result of an earlier run of that conversation named. Resume that session and send it the
-prompt; it already holds the earlier turns. Report the session the run worked in with its
-result, so the next run of the conversation resumes it: up to 200 letters, digits, `.`, `_`,
-`:` and `-`, starting with a letter or a digit.
+`sessionId` is set for a run that continues a conversation of the agent: a run on an issue, a
+page or an initiative continues the agent's conversation on it. It is the session the result
+of an earlier run of that conversation named, or its events named when that run was stopped.
+Resume that session and send it the prompt; if a run that reached the agent fails without
+recording a session, the next run starts a new session. Report the session the run worked in
+with its result, so the next run of the conversation resumes it: up to 200 letters, digits,
+`.`, `_`, `:` and `-`, starting with a letter or a digit.
 
 `apiUrl` is the `API_URL` of the instance, or `null` if `API_URL` is not set. An
 `agent.chat` request has `message` instead of `run`:
@@ -137,7 +139,7 @@ Call the API at `apiUrl`. Put the agent's API key in the `x-api-key` header:
 
 | Route                                    | Body                                                     |
 | ---------------------------------------- | -------------------------------------------------------- |
-| `POST /agent-runs/:runId/events`         | `{ "attempt", "offset", "events": [AG-UI events] }`      |
+| `POST /agent-runs/:runId/events`         | `{ "attempt", "offset", "events": [AG-UI events], "cliSessionId" }` |
 | `POST /agent-runs/:runId/heartbeat`      | none                                                     |
 | `POST /agent-runs/:runId/result`         | `{ "status": "success" \| "failed", "output", "error", "sessionId" }` |
 | `POST /agent-chats/:messageId/events`    | `{ "attempt", "offset", "events": [AG-UI events], "sessionId" }` |
@@ -203,7 +205,9 @@ Without it, that run is the project's work.
 ## With the runner
 
 With `listen`, `@itsaplan/runner` is the endpoint. It receives the tasks on a port and
-runs them with a coding agent CLI, the same as when it polls. See
+runs them with a coding agent CLI, the same as when it polls. If the instance sends a newer
+attempt while a task waits for a slot, the runner keeps its place and uses the newer attempt.
+It ignores repeat deliveries while the task runs. See
 [Receiving tasks on a port](https://github.com/croffasia/itsaplan/blob/main/packages/runner/README.md#receiving-tasks-on-a-port).
 
 ## Example: AWS Lambda

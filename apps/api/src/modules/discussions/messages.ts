@@ -19,6 +19,12 @@ import { readableVersions } from '#modules/documents/changes';
 import { listDocumentCommentReactions } from '#modules/documents/comments';
 import { documentJsonOf } from '#modules/documents/markdown';
 import { initiativeIssueProjects } from '#modules/initiatives/access';
+import {
+  internalCommentProjects,
+  readsInternalComments,
+  shownEntries,
+  shownEntriesAcross,
+} from '#modules/issues/internal-comments';
 import { projectRefSql } from '#modules/teams/ref';
 import type { DiscussionTarget } from './service';
 
@@ -59,6 +65,7 @@ export interface DiscussionMessage {
   editedAt: string | null;
   author: { id: string | null; name: string | null; image: string | null; agent: boolean };
   body: string | null;
+  internal: boolean;
   replyTo: { id: string; authorName: string | null; body: string } | null;
   quote: string | null;
   resolved: { at: string; byName: string | null } | null;
@@ -96,6 +103,7 @@ const EMPTY = {
   documentCommentId: null,
   editedAt: null,
   body: null,
+  internal: false,
   replyTo: null,
   quote: null,
   resolved: null,
@@ -123,12 +131,11 @@ export async function listDiscussionMessages(
   let where: SQL;
   if (target.kind === 'issue') {
     where = and(
-      eq(issueActivity.issueId, target.id),
+      await issueMessages(target, userId),
       or(eq(issueActivity.kind, 'comment'), inArray(issueActivity.action, ISSUE_EVENTS)),
     )!;
   } else {
-    const projectIds = await initiativeIssueProjects(target.owner.workspaceId, userId, headers);
-    where = initiativeMessages(target.id, projectIds);
+    where = await initiativeMessages(target, userId, headers);
   }
   return activityMessages(where, limit, cursor, target.kind === 'initiative');
 }
@@ -149,21 +156,34 @@ export async function countDiscussionComments(
   }
   const where =
     target.kind === 'issue'
-      ? eq(issueActivity.issueId, target.id)
-      : initiativeMessages(
-          target.id,
-          await initiativeIssueProjects(target.owner.workspaceId, userId, headers),
-        );
+      ? await issueMessages(target, userId)
+      : await initiativeMessages(target, userId, headers);
   const [row] = await db
     .select({ count })
     .from(issueActivity)
+    .leftJoin(issue, eq(issue.id, issueActivity.issueId))
     .where(and(where, eq(issueActivity.kind, 'comment')));
   return row?.count ?? 0;
 }
 
+async function issueMessages(
+  { id, projectId }: Extract<DiscussionTarget, { kind: 'issue' }>,
+  userId: string,
+): Promise<SQL> {
+  const readsInternal = await readsInternalComments(projectId, { id: userId });
+  return and(eq(issueActivity.issueId, id), shownEntries(readsInternal))!;
+}
+
 // The rows of an initiative's discussion: its comments and own events, and of the issues the
 // reader sees in it their comments, their completion, and every time one joined or left it.
-function initiativeMessages(initiativeId: number, projectIds: number[]): SQL {
+// For a query that joins `issue`.
+async function initiativeMessages(
+  { id: initiativeId, owner }: Extract<DiscussionTarget, { kind: 'initiative' }>,
+  userId: string,
+  headers: Headers,
+): Promise<SQL> {
+  const projectIds = await initiativeIssueProjects(owner.workspaceId, userId, headers);
+  const internalProjects = await internalCommentProjects(userId, projectIds);
   const own = and(
     eq(issueActivity.initiativeId, initiativeId),
     or(eq(issueActivity.kind, 'comment'), inArray(issueActivity.action, INITIATIVE_EVENTS)),
@@ -173,7 +193,7 @@ function initiativeMessages(initiativeId: number, projectIds: number[]): SQL {
   const fromIssues = and(
     linked,
     or(
-      eq(issueActivity.kind, 'comment'),
+      and(eq(issueActivity.kind, 'comment'), shownEntriesAcross(internalProjects)),
       and(
         eq(issueActivity.action, 'status'),
         sql`${issueActivity.payload}->'to'->>'stateType' = 'completed'`,
@@ -208,6 +228,7 @@ async function activityMessages(
       actorUserId: issueActivity.actorUserId,
       actorName: issueActivity.actorName,
       body: issueActivity.body,
+      internal: issueActivity.internal,
       action: issueActivity.action,
       payload: issueActivity.payload,
       createdAt: issueActivity.createdAt,
@@ -217,6 +238,7 @@ async function activityMessages(
       agent: isAgent,
     })
     .from(issueActivity)
+    .leftJoin(issue, eq(issue.id, issueActivity.issueId))
     .leftJoin(user, eq(user.id, issueActivity.actorUserId))
     .leftJoin(aiAgent, eq(aiAgent.userId, issueActivity.actorUserId))
     .where(and(where, after))
@@ -280,6 +302,7 @@ async function activityMessages(
       commentId: row.id,
       editedAt: row.editedAt ? iso(row.editedAt) : null,
       body: row.body,
+      internal: row.internal,
       replyTo: parent
         ? { id: `a${parent.id}`, authorName: parent.actorName, body: quoted(parent.body) }
         : null,

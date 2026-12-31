@@ -137,7 +137,14 @@
     "moveChooseProject": "Escolha um projeto",
     "moveColumn": "Status",
     "moveColumnMatching": "Status correspondente",
-    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Ciclo e links para issues deste projeto são removidos. A iniciativa é mantida."
+    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Links para issues deste projeto e todos os vínculos com documentos são removidos. Um ciclo da equipe é mantido se o projeto de destino usa ciclos; um ciclo do projeto é removido. A iniciativa é mantida se você puder vinculá-la no projeto de destino. Pessoas que não são membros do projeto de destino são removidas como responsável, delegado e observador, e dos campos personalizados."
+  },
+  "shareTarget": {
+    "unavailable": "O conteúdo compartilhado expirou ou não pôde ser aberto. Compartilhe-o novamente pelo aplicativo de origem.",
+    "tooLarge": "Compartilhe até 10 arquivos por vez, com um total de até 50 MB.",
+    "tooLong": "O texto compartilhado é muito longo. Compartilhe um trecho mais curto.",
+    "noProject": "Nenhum projeto está disponível para este conteúdo.",
+    "denied": "Escolha um projeto em que você possa criar issues."
   },
   "create": {
     "title": "Nova issue",
@@ -152,7 +159,8 @@
     "noTemplates": "Sem modelos.",
     "pickProject": "Escolha um projeto",
     "subtaskTitle": "Nova subtarefa de {issue}",
-    "submitShort": "Criar"
+    "submitShort": "Criar",
+    "cannotAttach": "Escolha um projeto em que você possa anexar arquivos."
   },
   "addBar": {
     "subtask": "Subtarefa",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, one {Solte o arquivo} other {Solte # arquivos}}",
     "dropHint": "Adicionados à descrição e anexados à issue",
     "insertShort": "Inserir",
-    "attachedCount": "{count, plural, one {# arquivo anexado} other {# arquivos anexados}}"
+    "attachedCount": "{count, plural, one {# arquivo anexado} other {# arquivos anexados}}",
+    "internal": "Arquivo interno. Só pessoas com acesso o veem."
   },
   "checklists": {
     "title": "Checklists",
@@ -263,6 +272,8 @@
     "you": "Você",
     "commentAs": "Comentar como {name}",
     "placeholder": "Escreva um comentário… use @ para mencionar",
+    "internalPlaceholder": "Comentário interno… use @ para mencionar",
+    "internalDiscussion": "Discussão interna",
     "replyPlaceholder": "Escreva uma resposta… use @ para mencionar",
     "replyTo": "Responder a {name}… use @ para mencionar",
     "posting": "Publicando…",
@@ -287,7 +298,14 @@
     "unsentHide": "Não mostrar novamente",
     "unsentPostHere": "Publicar só aqui",
     "unsentConnect": "Conectar {provider}",
-    "openOnHost": "Abrir no {provider}"
+    "openOnHost": "Abrir no {provider}",
+    "visibility": {
+      "label": "Quem vê o comentário",
+      "everyone": "Para todos",
+      "everyoneHint": "Qualquer pessoa que vê o item",
+      "internal": "Interno",
+      "internalHint": "Só pessoas com acesso"
+    }
   },
   "stats": {
     "title": "Estatísticas",
@@ -321,7 +339,8 @@
     "label": "Ciclo",
     "search": "Planejar em ciclo…",
     "empty": "Nenhum ciclo.",
-    "none": "Nenhum ciclo"
+    "none": "Nenhum ciclo",
+    "open": "Abrir ciclo"
   },
   "cycleHistory": {
     "title": "Histórico de ciclos"

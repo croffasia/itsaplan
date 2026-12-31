@@ -101,6 +101,9 @@ export class AnswerStream {
   // The same for reasoning, within one model call: Claude Code repeats its thinking deltas
   // as a thinking block, often before any text arrives, and pi's thinking_end repeats them.
   private sawPartialThinking = false;
+  // Structured assistant output, reasoning, tool calls or model calls — not plain stderr/stdout
+  // diagnostics from a failed startup or missing session.
+  private sawWork = false;
   // The text since the last tool call, and the last such stretch that held any. A run
   // reports the stretch the agent ended on as its output: what it wrote before a tool
   // call is narration on the way to it.
@@ -153,6 +156,17 @@ export class AnswerStream {
   // Null for a format that reports no session, and for a run that printed nothing.
   startedSession(): string | null {
     return this.sessionId;
+  }
+
+  // Whether the command produced structured agent work. With `ended`, flushes a trailing
+  // partial line first so a single-line JSON output without a newline is counted too.
+  hasWork(ended = false): boolean {
+    if (ended && this.line) {
+      const rest = this.line;
+      this.line = '';
+      this.readLine(rest);
+    }
+    return this.sawWork;
   }
 
   answer(): string {
@@ -214,8 +228,9 @@ export class AnswerStream {
     this.started = false;
   }
 
-  private appendText(text: string): void {
+  private appendText(text: string, work = true): void {
     if (!text) return;
+    if (work) this.sawWork = true;
     if (this.thinkingId) this.closeThinking();
     if (this.textBlockStarted && this.segment.trim() && !this.segment.endsWith('\n\n')) {
       text = `\n\n${text}`;
@@ -228,10 +243,10 @@ export class AnswerStream {
 
   // A tool call can leave just its narration in the stream. A result that repeats
   // that narration or text already streamed after the call adds nothing.
-  private appendResult(text: unknown): void {
+  private appendResult(text: unknown, work = true): void {
     if (typeof text !== 'string' || this.segment.trim() || text.trim() === this.lastSegment.trim())
       return;
-    this.appendText(text);
+    this.appendText(text, work);
   }
 
   private drainText(): void {
@@ -253,7 +268,9 @@ export class AnswerStream {
   }
 
   private appendThinking(text: string): void {
-    if (!text || !this.sends.thinking) return;
+    if (!text) return;
+    this.sawWork = true;
+    if (!this.sends.thinking) return;
     if (!this.thinkingId) {
       // Text said before the reasoning goes out first, whether a flush came between or not.
       this.drainText();
@@ -267,6 +284,7 @@ export class AnswerStream {
 
   // Everything said before the call ended goes out ahead of it.
   private appendUsage(call: CallUsage): void {
+    this.sawWork = true;
     this.drainThinking();
     this.drainText();
     this.queue({ type: 'CUSTOM', name: 'usage', value: usageValue(call) });
@@ -306,7 +324,7 @@ export class AnswerStream {
       // A CLI writing its own diagnostics to stdout alongside the stream lands here too.
       // Mastra Code writes a terminal reset to stdout as it exits.
       const plain = trimmed.replace(TERMINAL_CODES, '').trim();
-      if (plain) this.appendText(`${plain}\n`);
+      if (plain) this.appendText(`${plain}\n`, false);
       return;
     }
     // A line that parses to null, a number or a string carries none of the fields below,
@@ -372,7 +390,8 @@ export class AnswerStream {
         return;
       case 'result': {
         const text = message.text || message.error?.message;
-        if (typeof text === 'string' && !this.answer()) this.appendText(text);
+        if (typeof text === 'string' && !this.answer())
+          this.appendText(text, Boolean(message.text));
         return;
       }
     }
@@ -608,7 +627,7 @@ export class AnswerStream {
         this.readToolResults(message.message?.content ?? []);
         break;
       case 'result':
-        if (!message.parent_tool_use_id) this.appendResult(message.result);
+        if (!message.parent_tool_use_id) this.appendResult(message.result, !message.is_error);
         break;
     }
   }
@@ -662,6 +681,7 @@ export class AnswerStream {
   // The text so far is drained first, so a tool call lands between the words said before
   // it and the words said after it.
   private pushToolCall(toolCallId: string, toolCallName: string, args: string): void {
+    this.sawWork = true;
     this.closeThinking();
     this.drainText();
     this.closeSegment();
@@ -985,6 +1005,7 @@ function toolResultText(result: unknown): string {
 interface StreamJsonLine {
   type?: string;
   session_id?: string;
+  is_error?: boolean;
   // Set on the lines of a subagent: the id of the tool call that started it.
   parent_tool_use_id?: string | null;
   event?: StreamEvent;

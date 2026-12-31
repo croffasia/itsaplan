@@ -8,7 +8,7 @@ import {
   projectMember,
   type DbExecutor,
 } from '@repo/db';
-import { and, eq, isNotNull, isNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { teamLockReason } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
@@ -141,6 +141,7 @@ type ClaimedRow = Omit<
   requesterUsername: string | null;
   requesterUserId: string | null;
   sourceActivityId: number | null;
+  internal: boolean;
   documentId: number | null;
   sourceDocumentCommentId: string | null;
   initiativeId: number | null;
@@ -186,15 +187,15 @@ function failDetachedRuns(agent: RunnerAgent): Promise<void> {
 async function failLockedRuns(agent: RunnerAgent): Promise<boolean> {
   const lockReason = await teamLockReason(agent.teamId);
   if (lockReason === null) return false;
-  await db
-    .delete(agentRun)
-    .where(
-      and(
-        eq(agentRun.agentId, agent.id),
-        eq(agentRun.status, 'pending'),
-        isNotNull(agentRun.scheduleId),
-      ),
-    );
+  await db.delete(agentRun).where(
+    and(
+      eq(agentRun.agentId, agent.id),
+      eq(agentRun.status, 'pending'),
+      isNotNull(agentRun.scheduleId),
+      // Approval recovery would recreate a deleted continuation. Fail it below.
+      ne(agentRun.trigger, 'approval'),
+    ),
+  );
   await failPendingRuns(agent, lockReason);
   return true;
 }
@@ -249,7 +250,7 @@ export async function runTaken(agent: RunnerAgent, run: RunnerRun): Promise<void
     .where(and(eq(agentRun.id, run.id), isNull(agentRun.receivedAt)))
     .returning({ status: agentRun.status });
   if (first?.status !== 'pending') return;
-  await agentRunStarted({ issueId: run.issueId, trigger: run.trigger, agentUserId: agent.userId });
+  await agentRunStarted({ ...run, agentUserId: agent.userId });
 }
 
 // Claims the agent's next due run, or null when it has none. FOR UPDATE SKIP LOCKED
@@ -282,9 +283,26 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
       r.issue_id AS "issueId",
       r.schedule_id AS "scheduleId",
       r.project_id AS "projectId",
-      (SELECT p.session_id FROM agent_run p
-         WHERE r.continues_thread AND p.thread_id = r.thread_id AND p.agent_id = r.agent_id
-           AND p.session_id IS NOT NULL AND p.id <> r.id
+      (SELECT coalesce(p.session_id, (SELECT t.session_id FROM agent_run_trace t
+                WHERE t.run_id = p.id AND t.session_id IS NOT NULL
+                ORDER BY t.attempt DESC LIMIT 1))
+         FROM agent_run p
+         WHERE (r.continues_thread OR r.issue_id IS NOT NULL OR r.initiative_id IS NOT NULL
+             OR (r.document_id IS NOT NULL AND r.schedule_id IS NULL))
+           AND p.thread_id = r.thread_id AND p.agent_id = r.agent_id AND p.id <> r.id
+           AND (p.session_id IS NOT NULL OR EXISTS (SELECT 1 FROM agent_run_trace t
+             WHERE t.run_id = p.id AND t.session_id IS NOT NULL))
+           -- Independent starts of a schedule share a thread but use separate CLI sessions.
+           AND CASE WHEN r.trigger = 'approval' AND r.schedule_id IS NOT NULL AND r.issue_id IS NULL
+             THEN p.id = r.parent_run_id
+             ELSE NOT EXISTS (SELECT 1 FROM agent_run f
+               WHERE f.thread_id = r.thread_id AND f.agent_id = r.agent_id
+                 AND f.id > p.id AND f.id < r.id
+                 AND f.status = 'failed' AND f.received_at IS NOT NULL
+                 AND f.session_id IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM agent_run_trace t
+                   WHERE t.run_id = f.id AND t.session_id IS NOT NULL))
+           END
          ORDER BY p.id DESC LIMIT 1) AS "sessionId",
       (SELECT p.key FROM project p WHERE p.id = r.project_id) AS "projectKey",
       (SELECT p.name FROM project p WHERE p.id = r.project_id) AS "projectName",
@@ -300,6 +318,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
          LEFT JOIN ai_agent ag ON ag.user_id = u.id
          WHERE i.id = r.issue_id) AS "assigneeUsername",
       r.source_activity_id AS "sourceActivityId",
+      r.internal,
       r.document_id AS "documentId",
       r.source_document_comment_id AS "sourceDocumentCommentId",
       r.initiative_id AS "initiativeId",
@@ -454,7 +473,12 @@ export async function finishRun(
       lastError: result.status === 'failed' ? limitError(result.error ?? 'Run failed') : null,
       inputTokens: result.usage?.inputTokens ?? null,
       outputTokens: result.usage?.outputTokens ?? null,
-      sessionId: result.sessionId ?? null,
+      // Left as it is when the result names none: the events may have recorded it. A failed
+      // run with no output does not record an echoed session id, so an older runner that
+      // failed to resume a missing session does not keep the thread stuck on it.
+      ...(result.sessionId === undefined || (result.status === 'failed' && !result.output)
+        ? {}
+        : { sessionId: result.sessionId }),
       finishedAt: new Date(),
     })
     .where(

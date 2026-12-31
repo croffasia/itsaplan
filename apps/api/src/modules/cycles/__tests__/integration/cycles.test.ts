@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { cycle as cycleTable, db } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -42,6 +44,15 @@ function createCycle(api: Api, body: Record<string, unknown>) {
 
 function createIssue(api: Api, columnId: number, body: Record<string, unknown> = {}) {
   return api.projects({ projectKey: 'MKT' }).issues.post({ title: 'Task', columnId, ...body });
+}
+
+// A running cycle that then ended yesterday, as if it had been created while it ran.
+async function endYesterday(api: Api, cycleId: number) {
+  expect((await api.cycles({ cycleId }).patch({ endDate: day(-1) })).status).toBe(200);
+  await db
+    .update(cycleTable)
+    .set({ createdAt: new Date(`${day(-10)}T00:00:00Z`) })
+    .where(eq(cycleTable.id, cycleId));
 }
 
 describe('cycles', () => {
@@ -417,7 +428,8 @@ describe('cycles', () => {
 
     it('rejects a completed cycle', async () => {
       const { asOwner, columnId } = await setup();
-      const past = (await createCycle(asOwner, { startDate: day(-14), endDate: day(-8) })).data!;
+      const past = (await createCycle(asOwner, { startDate: day(-14), endDate: day(0) })).data!;
+      await endYesterday(asOwner, past.id);
 
       expect((await createIssue(asOwner, columnId, { cycleId: past.id })).status).toBe(400);
 
@@ -501,8 +513,9 @@ describe('cycles', () => {
 
     it('rejects a completed target cycle', async () => {
       const { asOwner, columnId } = await setup();
+      const past = (await createCycle(asOwner, { startDate: day(-14), endDate: day(0) })).data!;
+      await endYesterday(asOwner, past.id);
       const cycle = (await createCycle(asOwner, {})).data!;
-      const past = (await createCycle(asOwner, { startDate: day(-14), endDate: day(-8) })).data!;
       const issue = (await createIssue(asOwner, columnId, { cycleId: cycle.id })).data!;
 
       const res = await asOwner

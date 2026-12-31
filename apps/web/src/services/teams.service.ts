@@ -346,9 +346,9 @@ export function useCreateTeamInvite(teamId: number) {
     mutationFn: (input: { email: string; role: InviteTeamRole }) => createTeamInvite(teamId, input),
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: qk.teamInvites(teamId) });
-      if (result.emailQueued) toast.success(t('emailQueued'));
-      else if (result.emailFailed) toast.error(t('emailFailed'));
-      else toast.info(t('emailUnavailable'));
+      if (result.emailQueued) toast.success(t('emailQueued', { count: 1 }));
+      else if (result.emailFailed) toast.error(t('emailFailed', { count: 1 }));
+      else toast.info(t('emailUnavailable', { count: 1 }));
     },
     meta: { suppressErrorToast: true },
   });
@@ -359,7 +359,7 @@ export function useSendTeamInviteEmail(teamId: number) {
   return useMutation({
     mutationFn: (inviteId: number) => sendTeamInviteEmail(teamId, inviteId),
     onSuccess: (result) => {
-      if (result.emailQueued) toast.success(t('emailQueued'));
+      if (result.emailQueued) toast.success(t('emailQueued', { count: 1 }));
       else toast.info(t('resendUnavailable'));
     },
   });

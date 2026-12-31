@@ -137,7 +137,14 @@
     "moveChooseProject": "프로젝트 선택",
     "moveColumn": "상태",
     "moveColumnMatching": "일치하는 상태",
-    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 사이클 및 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다. 이니셔티브는 유지됩니다."
+    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다. 문서 페이지 연결도 모두 제거됩니다. 팀 사이클은 대상 프로젝트가 사이클을 사용하면 유지되고, 프로젝트 사이클은 제거됩니다. 이니셔티브는 대상 프로젝트에서 연결할 수 있으면 유지됩니다. 대상 프로젝트의 멤버가 아닌 사람은 담당자, 위임 대상, 지켜보는 사람과 사용자 지정 필드에서 제거됩니다."
+  },
+  "shareTarget": {
+    "unavailable": "공유한 콘텐츠가 만료되었거나 열 수 없습니다. 원래 앱에서 다시 공유하세요.",
+    "tooLarge": "한 번에 최대 10개 파일을 총 50MB까지 공유할 수 있습니다.",
+    "tooLong": "공유한 텍스트가 너무 깁니다. 더 짧은 부분을 선택해 공유하세요.",
+    "noProject": "공유한 콘텐츠를 받을 수 있는 프로젝트가 없습니다.",
+    "denied": "이슈를 만들 수 있는 프로젝트를 선택하세요."
   },
   "create": {
     "title": "새 이슈",
@@ -152,7 +159,8 @@
     "noTemplates": "템플릿이 없습니다.",
     "pickProject": "프로젝트 선택",
     "subtaskTitle": "{issue}의 새 하위 이슈",
-    "submitShort": "생성"
+    "submitShort": "생성",
+    "cannotAttach": "파일을 첨부할 수 있는 프로젝트를 선택하세요."
   },
   "addBar": {
     "subtask": "하위 이슈",
@@ -191,7 +199,8 @@
     "dropCount": "{count, plural, one {파일 놓기} other {파일 #개 놓기}}",
     "dropHint": "설명에 삽입되고 이슈에도 첨부됩니다.",
     "insertShort": "삽입",
-    "attachedCount": "{count, plural, one {파일 #개 첨부됨} other {파일 #개 첨부됨}}"
+    "attachedCount": "{count, plural, one {파일 #개 첨부됨} other {파일 #개 첨부됨}}",
+    "internal": "내부 파일입니다. 접근 권한이 있는 사람만 볼 수 있습니다."
   },
   "checklists": {
     "title": "체크리스트",
@@ -263,6 +272,8 @@
     "you": "나",
     "commentAs": "{name}(으)로 댓글 작성",
     "placeholder": "댓글 작성… @로 멘션",
+    "internalPlaceholder": "내부 댓글… @로 멘션",
+    "internalDiscussion": "내부 토론",
     "replyPlaceholder": "답글 작성… @로 멘션",
     "replyTo": "{name}에게 답글 작성… @로 멘션",
     "posting": "등록 중…",
@@ -287,7 +298,14 @@
     "unsentHide": "다시 표시하지 않기",
     "unsentPostHere": "여기에만 게시",
     "unsentConnect": "{provider} 연결",
-    "openOnHost": "{provider}에서 열기"
+    "openOnHost": "{provider}에서 열기",
+    "visibility": {
+      "label": "댓글을 볼 수 있는 사람",
+      "everyone": "모두",
+      "everyoneHint": "작업을 볼 수 있는 모든 사람",
+      "internal": "내부",
+      "internalHint": "접근 권한이 있는 사람만"
+    }
   },
   "stats": {
     "title": "통계",
@@ -321,7 +339,8 @@
     "label": "사이클",
     "search": "사이클에 계획…",
     "empty": "사이클이 없습니다.",
-    "none": "사이클 없음"
+    "none": "사이클 없음",
+    "open": "사이클 열기"
   },
   "cycleHistory": {
     "title": "사이클 기록"

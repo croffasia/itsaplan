@@ -375,6 +375,8 @@
     "range": "{first}-{last} من {total}"
   },
   "upgradeToPro": "الترقية إلى Pro",
+  "documentation": "دليل الاستخدام",
+  "learnMore": "اعرف المزيد",
   "signingOut": "جارٍ تسجيل الخروج…",
   "slackApp": {
     "setup": "أنشئ تطبيقًا في api.slack.com/apps مع نطاق الروبوت chat:write وRedirect URL. ثبّته في مساحة عمل Slack، ثم انسخ Client ID والسرّ من Basic Information.",
@@ -421,5 +423,21 @@
     "title": "تعذّر تحميل البيانات",
     "hint": "تحقّق من اتصالك ثم حاول مرة أخرى.",
     "retry": "إعادة المحاولة"
+  },
+  "timezonePicker": {
+    "placeholder": "اختر منطقة زمنية",
+    "empty": "لم يتم العثور على مناطق زمنية.",
+    "groups": {
+      "America": "الأمريكتان",
+      "Europe": "أوروبا",
+      "Africa": "أفريقيا",
+      "Asia": "آسيا",
+      "Australia": "أستراليا",
+      "Pacific": "المحيط الهادئ",
+      "Atlantic": "المحيط الأطلسي",
+      "Indian": "المحيط الهندي",
+      "Antarctica": "القارة القطبية الجنوبية",
+      "Other": "أخرى"
+    }
   }
 }

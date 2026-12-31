@@ -1,8 +1,7 @@
-// The team's skill library, and the skills enabled on one of its agents. Both belong to
-// the team, so every hook here is keyed by it.
-
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  type AgentSkillSelection,
+  type SkillLibrary,
   type NewSkillInput,
   type SkillListParams,
   type SkillPatch,
@@ -21,97 +20,113 @@ import {
 } from '@/lib/api/endpoints/agentSkills';
 import { qk } from '@/services/queryKeys';
 
-// The whole library, which the agent editor's skill picker needs entire.
+// Every skill the team's agents can use, its own and the shared ones, for the skill picker.
 export function useSkillOptionsQuery(teamId: number | null) {
   return useQuery({
     queryKey: qk.agentSkillOptions(teamId ?? 0),
     queryFn: () => listSkillOptions(teamId!),
     enabled: teamId != null,
+    staleTime: 0,
   });
+}
+
+// Workspace skills appear in every team's picker and in each linked agent's settings, and each
+// library list marks the copies on the other side.
+function useRefreshSkills(library: SkillLibrary) {
+  const qc = useQueryClient();
+  return (change: 'create' | 'edit' | 'delete' = 'edit') => {
+    const local = 'teamId' in library;
+    void qc.invalidateQueries({ queryKey: qk.anyAgentSkills });
+    if (local && change !== 'edit') void qc.invalidateQueries({ queryKey: qk.teams });
+    if (change === 'create') return;
+    // Edits affect linked skill details. Only deletion changes the counts in agent lists.
+    void qc.invalidateQueries({
+      queryKey: local ? qk.teamAiAgents(library.teamId) : qk.anyAiAgents,
+      predicate: ({ queryKey }) =>
+        queryKey[3] === 'skills' || (change === 'delete' && queryKey.length === 3),
+    });
+    if (change === 'delete') void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
+  };
 }
 
 // One skill, live: the editor reads it back so adding or deleting a reference file
 // shows up in its file list.
-export function useSkillQuery(teamId: number, skillId: number) {
+export function useSkillQuery(library: SkillLibrary, skillId: number) {
   return useQuery({
-    queryKey: qk.agentSkill(teamId, skillId),
-    queryFn: () => getSkill(teamId, skillId),
+    queryKey: qk.agentSkill(library, skillId),
+    queryFn: () => getSkill(library, skillId),
   });
 }
 
-// One page of the library, for the section that lists it.
-export function useSkillsPageQuery(teamId: number | null, params: SkillListParams) {
+// One page of the library, for the section that lists it. The previous page stays while the
+// next one loads, except across scopes: the reader's rights over the rows differ there.
+export function useSkillsPageQuery(library: SkillLibrary, params: SkillListParams) {
   return useQuery({
-    queryKey: qk.agentSkillPage(teamId ?? 0, params),
-    queryFn: () => listSkills(teamId!, params),
-    enabled: teamId != null,
-    placeholderData: keepPreviousData,
+    queryKey: qk.agentSkillPage(library, params),
+    queryFn: () => listSkills(library, params),
+    placeholderData: (previous, previousQuery) =>
+      (previousQuery?.queryKey[3] as SkillListParams | undefined)?.scope === params.scope
+        ? previous
+        : undefined,
   });
 }
 
-export function useCreateSkill(teamId: number) {
-  const qc = useQueryClient();
+export function useCreateSkill(library: SkillLibrary) {
+  const refresh = useRefreshSkills(library);
   return useMutation({
-    mutationFn: (input: NewSkillInput) => createSkill(teamId, input),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.agentSkills(teamId) });
-      // The team list carries how many skills the team holds.
-      void qc.invalidateQueries({ queryKey: qk.teams });
-    },
+    mutationFn: (input: NewSkillInput) => createSkill(library, input),
+    onSuccess: () => refresh('create'),
   });
 }
 
 // Lists the skills at a GitHub URL so the user can pick which to import. Read-only:
 // no cache invalidation.
-export function useDiscoverGithubSkills(teamId: number) {
+export function useDiscoverGithubSkills(library: SkillLibrary) {
   return useMutation({
-    mutationFn: (url: string) => discoverGithubSkills(teamId, url),
+    mutationFn: (url: string) => discoverGithubSkills(library, url),
   });
 }
 
-export function useUpdateSkill(teamId: number) {
-  const qc = useQueryClient();
+export function useUpdateSkill(library: SkillLibrary) {
+  const refresh = useRefreshSkills(library);
   return useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: SkillPatch }) =>
-      updateSkill(teamId, id, patch),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.agentSkills(teamId) }),
+      updateSkill(library, id, patch),
+    onSuccess: () => refresh(),
   });
 }
 
-export function useDeleteSkill(teamId: number) {
-  const qc = useQueryClient();
+export function useDeleteSkill(library: SkillLibrary) {
+  const refresh = useRefreshSkills(library);
   return useMutation({
-    mutationFn: (id: number) => deleteSkill(teamId, id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.agentSkills(teamId) });
-      void qc.invalidateQueries({ queryKey: qk.teams });
-    },
+    mutationFn: (id: number) => deleteSkill(library, id),
+    onSuccess: () => refresh('delete'),
   });
 }
 
-export function useAddSkillReference(teamId: number) {
-  const qc = useQueryClient();
+export function useAddSkillReference(library: SkillLibrary) {
+  const refresh = useRefreshSkills(library);
   return useMutation({
-    mutationFn: ({ id, file }: { id: number; file: File }) => addSkillReference(teamId, id, file),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.agentSkills(teamId) }),
+    mutationFn: ({ id, file }: { id: number; file: File }) => addSkillReference(library, id, file),
+    onSuccess: () => refresh(),
   });
 }
 
-export function useUpdateSkillReference(teamId: number) {
-  const qc = useQueryClient();
+export function useUpdateSkillReference(library: SkillLibrary) {
+  const refresh = useRefreshSkills(library);
   return useMutation({
     mutationFn: ({ id, path, content }: { id: number; path: string; content: string }) =>
-      updateSkillReferenceContent(teamId, id, path, content),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.agentSkills(teamId) }),
+      updateSkillReferenceContent(library, id, path, content),
+    onSuccess: () => refresh(),
   });
 }
 
-export function useDeleteSkillReference(teamId: number) {
-  const qc = useQueryClient();
+export function useDeleteSkillReference(library: SkillLibrary) {
+  const refresh = useRefreshSkills(library);
   return useMutation({
     mutationFn: ({ id, path }: { id: number; path: string }) =>
-      deleteSkillReference(teamId, id, path),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.agentSkills(teamId) }),
+      deleteSkillReference(library, id, path),
+    onSuccess: () => refresh(),
   });
 }
 
@@ -121,17 +136,27 @@ export function useAgentSkillsQuery(teamId: number | null, agentId: number | nul
     queryKey: qk.agentSkillLinks(teamId ?? 0, agentId ?? 0),
     queryFn: () => listAgentSkills(teamId!, agentId!),
     enabled: teamId != null && agentId != null,
+    staleTime: 0,
   });
 }
 
 export function useSetAgentSkills(teamId: number | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ agentId, skillIds }: { agentId: number; skillIds: number[] }) =>
-      setAgentSkills(teamId!, agentId, skillIds),
-    onSuccess: (_data, { agentId }) => {
-      if (teamId != null)
-        void qc.invalidateQueries({ queryKey: qk.agentSkillLinks(teamId, agentId) });
+    mutationFn: ({ agentId, ...selection }: { agentId: number } & AgentSkillSelection) =>
+      setAgentSkills(teamId!, agentId, selection),
+    // The api refuses a team skill when a shared one of its name has appeared since.
+    onError: () => void qc.invalidateQueries({ queryKey: qk.anyAgentSkills }),
+    onSuccess: async (skills, { agentId }) => {
+      if (teamId == null) return;
+      const queryKey = qk.agentSkillLinks(teamId, agentId);
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData(queryKey, skills);
+      void qc.invalidateQueries({
+        queryKey: qk.teamAiAgents(teamId),
+        predicate: ({ queryKey }) => queryKey.length === 3,
+      });
+      void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
     },
   });
 }

@@ -259,6 +259,22 @@ describe('external run events', () => {
     expect((await api['agent-runs']({ runId: run.id }).trace.get()).data!.spans).toHaveLength(2);
   }, 20_000);
 
+  it('keeps the session of a command that is not Codex on the run, not as a Codex link', async () => {
+    const { api, runner, run } = await setup();
+    const write = await runner['agent-runs']({ runId: run.id }).events.post({
+      attempt: 1,
+      offset: 0,
+      events,
+      cliSessionId: 'conv-1',
+    });
+    expect(write.status).toBe(200);
+
+    const [stored] = await db.select().from(agentRun).where(eq(agentRun.id, run.id));
+    expect(stored.sessionId).toBe('conv-1');
+    const { trace } = (await api['agent-runs']({ runId: run.id }).trace.get()).data!;
+    expect(trace.sessionUrl).toBeNull();
+  }, 20_000);
+
   it('appends only unseen events from overlapping batches', async () => {
     const { api, runner, run } = await setup();
     const route = runner['agent-runs']({ runId: run.id }).events;

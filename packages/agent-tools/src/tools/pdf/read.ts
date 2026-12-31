@@ -55,7 +55,7 @@ async function download(url: string): Promise<Buffer> {
     try {
       res = await pinnedFetch(current, {
         publicOnly: true,
-        ownFiles: hop === 0,
+        ownFiles: hop === 0 ? 'caller' : 'anyone',
         timeoutMs: 30_000,
         maxBytes: MAX_MB * 1024 * 1024,
       });

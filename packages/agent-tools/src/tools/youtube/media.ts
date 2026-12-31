@@ -66,7 +66,7 @@ export async function openFile(
     try {
       res = await pinnedFetch(current, {
         publicOnly: true,
-        ownFiles: hop === 0,
+        ownFiles: hop === 0 ? 'caller' : 'anyone',
         streamBody: true,
         timeoutMs: STALLED_MS,
         signal,

@@ -145,7 +145,7 @@ describe('facebook', () => {
       ]);
       expect(pinnedFetch).toHaveBeenCalledWith(
         'https://cdn.example.com/a.png',
-        expect.objectContaining({ publicOnly: true, ownFiles: true }),
+        expect.objectContaining({ publicOnly: true, ownFiles: 'caller' }),
       );
       expect(calls.map((c) => c.address)).toEqual([
         `${API}/me/photos`,

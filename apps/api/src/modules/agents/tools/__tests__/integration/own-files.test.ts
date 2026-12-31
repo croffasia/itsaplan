@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { z } from 'zod';
 import { setExtraIntegrations, type Integration } from '@repo/agent-tools';
-import { pinnedFetch } from '@repo/net';
+import { pinnedFetch, type OwnFileAccess } from '@repo/net';
 import { app, authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -31,9 +31,10 @@ const sender: Integration = {
       label: 'Send a file',
       description: 'Sends a file',
       effect: 'send',
-      inputSchema: z.object({ url: z.string() }),
+      inputSchema: z.object({ url: z.string(), as: z.string().optional() }),
       execute: async (_credential, input) => {
-        const res = await pinnedFetch(String(input.url), { publicOnly: true, ownFiles: true });
+        const ownFiles = (input.as ?? 'caller') as OwnFileAccess;
+        const res = await pinnedFetch(String(input.url), { publicOnly: true, ownFiles });
         if (!res.ok) throw new Error(`status ${res.status}`);
         return { bytes: (await res.arrayBuffer()).byteLength };
       },
@@ -112,7 +113,18 @@ describe('a configured tool that opens an attachment', () => {
     return `${process.env.API_URL}${file.data!.url}`;
   }
 
-  // An agent with both tools that works in two projects.
+  // On an initiative led by the team of both projects.
+  async function addInitiativeFile(client: Api) {
+    const initiative = await client
+      .projects({ projectKey: 'MKT' })
+      .initiatives.post({ title: 'Launch' });
+    const file = await client
+      .initiatives({ initiativeId: initiative.data!.id })
+      .attachments.post({ file: await pdf() });
+    return `${process.env.API_URL}${file.data!.url}`;
+  }
+
+  // An agent with both tools that works in two projects of one team.
   async function setup(kind: 'internal' | 'external' = 'internal') {
     const owner = await signUpTestUser({ name: 'Owner' });
     const asOwner: Api = authedApi(owner.cookie);
@@ -143,7 +155,7 @@ describe('a configured tool that opens an attachment', () => {
       })
     ).data!;
     await team['ai-agents']({ agentId: agent.id })['tool-configs'].put({ agentToolIds });
-    return { owner, asOwner, project, team, agent, apiKey: apiKey! };
+    return { owner, asOwner, project, other, team, agent, apiKey: apiKey! };
   }
 
   it('reads in a run a file of an issue the agent reads', async () => {
@@ -158,13 +170,7 @@ describe('a configured tool that opens an attachment', () => {
 
   it('reads in a run a file of an initiative the agent reads', async () => {
     const { owner, asOwner, project, agent } = await setup();
-    const initiative = await asOwner
-      .projects({ projectKey: 'MKT' })
-      .initiatives.post({ title: 'Launch' });
-    const file = await asOwner
-      .initiatives({ initiativeId: initiative.data!.id })
-      .attachments.post({ file: await pdf() });
-    url = `${process.env.API_URL}${file.data!.url}`;
+    url = await addInitiativeFile(asOwner);
     expect((await fetch(url)).status).toBe(401);
 
     await runAgent(agent.id, [project.id], 'Read the file', { callerUserId: owner.userId });
@@ -219,6 +225,21 @@ describe('a configured tool that opens an attachment', () => {
     expect(toolAnswer).toContain('Release Notes');
   });
 
+  it('reads an initiative file for an external agent while MCP is on for a project of its team', async () => {
+    const { asOwner, project, other, team, apiKey } = await setup('external');
+    const args = { name: 'pdf_read', arguments: { url: await addInitiativeFile(asOwner) } };
+    const turnOff = (projectId: number) =>
+      team.mcp.patch({ projects: [{ projectId, enabled: false }] });
+
+    await turnOff(project.id);
+    const read = await mcpRpc(apiKey, 'tools/call', args);
+    expect(read.content[0].text).toContain('Release Notes');
+
+    await turnOff(other.id);
+    const refused = await mcpRpc(apiKey, 'tools/call', args);
+    expect(refused.content[0].text).toContain('status 404');
+  });
+
   it('holds an approved call of an external agent to the MCP switches of a direct one', async () => {
     const { asOwner, project, team, apiKey } = await setup('external');
     const args = { name: 'sender_send', arguments: { url: await addFile(asOwner, 'MKT') } };
@@ -258,6 +279,19 @@ describe('a configured tool that opens an attachment', () => {
       result: 'MCP is disabled for this team',
     });
     expect(await direct()).toContain('Unknown tool');
+  });
+
+  it('opens a file as anyone only while attachments are public, without a request', async () => {
+    const { asOwner, agent } = await setup();
+    const file = await addFile(asOwner, 'MKT');
+    const send = (await agentToolSet(agent)).find(({ name }) => name === 'sender_send')!;
+    await server.stop(true);
+
+    await expect(send.run({ url: file, as: 'anyone' })).rejects.toThrow('status 401');
+    await asOwner.god['storage-settings'].put({ requireAttachmentAuth: false });
+    expect(await send.run({ url: file, as: 'anyone' })).toMatchObject({
+      bytes: Bun.file(PDF).size,
+    });
   });
 
   it('keeps an approved call to the projects of the work it was made in', async () => {

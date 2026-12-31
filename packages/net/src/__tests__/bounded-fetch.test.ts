@@ -68,7 +68,7 @@ describe('public-only URL policy', () => {
   it('takes an attachment of this instance only when asked to', async () => {
     const file = '/attachments/b7cee3db-6e63-41e9-b7a9-c0f63d07024d/raw';
     process.env.API_URL = 'http://localhost:3000/';
-    const policy = { publicOnly: true, ownFiles: true };
+    const policy = { publicOnly: true, ownFiles: 'anyone' as const };
     for (const url of [
       `http://localhost:3000${file}`,
       `http://localhost:3000/initiative-${file.slice(1)}`,
@@ -98,12 +98,12 @@ describe('public-only URL policy', () => {
     process.env.API_URL = 'http://localhost:1/base';
     const path = '/attachments/b7cee3db-6e63-41e9-b7a9-c0f63d07024d/raw';
     const file = `http://localhost:1/base${path}?download=1`;
-    const policy = { publicOnly: true, ownFiles: true };
+    const policy = { publicOnly: true, ownFiles: 'caller' };
     const read: string[] = [];
     const open = (url: string, init: object) =>
       withOwnFiles(
-        async (opened) => {
-          read.push(opened);
+        async (opened, as) => {
+          read.push(`${as} ${opened}`);
           return new Response('content', { status: 203, headers: { 'content-type': 'text/x' } });
         },
         () => pinnedFetch(url, init),
@@ -119,7 +119,8 @@ describe('public-only URL policy', () => {
     await expect(open(file, { ...policy, maxBytes: 6 })).rejects.toBeInstanceOf(
       ResponseTooLargeError,
     );
-    expect(read).toEqual([path, path, path]);
+    await open(file, { ...policy, ownFiles: 'anyone' });
+    expect(read).toEqual([...Array(3).fill(`caller ${path}`), `anyone ${path}`]);
 
     for (const [url, init] of [
       [file, { publicOnly: true }],
@@ -128,7 +129,84 @@ describe('public-only URL policy', () => {
     ] as const) {
       await expect(open(url, init)).rejects.toBeInstanceOf(UrlNotAllowedError);
     }
-    expect(read).toHaveLength(3);
+    expect(read).toHaveLength(4);
+  });
+
+  it('ends the read of an own file that stalls, or whose signal aborts', async () => {
+    process.env.API_URL = 'http://localhost:1';
+    const file = 'http://localhost:1/attachments/b7cee3db-6e63-41e9-b7a9-c0f63d07024d/raw';
+    const never = new Promise<never>(() => {});
+    let canceled = 0;
+    const bodyOf = (pull: (controller: ReadableStreamDefaultController) => Promise<void>) =>
+      new Response(new ReadableStream({ pull, cancel: () => void canceled++ }));
+    const stalled = async () => bodyOf(() => never);
+    const endless = async () =>
+      bodyOf(async (controller) => {
+        await Bun.sleep(10);
+        controller.enqueue(new Uint8Array(1));
+      });
+    const open = (read: () => Promise<Response>, init: object) =>
+      withOwnFiles(read, () =>
+        pinnedFetch(file, { publicOnly: true, ownFiles: 'caller', ...init }),
+      );
+    const idle = { timeoutMs: 50 };
+    const aborted = () => ({ timeoutMs: 5000, signal: AbortSignal.timeout(50) });
+
+    await expect(open(() => never, idle)).rejects.toThrow('timed out');
+    await expect(open(() => never, aborted())).rejects.toThrow('timed out');
+    expect(canceled).toBe(0);
+    await expect(open(stalled, idle)).rejects.toThrow('timed out');
+    await expect(open(endless, aborted())).rejects.toThrow('timed out');
+    const streamed = await open(stalled, { ...idle, streamBody: true });
+    await expect(streamed.text()).rejects.toThrow('timed out');
+    expect(canceled).toBe(3);
+
+    // Aborted while nobody was reading.
+    const controller = new AbortController();
+    const left = await open(endless, { signal: controller.signal, streamBody: true });
+    const reader = left.body!.getReader();
+    await reader.read();
+    await Bun.sleep(30);
+    controller.abort();
+    await expect(reader.read().then(() => reader.read())).rejects.toThrow('aborted');
+    expect(canceled).toBe(4);
+
+    // An answer after the timeout is let go.
+    const late = () => Bun.sleep(80).then(stalled);
+    await expect(open(late, idle)).rejects.toThrow('timed out');
+    await Bun.sleep(60);
+    expect(canceled).toBe(5);
+
+    // Data that keeps coming is no stall, however long the whole file takes.
+    let chunks = 8;
+    const slow = async () =>
+      bodyOf(async (controller) => {
+        await Bun.sleep(15);
+        if (chunks-- > 0) controller.enqueue(new Uint8Array(1));
+        else controller.close();
+      });
+    expect((await (await open(slow, idle)).arrayBuffer()).byteLength).toBe(8);
+  });
+
+  it('tells a file of this instance that asks for sign-in, though the api cannot reach itself', async () => {
+    process.env.API_URL = 'http://localhost:1';
+    const file = 'http://localhost:1/attachments/b7cee3db-6e63-41e9-b7a9-c0f63d07024d/raw';
+    let publicStatus = 401;
+    const isClosed = (url: string) =>
+      withOwnFiles(
+        async (_path, as) => new Response('x', { status: as === 'anyone' ? publicStatus : 200 }),
+        () => isClosedOwnFile(url),
+      );
+    expect(await isClosed(file)).toBe(true);
+    expect(await isClosed('http://localhost:1/projects')).toBe(false);
+    publicStatus = 200;
+    expect(await isClosed(file)).toBe(false);
+    await expect(
+      withOwnFiles(
+        () => Promise.reject(new Error('no database')),
+        () => isClosedOwnFile(file),
+      ),
+    ).rejects.toThrow('no database');
   });
 
   it('honors an already aborted signal before DNS or HTTP', async () => {
@@ -265,33 +343,6 @@ describe('bounded pinned fetch', () => {
       await expect(next).rejects.toMatchObject({ name: 'AbortError' });
       await closed.promise;
     });
-  });
-
-  it('tells a file of this instance that asks for sign-in, whoever the call works for', async () => {
-    const apiUrl = process.env.API_URL;
-    const file = '/attachments/b7cee3db-6e63-41e9-b7a9-c0f63d07024d/raw';
-    let status = 401;
-    try {
-      await withServer(
-        (_req, res) => res.writeHead(status).end('x'),
-        async (url) => {
-          process.env.API_URL = url;
-          const asAgent = <T>(call: () => Promise<T>) =>
-            withOwnFiles(async () => new Response('read as the agent'), call);
-          const isClosed = (address: string) => asAgent(() => isClosedOwnFile(address));
-          const own = new URL(file, url).href;
-          expect(await isClosed(own)).toBe(true);
-          expect(await isClosed(new URL('/projects', url).href)).toBe(false);
-          status = 200;
-          expect(await isClosed(own)).toBe(false);
-          // A fetch without ownFiles, such as one that follows a redirect, stays anonymous.
-          expect(await (await asAgent(() => pinnedFetch(own))).text()).toBe('x');
-        },
-      );
-    } finally {
-      if (apiUrl === undefined) delete process.env.API_URL;
-      else process.env.API_URL = apiUrl;
-    }
   });
 
   it('closes the connection of a streamed body its reader gave up on', async () => {

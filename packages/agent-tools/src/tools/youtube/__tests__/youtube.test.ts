@@ -251,15 +251,15 @@ describe('youtube', () => {
     await expect(upload()).rejects.toThrow('changed during the upload');
   });
 
-  it('checks each address a file redirects to, and opens no attachment through one', async () => {
+  it('checks each address a file redirects to, and opens an attachment through one as anyone', async () => {
     const moved = new Response('', { status: 302, headers: { location: '/b.mp4' } });
     pinnedFetch.mockResolvedValueOnce(moved);
     answer(started(), created());
     await upload();
-    const guarded = (ownFiles: boolean) => expect.objectContaining({ publicOnly: true, ownFiles });
+    const guarded = (ownFiles: string) => expect.objectContaining({ publicOnly: true, ownFiles });
     expect(pinnedFetch.mock.calls.map(([url, init]) => [url, init])).toEqual([
-      ['https://cdn.example.com/a.mp4', guarded(true)],
-      ['https://cdn.example.com/b.mp4', guarded(false)],
+      ['https://cdn.example.com/a.mp4', guarded('caller')],
+      ['https://cdn.example.com/b.mp4', guarded('anyone')],
     ]);
   });
 

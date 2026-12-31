@@ -15,7 +15,7 @@ import { decryptSecret } from '@repo/crypto';
 import { viewFileBytes } from '#modules/chat-attachments/service';
 import { holdToolCall } from '../approvals/gate';
 import { getCredentialById } from '../integrations/service';
-import { openAsAgent } from './own-files';
+import { openOwnFile } from './own-files';
 import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './extension';
 
 // Data access for configured tools, shared by every project the team owns. A
@@ -300,7 +300,7 @@ export async function agentToolSet(
         images: tool.returnsFile,
         runApproved: async (input) => {
           const result = await withOwnFiles(
-            (path) => openAsAgent(agent.id, path),
+            (path, as) => openOwnFile(agent.id, path, as),
             () => tool.execute(row.credential, input),
           );
           return tool.returnsFile ? viewFileBytes(result as ToolFile) : result;

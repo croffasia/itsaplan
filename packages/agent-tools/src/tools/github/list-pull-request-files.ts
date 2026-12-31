@@ -39,7 +39,7 @@ export const githubListPullRequestFiles: CustomToolEntry = {
     const files = await githubRequest<GithubFile[]>(
       credential,
       'GET',
-      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull, 'pull request')}/files?${query}`,
+      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/files?${query}`,
     );
     return {
       files: files.map((file) => ({

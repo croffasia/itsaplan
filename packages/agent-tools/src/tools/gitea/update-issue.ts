@@ -38,7 +38,7 @@ export const giteaUpdateIssue: CustomToolEntry = {
     const issue = await giteaRequest<GiteaIssue>(
       credential,
       'PATCH',
-      `${repoPath(input.owner, input.repo)}/issues/${numberRef(input.issue)}`,
+      `${repoPath(input.owner, input.repo)}/issues/${numberRef(credential, input, 'issue')}`,
       patch,
     );
     return {

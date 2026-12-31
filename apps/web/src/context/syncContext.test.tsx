@@ -69,7 +69,9 @@ beforeEach(() => {
       headers: { 'content-type': 'application/json' },
     });
   });
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  });
   root = createRoot(dom.window.document.getElementById('root')!);
 });
 
@@ -126,5 +128,29 @@ describe('SyncProvider', () => {
     await act(() => focusManager.setFocused(true));
     await settle();
     assert.deepEqual(revRequests.at(-1), ['board:1', 'inbox:all']);
+  });
+
+  it('refreshes a page opened in a hidden tab that changed before the tab was shown', async () => {
+    focusManager.setFocused(false);
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <SyncProvider>
+            <Probe />
+          </SyncProvider>
+        </QueryClientProvider>,
+      ),
+    );
+    await settle();
+    const reads = lastScopeReads;
+    const requests = revRequests.length;
+
+    rev = 2;
+    await settle();
+    assert.equal(revRequests.length, requests);
+
+    await act(() => focusManager.setFocused(true));
+    await settle();
+    assert.equal(lastScopeReads, reads + 1);
   });
 });

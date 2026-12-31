@@ -72,6 +72,7 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
     }
   };
 
+  if (!active) return null;
   return (
     <Tabs asChild value={active.id} onValueChange={pick} className="min-w-0 gap-2">
       <aside>

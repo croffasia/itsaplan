@@ -13,8 +13,8 @@ import { autoWatchDocument } from './watchers';
 // The handles the text of a document mentions, lowercased, in first-seen order. The
 // editor writes a mention as a node of its own, so the stored tree is read where there
 // is one: a handle typed without picking it from the menu stays text, and an autosave
-// made while it is typed reaches nobody. A page written as markdown alone, over the
-// API, is read from the markdown.
+// made while it is typed reaches nobody. A page stored as markdown alone is read from
+// the markdown.
 export function documentMentionHandles(document: {
   content: string;
   contentJson: Record<string, unknown> | null;

@@ -4,9 +4,8 @@ import {
   escapeQuickActions,
   gitlabRequest,
   issueInput,
-  issueRef,
+  issuePath,
   projectInput,
-  projectPath,
   QUICK_ACTIONS_NOTE,
 } from './client';
 
@@ -25,7 +24,7 @@ export const gitlabCommentIssue: CustomToolEntry = {
     const note = await gitlabRequest<{ id?: number }>(
       credential,
       'POST',
-      `${projectPath(input.project)}/issues/${issueRef(input.issue)}/notes`,
+      `${issuePath(credential, input)}/notes`,
       { body: escapeQuickActions(input.body) },
     );
     return { id: note.id ?? null };

@@ -37,7 +37,7 @@ export const githubUpdateIssue: CustomToolEntry = {
     const issue = await githubRequest<GithubIssue>(
       credential,
       'PATCH',
-      `${repoPath(input.owner, input.repo)}/issues/${numberRef(input.issue, 'issue')}`,
+      `${repoPath(input.owner, input.repo)}/issues/${numberRef(credential, input, 'issue')}`,
       patch,
     );
     return {

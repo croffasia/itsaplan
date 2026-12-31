@@ -4,10 +4,9 @@ import {
   escapeQuickActions,
   gitlabRequest,
   issueInput,
-  issueRef,
+  issuePath,
   stateOf,
   projectInput,
-  projectPath,
   type GitlabIssue,
 } from './client';
 
@@ -40,7 +39,7 @@ export const gitlabUpdateIssue: CustomToolEntry = {
     const issue = await gitlabRequest<GitlabIssue>(
       credential,
       'PUT',
-      `${projectPath(input.project)}/issues/${issueRef(input.issue)}`,
+      issuePath(credential, input),
       patch,
     );
     return {

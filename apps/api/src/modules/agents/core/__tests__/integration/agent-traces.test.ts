@@ -159,9 +159,12 @@ describe('agent traces', () => {
     const all = await traces(asOwner, teamId, agent.id).get();
     expect(all.data!.total).toBe(2);
 
-    // The member reads one project at a time, and only one they are in.
+    // The member reads one project at a time, and only one they are in. Naming none reads
+    // their own chats that no project holds, of which there are none here.
     const asMemberTraces = traces(asMember, teamId, agent.id);
-    expect((await asMemberTraces.get()).status).toBe(403);
+    const unnamed = await asMemberTraces.get();
+    expect(unnamed.status).toBe(200);
+    expect(unnamed.data!.items).toEqual([]);
 
     const theirs = await asMemberTraces.get({ query: { projectId: mkt } });
     expect(theirs.data!.items.map((t) => t.traceId)).toEqual(['trace-mkt']);
@@ -244,6 +247,33 @@ describe('agent traces', () => {
     expect(theirs.data!.items.map((t) => t.traceId).sort()).toEqual(['trace-chat', 'trace-queued']);
     const read = await traces(member, teamId, agent.id)({ traceId: 'trace-chat' }).get();
     expect(read.status).toBe(200);
+  });
+
+  it('gives a member their own chats that no single project holds', async () => {
+    const { asOwner, teamId } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Scout', 'scout');
+    const projectId = await projectIdOf(asOwner, 'MKT');
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Agent handler',
+      permissions: { ai_agents: { read: true } },
+    });
+    const user = await signUpTestUser();
+    const invite = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .invites.post({ email: user.email, role: 'member', roleId: role.data!.id });
+    const member = authedApi(user.cookie);
+    await member.invites({ token: invite.data!.token }).accept.post();
+    const meta = { agentId: agent.id, teamId };
+    // A chat across projects, or with an external agent, records no project.
+    await seedTrace('trace-home', { ...meta, userId: user.userId }, new Date());
+    await seedTrace('trace-queued', { ...meta, projectId, runId: 11 }, new Date());
+
+    const mine = await traces(member, teamId, agent.id).get();
+    expect(mine.status).toBe(200);
+    expect(mine.data!.items.map((t) => t.traceId)).toEqual(['trace-home']);
+    const read = await traces(member, teamId, agent.id)({ traceId: 'trace-home' }).get();
+    expect(read.status).toBe(200);
+    expect(read.data!.trace).toMatchObject({ projectId: null, runId: null });
   });
 });
 

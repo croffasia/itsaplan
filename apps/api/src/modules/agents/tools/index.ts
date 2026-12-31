@@ -18,6 +18,7 @@ import {
   McpServerToolListResponse,
   ToolMetaListResponse,
   agentParams,
+  approveAgentToolBody,
   createAgentToolBody,
   setAgentToolsBody,
   toolParams,
@@ -141,19 +142,24 @@ export const agentToolRoutes = new Elysia({
 
   .post(
     '/teams/:teamId/agent-tools/:agentToolId/approve',
-    async ({ params, membership }) => {
-      const updated = await approveAgentTool(params.agentToolId, membership.teamId);
+    async ({ params, membership, body }) => {
+      const updated = await approveAgentTool(
+        params.agentToolId,
+        membership.teamId,
+        body.definitionHash,
+      );
       if (!updated) throw new HttpError(404, 'Configured tool not found');
       return updated;
     },
     {
       params: toolParams,
+      body: approveAgentToolBody,
       teamPermission: ['agent_tools', 'edit'],
-      response: { 200: AgentToolResponse, ...commonErrors },
+      response: { 200: AgentToolResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Approve updated MCP tool definition',
         description:
-          'Accept the latest discovered definition of a custom MCP tool so agents can use it again.',
+          'Accept the reviewed definition of a custom MCP tool so agents can use it again. Returns 409 if the definition changed again.',
       },
     },
   )

@@ -1,0 +1,1 @@
+ALTER TABLE "agent_tool" ADD COLUMN "approved_definition" jsonb;

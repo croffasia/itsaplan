@@ -176,24 +176,39 @@ export async function syncDiscoveredMcpTool(
     });
 }
 
+export interface StoredMcpServerTool {
+  toolName: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  definitionHash: string;
+}
+
+export function asInputSchema(raw: unknown): Record<string, unknown> {
+  return raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
+}
+
 export async function findMcpServerTool(
   credentialId: number,
   toolName: string,
-): Promise<{ toolName: string; description: string; definitionHash: string } | null> {
+): Promise<StoredMcpServerTool | null> {
   const rows = await db
     .select({
       toolName: mcpServerTool.toolName,
       description: mcpServerTool.description,
+      inputSchema: mcpServerTool.inputSchema,
       definitionHash: mcpServerTool.definitionHash,
     })
     .from(mcpServerTool)
     .where(and(eq(mcpServerTool.credentialId, credentialId), eq(mcpServerTool.toolName, toolName)));
-  return rows[0] ?? null;
+  const row = rows[0];
+  return row ? { ...row, inputSchema: asInputSchema(row.inputSchema) } : null;
 }
 
 export async function lookupMcpServerTools(
   rows: { credentialId: number | null; toolKey: string }[],
-): Promise<Map<string, { toolName: string; description: string; definitionHash: string }>> {
+): Promise<Map<string, StoredMcpServerTool>> {
   const credentialIds = [
     ...new Set(
       rows
@@ -208,16 +223,18 @@ export async function lookupMcpServerTools(
       credentialId: mcpServerTool.credentialId,
       toolName: mcpServerTool.toolName,
       description: mcpServerTool.description,
+      inputSchema: mcpServerTool.inputSchema,
       definitionHash: mcpServerTool.definitionHash,
     })
     .from(mcpServerTool)
     .where(inArray(mcpServerTool.credentialId, credentialIds));
 
-  const map = new Map<string, { toolName: string; description: string; definitionHash: string }>();
+  const map = new Map<string, StoredMcpServerTool>();
   for (const item of discovered) {
     map.set(`${item.credentialId}:${item.toolName}`, {
       toolName: item.toolName,
       description: item.description,
+      inputSchema: asInputSchema(item.inputSchema),
       definitionHash: item.definitionHash,
     });
   }

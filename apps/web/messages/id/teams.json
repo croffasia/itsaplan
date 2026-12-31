@@ -536,7 +536,17 @@
     "definitionChanged": "Definisi berubah — perlu persetujuan",
     "definitionChangedHint": "Definisi alat ini berubah di server MCP. Agen tidak dapat memanggilnya sampai seseorang yang berwenang menyetujui pembaruan.",
     "approveDefinition": "Setujui",
-    "definitionApproved": "Definisi terbaru untuk {tool} disetujui"
+    "definitionApproved": "Definisi terbaru untuk {tool} disetujui",
+    "reviewChange": "Tinjau",
+    "reviewTitle": "Tinjau alat yang berubah",
+    "reviewDescription": "Tinjau definisi terbaru untuk {tool} sebelum mengizinkan agen memanggilnya lagi.",
+    "previousDefinition": "Disetujui sebelumnya",
+    "updatedDefinition": "Definisi terbaru",
+    "previousNotStored": "Definisi yang disetujui sebelumnya tidak tersimpan.",
+    "definitionDescriptionLabel": "Deskripsi",
+    "definitionSchemaLabel": "Skema input",
+    "noDescription": "Tidak ada deskripsi",
+    "changedBadge": "Berubah"
   },
   "agents": {
     "projectDefaultsColumn": "Proyek baru",

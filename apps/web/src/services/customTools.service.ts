@@ -63,10 +63,14 @@ export function useCreateConfiguredTool(teamId: number) {
 export function useApproveConfiguredTool(teamId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => approveConfiguredTool(teamId, id),
+    mutationFn: ({ id, definitionHash }: { id: number; definitionHash: string }) =>
+      approveConfiguredTool(teamId, id, definitionHash),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.configuredTools(teamId) });
       void qc.invalidateQueries({ queryKey: qk.teamAiAgents(teamId) });
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: qk.configuredTools(teamId) });
     },
   });
 }

@@ -536,7 +536,17 @@
     "definitionChanged": "Définition modifiée — approbation requise",
     "definitionChangedHint": "La définition de cet outil a changé sur le serveur MCP. Les agents ne peuvent plus l'appeler tant qu'une personne autorisée n'approuve pas la mise à jour.",
     "approveDefinition": "Approuver",
-    "definitionApproved": "Définition mise à jour approuvée pour {tool}"
+    "definitionApproved": "Définition mise à jour approuvée pour {tool}",
+    "reviewChange": "Examiner",
+    "reviewTitle": "Examiner l'outil modifié",
+    "reviewDescription": "Examinez la définition mise à jour de {tool} avant d'autoriser les agents à l'appeler à nouveau.",
+    "previousDefinition": "Approuvée précédemment",
+    "updatedDefinition": "Définition mise à jour",
+    "previousNotStored": "La définition approuvée précédemment n'a pas été enregistrée.",
+    "definitionDescriptionLabel": "Description",
+    "definitionSchemaLabel": "Schéma d'entrée",
+    "noDescription": "Aucune description",
+    "changedBadge": "Modifié"
   },
   "agents": {
     "projectDefaultsColumn": "Nouveaux projets",

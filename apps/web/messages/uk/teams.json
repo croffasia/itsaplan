@@ -536,7 +536,17 @@
     "definitionChanged": "Опис змінено — потрібне схвалення",
     "definitionChangedHint": "Опис цього інструмента змінився на MCP-сервері. Агенти не зможуть викликати його, доки користувач із правами не схвалить оновлення.",
     "approveDefinition": "Схвалити",
-    "definitionApproved": "Оновлений опис для {tool} схвалено"
+    "definitionApproved": "Оновлений опис для {tool} схвалено",
+    "reviewChange": "Перевірити",
+    "reviewTitle": "Перевірка зміненого інструмента",
+    "reviewDescription": "Перевірте оновлений опис {tool}, перш ніж знову дозволити агентам викликати його.",
+    "previousDefinition": "Раніше схвалено",
+    "updatedDefinition": "Оновлений опис",
+    "previousNotStored": "Раніше схвалений опис не було збережено.",
+    "definitionDescriptionLabel": "Опис",
+    "definitionSchemaLabel": "Схема вводу",
+    "noDescription": "Без опису",
+    "changedBadge": "Змінено"
   },
   "agents": {
     "projectDefaultsColumn": "Нові проєкти",

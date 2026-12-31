@@ -6,6 +6,15 @@ import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 // (`source`), named and enriched with its integration and the credential's label for
 // display. (Distinct from AgentTool, which is a built-in
 // capability tool in the agent's Actions list.)
+export interface ToolDefinitionSnapshot {
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface PendingToolDefinition extends ToolDefinitionSnapshot {
+  definitionHash: string;
+}
+
 export interface ConfiguredTool {
   id: number;
   teamId: number;
@@ -20,6 +29,8 @@ export interface ConfiguredTool {
   supported: boolean;
   // True for a custom MCP tool whose definition changed on the server since approval.
   definitionChanged?: boolean;
+  approvedDefinition?: ToolDefinitionSnapshot | null;
+  pendingDefinition?: PendingToolDefinition | null;
   createdAt: string;
 }
 
@@ -56,9 +67,14 @@ export const createConfiguredTool = (teamId: number, input: NewConfiguredToolInp
 export const deleteConfiguredTool = (teamId: number, agentToolId: number) =>
   request<void>(`/teams/${teamId}/agent-tools/${agentToolId}`, { method: 'DELETE' });
 
-export const approveConfiguredTool = (teamId: number, agentToolId: number) =>
+export const approveConfiguredTool = (
+  teamId: number,
+  agentToolId: number,
+  definitionHash: string,
+) =>
   request<ConfiguredTool>(`/teams/${teamId}/agent-tools/${agentToolId}/approve`, {
     method: 'POST',
+    body: JSON.stringify({ definitionHash }),
   });
 
 export const listAgentToolLinks = (teamId: number, agentId: number) =>

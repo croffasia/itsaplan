@@ -31,6 +31,17 @@ export const ToolMetaListResponse = t.Array(ToolMetaResponse);
 
 export const ToolEffectSchema = t.UnionEnum(['write', 'send', 'delete']);
 
+const ToolDefinitionSnapshotResponse = t.Object({
+  description: t.String(),
+  inputSchema: t.Any(),
+});
+
+const PendingToolDefinitionResponse = t.Object({
+  description: t.String(),
+  inputSchema: t.Any(),
+  definitionHash: t.String(),
+});
+
 // The tool catalog itself is served by the integrations catalog (kind 'tool').
 export const AgentToolResponse = t.Object({
   id: t.Number(),
@@ -54,6 +65,8 @@ export const AgentToolResponse = t.Object({
     description:
       'True when a custom MCP tool definition changed on the server and needs re-approval before agents can use it.',
   }),
+  approvedDefinition: t.Nullable(ToolDefinitionSnapshotResponse),
+  pendingDefinition: t.Nullable(PendingToolDefinitionResponse),
   effect: t.Nullable(ToolEffectSchema, {
     description: 'What a call changes; null for a tool that only reads.',
   }),
@@ -90,6 +103,14 @@ export const createAgentToolBody = t.Object({
         "Required unless the tool's integration needs no credential or can run without one (credentialOptional).",
     }),
   ),
+});
+
+export const approveAgentToolBody = t.Object({
+  definitionHash: t.String({
+    minLength: 1,
+    maxLength: 128,
+    description: 'Hash of the pending tool definition the user reviewed.',
+  }),
 });
 
 export const setAgentToolsBody = t.Object({

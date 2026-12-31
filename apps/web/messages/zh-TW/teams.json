@@ -536,7 +536,17 @@
     "definitionChanged": "定義已變更 — 需要核准",
     "definitionChangedHint": "此工具在 MCP 伺服器上的定義已更改。在有權限的使用者核准更新之前，代理無法呼叫它。",
     "approveDefinition": "核准",
-    "definitionApproved": "已核准 {tool} 的更新定義"
+    "definitionApproved": "已核准 {tool} 的更新定義",
+    "reviewChange": "檢視",
+    "reviewTitle": "審核已變更的工具",
+    "reviewDescription": "在允許代理再次呼叫 {tool} 之前，請審核其更新後的定義。",
+    "previousDefinition": "先前已核准",
+    "updatedDefinition": "更新後的定義",
+    "previousNotStored": "未儲存先前已核准的定義。",
+    "definitionDescriptionLabel": "描述",
+    "definitionSchemaLabel": "輸入結構描述",
+    "noDescription": "無描述",
+    "changedBadge": "已變更"
   },
   "agents": {
     "projectDefaultsColumn": "新專案",

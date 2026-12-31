@@ -1932,6 +1932,8 @@ export const agentTool = pgTable(
     }),
     // SHA-256 of (name, description, inputSchema) approved when a custom MCP tool is enabled.
     definitionHash: text('definition_hash'),
+    // Snapshot of the approved { description, inputSchema } so a changed tool can be diffed before re-approval.
+    approvedDefinition: jsonb('approved_definition'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

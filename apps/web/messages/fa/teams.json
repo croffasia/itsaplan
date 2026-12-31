@@ -536,7 +536,17 @@
     "definitionChanged": "تعریف تغییر کرده — نیاز به تأیید دارد",
     "definitionChangedHint": "تعریف این ابزار در سرور MCP تغییر کرده است. عامل‌ها تا زمانی که فردی با دسترسی لازم تغییر را تأیید نکند نمی‌توانند آن را فراخوانی کنند.",
     "approveDefinition": "تأیید",
-    "definitionApproved": "تعریف به‌روزشده برای {tool} تأیید شد"
+    "definitionApproved": "تعریف به‌روزشده برای {tool} تأیید شد",
+    "reviewChange": "بررسی",
+    "reviewTitle": "بررسی ابزار تغییریافته",
+    "reviewDescription": "پیش از اینکه عامل‌ها دوباره {tool} را فراخوانی کنند، تعریف به‌روزشده آن را بررسی کنید.",
+    "previousDefinition": "تأییدشده قبلی",
+    "updatedDefinition": "تعریف به‌روزشده",
+    "previousNotStored": "تعریف تأییدشده قبلی ذخیره نشده بود.",
+    "definitionDescriptionLabel": "توضیحات",
+    "definitionSchemaLabel": "طرح ورودی",
+    "noDescription": "بدون توضیح",
+    "changedBadge": "تغییریافته"
   },
   "agents": {
     "projectDefaultsColumn": "پروژه‌های جدید",

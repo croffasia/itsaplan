@@ -536,7 +536,17 @@
     "definitionChanged": "تغيّر التعريف — يتطلب الموافقة",
     "definitionChangedHint": "تغيّر تعريف هذه الأداة على خادم MCP. لا يمكن للوكلاء استدعاؤها حتى يوافق شخص لديه الصلاحية على التحديث.",
     "approveDefinition": "موافقة",
-    "definitionApproved": "تمت الموافقة على التعريف المحدّث للأداة {tool}"
+    "definitionApproved": "تمت الموافقة على التعريف المحدّث للأداة {tool}",
+    "reviewChange": "مراجعة",
+    "reviewTitle": "مراجعة الأداة المتغيّرة",
+    "reviewDescription": "راجع التعريف المحدّث للأداة {tool} قبل السماح للوكلاء باستدعائها مجدداً.",
+    "previousDefinition": "المعتمد سابقاً",
+    "updatedDefinition": "التعريف المحدّث",
+    "previousNotStored": "لم يتم حفظ التعريف المعتمد سابقاً.",
+    "definitionDescriptionLabel": "الوصف",
+    "definitionSchemaLabel": "مخطط الإدخال",
+    "noDescription": "لا يوجد وصف",
+    "changedBadge": "متغيّر"
   },
   "agents": {
     "projectDefaultsColumn": "المشاريع الجديدة",

@@ -536,7 +536,17 @@
     "definitionChanged": "Tanım değişti — onay gerekiyor",
     "definitionChangedHint": "Bu aracın tanımı MCP sunucusunda değişti. Yetkili bir kullanıcı güncellemeyi onaylayana kadar ajanlar aracı çağıramaz.",
     "approveDefinition": "Onayla",
-    "definitionApproved": "{tool} için güncellenen tanım onaylandı"
+    "definitionApproved": "{tool} için güncellenen tanım onaylandı",
+    "reviewChange": "İncele",
+    "reviewTitle": "Değişen aracı incele",
+    "reviewDescription": "Ajanların {tool} aracını tekrar çağırmasına izin vermeden önce güncellenen tanımı inceleyin.",
+    "previousDefinition": "Önceden onaylanan",
+    "updatedDefinition": "Güncellenen tanım",
+    "previousNotStored": "Önceden onaylanan tanım saklanmamış.",
+    "definitionDescriptionLabel": "Açıklama",
+    "definitionSchemaLabel": "Girdi şeması",
+    "noDescription": "Açıklama yok",
+    "changedBadge": "Değişti"
   },
   "agents": {
     "projectDefaultsColumn": "Yeni projeler",

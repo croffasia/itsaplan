@@ -536,7 +536,17 @@
     "definitionChanged": "Definition changed — needs approval",
     "definitionChangedHint": "This tool's definition changed on the MCP server. Agents cannot call it until someone with permission approves the update.",
     "approveDefinition": "Approve",
-    "definitionApproved": "Approved updated definition for {tool}"
+    "definitionApproved": "Approved updated definition for {tool}",
+    "reviewChange": "Review",
+    "reviewTitle": "Review changed tool",
+    "reviewDescription": "Review the updated definition for {tool} before letting agents call it again.",
+    "previousDefinition": "Previously approved",
+    "updatedDefinition": "Updated definition",
+    "previousNotStored": "The previously approved definition was not stored.",
+    "definitionDescriptionLabel": "Description",
+    "definitionSchemaLabel": "Input schema",
+    "noDescription": "No description",
+    "changedBadge": "Changed"
   },
   "agents": {
     "projectDefaultsColumn": "New projects",

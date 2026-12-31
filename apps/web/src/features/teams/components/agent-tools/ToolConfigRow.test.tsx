@@ -42,14 +42,14 @@ function renderRow(onApprove?: () => void) {
   );
 }
 
-it('shows definition changed state with Approve button when caller may approve', () => {
+it('shows definition changed state with Review button when caller may approve', () => {
   const html = renderRow(() => {});
   assert.match(html, /Definition changed — needs approval/);
-  assert.match(html, /Approve/);
+  assert.match(html, /Review/);
 });
 
-it('shows definition changed state without Approve button for read-only users', () => {
+it('shows definition changed state without Review button for read-only users', () => {
   const html = renderRow(undefined);
   assert.match(html, /Definition changed — needs approval/);
-  assert.doesNotMatch(html, />Approve</);
+  assert.doesNotMatch(html, />Review</);
 });

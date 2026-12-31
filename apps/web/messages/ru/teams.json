@@ -536,7 +536,17 @@
     "definitionChanged": "Описание изменено — требуется одобрение",
     "definitionChangedHint": "Описание этого инструмента изменилось на MCP-сервере. Агенты не смогут вызывать его, пока пользователь с правами не одобрит обновление.",
     "approveDefinition": "Одобрить",
-    "definitionApproved": "Обновлённое описание для {tool} одобрено"
+    "definitionApproved": "Обновлённое описание для {tool} одобрено",
+    "reviewChange": "Проверить",
+    "reviewTitle": "Проверка изменённого инструмента",
+    "reviewDescription": "Проверьте обновлённое описание {tool}, прежде чем снова разрешить агентам вызывать его.",
+    "previousDefinition": "Ранее одобрено",
+    "updatedDefinition": "Обновлённое описание",
+    "previousNotStored": "Ранее одобренное описание не было сохранено.",
+    "definitionDescriptionLabel": "Описание",
+    "definitionSchemaLabel": "Схема ввода",
+    "noDescription": "Без описания",
+    "changedBadge": "Изменено"
   },
   "agents": {
     "projectDefaultsColumn": "Новые проекты",

@@ -3,8 +3,8 @@ import { parseFrontmatter, isDisallowedRef, parseGithubSkillUrl } from '../../sk
 
 // Pure parsing/validation for the skill format: SKILL.md frontmatter, the reference
 // file denylist, and the GitHub URL parser. No network or DB, so these are unit
-// tests. The network import itself (importGithubSkill/discoverGithubSkills) hits the
-// live GitHub/CDN and is not covered here.
+// tests. The network import itself (importGithubSkill/discoverGithubSkills) is
+// covered in integration/github-import.test.ts, with fetch stubbed.
 
 describe('parseFrontmatter', () => {
   it('reads name and description from a leading --- block', () => {

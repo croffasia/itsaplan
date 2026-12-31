@@ -319,10 +319,10 @@
     "mimeTypes": "Kabul edilen ek türleri",
     "mimeTypesHint": "Her satıra bir içerik türü. Herhangi bir dosyayı kabul etmek için boş bırakın.",
     "mimeTypesNote": "Satırlar tam bir tür (application/pdf) veya joker karakter (image/*) olabilir. Halihazırda depolanmış dosyalar bu listeden bağımsız olarak korunur.",
-    "quota": "Proje kotası",
-    "quotaHint": "Bir projenin kullanabileceği toplam ek depolama alanı. 0 limitsiz anlamına gelir.",
-    "quotaMb": "Proje başına depolama (MB)",
-    "quotaNote": "Bir proje kotasına ulaştığında, ekler silinene kadar yeni yüklemeler reddedilir."
+    "quota": "Depolama kotası",
+    "quotaHint": "Her projenin belgeleri dahil toplam dosya depolaması, bir çalışma alanının tüm girişimleri ve her ekip ya da çalışma alanı belge alanı için toplam depolama. 0 limitsiz anlamına gelir.",
+    "quotaMb": "Depolama kotası (MB)",
+    "quotaNote": "Bunlardan biri kotasına ulaştığında, dosyalar silinene kadar oraya yeni yüklemeler reddedilir."
   },
   "jobs": {
     "saved": "Arka plan görevi ayarları kaydedildi",

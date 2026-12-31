@@ -319,10 +319,10 @@
     "mimeTypes": "Tipe lampiran yang diterima",
     "mimeTypesHint": "Satu tipe konten per baris. Biarkan kosong untuk menerima file apa saja.",
     "mimeTypesNote": "Setiap baris berisi tipe lengkap (application/pdf) atau wildcard (image/*). File yang sudah disimpan akan dipertahankan apa pun isi daftar ini.",
-    "quota": "Kuota proyek",
-    "quotaHint": "Total penyimpanan lampiran yang dapat digunakan satu proyek. 0 berarti tanpa batas.",
-    "quotaMb": "Penyimpanan per proyek (MB)",
-    "quotaNote": "Setelah proyek mencapai kuota, unggahan baru akan ditolak hingga seseorang menghapus lampiran."
+    "quota": "Kuota penyimpanan",
+    "quotaHint": "Total penyimpanan file setiap proyek, termasuk dokumennya, semua inisiatif dalam satu ruang kerja, dan setiap ruang dokumen tim atau ruang kerja. 0 berarti tanpa batas.",
+    "quotaMb": "Kuota penyimpanan (MB)",
+    "quotaNote": "Setelah salah satunya mencapai kuota, unggahan baru ke sana akan ditolak hingga seseorang menghapus file."
   },
   "jobs": {
     "saved": "Pengaturan tugas latar belakang disimpan",

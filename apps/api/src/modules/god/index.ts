@@ -533,7 +533,10 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: StorageSettingsSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get storage limits',
-      description: 'Get the instance upload limits: file sizes, accepted types, and project quota.',
+      description:
+        'Get the instance upload limits: file sizes, accepted types, and the storage quota ' +
+        'that each project, the initiatives of each workspace and each team or workspace ' +
+        'Docs space may use.',
     },
   })
 

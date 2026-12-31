@@ -319,10 +319,10 @@
     "mimeTypes": "Akzeptierte Anhangstypen",
     "mimeTypesHint": "Ein Inhaltstyp pro Zeile. Leer lassen, um jede Datei zu akzeptieren.",
     "mimeTypesNote": "Eine Zeile ist ein vollständiger Typ (application/pdf) oder ein Platzhalter (image/*). Bereits gespeicherte Dateien bleiben erhalten, was die Liste auch sagt.",
-    "quota": "Projektkontingent",
-    "quotaHint": "Gesamter Anhangspeicher, den ein Projekt nutzen darf. 0 bedeutet kein Limit.",
-    "quotaMb": "Speicher pro Projekt (MB)",
-    "quotaNote": "Sobald ein Projekt das Kontingent erreicht, werden neue Uploads abgelehnt, bis jemand Anhänge löscht."
+    "quota": "Speicherkontingent",
+    "quotaHint": "Der gesamte Dateispeicher jedes Projekts einschließlich seiner Dokumente, aller Initiativen eines Workspace und jedes Dokumentenbereichs eines Teams oder Workspace. 0 bedeutet kein Limit.",
+    "quotaMb": "Speicherkontingent (MB)",
+    "quotaNote": "Sobald einer davon das Kontingent erreicht, werden neue Uploads dorthin abgelehnt, bis jemand Dateien löscht."
   },
   "jobs": {
     "saved": "Einstellungen der Hintergrundaufträge gespeichert",

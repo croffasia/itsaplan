@@ -116,6 +116,17 @@ describe('OpenAPI document', () => {
     expect(operations.length).toBeGreaterThan(300);
     expect(operations.every((operation) => Boolean(operation.description))).toBe(true);
   });
+
+  it('describes everything the storage quota caps', async () => {
+    const doc = await document();
+    // projectQuotaMb also caps a workspace's initiative files and each team or workspace
+    // Docs space (attachments/storage.ts), whatever its name says.
+    const description = doc.paths['/god/storage-settings']!.get!.description;
+
+    expect(description).toContain('each project');
+    expect(description).toContain('the initiatives of each workspace');
+    expect(description).toContain('each team or workspace Docs space');
+  });
 });
 
 describe('API CORS', () => {

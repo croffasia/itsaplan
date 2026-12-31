@@ -319,10 +319,10 @@
     "mimeTypes": "Tipos de adjunto aceptados",
     "mimeTypesHint": "Un tipo de contenido por línea. Déjalo vacío para aceptar cualquier fichero.",
     "mimeTypesNote": "Una línea es un tipo completo (application/pdf) o un comodín (image/*). Los ficheros ya guardados se mantienen diga lo que diga la lista.",
-    "quota": "Cuota del proyecto",
-    "quotaHint": "Almacenamiento total de adjuntos que puede usar un proyecto. 0 significa sin límite.",
-    "quotaMb": "Almacenamiento por proyecto (MB)",
-    "quotaNote": "Cuando un proyecto alcanza la cuota, las subidas nuevas se rechazan hasta que alguien elimine adjuntos."
+    "quota": "Cuota de almacenamiento",
+    "quotaHint": "El almacenamiento total de ficheros de cada proyecto, con sus documentos, de todas las iniciativas de un espacio y de cada área de documentos de un equipo o de un espacio. 0 significa sin límite.",
+    "quotaMb": "Cuota de almacenamiento (MB)",
+    "quotaNote": "Cuando uno de ellos alcanza la cuota, las subidas nuevas a él se rechazan hasta que alguien elimine ficheros."
   },
   "jobs": {
     "saved": "Los ajustes de las tareas en segundo plano se han guardado",

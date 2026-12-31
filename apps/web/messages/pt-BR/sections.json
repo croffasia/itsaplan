@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Armazenamento",
-      "description": "Quanto as pessoas podem enviar: o tamanho de um único arquivo, os tipos de anexo aceitos e o armazenamento que cada projeto recebe."
+      "description": "Quanto as pessoas podem enviar: o tamanho de um único arquivo, os tipos de anexo aceitos e a cota de armazenamento de cada projeto, das iniciativas de um espaço e de cada área de documentos."
     },
     "jobs": {
       "label": "Tarefas em segundo plano",

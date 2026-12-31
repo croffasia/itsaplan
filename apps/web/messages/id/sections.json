@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Penyimpanan",
-      "description": "Batas unggahan pengguna: ukuran file tunggal, jenis lampiran yang diterima, dan ruang penyimpanan untuk setiap proyek."
+      "description": "Batas unggahan pengguna: ukuran file tunggal, jenis lampiran yang diterima, dan kuota penyimpanan setiap proyek, inisiatif sebuah ruang kerja, dan setiap ruang dokumen."
     },
     "jobs": {
       "label": "Tugas latar belakang",

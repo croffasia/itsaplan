@@ -38,6 +38,7 @@ export { default as useGodSectionsOff } from './useGodSectionsOff';
 export { default as useHeldRoles } from './useHeldRoles';
 export { default as useHomeAsideTabs } from './useHomeAsideTabs';
 export { default as useHomeSections } from './useHomeSections';
+export { default as useHomeTabs } from './useHomeTabs';
 export { default as useImportSources } from './useImportSources';
 export { default as useNotificationEvents } from './useNotificationEvents';
 export { default as useProjectSettingsSections } from './useProjectSettingsSections';

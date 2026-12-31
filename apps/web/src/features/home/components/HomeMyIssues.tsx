@@ -1,37 +1,30 @@
 import { useTranslations } from 'next-intl';
 import { daysLeft } from '@/utils/cycleDates';
 import { coversProjects } from '@/utils/homeScope';
+import type { HomeTabProps } from '@/utils/homeTabs';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useDueText } from '../hooks/useDueText';
 import { useMyOpenIssuesQuery } from '../services/home.service';
-import { homeDates, homeDue, type HomeDates, type HomeDue } from '../utils/homeDue';
+import { homeDue, type HomeDue } from '../utils/homeDue';
 import { useRunningCycles } from '../hooks/useRunningCycles';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import HomeEmpty from './HomeEmpty';
 import HomeIssueRow from './HomeIssueRow';
 import HomeListGroup from './HomeListGroup';
+import { useShell } from '@/context/shellContext';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 const GROUPS: HomeDue[] = ['overdue', 'today', 'thisWeek', 'later', 'none'];
 
 // The user's open issues: first those in a running cycle, a group per cycle that ends soonest
 // first, then the rest grouped by when they are due, soonest first.
-export default function HomeMyIssues({
-  dates = homeDates(),
-  userId,
-  projectIds,
-  onOpenIssue,
-}: {
-  dates?: HomeDates;
-  userId: string;
-  projectIds: number[] | null;
-  onOpenIssue: (projectRef: string, issueId: number) => void;
-}) {
+export default function HomeMyIssues({ user, projectIds, dates }: HomeTabProps) {
   const t = useTranslations('home.myIssues');
   const tCycles = useTranslations('cycles');
   const ws = useWorkspaceSlug();
+  const openIssue = useShell().onOpenHomeIssue;
   const dueText = useDueText();
-  const query = useMyOpenIssuesQuery(userId, projectIds);
+  const query = useMyOpenIssuesQuery(user.id, projectIds);
   const running = useRunningCycles();
 
   if (query.isPending || running.isLoading) {
@@ -52,7 +45,7 @@ export default function HomeMyIssues({
       {...homeIssueRow(ws, issue)}
       meta={dueText(due, issue.dueDate)}
       danger={due === 'overdue'}
-      onOpenPanel={() => onOpenIssue(issue.projectRef, issue.id)}
+      onOpenPanel={() => openIssue(issue.projectRef, issue.id)}
     />
   );
   const cycles = [...new Set(issues.map(cycleOf).filter((c) => c !== undefined))].sort((a, b) =>

@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import type { HomeTabProps } from '@/utils/homeTabs';
 import { useReceivedInvitesQuery } from '@/services/invites.service';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import HomeAsideLink from './HomeAsideLink';
@@ -9,11 +10,7 @@ const PAGE = { page: 1, pageSize: 10 };
 
 // The invitations waiting for the user, with a link to all of them when one page does not hold
 // them all. An unverified email reads none.
-export default function HomeInvites({
-  user,
-}: {
-  user: { id: string; email: string; emailVerified: boolean };
-}) {
+export default function HomeInvites({ user }: HomeTabProps) {
   const t = useTranslations('home.invites');
   const query = useReceivedInvitesQuery(user, PAGE);
 

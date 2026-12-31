@@ -189,7 +189,8 @@
         "create": "Nuovo",
         "update": "Sovrascrivi",
         "skip": "Salta (ruolo di sistema)",
-        "invalid": "Salta (permessi da correggere)"
+        "invalid": "Salta (permessi da correggere)",
+        "applied": "Applicato"
       }
     },
     "transferErrors": {

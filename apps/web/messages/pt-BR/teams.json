@@ -189,7 +189,8 @@
         "create": "Nova",
         "update": "Sobrescrever",
         "skip": "Ignorar (função do sistema)",
-        "invalid": "Ignorar (as permissões precisam de correção)"
+        "invalid": "Ignorar (as permissões precisam de correção)",
+        "applied": "Aplicada"
       }
     },
     "transferErrors": {

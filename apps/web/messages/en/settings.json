@@ -130,7 +130,8 @@
     "actions": {
       "create": "New",
       "update": "Update color",
-      "unchanged": "No change"
+      "unchanged": "No change",
+      "applied": "Applied"
     },
     "copyFailed": "Could not copy to the clipboard.",
     "readFailed": "Could not read the clipboard.",

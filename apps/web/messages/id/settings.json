@@ -130,7 +130,8 @@
     "actions": {
       "create": "Baru",
       "update": "Perbarui warna",
-      "unchanged": "Tidak ada perubahan"
+      "unchanged": "Tidak ada perubahan",
+      "applied": "Diterapkan"
     },
     "copyFailed": "Gagal menyalin ke papan klip.",
     "readFailed": "Gagal membaca papan klip.",

@@ -189,7 +189,8 @@
         "create": "새로 생성",
         "update": "덮어쓰기",
         "skip": "건너뛰기 (시스템 역할)",
-        "invalid": "건너뛰기 (권한 수정 필요)"
+        "invalid": "건너뛰기 (권한 수정 필요)",
+        "applied": "적용됨"
       }
     },
     "transferErrors": {

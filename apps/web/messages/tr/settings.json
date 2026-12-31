@@ -130,7 +130,8 @@
     "actions": {
       "create": "Yeni",
       "update": "Rengi güncelle",
-      "unchanged": "Değişiklik yok"
+      "unchanged": "Değişiklik yok",
+      "applied": "Uygulandı"
     },
     "copyFailed": "Panoya kopyalanamadı.",
     "readFailed": "Pano okunamadı.",

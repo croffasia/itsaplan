@@ -130,7 +130,8 @@
     "actions": {
       "create": "Neu",
       "update": "Farbe aktualisieren",
-      "unchanged": "Keine Änderung"
+      "unchanged": "Keine Änderung",
+      "applied": "Angewendet"
     },
     "copyFailed": "Konnte nicht in die Zwischenablage kopieren.",
     "readFailed": "Zwischenablage konnte nicht gelesen werden.",

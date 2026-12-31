@@ -130,7 +130,8 @@
     "actions": {
       "create": "Nuevo",
       "update": "Actualizar el color",
-      "unchanged": "Sin cambio"
+      "unchanged": "Sin cambio",
+      "applied": "Aplicado"
     },
     "copyFailed": "No se ha podido copiar al portapapeles.",
     "readFailed": "No se ha podido leer el portapapeles.",

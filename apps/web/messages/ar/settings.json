@@ -130,7 +130,8 @@
     "actions": {
       "create": "جديد",
       "update": "تحديث اللون",
-      "unchanged": "لا تغيير"
+      "unchanged": "لا تغيير",
+      "applied": "تم التطبيق"
     },
     "copyFailed": "تعذّر النسخ إلى الحافظة.",
     "readFailed": "تعذّرت القراءة من الحافظة.",

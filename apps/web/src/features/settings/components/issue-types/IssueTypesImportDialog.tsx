@@ -13,7 +13,8 @@ import { useTransferActionLabel } from '../../utils/transferAction';
 
 // Confirms an issue types paste before applying it: lists each incoming type and
 // whether it is created or updates an existing type's color. On confirm, new types are
-// created and matched types have their color updated.
+// created and matched types have their color updated. After a failure the types
+// already applied are marked, and Apply sends only the rest.
 export default function IssueTypesImportDialog({
   projectKey,
   planned,
@@ -29,15 +30,19 @@ export default function IssueTypesImportDialog({
   const createIssueType = useCreateIssueType(projectKey);
   const updateIssueType = useUpdateIssueType(projectKey);
   const [busy, setBusy] = useState(false);
+  const [applied, setApplied] = useState<ReadonlySet<string>>(new Set());
 
-  const applicable = planned.filter((t) => t.action !== 'unchanged');
+  const applicable = planned.filter((t) => t.action !== 'unchanged' && !applied.has(t.name));
 
   async function apply() {
     setBusy(true);
+    const done = new Set(applied);
+    const mark = (type: PlannedIssueType) => {
+      done.add(type.name);
+      setApplied(new Set(done));
+    };
     try {
-      let created = 0;
-      let updated = 0;
-      for (const type of planned) {
+      for (const type of applicable) {
         if (type.action === 'create') {
           await createIssueType.mutateAsync({
             name: type.name,
@@ -45,13 +50,15 @@ export default function IssueTypesImportDialog({
             color: type.color,
             isDefault: false,
           });
-          created += 1;
+          mark(type);
         } else if (type.action === 'update' && type.existingId != null) {
           await updateIssueType.mutateAsync({ id: type.existingId, patch: { color: type.color } });
-          updated += 1;
+          mark(type);
         }
       }
-      toast.success(t('imported', { created, updated }));
+      const count = (action: PlannedIssueType['action']) =>
+        planned.filter((type) => type.action === action && done.has(type.name)).length;
+      toast.success(t('imported', { created: count('create'), updated: count('update') }));
       onClose();
     } catch {
       // The failed mutation is toasted by the global handler; keep the dialog open.
@@ -85,7 +92,7 @@ export default function IssueTypesImportDialog({
               variant={type.action === 'unchanged' ? 'outline' : 'secondary'}
               className="shrink-0 px-1.5 py-0 text-[10px] font-normal"
             >
-              {actionLabel(type.action)}
+              {actionLabel(applied.has(type.name) ? 'applied' : type.action)}
             </Badge>
           </div>
         ))}

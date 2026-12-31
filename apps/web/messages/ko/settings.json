@@ -130,7 +130,8 @@
     "actions": {
       "create": "새로 생성",
       "update": "색상 업데이트",
-      "unchanged": "변경 없음"
+      "unchanged": "변경 없음",
+      "applied": "적용됨"
     },
     "copyFailed": "클립보드에 복사할 수 없습니다.",
     "readFailed": "클립보드에서 읽을 수 없습니다.",

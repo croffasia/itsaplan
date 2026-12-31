@@ -189,7 +189,8 @@
         "create": "新建",
         "update": "覆盖",
         "skip": "跳过（系统角色）",
-        "invalid": "跳过（权限需要修正）"
+        "invalid": "跳过（权限需要修正）",
+        "applied": "已应用"
       }
     },
     "transferErrors": {

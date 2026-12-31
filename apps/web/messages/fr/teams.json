@@ -189,7 +189,8 @@
         "create": "Nouveau",
         "update": "Écraser",
         "skip": "Ignorer (rôle système)",
-        "invalid": "Ignorer (permissions à corriger)"
+        "invalid": "Ignorer (permissions à corriger)",
+        "applied": "Appliqué"
       }
     },
     "transferErrors": {

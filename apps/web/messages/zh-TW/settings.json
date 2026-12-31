@@ -130,7 +130,8 @@
     "actions": {
       "create": "新增",
       "update": "更新顏色",
-      "unchanged": "無變動"
+      "unchanged": "無變動",
+      "applied": "已套用"
     },
     "copyFailed": "無法複製到剪貼簿。",
     "readFailed": "無法讀取剪貼簿。",

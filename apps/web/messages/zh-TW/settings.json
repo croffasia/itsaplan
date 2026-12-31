@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "命令已複製。請在存放庫目錄中執行。",
     "copied": "已複製 {label}",
     "repositories": "已連線的存放庫",
-    "repositoriesHint": "分支名稱包含編號時會關聯到工作項目，例如 feature/KEY-123。Pull Request 透過其分支關聯，或透過標題或描述中的「Fixes KEY-123」或「Refs KEY-123」關聯。",
+    "repositoriesHint": "分支名稱以編號開頭，或編號緊接在斜線之後時，會關聯到工作項目，例如 KEY-123 或 feature/KEY-123。Pull Request 透過其分支關聯，或透過標題或描述中的「Fixes KEY-123」或「Refs KEY-123」關聯。",
     "automations": "Pull Request 自動化",
     "automationsHint": "在 Pull Request 的標題或描述中寫「Fixes KEY-123」，合併時即關閉該工作項目。「Skip KEY-123」會取消關聯。",
     "linkbackComments": "在關聯的 Pull Request 中留言",

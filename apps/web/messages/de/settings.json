@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "Befehl kopiert. Führen Sie ihn aus dem Repository-Verzeichnis aus.",
     "copied": "{label} kopiert",
     "repositories": "Verbundene Repositories",
-    "repositoriesHint": "Ein Branch wird mit einem Vorgang verknüpft, wenn sein Name den Schlüssel enthält, zum Beispiel feature/KEY-123. Ein Pull Request wird über seinen Branch verknüpft oder über „Fixes KEY-123“ oder „Refs KEY-123“ im Titel oder in der Beschreibung.",
+    "repositoriesHint": "Ein Branch wird mit einem Vorgang verknüpft, wenn sein Name mit dem Schlüssel beginnt oder ihn direkt nach einem Schrägstrich enthält, zum Beispiel KEY-123 oder feature/KEY-123. Ein Pull Request wird über seinen Branch verknüpft oder über „Fixes KEY-123“ oder „Refs KEY-123“ im Titel oder in der Beschreibung.",
     "automations": "Pull-Request-Automatisierungen",
     "automationsHint": "Schreiben Sie „Fixes KEY-123“ in den Titel oder die Beschreibung eines Pull Requests, um diesen Vorgang beim Merge zu schließen. „Skip KEY-123“ hebt die Verknüpfung auf.",
     "linkbackComments": "Verknüpfte Pull Requests kommentieren",

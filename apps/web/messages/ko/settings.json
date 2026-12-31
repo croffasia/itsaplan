@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "명령이 복사되었습니다. 저장소 디렉터리에서 실행하세요.",
     "copied": "{label} 복사됨",
     "repositories": "연결된 저장소",
-    "repositoriesHint": "브랜치는 feature/KEY-123처럼 이름에 키가 있으면 이슈에 연결됩니다. Pull Request는 브랜치를 통해, 또는 제목이나 설명의 “Fixes KEY-123”이나 “Refs KEY-123”을 통해 연결됩니다.",
+    "repositoriesHint": "브랜치는 KEY-123 또는 feature/KEY-123처럼 이름이 키로 시작하거나 슬래시 바로 뒤에 키가 있으면 이슈에 연결됩니다. Pull Request는 브랜치를 통해, 또는 제목이나 설명의 “Fixes KEY-123”이나 “Refs KEY-123”을 통해 연결됩니다.",
     "automations": "Pull Request 자동화",
     "automationsHint": "Pull Request 제목이나 설명에 “Fixes KEY-123”을 쓰면 병합 시 해당 이슈가 닫힙니다. “Skip KEY-123”은 연결을 해제합니다.",
     "linkbackComments": "연결된 Pull Request에 댓글 작성",

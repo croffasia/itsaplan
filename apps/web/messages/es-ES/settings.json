@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "Comando copiado. Ejecútalo desde la carpeta del repositorio.",
     "copied": "{label} copiado",
     "repositories": "Repositorios conectados",
-    "repositoriesHint": "Una rama se enlaza con un ticket cuando su nombre contiene la clave, como feature/KEY-123. Un pull request se enlaza por su rama, o con «Fixes KEY-123» o «Refs KEY-123» en el título o la descripción.",
+    "repositoriesHint": "Una rama se enlaza con un ticket cuando su nombre empieza por la clave o la contiene justo después de una barra, como KEY-123 o feature/KEY-123. Un pull request se enlaza por su rama, o con «Fixes KEY-123» o «Refs KEY-123» en el título o la descripción.",
     "automations": "Automatizaciones de pull requests",
     "automationsHint": "Escribe «Fixes KEY-123» en el título o la descripción de un pull request para cerrar ese ticket al integrarlo. «Skip KEY-123» lo desenlaza.",
     "linkbackComments": "Comentar en pull requests enlazados",

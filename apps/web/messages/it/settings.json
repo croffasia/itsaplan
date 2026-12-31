@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "Comando copiato. Esegui dalla directory del repository.",
     "copied": "{label} copiato",
     "repositories": "Repository collegati",
-    "repositoriesHint": "Un branch viene collegato a un'issue quando il suo nome contiene la chiave, come feature/KEY-123. Un pull request viene collegato tramite il suo branch, oppure con “Fixes KEY-123” o “Refs KEY-123” nel titolo o nella descrizione.",
+    "repositoriesHint": "Un branch viene collegato a un'issue quando il suo nome inizia con la chiave o la contiene subito dopo una barra, come KEY-123 o feature/KEY-123. Un pull request viene collegato tramite il suo branch, oppure con “Fixes KEY-123” o “Refs KEY-123” nel titolo o nella descrizione.",
     "automations": "Automazioni pull request",
     "automationsHint": "Scrivi “Fixes KEY-123” nel titolo o nella descrizione di un pull request per chiudere quell'issue al merge. “Skip KEY-123” la scollega.",
     "linkbackComments": "Commenta i pull request collegati",

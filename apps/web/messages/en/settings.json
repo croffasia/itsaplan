@@ -583,7 +583,7 @@
     "gitlabCommandCopied": "Command copied. Run it from the repository directory.",
     "copied": "{label} copied",
     "repositories": "Connected repositories",
-    "repositoriesHint": "A branch links to an issue when its name has the key, like feature/KEY-123. A pull request links through its branch, or through “Fixes KEY-123” or “Refs KEY-123” in its title or description.",
+    "repositoriesHint": "A branch links to an issue when its name starts with the key or has it right after a slash, like KEY-123 or feature/KEY-123. A pull request links through its branch, or through “Fixes KEY-123” or “Refs KEY-123” in its title or description.",
     "automations": "Pull request automations",
     "automationsHint": "Write “Fixes KEY-123” in a pull request title or description to close that issue on merge. “Skip KEY-123” unlinks it.",
     "linkbackComments": "Comment on linked pull requests",

@@ -75,7 +75,19 @@ describe('inbox query', () => {
       expect((await member.notifications.delete(undefined, { query: bad })).status).toBe(400);
     }
 
+    const edge = { projectId: 2147483647 };
+    expect((await member.notifications.get({ query: edge })).data!.items).toHaveLength(0);
+    expect((await member.notifications.unread.get({ query: edge })).data).toEqual({ unread: 0 });
+    const none = await member.notifications.delete(undefined, { query: { scope: 'all', ...edge } });
+    expect(none.data!.count).toBe(0);
+
+    expect((await member.notifications.get({ query: { projectId } })).data!.items).toHaveLength(2);
     const scoped = await member.notifications.unread.get({ query: { projectId } });
     expect(scoped.data).toEqual({ unread: 2 });
+    // Last, because it deletes.
+    const deleted = await member.notifications.delete(undefined, {
+      query: { scope: 'all', projectId },
+    });
+    expect(deleted.data!.count).toBe(2);
   });
 });

@@ -96,11 +96,12 @@ async function pin(host: string): Promise<{ address: string; servername?: string
 }
 
 // Port 993 is TLS from the start. Any other port has to upgrade with STARTTLS, so the
-// password never crosses the network in clear text.
+// password never crosses the network in clear text. The socket timeout restarts with every byte,
+// so only `deadlineMs` ends the session of a server that keeps sending.
 export async function withImap<T>(
   credential: ToolConfig,
   run: (client: ImapFlow) => Promise<T>,
-  timeoutMs = TIMEOUT_MS,
+  deadlineMs?: number,
 ): Promise<T> {
   const { host, port } = server(credential, 'imap');
   const target = await pin(host);
@@ -113,12 +114,13 @@ export async function withImap<T>(
     auth: await signIn(credential),
     logger: false,
     disableAutoIdle: true,
-    connectionTimeout: timeoutMs,
-    greetingTimeout: timeoutMs,
-    socketTimeout: timeoutMs,
+    connectionTimeout: TIMEOUT_MS,
+    greetingTimeout: TIMEOUT_MS,
+    socketTimeout: TIMEOUT_MS,
   });
   // A failed command rejects on its own. Without a listener the error event would throw.
   client.on('error', () => {});
+  const deadline = deadlineMs ? setTimeout(() => client.close(), deadlineMs) : undefined;
   try {
     await client.connect();
     return await run(client);
@@ -131,6 +133,7 @@ export async function withImap<T>(
   } finally {
     if (client.usable) await client.logout().catch(() => client.close());
     else client.close();
+    clearTimeout(deadline);
   }
 }
 

@@ -462,18 +462,19 @@ export async function updateAgentSchedule(
   }
   const updates = { ...patch };
   if (current.type === 'email') {
-    const nextStatus = updates.status ?? current.status;
     const credentialChanged =
       updates.credentialId != null && updates.credentialId !== current.credentialId;
-    const resuming = nextStatus === 'active' && current.status === 'paused';
-    const pausing = nextStatus === 'paused' && current.status === 'active';
-    if (pausing || (nextStatus === 'paused' && credentialChanged)) {
+    // A trigger is not polled while it is paused or its agent is out of the project.
+    const held =
+      current.status === 'paused' ||
+      (patch.agentId !== undefined && !(await agentWorksInProject(current.agentId, projectId)));
+    if ((updates.status ?? current.status) === 'paused') {
       Object.assign(updates, {
         emailUidValidity: null,
         emailLastUid: null,
         emailNextCheckAt: null,
       });
-    } else if ((resuming || credentialChanged) && teamId != null) {
+    } else if ((held || credentialChanged) && teamId != null) {
       const credentialId = updates.credentialId ?? current.credentialId;
       if (credentialId != null) {
         Object.assign(updates, await emailWatermarkFor(credentialId, teamId));

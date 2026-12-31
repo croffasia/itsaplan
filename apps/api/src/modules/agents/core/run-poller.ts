@@ -23,6 +23,8 @@ import {
   type ClaimedRun,
 } from './run-queue';
 import { STEP_LIMIT_MESSAGE, runAgent } from './runtime';
+import { deleteThreads } from './runtime/memory';
+import { isEmailThreadId } from './runtime/thread-ids';
 
 // How often a run at work checks that it was not canceled.
 const CANCEL_CHECK_MS = 5_000;
@@ -147,6 +149,11 @@ async function processRun(run: ClaimedRun): Promise<void> {
   } finally {
     budget?.stop();
     canceled.stop();
+    // Deleting the schedule deletes its runs and threads, and the memory writes the thread of a
+    // run at work again. An email thread holds the text of the mail.
+    if (isEmailThreadId(run.threadId) && !(await db.$count(agentRun, eq(agentRun.id, run.id)))) {
+      await deleteThreads([run.threadId]);
+    }
   }
 }
 

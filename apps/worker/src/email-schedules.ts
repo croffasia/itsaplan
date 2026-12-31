@@ -13,6 +13,8 @@ import { buildEmailRunPrompt, emailMailboxKey, emailMessageKey } from './email-p
 
 const EMAIL_POLL_INTERVAL_SECONDS = 60;
 const EMAIL_CLAIM_LEASE_SECONDS = 120;
+// Shorter than the lease, so a trigger is not claimed again while its poll still runs.
+const EMAIL_POLL_TIMEOUT_MS = 60_000;
 export const EMAIL_CREDENTIAL_RETRY_SECONDS = 300;
 const EMAIL_TRANSIENT_RETRY_SECONDS = 60;
 const EMAIL_CLAIM_BATCH_SIZE = 20;
@@ -21,6 +23,9 @@ export type InboxPoller = (
   credential: ToolConfig,
   cursor: MailboxCursor | null,
 ) => Promise<PollInboxResult>;
+
+const pollMailbox: InboxPoller = (credential, cursor) =>
+  pollInbox(credential, cursor, { timeoutMs: EMAIL_POLL_TIMEOUT_MS });
 
 type DueEmailSchedule = {
   id: number;
@@ -199,7 +204,7 @@ async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): P
 }
 
 // Polls due email schedules without calling any LLM, queuing one agent_run per new email.
-export async function pollDueEmailSchedules(poll: InboxPoller = pollInbox): Promise<void> {
+export async function pollDueEmailSchedules(poll: InboxPoller = pollMailbox): Promise<void> {
   const claimed = await claimDueEmailSchedules();
   if (claimed.length === 0) return;
   await Promise.all(claimed.map((row) => pollOneEmailSchedule(row, poll)));
@@ -207,7 +212,7 @@ export async function pollDueEmailSchedules(poll: InboxPoller = pollInbox): Prom
 
 // Non-blocking poller for the worker loop: keeps at most EMAIL_CLAIM_BATCH_SIZE polls in
 // flight so one slow or hanging IMAP server never delays healthy mailboxes on the next tick.
-export function createEmailSchedulePoller(poll: InboxPoller = pollInbox) {
+export function createEmailSchedulePoller(poll: InboxPoller = pollMailbox) {
   const inFlight = new Set<Promise<void>>();
   return {
     async tick(): Promise<void> {

@@ -642,4 +642,60 @@ describe('email agent schedules', () => {
     [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, active.id));
     expect(row).toMatchObject({ emailUidValidity: null, emailLastUid: null });
   });
+
+  it('re-baselines a trigger moved off an agent that left the project, and no other', async () => {
+    const { asOwner, teamId, agent } = await setup();
+    const cred = await addEmailCredential(asOwner, teamId);
+    const other = (
+      await createAgent(asOwner, 'MKT', {
+        name: 'Second Assistant',
+        username: 'mailbot2',
+        kind: 'internal',
+      })
+    ).data!.agent;
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 25 }));
+    const { id: scheduleId } = (
+      await schedules(asOwner).post({
+        agentId: agent.id,
+        name: 'Inbox',
+        type: 'email',
+        credentialId: cred.id,
+      })
+    ).data!;
+    const moveTo = (agentId: number) => schedules(asOwner)({ scheduleId }).patch({ agentId });
+    const watermark = async () =>
+      (await db.select().from(agentSchedule).where(eq(agentSchedule.id, scheduleId)))[0]!
+        .emailLastUid;
+
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 29 }));
+    expect((await moveTo(other.id)).status).toBe(200);
+    expect(await watermark()).toBe(25);
+
+    await asOwner
+      .teams({ teamId })
+      ['ai-agents']({ agentId: other.id })
+      .projects.put({ projectIds: [] });
+    expect((await moveTo(agent.id)).status).toBe(200);
+    expect(await watermark()).toBe(29);
+  });
+
+  it('keeps the watermark when a project that is not archived is restored', async () => {
+    const { asOwner, teamId, agent } = await setup();
+    const cred = await addEmailCredential(asOwner, teamId);
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 25 }));
+    const created = (
+      await schedules(asOwner).post({
+        agentId: agent.id,
+        name: 'Inbox',
+        type: 'email',
+        credentialId: cred.id,
+      })
+    ).data!;
+
+    const { projectId } = created;
+    const restored = await asOwner.teams({ teamId }).projects({ projectId }).restore.post();
+    expect(restored.status).toBe(200);
+    const [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, created.id));
+    expect(row).toMatchObject({ emailUidValidity: '100', emailLastUid: 25 });
+  });
 });

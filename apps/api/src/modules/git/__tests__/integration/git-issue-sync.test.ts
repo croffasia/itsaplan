@@ -1,10 +1,10 @@
 import { createHmac } from 'node:crypto';
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { app } from '../../../../app';
-import { api, authedApi, type Api, createProject } from '#tests/helpers/app';
+import { api, apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { createAgent } from '#tests/helpers/agents';
+import { createAgent, teamOf } from '#tests/helpers/agents';
 import { addProjectMember } from '#tests/helpers/members';
 
 // Issue sync with a repository connected through a provider account, against a GitHub
@@ -949,6 +949,32 @@ describe('Repository issue sync', () => {
         { method: 'DELETE', id: 5000, body: undefined, token: 'own-token' },
       ]);
       expect(await comments(s, issueId)).toMatchObject([{ body: 'Answer', replyToId: null }]);
+    });
+
+    it('tells who approves deleting a comment that its replies stay', async () => {
+      const s = await setup(fake);
+      const issueId = await linkedIssueId(s);
+      const created = await createAgent(s.asOwner, 'MKT', {
+        name: 'Bot',
+        username: 'bot',
+        kind: 'external',
+      });
+      const asAgent = apiKeyApi(created.data!.apiKey!);
+      const posted = await asAgent.issues({ issueId }).comments.post({ body: 'Question' });
+      const commentId = posted.data!.id;
+      await s.asOwner.issues({ issueId }).comments.post({ body: 'Answer', replyToId: commentId });
+      const teamId = await teamOf(s.asOwner, 'MKT');
+      const actions = ['delete_comment'];
+      await s.asOwner.teams({ teamId })['approval-actions'].put({ actions, ask: true });
+
+      expect((await asAgent.comments({ commentId }).delete()).status).toBe(403);
+
+      const open = await s.asOwner['agent-approvals'].get({ query: { state: 'open' } });
+      expect(open.data!.items[0]!.subject).toMatchObject({
+        kind: 'comment',
+        effect: 'delete',
+        cards: [{ contents: [{ of: 'replies', count: 1, stays: true }] }],
+      });
     });
 
     it('keeps on the host the comment of a member that the owner edits or deletes here', async () => {

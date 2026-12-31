@@ -1930,7 +1930,7 @@ export async function setDocumentLocked(
 
 // A page and the subpages that go with it: the caller's own, and with `withPublic` the public ones
 // and those that take a private page's access from it. A page only shared with the caller stays.
-async function documentSubtreeIds(
+export async function documentSubtreeIds(
   executor: Executor,
   space: DocumentSpace,
   documentId: number,

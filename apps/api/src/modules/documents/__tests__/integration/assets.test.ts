@@ -504,9 +504,13 @@ describe('document assets', () => {
       version: 1,
       content: `![diagram](${mediaUrl})`,
       contentJson: { type: 'doc', content: [{ type: 'image', attrs: { src: mediaUrl } }] },
+      cover: asset.data!.url,
     });
 
-    await asOwner.projects({ projectKey: 'MKT' }).copy.post({ key: 'CPY', name: 'Copy' });
+    expect(
+      (await asOwner.projects({ projectKey: 'MKT' }).copy.post({ key: 'CPY', name: 'Copy' }))
+        .status,
+    ).toBe(201);
 
     const pages = (await documents(asOwner, 'CPY').get({ query: {} })).data!;
     const copiedHolder = pages.find((page) => page.title === 'Holder')!;
@@ -519,6 +523,7 @@ describe('document assets', () => {
       type: 'doc',
       content: [{ type: 'image', attrs: { src: copiedUrl } }],
     });
+    expect(copied.cover).toBe(copiedUrl);
   });
 
   it('removes asset access when an archived page is permanently deleted', async () => {

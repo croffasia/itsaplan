@@ -53,6 +53,10 @@ export const ProjectNotificationPreferenceBody = t.Object({
 
 export const AccountNotificationPreferencesResponse = t.Object({
   defaults: NotificationPreferences,
+  defaultsEmail: t.Boolean({
+    description:
+      'Whether the defaults send email: a team with at least one project, that the user is in or their workspace role reaches, has a mail provider turned on for it. A request of no project goes out by the defaults.',
+  }),
   projects: t.Array(
     t.Object({
       id: t.Number(),
@@ -70,6 +74,10 @@ export const AccountNotificationPreferencesResponse = t.Object({
         }),
       ),
       discord: t.Boolean({ description: 'Whether it sends to Discord.' }),
+      email: t.Boolean({
+        description:
+          'Whether it sends email: its team, its workspace or the instance has a mail provider turned on for it.',
+      }),
       preferences: t.Nullable(NotificationPreferences, {
         description: 'Null while the project follows the defaults.',
       }),

@@ -261,6 +261,7 @@
     "off": "已关闭",
     "projects": "项目",
     "noProjects": "你加入的项目会显示在这里。",
+    "noChannels": "这里还没有能通知到你的渠道。请在“渠道”中连接一个。",
     "projectCount": "{count, plural, other {# 个项目}}",
     "custom": "自定义",
     "select": "选择",

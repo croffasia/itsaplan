@@ -17,7 +17,9 @@ import { useNotificationPreferencesQuery } from './services/notificationPreferen
 export default function AccountNotificationsPage() {
   const t = useTranslations('account.notifications');
   const { data } = useNotificationPreferencesQuery();
-  const { pending, channels, channelsOf } = useAccountNotificationChannels();
+  const { pending, channels, channelsOf } = useAccountNotificationChannels(
+    data?.defaultsEmail ?? false,
+  );
   const { update, replace, applyToAll } = useAccountNotificationUpdate();
   const updateAccount = useUpdateAccountPreferences();
   const last = updateAccount.submittedAt > update.submittedAt ? updateAccount : update;
@@ -45,7 +47,7 @@ export default function AccountNotificationsPage() {
             onChange={(defaults) => update.mutate({ defaults })}
             onApplyToAll={applyToAll}
           />
-          <AccountNotificationChannels />
+          <AccountNotificationChannels email={channels.includes('email')} />
           <AccountNotificationAutoWatch
             onChange={(autoWatch) => updateAccount.mutate({ autoWatch })}
           />

@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
-import { db, notificationDelivery } from '@repo/db';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { createWorkspace, db, notificationDelivery } from '@repo/db';
+import { setOwnedWorkspaceLimit } from '#shared/limits';
+import { forgetWorkspaceLocks } from '#shared/workspace-locks';
 import { authedApi, createProject, type Api, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -59,6 +61,7 @@ async function own(api: Api) {
 }
 
 beforeEach(resetDb);
+afterEach(() => setOwnedWorkspaceLimit());
 
 describe('account notification preferences', () => {
   it('start with everything off and every project on the defaults', async () => {
@@ -74,9 +77,99 @@ describe('account notification preferences', () => {
       telegramBot: null,
       slackTeamId: null,
       discord: false,
+      email: false,
       preferences: null,
     });
     expect((await ofProject(api, 'MKT').get()).data).toEqual(off);
+  });
+
+  it('mark the projects that send email once their workspace has a provider', async () => {
+    const { api } = await setup();
+    const sendsEmail = async () =>
+      Object.fromEntries((await account(api).get()).data!.projects.map((p) => [p.name, p.email]));
+    expect(await sendsEmail()).toEqual({ Marketing: false, Website: false });
+
+    await api.workspaces({ workspaceId: await ownWorkspaceId(api) })['notification-settings'].put({
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.com',
+    });
+
+    expect(await sendsEmail()).toEqual({ Marketing: true, Website: true });
+  });
+
+  it('send email by the defaults to a team member in none of its projects', async () => {
+    const { api, teamId } = await setup();
+    const member = await signUpTestUser();
+    const memberApi = authedApi(member.cookie);
+    const invite = await api
+      .teams({ teamId })
+      .invites.post({ email: member.email, role: 'member' });
+    await memberApi.invites({ token: invite.data!.token }).accept.post();
+    expect((await account(memberApi).get()).data).toMatchObject({
+      defaultsEmail: false,
+      projects: [],
+    });
+
+    await api.workspaces({ workspaceId: await ownWorkspaceId(api) })['notification-settings'].put({
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.com',
+    });
+
+    expect((await account(memberApi).get()).data).toMatchObject({
+      defaultsEmail: true,
+      projects: [],
+    });
+  });
+
+  it('send email by the defaults to a workspace admin in no team of it', async () => {
+    const { api, teamId } = await setup();
+    const workspaceId = await ownWorkspaceId(api);
+    const admin = await signUpTestUser({ team: false });
+    const adminApi = authedApi(admin.cookie);
+    const invite = await api.teams({ teamId }).invites.post({ email: admin.email, role: 'member' });
+    await adminApi.invites({ token: invite.data!.token }).accept.post();
+    expect(
+      (await api.workspaces({ workspaceId }).managers.post({ userId: admin.userId })).status,
+    ).toBe(201);
+    expect((await adminApi.teams({ teamId }).leave.post()).status).toBe(204);
+    expect((await account(adminApi).get()).data).toMatchObject({
+      defaultsEmail: false,
+      projects: [],
+    });
+
+    await api.workspaces({ workspaceId })['notification-settings'].put({
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.com',
+    });
+
+    expect((await account(adminApi).get()).data).toMatchObject({
+      defaultsEmail: true,
+      projects: [],
+    });
+  });
+
+  it('leave the email of a locked workspace out of the defaults', async () => {
+    await signUpTestUser();
+    const person = await signUpTestUser();
+    const api = authedApi(person.cookie);
+    await createProject(api, { key: 'OWN', name: 'Own' });
+    setOwnedWorkspaceLimit(0);
+    const workspaceId = await createWorkspace(db, 'Extra', person.userId, 'extra-space');
+    forgetWorkspaceLocks();
+    const team = await api.teams.post({ name: 'Extra', slug: 'extra', workspaceId });
+    await api.teams({ teamId: team.data!.id }).projects.post({ name: 'Extra', key: 'EXT' });
+    await api.workspaces({ workspaceId })['notification-settings'].put({
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.com',
+    });
+    expect((await account(api).get()).data!.defaultsEmail).toBe(true);
+
+    setOwnedWorkspaceLimit(1);
+
+    expect((await account(api).get()).data).toMatchObject({
+      defaultsEmail: false,
+      projects: [{ name: 'Own', email: false }],
+    });
   });
 
   it('list a hidden project, and leave out an archived one and those of other people', async () => {

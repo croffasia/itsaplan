@@ -261,6 +261,7 @@
     "off": "Aus",
     "projects": "Projekte",
     "noProjects": "Projekte, denen Sie beitreten, erscheinen hier.",
+    "noChannels": "Hier erreicht Sie noch kein Kanal. Verbinden Sie einen unter „Kanäle“.",
     "projectCount": "{count, plural, one {# Projekt} other {# Projekte}}",
     "custom": "Benutzerdefiniert",
     "select": "Auswählen",

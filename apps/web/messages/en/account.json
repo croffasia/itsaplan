@@ -261,6 +261,7 @@
     "off": "Off",
     "projects": "Projects",
     "noProjects": "Projects you join appear here.",
+    "noChannels": "No channel reaches you here yet. Connect one under Channels.",
     "projectCount": "{count, plural, one {# project} other {# projects}}",
     "custom": "Custom",
     "select": "Select",

@@ -25,6 +25,8 @@ export default function AccountNotificationEvents({
   const t = useTranslations('account.notifications');
   const events = [...NOTIFICATION_EVENTS, ...useNotificationEvents()];
   const labelOf = (event: string) => t(`events.${event}` as Parameters<typeof t>[0]);
+  if (channels.length === 0)
+    return <p className="text-sm text-muted-foreground">{t('noChannels')}</p>;
   return (
     <div>
       <div className="flex min-h-8 items-center text-xs text-muted-foreground">

@@ -35,12 +35,17 @@ export interface ProjectNotificationPreferences {
   slackTeamId: string | null;
   // Whether the project sends to Discord.
   discord: boolean;
+  // Whether the project has an email provider to send through.
+  email: boolean;
   // Null while the project follows the defaults.
   preferences: NotificationPreferences | null;
 }
 
 export interface AccountNotificationPreferences {
   defaults: NotificationPreferences;
+  // Whether the defaults send email: a team the user is in, or one their workspace role
+  // reaches, has a mail provider turned on for it.
+  defaultsEmail: boolean;
   projects: ProjectNotificationPreferences[];
 }
 

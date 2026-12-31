@@ -261,6 +261,7 @@
     "off": "已關閉",
     "projects": "專案",
     "noProjects": "你加入的專案會顯示在這裡。",
+    "noChannels": "這裡還沒有能通知你的管道。請在「管道」中連接一個。",
     "projectCount": "{count, plural, other {# 個專案}}",
     "custom": "自訂",
     "select": "選擇",

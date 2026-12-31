@@ -261,6 +261,7 @@
     "off": "Disattivate",
     "projects": "Progetti",
     "noProjects": "I progetti a cui partecipi appaiono qui.",
+    "noChannels": "Nessun canale ti raggiunge ancora qui. Collegane uno in Canali.",
     "projectCount": "{count, plural, one {# progetto} other {# progetti}}",
     "custom": "Personalizzate",
     "select": "Seleziona",

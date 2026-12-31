@@ -25,7 +25,7 @@ const globals = ['window', ...fromWindow, 'fetch', 'IS_REACT_ACT_ENVIRONMENT'] a
 let originals: Map<string, PropertyDescriptor | undefined>;
 let dom: JSDOM;
 let root: Root;
-let sent: { path: string; name: string }[];
+let sent: { path: string; name: string; issueTypeId?: number | null }[];
 let failName: string | null;
 
 beforeEach(() => {
@@ -54,8 +54,11 @@ beforeEach(() => {
       configurable: true,
       value: async (input: string | URL | Request, init?: RequestInit) => {
         const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
-        const body = JSON.parse(String(init?.body)) as { name: string };
-        sent.push({ path, name: body.name });
+        const body = JSON.parse(String(init?.body)) as {
+          name: string;
+          issueTypeId?: number | null;
+        };
+        sent.push({ path, name: body.name, issueTypeId: body.issueTypeId });
         if (body.name === failName) {
           return Response.json({ error: 'Options cannot be empty' }, { status: 422 });
         }
@@ -83,6 +86,28 @@ const plan: CustomFieldsImportPlan = {
   ],
 };
 
+async function renderDialog() {
+  const { default: CustomFieldsImportDialog } = await import('./CustomFieldsImportDialog');
+  const { createRoot } = await import('react-dom/client');
+  root = createRoot(document.getElementById('root')!);
+  const state = { closed: false };
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NextIntlClientProvider locale="en" messages={{ common, settings }} timeZone="UTC">
+          <CustomFieldsImportDialog
+            projectKey="ops.MKT"
+            plan={plan}
+            existingTypes={[]}
+            onClose={() => (state.closed = true)}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+  });
+  return state;
+}
+
 async function clickApply() {
   const button = [...document.querySelectorAll('button')].find((b) =>
     b.textContent?.startsWith('Apply'),
@@ -94,38 +119,44 @@ async function clickApply() {
 }
 
 it('sends only what a failed Apply left out when Apply is pressed again', async () => {
-  const { default: CustomFieldsImportDialog } = await import('./CustomFieldsImportDialog');
-  const { createRoot } = await import('react-dom/client');
-  root = createRoot(document.getElementById('root')!);
-  let closed = false;
-  await act(async () => {
-    root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <NextIntlClientProvider locale="en" messages={{ common, settings }} timeZone="UTC">
-          <CustomFieldsImportDialog
-            projectKey="ops.MKT"
-            plan={plan}
-            existingTypes={[]}
-            onClose={() => (closed = true)}
-          />
-        </NextIntlClientProvider>
-      </QueryClientProvider>,
-    );
-  });
+  const dialog = await renderDialog();
 
   failName = 'Area';
   await clickApply();
   assert.deepEqual(sent, [
-    { path: '/projects/ops.MKT/issue-types', name: 'Bug' },
-    { path: '/projects/ops.MKT/custom-fields', name: 'Severity' },
-    { path: '/projects/ops.MKT/custom-fields', name: 'Area' },
+    { path: '/projects/ops.MKT/issue-types', name: 'Bug', issueTypeId: undefined },
+    { path: '/projects/ops.MKT/custom-fields', name: 'Severity', issueTypeId: 41 },
+    { path: '/projects/ops.MKT/custom-fields', name: 'Area', issueTypeId: null },
   ]);
-  assert.equal(closed, false);
+  assert.equal(dialog.closed, false);
   assert.ok(document.body.textContent?.includes(settings.transfer.actions.applied));
 
   failName = null;
   sent = [];
   await clickApply();
-  assert.deepEqual(sent, [{ path: '/projects/ops.MKT/custom-fields', name: 'Area' }]);
-  assert.ok(closed);
+  assert.deepEqual(sent, [
+    { path: '/projects/ops.MKT/custom-fields', name: 'Area', issueTypeId: null },
+  ]);
+  assert.ok(dialog.closed);
+});
+
+it('a field retried after a failure goes into the issue type the first Apply created', async () => {
+  const dialog = await renderDialog();
+
+  failName = 'Severity';
+  await clickApply();
+  assert.deepEqual(sent, [
+    { path: '/projects/ops.MKT/issue-types', name: 'Bug', issueTypeId: undefined },
+    { path: '/projects/ops.MKT/custom-fields', name: 'Severity', issueTypeId: 41 },
+  ]);
+  assert.equal(dialog.closed, false);
+
+  failName = null;
+  sent = [];
+  await clickApply();
+  assert.deepEqual(sent, [
+    { path: '/projects/ops.MKT/custom-fields', name: 'Severity', issueTypeId: 41 },
+    { path: '/projects/ops.MKT/custom-fields', name: 'Area', issueTypeId: null },
+  ]);
+  assert.ok(dialog.closed);
 });

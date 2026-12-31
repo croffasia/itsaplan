@@ -278,9 +278,9 @@ ConfigMap and Secret). With `existingSecret`, a change to that Secret does not; 
 
 When an upgrade has migrations to apply, the `migrate` init container of the api pod first dumps the database into
 `/backups`, unless `api.env.SKIP_PRE_MIGRATION_BACKUP` is `1`. By default `/backups` is an `emptyDir`, deleted with
-the pod. A `helm rollback`, a later upgrade or a rescheduled pod removes the dump. Copy it out before that. With more
-than one api replica, only the pod that ran the migrations holds the dump; its `migrate` log shows `Backup written to`
-and the file:
+the pod. A `helm rollback`, a later upgrade or a rescheduled pod removes the dump. Copy the dump out before the pod is
+replaced. With more than one api replica, only the pod that ran the migrations holds the dump. The `migrate` log of
+that pod shows `Backup written to` and the file:
 
 ```bash
 kubectl logs <api-pod> -c migrate

@@ -367,6 +367,25 @@ describe('Repository issue sync', () => {
     expect(detail.columnId).toBe(inbox.id);
   });
 
+  it('moves a reopened issue to the first column of the board when no column is chosen', async () => {
+    const s = await setup(fake);
+    const project = s.asOwner.projects({ projectKey: 'MKT' });
+    const inbox = (await project.columns.post({ name: 'Inbox', stateType: 'backlog' })).data!;
+    const backlog = s.columns.find((c) => c.name === 'Backlog')!;
+    const done = s.columns.find((c) => c.stateType === 'completed')!;
+    await project.columns({ columnId: backlog.id }).delete({ mode: 'delete' });
+    await repository(s).patch({ issueSync: 'two_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const [created] = await boardIssues(s.asOwner);
+    await deliver(s, 'issues', issueEvent('closed', { ...opened, state: 'closed' }));
+    let issue = (await s.asOwner.issues({ issueId: created!.id }).get()).data!;
+    expect(issue.columnId).toBe(done.id);
+
+    await deliver(s, 'issues', issueEvent('reopened', opened));
+    issue = (await s.asOwner.issues({ issueId: created!.id }).get()).data!;
+    expect(issue.columnId).toBe(inbox.id);
+  });
+
   it('names the host of a linked issue on the board and on the issue, not on a public link', async () => {
     const s = await setup(fake);
     await repository(s).patch({ issueSync: 'one_way' });

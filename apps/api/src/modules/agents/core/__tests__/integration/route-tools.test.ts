@@ -525,6 +525,19 @@ describe('internal agent route tools', () => {
     expect(thread[0]!.resolvedAt).not.toBeNull();
   });
 
+  it('starts a comment thread on a whole document', async () => {
+    const { asOwner } = await setup();
+    const page = (await asOwner.projects({ projectKey: 'MKT' }).documents.post({ title: 'Plan' }))
+      .data!;
+    const tools = await toolsFor(asOwner, ['add_document_comment', 'list_document_comments']);
+
+    await run(tools, 'add_document_comment', { documentId: page.id, body: 'Looks good' });
+
+    expect(await run(tools, 'list_document_comments', { documentId: page.id })).toMatchObject([
+      { parentId: null, quote: '', body: 'Looks good' },
+    ]);
+  });
+
   it('adds a file to a document, opens it and deletes it', async () => {
     const { asOwner } = await setup();
     const tools = await toolsFor(asOwner, [

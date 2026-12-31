@@ -255,17 +255,17 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     description: 'Permanently delete documents this agent owns.',
     always: false,
   },
-  // A new thread is anchored to text the agent cannot select, so its copy only replies.
+  // The agent cannot select text, so its copy starts threads on the whole document and replies.
   {
     key: 'add_document_comment',
     group: 'documents',
     label: 'Comment on documents',
-    description: 'Reply in the comment threads of documents as this agent.',
+    description: 'Start a comment thread on a whole document, or reply in a thread, as this agent.',
     always: false,
     overrides: {
       hide: ['quote', 'from', 'to', 'version'],
       description:
-        'Reply in a comment thread of a document. `parentId` is the id of the first comment of the thread.',
+        'Comment on a whole document, or reply in a comment thread of it. To reply, `parentId` is the id of the first comment of the thread.',
     },
   },
   {

@@ -118,6 +118,7 @@
     "toolOutput": "Output",
     "thinking": "Sedang berpikir…",
     "waitingForRunner": "Menunggu runner…",
+    "waitingForAgent": "Menunggu agen…",
     "waitingToSend": "Menunggu untuk dikirim",
     "removePending": "Hapus pesan",
     "title": "Mengobrol dengan {agent}",

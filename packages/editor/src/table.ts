@@ -37,9 +37,8 @@ export const DocumentTableHeader = TableHeader.extend({
   },
 });
 
-// A pipe table carries a header row and one block per cell. A table with merged
-// cells or a cell holding two paragraphs has no markdown form, so it is written as
-// raw HTML instead (the editor runs tiptap-markdown with html:true).
+// A pipe table can only represent a single paragraph per cell. Other blocks
+// need HTML even when the cell holds only one (e.g. a list or a block image).
 function isPipeTable(table: ProseMirrorNode): boolean {
   let plain = true;
   table.forEach((row, _offset, rowIndex) => {
@@ -50,7 +49,8 @@ function isPipeTable(table: ProseMirrorNode): boolean {
         isHeaderCell !== inHeaderRow ||
         cell.attrs.colspan > 1 ||
         cell.attrs.rowspan > 1 ||
-        cell.childCount > 1
+        cell.childCount !== 1 ||
+        cell.firstChild?.type.name !== 'paragraph'
       ) {
         plain = false;
       }
@@ -79,7 +79,9 @@ export const MarkdownTable = Table.extend({
       markdown: {
         serialize(state: MarkdownState, node: ProseMirrorNode) {
           if (!isPipeTable(node)) {
-            state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
+            const html = getHTMLFromFragment(Fragment.from(node), node.type.schema);
+            // Blank lines inside code would end the HTML block when Markdown is parsed again.
+            state.write(html.replaceAll('\n', '&#10;'));
             state.closeBlock(node);
             return;
           }

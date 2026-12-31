@@ -30,6 +30,7 @@ export function AgentChatTranscript({
   hasEarlierMessages = false,
   isLoadingEarlier = false,
   onLoadEarlier,
+  invoked = false,
 }: {
   agentName: string;
   agentImage: string | null;
@@ -42,12 +43,14 @@ export function AgentChatTranscript({
   hasEarlierMessages?: boolean;
   isLoadingEarlier?: boolean;
   onLoadEarlier?: () => void;
+  // An agent with an endpoint is sent the message: there is no runner to wait for.
+  invoked?: boolean;
 }) {
   const t = useTranslations('common.agentChat');
 
   // While a reply runs, the last message is the one it is written into.
   let statusLabel: string | null = null;
-  if (status === 'queued') statusLabel = t('waitingForRunner');
+  if (status === 'queued') statusLabel = t(invoked ? 'waitingForAgent' : 'waitingForRunner');
   else if (activeTool) statusLabel = t('usingTool', { tool: activeTool });
   else if (status === 'streaming') statusLabel = t('thinking');
 

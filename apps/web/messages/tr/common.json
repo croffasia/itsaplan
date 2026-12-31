@@ -118,6 +118,7 @@
     "toolOutput": "Çıktı",
     "thinking": "Düşünüyor…",
     "waitingForRunner": "Runner bekleniyor…",
+    "waitingForAgent": "Ajan bekleniyor…",
     "waitingToSend": "Gönderilmek üzere bekliyor",
     "removePending": "Mesajı kaldır",
     "title": "{agent} ile sohbet",

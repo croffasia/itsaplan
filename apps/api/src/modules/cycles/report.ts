@@ -103,6 +103,7 @@ export interface CycleVelocity {
     planned: Count;
     added: Count;
     completed: Count;
+    completedPlanned: Count;
     movedOn: Count;
   })[];
 }
@@ -198,27 +199,31 @@ export async function rows<T>(query: SQL): Promise<T[]> {
   return (await db.execute(query)) as unknown as T[];
 }
 
+type CycleTotals = { summary: CycleSummary; completedPlanned: Count };
+
 type SummaryRow = Record<'scope' | 'planned' | 'added' | 'started' | 'completed', Count> & {
   cycle_id: number;
   moved_on: Count;
+  completed_planned: Count;
 };
 
 // The summary of each cycle at its read moment, in one statement. The cycle page and
 // the velocity tab both read it, so they show the same numbers.
-async function summaries(
-  cycleIds: number[],
-  visible: number[],
-): Promise<Map<number, CycleSummary>> {
+async function summaries(cycleIds: number[], visible: number[]): Promise<Map<number, CycleTotals>> {
   if (cycleIds.length === 0) return new Map();
   const found = await rows<SummaryRow>(sql`
     WITH m AS (${moments(cycleIds)}), scope AS (${SCOPE(visible)})
     SELECT cycle_id, ${tally()} AS scope, ${tally(sql`planned`)} AS planned,
            ${tally(sql`NOT planned`)} AS added, ${tally(STARTED)} AS started,
-           ${tally(COMPLETED)} AS completed, ${tally(sql`moved_on`)} AS moved_on
+           ${tally(COMPLETED)} AS completed, ${tally(sql`moved_on`)} AS moved_on,
+           ${tally(sql`planned AND ${COMPLETED}`)} AS completed_planned
       FROM scope
      GROUP BY cycle_id`);
   return new Map(
-    found.map(({ cycle_id, moved_on, ...counts }) => [cycle_id, { ...counts, movedOn: moved_on }]),
+    found.map(({ cycle_id, moved_on, completed_planned, ...counts }) => [
+      cycle_id,
+      { summary: { ...counts, movedOn: moved_on }, completedPlanned: completed_planned },
+    ]),
   );
 }
 
@@ -513,7 +518,7 @@ export async function getCycleReport(cycleId: number, visible: number[]): Promis
   return {
     cycleId,
     days: series.get(cycleId) ?? [],
-    summary: summary.get(cycleId) ?? ZERO_SUMMARY,
+    summary: summary.get(cycleId)?.summary ?? ZERO_SUMMARY,
     addedIssues: issues.filter((r) => !r.planned).map(toIssue),
     movedIssues: issues
       .filter((r) => r.moved_on)
@@ -559,6 +564,11 @@ async function lastFinishedCycles(
   return found.map((c) => ({ ...c, completedAt: c.completedAt ? iso(c.completedAt) : null }));
 }
 
+function velocityCounts(row?: CycleTotals) {
+  const { planned, added, completed, movedOn } = row?.summary ?? ZERO_SUMMARY;
+  return { planned, added, completed, completedPlanned: row?.completedPlanned ?? ZERO, movedOn };
+}
+
 // The last `count` finished cycles of `of`, oldest first, with their summaries over the
 // issues of `visible`.
 async function velocity(of: SQL, visible: number[], count: number): Promise<CycleVelocity> {
@@ -568,10 +578,7 @@ async function velocity(of: SQL, visible: number[], count: number): Promise<Cycl
     visible,
   );
   return {
-    cycles: finished.map((c) => {
-      const { planned, added, completed, movedOn } = byCycle.get(c.id) ?? ZERO_SUMMARY;
-      return { ...c, planned, added, completed, movedOn };
-    }),
+    cycles: finished.map((c) => ({ ...c, ...velocityCounts(byCycle.get(c.id)) })),
   };
 }
 
@@ -724,14 +731,14 @@ export async function groupsWithFacts<T extends CycleRow>(
   const finished = items.filter((c) => c.status === 'completed').map((c) => c.id);
   const [over, byCycle] = await Promise.all([
     overCapacity(items, visible),
-    visible.length ? summaries(finished, visible) : new Map<number, CycleSummary>(),
+    visible.length ? summaries(finished, visible) : new Map<number, CycleTotals>(),
   ]);
   return groups.map((group) => ({
     ...group,
     items: group.items.map((c) => ({
       ...c,
       overCapacity: over.has(c.id),
-      movedOn: byCycle.get(c.id)?.movedOn.issues ?? 0,
+      movedOn: byCycle.get(c.id)?.summary.movedOn.issues ?? 0,
     })),
   }));
 }
@@ -764,14 +771,10 @@ export async function getReachedVelocity(
       owner = { projectId, teamId, ...nameOf({ projectId, teamId }), cycles: [] };
       owners.set(key, owner);
     }
-    const { planned, added, completed, movedOn } = byCycle.get(c.id) ?? ZERO_SUMMARY;
     owner.cycles.push({
       ...c,
       completedAt: c.completedAt ? iso(c.completedAt) : null,
-      planned,
-      added,
-      completed,
-      movedOn,
+      ...velocityCounts(byCycle.get(c.id)),
     });
   }
   return {
@@ -799,7 +802,7 @@ export async function withProgress(
   const [byCycle, series] = await Promise.all([summaries(ids, visible), daySeries(ids, visible)]);
   return cycles.map((c) => ({
     ...c,
-    summary: byCycle.get(c.id) ?? ZERO_SUMMARY,
+    summary: byCycle.get(c.id)?.summary ?? ZERO_SUMMARY,
     days: series.get(c.id) ?? [],
   }));
 }

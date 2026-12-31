@@ -11,6 +11,7 @@ import { useIssueEdits } from './useIssueEdits';
 
 let dom: JSDOM;
 let root: Root;
+let client: QueryClient;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
 let sent: unknown[];
@@ -56,6 +57,16 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  // TanStack Query delivers its notifications on a timer. Every request is settled and the
+  // cache cleared while the JSDOM globals are still set, or a late notification throws
+  // `window is not defined` once they are restored.
+  await act(async () => {
+    for (const answer of answerPatches) answer();
+    for (const answer of answerGets) answer([]);
+    await client.cancelQueries();
+    client.clear();
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+  });
   globalThis.fetch = originalFetch;
   dom.window.close();
   for (const [key, descriptor] of originals) {
@@ -73,7 +84,7 @@ function Probe() {
 }
 
 async function renderIssue(labelIds: number[]) {
-  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(qk.issue(7), { id: 7, labelIds } as unknown as IssueDetail);
   await act(async () =>
     root.render(

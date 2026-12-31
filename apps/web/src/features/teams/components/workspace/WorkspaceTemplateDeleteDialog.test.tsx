@@ -53,8 +53,10 @@ let dom: JSDOM;
 let root: Root;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let publisher: TemplatePublisher | null;
+let loading: boolean;
 
 beforeEach(async () => {
+  loading = false;
   originals = new Map(
     replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
   );
@@ -81,7 +83,11 @@ beforeEach(async () => {
       configurable: true,
       value: dom.window.cancelAnimationFrame.bind(dom.window),
     },
-    fetch: { configurable: true, value: async () => Response.json({ publisher }) },
+    fetch: {
+      configurable: true,
+      value: () =>
+        loading ? new Promise<never>(() => {}) : Promise.resolve(Response.json({ publisher })),
+    },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
   const { createRoot } = await import('react-dom/client');
@@ -133,5 +139,11 @@ it('asks to link the address again before a published template is deleted', asyn
   const { text, confirm } = await render();
   assert.ok(text.includes(strings.galleryUnlinked));
   assert.ok(!text.includes(strings.galleryNote));
+  assert.equal(confirm.disabled, true);
+});
+
+it('keeps a published template from being deleted while the publisher loads', async () => {
+  loading = true;
+  const { confirm } = await render();
   assert.equal(confirm.disabled, true);
 });

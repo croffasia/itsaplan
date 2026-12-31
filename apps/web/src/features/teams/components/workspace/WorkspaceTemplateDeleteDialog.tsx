@@ -22,14 +22,15 @@ export default function WorkspaceTemplateDeleteDialog({
   const deleteTemplate = useDeleteProjectTemplate(workspaceId);
   const publisher = useTemplatePublisherQuery(workspaceId);
   // Only the key of the address it was published from takes the page down, and the api
-  // refuses the delete while the workspace has none.
-  const unlinked = !!template.publication && publisher.isSuccess && !publisher.data;
+  // refuses the delete while the workspace has none. Until the publisher loads, that is unknown.
+  const published = !!template.publication;
+  const unlinked = published && publisher.isSuccess && !publisher.data;
 
   return (
     <ConfirmDialog
       title={t('title', { name: template.name })}
       confirmLabel={t('confirm')}
-      confirmDisabled={unlinked}
+      confirmDisabled={published && !publisher.data}
       onClose={onClose}
       onConfirm={async () => {
         await deleteTemplate.mutateAsync(template.id);

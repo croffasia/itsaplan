@@ -41,7 +41,10 @@ export default function WorkspaceTemplatePublishDialog({
         linked && (
           <WorkspaceTemplatePublisherMenu
             publisher={linked}
-            onChangeAuthor={() => setNaming(true)}
+            onChangeAuthor={() => {
+              setUnlinking(false);
+              setNaming(true);
+            }}
             onChangeEmail={() => {
               setNaming(false);
               setUnlinking(false);

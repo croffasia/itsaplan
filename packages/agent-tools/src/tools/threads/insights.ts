@@ -3,21 +3,42 @@ import type { CustomToolEntry } from '../../types';
 import { threadsId, threadsToken, threadsRequest } from './client';
 import { timeFilter, toUnixSeconds } from '../time';
 
-// One metric object in an insights response. The API uses two shapes per metric:
-// { total_value: { value } } and { values: [{ value }] }.
+// One metric object in an insights response. The API uses four shapes: a total
+// ({ total_value: { value } }), a daily series ({ values: [{ value }] }, one entry for a
+// post's lifetime value), link clicks ({ link_total_values: [{ value }] }) and follower
+// demographics ({ total_value: { breakdowns: [{ results }] } }).
+interface InsightValue {
+  value?: number;
+}
 interface InsightMetric {
   name?: string;
-  total_value?: { value?: number };
-  values?: Array<{ value?: number }>;
+  total_value?: {
+    value?: number;
+    breakdowns?: Array<{ results?: Array<{ dimension_values?: string[]; value?: number }> }>;
+  };
+  values?: InsightValue[];
+  link_total_values?: InsightValue[];
 }
 
-// Reads a metric value out of an insights response, handling both shapes.
-function metricsMap(data: InsightMetric[]): Record<string, number> {
-  const out: Record<string, number> = {};
+function sum(items: InsightValue[]): number {
+  return items.reduce((total, item) => total + (Number(item.value) || 0), 0);
+}
+
+// A daily series is summed, so an account metric covers the whole range, not its first day.
+function metricsMap(data: InsightMetric[]): Record<string, number | Record<string, number>> {
+  const out: Record<string, number | Record<string, number>> = {};
   for (const m of data) {
     if (!m?.name) continue;
-    const v = m.total_value?.value ?? m.values?.[0]?.value;
-    out[m.name] = typeof v === 'number' ? v : Number(v) || 0;
+    const breakdown = m.total_value?.breakdowns?.[0]?.results;
+    if (breakdown) {
+      out[m.name] = Object.fromEntries(
+        breakdown.map((r) => [(r.dimension_values ?? []).join(', '), Number(r.value) || 0]),
+      );
+      continue;
+    }
+    const total = m.total_value?.value;
+    out[m.name] =
+      total !== undefined ? Number(total) || 0 : sum(m.link_total_values ?? m.values ?? []);
   }
   return out;
 }
@@ -59,7 +80,7 @@ export const threadsUserInsights: CustomToolEntry = {
   label: 'Threads Account Insights',
   scopes: ['threads_basic', 'threads_manage_insights'],
   description:
-    'Get account-level Threads insights (views, likes, replies, reposts, quotes, clicks, followers_count, follower_demographics). Requires the threads_manage_insights permission.',
+    'Get account-level Threads insights (views, likes, replies, reposts, quotes, clicks, followers_count, follower_demographics) over a date range. views is the sum of the daily counts in the range, and follower_demographics a count per value of the breakdown. Requires the threads_manage_insights permission.',
   inputSchema: z.object({
     metric: z
       .string()

@@ -315,7 +315,12 @@
     "leadTimeHint": "Time from creation until the issue was first completed, including the wait in the queue.",
     "cycleTime": "Cycle time",
     "cycleTimeHint": "Time from the start of work until the issue was first completed, without the wait in the queue.",
-    "unknownStatus": "Unknown status"
+    "unknownStatus": "Unknown status",
+    "since": "since {date}",
+    "again": "again",
+    "shareOfTotal": "{share} of the total",
+    "stretches": "{count, plural, one {# stretch} other {# stretches}}",
+    "now": "now"
   },
   "customFields": {
     "noOptions": "No options.",

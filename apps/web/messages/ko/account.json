@@ -62,7 +62,8 @@
     "confirmLinkSent": "{email}(으)로 로그인 링크를 보냈습니다. 링크를 열어 '보안'으로 돌아온 다음 '패스키 추가'를 선택하세요.",
     "sessionConfirmed": "본인 확인이 완료되었습니다. '패스키 추가'를 선택하여 키를 만드세요.",
     "confirmSessionUnavailable": "현재 본인 확인에 사용할 수 있는 로그인 방법이 없습니다. 인스턴스 관리자에게 문의하세요.",
-    "confirmSessionPending": "본인 확인 중…"
+    "confirmSessionPending": "본인 확인 중…",
+    "passkeyAdded": "{date}에 추가됨"
   },
   "accounts": {
     "label": "계정",

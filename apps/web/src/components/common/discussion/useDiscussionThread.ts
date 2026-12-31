@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { Discussion, DiscussionMessage } from '@/lib/api/endpoints/discussions';
 import { useSession } from '@/lib/auth-client';
@@ -34,6 +35,7 @@ export function useDiscussionThread(discussion: Discussion, workspaceId: number)
   const resolve = useResolveDiscussionThread(ref);
   const upload = useDiscussionUpload(ref);
   const limits = useStorageSettingsQuery().data;
+  const tUpload = useTranslations('common.uploadLimits');
   const { mutate: markRead } = useMarkDiscussionRead(ref);
 
   useLiveRefresh({
@@ -62,7 +64,7 @@ export function useDiscussionThread(discussion: Discussion, workspaceId: number)
   const uploadTo = (to: DiscussionMessage | null) =>
     discussion.canAttach
       ? (file: File) => {
-          const reason = attachmentError(file, limits);
+          const reason = attachmentError(file, limits, tUpload);
           if (reason) {
             toast.error(reason);
             return Promise.reject(new Error(reason));

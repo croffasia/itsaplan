@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
 import { isImage } from '@/components/common/editor/attachmentEmbed';
@@ -13,13 +14,14 @@ import { useAttachmentsQuery, useUploadAttachment } from '../services/attachment
 export function useCommentUploads(issueId: number, internal: boolean) {
   const upload = useUploadAttachment();
   const limits = useStorageSettingsQuery().data;
+  const tUpload = useTranslations('common.uploadLimits');
   const images = (useAttachmentsQuery(issueId).data ?? []).filter(isImage);
   const [running, setRunning] = useState(0);
 
   async function uploadFile(file: File): Promise<Attachment> {
     // The api enforces the same limits; checking here avoids sending a file that is
     // going to be refused.
-    const reason = attachmentError(file, limits);
+    const reason = attachmentError(file, limits, tUpload);
     if (reason) {
       toast.error(reason);
       throw new Error(reason);

@@ -315,7 +315,12 @@
     "leadTimeHint": "الوقت من إنشاء المهمة حتى إنجازها أول مرة، بما في ذلك الانتظار في قائمة الانتظار.",
     "cycleTime": "زمن الدورة",
     "cycleTimeHint": "الوقت من بدء العمل حتى إنجاز المهمة أول مرة، دون الانتظار في قائمة الانتظار.",
-    "unknownStatus": "حالة غير معروفة"
+    "unknownStatus": "حالة غير معروفة",
+    "since": "منذ {date}",
+    "again": "مرة أخرى",
+    "shareOfTotal": "{share} من الإجمالي",
+    "stretches": "{count, plural, zero {لا فترات} one {فترة واحدة} two {فترتان} few {# فترات} many {# فترة} other {# فترة}}",
+    "now": "الآن"
   },
   "customFields": {
     "noOptions": "لا توجد خيارات.",

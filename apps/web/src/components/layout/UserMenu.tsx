@@ -26,6 +26,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 export default function UserMenu() {
   const t = useTranslations('nav');
   const tCommon = useTranslations('common');
+  const tRoles = useTranslations('god.users');
   const sectionLabel = useAccountSectionLabel();
   const { data: session, isPending } = useSession();
 
@@ -39,7 +40,7 @@ export default function UserMenu() {
   if (!session) return null;
 
   const { user } = session;
-  const role = (user as { role?: string }).role ?? 'user';
+  const role = (user as { role?: string }).role === 'god' ? tRoles('roleGod') : tRoles('roleUser');
   const image = (user as { image?: string | null }).image ?? null;
 
   function onSignOut() {
@@ -61,7 +62,7 @@ export default function UserMenu() {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="flex flex-col gap-1">
           <span className="truncate text-sm font-medium">{user.email}</span>
-          <span className="text-xs text-muted-foreground capitalize">{t('role', { role })}</span>
+          <span className="text-xs text-muted-foreground">{t('role', { role })}</span>
         </DropdownMenuLabel>
         {ACCOUNT_SECTION_GROUPS.map((group) => (
           <Fragment key={group[0].slug}>

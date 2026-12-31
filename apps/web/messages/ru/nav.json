@@ -119,5 +119,7 @@
   "newProjectIn": "Новый проект в команде",
   "work": "Работа",
   "knowledge": "Знания",
-  "insights": "Аналитика"
+  "insights": "Аналитика",
+  "versionAvailable": "Доступна v{version}",
+  "selfHosted": "Собственный сервер"
 }

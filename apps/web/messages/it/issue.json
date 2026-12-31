@@ -315,7 +315,12 @@
     "leadTimeHint": "Tempo dalla creazione al primo completamento dell'issue, inclusa l'attesa in coda.",
     "cycleTime": "Cycle time",
     "cycleTimeHint": "Tempo dall'inizio del lavoro al primo completamento dell'issue, senza l'attesa in coda.",
-    "unknownStatus": "Stato sconosciuto"
+    "unknownStatus": "Stato sconosciuto",
+    "since": "dal {date}",
+    "again": "di nuovo",
+    "shareOfTotal": "{share} del totale",
+    "stretches": "{count, plural, one {# periodo} other {# periodi}}",
+    "now": "ora"
   },
   "customFields": {
     "noOptions": "Nessuna opzione.",

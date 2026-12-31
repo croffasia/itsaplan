@@ -440,5 +440,23 @@
       "Antarctica": "Antarktika",
       "Other": "Lainnya"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "Hingga {size} MB per berkas.",
+    "accepted": "Diterima: {types}.",
+    "tooLarge": "\"{name}\" melebihi batas {size} MB",
+    "notAccepted": "\"{name}\" bukan jenis berkas yang diterima",
+    "types": {
+      "images": "gambar",
+      "video": "video",
+      "audio": "audio",
+      "pdf": "PDF",
+      "text": "teks",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "dokumen",
+      "spreadsheets": "lembar kerja",
+      "presentations": "presentasi"
+    }
   }
 }

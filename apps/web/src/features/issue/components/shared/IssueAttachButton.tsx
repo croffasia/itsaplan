@@ -16,6 +16,7 @@ export default function IssueAttachButton({
   size?: 'icon' | 'icon-sm';
 }) {
   const t = useTranslations('issue.attachments');
+  const tUpload = useTranslations('common.uploadLimits');
   const limits = useStorageSettingsQuery().data;
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -35,7 +36,7 @@ export default function IssueAttachButton({
         </TooltipTrigger>
         <TooltipContent className="max-w-xs">
           {t('attachFiles')}
-          {limits && `. ${attachmentLimitHint(limits)}`}
+          {limits && `. ${attachmentLimitHint(limits, tUpload)}`}
         </TooltipContent>
       </Tooltip>
       <input

@@ -62,7 +62,8 @@
     "confirmLinkSent": "Um link de login foi enviado para {email}. Abra-o para voltar a Segurança e escolha \"Adicionar chave de acesso\".",
     "sessionConfirmed": "Identidade confirmada. Escolha \"Adicionar chave de acesso\" para criar sua chave.",
     "confirmSessionUnavailable": "Nenhum método de login está disponível no momento para confirmar sua identidade. Fale com o administrador da instância.",
-    "confirmSessionPending": "Confirmando sua identidade…"
+    "confirmSessionPending": "Confirmando sua identidade…",
+    "passkeyAdded": "Adicionada em {date}"
   },
   "accounts": {
     "label": "Contas",

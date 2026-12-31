@@ -315,7 +315,12 @@
     "leadTimeHint": "Waktu dari pembuatan sampai issue pertama kali selesai, termasuk waktu menunggu di antrean.",
     "cycleTime": "Cycle time",
     "cycleTimeHint": "Waktu dari mulai dikerjakan sampai issue pertama kali selesai, tanpa waktu menunggu di antrean.",
-    "unknownStatus": "Status tidak diketahui"
+    "unknownStatus": "Status tidak diketahui",
+    "since": "sejak {date}",
+    "again": "lagi",
+    "shareOfTotal": "{share} dari total",
+    "stretches": "{count, plural, other {# periode}}",
+    "now": "sekarang"
   },
   "customFields": {
     "noOptions": "Tidak ada opsi.",

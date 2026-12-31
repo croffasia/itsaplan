@@ -39,6 +39,7 @@ export default function IssueAttachmentsPanel({
 }) {
   const t = useTranslations('issue.attachments');
   const tCommon = useTranslations('common');
+  const tUpload = useTranslations('common.uploadLimits');
   const attachmentsQuery = useAttachmentsQuery(issueId);
   const items = attachmentsQuery.data ?? [];
   const uploadAttachment = useUploadAttachment();
@@ -62,7 +63,7 @@ export default function IssueAttachmentsPanel({
       for (const file of Array.from(files)) {
         // The api enforces the same limits; checking here avoids sending a file
         // that is going to be refused.
-        const reason = attachmentError(file, limits);
+        const reason = attachmentError(file, limits, tUpload);
         if (reason) {
           setError(reason);
           continue;
@@ -105,7 +106,7 @@ export default function IssueAttachmentsPanel({
                 label={uploading ? t('uploading') : t('add')}
                 busy={uploading}
                 disabled={uploading}
-                title={attachmentLimitHint(limits)}
+                title={attachmentLimitHint(limits, tUpload)}
                 onClick={() => fileInput.current?.click()}
               />
             )}

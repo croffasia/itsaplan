@@ -440,5 +440,23 @@
       "Antarctica": "القارة القطبية الجنوبية",
       "Other": "أخرى"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "حتى {size} ميغابايت لكل ملف.",
+    "accepted": "المقبول: {types}.",
+    "tooLarge": "يتجاوز «{name}» حد {size} ميغابايت",
+    "notAccepted": "نوع الملف «{name}» غير مقبول",
+    "types": {
+      "images": "الصور",
+      "video": "الفيديو",
+      "audio": "الصوت",
+      "pdf": "PDF",
+      "text": "النص",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "المستندات",
+      "spreadsheets": "جداول البيانات",
+      "presentations": "العروض التقديمية"
+    }
   }
 }

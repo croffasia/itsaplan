@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { durationLabel, type TimelineBar } from '../../utils/timeline';
 import { formatDateTime } from '@/utils/dates';
 import IssueTimelineItemsPopover from './IssueTimelineItemsPopover';
@@ -19,9 +20,10 @@ export default function IssueTimelineBar({
   status: string;
   imageByUserId: Map<string, string | null>;
 }) {
+  const t = useTranslations('issue.stats');
   const { segment, fixed } = bar;
   const duration = durationLabel(segment.durationMs);
-  const span = `${formatDateTime(segment.from)} → ${segment.to ? formatDateTime(segment.to) : 'now'}`;
+  const span = `${formatDateTime(segment.from)} → ${segment.to ? formatDateTime(segment.to) : t('now')}`;
   return (
     <IssueTimelineItemsPopover
       issueId={issueId}

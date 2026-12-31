@@ -62,7 +62,8 @@
     "confirmLinkSent": "登入連結已傳送至 {email}。開啟連結返回「安全」頁面，然後選擇「新增通行金鑰」。",
     "sessionConfirmed": "身分已確認。選擇「新增通行金鑰」來建立金鑰。",
     "confirmSessionUnavailable": "目前沒有可用於確認身分的登入方式。請聯絡執行個體管理員。",
-    "confirmSessionPending": "正在確認你的身分…"
+    "confirmSessionPending": "正在確認你的身分…",
+    "passkeyAdded": "新增於 {date}"
   },
   "accounts": {
     "label": "關聯帳號",

@@ -315,7 +315,12 @@
     "leadTimeHint": "زمان از ایجاد تسک تا اولین انجام آن، با احتساب انتظار در صف.",
     "cycleTime": "زمان سیکل",
     "cycleTimeHint": "زمان از شروع کار تا اولین انجام تسک، بدون انتظار در صف.",
-    "unknownStatus": "وضعیت ناشناخته"
+    "unknownStatus": "وضعیت ناشناخته",
+    "since": "از {date}",
+    "again": "دوباره",
+    "shareOfTotal": "{share} از کل",
+    "stretches": "{count, plural, one {# بازه} other {# بازه}}",
+    "now": "اکنون"
   },
   "customFields": {
     "noOptions": "بدون گزینه.",

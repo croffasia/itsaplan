@@ -315,7 +315,12 @@
     "leadTimeHint": "Tiempo desde la creación hasta que el ticket se completó por primera vez, incluida la espera en cola.",
     "cycleTime": "Tiempo de ciclo",
     "cycleTimeHint": "Tiempo desde el inicio del trabajo hasta que el ticket se completó por primera vez, sin la espera en cola.",
-    "unknownStatus": "Estado desconocido"
+    "unknownStatus": "Estado desconocido",
+    "since": "desde {date}",
+    "again": "otra vez",
+    "shareOfTotal": "{share} del total",
+    "stretches": "{count, plural, one {# tramo} other {# tramos}}",
+    "now": "ahora"
   },
   "customFields": {
     "noOptions": "Sin opciones.",

@@ -440,5 +440,23 @@
       "Antarctica": "Antártica",
       "Other": "Outro"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "Até {size} MB por arquivo.",
+    "accepted": "Aceitos: {types}.",
+    "tooLarge": "\"{name}\" excede o limite de {size} MB",
+    "notAccepted": "\"{name}\" não é um tipo de arquivo aceito",
+    "types": {
+      "images": "imagens",
+      "video": "vídeo",
+      "audio": "áudio",
+      "pdf": "PDF",
+      "text": "texto",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "documentos",
+      "spreadsheets": "planilhas",
+      "presentations": "apresentações"
+    }
   }
 }

@@ -62,7 +62,8 @@
     "confirmLinkSent": "登录链接已发送至 {email}。打开链接返回“安全”页面，然后选择“添加通行密钥”。",
     "sessionConfirmed": "身份已确认。选择“添加通行密钥”来创建密钥。",
     "confirmSessionUnavailable": "目前没有可用于确认身份的登录方式。请联系实例管理员。",
-    "confirmSessionPending": "正在确认你的身份…"
+    "confirmSessionPending": "正在确认你的身份…",
+    "passkeyAdded": "添加于 {date}"
   },
   "accounts": {
     "label": "关联账户",

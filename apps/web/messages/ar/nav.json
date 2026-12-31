@@ -119,5 +119,7 @@
   "newProjectIn": "مشروع جديد في",
   "work": "العمل",
   "knowledge": "المعرفة",
-  "insights": "الرؤى"
+  "insights": "الرؤى",
+  "versionAvailable": "الإصدار v{version} متاح",
+  "selfHosted": "مستضاف ذاتيًا"
 }

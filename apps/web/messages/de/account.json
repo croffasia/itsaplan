@@ -62,7 +62,8 @@
     "confirmLinkSent": "Ein Anmeldelink wurde an {email} gesendet. Öffnen Sie ihn, um zu „Sicherheit“ zurückzukehren, und wählen Sie dann „Passkey hinzufügen“.",
     "sessionConfirmed": "Identität bestätigt. Wählen Sie „Passkey hinzufügen“, um Ihren Schlüssel zu erstellen.",
     "confirmSessionUnavailable": "Derzeit ist keine Anmeldemethode verfügbar, mit der Sie Ihre Identität bestätigen können. Wenden Sie sich an den Administrator Ihrer Instanz.",
-    "confirmSessionPending": "Ihre Identität wird bestätigt…"
+    "confirmSessionPending": "Ihre Identität wird bestätigt…",
+    "passkeyAdded": "Hinzugefügt am {date}"
   },
   "accounts": {
     "label": "Konten",

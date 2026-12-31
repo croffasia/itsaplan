@@ -62,7 +62,8 @@
     "confirmLinkSent": "{email} adresine bir giriş bağlantısı gönderildi. Güvenlik bölümüne dönmek için bağlantıyı açın, ardından \"Geçiş anahtarı ekle\" seçeneğini seçin.",
     "sessionConfirmed": "Kimlik doğrulandı. Anahtarınızı oluşturmak için \"Geçiş anahtarı ekle\" seçeneğini seçin.",
     "confirmSessionUnavailable": "Şu anda kimliğinizi doğrulamak için kullanılabilecek bir giriş yöntemi yok. Örnek yöneticinizle iletişime geçin.",
-    "confirmSessionPending": "Kimliğiniz doğrulanıyor…"
+    "confirmSessionPending": "Kimliğiniz doğrulanıyor…",
+    "passkeyAdded": "{date} tarihinde eklendi"
   },
   "accounts": {
     "label": "Hesaplar",

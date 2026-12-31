@@ -22,7 +22,7 @@ export default function IssueActivityGroup({
   const t = useTranslations('issue.stats');
   const range = group.to
     ? `${formatDateTime(group.from)} → ${formatDateTime(group.to)}`
-    : `since ${formatDateTime(group.from)}`;
+    : t('since', { date: formatDateTime(group.from) });
 
   return (
     <li className="relative pl-5">
@@ -33,7 +33,7 @@ export default function IssueActivityGroup({
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b pb-2">
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-medium">{group.status ?? t('unknownStatus')}</span>
-          {group.repeat && <span className="text-xs text-muted-foreground">· again</span>}
+          {group.repeat && <span className="text-xs text-muted-foreground">· {t('again')}</span>}
           <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
             {durationLabel(group.durationMs)}
           </span>

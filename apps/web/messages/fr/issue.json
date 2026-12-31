@@ -315,7 +315,12 @@
     "leadTimeHint": "Temps entre la création du ticket et la première fois où il a été terminé, attente dans la file comprise.",
     "cycleTime": "Temps de cycle",
     "cycleTimeHint": "Temps entre le début du travail et la première fois où le ticket a été terminé, sans l'attente dans la file.",
-    "unknownStatus": "État inconnu"
+    "unknownStatus": "État inconnu",
+    "since": "depuis le {date}",
+    "again": "à nouveau",
+    "shareOfTotal": "{share} du total",
+    "stretches": "{count, plural, one {# période} other {# périodes}}",
+    "now": "maintenant"
   },
   "customFields": {
     "noOptions": "Aucune option.",

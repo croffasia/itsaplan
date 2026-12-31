@@ -62,7 +62,8 @@
     "confirmLinkSent": "Un link di accesso è stato inviato a {email}. Aprilo per tornare a Sicurezza, poi scegli Aggiungi passkey.",
     "sessionConfirmed": "Identità confermata. Scegli Aggiungi passkey per creare la tua chiave.",
     "confirmSessionUnavailable": "Nessun metodo di accesso è attualmente disponibile per confermare la tua identità. Contatta l'amministratore dell'istanza.",
-    "confirmSessionPending": "Confermo la tua identità…"
+    "confirmSessionPending": "Confermo la tua identità…",
+    "passkeyAdded": "Aggiunta il {date}"
   },
   "accounts": {
     "label": "Account",

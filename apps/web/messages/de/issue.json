@@ -315,7 +315,12 @@
     "leadTimeHint": "Zeit von der Erstellung bis zum ersten Abschluss des Vorgangs, einschließlich der Wartezeit vor Arbeitsbeginn.",
     "cycleTime": "Cycle Time",
     "cycleTimeHint": "Zeit vom Arbeitsbeginn bis zum ersten Abschluss des Vorgangs, ohne die Wartezeit davor.",
-    "unknownStatus": "Unbekannter Status"
+    "unknownStatus": "Unbekannter Status",
+    "since": "seit {date}",
+    "again": "erneut",
+    "shareOfTotal": "{share} der Gesamtzeit",
+    "stretches": "{count, plural, one {# Zeitraum} other {# Zeiträume}}",
+    "now": "jetzt"
   },
   "customFields": {
     "noOptions": "Keine Optionen.",

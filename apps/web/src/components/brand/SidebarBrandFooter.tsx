@@ -20,6 +20,7 @@ import { useAppVersionQuery, useUpdateStatusQuery } from '@/services/updates.ser
 // the check off ('updates').
 export default function SidebarBrandFooter() {
   const t = useTranslations('onboarding');
+  const tNav = useTranslations('nav');
   const tour = useOnboardingTour();
   const brand = useBrand();
   const { data: session } = useSession();
@@ -65,11 +66,11 @@ export default function SidebarBrandFooter() {
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
             <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
           </span>
-          {`v${newerVersion} available`}
+          {tNav('versionAvailable', { version: newerVersion })}
         </span>
       ) : (
         <span className="mt-1 text-[10px] font-medium tracking-wider text-subtle-foreground uppercase">
-          {version ? `v${version}` : 'Self-hosted'}
+          {version ? `v${version}` : tNav('selfHosted')}
         </span>
       )}
     </div>

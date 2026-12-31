@@ -42,7 +42,8 @@ export default function AccountSecurityPasskeyItem({
           )}
         </ItemTitle>
         <ItemDescription>
-          {passkey.name ? `${passkey.name} · ` : ''}Added {formatDate(passkey.createdAt)}
+          {passkey.name ? `${passkey.name} · ` : ''}
+          {t('passkeyAdded', { date: formatDate(passkey.createdAt) })}
         </ItemDescription>
       </ItemContent>
       <ItemActions>

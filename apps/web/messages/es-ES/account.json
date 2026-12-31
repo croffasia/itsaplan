@@ -62,7 +62,8 @@
     "confirmLinkSent": "Se ha enviado un enlace de inicio de sesión a {email}. Ábrelo para volver a Seguridad y elige «Añadir passkey».",
     "sessionConfirmed": "Identidad confirmada. Elige «Añadir passkey» para crear tu llave.",
     "confirmSessionUnavailable": "Ahora mismo no hay ningún método de inicio de sesión disponible para confirmar tu identidad. Contacta con el administrador de la instancia.",
-    "confirmSessionPending": "Confirmando tu identidad…"
+    "confirmSessionPending": "Confirmando tu identidad…",
+    "passkeyAdded": "Añadido el {date}"
   },
   "accounts": {
     "label": "Cuentas",

@@ -83,8 +83,8 @@ function server(credential: ToolConfig, kind: 'imap' | 'smtp'): { host: string; 
 // The connection goes to the address the SSRF guard checked, and TLS verifies the
 // certificate against the hostname, so a second DNS answer cannot send it elsewhere. A
 // private address stays a UrlNotAllowedError, which the credential check reports as one it
-// cannot make; a malformed name is a setting to fix. A failed lookup can be a DNS outage,
-// which the credential check reports as unavailable.
+// cannot make; a value that is not a hostname is a setting to fix. A failed lookup can be a
+// DNS outage, which the credential check reports as unavailable.
 async function pin(host: string): Promise<{ address: string; servername?: string }> {
   try {
     return { address: await resolvePublicHost(host), servername: isIP(host) ? undefined : host };

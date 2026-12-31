@@ -4,6 +4,7 @@ import { Check, Copy, Eye, EyeOff } from 'lucide-react';
 import { useWebhookSecret } from '@/services/webhooks.service';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { copyText } from '@/utils/clipboard';
 
 const MASKED_SECRET = `whsec_${'•'.repeat(13)}`;
 
@@ -35,11 +36,10 @@ export function SettingsWebhookSecret({
   async function copy() {
     const secret = await loadSecret();
     if (secret == null) return;
-    try {
-      await navigator.clipboard.writeText(secret);
+    if (await copyText(secret)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
+    } else {
       setRevealed(true);
     }
   }

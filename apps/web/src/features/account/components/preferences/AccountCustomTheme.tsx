@@ -10,6 +10,7 @@ import { formatCustomTheme, parseCustomTheme } from '@/utils/colorThemes';
 import type { CustomTheme } from '@/utils/customTheme';
 import AccountCustomThemeColor from './AccountCustomThemeColor';
 import AccountPreferenceRow from '../AccountPreferenceRow';
+import { copyText } from '@/utils/clipboard';
 
 // The fields of a custom palette. Edits go to a local draft that saves once it stops
 // changing for a moment, so dragging through a color picker sends one request.
@@ -35,10 +36,9 @@ export default function AccountCustomTheme({
   }, [settled]);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatCustomTheme(draft));
+    if (await copyText(formatCustomTheme(draft))) {
       toast.success(t('paletteCopied'));
-    } catch {
+    } else {
       toast.error(tTransfer('copyFailed'));
     }
   };

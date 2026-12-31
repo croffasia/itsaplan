@@ -53,6 +53,7 @@ import { writeClipboardText } from '../utils/clipboard';
 import { delegatableAgents } from '../utils/delegates';
 import { assignableMembers } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
+import { copyText } from '@/utils/clipboard';
 
 // The palette commands for the issue the user is looking at — the issue page or
 // the open detail panel. They are the context menu's actions in command form and
@@ -127,7 +128,7 @@ export function useIssueCommands(
   };
 
   const copyLink = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`);
+    if (!(await copyText(`${window.location.origin}/${issue.identifier}`))) return;
     toast.success(t('shortLinkCopied'));
   };
 

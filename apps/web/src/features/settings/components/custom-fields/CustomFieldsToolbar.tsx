@@ -28,6 +28,7 @@ import {
   serializeCustomFields,
   type CustomFieldsImportPlan,
 } from '../../utils/customFieldsTransfer';
+import { copyText } from '@/utils/clipboard';
 
 // The Custom fields page header actions: copy the project's fields (asking whether to
 // include the type-scoped ones) and paste them (creating any missing issue types).
@@ -56,12 +57,10 @@ export default function CustomFieldsToolbar({
 
   const doCopy = useCallback(
     async (includeTypeScoped: boolean) => {
-      try {
-        await navigator.clipboard.writeText(
-          serializeCustomFields(fields, typeNameById, includeTypeScoped),
-        );
+      const text = serializeCustomFields(fields, typeNameById, includeTypeScoped);
+      if (await copyText(text)) {
         toast.success(t('copied', { count: includeTypeScoped ? fields.length : globalCount }));
-      } catch {
+      } else {
         toast.error(tTransfer('copyFailed'));
       }
       setCopyChoice(false);

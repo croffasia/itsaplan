@@ -27,6 +27,7 @@ import {
   serializeIssueTypes,
   type PlannedIssueType,
 } from '../../utils/issueTypesTransfer';
+import { copyText } from '@/utils/clipboard';
 
 // The Issue types page header actions: a copy/paste menu (like States) and the primary
 // "Add type" plus (which opens the inline add form in the list via onAdd).
@@ -53,10 +54,9 @@ export default function IssueTypesToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeIssueTypes(types));
+    if (await copyText(serializeIssueTypes(types))) {
       toast.success(t('copied', { count: types.length }));
-    } catch {
+    } else {
       toast.error(tTransfer('copyFailed'));
     }
   }, [types, t, tTransfer]);

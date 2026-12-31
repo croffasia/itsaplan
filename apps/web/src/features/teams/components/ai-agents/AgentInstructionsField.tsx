@@ -5,6 +5,7 @@ import Modal from '@/components/common/overlay/Modal';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from 'next-intl';
 import AgentInstructionsEditor from './AgentInstructionsEditor';
+import { copyText } from '@/utils/clipboard';
 
 // The agent's system-prompt field, written as markdown. An inline editor plus a
 // maximize control next to the label that opens the same value in a large dialog
@@ -24,13 +25,9 @@ export function AgentInstructionsField({
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard can be blocked (no permission / insecure origin); ignore.
-    }
+    if (!(await copyText(value))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   const controls = (

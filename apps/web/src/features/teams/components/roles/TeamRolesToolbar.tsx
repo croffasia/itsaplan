@@ -19,6 +19,7 @@ import {
   serializeRoles,
   type PlannedRole,
 } from '../../utils/rolesTransfer';
+import { copyText } from '@/utils/clipboard';
 
 // The header of the team panel's roles section: the search, create a role, and copy or
 // paste the team's roles through the clipboard (with Cmd/Ctrl+C/V shortcuts). Only
@@ -51,11 +52,10 @@ export default function TeamRolesToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeRoles(roles));
+    if (await copyText(serializeRoles(roles))) {
       toast.success(t('copiedRoles', { count: customRoleCount }));
       recheck();
-    } catch {
+    } else {
       toast.error(t('copyFailed'));
     }
   }, [roles, customRoleCount, t, recheck]);

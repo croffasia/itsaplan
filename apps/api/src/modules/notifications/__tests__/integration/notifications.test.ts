@@ -672,6 +672,23 @@ describe('notifications', () => {
     expect(unreadOnly.data!.items).toHaveLength(0);
   });
 
+  it('deletes one notification of its reader and leaves the rest', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    const [first, second] = (await member.api.notifications.get({ query: {} })).data!.items;
+    const inbox = (id: number) => member.api.notifications({ id });
+
+    expect((await owner.api.notifications({ id: first!.id }).delete()).status).toBe(404);
+    expect((await inbox(first!.id).delete()).status).toBe(204);
+    expect((await inbox(first!.id).delete()).status).toBe(404);
+    expect((await member.api.notifications({ id: 'abc' }).delete()).status).toBe(400);
+
+    const left = (await member.api.notifications.get({ query: {} })).data!.items;
+    expect(left.map((item) => item.id)).toEqual([second!.id]);
+  });
+
   it('lists only the notifications of the given projects', async () => {
     const { owner, project, columnId } = await setup();
     const member = await addMember(owner);

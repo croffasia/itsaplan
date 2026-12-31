@@ -17,7 +17,7 @@
       "account": "Conta",
       "role": "Função",
       "signIn": "Login",
-      "projects": "Projetos",
+      "projects": "Participações",
       "lastSeen": "Visto por último",
       "email": "E-mail",
       "active": "Ativa"
@@ -58,14 +58,14 @@
     "verifyDone": "Endereço de e-mail confirmado",
     "signInMethods": "Métodos de login",
     "noProviders": "Nenhum vinculado",
-    "projects": "Projetos",
+    "projects": "Participações",
     "noProjects": "Nenhum",
     "registered": "Registrado",
     "lastSeen": "Visto por último",
     "neverSignedIn": "Nunca entrou",
-    "projectAccess": "Acesso a projetos",
-    "noAccessTitle": "Sem acesso a projetos",
-    "noAccessHint": "Esta conta não alcança nada até que alguém a convide para um projeto.",
+    "projectAccess": "Participação em projetos",
+    "noAccessTitle": "Sem participação em projetos",
+    "noAccessHint": "Proprietários e gerentes de uma equipe, e o proprietário e os gestores de um workspace, alcançam seus projetos sem ser membros.",
     "deleteHint": "Issues e comentários permanecem, com o autor desatribuído.",
     "deleteTitle": "Excluir conta",
     "deleteConfirm": "Excluir conta",
@@ -112,7 +112,7 @@
     },
     "members": "Membros",
     "noMembersTitle": "Sem membros",
-    "noMembersHint": "Ninguém pode alcançar este projeto até que alguém seja convidado."
+    "noMembersHint": "O proprietário e os gerentes da equipe, e o proprietário e os gestores do workspace, ainda alcançam este projeto."
   },
   "teams": {
     "empty": "Nenhuma equipe corresponde a esta busca.",

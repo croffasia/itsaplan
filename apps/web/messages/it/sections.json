@@ -16,7 +16,7 @@
   "god": {
     "users": {
       "label": "Utenti",
-      "description": "Ogni account su questa istanza: il ruolo globale, se l'indirizzo è confermato e i progetti a cui ogni utente può accedere."
+      "description": "Ogni account su questa istanza: il ruolo globale, se l'indirizzo è confermato e i progetti di cui ogni utente è membro."
     },
     "teams": {
       "label": "Squadre",
@@ -24,7 +24,7 @@
     },
     "projects": {
       "label": "Progetti",
-      "description": "Ogni progetto su questa istanza: cosa contiene, quando è stato attivo l'ultima volta e chi può accedervi."
+      "description": "Ogni progetto su questa istanza: cosa contiene, quando è stato attivo l'ultima volta e chi ne è membro."
     },
     "roles": {
       "label": "Ruoli di sistema",

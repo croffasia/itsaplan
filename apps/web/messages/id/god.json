@@ -17,7 +17,7 @@
       "account": "Akun",
       "role": "Peran",
       "signIn": "Masuk",
-      "projects": "Proyek",
+      "projects": "Keanggotaan",
       "lastSeen": "Terakhir dilihat",
       "email": "Email",
       "active": "Aktif"
@@ -58,14 +58,14 @@
     "verifyDone": "Alamat email dikonfirmasi",
     "signInMethods": "Metode masuk",
     "noProviders": "Tidak ada yang ditautkan",
-    "projects": "Proyek",
+    "projects": "Keanggotaan",
     "noProjects": "Tidak ada",
     "registered": "Terdaftar",
     "lastSeen": "Terakhir dilihat",
     "neverSignedIn": "Belum pernah masuk",
-    "projectAccess": "Akses proyek",
-    "noAccessTitle": "Tidak ada akses proyek",
-    "noAccessHint": "Akun ini tidak memiliki akses apa pun hingga seseorang mengundangnya ke proyek.",
+    "projectAccess": "Keanggotaan proyek",
+    "noAccessTitle": "Tidak ada keanggotaan proyek",
+    "noAccessHint": "Pemilik dan manajer tim, serta pemilik dan pengelola workspace, dapat mengakses proyeknya tanpa menjadi anggota.",
     "deleteHint": "Issue dan komentar tetap ada, dengan pembuat tidak ditetapkan.",
     "deleteTitle": "Hapus akun",
     "deleteConfirm": "Hapus akun",
@@ -112,7 +112,7 @@
     },
     "members": "Anggota",
     "noMembersTitle": "Tidak ada anggota",
-    "noMembersHint": "Tidak ada yang dapat mengakses proyek ini sampai seseorang diundang ke dalamnya."
+    "noMembersHint": "Pemilik dan manajer tim, serta pemilik dan pengelola workspace, tetap dapat mengaksesnya."
   },
   "teams": {
     "empty": "Tidak ada tim yang cocok dengan pencarian ini.",

@@ -831,7 +831,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       detail: {
         summary: 'Get an instance user',
         description:
-          'Get one account with the projects it can reach and the permissions its membership resolves to.',
+          'Get one account with the projects it is a member of and the permissions it holds in each, its team rank and workspace role included. A project it reaches only by a team rank or a workspace role is not listed.',
       },
     },
   )
@@ -952,7 +952,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       detail: {
         summary: 'Get an instance project',
         description:
-          'Get one project with what it holds and every member, with the permissions each membership resolves to.',
+          'Get one project with what it holds and every member, with the permissions each holds there, their team rank and workspace role included. Who reaches it only by a team rank or a workspace role is not listed.',
       },
     },
   )

@@ -17,7 +17,7 @@
       "account": "Konto",
       "role": "Rolle",
       "signIn": "Anmeldung",
-      "projects": "Projekte",
+      "projects": "Mitgliedschaften",
       "lastSeen": "Zuletzt gesehen",
       "email": "E-Mail",
       "active": "Aktiv"
@@ -58,14 +58,14 @@
     "verifyDone": "E-Mail-Adresse bestätigt",
     "signInMethods": "Anmeldemethoden",
     "noProviders": "Keine verknüpft",
-    "projects": "Projekte",
+    "projects": "Mitgliedschaften",
     "noProjects": "Keine",
     "registered": "Registriert",
     "lastSeen": "Zuletzt gesehen",
     "neverSignedIn": "Nie angemeldet",
-    "projectAccess": "Projektzugriff",
-    "noAccessTitle": "Kein Projektzugriff",
-    "noAccessHint": "Dieses Konto erreicht nichts, bis jemand es zu einem Projekt einlädt.",
+    "projectAccess": "Projektmitgliedschaften",
+    "noAccessTitle": "Keine Projektmitgliedschaften",
+    "noAccessHint": "Team-Inhaber und -Manager sowie Workspace-Inhaber und -Manager erreichen deren Projekte auch ohne Mitgliedschaft.",
     "deleteHint": "Vorgänge und Kommentare bleiben erhalten, der Autor wird entfernt.",
     "deleteTitle": "Konto löschen",
     "deleteConfirm": "Konto löschen",
@@ -112,7 +112,7 @@
     },
     "members": "Mitglieder",
     "noMembersTitle": "Keine Mitglieder",
-    "noMembersHint": "Niemand kann dieses Projekt erreichen, bis jemand eingeladen wird."
+    "noMembersHint": "Inhaber und Manager des Teams sowie Inhaber und Manager des Workspaces erreichen es trotzdem."
   },
   "teams": {
     "empty": "Keine Teams entsprechen dieser Suche.",

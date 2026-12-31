@@ -17,7 +17,7 @@
       "account": "Cuenta",
       "role": "Rol",
       "signIn": "Inicio de sesión",
-      "projects": "Proyectos",
+      "projects": "Membresías",
       "lastSeen": "Última actividad",
       "email": "Correo",
       "active": "Activa"
@@ -58,14 +58,14 @@
     "verifyDone": "La dirección de correo se ha confirmado",
     "signInMethods": "Métodos de inicio de sesión",
     "noProviders": "Ninguno vinculado",
-    "projects": "Proyectos",
+    "projects": "Membresías",
     "noProjects": "Ninguno",
     "registered": "Registrada",
     "lastSeen": "Última actividad",
     "neverSignedIn": "Nunca ha iniciado sesión",
-    "projectAccess": "Acceso a proyectos",
-    "noAccessTitle": "Sin acceso a proyectos",
-    "noAccessHint": "Esta cuenta no alcanza nada hasta que alguien la invite a un proyecto.",
+    "projectAccess": "Membresías de proyectos",
+    "noAccessTitle": "Sin membresías de proyectos",
+    "noAccessHint": "Los propietarios y administradores de un equipo, y el propietario y los responsables de un espacio, acceden a sus proyectos sin ser miembros.",
     "deleteHint": "Los tickets y los comentarios se quedan, sin el autor asignado.",
     "deleteTitle": "Eliminar la cuenta",
     "deleteConfirm": "Eliminar la cuenta",
@@ -112,7 +112,7 @@
     },
     "members": "Miembros",
     "noMembersTitle": "Sin miembros",
-    "noMembersHint": "Nadie puede alcanzar este proyecto hasta que alguien sea invitado a él."
+    "noMembersHint": "El propietario y los administradores del equipo, y el propietario y los responsables del espacio, siguen accediendo a él."
   },
   "teams": {
     "empty": "Ningún equipo coincide con esta búsqueda.",

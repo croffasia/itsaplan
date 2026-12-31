@@ -16,7 +16,7 @@
   "god": {
     "users": {
       "label": "Users",
-      "description": "Every account on this instance: the global role, whether the address is confirmed, and the projects each user can reach."
+      "description": "Every account on this instance: the global role, whether the address is confirmed, and the projects each user is a member of."
     },
     "teams": {
       "label": "Teams",
@@ -24,7 +24,7 @@
     },
     "projects": {
       "label": "Projects",
-      "description": "Every project on this instance: what each one holds, when it was last active, and who can reach it."
+      "description": "Every project on this instance: what each one holds, when it was last active, and who its members are."
     },
     "roles": {
       "label": "System roles",

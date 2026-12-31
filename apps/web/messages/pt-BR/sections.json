@@ -16,7 +16,7 @@
   "god": {
     "users": {
       "label": "Usuários",
-      "description": "Toda conta nesta instância: a função global, se o endereço está confirmado e os projetos que cada usuário alcança."
+      "description": "Toda conta nesta instância: a função global, se o endereço está confirmado e os projetos dos quais cada usuário é membro."
     },
     "teams": {
       "label": "Equipes",
@@ -24,7 +24,7 @@
     },
     "projects": {
       "label": "Projetos",
-      "description": "Todo projeto nesta instância: o que cada um contém, quando esteve ativo pela última vez e quem pode alcançá-lo."
+      "description": "Todo projeto nesta instância: o que cada um contém, quando esteve ativo pela última vez e quem são seus membros."
     },
     "roles": {
       "label": "Funções do sistema",

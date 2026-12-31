@@ -8,7 +8,7 @@ import { signUpTestUser } from '#tests/helpers/auth';
 import { addUser, createAgentUser, joinProject, setup, type Actor } from '../helpers';
 
 // The instance user directory under god mode: listing every account on the instance,
-// reading one with the projects it can reach, confirming an email address on the
+// reading one with the projects it is a member of, confirming an email address on the
 // owner's behalf, and deleting an account. These routes read across the better-auth
 // tables and every project's membership, which no project-scoped route may do, so the
 // whole plugin sits behind the god guard.
@@ -263,7 +263,25 @@ describe('god users', () => {
       expect(res.data?.projects[0]).toMatchObject({ role: 'owner', ownerCount: 2 });
     });
 
-    it('returns an account with no memberships as reachable by nothing', async () => {
+    it("raises a membership to what the person's team rank grants", async () => {
+      const { god } = await setup();
+      const created = await createProject(god.api, { key: 'MKT', name: 'Marketing' });
+      const alice = await addUser({ email: 'alice@example.com' });
+      await joinProject(god, alice, 'MKT', 'member');
+      const ranked = await god.api
+        .teams({ teamId: created.data!.teamId })
+        .members({ userId: alice.id })
+        .patch({ role: 'owner' });
+      expect(ranked.status).toBe(204);
+
+      const res = await god.api.god.users({ userId: alice.id }).get();
+
+      expect(res.data?.projects[0]).toMatchObject({ projectKey: 'MKT', role: 'member' });
+      // A team owner owns every project of the team, whatever their membership says.
+      expect(res.data?.projects[0].permissions.members_manage.delete).toBe(true);
+    });
+
+    it('returns no projects for an account with no memberships', async () => {
       const { god } = await setup();
       const alice = await addUser({ email: 'alice@example.com' });
 

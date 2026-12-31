@@ -7,7 +7,7 @@ import { formatShortDate } from '@/utils/dates';
 import { Badge } from '@/components/ui/badge';
 import AccessCard from '@/components/common/permissions/AccessCard';
 
-// One project the user can reach, as a row in the account panel.
+// One project the user is a member of, as a row in the account panel.
 export default function GodUserProjectCard({
   project,
   catalog,

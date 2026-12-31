@@ -182,6 +182,25 @@ describe('god projects', () => {
       expect(member.permissions.members_manage.edit).toBe(false);
     });
 
+    it("raises a membership to what the member's team rank grants", async () => {
+      const { god } = await setup();
+      const created = await createProject(god.api, { key: 'MKT', name: 'Marketing' });
+      const bob = await addUser({ name: 'Bob', email: 'bob@example.com' });
+      await joinProject(god, bob, 'MKT', 'member');
+      const ranked = await god.api
+        .teams({ teamId: created.data!.teamId })
+        .members({ userId: bob.id })
+        .patch({ role: 'owner' });
+      expect(ranked.status).toBe(204);
+
+      const res = await god.api.god.projects({ projectId: created.data!.id }).get();
+      const member = res.data!.members.find((m) => m.userId === bob.id)!;
+
+      expect(member.role).toBe('member');
+      // A team owner owns every project of the team, whatever their membership says.
+      expect(member.permissions.members_manage.delete).toBe(true);
+    });
+
     it("marks an agent's bot user as an agent", async () => {
       const { god } = await setup();
       const created = await createProject(god.api, { key: 'MKT', name: 'Marketing' });

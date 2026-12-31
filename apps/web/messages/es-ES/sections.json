@@ -16,7 +16,7 @@
   "god": {
     "users": {
       "label": "Usuarios",
-      "description": "Todas las cuentas de esta instancia: el rol global, si la dirección está confirmada, y los proyectos a los que cada usuario puede acceder."
+      "description": "Todas las cuentas de esta instancia: el rol global, si la dirección está confirmada, y los proyectos de los que cada usuario es miembro."
     },
     "teams": {
       "label": "Equipos",
@@ -24,7 +24,7 @@
     },
     "projects": {
       "label": "Proyectos",
-      "description": "Todos los proyectos de esta instancia: lo que contiene cada uno, cuando fue la última actividad, y quién puede acceder."
+      "description": "Todos los proyectos de esta instancia: lo que contiene cada uno, cuando fue la última actividad, y quiénes son sus miembros."
     },
     "roles": {
       "label": "Roles del sistema",

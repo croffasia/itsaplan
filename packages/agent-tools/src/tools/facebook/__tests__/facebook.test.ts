@@ -5,7 +5,13 @@ import * as time from '../../time';
 const pinnedFetch = mock(
   async (_url: string) => new Response('png-bytes', { headers: { 'content-type': 'image/png' } }),
 );
-mock.module('@repo/net', () => ({ pinnedFetch, ResponseTooLargeError, UrlNotAllowedError }));
+const isClosedOwnFile = mock(async (_url: string) => false);
+mock.module('@repo/net', () => ({
+  isClosedOwnFile,
+  pinnedFetch,
+  ResponseTooLargeError,
+  UrlNotAllowedError,
+}));
 
 const { getTool } = await import('../../../registry');
 const { verifyFacebook } = await import('../verify');
@@ -199,6 +205,17 @@ describe('facebook', () => {
       });
       await expect(post).rejects.toThrow('Cannot fetch http://10.0.0.1/a.png');
       expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('starts nothing for a video that asks for sign-in', async () => {
+      for (const key of ['facebook_publish_video', 'facebook_publish_reel']) {
+        isClosedOwnFile.mockResolvedValueOnce(true);
+        answer();
+        await expect(run(key, CLIP)).rejects.toThrow(
+          'this instance requires sign-in to open attachments',
+        );
+      }
+      expect(calls).toEqual([]);
     });
 
     it('publishes a video by its URL', async () => {

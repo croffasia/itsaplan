@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isClosedOwnFile } from '@repo/net';
 import type { CustomToolEntry } from '../../types';
 import { toUnixSeconds } from '../time';
 import { facebookUrl, fbRequest, FB_VERSION, pageToken, readAnswer } from './client';
@@ -13,6 +14,16 @@ const videoUrl = z
   .describe(
     'Public URL of the video file. Facebook downloads it itself, so the URL has to open without sign-in. The URL of a file attached to a work item works when this instance is open to the internet and does not require sign-in to open attachments.',
   );
+
+// Facebook gets the URL and no access of ours, and a link that opens the file for whoever holds it
+// would undo the sign-in the instance asks for.
+async function assertFacebookOpens(url: string): Promise<void> {
+  if (await isClosedOwnFile(url)) {
+    throw new Error(
+      `Facebook cannot open ${url}: this instance requires sign-in to open attachments. Use a video at a public URL.`,
+    );
+  }
+}
 
 export const facebookPublishPost: CustomToolEntry = {
   key: 'facebook_publish_post',
@@ -85,6 +96,7 @@ export const facebookPublishVideo: CustomToolEntry = {
     scheduledAt: scheduleInput('6 months'),
   }),
   execute: async (credential, input) => {
+    await assertFacebookOpens(String(input.videoUrl));
     const { id } = await fbRequest<{ id: string }>(credential, 'POST', 'me/videos', {
       file_url: input.videoUrl,
       description: input.description,
@@ -114,6 +126,7 @@ export const facebookPublishReel: CustomToolEntry = {
       .describe('Whether the reel was created or edited with AI. Facebook labels it.'),
   }),
   execute: async (credential, input) => {
+    await assertFacebookOpens(String(input.videoUrl));
     const time = toUnixSeconds(input.scheduledAt as string | undefined);
     const { video_id: id } = await fbRequest<{ video_id: string }>(
       credential,

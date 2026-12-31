@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { lookup } from 'node:dns/promises';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { isIP, type LookupFunction } from 'node:net';
@@ -105,12 +106,50 @@ interface UrlPolicy {
 
 const OWN_FILE = /^\/(?:initiative-)?attachments\/[0-9a-f-]{36}\/raw$/i;
 
-// The operator sets API_URL, and the callers send no credentials, so a fetch of one of these
-// paths opens only what anyone who has the link can open.
-function isOwnFile(url: URL): boolean {
+// The api path of a file attached in this instance, or null for any other URL. The operator sets
+// API_URL, and a fetch of one of these paths sends no credentials.
+function ownFilePath(url: URL): string | null {
   const api = (process.env.API_URL ?? '').replace(/\/+$/, '');
   const address = url.origin + url.pathname;
-  return api !== '' && address.startsWith(api) && OWN_FILE.test(address.slice(api.length));
+  if (api === '' || !address.startsWith(api)) return null;
+  const path = address.slice(api.length);
+  return OWN_FILE.test(path) ? path : null;
+}
+
+type OwnFileReader = (path: string) => Promise<Response>;
+
+const ownFileReader = new AsyncLocalStorage<OwnFileReader | null>();
+
+// Runs `call` with `read` opening the files a fetch with ownFiles names, in place of a request
+// to API_URL: the api gives the access of whoever the call works for, which the URL cannot carry.
+export function withOwnFiles<T>(read: OwnFileReader | null, call: () => Promise<T>): Promise<T> {
+  return ownFileReader.run(read, call);
+}
+
+// Whether the URL is a file of this instance that asks for sign-in, so that a service that
+// downloads the URL itself cannot open it.
+export async function isClosedOwnFile(raw: string): Promise<boolean> {
+  const url = URL.parse(raw);
+  if (!url || ownFilePath(url) === null) return false;
+  try {
+    const init = { publicOnly: true, ownFiles: true, streamBody: true, timeoutMs: 30_000 };
+    const res = await withOwnFiles(null, () => pinnedFetch(raw, init));
+    await res.body?.cancel();
+    return res.status === 401;
+  } catch {
+    return false;
+  }
+}
+
+async function withinLimit(res: Response, maxBytes = Infinity): Promise<Response> {
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for await (const chunk of res.body ?? []) {
+    bytes += chunk.length;
+    if (bytes > maxBytes) throw new ResponseTooLargeError('response exceeds the byte limit');
+    chunks.push(chunk);
+  }
+  return new Response(Buffer.concat(chunks), res);
 }
 
 function isNonPublicIp(ip: string): boolean {
@@ -162,7 +201,7 @@ async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin
   if (policy.publicOnly && (url.username || url.password)) {
     throw new UrlNotAllowedError('url must not include credentials');
   }
-  if (policy.publicOnly && policy.ownFiles && isOwnFile(url)) return { url };
+  if (policy.publicOnly && policy.ownFiles && ownFilePath(url) !== null) return { url };
 
   return { url, pin: await vetHost(url.hostname, policy) };
 }
@@ -262,6 +301,12 @@ export interface PinnedRequestInit extends UrlPolicy {
 export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Promise<Response> {
   const { url, pin } = await vet(raw, init);
   init.signal?.throwIfAborted();
+  const readOwnFile = init.publicOnly && init.ownFiles ? ownFileReader.getStore() : null;
+  const ownPath = ownFilePath(url);
+  if (readOwnFile && ownPath !== null) {
+    const res = await readOwnFile(ownPath);
+    return init.streamBody ? res : withinLimit(res, init.maxBytes);
+  }
   const send = url.protocol === 'https:' ? httpsRequest : httpRequest;
   const headers =
     init.headers instanceof Headers

@@ -15,7 +15,7 @@ export async function downloadPhoto(url: string): Promise<File> {
     try {
       res = await pinnedFetch(current, {
         publicOnly: true,
-        ownFiles: true,
+        ownFiles: hop === 0,
         timeoutMs: 30_000,
         maxBytes: MAX_PHOTO_MB * 1024 * 1024,
       });

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { ResponseTooLargeError, UrlNotAllowedError } from '@repo/net';
 
 const pinnedFetch = mock(
-  async (_url: string, _init?: { publicOnly?: boolean }): Promise<Response> => new Response(),
+  async (_url: string, _init?: { publicOnly?: boolean; ownFiles?: boolean }): Promise<Response> =>
+    new Response(),
 );
 mock.module('@repo/net', () => ({ pinnedFetch, ResponseTooLargeError, UrlNotAllowedError }));
 
@@ -77,16 +78,16 @@ describe('pdf_read', () => {
     expect(result.markdown).toBeUndefined();
   });
 
-  it('follows a redirect through the guard again', async () => {
+  it('follows a redirect through the guard again, but not to an attachment', async () => {
     const bytes = await fixture('text.pdf');
     pinnedFetch.mockImplementationOnce(
       async () => new Response(null, { status: 302, headers: { location: '/files/notes.pdf' } }),
     );
     pinnedFetch.mockImplementationOnce(async () => new Response(bytes));
     await pdfRead.execute({}, { url: 'https://example.com/latest' });
-    expect(pinnedFetch.mock.calls.map(([url]) => url)).toEqual([
-      'https://example.com/latest',
-      'https://example.com/files/notes.pdf',
+    expect(pinnedFetch.mock.calls.map(([url, init]) => [url, init?.ownFiles])).toEqual([
+      ['https://example.com/latest', true],
+      ['https://example.com/files/notes.pdf', false],
     ]);
   });
 

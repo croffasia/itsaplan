@@ -1,6 +1,6 @@
 import type { Column, StateType } from '@/lib/api/endpoints/columns';
 import type { TimelineSegment } from '@/lib/api/endpoints/activity';
-import { formatDuration, formatShortDate } from '@/utils/dates';
+import { formatDuration, formatDurationUnit, formatShortDate } from '@/utils/dates';
 
 // Turns the API's status segments into the geometry the timeline renders: one lane
 // per status the issue passed through, each holding its stretches placed on a shared
@@ -62,7 +62,7 @@ export interface LifecycleMetrics {
 // reached yet.
 export function durationLabel(ms: number | null): string {
   if (ms == null) return '';
-  return ms < 60_000 ? '<1m' : formatDuration(ms);
+  return ms < 60_000 ? `<${formatDurationUnit(1, 'minute')}` : formatDuration(ms);
 }
 
 // A status carries the column name it was logged with, so it is matched against the

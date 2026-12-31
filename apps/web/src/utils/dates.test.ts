@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { afterEach, describe, it } from 'node:test';
+import { DEFAULT_LOCALE } from '@/i18n/locales';
 import {
   addPersianMonths,
   formatDateTime,
   formatDateTimeRange,
+  formatDuration,
   formatTime,
   isDueOverdue,
+  setDisplayLocale,
   setDisplayTimeFormat,
   setDisplayTimezone,
   toDateStr,
@@ -71,5 +74,19 @@ describe('the clock times are written on', () => {
         '2:05 PM – 3:30 PM',
       ),
     );
+  });
+});
+
+describe('formatDuration', () => {
+  afterEach(() => setDisplayLocale(DEFAULT_LOCALE));
+
+  it('writes the unit in the display language', () => {
+    assert.equal(formatDuration(5 * 60_000), '5m');
+    assert.equal(formatDuration(3 * 3_600_000), '3h');
+    assert.equal(formatDuration(11 * 86_400_000), '11d');
+    setDisplayLocale('zh-CN');
+    assert.ok(formatDuration(5 * 60_000).includes('分钟'), formatDuration(5 * 60_000));
+    assert.ok(formatDuration(3 * 3_600_000).includes('小时'), formatDuration(3 * 3_600_000));
+    assert.ok(formatDuration(11 * 86_400_000).includes('天'), formatDuration(11 * 86_400_000));
   });
 });

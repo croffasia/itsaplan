@@ -32,8 +32,12 @@ import {
 } from './service';
 import { GIT_SETTING_KEY } from '#modules/git/service';
 import { getProjectDefaults } from '#modules/settings/service';
-import { listAgents, updateAgent } from '#modules/agents/core/service';
-import { listAllAgentSchedules, createAgentSchedule } from '#modules/agents/schedules/service';
+import { agentWorksInProject, listAgents, updateAgent } from '#modules/agents/core/service';
+import {
+  assertTriggerable,
+  listAllAgentSchedules,
+  createAgentSchedule,
+} from '#modules/agents/schedules/service';
 import { nextCronRun } from '#modules/agents/schedules/cron';
 import { checkScheduleOptions } from '#modules/agents/schedules/extension';
 import { generateSecret } from '#modules/webhooks/service';
@@ -672,6 +676,15 @@ export async function copyProject(
   const snapshot = await readProjectSnapshot(sourceProjectId, inc);
   const defaults = await getProjectDefaults();
   const copiedDocumentAssetKeys: string[] = [];
+  // The schedules are written after the project commits, so an agent the copier may not
+  // send tasks to is refused here, before anything is created.
+  const schedules =
+    inc.schedules && sameTeam ? await listAllAgentSchedules(sourceProjectId, ownerId) : [];
+  for (const agentId of new Set(schedules.map((s) => s.agentId))) {
+    if (await agentWorksInProject(agentId, sourceProjectId)) {
+      await assertTriggerable(agentId, ownerId);
+    }
+  }
 
   const copyTransaction = db.transaction(async (tx) => {
     const inserted = await insertSnapshotProject(tx, snapshot, {
@@ -859,7 +872,7 @@ export async function copyProject(
   // its own cadence rather than inheriting a past due time. The options go through the
   // extension with the id maps, for the ids they hold.
   if (inc.schedules && sameTeam) {
-    for (const s of await listAllAgentSchedules(sourceProjectId, ownerId)) {
+    for (const s of schedules) {
       await createAgentSchedule({
         projectId: newProject.id,
         agentId: s.agentId,

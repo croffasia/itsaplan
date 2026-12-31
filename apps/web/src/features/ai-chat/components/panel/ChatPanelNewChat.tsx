@@ -27,7 +27,7 @@ export function ChatPanelNewChat({
 }) {
   const t = useTranslations('aiChat');
   const tChat = useTranslations('common.agentChat');
-  const providerLabel = useProviderLabel();
+  const providerLabel = useProviderLabel(selected.teamId);
   const ranking = useChatAgentRankingQuery(projectKey);
   const offered = ranking.isPending ? [] : topChatAgents(agents, ranking.data ?? [], selected.id);
 

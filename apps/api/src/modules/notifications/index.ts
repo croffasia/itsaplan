@@ -172,7 +172,8 @@ export const notificationRoutes = new Elysia({
         description:
           'Delete the caller’s notifications by scope. completed includes read and unread ' +
           'notifications on completed or canceled issues; read-completed keeps only read ones. ' +
-          'The type, actor and snooze filters narrow either scope.',
+          'The type, actor and snooze filters narrow every scope; includeRead false narrows ' +
+          'only all.',
       },
     },
   )

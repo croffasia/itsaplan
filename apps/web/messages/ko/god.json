@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "인증 공급자 설정이 저장되었습니다",
     "google": "Google",
-    "googleConfigured": "등록되지 않은 이메일 주소로 로그인하면 새 계정이 생성되고, 이미 인증된 계정의 이메일 주소와 일치하면 해당 계정으로 로그인합니다.",
+    "googleConfigured": "계정이 없는 이메일 주소는 회원가입 설정이 허용하면 새 계정을 받습니다. 계정이 있는 이메일 주소는 공급자가 인증된 주소라고 알리고 계정도 그 주소를 인증했을 때 해당 계정으로 로그인하며, ‘로그인 공급자의 이메일 주소 신뢰’가 켜져 있으면 항상 로그인합니다.",
     "googleMissing": "먼저 클라이언트 ID와 클라이언트 시크릿을 입력하세요.",
     "clientId": "클라이언트 ID",
     "clientSecret": "클라이언트 시크릿",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Google Cloud 콘솔의 OAuth 클라이언트에 이 URI를 등록하세요. 정확히 일치하지 않으면 Google에서 로그인을 거부합니다.",
     "copyRedirectUri": "리디렉션 URI 복사",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "등록되지 않은 이메일 주소로 로그인하면 새 계정이 생성되고, 이미 인증된 계정의 이메일 주소와 일치하면 해당 계정으로 로그인합니다.",
+    "oidcConfigured": "계정이 없는 이메일 주소는 회원가입 설정이 허용하면 새 계정을 받습니다. 계정이 있는 이메일 주소는 공급자가 인증된 주소라고 알리고 계정도 그 주소를 인증했을 때 해당 계정으로 로그인하며, ‘로그인 공급자의 이메일 주소 신뢰’가 켜져 있으면 항상 로그인합니다.",
     "oidcMissing": "먼저 Discovery URL, 클라이언트 ID 및 클라이언트 시크릿을 입력하세요.",
     "discoveryUrl": "Discovery URL",
     "discoveryUrlHint": "ID 공급자의 .well-known/openid-configuration 주소입니다. 여기에서 authorization, token 및 userinfo 엔드포인트를 가져옵니다.",

@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "Provedor de autenticação salvo",
     "google": "Google",
-    "googleConfigured": "Um endereço sem conta ganha uma; um endereço que já tem uma conta confirmada entra nela.",
+    "googleConfigured": "Um endereço sem conta ganha uma se o registro permitir. Um endereço com conta entra nela quando o provedor o informa como verificado e a conta o confirmou, ou sempre enquanto “Confiar nos endereços dos provedores de login” estiver ativado.",
     "googleMissing": "Adicione o ID do cliente e o segredo primeiro.",
     "clientId": "ID do cliente",
     "clientSecret": "Segredo do cliente",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Registre isto no cliente OAuth no console do Google Cloud. O Google recusa o login se não corresponder exatamente.",
     "copyRedirectUri": "Copiar URI de redirecionamento",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "Um endereço sem conta ganha uma; um endereço que já tem uma conta confirmada entra nela.",
+    "oidcConfigured": "Um endereço sem conta ganha uma se o registro permitir. Um endereço com conta entra nela quando o provedor o informa como verificado e a conta o confirmou, ou sempre enquanto “Confiar nos endereços dos provedores de login” estiver ativado.",
     "oidcMissing": "Adicione a URL de descoberta, o ID do cliente e o segredo primeiro.",
     "discoveryUrl": "URL de descoberta",
     "discoveryUrlHint": "O .well-known/openid-configuration do seu provedor. Os endpoints de autorização, token e userinfo são lidos dele.",

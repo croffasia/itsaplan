@@ -995,6 +995,59 @@ describe('documents', () => {
     });
   });
 
+  it('restores a page with its subpages after the archived pages above it are deleted', async () => {
+    const { api } = await setupOwnerProject();
+    const root = (await documents(api).post({ title: 'Root' })).data!;
+    const middle = (await documents(api).post({ title: 'Middle', parentId: root.id })).data!;
+    const page = (await documents(api).post({ title: 'Page', parentId: middle.id })).data!;
+    const subpage = (await documents(api).post({ title: 'Subpage', parentId: page.id })).data!;
+    const independent = (await documents(api).post({ title: 'Independent', parentId: root.id }))
+      .data!;
+    const independentChild = (
+      await documents(api).post({ title: 'Independent child', parentId: independent.id })
+    ).data!;
+    const archivedIndependent = await api
+      .documents({ documentId: independent.id })
+      .archive.post({ version: independent.version });
+    expect(archivedIndependent.status).toBe(200);
+    const archivedRoot = await api
+      .documents({ documentId: root.id })
+      .archive.post({ version: root.version });
+    expect(archivedRoot.status).toBe(200);
+
+    const archivedMiddle = (await api.documents({ documentId: middle.id }).get()).data!;
+    const deletedMiddle = await api
+      .documents({ documentId: middle.id })
+      .delete({}, { query: { version: archivedMiddle.version } });
+    expect(deletedMiddle.status).toBe(204);
+    const deletedRoot = await api
+      .documents({ documentId: root.id })
+      .delete({}, { query: { version: archivedRoot.data!.version } });
+    expect(deletedRoot.status).toBe(204);
+
+    const detachedPage = (await api.documents({ documentId: page.id }).get()).data!;
+    expect(detachedPage).toMatchObject({ parentId: null, archivedAt: expect.any(Date) });
+    const restoredPage = await api
+      .documents({ documentId: page.id })
+      .restore.post({ version: detachedPage.version });
+    expect(restoredPage.status).toBe(200);
+    expect((await api.documents({ documentId: subpage.id }).get()).data).toMatchObject({
+      parentId: page.id,
+      archivedAt: null,
+    });
+
+    const detachedIndependent = (await api.documents({ documentId: independent.id }).get()).data!;
+    expect(detachedIndependent).toMatchObject({ parentId: null, archivedAt: expect.any(Date) });
+    const restoredIndependent = await api
+      .documents({ documentId: independent.id })
+      .restore.post({ version: detachedIndependent.version });
+    expect(restoredIndependent.status).toBe(200);
+    expect((await api.documents({ documentId: independentChild.id }).get()).data).toMatchObject({
+      parentId: independent.id,
+      archivedAt: null,
+    });
+  });
+
   it('uses optimistic versions for archive, restore, and permanent delete', async () => {
     const { api } = await setupOwnerProject();
     const page = (await documents(api).post({ title: 'Lifecycle' })).data!;

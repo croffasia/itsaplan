@@ -2709,17 +2709,18 @@ export async function deleteDocument(
     const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertDeletable(current, version);
-    // The foreign key would empty archived_by_ancestor_id on every subpage archived with this
-    // page, and a restored child would then leave its own subpages archived. Each child heads
-    // its subtree's batch instead.
+    // A child moves to the top level, where the head of its archive batch no longer reaches it,
+    // and the foreign key would empty archived_by_ancestor_id when that head is this page. Each
+    // archived child heads its own part of the batch instead.
     await tx.execute(sql`
       with recursive batch as (
-        select id, id as head from ${projectDocument}
-        where parent_id = ${documentId} and archived_by_ancestor_id = ${documentId}
+        select id, id as head, archived_by_ancestor_id as batch_id from ${projectDocument}
+        where parent_id = ${documentId} and archived_at is not null
+          and archived_by_ancestor_id is not null
         union all
-        select page.id, batch.head
+        select page.id, batch.head, batch.batch_id
         from ${projectDocument} page join batch on page.parent_id = batch.id
-        where page.archived_by_ancestor_id = ${documentId}
+        where page.archived_by_ancestor_id = batch.batch_id
       )
       update ${projectDocument} page
       set archived_by_ancestor_id = nullif(batch.head, page.id)

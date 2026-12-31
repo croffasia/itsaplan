@@ -22,4 +22,15 @@ it('waits for the migrations of a build as well as the core ones', async () => {
 
   expect(await migrationsApplied(sql, '')).toBe(true);
   expect(await migrationsApplied(sql, buildFolder)).toBe(false);
+
+  const conn = await sql.reserve();
+  try {
+    await conn`begin`;
+    await conn`create table drizzle.__build_migrations (id serial primary key, hash text not null, created_at bigint)`;
+    await conn`insert into drizzle.__build_migrations (hash, created_at) values ('0000_build', 1)`;
+    expect(await migrationsApplied(conn, buildFolder)).toBe(true);
+  } finally {
+    await conn`rollback`;
+    conn.release();
+  }
 });

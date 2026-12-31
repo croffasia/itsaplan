@@ -280,6 +280,101 @@ describe('actions', () => {
       expect(applied.data).toMatchObject({ ...effect, assigneeUserId: owner.userId });
     });
 
+    it('refuses an issue the condition does not match and applies once it does', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const { columns } = (await project.get()).data!;
+      const created = await project.issues.post({ title: 'Task', columnId: columns[0].id });
+      const effect = { columnId: columns[1].id };
+      const saved = await project.actions.post({
+        name: 'Ship urgent',
+        condition: { conditions: [{ field: 'priority', op: 'is', values: ['urgent'] }] },
+        effect,
+      });
+      const item = asOwner.issues({ issueId: created.data!.id });
+      const run = item.actions({ actionId: saved.data!.id });
+
+      const refused = await run.post({ effect });
+      expect(refused.status).toBe(409);
+      expect(refused.error?.value).toMatchObject({ code: 'ACTION_CONDITION_UNMET' });
+      expect((await item.get()).data!.columnId).toBe(columns[0].id);
+
+      await item.patch({ priority: 'urgent' });
+      const applied = await run.post({ effect });
+      expect(applied.status).toBe(200);
+      expect(applied.data!.columnId).toBe(columns[1].id);
+    });
+
+    it('checks a condition on a custom field value and on the initiative labels', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const { columns } = (await project.get()).data!;
+      const created = await project.issues.post({ title: 'Task', columnId: columns[0].id });
+      const field = (await project['custom-fields'].post({ name: 'Ticket', fieldType: 'text' }))
+        .data!;
+      const label = (await project.labels.post({ name: 'Support' })).data!;
+      const initiative = (await project.initiatives.post({ title: 'Q1', labelIds: [label.id] }))
+        .data!;
+      const effect = { priority: 'high' as const };
+      const saved = await project.actions.post({
+        name: 'Escalate ticket',
+        condition: {
+          conditions: [
+            { field: `cf:${field.id}`, op: 'is_set', values: [] },
+            { field: 'initiativeLabels', op: 'is', values: [label.id] },
+          ],
+        },
+        effect,
+      });
+      const item = asOwner.issues({ issueId: created.data!.id });
+      const run = item.actions({ actionId: saved.data!.id });
+
+      await item.fields({ fieldId: field.id }).put({ value: 'T-1' });
+      const refused = await run.post({ effect });
+      expect(refused.status).toBe(409);
+      expect(refused.error?.value).toMatchObject({ code: 'ACTION_CONDITION_UNMET' });
+
+      await item.patch({ initiativeId: initiative.id });
+      const applied = await run.post({ effect });
+      expect(applied.status).toBe(200);
+      expect(applied.data!.priority).toBe('high');
+    });
+
+    it("counts a due date's day in the zone of the caller's preferences", async () => {
+      const { asOwner } = await setupOwnerProject();
+      // 25 hours apart, so one of them is always on another day than UTC.
+      const utcDay = new Date().toISOString().slice(0, 10);
+      const dayIn = (timeZone: string) => new Date().toLocaleDateString('en-CA', { timeZone });
+      const timezone = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'].find(
+        (z) => dayIn(z) !== utcDay,
+      )!;
+      await asOwner.account.preferences.patch({ timezone });
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const { columns } = (await project.get()).data!;
+      const effect = { priority: 'high' as const };
+      const saved = await project.actions.post({
+        name: 'Due today',
+        condition: { conditions: [{ field: 'dueDate', op: 'today', values: [] }] },
+        effect,
+      });
+      const apply = async (dueDate: string) => {
+        const created = await project.issues.post({
+          title: 'Task',
+          columnId: columns[0].id,
+          dueDate,
+        });
+        return asOwner
+          .issues({ issueId: created.data!.id })
+          .actions({ actionId: saved.data!.id })
+          .post({ effect });
+      };
+
+      expect((await apply(dayIn(timezone))).status).toBe(200);
+      const refused = await apply(utcDay);
+      expect(refused.status).toBe(409);
+      expect(refused.error?.value).toMatchObject({ code: 'ACTION_CONDITION_UNMET' });
+    });
+
     it('requires issue edit permission and an action from the issue project', async () => {
       const { asOwner } = await setupOwnerProject();
       const project = asOwner.projects({ projectKey: 'MKT' });

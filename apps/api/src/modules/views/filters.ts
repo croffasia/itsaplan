@@ -1,11 +1,13 @@
 import type { IssueRow } from '#modules/issues/service';
 import type { ColumnRow } from '#modules/columns/service';
+import { dayIn, todayIn } from '#modules/cycles/service';
 
 // Server-side copy of the view filter engine. The web app (utils/filters.ts) stores
 // a view's filters as a FilterSet and applies them client-side to every layout; the
 // server never inspected the shape. Public sharing needs it on the server: a shared
-// view must return only the issues its filters match, not the whole project. Keep
-// the matching semantics in sync with the web util.
+// view must return only the issues its filters match, not the whole project. So does
+// applying a saved action, whose condition is a FilterSet too. Keep the matching
+// semantics in sync with the web util.
 
 type FilterField =
   | 'status'
@@ -86,8 +88,12 @@ function toFilterSet(raw: unknown): FilterSet {
   return { conditions: valid, match: (raw as FilterSet).match === 'any' ? 'any' : undefined };
 }
 
-function toDay(value: string | null): string | null {
-  return value ? value.slice(0, 10) : null;
+// A moment is taken by the day it falls on in the zone. Like the web util, a value that is
+// not a moment is compared as written.
+function toDay(value: string | null, timezone: string): string | null {
+  if (!value || value.length <= 10) return value;
+  const moment = new Date(value);
+  return Number.isNaN(moment.getTime()) ? value : dayIn(timezone, moment);
 }
 
 function builtinSetValues(
@@ -164,6 +170,7 @@ function matchCondition(
   cond: FilterCondition,
   columnStateType: Map<number, string>,
   today: number,
+  timezone: string,
 ): boolean {
   const cfId = parseCustomFieldKey(cond.field);
   const isDate = cfId == null && DATE_FIELDS.includes(cond.field as FilterField);
@@ -184,7 +191,7 @@ function matchCondition(
       cfId != null
         ? (customFieldScalar(issue, cfId) as string | null)
         : builtinDate(issue, cond.field as FilterField);
-    const day = toDay(typeof raw === 'string' ? raw : null);
+    const day = toDay(typeof raw === 'string' ? raw : null, timezone);
     const target = typeof cond.values[0] === 'string' ? cond.values[0] : null;
     if (!day || !target) return false;
     return cond.op === 'before' ? day < target : day > target;
@@ -214,19 +221,22 @@ function matchCondition(
   return cond.op === 'is' ? overlaps : !overlaps;
 }
 
+// Public boards, issue links and calendar feeds have no reader and share one UTC day. A signed-in
+// caller passes the zone of their preferences, the one the web app filters in for them.
 export function applyFilters(
   issues: IssueRow[],
   rawFilters: unknown,
   columns: ColumnRow[],
+  timezone = 'UTC',
 ): IssueRow[] {
   const filters = toFilterSet(rawFilters);
   const active = filters.conditions.filter(isEffectiveCondition);
   if (active.length === 0) return issues;
-  // Public boards, issue links and calendar feeds share one UTC day regardless of the reader.
-  const today = new Date().setUTCHours(0, 0, 0, 0);
+  const today = Date.parse(todayIn(timezone));
   const columnStateType = new Map(columns.map((c) => [c.id, c.stateType]));
   return issues.filter((issue) => {
-    const matches = (cond: FilterCondition) => matchCondition(issue, cond, columnStateType, today);
+    const matches = (cond: FilterCondition) =>
+      matchCondition(issue, cond, columnStateType, today, timezone);
     return filters.match === 'any' ? active.some(matches) : active.every(matches);
   });
 }

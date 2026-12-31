@@ -57,14 +57,19 @@ export interface CycleRow {
 
 const dayFormats = new Map<string, Intl.DateTimeFormat>();
 
-// Today in a time zone, 'YYYY-MM-DD'. A list derives a status per row, so the formats are kept.
-export function todayIn(timezone: string): string {
+// The day a moment falls on in a time zone, 'YYYY-MM-DD'. A list derives a status per row, so
+// the formats are kept.
+export function dayIn(timezone: string, at: Date): string {
   let format = dayFormats.get(timezone);
   if (!format) {
     format = new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
     dayFormats.set(timezone, format);
   }
-  return format.format(new Date());
+  return format.format(at);
+}
+
+export function todayIn(timezone: string): string {
+  return dayIn(timezone, new Date());
 }
 
 // Compared in the cycle's own time zone against the date columns, so a cycle turns active

@@ -4,9 +4,16 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { AuthUser } from '#shared/access';
 import { HttpError, iso, num } from '#shared/lib';
 import { listedOrder } from '#shared/reorder';
-import { assertIssueLabels, getIssue, setIssueLabels, updateIssue } from '#modules/issues/service';
-import { columnAutoAssignee } from '#modules/columns/service';
+import {
+  assertIssueLabels,
+  getFilterableIssue,
+  setIssueLabels,
+  updateIssue,
+} from '#modules/issues/service';
+import { columnAutoAssignee, listColumns } from '#modules/columns/service';
 import { getAssignmentEligibility } from '#modules/members/service';
+import { getPreferences } from '#modules/user-preferences/service';
+import { applyFilters } from '#modules/views/filters';
 import { actionEffectValidator, type ActionEffect } from './model';
 import {
   checkBlocks,
@@ -20,7 +27,7 @@ import {
 // Manual actions: saved macros on a project. condition is a filter set deciding
 // which issues the action applies to (empty = always); effect is a partial issue
 // patch; extensions are the blocks the api's extensions keep on it (./extensions.ts). The
-// condition and the effect are stored verbatim and validated when run.
+// condition and the effect are stored verbatim and checked when the action is applied.
 
 export interface ActionRow {
   id: number;
@@ -124,7 +131,7 @@ export async function applyAction(
   if (!action || action.projectId !== projectId) throw new HttpError(404, 'Action not found');
   const effect = actionEffectValidator.safeParse(action.effect);
   if (!effect.success) throw new HttpError(400, 'Invalid action effect');
-  const current = await getIssue(issueId);
+  const current = await getFilterableIssue(issueId);
   if (!current || current.projectId !== projectId) throw new HttpError(404, 'Issue not found');
 
   const { assigneeUserId, ...otherFields } = effect.data;
@@ -144,6 +151,15 @@ export async function applyAction(
   const context = { projectId, user: actor, action };
   // Before the comparison, so someone the action is not offered to learns nothing of it.
   await checkBlocks({ ...context, issue: current }, confirmed.inputs);
+  // The web menu offers only the actions whose condition matches, counting days in the zone of
+  // the reader's preferences; a REST caller picks the action itself.
+  const [columns, { timezone }] = await Promise.all([
+    listColumns(projectId),
+    getPreferences(actor.id),
+  ]);
+  if (applyFilters([current], action.condition, columns, timezone).length === 0) {
+    throw new HttpError(409, 'This action does not apply to this issue.', 'ACTION_CONDITION_UNMET');
+  }
   if (
     !isDeepStrictEqual(effective, confirmed.effect) ||
     !isDeepStrictEqual(action.extensions, confirmed.extensions ?? {})

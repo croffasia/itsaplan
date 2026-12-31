@@ -265,6 +265,31 @@ describe('issues', () => {
       expect(res.data?.fields.find((f) => f.name === 'Severity')?.value).toBeNull();
     });
 
+    // A saved action's condition reads both, and the open issue's action menu matches it.
+    it('carries the set field values and the initiative labels, by id and by number', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const field = (await project['custom-fields'].post({ name: 'Ticket', fieldType: 'text' }))
+        .data!;
+      const label = (await project.labels.post({ name: 'Support' })).data!;
+      const initiative = (await project.initiatives.post({ title: 'Q1', labelIds: [label.id] }))
+        .data!;
+      const issue = (await createIssue(asOwner, columnId, { initiativeId: initiative.id })).data!;
+      await asOwner
+        .issues({ issueId: issue.id })
+        .fields({ fieldId: field.id })
+        .put({ value: 'T-1' });
+
+      const expected = {
+        fieldValues: [{ fieldId: field.id, value: 'T-1' }],
+        initiativeLabelIds: [label.id],
+      };
+      expect((await asOwner.issues({ issueId: issue.id }).get()).data).toMatchObject(expected);
+      expect(
+        (await project.issues({ sequenceNumber: issue.sequenceNumber }).get()).data,
+      ).toMatchObject(expected);
+    });
+
     it('returns 404 for a missing issue', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner.issues({ issueId: 999999 }).get();

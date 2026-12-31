@@ -175,8 +175,8 @@ export interface IssueRow {
   initiativeLabelIds?: number[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
-  // UI can filter by custom fields without a per-issue fetch. Only the lists fill
-  // it; a single issue carries it empty.
+  // UI can filter by custom fields without a per-issue fetch. The lists and the
+  // issue reads by id and by number fill it; getIssue carries it empty.
   fieldValues: IssueFieldValueEntry[];
   source: string | null;
 }
@@ -946,6 +946,16 @@ export async function getIssue(id: number): Promise<IssueRow | null> {
   return (await getIssues([id]))[0] ?? null;
 }
 
+// What a filter reads (views/filters.ts) and getIssue leaves out, as the board carries it.
+// The issue reads return it too, so the action menu of an open issue matches a saved
+// action's condition the way the apply route does.
+const filteredValues = { fieldValues, initiativeLabelIds };
+
+export async function getFilterableIssue(id: number): Promise<IssueRow | null> {
+  const rows = await selectIssueRows(filteredValues).where(eq(issue.id, id));
+  return (await attachExtensionSources(rows.map(toIssueRow)))[0] ?? null;
+}
+
 // Several issues at once, in no particular order. The per-issue enrichment is
 // batched, so this costs what a single getIssue does however many ids it is given
 // — which is what makes it worth using for the writes that touch two issues.
@@ -964,7 +974,7 @@ export async function getIssueBySequence(
   projectId: number,
   sequenceNumber: number,
 ): Promise<IssueRow | null> {
-  const rows = await selectIssueRows({}).where(
+  const rows = await selectIssueRows(filteredValues).where(
     or(
       and(eq(issue.projectId, projectId), eq(issue.sequenceNumber, sequenceNumber)),
       exists(

@@ -715,7 +715,9 @@ export async function listManagerCandidates(workspaceId: number, search?: string
               ),
             ),
         ),
-        term ? or(ilike(user.name, `%${term}%`), ilike(user.email, `%${term}%`)) : undefined,
+        term
+          ? or(ilike(user.name, likePattern(term)), ilike(user.email, likePattern(term)))
+          : undefined,
       ),
     )
     .orderBy(asc(user.name))

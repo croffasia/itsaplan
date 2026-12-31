@@ -335,6 +335,16 @@ describe('workspaces', () => {
       expect(none.data).toEqual([]);
     });
 
+    it('searches the candidates for % as the character itself', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      await addPerson(ownerApi, teamId, { name: 'Grace Hopper' });
+
+      const res = await ownerApi
+        .workspaces({ workspaceId })
+        .managers.candidates.get({ query: { search: '%' } });
+      expect(res.data).toEqual([]);
+    });
+
     it('refuses somebody outside its teams and somebody already managing it', async () => {
       const { owner, ownerApi, workspaceId } = await setup();
       const outsider = await signUpTestUser({ team: false });

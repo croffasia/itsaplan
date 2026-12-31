@@ -29,7 +29,7 @@ import {
   sql,
   type SQLWrapper,
 } from 'drizzle-orm';
-import { HttpError, iso } from '#shared/lib';
+import { HttpError, iso, likePattern } from '#shared/lib';
 import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 import { memberPermissions } from '#shared/member-roles';
 import {
@@ -388,10 +388,10 @@ export function matchesFilters({ search, kind }: MemberFilters) {
   return and(
     term
       ? or(
-          ilike(user.name, `%${term}%`),
-          ilike(user.email, `%${term}%`),
-          ilike(user.username, `%${term}%`),
-          ilike(aiAgent.username, `%${term}%`),
+          ilike(user.name, likePattern(term)),
+          ilike(user.email, likePattern(term)),
+          ilike(user.username, likePattern(term)),
+          ilike(aiAgent.username, likePattern(term)),
         )
       : undefined,
     kind === 'human' ? isNull(aiAgent.id) : undefined,

@@ -156,6 +156,17 @@ describe('roles', () => {
       expect(res.data?.items.map((r) => r.name)).toEqual(['Editor']);
     });
 
+    it('searches for % as the character itself', async () => {
+      const owner = await setupOwner();
+
+      const res = await owner.api
+        .teams({ teamId: owner.teamId })
+        .roles.get({ query: { search: '%' } });
+
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject({ items: [], total: 0 });
+    });
+
     it('is readable by a plain member of the team', async () => {
       const owner = await setupOwner();
       const member = await addMember(owner);

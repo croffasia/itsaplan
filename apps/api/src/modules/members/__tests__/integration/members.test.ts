@@ -355,6 +355,17 @@ describe('members', () => {
       expect(none.data).toMatchObject({ items: [], total: 0 });
     });
 
+    it('searches for % and _ as the characters themselves', async () => {
+      const owner = await setupOwner();
+      await addMember(owner);
+      const members = owner.api.projects({ projectKey: 'MKT' }).members;
+
+      const percent = await members.get({ query: { search: '%' } });
+      expect(percent.data).toMatchObject({ items: [], total: 0 });
+      const underscore = await members.get({ query: { search: '_' } });
+      expect(underscore.data).toMatchObject({ items: [], total: 0 });
+    });
+
     it('windows the list and reports how many there are in total', async () => {
       const owner = await setupOwner();
       await addMember(owner);

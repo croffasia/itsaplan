@@ -33,7 +33,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { HttpError, iso } from '#shared/lib';
+import { HttpError, iso, likePattern } from '#shared/lib';
 import { PROJECT_KEY_PATTERN } from './key';
 import { hasPermission, type Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
@@ -260,9 +260,9 @@ async function readProjects(
     preference(projectPreference.isHidden, opts.hidden),
     term
       ? or(
-          ilike(project.key, `%${term}%`),
-          ilike(project.name, `%${term}%`),
-          ilike(project.description, `%${term}%`),
+          ilike(project.key, likePattern(term)),
+          ilike(project.name, likePattern(term)),
+          ilike(project.description, likePattern(term)),
         )
       : undefined,
   );

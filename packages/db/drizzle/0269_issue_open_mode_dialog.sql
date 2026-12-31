@@ -1,0 +1,2 @@
+ALTER TABLE "user_preference" DROP CONSTRAINT "user_preference_issue_open_mode_check";--> statement-breakpoint
+ALTER TABLE "user_preference" ADD CONSTRAINT "user_preference_issue_open_mode_check" CHECK ("user_preference"."issue_open_mode" IN ('panel', 'dialog', 'page'));

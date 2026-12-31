@@ -26,7 +26,12 @@ export default function DocumentsWorkspaceHomeEmpty({
   }
 
   return (
-    <EmptyState art={<DocumentsEmptyArt />} title={title} description={description}>
+    <EmptyState
+      art={<DocumentsEmptyArt />}
+      title={title}
+      description={description}
+      docs="docs-pages"
+    >
       {creatable.length > 0 && <DocumentsWorkspaceHomeEmptyActions creatable={creatable} />}
     </EmptyState>
   );

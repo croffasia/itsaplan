@@ -73,6 +73,8 @@ export interface Discussion extends DiscussionRef, DiscussionPlace {
   openThreads: number;
   following: boolean;
   canComment: boolean;
+  // Whether the viewer may write internal comments, which only an issue has.
+  canCommentInternally: boolean;
   // Whether the viewer may add files to the object, where a message's files go.
   canAttach: boolean;
 }
@@ -88,6 +90,8 @@ export interface DiscussionMessage {
   editedAt: string | null;
   author: { id: string | null; name: string | null; image: string | null; agent: boolean };
   body: string | null;
+  // An internal comment on an issue.
+  internal: boolean;
   replyTo: { id: string; authorName: string | null; body: string } | null;
   quote: string | null;
   // When the page's thread on `quote` was resolved, and by whom.

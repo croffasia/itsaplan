@@ -42,7 +42,7 @@ export default function AgentSkillLibrary({
   hasSkills,
   onCreate,
 }: {
-  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'wide'>;
+  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'docs' | 'wide'>;
   library: SkillLibrary;
   // Which of the skills a team can use are listed.
   scope?: SkillScope;

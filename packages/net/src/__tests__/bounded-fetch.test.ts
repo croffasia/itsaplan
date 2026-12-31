@@ -10,8 +10,11 @@ import {
 describe('public-only URL policy', () => {
   const environment = process.env.NODE_ENV;
   const allowedHosts = process.env.SSRF_ALLOWED_HOSTS;
+  const apiUrl = process.env.API_URL;
   afterEach(() => {
     process.env.NODE_ENV = environment;
+    if (apiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = apiUrl;
     if (allowedHosts === undefined) delete process.env.SSRF_ALLOWED_HOSTS;
     else process.env.SSRF_ALLOWED_HOSTS = allowedHosts;
   });
@@ -57,6 +60,35 @@ describe('public-only URL policy', () => {
     process.env.SSRF_ALLOWED_HOSTS = 'localtest.me';
     await expect(
       assertPublicHttpUrl('https://localtest.me/', { publicOnly: true }),
+    ).rejects.toBeInstanceOf(UrlNotAllowedError);
+  });
+
+  it('takes an attachment of this instance only when asked to', async () => {
+    const file = '/attachments/b7cee3db-6e63-41e9-b7a9-c0f63d07024d/raw';
+    process.env.API_URL = 'http://localhost:3000/';
+    const policy = { publicOnly: true, ownFiles: true };
+    for (const url of [
+      `http://localhost:3000${file}`,
+      `http://localhost:3000/initiative-${file.slice(1)}`,
+    ]) {
+      expect((await assertPublicHttpUrl(url, policy)).href).toBe(url);
+      await expect(assertPublicHttpUrl(url, { publicOnly: true })).rejects.toBeInstanceOf(
+        UrlNotAllowedError,
+      );
+    }
+    for (const url of [
+      'http://localhost:3000/',
+      'http://localhost:3000/projects',
+      `http://localhost:3000${file}/../../../projects`,
+      `http://localhost:30001${file}`,
+      `http://127.0.0.1:3000${file}`,
+      `http://user:secret@localhost:3000${file}`,
+    ]) {
+      await expect(assertPublicHttpUrl(url, policy)).rejects.toBeInstanceOf(UrlNotAllowedError);
+    }
+    delete process.env.API_URL;
+    await expect(
+      assertPublicHttpUrl(`http://localhost:3000${file}`, policy),
     ).rejects.toBeInstanceOf(UrlNotAllowedError);
   });
 

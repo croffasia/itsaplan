@@ -375,6 +375,8 @@
     "range": "{first}-{last} di {total}"
   },
   "upgradeToPro": "Passa a Pro",
+  "documentation": "Documentazione",
+  "learnMore": "Scopri di più",
   "signingOut": "Disconnessione…",
   "slackApp": {
     "setup": "Crea un'app su api.slack.com/apps con lo scope bot chat:write e l'URL di reindirizzamento. Installala nel tuo workspace Slack, poi copia Client ID e Client Secret da Basic Information.",
@@ -421,5 +423,21 @@
     "title": "Impossibile caricare i dati",
     "hint": "Controlla la tua connessione e riprova.",
     "retry": "Riprova"
+  },
+  "timezonePicker": {
+    "placeholder": "Seleziona un fuso orario",
+    "empty": "Nessun fuso orario trovato.",
+    "groups": {
+      "America": "Americhe",
+      "Europe": "Europa",
+      "Africa": "Africa",
+      "Asia": "Asia",
+      "Australia": "Australia",
+      "Pacific": "Pacifico",
+      "Atlantic": "Atlantico",
+      "Indian": "Oceano Indiano",
+      "Antarctica": "Antartide",
+      "Other": "Altri"
+    }
   }
 }

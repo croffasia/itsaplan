@@ -142,20 +142,6 @@
     "whatsNewDescription": "Показувати примітки до випуску один раз — під час першого відкриття застосунку після оновлення.",
     "timezone": "Часовий пояс",
     "timezoneDescription": "Усі дати й час у застосунку показуються в цьому поясі.",
-    "timezonePlaceholder": "Виберіть часовий пояс",
-    "timezoneEmpty": "Часових поясів не знайдено.",
-    "timezoneGroups": {
-      "America": "Америка",
-      "Europe": "Європа",
-      "Africa": "Африка",
-      "Asia": "Азія",
-      "Australia": "Австралія",
-      "Pacific": "Тихий океан",
-      "Atlantic": "Атлантика",
-      "Indian": "Індійський океан",
-      "Antarctica": "Антарктида",
-      "Other": "Інше"
-    },
     "timeFormat": "Формат часу",
     "timeFormatDescription": "«Як у системі» слідує мові та регіону вашого браузера.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "Відкривати задачі в",
     "issueOpenModeOptions": {
       "panel": "Бічній панелі",
+      "dialog": "Діалоговому вікні",
       "page": "Окремій сторінці"
     },
     "startPage": "Стартова сторінка",

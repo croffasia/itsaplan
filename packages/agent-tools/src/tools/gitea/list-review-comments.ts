@@ -36,7 +36,7 @@ export const giteaListReviewComments: CustomToolEntry = {
     'List the comments on lines of a Gitea or Forgejo pull request diff, from every review, with whether their conversation is resolved. Comments on the same path and line form one conversation. Returns each comment with its id, which gitea_reply_review_comment and gitea_resolve_review_comment take.',
   inputSchema: z.object({ ...repoInput, pull: pullInput }),
   execute: async (credential, input) => {
-    const base = `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull)}/reviews`;
+    const base = `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/reviews`;
     const reviews: Review[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
       const batch = await giteaRequest<Review[]>(

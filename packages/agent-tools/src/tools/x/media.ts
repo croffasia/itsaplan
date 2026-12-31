@@ -7,7 +7,8 @@ const MAX_IMAGE_MB = 5;
 const MAX_REDIRECTS = 5;
 
 // Each hop goes through the SSRF guard again, so a redirect cannot lead to an address
-// the first check never saw.
+// the first check never saw. An error names only the given URL: the agent reads it, and the
+// file server chooses where it redirects.
 async function download(url: string): Promise<Blob> {
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -15,22 +16,23 @@ async function download(url: string): Promise<Blob> {
     try {
       res = await pinnedFetch(current, {
         publicOnly: true,
+        ownFiles: true,
         timeoutMs: 30_000,
         maxBytes: MAX_IMAGE_MB * 1024 * 1024,
       });
     } catch (err) {
       if (err instanceof UrlNotAllowedError)
-        throw new Error(`Cannot fetch ${current}: ${err.message}.`);
+        throw new Error(`Cannot fetch ${url}: ${err.message}.`);
       if (err instanceof ResponseTooLargeError)
         throw new Error(`The image ${url} is larger than ${MAX_IMAGE_MB} MB.`);
-      throw new Error(`Could not fetch ${current}.`);
+      throw new Error(`Could not fetch ${url}.`);
     }
     const location = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && location) {
-      current = new URL(location, current).toString();
+      current = URL.parse(location, current)?.href ?? '';
       continue;
     }
-    if (!res.ok) throw new Error(`Could not fetch ${current} (status ${res.status}).`);
+    if (!res.ok) throw new Error(`Could not fetch ${url} (status ${res.status}).`);
     return new Blob([await res.arrayBuffer()], { type: res.headers.get('content-type') ?? '' });
   }
   throw new Error(`${url} redirects more than ${MAX_REDIRECTS} times.`);

@@ -67,6 +67,13 @@ export const PermissionCatalogResponse = t.Object({
       needsWorkItems: t.Boolean({
         description: 'A role is saved with it only when it reads work_items.',
       }),
+      fromWorkItems: t.Optional(
+        t.Record(t.String(), t.String(), {
+          description:
+            'A role that holds nothing of it yet holds each of these actions together with the ' +
+            'work_items action named here.',
+        }),
+      ),
       after: t.Optional(
         t.String({ description: 'For a resource a build adds: the one it is listed right after.' }),
       ),

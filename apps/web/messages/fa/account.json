@@ -142,20 +142,6 @@
     "whatsNewDescription": "یادداشت‌های انتشار یک بار نشان داده می‌شوند، نخستین باری که پس از به‌روزرسانی برنامه را باز می‌کنید.",
     "timezone": "منطقه زمانی",
     "timezoneDescription": "همهٔ تاریخ‌ها و زمان‌های برنامه با این منطقهٔ زمانی نشان داده می‌شوند.",
-    "timezonePlaceholder": "یک منطقه زمانی انتخاب کنید",
-    "timezoneEmpty": "منطقه زمانی‌ای یافت نشد.",
-    "timezoneGroups": {
-      "America": "قاره آمریکا",
-      "Europe": "اروپا",
-      "Africa": "آفریقا",
-      "Asia": "آسیا",
-      "Australia": "استرالیا",
-      "Pacific": "اقیانوس آرام",
-      "Atlantic": "اقیانوس اطلس",
-      "Indian": "اقیانوس هند",
-      "Antarctica": "جنوبگان",
-      "Other": "سایر"
-    },
     "timeFormat": "قالب زمان",
     "timeFormatDescription": "هماهنگ با سیستم از زبان و منطقهٔ مرورگر شما پیروی می‌کند.",
     "timeFormatOptions": {
@@ -166,6 +152,7 @@
     "issueOpenMode": "باز کردن تسک‌ها در",
     "issueOpenModeOptions": {
       "panel": "پنل کناری",
+      "dialog": "پنجره گفتگو",
       "page": "صفحه کامل"
     },
     "startPage": "صفحه شروع",

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
-import { app, authedApi, createProject } from '#tests/helpers/app';
+import { describe, it, expect, beforeEach, setSystemTime } from 'bun:test';
+import { api, app, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 
@@ -61,6 +61,80 @@ describe('shared view calendar feed', () => {
     expect(feed.body.endsWith('\r\n')).toBe(true);
   });
 
+  it.each([
+    { field: 'dueDate', op: 'overdue', shown: ['Past'] },
+    { field: 'dueDate', op: 'today', shown: ['Today'] },
+    { field: 'dueDate', op: 'next_3_days', shown: ['Tomorrow', 'Third'] },
+    { field: 'dueDate', op: 'next_7_days', shown: ['Tomorrow', 'Third', 'Fourth', 'Seventh'] },
+    { field: 'startDate', op: 'today', shown: [] },
+  ])('checks $field $op on the public board, issue and feed', async ({ op, field, shown }) => {
+    const { asOwner, columnId, issueId, board: projectBoard } = await setup();
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    for (const stateType of ['completed', 'canceled']) {
+      const closed = projectBoard.columns.find((c) => c.stateType === stateType)!;
+      const issue = await project.issues.post({
+        columnId: closed.id,
+        title: `Past ${stateType}`,
+        dueDate: '2028-02-27',
+      });
+      expect(issue.status).toBe(201);
+    }
+    const dates = {
+      Past: '2028-02-27',
+      Today: '2028-02-28',
+      Tomorrow: '2028-02-29',
+      Third: '2028-03-02',
+      Fourth: '2028-03-03',
+      Seventh: '2028-03-06',
+      Eighth: '2028-03-07',
+    };
+    for (const [title, dueDate] of Object.entries(dates)) {
+      const issue = await project.issues.post({ columnId, title, dueDate, startDate: dueDate });
+      expect(issue.status).toBe(201);
+    }
+    const view = await project.views.post({
+      name: 'Rolling deadlines',
+      filters: { conditions: [{ field, op, values: [] }] },
+    });
+    const token = (await shareView(asOwner, view.data!.id)).data!.token;
+    const board = api.share.view({ token });
+    try {
+      setSystemTime(new Date('2028-02-28T23:59:59Z'));
+      const result = await board.get();
+      expect(result.data.issues.map((i: { title: string }) => i.title).sort()).toEqual(
+        [...shown].sort(),
+      );
+      expect((await board.issues({ issueId }).get()).status).toBe(404);
+      const feed = await getFeed(token);
+      expect(feed.status).toBe(200);
+      const events = Object.keys(dates).filter((title) => feed.body.includes(` ${title}\r\n`));
+      expect(events).toEqual([...shown]);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  it('rechecks the same share token at midnight UTC', async () => {
+    const { asOwner, issueId } = await setup();
+    await asOwner.issues({ issueId }).patch({ dueDate: '2028-02-29' });
+    const view = await asOwner.projects({ projectKey: 'MKT' }).views.post({
+      name: 'Today',
+      filters: { conditions: [{ field: 'dueDate', op: 'today', values: [] }] },
+    });
+    const token = (await shareView(asOwner, view.data!.id)).data!.token;
+    const issue = api.share.view({ token }).issues({ issueId });
+    try {
+      setSystemTime(new Date('2028-02-28T23:59:59Z'));
+      expect((await issue.get()).status).toBe(404);
+      setSystemTime(new Date('2028-02-29T00:00:00Z'));
+      expect((await issue.get()).status).toBe(200);
+      setSystemTime(new Date('2028-03-01T00:00:00Z'));
+      expect((await issue.get()).status).toBe(404);
+    } finally {
+      setSystemTime();
+    }
+  });
+
   it('uses the start date the view places issues by', async () => {
     const { asOwner, issueId } = await setup();
     const patched = await asOwner.issues({ issueId }).patch({ startDate: '2026-12-01' });
@@ -116,6 +190,41 @@ describe('shared view calendar feed', () => {
     const feed = await getFeed(token);
     expect(feed.body).toContain(`issue-${issueId}@itsaplan`);
     expect(feed.body).not.toContain(`issue-${hidden.data!.id}@itsaplan`);
+  });
+
+  it('matches initiative labels alongside other conditions in a shared calendar', async () => {
+    const { asOwner, columnId, issueId } = await setup();
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const label = (await project.labels.post({ name: 'Operations' })).data!;
+    const initiative = await project.initiatives.post({
+      title: 'March Operations',
+      labelIds: [label.id],
+    });
+    const dueDate = '2027-03-01';
+    await asOwner.issues({ issueId }).patch({ initiativeId: initiative.data!.id, dueDate });
+    const urgent = await project.issues.post({
+      columnId,
+      title: 'Escalation',
+      priority: 'urgent',
+      dueDate,
+    });
+    const hidden = await project.issues.post({ columnId, title: 'Operations', dueDate });
+    const view = await project.views.post({
+      name: 'Review',
+      filters: {
+        match: 'any',
+        conditions: [
+          { id: 'c1', field: 'initiativeLabels', op: 'is', values: [label.id] },
+          { id: 'c2', field: 'priority', op: 'is', values: ['urgent'] },
+        ],
+      },
+    });
+    const token = (await shareView(asOwner, view.data!.id)).data!.token;
+    const feed = await getFeed(token);
+    expect(feed.body).toContain(`issue-${issueId}@itsaplan`);
+    expect(feed.body).toContain(`issue-${urgent.data!.id}@itsaplan`);
+    expect(feed.body).not.toContain(`issue-${hidden.data!.id}@itsaplan`);
+    expect(feed.body).not.toContain('March Operations');
   });
 
   it('escapes the title and folds long lines', async () => {

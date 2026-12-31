@@ -150,6 +150,10 @@ export const instagramDeleteComment: CustomToolEntry = {
   }),
   execute: async (credential, input) => {
     const { token } = creds(credential);
-    return igRequest(token, 'DELETE', String(input.commentId));
+    const id = String(input.commentId);
+    // The id of a post has the same form, and a team allows each tool on its own. Only a
+    // comment has hidden: the API answers with an error for anything else.
+    await igRequest(token, 'GET', id, { fields: 'hidden' });
+    return igRequest(token, 'DELETE', id);
   },
 };

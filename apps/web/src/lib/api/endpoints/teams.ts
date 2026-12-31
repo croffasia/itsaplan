@@ -31,6 +31,8 @@ export interface Team {
   // Whether the team plans in team cycles, which take issues of any of its projects,
   // instead of cycles of each project.
   teamCycles: boolean;
+  // The timezone where the cycles of the team and of its projects start and end.
+  timezone: string;
   // Whether the team still sends notifications through settings of its own instead of its
   // workspace's.
   ownNotificationSettings: boolean;

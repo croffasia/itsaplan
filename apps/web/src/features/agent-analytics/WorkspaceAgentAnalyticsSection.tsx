@@ -33,6 +33,7 @@ export default function WorkspaceAgentAnalyticsSection({ workspaceId }: { worksp
           {t('description')} <RetentionHint />
         </>
       }
+      docs="ai-usage"
       wide
       toolbar={
         <PageToolbar>

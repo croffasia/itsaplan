@@ -9,7 +9,7 @@ export const xPost: CustomToolEntry = {
   group: 'Publishing',
   label: 'X Publish Post',
   description:
-    'Publish a post on X, or a reply when replyToId is given. Provide text and/or up to 4 public image URLs (JPG, PNG, GIF or WEBP, up to 5 MB each), or a poll. Returns the post id and its URL.',
+    'Publish a post on X, or a reply when replyToId is given. Provide text and/or up to 4 image URLs (JPG, PNG, GIF or WEBP, up to 5 MB each), or a poll. Returns the post id and its URL.',
   inputSchema: z.object({
     text: z
       .string()
@@ -21,7 +21,9 @@ export const xPost: CustomToolEntry = {
       .array(z.string().url())
       .max(4)
       .optional()
-      .describe('Public image URLs to attach, up to 4. Cannot be combined with a poll.'),
+      .describe(
+        'URLs of the images to attach, up to 4: public ones, or those of files attached to a work item. Cannot be combined with a poll.',
+      ),
     replyToId: z.string().optional().describe('Id of the post to reply to.'),
     pollOptions: z
       .array(z.string().min(1).max(25))

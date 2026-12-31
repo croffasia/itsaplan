@@ -1109,6 +1109,9 @@
     "managerOnly": "Team owners, team managers and workspace managers change this.",
     "on": "On",
     "off": "Off",
+    "timezone": "Timezone",
+    "timezoneHint": "Cycles start and end at midnight in this timezone.",
+    "timezoneSaved": "Timezone saved",
     "pastKept": "Finished cycles stay as they are.",
     "switchOn": {
       "title": "Switch to team cycles",

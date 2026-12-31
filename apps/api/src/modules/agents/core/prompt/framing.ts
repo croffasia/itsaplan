@@ -31,6 +31,9 @@ export interface RunForPrompt {
   threadContext: string | null;
   // The comment that mentioned the agent, so it can answer in the same thread.
   sourceActivityId: number | null;
+  // Whether an internal comment started the run, or the run that asked for it. It stays so once
+  // the comment is deleted.
+  internal: boolean;
   // Set on a mention in a document comment, which has no issue: the document, the text
   // its thread is about, and the thread's first comment, which the answer goes under. An
   // event run on no issue may set documentId too: the page the event happened on.
@@ -115,6 +118,10 @@ function frameTask(run: RunForPrompt): string {
   return run.trigger === 'delegation' ? frameDelegation(run, titled) : frameMention(run, titled);
 }
 
+// The arguments of a comment that is no reply. A reply to an internal comment is internal anyway.
+const ownCommentArgs = (run: RunForPrompt) =>
+  `issueId ${run.issueId}${run.internal ? ', internal true' : ''}`;
+
 function frameDelegation(run: RunForPrompt, titled: string): string {
   return [
     `Issue ${titled} of your project has been delegated to you. Carry it out.`,
@@ -123,7 +130,7 @@ function frameDelegation(run: RunForPrompt, titled: string): string {
     ...assigneeLines(run),
     '',
     'When you are done, add a comment to the issue with the add_comment tool',
-    `(issueId ${run.issueId}) describing what you did, and set the issue's status with`,
+    `(${ownCommentArgs(run)}) describing what you did, and set the issue's status with`,
     'the update_issue tool. Do not mention yourself.',
   ].join('\n');
 }
@@ -141,7 +148,7 @@ function frameIssueTask(run: RunForPrompt): string {
     ...assigneeLines(run),
     '',
     'When you are done, add a comment to the issue with the add_comment tool',
-    `(issueId ${run.issueId}) describing what you did. Do not mention yourself.`,
+    `(${ownCommentArgs(run)}) describing what you did. Do not mention yourself.`,
   ].join('\n');
 }
 
@@ -174,7 +181,7 @@ function frameMention(run: RunForPrompt, titled: string): string {
   // asked in, instead of at the end of the issue.
   const args = run.sourceActivityId
     ? `issueId ${run.issueId}, replyToId ${run.sourceActivityId}`
-    : `issueId ${run.issueId}`;
+    : ownCommentArgs(run);
   const lead = mentionsAgent(run)
     ? `You were mentioned in a comment on issue ${titled} of your project.`
     : `Someone answered your comment on issue ${titled} of your project.`;

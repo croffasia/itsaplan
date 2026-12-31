@@ -3,24 +3,21 @@ import { apiRoot, graphqlUrl, numberRef, repoPath } from '../client';
 
 describe('github helpers', () => {
   it('takes a number bare, hashed, or from the URL of its kind', () => {
-    expect(numberRef(12, 'issue')).toBe(12);
-    expect(numberRef('#12', 'issue')).toBe(12);
-    expect(numberRef('https://github.com/acme/widgets/issues/12', 'issue')).toBe(12);
-    expect(numberRef('https://github.com/acme/widgets/issues/12#issuecomment-345', 'issue')).toBe(
-      12,
-    );
+    const repo = { owner: 'acme', repo: 'widgets' };
+    const issueNumber = (issue: string | number) => numberRef({}, { ...repo, issue }, 'issue');
+    const discussionNumber = (discussion: string) =>
+      numberRef({}, { ...repo, discussion }, 'discussion');
+    expect(issueNumber(12)).toBe(12);
+    expect(issueNumber('#12')).toBe(12);
+    expect(issueNumber('https://github.com/acme/widgets/issues/12')).toBe(12);
+    expect(issueNumber('https://github.com/acme/widgets/issues/12#issuecomment-345')).toBe(12);
     expect(
-      numberRef(
-        'https://github.com/acme/widgets/discussions/7#discussioncomment-345',
-        'discussion',
-      ),
+      discussionNumber('https://github.com/acme/widgets/discussions/7#discussioncomment-345'),
     ).toBe(7);
-    expect(() => numberRef('https://github.com/acme/widgets/discussions/7', 'issue')).toThrow(
+    expect(() => issueNumber('https://github.com/acme/widgets/discussions/7')).toThrow(
       'not a GitHub issue number or URL',
     );
-    expect(() => numberRef('a discussion', 'discussion')).toThrow(
-      'not a GitHub discussion number or URL',
-    );
+    expect(() => discussionNumber('a discussion')).toThrow('not a GitHub discussion number or URL');
   });
 
   it('builds the repository path with each segment encoded', () => {

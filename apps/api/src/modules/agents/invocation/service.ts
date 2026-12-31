@@ -189,7 +189,7 @@ async function sendRun(agent: RunnerAgent, target: Target, run: RunnerRun): Prom
     return;
   }
   if (await markRunFailed(run.id, error)) {
-    await recordAgentRunFinished({ issueId: run.issueId, agentUserId: agent.userId }, 'failed');
+    await recordAgentRunFinished({ ...run, agentUserId: agent.userId }, 'failed');
   }
 }
 

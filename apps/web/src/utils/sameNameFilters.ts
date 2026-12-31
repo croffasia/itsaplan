@@ -15,6 +15,7 @@ function namedValues(project: ProjectDetail, field: string): NamedValues | null 
       return new Map(project.columns.map((c) => [c.id, columnKey(c)]));
     case 'type':
       return new Map(project.issueTypes.map((t) => [t.id, nameKey(t)]));
+    case 'initiativeLabels':
     case 'labels':
       return new Map(project.labels.map((l) => [l.id, nameKey(l)]));
     default:

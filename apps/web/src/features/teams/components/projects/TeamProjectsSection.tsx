@@ -54,6 +54,7 @@ export default function TeamProjectsSection({ teamId }: { teamId: number }) {
     <SectionPageView
       title={t('sections.projects.title')}
       description={t('sections.projects.description')}
+      docs="projects"
       wide
       toolbar={
         <PageToolbar

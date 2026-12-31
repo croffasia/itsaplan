@@ -56,6 +56,7 @@ const run: RunForPrompt = {
   agentUsername: 'bot',
   threadContext: null,
   sourceActivityId: null,
+  internal: false,
   documentId: null,
   documentTitle: null,
   documentQuote: null,
@@ -124,6 +125,15 @@ describe('framePrompt', () => {
     expect(text).toContain('@ann');
     expect(text).not.toContain('comment on issue');
   });
+
+  it.each(['field', 'delegation', 'approval'] as const)(
+    'has a run of %s that is internal comment internally',
+    (trigger) => {
+      expect(framePrompt({ ...run, trigger })).toContain('(issueId 7) describing');
+      const text = framePrompt({ ...run, trigger, internal: true });
+      expect(text).toContain('(issueId 7, internal true) describing');
+    },
+  );
 
   it('frames a status run the same way, with the task its prompt carries', () => {
     const prompt = 'Work item MKT-7: "Checkout" entered the "Analysis" status.\n\nWrite the spec.';

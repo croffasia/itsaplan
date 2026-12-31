@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useFilterDay } from './useFilterDay';
 import { useRouter } from 'next/navigation';
 import { useProjectsQuery } from '@/services/projects.service';
 import { useViewsQuery } from '@/services/views.service';
@@ -195,14 +196,18 @@ export function useShellProject(
     }
   }, [missingView, projectKey, activeViewId, checked, refetchViews, viewsUpdatedAt, ws, router]);
 
+  const today = useFilterDay(editor.effectiveFilters);
   // The project with the active filters applied to its issues: the active view's
   // own conditions plus any ad-hoc ones.
   const filteredProject = useMemo(
     () =>
       project
-        ? { ...project, issues: applyFilters(project.issues, editor.effectiveFilters, project) }
+        ? {
+            ...project,
+            issues: applyFilters(project.issues, editor.effectiveFilters, project, today?.day),
+          }
         : null,
-    [project, editor.effectiveFilters],
+    [project, editor.effectiveFilters, today],
   );
 
   // Every custom field of the project comes with the board payload; consumers

@@ -78,14 +78,11 @@ export default function DiscussionsPreview({ discussion }: { discussion: Discuss
 
   let properties = facts;
   if (discussion.kind === 'issue' && discussion.projectRef) {
-    // Editing an issue takes what commenting on it takes: the right to edit work items in a
-    // project that is not archived.
     properties = (
       <IssueQuickPropertiesById
         projectRef={discussion.projectRef}
         issueId={discussion.id}
         fallback={facts}
-        readOnly={!discussion.canComment || discussion.archived}
         className="mt-0"
       />
     );

@@ -3,6 +3,9 @@
   "canView": "Puede ver",
   "resources": {
     "work_items": "Elementos de trabajo",
+    "comments": "Comentarios",
+    "internal_comments": "Comentarios internos",
+    "attachments": "Adjuntos",
     "initiatives": "Iniciativas",
     "global_initiatives": "Iniciativas globales",
     "cycles": "Ciclos",

@@ -114,6 +114,9 @@ page works in several projects at once.
   options.
 - When a credential is saved, the api asks its service whether it accepts the credential. The api
   refuses only a credential the service rejected, so an outage does not block a save.
+- A save that changes the credential answers 409 when another change of that credential was saved
+  since it was read. A request that sends only the label is never refused. The web dialog sends
+  the credential with every save.
 - The web dialog also stops a save when the service did not answer.
 - An internal agent gets its configured tools in runs and chat. An external agent gets them over
   MCP.
@@ -246,9 +249,10 @@ usage from the streaming endpoint. The provider may omit usage counts.
 - The api saves the run as failed, with the error `Timed out after <N>s` and the text the agent
   wrote before the stop.
 - Exhausting the separate allowance fails the run with `Timed out waiting for model output`.
-- The api does not retry a timed out run. With separate timing active, a provider error after
-  a tool call also ends the attempt without replaying the prompt. Check the tool results
-  before starting another run by hand.
+- The api does not retry a timed out run.
+- The api retries a run after a provider error while the agent has only read data. After a call of
+  a tool that changes something, also a failed call, a provider error ends the run. Check the
+  results of its tools before starting another run by hand.
 - A tool call in progress is not interrupted. The run stops when the call returns.
 
 ### Lease
@@ -394,6 +398,8 @@ chain of agent runs back to its first run.
 - `parent_run_id`: the run in which the agent started this run. Null when a person, a timed schedule
   or an agent in a chat started it.
 - `root_run_id`: the first run of the chain. Null when the run has no parent.
+- `schedule_id`: a follow-up after approval or rejection keeps the original schedule.
+  It appears in the schedule's history and can be canceled with its other pending runs.
 
 The api finds the parent run the way it finds the initiator: see
 [When an agent starts a run](#when-an-agent-starts-a-run).
@@ -460,7 +466,9 @@ attempt ends.
 - A run on an issue, a page or an initiative resumes the session of the latest earlier run of the
   same agent on it that reported one, also when that run was stopped. If a run that reached its
   runner or endpoint fails without recording a session, the next run starts a new session. A run on
-  none of them, a cron schedule's or an API task, starts a new session.
+  none of them, a cron schedule's or an API task, starts a new session. After an approval or
+  rejection, a scheduled run on no issue resumes only the session of the run that asked,
+  even if the schedule ran again while the decision was pending.
 
 ### Attempts
 

@@ -1,22 +1,26 @@
-import { recordActivity, textSide } from '#modules/issues/activity';
+import { agentRun, db } from '@repo/db';
+import { eq } from 'drizzle-orm';
+import { recordActivityEntries, textSide, type ActivityInput } from '#modules/issues/activity';
 import { getIssue, updateIssue } from '#modules/issues/service';
 import type { AgentRunTrigger } from '../model';
 import { isProjectAgent } from './service';
+
+interface IssueRun {
+  id: number;
+  issueId: number | null;
+  agentUserId: string;
+}
 
 // What happens on the issue when an agent takes a queued run of it, called for the first
 // attempt it takes only: a later one is the same task handed out again. A schedule's run
 // on an issue first makes the agent the issue's delegate, so the issue shows which agent
 // works on it.
-export async function agentRunStarted(run: {
-  issueId: number | null;
-  agentUserId: string;
-  trigger: AgentRunTrigger;
-}): Promise<void> {
+export async function agentRunStarted(run: IssueRun & { trigger: AgentRunTrigger }): Promise<void> {
   if (run.issueId == null) return;
   if (run.trigger === 'status' || run.trigger === 'event') {
     await delegateToAgent(run.issueId, run.agentUserId);
   }
-  await recordActivity(run.issueId, [{ action: 'agent_started' }], run.agentUserId);
+  await recordOnIssue(run, { action: 'agent_started' });
 }
 
 // The agent sets itself, so the delegation does not queue a second run. An agent that
@@ -30,13 +34,21 @@ async function delegateToAgent(issueId: number, agentUserId: string): Promise<vo
 
 // Records how the agent's run of the issue ended.
 export async function recordAgentRunFinished(
-  run: { issueId: number | null; agentUserId: string },
+  run: IssueRun,
   status: 'success' | 'failed',
 ): Promise<void> {
-  if (run.issueId == null) return;
-  await recordActivity(
-    run.issueId,
-    [{ action: 'agent_finished', subject: textSide(status) }],
-    run.agentUserId,
-  );
+  await recordOnIssue(run, { action: 'agent_finished', subject: textSide(status) });
+}
+
+// The entry about an internal run is internal too: it would tell of the comment that started it.
+async function recordOnIssue(
+  { id, issueId, agentUserId }: IssueRun,
+  event: ActivityInput,
+): Promise<void> {
+  if (issueId == null) return;
+  const [run] = await db
+    .select({ internal: agentRun.internal })
+    .from(agentRun)
+    .where(eq(agentRun.id, id));
+  await recordActivityEntries([{ issueId, event, internal: run?.internal }], agentUserId);
 }

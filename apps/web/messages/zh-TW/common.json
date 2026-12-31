@@ -375,6 +375,8 @@
     "range": "第 {first}-{last} 項，共 {total} 項"
   },
   "upgradeToPro": "升級至 Pro",
+  "documentation": "說明文件",
+  "learnMore": "瞭解詳情",
   "signingOut": "正在登出…",
   "slackApp": {
     "setup": "在 api.slack.com/apps 建立應用程式，加入機器人權限範圍 chat:write 和 Redirect URL。將應用程式安裝到你的 Slack 工作區，然後從 Basic Information 複製 Client ID 和金鑰。",
@@ -421,5 +423,21 @@
     "title": "無法載入資料",
     "hint": "請檢查連線後重試。",
     "retry": "再試一次"
+  },
+  "timezonePicker": {
+    "placeholder": "選擇時區",
+    "empty": "未找到時區。",
+    "groups": {
+      "America": "美洲",
+      "Europe": "歐洲",
+      "Africa": "非洲",
+      "Asia": "亞洲",
+      "Australia": "澳洲",
+      "Pacific": "太平洋",
+      "Atlantic": "大西洋",
+      "Indian": "印度洋",
+      "Antarctica": "南極洲",
+      "Other": "其他"
+    }
   }
 }

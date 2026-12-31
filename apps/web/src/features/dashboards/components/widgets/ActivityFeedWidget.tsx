@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useFilterDay } from '@/hooks/useFilterDay';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { formatDateTime } from '@/utils/dates';
@@ -61,6 +62,7 @@ export default function ActivityFeedWidget({
   const t = useTranslations('dashboards.activityFeed');
   const ws = useWorkspaceSlug();
   const filters: FilterSet = config.filters ?? EMPTY_FILTER_SET;
+  const today = useFilterDay(filters);
   const action = config.action ?? null;
   const limit = config.limit ?? 20;
 
@@ -68,13 +70,13 @@ export default function ActivityFeedWidget({
   // (show every issue's activity); an empty array = filter matched nothing.
   const issueIds = useMemo(() => {
     if (!isActiveFilterSet(filters)) return null;
-    const matched = applyFilters(project.issues, filters, project);
+    const matched = applyFilters(project.issues, filters, project, today?.day);
     if (matched.length <= MAX_SCOPED_ISSUES) return matched.map((i) => i.id);
     return [...matched]
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, MAX_SCOPED_ISSUES)
       .map((i) => i.id);
-  }, [filters, project]);
+  }, [filters, project, today]);
 
   const { data, isLoading } = useActivityFeedQuery(source, { action, issueIds, limit });
   const items = data?.items ?? [];

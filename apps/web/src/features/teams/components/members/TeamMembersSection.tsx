@@ -172,6 +172,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
     <SectionPageView
       title={t('sections.members.title')}
       description={t('sections.members.description')}
+      docs="teams#invite-people"
       wide
       toolbar={
         <PageToolbar

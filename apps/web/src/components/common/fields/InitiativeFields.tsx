@@ -7,6 +7,7 @@ import {
   useInitiativeOwnerOptionsQuery,
 } from '@/services/initiatives.service';
 import { parseDate } from '@/utils/dates';
+import { ownerChoices } from '@/utils/initiativeOwners';
 import AssigneeSelect from './AssigneeSelect';
 import DatePill from './DatePill';
 import InitiativeStatusSelect from './InitiativeStatusSelect';
@@ -14,8 +15,8 @@ import LabelsSelect from './LabelsSelect';
 import PrioritySelect from './PrioritySelect';
 
 // The pills that change an initiative in place, laid out by the row that holds them. Its owner is
-// one of the workspace's people; its labels come from the projects of its lead team and of its
-// issues. `readOnly` shows only the fields that hold a value, as values.
+// one of the workspace's active people (ownerChoices); its labels come from the projects of its
+// lead team and of its issues. `readOnly` shows only the fields that hold a value, as values.
 export default function InitiativeFields({
   initiative,
   onPatch,
@@ -26,7 +27,8 @@ export default function InitiativeFields({
   readOnly?: boolean;
 }) {
   const t = useTranslations('initiatives');
-  const people = useInitiativeOwnerOptionsQuery(initiative.workspaceId).data;
+  const owners = useInitiativeOwnerOptionsQuery(initiative.workspaceId).data;
+  const people = owners && ownerChoices(owners, initiative.owner);
   const labelOptions = useInitiativeLabelOptionsQuery(initiative.workspaceId, {
     initiativeId: initiative.id,
   }).data;

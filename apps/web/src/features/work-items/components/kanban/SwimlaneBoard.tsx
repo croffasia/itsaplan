@@ -1,14 +1,9 @@
 import { useMemo, useRef } from 'react';
-import { DndContext } from '@dnd-kit/core';
+import { DndContext, type CollisionDetection } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
-import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
+import type { Issue } from '@/lib/api/endpoints/issues';
 import {
-  buildGroups,
-  groupIssues,
-  mergeAssign,
-  nestIssues,
   reorderStatusColumns,
-  sortIssues,
   statusColumns,
   type WorkItemsViewProps,
   type IssueGroup,
@@ -29,12 +24,15 @@ import { useSelection } from '../../context/useSelection';
 import { CardOverlay } from './CardOverlay';
 import { SwimlaneCell } from './SwimlaneCell';
 import { SwimlaneColumnHeader } from './SwimlaneColumnHeader';
+import type { ParentLane } from '../../utils/parentLanes';
+import { swimlaneGrid, type Swimlane } from '../../utils/swimlaneGrid';
+import ParentLaneHeader from './ParentLaneHeader';
+import ParentLaneAdd from './ParentLaneAdd';
 import { SwimlaneHeader } from './SwimlaneHeader';
 import { SwimlaneHeaderCell } from './SwimlaneHeaderCell';
 import { isSubgroupFolded, toggleSubgroup } from '../../utils/subgroupFold';
-import { columnDragId } from '../../utils/dnd';
+import { columnDragId, draggedIds, isColumnDrag } from '../../utils/dnd';
 import {
-  buildColumnGroups,
   COLUMN_WIDTH,
   collapsedSwimlanesKey,
   statusColumnId,
@@ -43,14 +41,6 @@ import {
 
 // The pinned swimlane header stays right under the column headers.
 const COLUMN_HEADER_H = 41;
-
-interface Swimlane {
-  swimlane: IssueGroup;
-  count: number;
-  // Column groups paired with this swimlane's issues for each column, in
-  // column display order.
-  cells: { column: IssueGroup; issues: BoardIssue[] }[];
-}
 
 // The swimlanes flattened for the virtualizer: a header, then its row of columns unless folded.
 // `gap` is the empty room above the header, 0 unless the swimlanes stand apart.
@@ -76,7 +66,11 @@ export default function SwimlaneBoard({
   onOpenIssue,
   readOnly,
   scoped,
-}: WorkItemsViewProps) {
+  parents,
+  completedCycle,
+  newIssueDefaults,
+  onAddIssue,
+}: WorkItemsViewProps & { parents?: ParentLane[]; completedCycle?: boolean }) {
   const groupLabels = useGroupLabels();
   const filtered = isActiveFilterSet(filters);
   const isPhone = useIsPhone();
@@ -90,56 +84,18 @@ export default function SwimlaneBoard({
   const dnd = useBoardDnd(readOnly, canDragColumns ? reorderColumn : undefined);
   const moveIssues = useMoveIssues(project, settings.sort, columnCounts, settings.statusOrder);
   const selection = useSelection();
-  const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
+  const collapsed = usePersistedSet(
+    collapsedSwimlanesKey(project.project.id, parents ? 'parent' : settings.subgroup),
+  );
 
   const maps = useMaps(project);
-  const columnGroups = buildColumnGroups(
+  const { columns, columnTotals, lanes, assignment } = swimlaneGrid(
     project,
-    settings.group,
-    groupLabels,
+    settings,
     filters,
-    settings.statusOrder,
-  );
-  const swimlaneGroups = buildGroups(
-    project,
-    settings.subgroup,
     groupLabels,
-    filters,
-    settings.statusOrder,
+    parents,
   );
-  const sorted = sortIssues(project.issues, settings.sort, project, settings.statusOrder);
-  const nested = nestIssues(
-    swimlaneGroups,
-    columnGroups,
-    sorted,
-    settings.subgroup,
-    settings.group,
-  );
-
-  // A column is shown unless it is empty across every swimlane and empty columns
-  // are hidden; its header count is the project-wide total for that column.
-  const columnTotals = new Map(
-    columnGroups.map((c) => [
-      c.key,
-      swimlaneGroups.reduce((n, s) => n + (nested.get(s.key)?.get(c.key)?.length ?? 0), 0),
-    ]),
-  );
-  const columns = settings.showEmptyGroups
-    ? columnGroups
-    : columnGroups.filter((c) => (columnTotals.get(c.key) ?? 0) > 0);
-
-  // Empty swimlanes are dropped when empty groups are hidden.
-  const lanes: Swimlane[] = [];
-  for (const swimlane of swimlaneGroups) {
-    const inner = nested.get(swimlane.key)!;
-    const count = columns.reduce((n, c) => n + (inner.get(c.key)?.length ?? 0), 0);
-    if (!settings.showEmptyGroups && count === 0) continue;
-    lanes.push({
-      swimlane,
-      count,
-      cells: columns.map((column) => ({ column, issues: inner.get(column.key) ?? [] })),
-    });
-  }
 
   const isFolded = (lane: Swimlane) =>
     isSubgroupFolded(collapsed.values, lane.swimlane.key, lane.count);
@@ -161,10 +117,14 @@ export default function SwimlaneBoard({
   // Every visible issue id per column, across swimlanes — the target of a column
   // header's select-all.
   const idsByColumn = new Map<string, number[]>();
+  const laneKeys = parents ? new Map<number, string>() : null;
   for (const lane of lanes) {
     for (const cell of lane.cells) {
       const list = idsByColumn.get(cell.column.key) ?? [];
-      for (const i of cell.issues) list.push(i.id);
+      for (const i of cell.issues) {
+        list.push(i.id);
+        laneKeys?.set(i.id, lane.swimlane.key);
+      }
       idsByColumn.set(cell.column.key, list);
     }
   }
@@ -178,26 +138,31 @@ export default function SwimlaneBoard({
   const wipOf = (column: IssueGroup) => wipStateFor(column.assign, project.columns, columnCounts);
 
   function moveIssue(
-    swimlane: IssueGroup,
+    swimlane: IssueGroup | ParentLane,
     column: IssueGroup,
     cellIssues: Issue[],
     issueIds: number[],
     index: number,
   ) {
-    const inColumns = groupIssues(columnGroups, sorted, settings.group);
-    const inSwimlanes = groupIssues(swimlaneGroups, sorted, settings.subgroup);
-    const assign = mergeAssign(
-      { assign: column.assign, issues: inColumns.get(column.key) ?? [] },
-      { assign: swimlane.assign, issues: inSwimlanes.get(swimlane.key) ?? [] },
-    );
-    moveIssues(issueIds, assign, cellIssues, index);
+    const assign = assignment(swimlane, column, issueIds);
+    if (assign !== undefined) moveIssues(issueIds, assign, cellIssues, index);
   }
+
+  // Do not show a drop marker in a lane that cannot accept the selection.
+  const collision: CollisionDetection = (args) => {
+    const hits = swimlaneCollision(args);
+    if (!laneKeys || !hits.length || isColumnDrag(args.active)) return hits;
+    const target = args.droppableContainers.find((c) => c.id === hits[0].id);
+    const key =
+      target?.node.current?.closest<HTMLElement>('[data-parent-lane]')?.dataset.parentLane;
+    return key && draggedIds(args.active).every((id) => laneKeys.get(id) === key) ? hits : [];
+  };
 
   function renderRow(row: SwimlaneRow) {
     const { swimlane, count, cells } = row.lane;
     if (row.kind === 'cells') {
       return (
-        <div className="flex gap-3 px-4 pt-2 pb-4">
+        <div data-parent-lane={parents && swimlane.key} className="flex gap-3 px-4 pt-2 pb-4">
           {cells.map(({ column, issues }) => (
             <SwimlaneCell
               key={column.key}
@@ -217,16 +182,37 @@ export default function SwimlaneBoard({
         </div>
       );
     }
+    const header = {
+      separate: settings.separateGroups,
+      collapsed: isFolded(row.lane),
+      onToggle: () => collapsed.update((marks) => toggleSubgroup(marks, swimlane.key, count)),
+    };
     return (
-      <div style={{ paddingTop: row.gap }}>
+      <div data-parent-lane={parents && swimlane.key} style={{ paddingTop: row.gap }}>
         <div className="relative">
-          <SwimlaneHeader
-            swimlane={swimlane}
-            count={count}
-            separate={settings.separateGroups}
-            collapsed={isFolded(row.lane)}
-            onToggle={() => collapsed.update((marks) => toggleSubgroup(marks, swimlane.key, count))}
-          />
+          {'parent' in swimlane ? (
+            <ParentLaneHeader
+              project={project}
+              lane={swimlane}
+              maps={maps}
+              onOpen={onOpenIssue}
+              width={innerWidth - 32}
+              {...header}
+            >
+              {swimlane.parent && !completedCycle && (
+                <ParentLaneAdd
+                  parent={swimlane.parent}
+                  filters={filters}
+                  project={project}
+                  readOnly={readOnly}
+                  onAddIssue={onAddIssue}
+                  newIssueDefaults={newIssueDefaults}
+                />
+              )}
+            </ParentLaneHeader>
+          ) : (
+            <SwimlaneHeader swimlane={swimlane} count={count} {...header} />
+          )}
           <div className="pointer-events-none absolute inset-0 flex gap-3 px-4">
             {cells.map(({ column, issues }) => (
               <SwimlaneHeaderCell
@@ -255,7 +241,7 @@ export default function SwimlaneBoard({
   return (
     <DndContext
       sensors={dnd.sensors}
-      collisionDetection={swimlaneCollision}
+      collisionDetection={parents ? collision : swimlaneCollision}
       onDragStart={dnd.onDragStart}
       onDragEnd={dnd.onDragEnd}
     >
@@ -265,9 +251,13 @@ export default function SwimlaneBoard({
         ref={scrollRef}
         data-board-area=""
         className="h-full overflow-auto"
+        style={parents ? { containerType: 'inline-size' } : undefined}
         onClick={selection.clear}
       >
-        <div className="relative" style={{ width: innerWidth }}>
+        <div
+          className="relative"
+          style={{ width: innerWidth, minWidth: parents ? '100%' : undefined }}
+        >
           {/* Column header row, sticky so it stays put while swimlanes scroll. */}
           <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>
             <div

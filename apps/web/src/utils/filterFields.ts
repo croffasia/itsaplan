@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { FilterOperator, FilterValue } from '@/utils/filters';
 
 // The kind of value a field holds, which decides its operators and value editor.
-export type FieldKind = 'set' | 'date' | 'text' | 'number' | 'boolean';
+export type FieldKind = 'set' | 'date' | 'dueDate' | 'text' | 'number' | 'boolean';
 
 export interface FieldOption {
   value: FilterValue;
@@ -30,11 +30,24 @@ export interface FieldSpec {
   options?: FieldOption[];
 }
 
+export const ROLLING_DUE_OPERATORS = ['overdue', 'today', 'next_3_days', 'next_7_days'] as const;
+
+export function isRollingDueOperator(op: unknown): op is (typeof ROLLING_DUE_OPERATORS)[number] {
+  return ROLLING_DUE_OPERATORS.some((candidate) => candidate === op);
+}
+
+export function needsFilterValue(op: FilterOperator): boolean {
+  return op !== 'is_set' && op !== 'is_not_set' && !isRollingDueOperator(op);
+}
+
+const DATE_OPERATORS: FilterOperator[] = ['before', 'after', 'is_set', 'is_not_set'];
+
 // Operators available for each field kind, in menu order. The name of an
 // operator is a message under `filters.operators`.
 export const OPERATORS_BY_KIND: Record<FieldKind, FilterOperator[]> = {
   set: ['is', 'is_not'],
-  date: ['before', 'after', 'is_set', 'is_not_set'],
+  date: DATE_OPERATORS,
+  dueDate: [...DATE_OPERATORS, ...ROLLING_DUE_OPERATORS],
   text: ['contains', 'not_contains', 'is_set', 'is_not_set'],
   number: ['is', 'is_not', 'is_set', 'is_not_set'],
   boolean: ['is'],
@@ -52,6 +65,7 @@ export const BUILTIN_FILTER_FIELDS = [
   'priority',
   'type',
   'initiative',
+  'initiativeLabels',
   'cycle',
   'labels',
   'project',

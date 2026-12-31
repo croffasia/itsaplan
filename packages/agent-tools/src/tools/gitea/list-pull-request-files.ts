@@ -28,7 +28,7 @@ export const giteaListPullRequestFiles: CustomToolEntry = {
     const files = splitDiff(
       await giteaDiff(
         credential,
-        `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull)}.diff`,
+        `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}.diff`,
       ),
     );
     const limit = Number(input.limit ?? 30);

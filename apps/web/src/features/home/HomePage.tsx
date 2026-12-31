@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSession } from '@/lib/auth-client';
+import { useDisplayDay } from '@/hooks/useDisplayDay';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useHomeProjects } from '@/hooks/useHomeProjects';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
@@ -10,6 +10,7 @@ import { useWorkspaceProjectIds } from '@/hooks/useWorkspaceProjectIds';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { formatLongDate, toZonedParts } from '@/utils/dates';
 import { revScope } from '@/utils/revScopes';
+import { homeDates } from './utils/homeDue';
 import HomeAsk from './components/HomeAsk';
 import HomeClock from './components/HomeClock';
 import HomeAside from './components/HomeAside';
@@ -28,9 +29,7 @@ export default function HomePage() {
   const t = useTranslations('home');
   const tNav = useTranslations('nav');
   const { data: session } = useSession();
-  // The server renders without the viewer's clock and session, so both are read after mount.
-  const [now, setNow] = useState<string | null>(null);
-  useEffect(() => setNow(new Date().toISOString()), []);
+  const today = useDisplayDay()?.day;
   useDocumentTitle(tNav('home'));
   useLiveRefresh({
     scope: revScope.inboxAll,
@@ -41,7 +40,8 @@ export default function HomePage() {
   const projectIds = useWorkspaceProjectIds(useWorkspaceSlug());
   const ready = loaded && projectIds !== undefined;
 
-  if (!now || !session) return null;
+  if (!today || !session) return null;
+  const now = new Date().toISOString();
   const { user } = session;
   const name = (user.name || user.email).split(/[\s@]/)[0];
   const hour = Number(toZonedParts(now)?.time.slice(0, 2));
@@ -61,7 +61,9 @@ export default function HomePage() {
         <div className="grid items-start gap-10 @min-[75rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[90rem]:grid-cols-[minmax(0,1fr)_28rem] @min-[90rem]:gap-12">
           <div className="flex min-w-0 flex-col gap-10">
             <HomeAsk />
-            {ready && <HomeTabs user={user} projectIds={projectIds} refs={refs} />}
+            {ready && (
+              <HomeTabs dates={homeDates(today)} user={user} projectIds={projectIds} refs={refs} />
+            )}
           </div>
           {ready && <HomeAside userId={user.id} projectIds={projectIds} paths={paths} />}
         </div>

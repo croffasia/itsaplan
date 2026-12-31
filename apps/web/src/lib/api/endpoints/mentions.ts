@@ -14,7 +14,7 @@ export type MentionPlace = 'comment' | 'text';
 // Where a mention is written, which decides whom it reaches. A page's `spaceKey` names its Docs
 // (DocumentSpaceKey), so its candidates sit under the page in the cache.
 export type MentionSource =
-  | { projectKey: string; on: 'issue'; place: MentionPlace }
+  | { projectKey: string; on: 'issue'; place: MentionPlace; internal?: boolean }
   | { spaceKey: string; on: 'document'; documentId: number; place: MentionPlace }
   | { on: 'initiative'; initiativeId: number };
 
@@ -25,5 +25,6 @@ export function listMentionCandidates(source: MentionSource): Promise<MentionCan
     source.on === 'document'
       ? `/documents/${source.documentId}`
       : `/projects/${encodeURIComponent(source.projectKey)}`;
-  return request<MentionCandidate[]>(`${base}/mention-candidates?place=${source.place}`);
+  const internal = source.on === 'issue' && source.internal ? '&internal=true' : '';
+  return request<MentionCandidate[]>(`${base}/mention-candidates?place=${source.place}${internal}`);
 }

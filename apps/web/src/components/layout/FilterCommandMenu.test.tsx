@@ -87,7 +87,7 @@ const project = {
     { id: 2, name: 'Done', stateType: 'completed', color: '#22aa55' },
   ],
   issueTypes: [],
-  labels: [],
+  labels: [{ id: 7, name: 'Operations', color: '#2288ff', groupId: null }],
   labelGroups: [],
   plannedCycles: [],
   assignees: [
@@ -105,7 +105,15 @@ let restoreSession: () => void;
 let changes: FilterSet[];
 let closed: number;
 
-function MenuProbe({ initial, omit }: { initial: FilterSet; omit?: string[] }) {
+function MenuProbe({
+  initial,
+  omit,
+  initiativesEnabled,
+}: {
+  initial: FilterSet;
+  omit?: string[];
+  initiativesEnabled: boolean;
+}) {
   const [set, setSet] = useState(initial);
   return (
     <FilterCommandMenu
@@ -114,7 +122,7 @@ function MenuProbe({ initial, omit }: { initial: FilterSet; omit?: string[] }) {
         changes.push(next);
         setSet(next);
       }}
-      project={project}
+      project={{ ...project, project: { ...project.project, initiativesEnabled } }}
       customFields={[notes]}
       onClose={() => closed++}
       omit={omit}
@@ -124,13 +132,17 @@ function MenuProbe({ initial, omit }: { initial: FilterSet; omit?: string[] }) {
 
 let FilterCommandMenu: typeof import('./FilterCommandMenu').default;
 
-async function render(initial: FilterSet = { conditions: [] }, omit?: string[]) {
+async function render(
+  initial: FilterSet = { conditions: [] },
+  omit?: string[],
+  initiativesEnabled = false,
+) {
   FilterCommandMenu = (await import('./FilterCommandMenu')).default;
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={{ common, display, filters }} timeZone="UTC">
-          <MenuProbe initial={initial} omit={omit} />
+          <MenuProbe initial={initial} omit={omit} initiativesEnabled={initiativesEnabled} />
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -239,6 +251,31 @@ describe('FilterCommandMenu', () => {
     assert.equal(closed, 1);
   });
 
+  for (const op of ['overdue', 'today', 'next_3_days', 'next_7_days'] as const) {
+    it(`adds ${op} without storing a calendar date`, async () => {
+      await render();
+      await act(async () => row(filters.fields.dueDate).click());
+      const preset = [...document.querySelectorAll('button')].find(
+        (button) => button.textContent === filters.operators[op],
+      );
+      assert.ok(preset);
+      await act(async () => preset.click());
+      assert.deepEqual(lastConditions(), [{ field: 'dueDate', op, values: [] }]);
+      assert.equal(closed, 1);
+    });
+  }
+
+  it('keeps the start date menu on fixed dates', async () => {
+    await render();
+    await act(async () => row(filters.fields.startDate).click());
+    assert.ok(!document.body.textContent?.includes(filters.operators.next_7_days));
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[role="gridcell"] button')!.click(),
+    );
+    assert.equal(lastConditions()[0].op, 'before');
+    assert.match(String(lastConditions()[0].values[0]), /^\d{4}-\d{2}-\d{2}$/);
+  });
+
   it('leaves out the fields it omits, from the list and the search', async () => {
     await render({ conditions: [] }, ['status', 'statusType']);
     assert.ok(texts().includes(filters.fields.assignee));
@@ -291,6 +328,16 @@ describe('FilterCommandMenu', () => {
     assert.equal(row('Todo').getAttribute('aria-checked'), 'true');
     await act(async () => row('Done').click());
     assert.deepEqual(lastConditions(), [{ field: 'status', op: 'is', values: [1, 2] }]);
+  });
+
+  it('offers initiative labels only with initiatives enabled', async () => {
+    await render();
+    assert.ok(!texts().includes(filters.fields.initiativeLabels));
+    await render({ conditions: [] }, [], true);
+    assert.ok(texts().includes(filters.fields.initiative));
+    await act(async () => row(filters.fields.initiativeLabels).click());
+    await act(async () => row('Operations').click());
+    assert.deepEqual(lastConditions(), [{ field: 'initiativeLabels', op: 'is', values: [7] }]);
   });
 
   it('adds what is typed for a text field', async () => {

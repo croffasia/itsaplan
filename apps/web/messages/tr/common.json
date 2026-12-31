@@ -375,6 +375,8 @@
     "range": "{total} kayıttan {first}-{last} arası"
   },
   "upgradeToPro": "Pro'ya geçin",
+  "documentation": "Dokümantasyon",
+  "learnMore": "Daha fazla bilgi",
   "signingOut": "Oturum kapatılıyor…",
   "slackApp": {
     "setup": "api.slack.com/apps adresinde chat:write bot scope'u ve Redirect URL ile bir uygulama oluşturun. Uygulamayı Slack çalışma alanınıza yükleyin, ardından Client ID'yi ve parolayı Basic Information'dan kopyalayın.",
@@ -421,5 +423,21 @@
     "title": "Veriler yüklenemedi",
     "hint": "Bağlantınızı kontrol edip tekrar deneyin.",
     "retry": "Tekrar dene"
+  },
+  "timezonePicker": {
+    "placeholder": "Saat dilimi seçin",
+    "empty": "Saat dilimi bulunamadı.",
+    "groups": {
+      "America": "Amerika",
+      "Europe": "Avrupa",
+      "Africa": "Afrika",
+      "Asia": "Asya",
+      "Australia": "Avustralya",
+      "Pacific": "Pasifik",
+      "Atlantic": "Atlantik",
+      "Indian": "Hint Okyanusu",
+      "Antarctica": "Antarktika",
+      "Other": "Diğer"
+    }
   }
 }

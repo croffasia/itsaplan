@@ -437,7 +437,7 @@ the agent did. The steps are the traces of the run's attempts: see [Traces](#tra
   opened. The agent's run history shows them as it shows the runs of a moved issue, without the
   page's title. The history uses the page's access in its new Docs. If the owner makes a private
   page public there, every member of the old project sees its earlier runs. If the owner shares
-  it, the people it is shared with see them.
+  it, the members of the old project it is shared with see them.
 - A run from a private document is read only by the people who can open the document.
 - An extension hides the runs it queues on objects of its own from the people who cannot open them
   (`setRunVisibility`).

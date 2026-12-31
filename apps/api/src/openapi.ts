@@ -11,6 +11,8 @@ const GENERIC_CONTENT_TYPES = ['application/json', 'multipart/form-data', 'text/
 const MULTIPART_OPERATIONS = new Set([
   'POST /issues/{issueId}/attachments',
   'PUT /attachments/{publicId}',
+  'POST /initiatives/{initiativeId}/attachments',
+  'POST /documents/{documentId}/assets',
   'POST /me/avatar',
   'POST /workspaces/{workspaceId}/avatar',
   'POST /teams/{teamId}/avatar',

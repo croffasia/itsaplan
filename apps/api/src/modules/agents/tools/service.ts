@@ -29,6 +29,7 @@ import {
   mcpToolName,
   searchMcpToolKeys,
   syncDiscoveredMcpTool,
+  warnMcpServer,
 } from '../integrations/mcp-tools';
 import { getCredentialById } from '../integrations/service';
 import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './extension';
@@ -477,8 +478,8 @@ async function loadMcpToolsForRun(
       try {
         liveTools = await client.listTools();
       } catch (err) {
-        console.warn(
-          `[mcp-server] skipping unreachable server credential ${credentialId}: ${errorMessage(err, 'unknown error')}`,
+        warnMcpServer(
+          `skipping unreachable server credential ${credentialId}: ${errorMessage(err, 'unknown error')}`,
         );
         return [] as Runnable[];
       }
@@ -490,8 +491,8 @@ async function loadMcpToolsForRun(
         if (!def) continue;
         const liveHash = mcpToolDefinitionHash(def);
         if (!row.definitionHash || liveHash !== row.definitionHash) {
-          console.warn(
-            `[mcp-server] skipping tool "${def.name}" on credential ${credentialId}: definition changed`,
+          warnMcpServer(
+            `skipping tool "${def.name}" on credential ${credentialId}: definition changed`,
           );
           await syncDiscoveredMcpTool(credentialId, def).catch(() => {});
           continue;

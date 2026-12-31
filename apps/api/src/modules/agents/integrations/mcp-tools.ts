@@ -72,6 +72,12 @@ async function replaceMcpServerTools(
   });
 }
 
+// An error may quote the server's text, whose line break would start a forged log line. CodeQL
+// takes this exact replace as the sanitizer.
+export function warnMcpServer(message: string): void {
+  console.warn(`[mcp-server] ${message}`.replace(/\n|\r/g, ''));
+}
+
 // Best-effort discovery on credential save. Never throws so a transient server outage
 // does not block saving the credential.
 export async function syncMcpServerToolsBestEffort(
@@ -82,8 +88,8 @@ export async function syncMcpServerToolsBestEffort(
     const tools = await new McpClient(mcpServerConfig(config)).listTools();
     await replaceMcpServerTools(credentialId, tools);
   } catch (err) {
-    console.warn(
-      `[mcp-server] initial tool discovery failed for credential ${credentialId}: ${errorMessage(err, 'unknown error')}`,
+    warnMcpServer(
+      `initial tool discovery failed for credential ${credentialId}: ${errorMessage(err, 'unknown error')}`,
     );
   }
 }

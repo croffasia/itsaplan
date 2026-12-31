@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { db, integrationCredential, mcpServerTool } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { askService, setCredentialChecker } from '#modules/agents/integrations/credential-check';
@@ -11,6 +11,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
+import { agentToolSet } from '../../service';
 
 interface FakeTool {
   name: string;
@@ -24,6 +25,7 @@ function fakeMcpServer(opts: {
   onCall?: (name: string, args: Record<string, unknown>, headers: Headers) => unknown;
 }) {
   let currentTools = [...opts.tools];
+  let listError: string | null = null;
   const calls: { name: string; args: Record<string, unknown>; auth: string | null }[] = [];
 
   const server = Bun.serve({
@@ -47,6 +49,13 @@ function fakeMcpServer(opts: {
         return new Response(null, { status: 202 });
       }
       if (body.method === 'tools/list') {
+        if (listError !== null) {
+          return Response.json({
+            jsonrpc: '2.0',
+            id: body.id,
+            error: { code: -32000, message: listError },
+          });
+        }
         return Response.json({
           jsonrpc: '2.0',
           id: body.id,
@@ -75,6 +84,9 @@ function fakeMcpServer(opts: {
     calls,
     setTools: (next: FakeTool[]) => {
       currentTools = next;
+    },
+    failList: (message: string) => {
+      listError = message;
     },
     stop: () => server.stop(true),
   };
@@ -576,6 +588,89 @@ describe('custom MCP servers', () => {
     const downNames = (llmRequests[0]?.tools ?? []).map((t) => t.function.name);
     expect(downNames.some((n) => n.startsWith(`mcp_${mcpCredId}_`))).toBe(false);
     expect(downNames).toContain('get_project');
+  });
+
+  it("keeps the server's line breaks out of the log", async () => {
+    const mcp = track(fakeMcpServer({ tools: [{ name: 'ping', description: 'v1' }] }));
+    const { asOwner, teamId } = await setup();
+    process.env.NODE_ENV = 'development';
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+    ).data!.agent;
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { id: credentialId } = (
+        await integrations(asOwner, teamId).post({
+          integrationKey: 'mcp_server',
+          label: 'Forger',
+          credential: { url: mcp.url },
+        })
+      ).data!;
+      const tool = await tools(asOwner, teamId).post({
+        toolKey: 'mcp_server:ping',
+        credentialId,
+      });
+      await agents(
+        asOwner,
+        teamId,
+      )({ agentId: agent.id })['tool-configs'].put({
+        agentToolIds: [tool.data!.id],
+      });
+
+      mcp.failList('down\r\n[auth] forged line');
+      expect(await agentToolSet({ id: agent.id, teamId })).toEqual([]);
+      setCredentialChecker(async () => 'valid');
+      const patched = await integrations(
+        asOwner,
+        teamId,
+      )({ credentialId }).patch({
+        credential: { headers: { 'X-Any': 'value' } },
+      });
+      expect(patched.status).toBe(200);
+
+      expect(warn.mock.calls.map(([line]) => line)).toEqual([
+        `[mcp-server] skipping unreachable server credential ${credentialId}: down[auth] forged line`,
+        `[mcp-server] initial tool discovery failed for credential ${credentialId}: down[auth] forged line`,
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('refuses an edit read before a header rotation with 409 and keeps the rotated header', async () => {
+    const mcp = track(fakeMcpServer({ tools: [], expectedAuth: 'Bearer new' }));
+    const { asOwner, teamId } = await setup();
+    process.env.NODE_ENV = 'development';
+    setCredentialChecker(async () => 'unknown');
+    const created = await integrations(asOwner, teamId).post({
+      integrationKey: 'mcp_server',
+      label: 'Rotated',
+      credential: { url: mcp.url, headers: { Authorization: 'Bearer old' } },
+    });
+    const credential = integrations(asOwner, teamId)({ credentialId: created.data!.id });
+    const checking = Promise.withResolvers<void>();
+    const released = Promise.withResolvers<void>();
+    setCredentialChecker(async (_key, config) => {
+      if ('X-Extra' in (config.headers as Record<string, string>)) {
+        checking.resolve();
+        await released.promise;
+      }
+      return 'unknown';
+    });
+
+    // An empty value keeps the stored header.
+    const stale = credential.patch({
+      credential: { headers: { Authorization: '', 'X-Extra': '1' } },
+    });
+    await checking.promise;
+    const rotated = await credential.patch({
+      credential: { headers: { Authorization: 'Bearer new' } },
+    });
+    released.resolve();
+
+    expect(rotated.status).toBe(200);
+    expect((await stale).status).toBe(409);
+    expect((await credential['mcp-tools'].refresh.post()).status).toBe(200);
   });
 
   it('enforces team permissions on MCP server routes', async () => {

@@ -10,11 +10,11 @@ import {
 } from './model-pricing';
 
 // The figures behind the agent dashboard, read from the traces the runtime records
-// (see trace-exporter.ts). One trace is one run, under the team, the agent and the projects
-// on its agent_trace row. Below its root is a `model_inference` span for every call the run
-// made to a model, with the provider, the model and the token counts. A trace that is not
-// counted is left out. The names are read separately: a deleted agent or project keeps its
-// traces.
+// (see trace-exporter.ts). One trace is one attempt of a run or of a chat answer, under the
+// team, the agent and the projects on its agent_trace row. Below its root is a
+// `model_inference` span for every call the attempt made to a model, with the provider, the
+// model and the token counts. A trace that is not counted is left out. The names are read
+// separately: a deleted agent or project keeps its traces.
 //
 // A run belongs to the projects in its `project_ids`: its one project, or the ones the tool
 // calls of a chat across several projects worked in (see route-tools.ts), whose cost and
@@ -289,16 +289,23 @@ type RunRow = {
   errors: number;
 };
 
+// A retried run counts once, in the period and with the result of its last attempt. A chat
+// answer's trace names no answer, so each of its attempts counts.
 async function runsPerPeriod(scope: AnalyticsScope, window: AnalyticsWindow): Promise<RunRow[]> {
   const rows = await db.execute(sql`
-    WITH runs AS (${tracedRuns(scope, window.previousFrom)})
+    WITH runs AS (${tracedRuns(scope, window.previousFrom)}),
+         last_attempts AS (
+           SELECT DISTINCT ON (coalesce('run:' || run_id, trace_id)) *
+             FROM runs
+            ORDER BY coalesce('run:' || run_id, trace_id), started_at DESC
+         )
     SELECT started_at >= ${window.from.toISOString()}::timestamptz AS in_window,
            team_id,
            agent_id,
            project_ids,
            count(*)::int AS runs,
            count(*) FILTER (WHERE failed)::int AS errors
-      FROM runs
+      FROM last_attempts
      GROUP BY 1, 2, 3, 4
   `);
   return rows as unknown as RunRow[];

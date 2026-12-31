@@ -65,17 +65,30 @@ export default function AgentChatImportCard({ importId }: { importId: string }) 
           {draft.status === 'mapped' ? (
             <>
               <p className="text-xs text-muted-foreground">{t('importAdjustHint')}</p>
-              <div className="flex items-center gap-2">
-                <Button size="sm" disabled={busy} onClick={() => void confirm()}>
-                  {t('confirmImport')}
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void discard()}>
-                  {t('cancelImport')}
-                </Button>
-                {busy && (
-                  <span className="text-xs text-muted-foreground">{t('importWorking')}</span>
-                )}
-              </div>
+              {draft.canConfirm || draft.canCancel ? (
+                <div className="flex items-center gap-2">
+                  {draft.canConfirm && (
+                    <Button size="sm" disabled={busy} onClick={() => void confirm()}>
+                      {t('confirmImport')}
+                    </Button>
+                  )}
+                  {draft.canCancel && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => void discard()}
+                    >
+                      {t('cancelImport')}
+                    </Button>
+                  )}
+                  {busy && (
+                    <span className="text-xs text-muted-foreground">{t('importWorking')}</span>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t('importNoAccess')}</p>
+              )}
             </>
           ) : draft.status === 'canceled' ? (
             <p className="text-xs text-muted-foreground">{t('importCanceled')}</p>

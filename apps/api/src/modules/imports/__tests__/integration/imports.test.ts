@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { addProjectMember } from '#tests/helpers/members';
+import { createRole } from '#tests/helpers/roles';
 import { resetDb } from '#tests/helpers/db';
 import { getProjectByRef } from '#modules/projects/service';
 import { createMappedImport } from '../../service';
@@ -262,6 +263,39 @@ describe('imports', () => {
     expect(confirm.status).toBe(409);
     const read = await asOwner.imports({ importId: draft.id }).get();
     expect(read.data!.status).toBe('canceled');
+  });
+
+  // Reading the card needs only read access, so the draft says which buttons work.
+  it('tells each reader of a draft whether they may confirm or cancel it', async () => {
+    const { asOwner } = await setup();
+    const asRole = async (name: string, workItems: Record<string, boolean>) => {
+      const role = await createRole(asOwner, 'MKT', {
+        name,
+        permissions: { work_items: workItems, ai_agents: { read: true } },
+      });
+      return addProjectMember(asOwner, 'MKT', role.data!.id);
+    };
+    const asReader = await asRole('Reader', { read: true });
+    const asCreator = await asRole('Creator', { read: true, create: true });
+    const uploaded = await uploadWorkbook(asOwner, [['Task'], ['Only']]);
+    const draft = await mapImport(uploaded.data!.id, { title: 'Task' });
+    const importApi = (client: ReturnType<typeof authedApi>) =>
+      client.imports({ importId: draft.id });
+
+    expect((await importApi(asOwner).get()).data).toMatchObject({
+      canConfirm: true,
+      canCancel: true,
+    });
+    expect((await importApi(asReader).get()).data).toMatchObject({
+      canConfirm: false,
+      canCancel: false,
+    });
+    expect((await importApi(asReader).confirm.post()).status).toBe(403);
+    expect((await importApi(asReader).cancel.post()).status).toBe(403);
+    expect((await importApi(asCreator).get()).data).toMatchObject({
+      canConfirm: true,
+      canCancel: false,
+    });
   });
 
   it('hides drafts of other projects', async () => {

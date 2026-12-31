@@ -4,7 +4,7 @@ import { authContext } from '#shared/auth-context';
 import { guards, entityGuard } from '#shared/guards';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { requireUser } from '#shared/access';
+import { checkPermission, requireUser } from '#shared/access';
 import { getProjectById } from '#modules/projects/service';
 import { previewTable, titleKeys, type ImportField } from './mapping';
 import { ConfirmResponse, ImportResponse, importIdParams } from './model';
@@ -41,8 +41,14 @@ export const importRoutes = new Elysia({
 
   .get(
     '/imports/:importId',
-    async ({ params }) => {
-      const row = importDto(await getImport(params.importId));
+    async ({ params, user }) => {
+      const found = importDto(await getImport(params.importId));
+      // Reading the card needs only read access, so it says which buttons the reader may use.
+      const [canConfirm, canCancel] = await Promise.all([
+        checkPermission(found.projectId, user, 'work_items', 'create'),
+        checkPermission(found.projectId, user, 'work_items', 'edit'),
+      ]);
+      const row = { ...found, canConfirm, canCancel };
       // A file that stopped parsing (deleted object, bad content) leaves the preview
       // off rather than failing the read.
       const parsed = await readImportTable(params.importId).catch(() => undefined);

@@ -25,6 +25,8 @@ export interface IssueImport {
   mapping: Record<string, string> | null;
   errorText: string | null;
   createdAt: string;
+  canConfirm: boolean;
+  canCancel: boolean;
   preview?: ImportPreview;
 }
 

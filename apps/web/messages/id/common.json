@@ -141,6 +141,7 @@
     "importRowNew": "Akan dibuat",
     "importSkipHint": "Baris bertanda ✕ dilewati saat konfirmasi.",
     "importAdjustHint": "Minta agen menyesuaikan pemetaan jika ada yang tampak salah.",
+    "importNoAccess": "Hanya orang yang dapat membuat issue di proyek ini yang dapat mengonfirmasi impor ini.",
     "importCanceled": "Impor ini dibatalkan. Tidak ada yang dibuat.",
     "importFailed": "Impor gagal.",
     "importConfirmed": "{count, plural, one {Membuat # issue} other {Membuat # issue}}",

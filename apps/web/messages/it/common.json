@@ -141,6 +141,7 @@
     "importRowNew": "Verrà creata",
     "importSkipHint": "Le righe marcate con ✕ vengono saltate alla conferma.",
     "importAdjustHint": "Chiedi all'agente di regolare il mapping se qualcosa sembra sbagliato.",
+    "importNoAccess": "Solo chi può creare issue in questo progetto può confermare questa importazione.",
     "importCanceled": "Questa importazione è stata annullata. Niente è stato creato.",
     "importFailed": "L'importazione non è riuscita.",
     "importConfirmed": "{count, plural, one {Creata # issue} other {Create # issue}}",

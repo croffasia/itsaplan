@@ -25,6 +25,8 @@ export const ImportResponse = t.Object({
   mapping: t.Any(),
   errorText: t.Nullable(t.String()),
   createdAt: t.String(),
+  canConfirm: t.Boolean({ description: 'Whether the caller may confirm the draft.' }),
+  canCancel: t.Boolean({ description: 'Whether the caller may cancel the draft.' }),
   // The parsed table narrowed to the mapped columns, so the review card can draw
   // every row and the reason confirm would pass it over, without a second round trip.
   // A file exported from a tracker repeats a column per value it holds and runs into

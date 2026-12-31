@@ -133,8 +133,8 @@ or on the request body is checked in the handler or the service.
   `modules/workspaces/service.ts`): the owner deletes a workspace that has no initiative and whose
   teams hold no project and no AI agent. Any other answers 409. Deletion removes all skills and
   Docs pages, including private pages. The route first takes down the gallery pages of the
-  workspace's published project templates. The delete fails while the workspace is unlinked from
-  the gallery or the gallery does not answer.
+  workspace's published project templates. A workspace with a published template can be deleted
+  only while it is linked to the gallery and the gallery answers.
 - **Team deletion** (`DELETE /teams/:teamId`): a team owner deletes a team that holds no project
   and no AI agent. The workspace's owner deletes it with its Docs pages, private ones included. For
   any other team owner, a team with a Docs page answers 409.

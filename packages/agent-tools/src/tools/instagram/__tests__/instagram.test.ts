@@ -160,6 +160,18 @@ describe('instagram', () => {
     expect(url.hash).toBe('');
   });
 
+  // Meta requires the Page permission for publishing when the token comes from Facebook Login.
+  it('names pages_read_engagement among the scopes of every publishing tool', () => {
+    const publishing = instagram.tools.filter((tool) => tool.group === 'Publishing');
+    expect(publishing.length).toBeGreaterThan(0);
+    for (const tool of publishing) {
+      expect({ tool: tool.key, scopes: tool.scopes }).toEqual({
+        tool: tool.key,
+        scopes: ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'],
+      });
+    }
+  });
+
   it('accepts the documented default of every field list', () => {
     expect(fieldInputs.length).toBeGreaterThan(0);
     for (const { tool, key, schema, documented } of fieldInputs) {

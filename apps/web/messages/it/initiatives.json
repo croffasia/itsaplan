@@ -145,7 +145,9 @@
     "startDateSet": "ha impostato la data di inizio su {date}",
     "startDateRemoved": "ha rimosso la data di inizio",
     "teamSet": "ha impostato il team responsabile su {team}",
-    "teamRemoved": "ha reso globale l’iniziativa"
+    "teamRemoved": "ha reso globale l’iniziativa",
+    "labelAdded": "ha aggiunto l’etichetta {label}",
+    "labelRemoved": "ha rimosso l’etichetta {label}"
   },
   "attachments": {
     "title": "Allegati",

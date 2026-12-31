@@ -28,6 +28,7 @@ export const issueDevelopmentRepositoryParams = t.Object({
   issueId: t.Numeric(),
   repositoryId: t.Numeric(),
 });
+export const issueActionParams = t.Object({ issueId: t.Numeric(), actionId: t.Numeric() });
 
 export const issueDevelopmentListQuery = t.Object({
   page: t.Optional(t.Numeric({ minimum: 1 })),

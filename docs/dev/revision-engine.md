@@ -35,7 +35,7 @@ one extra read.
 
 | Scope                        | Watched by                    | Moves when                                                        |
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| `board:<projectId>`          | the work items board          | any issue, attachment, label, relation, checklist, worklog or cycle in the project changes, or an initiative that holds its issues |
+| `board:<projectId>`          | the work items board          | any issue, attachment, label on an issue, relation, checklist, worklog or cycle in the project changes, or an initiative that holds its issues |
 | `documents:<projectId>`      | the Docs pages                | a page of the project, its comments or files change               |
 | `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, worklogs, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |
@@ -47,6 +47,10 @@ one extra read.
 
 Comments deliberately do not move the board: the board does not show them, so refetching it
 would be wasted work.
+
+Editing a label or a label group moves no counter. The board reads label names and colors with
+the project, which the board scope does not refetch, so an open board shows the edit once the
+project is read again, as on a reload.
 
 `agentRuns:12` reads the row `runner-queue:12`. `runnerQueue:1` belongs to the session user and has
 no row of its own: the API combines the `runner-queue:` rows of the projects the user's run list

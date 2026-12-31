@@ -90,7 +90,7 @@ export const AccountNotificationPreferencesPatch = t.Object({
   resetProjects: t.Optional(
     t.Boolean({
       description:
-        'True returns every project to the defaults, archived ones and those the user left included. Applied before projects.',
+        'True returns every project to the defaults, archived ones, those the user is no longer a member of and those in locked workspaces included. Applied before projects.',
     }),
   ),
   projects: t.Optional(

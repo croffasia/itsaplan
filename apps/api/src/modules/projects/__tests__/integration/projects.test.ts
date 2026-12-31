@@ -683,6 +683,49 @@ describe('projects', () => {
       expect(withoutSchedules.status).toBe(201);
     });
 
+    it('copies past the schedule of an owner-only agent that left the source', async () => {
+      const owner = await signUpClient();
+      await createProject(owner.api, { key: 'SRC', name: 'Source' });
+      const teamId = await teamOf(owner.api, 'SRC');
+      const ops = (
+        await owner.api.teams({ teamId }).projects.post({ key: 'OPS', name: 'Operations' })
+      ).data!;
+      const agent = (
+        await createAgent(owner.api, 'SRC', {
+          name: 'Runner',
+          username: 'runner',
+          kind: 'external',
+          runnerScope: 'owner',
+        })
+      ).data!.agent;
+      await owner.api.projects({ projectKey: 'SRC' })['agent-schedules'].post({
+        agentId: agent.id,
+        name: 'Daily triage',
+        prompt: 'Triage the new issues.',
+        cron: '0 9 * * *',
+      });
+      const detached = await owner.api
+        .teams({ teamId })
+        ['ai-agents']({ agentId: agent.id })
+        .projects.put({ projectIds: [ops.id] });
+      expect(detached.status).toBe(200);
+      const manager = await signUpTestUser({ team: false });
+      const invite = await owner.api
+        .teams({ teamId })
+        .invites.post({ email: manager.email, role: 'manager' });
+      const asManager = authedApi(manager.cookie);
+      await asManager.invites({ token: invite.data!.token }).accept.post();
+
+      const copied = await asManager.projects({ projectKey: 'SRC' }).copy.post({
+        key: 'DST',
+        name: 'Destination',
+        include: { schedules: true },
+      });
+      expect(copied.status).toBe(201);
+      const schedules = await asManager.projects({ projectKey: 'DST' })['agent-schedules'].get();
+      expect(schedules.data!.items).toEqual([]);
+    });
+
     it("draws on the target team's roles, which the source team's do not reach", async () => {
       const { api } = await signUpClient();
       await createProject(api, { key: 'SRC', name: 'Source' });

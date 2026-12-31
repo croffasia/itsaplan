@@ -8,12 +8,12 @@ import {
 } from '@repo/agent-tools';
 import { decryptSecret } from '@repo/crypto';
 import { agentRun, agentSchedule, db, integrationCredential } from '@repo/db';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, notInArray, sql } from 'drizzle-orm';
 import { buildEmailRunPrompt, emailMailboxKey, emailMessageKey } from './email-prompt';
 
 const EMAIL_POLL_INTERVAL_SECONDS = 60;
 const EMAIL_CLAIM_LEASE_SECONDS = 120;
-// Shorter than the lease, so a trigger is not claimed again while its poll still runs.
+// Shorter than the lease, so no other worker claims a trigger while its poll still runs.
 const EMAIL_POLL_TIMEOUT_MS = 60_000;
 export const EMAIL_CREDENTIAL_RETRY_SECONDS = 300;
 const EMAIL_TRANSIENT_RETRY_SECONDS = 60;
@@ -44,7 +44,10 @@ type DueEmailSchedule = {
 // Claims active email schedules due for a mailbox check and advances email_next_check_at
 // by a lease before returning, so concurrent worker replicas skip the same rows and no DB
 // transaction stays open during IMAP network I/O.
-async function claimDueEmailSchedules(limit = EMAIL_CLAIM_BATCH_SIZE): Promise<DueEmailSchedule[]> {
+async function claimDueEmailSchedules(
+  limit = EMAIL_CLAIM_BATCH_SIZE,
+  inFlight: number[] = [],
+): Promise<DueEmailSchedule[]> {
   return db.transaction(async (tx) => {
     const rows = (await tx.execute(sql`
       SELECT
@@ -69,6 +72,7 @@ async function claimDueEmailSchedules(limit = EMAIL_CLAIM_BATCH_SIZE): Promise<D
       WHERE s.type = 'email'
         AND s.status = 'active'
         AND (s.email_next_check_at IS NULL OR s.email_next_check_at <= now())
+        AND ${notInArray(sql`s.id`, inFlight)}
         AND p.archived_at IS NULL
         AND EXISTS (
           SELECT 1 FROM project_member pm
@@ -196,8 +200,9 @@ async function pollOneEmailSchedule(row: DueEmailSchedule, poll: InboxPoller): P
       .where(
         and(
           eq(agentSchedule.id, row.id),
-          eq(agentSchedule.status, 'active'),
           eq(agentSchedule.credentialId, row.credentialId),
+          // A change made during the poll sets a time of its own: now, or none on a pause.
+          gt(agentSchedule.emailNextCheckAt, sql`now()`),
         ),
       );
   }
@@ -211,14 +216,15 @@ export async function pollDueEmailSchedules(poll: InboxPoller = pollMailbox): Pr
 }
 
 // Non-blocking poller for the worker loop: keeps at most EMAIL_CLAIM_BATCH_SIZE polls in
-// flight so one slow or hanging IMAP server never delays healthy mailboxes on the next tick.
+// flight, one per trigger, so one slow or hanging IMAP server never delays healthy mailboxes on
+// the next tick.
 export function createEmailSchedulePoller(poll: InboxPoller = pollMailbox) {
-  const inFlight = new Set<Promise<void>>();
+  const inFlight = new Map<number, Promise<void>>();
   return {
     async tick(): Promise<void> {
       const slots = EMAIL_CLAIM_BATCH_SIZE - inFlight.size;
       if (slots <= 0) return;
-      const claimed = await claimDueEmailSchedules(slots);
+      const claimed = await claimDueEmailSchedules(slots, [...inFlight.keys()]);
       for (const row of claimed) {
         const task = pollOneEmailSchedule(row, poll)
           .catch((err) => {
@@ -226,13 +232,13 @@ export function createEmailSchedulePoller(poll: InboxPoller = pollMailbox) {
             console.error(`[email-schedule-worker] schedule ${row.id} failed: ${message}`);
           })
           .finally(() => {
-            inFlight.delete(task);
+            inFlight.delete(row.id);
           });
-        inFlight.add(task);
+        inFlight.set(row.id, task);
       }
     },
     async drain(): Promise<void> {
-      while (inFlight.size > 0) await Promise.all([...inFlight]);
+      while (inFlight.size > 0) await Promise.all(inFlight.values());
     },
   };
 }

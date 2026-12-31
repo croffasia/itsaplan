@@ -53,7 +53,7 @@ const imap = {
     uidValidity: bigint;
     uidNext?: number;
   },
-  searchUids: [5, 9, 7] as number[],
+  searchUids: [5, 9, 7] as number[] | false,
   searchCalls: [] as unknown[],
   fetchAllCalls: [] as unknown[],
   query: undefined as unknown,
@@ -62,6 +62,11 @@ const imap = {
   structure: undefined as unknown,
   parts: {} as Record<string, string>,
   big: undefined as string | undefined,
+  extraRows: [] as unknown[],
+  // Stands in for a download, by its number from 1.
+  onDownload: undefined as ((count: number) => unknown) | undefined,
+  downloads: 0,
+  ended: false,
 };
 
 class FakeImapFlow {
@@ -96,7 +101,7 @@ class FakeImapFlow {
   }
   async fetchAll(uids: number[]) {
     imap.fetchAllCalls.push(uids);
-    return uids.map((uid) => ({
+    const rows = uids.map((uid) => ({
       uid,
       flags: new Set(uid === 9 ? ['\\Seen'] : []),
       bodyStructure: imap.structure ?? { part: '1', type: 'text/plain' },
@@ -108,8 +113,10 @@ class FakeImapFlow {
         to: [address('', 'agent@example.com')],
       },
     }));
+    return [...rows, ...imap.extraRows];
   }
   async fetchOne(uid: string) {
+    if (imap.ended) throw new Error('Connection not available');
     return {
       uid: Number(uid),
       flags: new Set(['\\Seen']),
@@ -126,6 +133,8 @@ class FakeImapFlow {
     };
   }
   async download(_uid: string, part: string, options?: { maxBytes?: number }) {
+    const other = imap.onDownload?.(++imap.downloads);
+    if (other) return other;
     const data =
       imap.big === part ? Buffer.alloc(60 * 1024 * 1024) : Buffer.from(imap.parts[part] ?? '');
     return { content: Readable.from([data.subarray(0, options?.maxBytes)]) };
@@ -187,6 +196,10 @@ describe('email', () => {
       structure: undefined,
       parts: {},
       big: undefined,
+      extraRows: [],
+      onDownload: undefined,
+      downloads: 0,
+      ended: false,
     });
     imap.connect.mockImplementation(async () => {});
     smtp.options = [];
@@ -519,6 +532,72 @@ describe('email', () => {
         { maxBodyChars: 50 },
       );
       expect(res.messages[0]).toMatchObject({ text: 'x'.repeat(50), truncated: true });
+    });
+
+    describe('a read that ends early', () => {
+      const cursor = { uidValidity: '500', lastUid: 41 };
+
+      beforeEach(() => {
+        imap.mailbox = { path: 'INBOX', exists: 3, uidValidity: 500n, uidNext: 44 };
+        imap.searchUids = [42, 43];
+        imap.parts = { '1': 'Body' };
+      });
+
+      const failure = (code: string, responseStatus?: string) =>
+        Object.assign(new Error('Command failed'), { code, responseStatus });
+      const poll = () => pollInbox(password, cursor).catch((err: Error) => err);
+
+      it('fails when the session closes between two bodies', async () => {
+        // A download on a closed client answers an empty object.
+        imap.onDownload = (count) => {
+          if (count === 1) return undefined;
+          imap.ended = true;
+          return {};
+        };
+        expect(await poll()).toBeInstanceOf(Error);
+      });
+
+      it('fails when the server says goodbye between two bodies', async () => {
+        // The client stays usable until its deferred close runs.
+        imap.onDownload = (count) => {
+          if (count === 1) return undefined;
+          imap.ended = true;
+          throw failure('NoMailboxSelected');
+        };
+        expect(await poll()).toBeInstanceOf(Error);
+      });
+
+      it('fails when the server throttles a body', async () => {
+        imap.onDownload = () => {
+          throw failure('ETHROTTLE', 'NO');
+        };
+        expect(await poll()).toBeInstanceOf(Error);
+      });
+
+      it('marks a body the server refused or no longer has as truncated', async () => {
+        imap.onDownload = (count) => {
+          if (count === 1) return {};
+          throw failure('', 'NO');
+        };
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => [m.uid, m.text, m.truncated])).toEqual([
+          [42, '', true],
+          [43, '', true],
+        ]);
+      });
+
+      it('takes no message from a flag update that arrives during the fetch', async () => {
+        imap.extraRows = [{ uid: 42, flags: new Set(['\\Seen']) }];
+        const res = await pollInbox(password, cursor);
+        expect(res.messages.map((m) => m.uid)).toEqual([42, 43]);
+      });
+
+      it('sets no baseline when the server refuses the search for it', async () => {
+        imap.mailbox = { path: 'INBOX', exists: 3, uidValidity: 500n };
+        imap.searchUids = false;
+        const res = await pollInbox(password, null).catch((err: Error) => err);
+        expect(res).toBeInstanceOf(Error);
+      });
     });
   });
 });

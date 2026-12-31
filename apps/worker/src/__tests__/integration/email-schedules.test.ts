@@ -552,4 +552,39 @@ describe('pollDueEmailSchedules', () => {
     releaseHanging.resolve();
     await poller.drain();
   });
+
+  it('does not poll a trigger again while its poll runs, and polls it right after', async () => {
+    const { teamId, agent, credId } = await seedContext();
+    const { scheduleId } = await makeEmailSchedule(teamId, agent, credId, {
+      cursor: { uidValidity: '500', lastUid: 10 },
+    });
+    const polls: ReturnType<typeof Promise.withResolvers<void>>[] = [];
+    const poller = createEmailSchedulePoller(async () => {
+      const running = Promise.withResolvers<void>();
+      polls.push(running);
+      await running.promise;
+      throw new Error('Connection not available');
+    });
+    // A credential save makes its triggers due.
+    const saveCredential = () =>
+      db
+        .update(agentSchedule)
+        .set({ emailNextCheckAt: new Date() })
+        .where(eq(agentSchedule.id, scheduleId));
+
+    await poller.tick();
+    await saveCredential();
+    await poller.tick();
+    expect(polls).toHaveLength(1);
+
+    polls[0]!.resolve();
+    await poller.drain();
+    await poller.tick();
+    expect(polls).toHaveLength(2);
+
+    polls[1]!.resolve();
+    await poller.drain();
+    const [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, scheduleId));
+    expect(row!.emailNextCheckAt!.getTime()).toBeGreaterThan(Date.now() + 30_000);
+  });
 });

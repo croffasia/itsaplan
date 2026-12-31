@@ -67,7 +67,9 @@ function isoDate(value: Date | string | undefined): string | null {
 async function currentTipUid(client: ImapFlow, box: MailboxObject): Promise<number> {
   if (typeof box.uidNext === 'number' && box.uidNext > 0) return box.uidNext - 1;
   if (box.exists === 0) return 0;
-  const uids = (await client.search({ all: true }, { uid: true })) || [];
+  const uids = await client.search({ all: true }, { uid: true });
+  // A tip of 0 would take every message of the mailbox for a new one.
+  if (!uids || uids.length === 0) throw new Error('The mail server listed no messages.');
   return uids.reduce((max, uid) => (uid > max ? uid : max), 0);
 }
 
@@ -127,7 +129,8 @@ export async function pollInbox(
 
       const messages: IncomingEmailMessage[] = [];
       for (const msg of fetched) {
-        if (msg.uid <= cursor.lastUid) continue;
+        // A row with neither is a flag update the server sent during the fetch.
+        if (!msg.envelope && !msg.bodyStructure) continue;
         const parts = messageParts(msg.bodyStructure);
         const bodyPart = parts.text ?? parts.html;
         let text = '';
@@ -139,9 +142,11 @@ export async function pollInbox(
               if (buf.length > maxBodyBytes) truncated = true;
               const raw = buf.subarray(0, maxBodyBytes).toString('utf8');
               text = parts.text ? raw : await htmlToText(raw);
+            } else {
+              truncated = true;
             }
           } catch (err) {
-            if (!client.usable) throw err;
+            if ((err as { code?: string }).code === 'ETHROTTLE') throw err;
             truncated = true;
           }
         }
@@ -166,8 +171,13 @@ export async function pollInbox(
         });
       }
 
+      const lastUid = batchUids[batchUids.length - 1]!;
+      // Once the session is over a download answers nothing or fails like a refused one. A fetch
+      // rejects then, so the bodies count only if the session outlived them.
+      await client.fetchOne(String(lastUid), { uid: true }, { uid: true });
+
       return {
-        cursor: { uidValidity, lastUid: batchUids[batchUids.length - 1]! },
+        cursor: { uidValidity, lastUid },
         messages,
         hasMore,
       };

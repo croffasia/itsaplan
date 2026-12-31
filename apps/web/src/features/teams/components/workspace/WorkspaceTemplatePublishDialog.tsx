@@ -85,7 +85,10 @@ export default function WorkspaceTemplatePublishDialog({
           workspaceId={workspaceId}
           template={template}
           publisher={linked}
-          onChangeAuthor={() => setNaming(true)}
+          onChangeAuthor={() => {
+            setUnlinking(false);
+            setNaming(true);
+          }}
           onClose={onClose}
         />
       )}

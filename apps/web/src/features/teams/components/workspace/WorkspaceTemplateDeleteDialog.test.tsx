@@ -54,9 +54,11 @@ let root: Root;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let publisher: TemplatePublisher | null;
 let loading: boolean;
+let failing: boolean;
 
 beforeEach(async () => {
   loading = false;
+  failing = false;
   originals = new Map(
     replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
   );
@@ -86,7 +88,13 @@ beforeEach(async () => {
     fetch: {
       configurable: true,
       value: () =>
-        loading ? new Promise<never>(() => {}) : Promise.resolve(Response.json({ publisher })),
+        loading
+          ? new Promise<never>(() => {})
+          : Promise.resolve(
+              failing
+                ? Response.json({ error: 'down' }, { status: 500 })
+                : Response.json({ publisher }),
+            ),
     },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
@@ -146,4 +154,12 @@ it('keeps a published template from being deleted while the publisher loads', as
   loading = true;
   const { confirm } = await render();
   assert.equal(confirm.disabled, true);
+});
+
+// The api still refuses the delete when no address is linked, so a failed read leaves it to that.
+it('offers the delete when the publisher cannot be read', async () => {
+  failing = true;
+  const { text, confirm } = await render();
+  assert.ok(text.includes(strings.galleryNote));
+  assert.equal(confirm.disabled, false);
 });

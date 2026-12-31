@@ -30,7 +30,7 @@ export default function WorkspaceTemplateDeleteDialog({
     <ConfirmDialog
       title={t('title', { name: template.name })}
       confirmLabel={t('confirm')}
-      confirmDisabled={published && !publisher.data}
+      confirmDisabled={published && (publisher.isPending || unlinked)}
       onClose={onClose}
       onConfirm={async () => {
         await deleteTemplate.mutateAsync(template.id);

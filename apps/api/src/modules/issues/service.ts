@@ -2123,13 +2123,14 @@ export async function setIssueFieldValue(
   if (!field) throw new HttpError(404, 'Custom field not found');
   // The issue page lists a type's own field only on issues of that type, so a value set
   // elsewhere would be hidden there and still match board filters. Clearing passes, so
-  // values kept after a type change can be removed.
+  // values kept after a type change can be removed. A boolean stores '' as false, so
+  // '' does not clear it.
   const clears =
     field.fieldType === 'multi_member'
       ? !input.userIds?.length
       : field.fieldType === 'select' || field.fieldType === 'multi_select'
         ? !input.optionIds?.length
-        : input.value == null || input.value === '';
+        : input.value == null || (input.value === '' && field.fieldType !== 'boolean');
   if (field.issueTypeId != null && !clears) {
     const [row] = await db
       .select({ typeId: issue.typeId })

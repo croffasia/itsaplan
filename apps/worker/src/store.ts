@@ -121,14 +121,15 @@ export async function markSkippedInactive(deliveryId: number): Promise<void> {
 }
 
 // Increments the webhook's consecutive-failure counter and auto-disables it once
-// the counter reaches the threshold, in one statement.
+// the counter reaches the threshold, in one statement. A failure never turns a
+// webhook back on: a person may have disabled it while this delivery was in flight.
 async function bumpWebhookFailure(webhookId: number): Promise<void> {
   const { disableThreshold } = (await getJobSettings()).webhooks;
   await db
     .update(webhook)
     .set({
       consecutiveFailures: sql`${webhook.consecutiveFailures} + 1`,
-      isActive: sql`(${webhook.consecutiveFailures} + 1) < ${disableThreshold}`,
+      isActive: sql`${webhook.isActive} AND (${webhook.consecutiveFailures} + 1) < ${disableThreshold}`,
     })
     .where(eq(webhook.id, webhookId));
 }

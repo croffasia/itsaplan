@@ -60,7 +60,7 @@ export const instagram: Integration = {
       type: 'secret',
       required: true,
       placeholder: 'EAAG...',
-      help: 'A long-lived Instagram/Facebook access token with the Instagram Graph API permissions the tools you enable require (e.g. instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights).',
+      help: 'A long-lived Instagram/Facebook access token with the Instagram Graph API permissions the tools you enable require (e.g. instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights). A token from Facebook Login also needs pages_read_engagement to publish.',
     },
     {
       key: 'igUserId',

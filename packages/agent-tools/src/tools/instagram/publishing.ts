@@ -16,7 +16,7 @@ export const instagramCreateMediaContainer: CustomToolEntry = {
   key: 'instagram_create_media_container',
   effect: 'write',
   group: 'Publishing',
-  scopes: ['instagram_basic', 'instagram_content_publish'],
+  scopes: ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'],
   label: 'Instagram Create Media Container',
   description:
     'Create a media container (step 1 of publishing). Returns a container id to publish with instagram_publish_media, or to use as a carousel child. Provide a PUBLIC imageUrl or videoUrl. Set mediaType for REELS/STORIES/VIDEO; leave empty for a single image.',
@@ -91,7 +91,7 @@ export const instagramCreateCarousel: CustomToolEntry = {
   key: 'instagram_create_carousel',
   effect: 'write',
   group: 'Publishing',
-  scopes: ['instagram_basic', 'instagram_content_publish'],
+  scopes: ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'],
   label: 'Instagram Create Carousel Container',
   description:
     'Create a CAROUSEL parent container (2-10 items) from child container ids made with instagram_create_media_container (each with isCarouselItem set). Publish the returned id with instagram_publish_media.',
@@ -125,7 +125,7 @@ export const instagramCreateCarousel: CustomToolEntry = {
 export const instagramContainerStatus: CustomToolEntry = {
   key: 'instagram_container_status',
   group: 'Publishing',
-  scopes: ['instagram_basic', 'instagram_content_publish'],
+  scopes: ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'],
   label: 'Instagram Container Status',
   description:
     "Read a media container's processing status. status_code is one of IN_PROGRESS, FINISHED, ERROR, EXPIRED, PUBLISHED. Only publish a FINISHED container.",
@@ -147,7 +147,7 @@ export const instagramPublishMedia: CustomToolEntry = {
   key: 'instagram_publish_media',
   effect: 'send',
   group: 'Publishing',
-  scopes: ['instagram_basic', 'instagram_content_publish'],
+  scopes: ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'],
   label: 'Instagram Publish Media',
   description:
     'Publish a finished media container (step 2 of publishing). Returns the published media id. The container must be FINISHED; check with instagram_container_status if unsure.',
@@ -174,7 +174,7 @@ export const instagramPublishPost: CustomToolEntry = {
   key: 'instagram_publish_post',
   effect: 'send',
   group: 'Publishing',
-  scopes: ['instagram_basic', 'instagram_content_publish'],
+  scopes: ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'],
   label: 'Instagram Publish Post',
   description:
     'Publish a photo post in one call: creates the container(s), waits for processing, and publishes. Provide a caption and 1+ PUBLIC image URLs (1 -> single photo, 2+ -> carousel, max 10). Returns the media id and permalink.',

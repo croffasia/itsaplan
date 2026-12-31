@@ -4,6 +4,7 @@ import { auth, setAuthSettings, setPersonalWorkspaces, setWorkspaceScim } from '
 import { db, initiative, lockWorkspaceStorage, workspace } from '@repo/db';
 import { getObjectText } from '@repo/storage';
 import { workspaceSkillObjectKeys } from '#modules/agents/skills/service';
+import { setWorkspaceDeletionRefusal } from '#modules/workspaces/deletion';
 import { deleteAccount } from '#shared/account-deletion';
 import { apiKeyApi, app, authedApi, createProject } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
@@ -739,6 +740,22 @@ describe('workspaces', () => {
 
       expect((await deletion.response).status).toBe(409);
       expect((await ws.get()).data).toMatchObject({ deletion: 'work' });
+    });
+
+    it('keeps every workspace while the build removes them elsewhere', async () => {
+      const { personApi, workspaceId } = await ownWorkspace();
+      const ws = personApi.workspaces({ workspaceId });
+
+      setWorkspaceDeletionRefusal('Removed elsewhere');
+      try {
+        const refused = await ws.delete();
+        expect(refused.status).toBe(403);
+        expect(refused.error?.value).toMatchObject({ error: 'Removed elsewhere' });
+        expect((await ws.get()).status).toBe(200);
+      } finally {
+        setWorkspaceDeletionRefusal();
+      }
+      expect((await ws.delete()).status).toBe(204);
     });
 
     it('leaves deleting to the owner, and gives the instance owner a fresh one', async () => {

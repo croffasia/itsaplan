@@ -219,7 +219,7 @@
       "description": "I progetti creati da esso restano come sono.",
       "confirm": "Elimina modello",
       "galleryNote": "La sua pagina nella galleria viene rimossa anch'essa.",
-      "galleryUnlinked": "La sua pagina resta nella galleria finché il workspace non è collegato alla galleria. Collega di nuovo l'indirizzo da cui è stata pubblicata per eliminare il template."
+      "galleryUnlinked": "La sua pagina resta nella galleria finché il workspace non è collegato alla galleria. Collega di nuovo l'indirizzo da cui è stata pubblicata per eliminare il modello."
     },
     "panel": {
       "saved": "Salvato il {date}",
@@ -257,7 +257,7 @@
       "unpublishHint": "Il suo link smette di funzionare.",
       "keep": "Mantieni",
       "unlinkConfirm": "Scollego il workspace dalla galleria?",
-      "unlinkHint": "I template pubblicati restano nella galleria. Finché {email} non viene collegato di nuovo, non si possono rimuovere e i loro template non si possono eliminare.",
+      "unlinkHint": "I modelli pubblicati restano nella galleria. Finché {email} non viene collegato di nuovo, non si possono rimuovere e i loro modelli non si possono eliminare.",
       "publishedToast": "Pubblicato",
       "updatedToast": "Pagina aggiornata",
       "badge": "Pubblico",

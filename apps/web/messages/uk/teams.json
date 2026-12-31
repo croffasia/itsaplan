@@ -545,6 +545,8 @@
     "previousNotStored": "Раніше схвалений опис не було збережено.",
     "definitionDescriptionLabel": "Опис",
     "definitionSchemaLabel": "Схема вводу",
+    "serverAddressLabel": "Адреса сервера",
+    "serverAddressPathChanged": "Змінився шлях або параметри запиту.",
     "noDescription": "Без опису",
     "changedBadge": "Змінено"
   },

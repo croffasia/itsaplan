@@ -545,6 +545,8 @@
     "previousNotStored": "Die bisher freigegebene Definition wurde nicht gespeichert.",
     "definitionDescriptionLabel": "Beschreibung",
     "definitionSchemaLabel": "Eingabeschema",
+    "serverAddressLabel": "Serveradresse",
+    "serverAddressPathChanged": "Pfad oder Abfrage geändert.",
     "noDescription": "Keine Beschreibung",
     "changedBadge": "Geändert"
   },

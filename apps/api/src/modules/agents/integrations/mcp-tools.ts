@@ -54,7 +54,6 @@ export interface TeamMcpServerTools {
 
 async function replaceMcpServerTools(
   credentialId: number,
-  url: string,
   tools: McpToolDefinition[],
 ): Promise<void> {
   await db.transaction(async (tx) => {
@@ -66,7 +65,6 @@ async function replaceMcpServerTools(
           toolName: tool.name,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          definitionHash: mcpToolDefinitionHash(url, tool),
         })),
       );
     }
@@ -88,7 +86,7 @@ export async function syncMcpServerToolsBestEffort(
   try {
     const server = mcpServerConfig(config);
     const tools = await new McpClient(server).listTools();
-    await replaceMcpServerTools(credentialId, server.url, tools);
+    await replaceMcpServerTools(credentialId, tools);
   } catch (err) {
     warnMcpServer(
       `initial tool discovery failed for credential ${credentialId}: ${errorMessage(err, 'unknown error')}`,
@@ -108,7 +106,7 @@ export async function discoverMcpServerTools(
     if (err instanceof UrlNotAllowedError) throw new HttpError(400, err.message);
     throw new HttpError(502, errorMessage(err, 'Could not reach MCP server'));
   }
-  await replaceMcpServerTools(credentialId, server.url, tools);
+  await replaceMcpServerTools(credentialId, tools);
   return tools.map((tool) => ({
     key: mcpToolKey(tool.name),
     name: tool.name,
@@ -163,7 +161,6 @@ export async function listTeamMcpServerTools(teamId: number): Promise<TeamMcpSer
 
 export async function syncDiscoveredMcpTool(
   credentialId: number,
-  url: string,
   tool: McpToolDefinition,
 ): Promise<void> {
   await db
@@ -173,14 +170,12 @@ export async function syncDiscoveredMcpTool(
       toolName: tool.name,
       description: tool.description,
       inputSchema: tool.inputSchema,
-      definitionHash: mcpToolDefinitionHash(url, tool),
     })
     .onConflictDoUpdate({
       target: [mcpServerTool.credentialId, mcpServerTool.toolName],
       set: {
         description: tool.description,
         inputSchema: tool.inputSchema,
-        definitionHash: mcpToolDefinitionHash(url, tool),
         discoveredAt: new Date(),
       },
     });
@@ -190,6 +185,7 @@ export interface StoredMcpServerTool {
   toolName: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  serverUrl: string;
   definitionHash: string;
 }
 
@@ -199,21 +195,42 @@ export function asInputSchema(raw: unknown): Record<string, unknown> {
     : {};
 }
 
+function selectStoredTools() {
+  return db
+    .select({
+      credentialId: mcpServerTool.credentialId,
+      toolName: mcpServerTool.toolName,
+      description: mcpServerTool.description,
+      inputSchema: mcpServerTool.inputSchema,
+      credential: integrationCredential.redacted,
+    })
+    .from(mcpServerTool)
+    .innerJoin(integrationCredential, eq(integrationCredential.id, mcpServerTool.credentialId));
+}
+
+// Hashed with the server's address as it is now, so a person approves the address they are shown.
+function storedTool(
+  row: Awaited<ReturnType<typeof selectStoredTools>>[number],
+): StoredMcpServerTool {
+  const { toolName, description } = row;
+  const inputSchema = asInputSchema(row.inputSchema);
+  const serverUrl = mcpServerConfig(row.credential as ToolConfig).url;
+  const definitionHash = mcpToolDefinitionHash(serverUrl, {
+    name: toolName,
+    description,
+    inputSchema,
+  });
+  return { toolName, description, inputSchema, serverUrl, definitionHash };
+}
+
 export async function findMcpServerTool(
   credentialId: number,
   toolName: string,
 ): Promise<StoredMcpServerTool | null> {
-  const rows = await db
-    .select({
-      toolName: mcpServerTool.toolName,
-      description: mcpServerTool.description,
-      inputSchema: mcpServerTool.inputSchema,
-      definitionHash: mcpServerTool.definitionHash,
-    })
-    .from(mcpServerTool)
-    .where(and(eq(mcpServerTool.credentialId, credentialId), eq(mcpServerTool.toolName, toolName)));
-  const row = rows[0];
-  return row ? { ...row, inputSchema: asInputSchema(row.inputSchema) } : null;
+  const [row] = await selectStoredTools().where(
+    and(eq(mcpServerTool.credentialId, credentialId), eq(mcpServerTool.toolName, toolName)),
+  );
+  return row ? storedTool(row) : null;
 }
 
 export async function lookupMcpServerTools(
@@ -228,27 +245,10 @@ export async function lookupMcpServerTools(
   ];
   if (credentialIds.length === 0) return new Map();
 
-  const discovered = await db
-    .select({
-      credentialId: mcpServerTool.credentialId,
-      toolName: mcpServerTool.toolName,
-      description: mcpServerTool.description,
-      inputSchema: mcpServerTool.inputSchema,
-      definitionHash: mcpServerTool.definitionHash,
-    })
-    .from(mcpServerTool)
-    .where(inArray(mcpServerTool.credentialId, credentialIds));
-
-  const map = new Map<string, StoredMcpServerTool>();
-  for (const item of discovered) {
-    map.set(`${item.credentialId}:${item.toolName}`, {
-      toolName: item.toolName,
-      description: item.description,
-      inputSchema: asInputSchema(item.inputSchema),
-      definitionHash: item.definitionHash,
-    });
-  }
-  return map;
+  const discovered = await selectStoredTools().where(
+    inArray(mcpServerTool.credentialId, credentialIds),
+  );
+  return new Map(discovered.map((row) => [`${row.credentialId}:${row.toolName}`, storedTool(row)]));
 }
 
 export async function searchMcpToolKeys(teamId: number, search: string): Promise<string[]> {

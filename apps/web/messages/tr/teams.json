@@ -545,6 +545,8 @@
     "previousNotStored": "Önceden onaylanan tanım saklanmamış.",
     "definitionDescriptionLabel": "Açıklama",
     "definitionSchemaLabel": "Girdi şeması",
+    "serverAddressLabel": "Sunucu adresi",
+    "serverAddressPathChanged": "Yol veya sorgu değişti.",
     "noDescription": "Açıklama yok",
     "changedBadge": "Değişti"
   },

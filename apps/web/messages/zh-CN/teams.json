@@ -545,6 +545,8 @@
     "previousNotStored": "未保存先前已批准的定义。",
     "definitionDescriptionLabel": "描述",
     "definitionSchemaLabel": "输入模式",
+    "serverAddressLabel": "服务器地址",
+    "serverAddressPathChanged": "路径或查询参数已更改。",
     "noDescription": "无描述",
     "changedBadge": "已变更"
   },

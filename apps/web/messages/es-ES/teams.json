@@ -545,6 +545,8 @@
     "previousNotStored": "No se guardó la definición aprobada anteriormente.",
     "definitionDescriptionLabel": "Descripción",
     "definitionSchemaLabel": "Esquema de entrada",
+    "serverAddressLabel": "Dirección del servidor",
+    "serverAddressPathChanged": "Cambió la ruta o la consulta.",
     "noDescription": "Sin descripción",
     "changedBadge": "Cambiado"
   },

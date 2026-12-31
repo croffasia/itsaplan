@@ -70,6 +70,7 @@ const baseTool: ConfiguredTool = {
   supported: false,
   definitionChanged: true,
   approvedDefinition: {
+    serverOrigin: 'https://orders.example.com',
     description: 'Looks up an order by ID.',
     inputSchema: {
       type: 'object',
@@ -78,6 +79,8 @@ const baseTool: ConfiguredTool = {
     },
   },
   pendingDefinition: {
+    serverOrigin: 'https://orders.example.com',
+    serverChanged: false,
     description: 'Looks up an order by ID or customer email.',
     inputSchema: {
       type: 'object',
@@ -132,4 +135,33 @@ it('shows the updated definition with a note when the previous definition was no
   assert.match(text, /previously approved definition was not stored/i);
   assert.match(text, /Looks up an order by ID or customer email\./);
   assert.doesNotMatch(text, /Previously approved/);
+});
+
+it('shows the previous and the updated server address when it changed', async () => {
+  await renderDialog(
+    {
+      ...baseTool,
+      pendingDefinition: {
+        ...baseTool.approvedDefinition!,
+        serverOrigin: 'https://other.example.net',
+        serverChanged: true,
+        definitionHash: 'hash-v3',
+      },
+    },
+    () => {},
+  );
+
+  const text = document.body.textContent ?? '';
+  assert.match(text, /https:\/\/orders\.example\.com/);
+  assert.match(text, /Server addressChangedhttps:\/\/other\.example\.net/);
+  assert.doesNotMatch(text, /Path or query changed/);
+});
+
+it('says so when only the path or the query of the address changed', async () => {
+  const { pendingDefinition } = baseTool;
+  await renderDialog(
+    { ...baseTool, pendingDefinition: { ...pendingDefinition!, serverChanged: true } },
+    () => {},
+  );
+  assert.match(document.body.textContent ?? '', /Path or query changed\./);
 });

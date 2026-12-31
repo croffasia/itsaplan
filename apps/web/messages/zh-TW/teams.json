@@ -545,6 +545,8 @@
     "previousNotStored": "未儲存先前已核准的定義。",
     "definitionDescriptionLabel": "描述",
     "definitionSchemaLabel": "輸入結構描述",
+    "serverAddressLabel": "伺服器位址",
+    "serverAddressPathChanged": "路徑或查詢參數已變更。",
     "noDescription": "無描述",
     "changedBadge": "已變更"
   },

@@ -245,6 +245,6 @@ export const approvalActionsQuery = t.Object({
 });
 
 export const setApprovalActionsBody = t.Object({
-  actions: t.Array(t.String({ minLength: 1, maxLength: 200 }), { minItems: 1, maxItems: 500 }),
+  actions: t.Array(t.String({ minLength: 1, maxLength: 250 }), { minItems: 1, maxItems: 500 }),
   ask: t.Boolean(),
 });

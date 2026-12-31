@@ -7,11 +7,15 @@ import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 // display. (Distinct from AgentTool, which is a built-in
 // capability tool in the agent's Actions list.)
 export interface ToolDefinitionSnapshot {
+  // The server's address without its path and query, which can hold a token.
+  serverOrigin: string;
   description: string;
   inputSchema: Record<string, unknown>;
 }
 
 export interface PendingToolDefinition extends ToolDefinitionSnapshot {
+  // Whether the address changed since the approval, its path and query included.
+  serverChanged: boolean;
   definitionHash: string;
 }
 

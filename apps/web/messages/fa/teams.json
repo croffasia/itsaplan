@@ -545,6 +545,8 @@
     "previousNotStored": "تعریف تأییدشده قبلی ذخیره نشده بود.",
     "definitionDescriptionLabel": "توضیحات",
     "definitionSchemaLabel": "طرح ورودی",
+    "serverAddressLabel": "نشانی سرور",
+    "serverAddressPathChanged": "مسیر یا پرس‌وجو تغییر کرده است.",
     "noDescription": "بدون توضیح",
     "changedBadge": "تغییریافته"
   },

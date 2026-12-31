@@ -545,6 +545,8 @@
     "previousNotStored": "The previously approved definition was not stored.",
     "definitionDescriptionLabel": "Description",
     "definitionSchemaLabel": "Input schema",
+    "serverAddressLabel": "Server address",
+    "serverAddressPathChanged": "Path or query changed.",
     "noDescription": "No description",
     "changedBadge": "Changed"
   },

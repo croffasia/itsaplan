@@ -4,6 +4,7 @@ import Modal from '@/components/common/overlay/Modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { ToolServerAddress } from './ToolServerAddress';
 
 function formatSchema(schema: Record<string, unknown>): string {
   return JSON.stringify(schema, null, 2);
@@ -59,6 +60,7 @@ export function ToolApproveDialog({
               <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {t('previousDefinition')}
               </h3>
+              <ToolServerAddress origin={approved.serverOrigin} />
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">
                   {t('definitionDescriptionLabel')}
@@ -86,6 +88,11 @@ export function ToolApproveDialog({
               <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">
                 {t('updatedDefinition')}
               </h3>
+              <ToolServerAddress
+                origin={pending.serverOrigin}
+                changed={pending.serverChanged}
+                previousOrigin={approved?.serverOrigin}
+              />
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5">
                   <p className="text-xs font-medium text-muted-foreground">

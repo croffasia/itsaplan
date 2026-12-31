@@ -1402,7 +1402,6 @@ export const mcpServerTool = pgTable(
     toolName: text('tool_name').notNull(),
     description: text('description').notNull().default(''),
     inputSchema: jsonb('input_schema').notNull().default({}),
-    definitionHash: text('definition_hash').notNull(),
     discoveredAt: timestamp('discovered_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -1934,7 +1933,7 @@ export const agentTool = pgTable(
     }),
     // SHA-256 of (server url, name, description, inputSchema) approved when a custom MCP tool is enabled.
     definitionHash: text('definition_hash'),
-    // Snapshot of the approved { description, inputSchema } so a changed tool can be diffed before re-approval.
+    // Snapshot of the approved { serverOrigin, description, inputSchema } so a changed tool can be diffed before re-approval.
     approvedDefinition: jsonb('approved_definition'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

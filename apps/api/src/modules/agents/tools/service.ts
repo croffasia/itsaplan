@@ -1,4 +1,4 @@
-import { db, agentTool, agentToolLink, integrationCredential, mcpServerTool } from '@repo/db';
+import { db, agentTool, agentToolLink, integrationCredential } from '@repo/db';
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import {
@@ -29,6 +29,7 @@ import {
   mcpToolName,
   searchMcpToolKeys,
   syncDiscoveredMcpTool,
+  type StoredMcpServerTool,
   warnMcpServer,
 } from '../integrations/mcp-tools';
 import { getCredentialById } from '../integrations/service';
@@ -42,11 +43,14 @@ import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './exten
 // each row and adds its integration and its credential's label for display.
 
 export interface ToolDefinitionSnapshot {
+  // Without the path and query, which can hold a token.
+  serverOrigin: string;
   description: string;
   inputSchema: Record<string, unknown>;
 }
 
 export interface PendingToolDefinition extends ToolDefinitionSnapshot {
+  serverChanged: boolean;
   definitionHash: string;
 }
 
@@ -98,12 +102,18 @@ type StoredRow = {
 
 function parseDefinitionSnapshot(raw: unknown): ToolDefinitionSnapshot | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const obj = raw as { description?: unknown; inputSchema?: unknown };
-  if (typeof obj.description !== 'string') return null;
+  const obj = raw as { serverOrigin?: unknown; description?: unknown; inputSchema?: unknown };
+  if (typeof obj.serverOrigin !== 'string' || typeof obj.description !== 'string') return null;
   return {
+    serverOrigin: obj.serverOrigin,
     description: obj.description,
     inputSchema: asInputSchema(obj.inputSchema),
   };
+}
+
+function snapshotOf(discovered: StoredMcpServerTool): ToolDefinitionSnapshot {
+  const { serverUrl, description, inputSchema } = discovered;
+  return { serverOrigin: new URL(serverUrl).origin, description, inputSchema };
 }
 
 // The tools a source defines among the rows of one team.
@@ -147,8 +157,11 @@ async function describeRows(teamId: number, rows: StoredRow[]): Promise<AgentToo
         pendingDefinition:
           definitionChanged && discovered
             ? {
-                description: discovered.description,
-                inputSchema: discovered.inputSchema,
+                ...snapshotOf(discovered),
+                serverChanged:
+                  !!approved &&
+                  mcpToolDefinitionHash(discovered.serverUrl, { name, ...approved }) !==
+                    definitionHash,
                 definitionHash: discovered.definitionHash,
               }
             : null,
@@ -274,10 +287,7 @@ export async function createAgentTool(
     const discovered = await findMcpServerTool(credentialId, toolName);
     if (!discovered) throw new HttpError(400, `Unknown MCP tool: ${toolName}`);
     definitionHash = discovered.definitionHash;
-    approvedDefinition = {
-      description: discovered.description,
-      inputSchema: discovered.inputSchema,
-    };
+    approvedDefinition = snapshotOf(discovered);
   } else {
     const tool = getTool(input.toolKey);
     if (!tool) throw new HttpError(400, `Unknown tool: ${input.toolKey}`);
@@ -316,54 +326,29 @@ export async function approveAgentTool(
   teamId: number,
   expectedHash: string,
 ): Promise<AgentToolRow | null> {
-  const found = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({
-        id: agentTool.id,
-        toolKey: agentTool.toolKey,
-        credentialId: agentTool.credentialId,
-      })
-      .from(agentTool)
-      .where(and(eq(agentTool.id, id), eq(agentTool.teamId, teamId)));
-    if (!row) return false;
-    if (!isMcpToolKey(row.toolKey) || row.credentialId == null) {
-      throw new HttpError(400, 'Only custom MCP server tools can be approved');
-    }
-    const [discovered] = await tx
-      .select({
-        description: mcpServerTool.description,
-        inputSchema: mcpServerTool.inputSchema,
-        definitionHash: mcpServerTool.definitionHash,
-      })
-      .from(mcpServerTool)
-      .where(
-        and(
-          eq(mcpServerTool.credentialId, row.credentialId),
-          eq(mcpServerTool.toolName, mcpToolName(row.toolKey)),
-        ),
-      );
-    if (!discovered) {
-      throw new HttpError(400, 'Tool is no longer available on the MCP server');
-    }
-    if (discovered.definitionHash !== expectedHash) {
-      throw new HttpError(
-        409,
-        'The tool definition changed again. Review the latest definition before approving.',
-      );
-    }
-    await tx
-      .update(agentTool)
-      .set({
-        definitionHash: discovered.definitionHash,
-        approvedDefinition: {
-          description: discovered.description,
-          inputSchema: asInputSchema(discovered.inputSchema),
-        },
-      })
-      .where(and(eq(agentTool.id, id), eq(agentTool.teamId, teamId)));
-    return true;
-  });
-  return found ? getAgentToolById(id, teamId) : null;
+  const [row] = await db
+    .select({ toolKey: agentTool.toolKey, credentialId: agentTool.credentialId })
+    .from(agentTool)
+    .where(and(eq(agentTool.id, id), eq(agentTool.teamId, teamId)));
+  if (!row) return null;
+  if (!isMcpToolKey(row.toolKey) || row.credentialId == null) {
+    throw new HttpError(400, 'Only custom MCP server tools can be approved');
+  }
+  const discovered = await findMcpServerTool(row.credentialId, mcpToolName(row.toolKey));
+  if (!discovered) {
+    throw new HttpError(400, 'Tool is no longer available on the MCP server');
+  }
+  if (discovered.definitionHash !== expectedHash) {
+    throw new HttpError(
+      409,
+      'The tool definition changed again. Review the latest definition before approving.',
+    );
+  }
+  await db
+    .update(agentTool)
+    .set({ definitionHash: expectedHash, approvedDefinition: snapshotOf(discovered) })
+    .where(and(eq(agentTool.id, id), eq(agentTool.teamId, teamId)));
+  return getAgentToolById(id, teamId);
 }
 
 export async function deleteAgentTool(id: number, teamId: number): Promise<boolean> {
@@ -392,6 +377,7 @@ interface AgentToolForRunRow {
   toolKey: string;
   credentialId: number | null;
   definitionHash: string | null;
+  credentialLabel: string | null;
   credential: ToolConfig;
 }
 
@@ -402,6 +388,7 @@ async function listAgentToolsForRunWithCredential(agentId: number): Promise<Agen
       toolKey: agentTool.toolKey,
       credentialId: agentTool.credentialId,
       definitionHash: agentTool.definitionHash,
+      credentialLabel: integrationCredential.label,
       ciphertext: integrationCredential.ciphertext,
       iv: integrationCredential.iv,
       authTag: integrationCredential.authTag,
@@ -411,11 +398,8 @@ async function listAgentToolsForRunWithCredential(agentId: number): Promise<Agen
     .leftJoin(integrationCredential, eq(integrationCredential.id, agentTool.credentialId))
     .where(eq(agentToolLink.agentId, agentId))
     .orderBy(agentTool.id);
-  return rows.map(({ id, toolKey, credentialId, definitionHash, ciphertext, iv, authTag }) => ({
-    id,
-    toolKey,
-    credentialId,
-    definitionHash,
+  return rows.map(({ ciphertext, iv, authTag, ...row }) => ({
+    ...row,
     credential:
       ciphertext && iv && authTag
         ? (JSON.parse(decryptSecret({ ciphertext, iv, authTag })) as ToolConfig)
@@ -500,13 +484,13 @@ async function loadMcpToolsForRun(
           warnMcpServer(
             `skipping tool "${def.name}" on credential ${credentialId}: definition changed`,
           );
-          await syncDiscoveredMcpTool(credentialId, server.url, def).catch(() => {});
+          await syncDiscoveredMcpTool(credentialId, def).catch(() => {});
           continue;
         }
         out.push({
           id: row.id,
           action: row.toolKey,
-          title: def.name,
+          title: `${def.name} (${row.credentialLabel})`,
           effect: MCP_TOOL_EFFECT,
           definitionHash: row.definitionHash,
           name: mcpRuntimeName(credentialId, def.name),

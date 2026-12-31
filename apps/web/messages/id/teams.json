@@ -545,6 +545,8 @@
     "previousNotStored": "Definisi yang disetujui sebelumnya tidak tersimpan.",
     "definitionDescriptionLabel": "Deskripsi",
     "definitionSchemaLabel": "Skema input",
+    "serverAddressLabel": "Alamat server",
+    "serverAddressPathChanged": "Path atau kueri berubah.",
     "noDescription": "Tidak ada deskripsi",
     "changedBadge": "Berubah"
   },

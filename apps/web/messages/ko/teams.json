@@ -545,6 +545,8 @@
     "previousNotStored": "이전에 승인된 정의가 저장되어 있지 않습니다.",
     "definitionDescriptionLabel": "설명",
     "definitionSchemaLabel": "입력 스키마",
+    "serverAddressLabel": "서버 주소",
+    "serverAddressPathChanged": "경로 또는 쿼리가 변경되었습니다.",
     "noDescription": "설명 없음",
     "changedBadge": "변경됨"
   },

@@ -1933,6 +1933,13 @@
       "when": 1798741321216,
       "tag": "0275_approval_tool_definition",
       "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1798744048421,
+      "tag": "0276_mcp_tool_hash_from_address",
+      "breakpoints": true
     }
   ]
 }

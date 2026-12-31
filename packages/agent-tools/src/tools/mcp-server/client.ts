@@ -13,6 +13,7 @@ export const MCP_MAX_PAGES = 10;
 
 const MAX_TOOL_NAME_LEN = 200;
 const MAX_TOOL_DESC_LEN = 4096;
+const MAX_SCHEMA_DEPTH = 100;
 const MAX_SESSION_ID_LEN = 512;
 const MAX_PROTOCOL_VERSION_LEN = 64;
 
@@ -138,6 +139,11 @@ function normalizeSchema(raw: unknown): Record<string, unknown> {
     return { type: 'object', ...(raw as Record<string, unknown>) };
   }
   return { type: 'object', properties: {} };
+}
+
+function isDeeperThan(value: unknown, levels: number): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  return levels === 0 || Object.values(value).some((child) => isDeeperThan(child, levels - 1));
 }
 
 function truncateText(text: string, maxChars: number): string {
@@ -319,6 +325,8 @@ export class McpClient {
         if (!name || name.length > MAX_TOOL_NAME_LEN || hasControlChar(name) || seen.has(name)) {
           continue;
         }
+        // Code that walks a schema recursively would overflow the stack.
+        if (isDeeperThan(raw.inputSchema, MAX_SCHEMA_DEPTH)) continue;
         seen.add(name);
         tools.push({
           name,

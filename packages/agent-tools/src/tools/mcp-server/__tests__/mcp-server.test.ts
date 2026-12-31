@@ -314,6 +314,24 @@ describe('McpClient Streamable HTTP', () => {
     });
   });
 
+  it('leaves out a tool whose input schema nests too deep', async () => {
+    const nested = (levels: number) => `${'{"items":'.repeat(levels)}{}${'}'.repeat(levels)}`;
+    const url = startServer(async (req) => {
+      const { id, method } = (await req.json()) as { id?: number; method: string };
+      const tools = [
+        `{"name":"deepest","inputSchema":${nested(99)}}`,
+        `{"name":"too_deep","inputSchema":${nested(100)}}`,
+        `{"name":"hostile","inputSchema":${nested(60_000)}}`,
+      ];
+      const result = method === 'tools/list' ? `{"tools":[${tools.join(',')}]}` : '{}';
+      return new Response(`{"jsonrpc":"2.0","id":${id},"result":${result}}`);
+    });
+    await withEnv({ NODE_ENV: 'development' }, async () => {
+      const client = new McpClient({ url, headers: {} });
+      expect((await client.listTools()).map((tool) => tool.name)).toEqual(['deepest']);
+    });
+  });
+
   it('verifyMcpServer distinguishes valid, rejected (401/403), and unavailable (500)', async () => {
     let mode: 'ok' | 'unauth' | 'down' = 'ok';
     const url = startServer(async (req) => {

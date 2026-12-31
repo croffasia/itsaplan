@@ -9,6 +9,7 @@ import { toolText } from '../chat-parts';
 import { errorMessage } from '../core/helpers/errors';
 import { actFor } from '../core/run-initiator';
 import { grantedActions, toolMeta } from '../core/runtime/tools/catalog';
+import { isMcpToolKey } from '../integrations/mcp-tools';
 import { agentToolSet } from '../tools/service';
 import { isOnWorkItems, mayBeAssigned, outsideLocked, pickAssignee } from './access';
 import { continueRun } from './continue';
@@ -163,7 +164,14 @@ async function call(
   }
   const tools = await agentToolSet(agent, { runId: row.runId ?? undefined });
   const tool = tools.find(({ id }) => id === row.agentToolId);
-  if (!tool) throw new HttpError(404, 'The agent no longer has this tool');
+  if (!tool) {
+    throw new HttpError(
+      404,
+      isMcpToolKey(row.action)
+        ? 'The tool was removed or changed, or its server did not answer'
+        : 'The agent no longer has this tool',
+    );
+  }
   if ((tool.definitionHash ?? null) !== row.toolDefinitionHash) {
     throw new HttpError(409, 'The tool or its server address changed after the agent asked');
   }

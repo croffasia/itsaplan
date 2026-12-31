@@ -545,6 +545,8 @@
     "previousNotStored": "لم يتم حفظ التعريف المعتمد سابقاً.",
     "definitionDescriptionLabel": "الوصف",
     "definitionSchemaLabel": "مخطط الإدخال",
+    "serverAddressLabel": "عنوان الخادم",
+    "serverAddressPathChanged": "تغيّر المسار أو الاستعلام.",
     "noDescription": "لا يوجد وصف",
     "changedBadge": "متغيّر"
   },

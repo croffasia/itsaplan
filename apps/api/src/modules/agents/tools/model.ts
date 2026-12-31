@@ -31,12 +31,21 @@ export const ToolMetaListResponse = t.Array(ToolMetaResponse);
 
 export const ToolEffectSchema = t.UnionEnum(['write', 'send', 'delete']);
 
+const serverOrigin = t.String({
+  description: "The server's address without its path and query, which can hold a token.",
+});
+
 const ToolDefinitionSnapshotResponse = t.Object({
+  serverOrigin,
   description: t.String(),
   inputSchema: t.Any(),
 });
 
 const PendingToolDefinitionResponse = t.Object({
+  serverOrigin,
+  serverChanged: t.Boolean({
+    description: 'Whether the address changed since the approval, its path and query included.',
+  }),
   description: t.String(),
   inputSchema: t.Any(),
   definitionHash: t.String(),

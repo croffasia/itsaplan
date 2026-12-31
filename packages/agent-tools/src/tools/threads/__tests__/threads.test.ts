@@ -5,7 +5,7 @@ import { threads } from '..';
 import { MEDIA_FIELDS, PENDING_REPLY_FIELDS, REPLY_FIELDS } from '../client';
 import { threadsDelete } from '../delete';
 import { threadsGetPost } from '../get-post';
-import { threadsMediaInsights } from '../insights';
+import { threadsMediaInsights, threadsUserInsights } from '../insights';
 import { threadsManagePendingReply, threadsManageReply } from '../manage-reply';
 import { threadsGetConversation, threadsListReplies, threadsPendingReplies } from '../replies';
 
@@ -110,6 +110,63 @@ describe('threads', () => {
     );
     expect(sent.searchParams.get('media_type')).toBeNull();
     expect(sent.searchParams.get('auto_publish_text')).toBeNull();
+  });
+
+  it('sums the daily views and reads clicks and demographics in account insights', async () => {
+    const data = [
+      {
+        name: 'views',
+        period: 'day',
+        values: [
+          { value: 10, end_time: '2026-12-01T08:00:00+0000' },
+          { value: 20, end_time: '2026-12-02T08:00:00+0000' },
+          { value: 30, end_time: '2026-12-03T08:00:00+0000' },
+        ],
+      },
+      { name: 'likes', period: 'day', total_value: { value: 7 } },
+      {
+        name: 'clicks',
+        period: 'day',
+        link_total_values: [
+          { value: 11, link_url: 'https://example.com/a' },
+          { value: 4, link_url: 'https://example.com/b' },
+        ],
+      },
+      {
+        name: 'follower_demographics',
+        period: 'lifetime',
+        total_value: {
+          breakdowns: [
+            {
+              dimension_keys: ['country'],
+              results: [
+                { dimension_values: ['US'], value: 120 },
+                { dimension_values: ['ES'], value: 30 },
+              ],
+            },
+          ],
+        },
+      },
+    ];
+    fetchSpy.mockResolvedValue(Response.json({ data }));
+
+    const result = await threadsUserInsights.execute(credential, {
+      metric: 'views,likes,clicks,follower_demographics',
+      breakdown: 'country',
+    });
+    expect(result).toEqual({
+      metrics: { views: 60, likes: 7, clicks: 15, follower_demographics: { US: 120, ES: 30 } },
+      raw: data,
+    });
+  });
+
+  it('reads a post lifetime metric from its single value', async () => {
+    const data = [{ name: 'likes', period: 'lifetime', values: [{ value: 9 }] }];
+    fetchSpy.mockResolvedValue(Response.json({ data }));
+    expect(await threadsMediaInsights.execute(credential, { mediaId: ID })).toEqual({
+      metrics: { likes: 9 },
+      raw: data,
+    });
   });
 
   it('accepts the default field sets in every field list', () => {

@@ -34,6 +34,7 @@ import { copyRepositoryFiles } from './attachment-sync';
 import {
   PROVIDER_LABEL,
   hostActor,
+  providerKeys,
   type DeliveryOrigin,
   type GitProviderKey,
   type IssueCommentEvent,
@@ -85,11 +86,6 @@ function synced(
   row: Omit<SyncedRepository, 'issueSync'> & { issueSync: string },
 ): SyncedRepository {
   return { ...row, issueSync: row.issueSync === 'two_way' ? 'two_way' : 'one_way' };
-}
-
-// A Forgejo server labels its deliveries 'forgejo' even on a connection saved as Gitea.
-function providerKeys(key: GitProviderKey): string[] {
-  return key === 'gitea' || key === 'forgejo' ? ['gitea', 'forgejo'] : [key];
 }
 
 // The repository of the project a delivery came from, while its issue sync is on. A

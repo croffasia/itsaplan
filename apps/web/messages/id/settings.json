@@ -148,6 +148,9 @@
     "ownerOnly": "Hanya pemilik proyek yang mengubah nama dan deskripsi.",
     "features": "Fitur",
     "featuresHint": "Bagian yang ditampilkan proyek ini. Menonaktifkannya akan menyembunyikan bagian tersebut tanpa menghapus isinya.",
+    "featuresAdminOnly": "Pemilik proyek, atau pemilik atau manajer timnya, yang menyalakan dan mematikan bagian ini.",
+    "statusOn": "Aktif",
+    "statusOff": "Nonaktif",
     "featureHints": {
       "dashboards": "Bagan dan metrik pada dasbor yang disimpan.",
       "initiatives": "Grup issue yang dipantau sebagai satu unit pekerjaan.",

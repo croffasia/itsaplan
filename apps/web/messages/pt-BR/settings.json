@@ -148,6 +148,9 @@
     "ownerOnly": "Só um proprietário do projeto altera o nome e a descrição.",
     "features": "Recursos",
     "featuresHint": "Seções que este projeto mostra. Desativar uma a oculta e mantém seu conteúdo.",
+    "featuresAdminOnly": "Um proprietário do projeto, ou um dono ou gerente do time dele, liga e desliga estas seções.",
+    "statusOn": "Ligado",
+    "statusOff": "Desligado",
     "featureHints": {
       "dashboards": "Gráficos e métricas em dashboards salvos.",
       "initiatives": "Grupos de issues acompanhados como uma peça de trabalho.",

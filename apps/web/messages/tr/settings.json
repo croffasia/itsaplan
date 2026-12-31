@@ -148,6 +148,9 @@
     "ownerOnly": "Adı ve açıklamayı yalnızca bir proje sahibi değiştirir.",
     "features": "Özellikler",
     "featuresHint": "Bu projenin gösterdiği bölümler. Birini kapatmak onu gizler ancak içeriğini korur.",
+    "featuresAdminOnly": "Bu bölümleri bir proje sahibi ya da takımının bir sahibi veya yöneticisi açıp kapatır.",
+    "statusOn": "Açık",
+    "statusOff": "Kapalı",
     "featureHints": {
       "dashboards": "Kayıtlı gösterge panellerindeki grafikler ve metrikler.",
       "initiatives": "Tek bir çalışma olarak takip edilen iş grupları.",

@@ -148,6 +148,9 @@
     "ownerOnly": "Solo un proprietario del progetto cambia nome e descrizione.",
     "features": "Funzionalità",
     "featuresHint": "Le sezioni che questo progetto mostra. Disattivarne una la nasconde e ne mantiene il contenuto.",
+    "featuresAdminOnly": "Un proprietario del progetto, o un proprietario o un manager della sua squadra, attiva e disattiva queste sezioni.",
+    "statusOn": "Attivo",
+    "statusOff": "Disattivo",
     "featureHints": {
       "dashboards": "Grafici e metriche su dashboard salvate.",
       "initiatives": "Gruppi di issue tracciati come un unico pezzo di lavoro.",

@@ -60,7 +60,7 @@
     },
     "telegram": {
       "label": "Telegram",
-      "description": "Bot yang dihubungkan pengguna ke akun Telegram mereka, dan bot yang mengirimkan notifikasi Telegram untuk proyek yang tidak menetapkan bot sendiri."
+      "description": "Bot yang dihubungkan pengguna ke akun Telegram mereka, dan bot yang mengirimkan notifikasi Telegram untuk workspace dan tim yang tidak menetapkan bot sendiri."
     },
     "slack": {
       "label": "Slack",

@@ -60,7 +60,7 @@
     },
     "telegram": {
       "label": "Telegram",
-      "description": "設定使用者關聯 Telegram 帳號所用的機器人，以及專案未單獨設定時傳送通知的機器人。"
+      "description": "設定使用者關聯 Telegram 帳號所用的機器人，以及工作區和團隊未單獨設定時傳送通知的機器人。"
     },
     "slack": {
       "label": "Slack",

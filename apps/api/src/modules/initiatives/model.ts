@@ -69,7 +69,8 @@ const homeQueryFields = {
     t.String({
       description:
         'Comma-separated project ids. Narrows the list to the initiatives holding their ' +
-        'issues, and those their teams lead that hold no issue of the lead team’s open projects.',
+        'issues, and those their teams lead that hold no issue of the lead team’s open ' +
+        'projects you read issues in.',
     }),
   ),
 };

@@ -262,7 +262,7 @@ export async function assertProjectColumn(
   if (!rows[0]) throw new HttpError(400, 'Unknown column');
 }
 
-// The project's first column, or its first column of the given state type.
+// The project's first column on the board, or its first column of the given state type.
 export async function firstColumnId(projectId: number, stateType?: string): Promise<number | null> {
   const rows = await db
     .select({ id: projectColumn.id })
@@ -273,7 +273,7 @@ export async function firstColumnId(projectId: number, stateType?: string): Prom
         stateType ? eq(projectColumn.stateType, stateType) : undefined,
       ),
     )
-    .orderBy(asc(projectColumn.position))
+    .orderBy(stateTypeOrder(projectColumn.stateType), asc(projectColumn.position))
     .limit(1);
   return rows[0]?.id ?? null;
 }

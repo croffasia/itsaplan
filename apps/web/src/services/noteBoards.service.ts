@@ -11,7 +11,7 @@ export function useNoteBoardQuery(projectKey: string | null, boardId: number | n
   const [opened, setOpened] = useState<{ projectKey: string; boardId: number } | null>(null);
   const active = projectKey != null && boardId != null;
   const opening = opened?.boardId !== boardId || opened?.projectKey !== projectKey;
-  const { data, isError, error, isFetching, isFetchedAfterMount } = useQuery({
+  const { data, isError, error, isFetching, isFetchedAfterMount, refetch } = useQuery({
     queryKey,
     queryFn: ({ signal }) => getNoteBoard(projectKey!, boardId!, signal),
     enabled: active && (!opening || !saving),
@@ -21,5 +21,5 @@ export function useNoteBoardQuery(projectKey: string | null, boardId: number | n
   else if (active && opening && !saving && isFetchedAfterMount && !isFetching && !isError && data) {
     setOpened({ projectKey, boardId });
   }
-  return { data: active && !opening ? data : undefined, isError, error };
+  return { data: active && !opening ? data : undefined, isError, error, refetch };
 }

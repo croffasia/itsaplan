@@ -5,7 +5,10 @@ import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
-import { accessErrors, errors } from '#shared/responses';
+import { boundProjectIds, isMcpRequest } from '#shared/mcp-request';
+import { paginate } from '#shared/pagination';
+import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { addWorkspaceMemberToTeam } from '#modules/teams/service';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
 import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
 import { WorkspaceSlackSettingsBody, WorkspaceSlackSettingsResponse } from '#modules/slack/model';
@@ -33,12 +36,15 @@ import {
   WorkspaceCandidateListResponse,
   WorkspaceListResponse,
   WorkspaceManagerListResponse,
+  WorkspaceMemberPageResponse,
   WorkspaceResponse,
   addManagerBody,
+  addWorkspaceMemberToTeamBody,
   scimGroupParams,
   searchQuery,
   updateWorkspaceBody,
   workspaceManagerParams,
+  workspaceMemberQuery,
   workspaceParams,
 } from './model';
 import { assertWorkspaceDeletionOn } from './deletion';
@@ -49,11 +55,18 @@ import {
   getWorkspace,
   listManagerCandidates,
   listManagers,
+  listWorkspaceMembers,
   listWorkspaces,
   removeAdmin,
   replaceWorkspaceAvatar,
   updateWorkspace,
 } from './service';
+
+function assertDirectoryAccess(headers: Headers) {
+  if (boundProjectIds(headers) || isMcpRequest(headers)) {
+    throw new HttpError(403, 'Workspace membership management is unavailable to tools');
+  }
+}
 
 // A workspace owns teams. Only its owner and admins manage it; everyone else sees it
 // through the teams they are in. No route creates one: sign-up and sign-in make each
@@ -220,6 +233,49 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
         summary: 'Update Discord settings',
         description:
           'Turn Discord notifications on or off for the workspace, and send them through the instance application or one of its own. A new bot token is verified with Discord before it is stored.',
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/members',
+    ({ standing, query, request }) => {
+      assertDirectoryAccess(request.headers);
+      return paginate(query, (window) =>
+        listWorkspaceMembers(standing, { ...window, search: query.search }),
+      );
+    },
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      query: workspaceMemberQuery,
+      response: { 200: WorkspaceMemberPageResponse, ...commonErrors },
+      detail: {
+        summary: 'List workspace members',
+        description:
+          'Active people and their direct team memberships. Workspace owner and admins only.',
+      },
+    },
+  )
+
+  .post(
+    '/workspaces/:workspaceId/members/:userId/teams',
+    async ({ standing, params, body, request }) => {
+      assertDirectoryAccess(request.headers);
+      await addWorkspaceMemberToTeam(standing.workspaceId, standing.userId, params.userId, body);
+      return noContent();
+    },
+    {
+      workspaceManager: true,
+      params: workspaceManagerParams,
+      body: addWorkspaceMemberToTeamBody,
+      response: { 204: t.Void(), ...errors(400, 401, 403, 404, 409) },
+      detail: {
+        summary: 'Add a workspace member to a team',
+        description:
+          'Add an existing person as a member without an invitation. You must manage the ' +
+          'workspace and run the team. Set fromTeamId to also remove them from a team you ' +
+          'own and from its projects in the same transaction.',
       },
     },
   )

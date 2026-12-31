@@ -912,6 +912,19 @@
       "ownerOnly": "Nur der Inhaber legt fest, welche Teams teilen können.",
       "saved": "Freigabeeinstellungen gespeichert"
     },
+    "members": {
+      "title": "Mitglieder",
+      "description": "Wähle eine Person, um ihre Teams und Projektrollen zu verwalten.",
+      "readOnly": "Nur Teaminhaber und Teamleiter können den Zugriff ändern.",
+      "add": "Zum Team hinzufügen",
+      "move": "In ein anderes Team verschieben",
+      "confirmMove": "Verschieben",
+      "moveTitle": "{name} zu {team} verschieben?",
+      "moveDescription": "Die Person verlässt {source} und alle zugehörigen Projekte. Ihre Aufgaben bleiben ihr zugewiesen. Sie tritt {team} als Mitglied bei.",
+      "moved": "{name} zu {team} verschoben",
+      "added": "{name} zu {team} hinzugefügt",
+      "noTeams": "Noch keine Teams"
+    },
     "managers": {
       "title": "Manager",
       "description": "Der Inhaber und Manager verwalten den Workspace.",

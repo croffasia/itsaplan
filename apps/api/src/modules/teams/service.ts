@@ -27,11 +27,13 @@ import {
   user,
   workspace,
   workspaceManager,
+  type DbExecutor,
 } from '@repo/db';
 import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
+import { scimProtectsMembership } from './provisioning';
 import { getLimits } from '#shared/limits';
 import { forgetWorkspaceLocks, lockedWorkspaceIds } from '#shared/workspace-locks';
 import {
@@ -63,6 +65,7 @@ import {
 import { deleteObjects } from '@repo/storage';
 import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 import {
+  activeWorkspacePerson,
   assertMayCreateTeam,
   projectGrant,
   workspaceGrant,
@@ -942,8 +945,11 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // The people across the workspace's teams, which is what a seat ceiling counts. An
 // agent's bot user sits in a member list but takes no seat.
-export async function listSeatHolderIds(workspaceId: number): Promise<string[]> {
-  const rows = await db
+export async function listSeatHolderIds(
+  workspaceId: number,
+  executor: DbExecutor = db,
+): Promise<string[]> {
+  const rows = await executor
     .selectDistinct({ userId: teamMember.userId })
     .from(teamMember)
     .innerJoin(team, eq(team.id, teamMember.teamId))
@@ -956,8 +962,17 @@ export async function listSeatHolderIds(workspaceId: number): Promise<string[]> 
 export async function assertSeatFree(teamId: number, userId: string): Promise<void> {
   const workspaceId = await teamWorkspaceId(teamId, db);
   const { maxSeats } = await getLimits(workspaceId);
+  await checkSeat(db, workspaceId, userId, maxSeats);
+}
+
+async function checkSeat(
+  executor: DbExecutor,
+  workspaceId: number,
+  userId: string,
+  maxSeats: number,
+) {
   if (maxSeats === 0) return;
-  const holders = await listSeatHolderIds(workspaceId);
+  const holders = await listSeatHolderIds(workspaceId, executor);
   if (!holders.includes(userId) && holders.length >= maxSeats) {
     throw new HttpError(409, `The workspace has no free seats out of ${maxSeats}`);
   }
@@ -1312,20 +1327,18 @@ async function dropTeamMembership(tx: Transaction, teamId: number, userId: strin
     .where(and(eq(teamMember.teamId, teamId), eq(teamMember.userId, userId)));
 }
 
-// A membership the SCIM group reconciliation owns ends at the identity provider: the
-// next sync would put it back, and dropping it here would take the project memberships
-// that same sync granted with it. Only the plain member rows it writes — a rank raised
-// by hand is the team's, and the reconciliation leaves those alone too.
 async function assertNotProvisioned(
   tx: Transaction,
   teamId: number,
   userId: string,
 ): Promise<void> {
-  const [row] = await tx
-    .select({ role: teamMember.role, source: teamMember.source })
+  const [managed] = await tx
+    .select({ id: teamMember.teamId })
     .from(teamMember)
-    .where(and(eq(teamMember.teamId, teamId), eq(teamMember.userId, userId)));
-  if (row?.source === 'scim' && row.role === 'member') {
+    .where(
+      and(eq(teamMember.teamId, teamId), eq(teamMember.userId, userId), scimProtectsMembership(tx)),
+    );
+  if (managed) {
     throw new HttpError(409, 'This membership is managed by SCIM');
   }
 }
@@ -1339,18 +1352,86 @@ export async function removeTeamMember(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.select({ id: team.id }).from(team).where(eq(team.id, teamId)).for('update');
-    if ((await actorStandingInTransaction(tx, teamId, actorId)) !== 'owner') {
-      throw new HttpError(403, 'Only a team owner can remove members');
-    }
-    if (userId === actorId) throw new HttpError(409, 'Leave the team instead of removing yourself');
-    const current = await membershipInTransaction(tx, teamId, userId);
-    if (!current) throw new HttpError(404, 'Member not found');
-    if (current === 'agent')
-      throw new HttpError(409, 'An agent is removed with its agent settings');
-    if (current === 'owner') await assertKeepsAnOwner(tx, teamId);
-    await assertNotProvisioned(tx, teamId, userId);
-    await assertLeavesNoProjectOwnerless(tx, teamId, userId, 'They');
+    await assertCanRemoveMember(tx, teamId, actorId, userId);
     await dropTeamMembership(tx, teamId, userId);
+  });
+}
+
+async function assertCanRemoveMember(
+  tx: Transaction,
+  teamId: number,
+  actorId: string,
+  userId: string,
+) {
+  if ((await actorStandingInTransaction(tx, teamId, actorId)) !== 'owner') {
+    throw new HttpError(403, 'Only a team owner can remove members');
+  }
+  if (userId === actorId) throw new HttpError(409, 'Leave the team instead of removing yourself');
+  const current = await membershipInTransaction(tx, teamId, userId);
+  if (!current) throw new HttpError(404, 'Member not found');
+  if (current === 'agent') throw new HttpError(409, 'An agent is removed with its agent settings');
+  if (current === 'owner') await assertKeepsAnOwner(tx, teamId);
+  await assertNotProvisioned(tx, teamId, userId);
+  await assertLeavesNoProjectOwnerless(tx, teamId, userId, 'They');
+}
+
+export async function addWorkspaceMemberToTeam(
+  workspaceId: number,
+  actorId: string,
+  userId: string,
+  { teamId, fromTeamId }: { teamId: number; fromTeamId?: number },
+): Promise<void> {
+  if (teamId === fromTeamId) throw new HttpError(400, 'Choose a different team');
+  const { maxSeats } = await getLimits(workspaceId);
+  await db.transaction(async (tx) => {
+    // A workspace manager without a team takes a first seat when added here.
+    if (maxSeats > 0) {
+      await tx
+        .select({ id: workspace.id })
+        .from(workspace)
+        .where(eq(workspace.id, workspaceId))
+        .for('update');
+    }
+    const [manager] = await tx
+      .select({ id: workspaceManager.userId })
+      .from(workspaceManager)
+      .where(
+        and(eq(workspaceManager.workspaceId, workspaceId), eq(workspaceManager.userId, actorId)),
+      )
+      .for('share');
+    if (!manager) throw new HttpError(404, 'Workspace not found');
+
+    // Lock both teams in the same order as deprovisioning, even for opposite moves.
+    const ids = fromTeamId == null ? [teamId] : [teamId, fromTeamId];
+    const teams = await tx
+      .select({ id: team.id })
+      .from(team)
+      .where(and(eq(team.workspaceId, workspaceId), inArray(team.id, ids)))
+      .orderBy(team.id)
+      .for('update');
+    if (teams.length !== ids.length) throw new HttpError(404, 'Team not found');
+    if (!runsTeam(await actorStandingInTransaction(tx, teamId, actorId))) {
+      throw new HttpError(403, 'Only a team owner or manager can add members');
+    }
+    const [person] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(and(eq(user.id, userId), activeWorkspacePerson(workspaceId)))
+      .for('share');
+    if (!person) throw new HttpError(404, 'Workspace member not found');
+
+    if (fromTeamId != null) {
+      await assertCanRemoveMember(tx, fromTeamId, actorId, userId);
+    }
+    await checkSeat(tx, workspaceId, userId, maxSeats);
+    const [added] = await tx
+      .insert(teamMember)
+      .values({ teamId, userId, role: 'member' })
+      .onConflictDoNothing()
+      .returning({ id: teamMember.teamId });
+    if (!added) throw new HttpError(409, 'Already a member of this team');
+    // Retain workspace document shares when the person leaves their only other team.
+    if (fromTeamId != null) await dropTeamMembership(tx, fromTeamId, userId);
   });
 }
 

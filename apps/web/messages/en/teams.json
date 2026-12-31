@@ -912,6 +912,19 @@
       "ownerOnly": "Only the owner chooses which teams can share.",
       "saved": "Sharing settings saved"
     },
+    "members": {
+      "title": "Members",
+      "description": "Choose a person to manage their teams and project roles.",
+      "readOnly": "Only team owners and managers can change access.",
+      "add": "Add to team",
+      "move": "Move to another team",
+      "confirmMove": "Move",
+      "moveTitle": "Move {name} to {team}?",
+      "moveDescription": "They will leave {source} and all its projects. Their issues will stay assigned to them. They will join {team} as a member.",
+      "moved": "Moved {name} to {team}",
+      "added": "Added {name} to {team}",
+      "noTeams": "No teams yet"
+    },
     "managers": {
       "title": "Managers",
       "description": "The owner and managers run the workspace.",

@@ -1,12 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addWorkspaceAdmin,
+  addWorkspaceMemberTeam,
   createWorkspaceScimToken,
   deleteWorkspace,
   getWorkspace,
   getWorkspaceScim,
   listWorkspaceManagerCandidates,
   listWorkspaceManagers,
+  listWorkspaceMembers,
   listWorkspaceProjectOptions,
   listWorkspaceScimGroups,
   listWorkspaces,
@@ -16,6 +18,8 @@ import {
   updateWorkspace,
   uploadWorkspaceAvatar,
   type WorkspaceManager,
+  type WorkspaceMemberParams,
+  type WorkspaceMemberTeamInput,
   type WorkspacePatch,
   type WorkspaceSummary,
   updateWorkspaceScim,
@@ -34,6 +38,7 @@ import {
   type WorkspaceNotificationSettings,
 } from '@/lib/api/endpoints/notificationSettings';
 import { qk } from '@/services/queryKeys';
+import { invalidateRemovedTeamMember } from '@/services/teams.service';
 import { releaseCachedSlug } from '@/services/slugs.service';
 
 export function useWorkspacesQuery() {
@@ -118,6 +123,29 @@ export function useDeleteWorkspace(workspaceId: number) {
   });
 }
 
+export function useWorkspaceMembersQuery(workspaceId: number, params: WorkspaceMemberParams) {
+  return useQuery({
+    queryKey: qk.workspaceMembers(workspaceId, params),
+    queryFn: () => listWorkspaceMembers(workspaceId, params),
+  });
+}
+
+export function useAddWorkspaceMemberTeam(workspaceId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WorkspaceMemberTeamInput) => addWorkspaceMemberTeam(workspaceId, input),
+    onSuccess: (_, { teamId, fromTeamId }) => {
+      void qc.invalidateQueries({ queryKey: qk.teams });
+      void qc.invalidateQueries({ queryKey: qk.team(teamId) });
+      void qc.invalidateQueries({ queryKey: qk.teamInvites(teamId) });
+      if (fromTeamId != null) invalidateRemovedTeamMember(qc, fromTeamId);
+      // Project pickers list people from their team, including newly added members.
+      void qc.invalidateQueries({ queryKey: qk.anyMembers });
+      void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) });
+    },
+  });
+}
+
 export function useWorkspaceManagersQuery(workspaceId: number) {
   return useQuery({
     queryKey: qk.workspaceManagers(workspaceId),
@@ -138,7 +166,11 @@ function useManagerMutation<T>(workspaceId: number, write: (userId: string) => P
   const qc = useQueryClient();
   return useMutation({
     mutationFn: write,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) });
+      // An admin with no team leaves the directory when their grant ends.
+      void qc.invalidateQueries({ queryKey: qk.workspaceMembers(workspaceId) });
+    },
   });
 }
 

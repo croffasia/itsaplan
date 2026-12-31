@@ -273,6 +273,20 @@ answers 400.
   or manager of the team, is not capped. The project's invite list hides the link of an invite
   whose role the viewer could not grant.
 
+## Workspace members
+
+- Workspace owners and admins can search the directory in Settings → Members. It lists active
+  people on the workspace management list or in at least one of its teams. It shows direct team
+  memberships. Inherited access alone does not create a membership.
+- Adding a person requires owner or manager standing in the destination team. They join as a
+  member without an email invitation. This does not accept an outstanding invitation or give
+  them project roles. Project assignments use the existing team member panel.
+- A move also requires owner standing in the source team. It adds the destination membership and
+  removes the source membership and its project roles in one transaction. It preserves issue
+  assignments and refuses to leave a team or project without an owner. For someone already in
+  both teams, remove the source membership separately to keep their destination roles.
+- These workspace directory routes reject MCP and project-bound calls.
+
 ## SCIM rows
 
 - `project_member.source` is `'scim'` for a row the sync made, and `'invite'` for every other row.
@@ -283,8 +297,9 @@ answers 400.
   plain member with `source: 'scim'`. That row is removed once the person has no project row of any
   source in the team. A row someone else created, or one whose rank was raised, stays, and a rank
   of manager or owner keeps the access to the team's projects that it grants.
-- `teams/` refuses to remove or leave a `'scim'` row of rank `member` (409). Its rank can be
-  changed: the rank is the team's to set, the membership is the identity provider's.
+- Leaving, removing or moving a team member returns 409 for a `'scim'` row of rank `member`
+  or when the person has any SCIM project membership in that team. The team can change a
+  person's rank. The identity provider manages the project memberships it grants.
 - A workspace's provider, on deactivate or delete, removes every team and project row of that
   person in the workspace, of any source (`dropWorkspaceMemberships`). What they owned alone passes
   to the workspace owner.

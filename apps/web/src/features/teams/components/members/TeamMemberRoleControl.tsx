@@ -23,12 +23,14 @@ export default function TeamMemberRoleControl({
   member,
   viewerRole,
   self,
+  isLastOwner,
   borderless = false,
 }: {
   teamId: number;
   member: TeamMember;
   viewerRole: TeamMember['role'];
   self: boolean;
+  isLastOwner?: boolean;
   borderless?: boolean;
 }) {
   const t = useTranslations('teams.members');
@@ -39,6 +41,7 @@ export default function TeamMemberRoleControl({
   const canManage =
     !isAgent &&
     !self &&
+    !isLastOwner &&
     (viewerRole === 'owner' || (viewerRole === 'manager' && member.role !== 'owner'));
 
   if (!canManage) {

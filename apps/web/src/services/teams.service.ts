@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  type QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -271,18 +272,26 @@ export function useSetTeamMemberRole(teamId: number) {
   });
 }
 
-// Removes a member from the team, and with them their access to the team's projects.
-// The whole team subtree changes — its member list and every project they were in —
-// and the team list carries the member count. The project member lists lose them too,
-// wherever one is cached.
-export function useRemoveTeamMember(teamId: number) {
+// Moving or removing a member also revokes invites they sent and clears auto-assignments.
+export function invalidateRemovedTeamMember(qc: QueryClient, teamId: number) {
+  void qc.invalidateQueries({ queryKey: qk.team(teamId) });
+  void qc.invalidateQueries({ queryKey: qk.teamInvites(teamId) });
+  void qc.invalidateQueries({ queryKey: qk.anyInvites });
+  void qc.invalidateQueries({ queryKey: qk.anyRoleUsage });
+  void qc.invalidateQueries({ queryKey: qk.anyProject });
+}
+
+export function useRemoveTeamMember(teamId: number, workspaceId: number | undefined) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (userId: string) => removeTeamMember(teamId, userId),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.team(teamId) });
+      invalidateRemovedTeamMember(qc, teamId);
       void qc.invalidateQueries({ queryKey: qk.teams });
       void qc.invalidateQueries({ queryKey: qk.anyMembers });
+      // Only people in a team can become workspace admins.
+      if (workspaceId != null)
+        void qc.invalidateQueries({ queryKey: qk.workspaceManagers(workspaceId) });
     },
   });
 }

@@ -27,12 +27,13 @@ import {
   user,
   workspace,
   workspaceManager,
+  type DbExecutor,
 } from '@repo/db';
 import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
-import { getLimits } from '#shared/limits';
+import { getLimits, getTeamLimits } from '#shared/limits';
 import { forgetWorkspaceLocks, lockedWorkspaceIds } from '#shared/workspace-locks';
 import {
   fullPermissions,
@@ -942,8 +943,11 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // The people across the workspace's teams, which is what a seat ceiling counts. An
 // agent's bot user sits in a member list but takes no seat.
-export async function listSeatHolderIds(workspaceId: number): Promise<string[]> {
-  const rows = await db
+export async function listSeatHolderIds(
+  workspaceId: number,
+  executor: DbExecutor = db,
+): Promise<string[]> {
+  const rows = await executor
     .selectDistinct({ userId: teamMember.userId })
     .from(teamMember)
     .innerJoin(team, eq(team.id, teamMember.teamId))
@@ -951,13 +955,35 @@ export async function listSeatHolderIds(workspaceId: number): Promise<string[]> 
   return rows.map((row) => row.userId);
 }
 
+// Parallel writes that a workspace limit caps wait on its row, so each counts what the ones
+// before it added.
+async function lockWorkspaceRow(executor: DbExecutor, workspaceId: number): Promise<void> {
+  await executor
+    .select({ id: workspace.id })
+    .from(workspace)
+    .where(eq(workspace.id, workspaceId))
+    .for('update');
+}
+
+// The seats the team's workspace allows, 0 for no limit. Read it before the transaction that
+// adds someone: a limits provider may query the pool, which can wait forever inside one.
+export async function teamSeatLimit(teamId: number): Promise<number> {
+  return (await getTeamLimits(teamId)).maxSeats;
+}
+
 // Refuses to add this person to the team when that takes a seat the workspace does not
-// have. Somebody already in another team of the workspace holds a seat.
-export async function assertSeatFree(teamId: number, userId: string): Promise<void> {
-  const workspaceId = await teamWorkspaceId(teamId, db);
-  const { maxSeats } = await getLimits(workspaceId);
+// have. Somebody already in another team of the workspace holds a seat. In the transaction
+// that adds the person, call it before any other row lock.
+export async function assertSeatFree(
+  executor: DbExecutor,
+  teamId: number,
+  userId: string,
+  maxSeats: number,
+): Promise<void> {
   if (maxSeats === 0) return;
-  const holders = await listSeatHolderIds(workspaceId);
+  const workspaceId = await teamWorkspaceId(teamId, executor);
+  await lockWorkspaceRow(executor, workspaceId);
+  const holders = await listSeatHolderIds(workspaceId, executor);
   if (!holders.includes(userId) && holders.length >= maxSeats) {
     throw new HttpError(409, `The workspace has no free seats out of ${maxSeats}`);
   }
@@ -971,12 +997,15 @@ export async function createTeam(
 ): Promise<TeamRow> {
   await assertMayCreateTeam(workspaceId, ownerId);
   const { maxTeams } = await getLimits(workspaceId);
-  if (maxTeams > 0 && (await db.$count(team, eq(team.workspaceId, workspaceId))) >= maxTeams) {
-    throw new HttpError(409, `The workspace already has ${maxTeams} teams`);
-  }
   await assertSlugFree(slug);
   return withSlugConflict(() =>
     db.transaction(async (tx) => {
+      if (maxTeams > 0) {
+        await lockWorkspaceRow(tx, workspaceId);
+        if ((await tx.$count(team, eq(team.workspaceId, workspaceId))) >= maxTeams) {
+          throw new HttpError(409, `The workspace already has ${maxTeams} teams`);
+        }
+      }
       await releaseSlug(tx, slug);
       const { team: row, membership } = await insertOwnedTeam(
         tx,

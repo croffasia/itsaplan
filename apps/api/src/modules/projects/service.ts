@@ -44,7 +44,7 @@ import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { projectAccess, workspaceRoleGrant, type AccessVia } from '#shared/workspace-roles';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { projectGrants } from '#modules/workspaces/service';
-import { assertSeatFree } from '#modules/teams/service';
+import { assertSeatFree, teamSeatLimit } from '#modules/teams/service';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { getProjectDefaults } from '#modules/settings/service';
 import { getDefaultRoleId } from '#modules/roles/service';
@@ -518,7 +518,7 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
     .where(eq(team.id, teamId));
   if (!row) throw new HttpError(404, 'Team not found');
   // The creator joins the team with the project (joinTeamAsCreator).
-  await assertSeatFree(row.id, userId);
+  await assertSeatFree(db, row.id, userId, await teamSeatLimit(row.id));
   return row;
 }
 

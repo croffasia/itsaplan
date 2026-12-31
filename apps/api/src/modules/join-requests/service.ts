@@ -37,7 +37,7 @@ import { invitedWorkspaceIds } from '#modules/invites/service';
 import { getMembership } from '#modules/members/service';
 import { notifyJoinRequest } from '#modules/notifications/service';
 import { getMemberRole } from '#modules/roles/service';
-import { assertSeatFree } from '#modules/teams/service';
+import { assertSeatFree, teamSeatLimit } from '#modules/teams/service';
 import { enqueueJoinAcceptedEmail, sendJoinRequestEmails } from './email';
 
 // Requests to join a workspace. A person outside a workspace finds it by name and asks; those who
@@ -403,9 +403,10 @@ export async function acceptJoinRequest(
     throw new HttpError(409, 'This person is already in the project', 'ALREADY_PROJECT_MEMBER');
   }
   await assertTeamOpen(target.teamId);
-  await assertSeatFree(target.teamId, request.userId);
+  const maxSeats = await teamSeatLimit(target.teamId);
 
   await db.transaction(async (tx) => {
+    await assertSeatFree(tx, target.teamId, request.userId, maxSeats);
     // The join goes first so its foreign key lock on the project comes before this request's
     // row lock, the order a project delete takes them in.
     await joinTeamAndProject(tx, {

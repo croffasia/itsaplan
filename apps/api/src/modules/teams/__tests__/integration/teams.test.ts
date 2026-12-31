@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db, team } from '@repo/db';
 import {
   api as anonApi,
@@ -14,6 +14,7 @@ import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createAgent } from '#tests/helpers/agents';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { teamSkillObjectKeys } from '#modules/agents/skills/service';
 import { getObjectText } from '@repo/storage';
 
@@ -299,6 +300,27 @@ describe('teams', () => {
       expect(created.status).toBe(409);
       const names = (await api.teams.get()).data!.map((team) => team.name);
       expect(names).not.toContain('Design');
+    });
+
+    it('creates only one of two teams sent at once for the last free slot', async () => {
+      const { api } = await signUpClient();
+      const workspaceId = await ownWorkspaceId(api);
+      // Its own team holds one of the two slots.
+      setLimits({ maxTeams: 2 });
+
+      const requests = await db.transaction(async (tx) => {
+        // Holding the workspace row keeps both creates waiting until both have been sent.
+        await tx.execute(sql`SELECT 1 FROM workspace WHERE id = ${workspaceId} FOR UPDATE`);
+        const first = send(() => api.teams.post({ name: 'Design', slug: 'design', workspaceId }));
+        const pid = await blockedBy(tx, null, () => first.done);
+        if (pid === null) throw new Error('Expected the first create to be held');
+        const second = send(() => api.teams.post({ name: 'Ops', slug: 'ops', workspaceId }));
+        await blockedBy(tx, pid, () => second.done);
+        return [first.response, second.response] as const;
+      });
+      const statuses = (await Promise.all(requests)).map((res) => res.status);
+      expect(statuses.sort()).toEqual([201, 409]);
+      expect((await api.teams.get()).data).toHaveLength(2);
     });
 
     it('creates the team under the slug it is given', async () => {

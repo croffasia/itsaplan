@@ -117,8 +117,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-      minio:
-        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       API_PORT: 3000

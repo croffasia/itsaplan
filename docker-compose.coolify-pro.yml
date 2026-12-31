@@ -123,8 +123,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-      minio:
-        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
     environment:
       # Listed without a value, this asks Coolify for the public domain of this
       # service on port 3000. The port belongs to the declaration only — the value read

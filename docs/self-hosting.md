@@ -351,7 +351,7 @@ They share the api's network, memory and processor. To run them in the `tools` s
 which reaches neither the database nor the object store:
 
 1. In `.env`, set `COMPOSE_PROFILES=tools` and `CUSTOM_TOOLS_TOKEN`. Generate the token with
-   `openssl rand -hex 32`.
+   `openssl rand -hex 32`. With the profile and no token, `docker compose up` fails.
 2. Start the stack with `docker compose -f docker-compose.pro.yml up -d`.
 3. Optional: put integration builds in `./tools`, then click **Reload** in god mode.
    `CUSTOM_TOOLS_PATH` in `.env` sets another folder.

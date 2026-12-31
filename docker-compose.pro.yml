@@ -177,6 +177,20 @@ services:
     ports:
       - '${API_PORT:-3000}:3000'
 
+  # One-shot: fails `docker compose up` when the tools profile is on without a token, which
+  # would leave the api running the tools itself.
+  tools-check:
+    image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
+    profiles: [tools]
+    restart: 'no'
+    command:
+      - sh
+      - -c
+      - '[ -n "$$CUSTOM_TOOLS_TOKEN" ] || { echo "COMPOSE_PROFILES=tools needs CUSTOM_TOOLS_TOKEN in .env" >&2; exit 1; }'
+    environment:
+      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
+    networks: [tools]
+
   # Custom agent tools: the api image's tool runner, which loads each integration in the
   # tools folder, and each uploaded in god mode, in a process of its own and runs the calls
   # the api sends it. It holds none
@@ -195,6 +209,9 @@ services:
     volumes:
       - ${CUSTOM_TOOLS_PATH:-./tools}:/tools:ro
     networks: [tools]
+    depends_on:
+      tools-check:
+        condition: service_completed_successfully
     mem_limit: ${CUSTOM_TOOLS_MEMORY:-1g}
     cpus: ${CUSTOM_TOOLS_CPUS:-1}
     healthcheck:

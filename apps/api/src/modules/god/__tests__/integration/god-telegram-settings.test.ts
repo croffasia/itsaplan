@@ -3,9 +3,10 @@ import { resetDb } from '#tests/helpers/db';
 import { addUser, setup } from '../helpers';
 
 // The instance Telegram bot. Telegram is asked who a new token belongs to before it is
-// stored, so its getMe answer is stubbed here; every other request goes out unchanged.
+// stored, so every request to Telegram is stubbed and counted here; every other request
+// goes out unchanged.
 
-const GET_ME = 'https://api.telegram.org/bot777:own/getMe';
+const TELEGRAM = 'https://api.telegram.org/';
 const realFetch = globalThis.fetch;
 let getMeCalls = 0;
 let getMeAnswer: () => Response;
@@ -16,7 +17,7 @@ describe('god telegram settings', () => {
     getMeCalls = 0;
     getMeAnswer = () => Response.json({ ok: true, result: { username: 'acme_bot' } });
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-      if (String(input) !== GET_ME) return realFetch(input, init);
+      if (!String(input).startsWith(TELEGRAM)) return realFetch(input, init);
       getMeCalls += 1;
       return getMeAnswer();
     }) as typeof fetch;

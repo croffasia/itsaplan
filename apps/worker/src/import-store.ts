@@ -200,6 +200,7 @@ export async function saveImportJobCursor(
     .where(
       and(
         eq(importJob.id, job.id),
+        inArray(importJob.status, ['pending', 'paused']),
         eq(importJob.phase, job.phase),
         eq(importJob.cursor, job.cursor),
       ),
@@ -281,9 +282,11 @@ export async function reserveSourceNumbers(projectId: number, highest: number): 
 }
 
 // Terminal states clear the credential columns: nothing needs to read them
-// again once the job can no longer make progress.
-export async function completeImportJob(jobId: number): Promise<void> {
-  await db
+// again once the job can no longer make progress. Only pending jobs can finish:
+// an in-flight tick may save progress or a retry deadline during a pause, but
+// must leave the job resumable. No tick can overwrite a terminal outcome.
+export async function completeImportJob(jobId: number): Promise<boolean> {
+  const [updated] = await db
     .update(importJob)
     .set({
       status: 'completed',
@@ -294,11 +297,18 @@ export async function completeImportJob(jobId: number): Promise<void> {
       credentialIv: null,
       credentialAuthTag: null,
     })
-    .where(eq(importJob.id, jobId));
+    .where(and(eq(importJob.id, jobId), eq(importJob.status, 'pending')))
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
-export async function failImportJob(jobId: number, error: string): Promise<void> {
-  await db
+// Resume resets attempts. A failure from the previous retry budget must not
+// stop the resumed job even though its status is already pending again.
+export async function failImportJob(
+  job: Pick<ClaimedImportJob, 'id' | 'attempts'>,
+  error: string,
+): Promise<boolean> {
+  const [updated] = await db
     .update(importJob)
     .set({
       status: 'failed',
@@ -308,7 +318,15 @@ export async function failImportJob(jobId: number, error: string): Promise<void>
       credentialIv: null,
       credentialAuthTag: null,
     })
-    .where(eq(importJob.id, jobId));
+    .where(
+      and(
+        eq(importJob.id, job.id),
+        eq(importJob.status, 'pending'),
+        eq(importJob.attempts, job.attempts),
+      ),
+    )
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
 // A transient failure (rate limited, a network error, an unreachable
@@ -319,9 +337,9 @@ export async function retryImportJobLater(
   delayMs: number,
   error: string,
   countsAsAttempt: boolean,
-): Promise<void> {
+): Promise<boolean> {
   const delaySeconds = Math.max(1, Math.ceil(delayMs / 1000));
-  await db
+  const [updated] = await db
     .update(importJob)
     .set({
       ...(countsAsAttempt ? {} : { attempts: sql`greatest(${importJob.attempts} - 1, 0)` }),
@@ -329,7 +347,9 @@ export async function retryImportJobLater(
       lastError: error.slice(0, 500),
       updatedAt: new Date(),
     })
-    .where(eq(importJob.id, jobId));
+    .where(and(eq(importJob.id, jobId), inArray(importJob.status, ['pending', 'paused'])))
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
 export type ImportEntityType =

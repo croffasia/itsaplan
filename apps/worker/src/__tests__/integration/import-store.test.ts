@@ -28,11 +28,14 @@ import { eq, inArray } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { getObject } from '@repo/storage';
 import { importSourceNames, readerForJob, sourceProjectKeyForJob } from '../../import-sources';
-import { tickErrorOutcome } from '../../import-retry';
+import { MAX_ATTEMPTS, tickErrorOutcome } from '../../import-retry';
 import { SourceRateLimitedError } from '../../reader';
 import { PlaneReader } from '../../plane-adapter';
 import {
   claimDueImportJobs,
+  completeImportJob,
+  failImportJob,
+  saveImportJobCursor,
   decryptImportCredential,
   createLocalStateAndRecord,
   createLocalCycleAndRecord,
@@ -247,6 +250,86 @@ describe('saveImportJobSourceProject', () => {
   it('cuts a long name and stores none for a blank one', async () => {
     expect((await saved('x'.repeat(500), null)).name).toHaveLength(200);
     expect((await saved('   ', null)).name).toBeNull();
+  });
+});
+
+describe('an import tick finishing after a user action', () => {
+  for (const outcome of ['success', 'failure'] as const) {
+    it(`keeps a paused job resumable after a late ${outcome}`, async () => {
+      const { projectId, userId } = await makeProject();
+      const id = await makeImportJob(projectId, userId);
+      const attempts = await claimJob(id);
+      const paused = {
+        status: 'paused',
+        credentialCiphertext: 'ciphertext',
+        credentialIv: 'iv',
+        credentialAuthTag: 'tag',
+      };
+      await db.update(importJob).set(paused).where(eq(importJob.id, id));
+
+      if (outcome === 'success') await completeImportJob(id);
+      else await failImportJob({ id, attempts }, 'Out of retries');
+
+      const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+      expect(row).toMatchObject({ ...paused, lastError: null });
+    });
+  }
+
+  it('clears the credential on a failure of the current attempt', async () => {
+    const { projectId, userId } = await makeProject();
+    const id = await makeImportJob(projectId, userId);
+    await db
+      .update(importJob)
+      .set({ credentialCiphertext: 'ciphertext' })
+      .where(eq(importJob.id, id));
+    const attempts = await claimJob(id);
+    expect(await failImportJob({ id, attempts }, 'Fatal error')).toBe(true);
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+    expect(row).toMatchObject({
+      status: 'failed',
+      lastError: 'Fatal error',
+      credentialCiphertext: null,
+    });
+  });
+
+  it('rejects a final failure from before pause and resume reset the retry count', async () => {
+    const { projectId, userId } = await makeProject();
+    const id = await makeImportJob(projectId, userId);
+    await db
+      .update(importJob)
+      .set({ attempts: MAX_ATTEMPTS - 1, credentialCiphertext: 'ciphertext' })
+      .where(eq(importJob.id, id));
+    const attempts = await claimJob(id);
+    expect(attempts).toBe(MAX_ATTEMPTS);
+    await db.update(importJob).set({ status: 'paused' }).where(eq(importJob.id, id));
+    await db.update(importJob).set({ status: 'pending', attempts: 0 }).where(eq(importJob.id, id));
+
+    expect(await failImportJob({ id, attempts }, 'Out of retries')).toBe(false);
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+    expect(row).toMatchObject({
+      status: 'pending',
+      attempts: 0,
+      credentialCiphertext: 'ciphertext',
+    });
+  });
+
+  it('keeps cancellation intact when a late tick saves progress, retries or fails', async () => {
+    const { projectId, userId } = await makeProject();
+    const id = await makeImportJob(projectId, userId);
+    const job = (await claimDueImportJobs(importSourceNames(), 1000)).find((j) => j.id === id)!;
+    const [canceled] = await db
+      .update(importJob)
+      .set({ status: 'failed', lastError: 'Canceled' })
+      .where(eq(importJob.id, id))
+      .returning();
+
+    expect(await saveImportJobCursor(job, { page: 2 })).toBe(false);
+    expect(await retryImportJobLater(id, 1000, 'rate limited', false)).toBe(false);
+    expect(await failImportJob(job, 'Out of retries')).toBe(false);
+    expect(await completeImportJob(id)).toBe(false);
+
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+    expect(row).toEqual(canceled);
   });
 });
 

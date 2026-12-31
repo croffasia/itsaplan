@@ -63,10 +63,11 @@ import { documentVisibleTo } from '#modules/documents/access';
 // to it. A reaction to a comment ('reacted') goes to the comment's author alone. A
 // document and an initiative send 'mentioned', and 'commented' to the watchers of their
 // comments. The actor is never notified about their own action, and only project members
-// receive notifications, so agent bot users (assigned via delegate, not members) are
-// excluded. A page of a team or of the workspace has no project: its notifications go to the
-// readers of its space. An initiative has no project either: its notifications are read in
-// the app alone. 'commented' rows are read in Discussions; the Inbox leaves them out.
+// receive notifications. An agent working in a project is a member: it gets 'mentioned',
+// but it is never a watcher, so it gets none of the notifications that go to watchers. A
+// page of a team or of the workspace has no project: its notifications go to the readers
+// of its space. An initiative has no project either: its notifications are read in the
+// app alone. 'commented' rows are read in Discussions; the Inbox leaves them out.
 // A request to join a workspace ('join_request') goes to those who answer the workspace's requests.
 
 export const NOTIFICATION_TYPES = [
@@ -99,9 +100,8 @@ export interface NewNotificationRow {
   reactionEmoji?: string;
 }
 
-// Keeps only the ids that are members of the project. Filters out non-members (an
-// agent's bot user is assigned via delegate but is not a member) and users who have
-// lost access.
+// Keeps only the ids with a member row in the project, which drops users who have lost
+// access. An agent working in the project has a member row and is kept.
 async function keepProjectMembers(projectId: number, ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const rows = await db

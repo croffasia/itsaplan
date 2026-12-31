@@ -49,7 +49,7 @@ const scimSecretKey = (workspaceId: number | null) =>
 
 // Who may create an account.
 //   open   — anyone can sign up
-//   invite — only with the token of an unused, unexpired invite link
+//   invite — only for an address with a pending, unexpired invite
 //   closed — nobody; existing accounts still sign in
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];

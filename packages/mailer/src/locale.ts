@@ -1,5 +1,5 @@
 // The languages the interface and the emails ship with. The web app keeps its own copy of
-// this list and of the matcher below: it never imports a package.
+// this list and of the matcher below: it imports no package but `@repo/editor`.
 export const LOCALES = [
   'en',
   'uk',

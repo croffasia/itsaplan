@@ -782,7 +782,7 @@ function createAuth() {
           defaultValue: 'user',
           input: false,
         },
-        // Deprovisioning flag, written only over SCIM while it acts on the whole instance.
+        // Deactivation flag, written by the instance's SCIM provider and by god mode.
         // Nullable: read it through isAccountDeactivated, which takes only `false`.
         active: {
           type: 'boolean',

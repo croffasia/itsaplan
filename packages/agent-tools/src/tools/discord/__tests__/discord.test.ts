@@ -53,6 +53,18 @@ describe('discord', () => {
     expect(result).toEqual({ sent: true, channelId: '100', messageId: '9' });
   });
 
+  it('describes the default channel as used by sending alone', async () => {
+    const { credentialSchema } = getTool('discord_send_message')!.integration;
+    const field = credentialSchema.find((f) => f.key === 'defaultChannelId');
+    expect(field?.help).toStartWith('Where discord_send_message posts when the agent names no');
+
+    await expect(discordGetMessages.execute(credential, {})).rejects.toThrow(
+      'Pass channelId or userId.',
+    );
+    expect(discordCreateThread.inputSchema.safeParse({ name: 'Release' }).success).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('opens the direct message channel before writing to a person', async () => {
     respond({ body: { id: '200' } }, { body: { id: '9', channel_id: '200' } });
     await discordSendMessage.execute(credential, { userId: '42', text: 'hi', replyTo: '7' });

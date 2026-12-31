@@ -9,11 +9,13 @@ import { paginate } from '#shared/pagination';
 import { teamParams } from '#modules/teams/model';
 import { agentInTeam, agentScopeOf, assertFullAgentAccess } from '../core/service';
 import { actionCatalog } from '../core/runtime/tools/route-tools';
+import { listTeamMcpServerTools } from '../integrations/mcp-tools';
 import {
   AgentToolListResponse,
   AgentToolPageResponse,
   agentToolListQuery,
   AgentToolResponse,
+  McpServerToolListResponse,
   ToolMetaListResponse,
   agentParams,
   createAgentToolBody,
@@ -24,6 +26,7 @@ import {
   listAgentTools,
   listAgentToolOptions,
   createAgentTool,
+  approveAgentTool,
   deleteAgentTool,
   listAgentToolLinks,
   setAgentTools,
@@ -101,6 +104,21 @@ export const agentToolRoutes = new Elysia({
     },
   )
 
+  .get(
+    '/teams/:teamId/agent-tools/mcp-servers',
+    ({ membership }) => listTeamMcpServerTools(membership.teamId),
+    {
+      params: teamParams,
+      teamPermission: ['agent_tools', 'read'],
+      response: { 200: McpServerToolListResponse, ...accessErrors },
+      detail: {
+        summary: 'List discovered custom MCP server tools',
+        description:
+          "List the tools discovered from each of the team's custom MCP server integrations.",
+      },
+    },
+  )
+
   .post(
     '/teams/:teamId/agent-tools',
     async ({ membership, body, set }) => {
@@ -117,6 +135,25 @@ export const agentToolRoutes = new Elysia({
         description:
           'Bind a tool to an integration credential. A tool whose integration needs no ' +
           'credential is configured without one.',
+      },
+    },
+  )
+
+  .post(
+    '/teams/:teamId/agent-tools/:agentToolId/approve',
+    async ({ params, membership }) => {
+      const updated = await approveAgentTool(params.agentToolId, membership.teamId);
+      if (!updated) throw new HttpError(404, 'Configured tool not found');
+      return updated;
+    },
+    {
+      params: toolParams,
+      teamPermission: ['agent_tools', 'edit'],
+      response: { 200: AgentToolResponse, ...commonErrors },
+      detail: {
+        summary: 'Approve updated MCP tool definition',
+        description:
+          'Accept the latest discovered definition of a custom MCP tool so agents can use it again.',
       },
     },
   )

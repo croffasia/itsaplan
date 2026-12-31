@@ -4,6 +4,7 @@ import type { IntegrationMeta, IntegrationOption } from '@/lib/api/endpoints/int
 import {
   useConfiguredToolOptionsQuery,
   useCreateConfiguredTool,
+  useMcpServerToolsQuery,
 } from '@/services/customTools.service';
 import { useIntegrationOptionsQuery } from '@/services/integrations.service';
 import {
@@ -38,10 +39,40 @@ export function useAddTools(
   catalog: IntegrationMeta[],
   onDone: (added: ConfiguredTool[]) => void,
 ) {
-  const integrations = useMemo(() => toolEntries(catalog), [catalog]);
+  const baseIntegrations = useMemo(() => toolEntries(catalog), [catalog]);
   const credentials = useIntegrationOptionsQuery(teamId, 'tool').data;
   const configured = useConfiguredToolOptionsQuery(teamId).data;
+  const mcpServers = useMcpServerToolsQuery(teamId).data;
   const create = useCreateConfiguredTool(teamId);
+
+  const integrations = useMemo(() => {
+    const mcpMeta = catalog.find((i) => i.key === 'mcp_server');
+    const mcpEntries: ToolIntegration[] = (mcpServers ?? []).map((server) => ({
+      key: `mcp_server:${server.credentialId}`,
+      label: server.label,
+      description: mcpMeta?.description,
+      icon: mcpMeta?.icon,
+      takesCredential: true,
+      needsCredential: true,
+      locked: false,
+      recommended: false,
+      fixedCredentialId: server.credentialId,
+      of: {
+        key: 'mcp_server',
+        label: mcpMeta?.label ?? 'Custom MCP server',
+        icon: mcpMeta?.icon,
+      },
+      tools: server.tools.map((tool) => ({
+        toolKey: tool.key,
+        label: tool.name,
+        name: tool.name,
+        description: tool.description,
+        scopes: [],
+        group: null,
+      })),
+    }));
+    return [...baseIntegrations, ...mcpEntries];
+  }, [baseIntegrations, catalog, mcpServers]);
 
   const [query, setQuery] = useState('');
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -56,10 +87,14 @@ export function useAddTools(
         const key = credentialKeyOf(integration);
         const own = (credentials ?? []).filter((c) => c.integrationKey === key);
         let credentialId: number | null = null;
-        if (integration.takesCredential) {
+        if (integration.fixedCredentialId != null) {
+          credentialId = integration.fixedCredentialId;
+        } else if (integration.takesCredential) {
           credentialId = key in chosen ? chosen[key] : (own[0]?.id ?? null);
         }
-        const ready = !integration.locked && (!integration.needsCredential || own.length > 0);
+        const ready =
+          !integration.locked &&
+          (integration.fixedCredentialId != null || !integration.needsCredential || own.length > 0);
         const added = (configured ?? [])
           .filter((c) => c.credentialId === credentialId)
           .map((c) => c.toolKey);
@@ -80,7 +115,9 @@ export function useAddTools(
     [integrations, credentials, configured, chosen, query, selected],
   );
 
-  const entries = all.filter((e) => e.tools.length > 0);
+  const entries = all.filter(
+    (e) => e.tools.length > 0 || (e.integration.fixedCredentialId != null && query.trim() === ''),
+  );
   const active =
     entries.find((e) => e.integration.key === activeKey) ??
     // A group listed apart opens when picked, so the row it is folded under stays folded.
@@ -111,7 +148,7 @@ export function useAddTools(
   }
 
   return {
-    loading: credentials === undefined || configured === undefined,
+    loading: credentials === undefined || configured === undefined || mcpServers === undefined,
     query,
     setQuery,
     entries,

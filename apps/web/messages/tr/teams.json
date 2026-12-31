@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Entegrasyon",
       "credentials": "Alanlar"
-    }
+    },
+    "name": "Ad",
+    "namePlaceholder": "örn. Datadog",
+    "headerName": "Üstbilgi adı",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Kayıtlı değeri korumak için boş bırakın",
+    "addHeader": "Üstbilgi ekle",
+    "removeHeader": "Üstbilgiyi kaldır",
+    "refreshTools": "Araçları yenile",
+    "toolsRefreshed": "{count, plural, =0 {Araç bulunamadı} one {# araç bulundu} other {# araç bulundu}}"
   },
   "skills": {
     "newSkill": "Yeni yetenek",
@@ -520,7 +530,13 @@
     },
     "group": "Grup",
     "ownTools": "Kendi araçlarınız",
-    "noGroupMatches": "Seçilen gruplarda araç yok."
+    "noGroupMatches": "Seçilen gruplarda araç yok.",
+    "refreshTools": "Araçları yenile",
+    "noDiscoveredTools": "Bu sunucudan henüz araç keşfedilmedi.",
+    "definitionChanged": "Tanım değişti — onay gerekiyor",
+    "definitionChangedHint": "Bu aracın tanımı MCP sunucusunda değişti. Yetkili bir kullanıcı güncellemeyi onaylayana kadar ajanlar aracı çağıramaz.",
+    "approveDefinition": "Onayla",
+    "definitionApproved": "{tool} için güncellenen tanım onaylandı"
   },
   "agents": {
     "projectDefaultsColumn": "Yeni projeler",

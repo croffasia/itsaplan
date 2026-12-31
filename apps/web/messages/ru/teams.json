@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Интеграция",
       "credentials": "Поля"
-    }
+    },
+    "name": "Название",
+    "namePlaceholder": "напр. Datadog",
+    "headerName": "Имя заголовка",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Оставьте пустым, чтобы сохранить текущее значение",
+    "addHeader": "Добавить заголовок",
+    "removeHeader": "Удалить заголовок",
+    "refreshTools": "Обновить инструменты",
+    "toolsRefreshed": "{count, plural, =0 {Инструменты не найдены} one {Найден # инструмент} few {Найдено # инструмента} many {Найдено # инструментов} other {Найдено # инструментов}}"
   },
   "skills": {
     "newSkill": "Новый навык",
@@ -520,7 +530,13 @@
     },
     "group": "Группа",
     "ownTools": "Свои инструменты",
-    "noGroupMatches": "В выбранных группах нет инструментов."
+    "noGroupMatches": "В выбранных группах нет инструментов.",
+    "refreshTools": "Обновить инструменты",
+    "noDiscoveredTools": "На этом сервере пока не обнаружено инструментов.",
+    "definitionChanged": "Описание изменено — требуется одобрение",
+    "definitionChangedHint": "Описание этого инструмента изменилось на MCP-сервере. Агенты не смогут вызывать его, пока пользователь с правами не одобрит обновление.",
+    "approveDefinition": "Одобрить",
+    "definitionApproved": "Обновлённое описание для {tool} одобрено"
   },
   "agents": {
     "projectDefaultsColumn": "Новые проекты",

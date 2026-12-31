@@ -36,6 +36,9 @@ export function CredentialInputs({
   const filled = (field: ConfigField) => {
     const value = form.values[field.key];
     if (field.type === 'boolean') return value === true;
+    if (field.type === 'headers') {
+      return (Array.isArray(value) && value.length > 0) || existing?.redacted[field.key] != null;
+    }
     if (value) return true;
     return field.type === 'secret' && existing?.redacted[field.key] != null;
   };
@@ -48,8 +51,11 @@ export function CredentialInputs({
         ),
       ),
   );
-  // The check's answer is shown on the first secret, the field it is usually about.
-  const checkedField = fields.find((field) => field.type === 'secret')?.key;
+  // The check's answer is shown on the first secret, or on the URL field when there is no secret.
+  const checkedField =
+    fields.find((field) => field.type === 'secret')?.key ??
+    fields.find((field) => field.type === 'url')?.key ??
+    fields[0]?.key;
 
   const toggle = (group: string, next: boolean) =>
     setOpen((current) => {
@@ -74,8 +80,24 @@ export function CredentialInputs({
     </div>
   );
 
+  const labelField = (
+    <div className="space-y-1.5">
+      <Label htmlFor="credential-label">{meta.requiresLabel ? t('name') : t('label')}</Label>
+      <Input
+        id="credential-label"
+        autoComplete="off"
+        value={form.label}
+        onChange={(e) => form.setLabel(e.target.value)}
+        placeholder={meta.requiresLabel ? t('namePlaceholder') : t('labelPlaceholder')}
+      />
+      {!meta.requiresLabel && <p className="text-xs text-muted-foreground">{t('labelHint')}</p>}
+    </div>
+  );
+
   return (
     <>
+      {meta.requiresLabel && labelField}
+
       {fields.filter((field) => !field.group).map(input)}
 
       {groups.map((group) => (
@@ -89,17 +111,7 @@ export function CredentialInputs({
         </TeamFormSection>
       ))}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="credential-label">{t('label')}</Label>
-        <Input
-          id="credential-label"
-          autoComplete="off"
-          value={form.label}
-          onChange={(e) => form.setLabel(e.target.value)}
-          placeholder={t('labelPlaceholder')}
-        />
-        <p className="text-xs text-muted-foreground">{t('labelHint')}</p>
-      </div>
+      {!meta.requiresLabel && labelField}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { Trash } from 'lucide-react';
+import { Check, Trash } from 'lucide-react';
 import { formatDate } from '@/utils/dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,8 @@ export function ToolConfigRow({
   locked,
   canDelete,
   onOpen,
+  onApprove,
+  approving,
   onDelete,
 }: ToolRowProps) {
   const t = useTranslations('teams.tools');
@@ -26,6 +28,27 @@ export function ToolConfigRow({
     tool.credentialLabel ??
     (tool.credentialId != null ? t('credentialFallback', { id: tool.credentialId }) : null);
   const on = credential ? `${integration.label} · ${credential}` : integration.label;
+  let statusNotice = null;
+  if (tool.definitionChanged) {
+    statusNotice = (
+      <span title={t('definitionChangedHint')} className="mt-1 text-xs font-medium text-warning">
+        {t('definitionChanged')}
+      </span>
+    );
+  } else if (!tool.supported) {
+    statusNotice = locked ? (
+      <NeedsProLink
+        feature={tool.source ? 'http-tools' : 'agent-tools'}
+        label={t('locked')}
+        hint={t('lockedHint')}
+        className="mt-1"
+      />
+    ) : (
+      <span title={t('unavailableHint')} className="mt-1 text-xs font-medium text-warning">
+        {t('unavailable')}
+      </span>
+    );
+  }
   return (
     <TableRow className={cn('group/item', onOpen && 'cursor-pointer')} onClick={onOpen}>
       <TableCell className="px-3 py-3 align-top whitespace-normal">
@@ -50,22 +73,7 @@ export function ToolConfigRow({
               <ClampedDescription text={tool.description} className="pe-10 text-xs" />
             )}
             <span className="truncate text-xs text-subtle-foreground">{on}</span>
-            {!tool.supported &&
-              (locked ? (
-                <NeedsProLink
-                  feature={tool.source ? 'http-tools' : 'agent-tools'}
-                  label={t('locked')}
-                  hint={t('lockedHint')}
-                  className="mt-1"
-                />
-              ) : (
-                <span
-                  title={t('unavailableHint')}
-                  className="mt-1 text-xs font-medium text-warning"
-                >
-                  {t('unavailable')}
-                </span>
-              ))}
+            {statusNotice}
           </div>
         </div>
       </TableCell>
@@ -87,6 +95,21 @@ export function ToolConfigRow({
       </TableCell>
       <TableCell className="px-3 py-2 align-top">
         <div className="flex items-center justify-end gap-1">
+          {tool.definitionChanged && onApprove && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs"
+              disabled={approving}
+              onClick={(e) => {
+                e.stopPropagation();
+                onApprove();
+              }}
+            >
+              <Check className="size-3.5" />
+              {t('approveDefinition')}
+            </Button>
+          )}
           {canDelete && (
             <Button
               variant="ghost"

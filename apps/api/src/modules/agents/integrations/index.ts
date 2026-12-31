@@ -3,7 +3,7 @@ import { noContent } from '#shared/http';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
-import { accessErrors, commonErrors } from '#shared/responses';
+import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { getAgentSettings } from '#modules/settings/service';
@@ -17,6 +17,7 @@ import {
   CredentialResponse,
   IntegrationCatalogResponse,
   IntegrationOptionListResponse,
+  McpServerRefreshResponse,
   ProviderModelListResponse,
   checkCredentialBody,
   checkStoredCredentialBody,
@@ -34,6 +35,7 @@ import {
   deleteCredential,
   checkNewCredential,
   checkStoredCredential,
+  refreshMcpTools,
 } from './service';
 
 async function formCatalog() {
@@ -221,6 +223,25 @@ export const integrationRoutes = new Elysia({
         summary: 'Update a credential',
         description:
           "Update a credential's label or secret. The integration is fixed. A changed credential is checked with its service like a new one.",
+      },
+    },
+  )
+
+  .post(
+    '/teams/:teamId/integrations/:credentialId/mcp-tools/refresh',
+    async ({ params, membership }) => {
+      const result = await refreshMcpTools(params.credentialId, membership.teamId);
+      if (!result) throw new HttpError(404, 'Credential not found');
+      return result;
+    },
+    {
+      params: credentialParams,
+      teamPermission: ['integrations', 'edit'],
+      response: { 200: McpServerRefreshResponse, ...commonErrors, ...errors(502) },
+      detail: {
+        summary: 'Refresh custom MCP server tools',
+        description:
+          'Connect to a custom MCP server via Streamable HTTP and refresh its discovered tools via tools/list.',
       },
     },
   )

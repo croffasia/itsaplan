@@ -1388,6 +1388,27 @@ export const integrationCredential = pgTable(
   (t) => [index('integration_credential_team_idx').on(t.teamId)],
 );
 
+// Tools discovered from a custom MCP server credential via tools/list. Stored so the
+// catalog and configured-tool lists render without live network calls on every read.
+export const mcpServerTool = pgTable(
+  'mcp_server_tool',
+  {
+    id: serial('id').primaryKey(),
+    credentialId: integer('credential_id')
+      .notNull()
+      .references(() => integrationCredential.id, { onDelete: 'cascade' }),
+    toolName: text('tool_name').notNull(),
+    description: text('description').notNull().default(''),
+    inputSchema: jsonb('input_schema').notNull().default({}),
+    definitionHash: text('definition_hash').notNull(),
+    discoveredAt: timestamp('discovered_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.credentialId, t.toolName),
+    index('mcp_server_tool_credential_idx').on(t.credentialId),
+  ],
+);
+
 export const gitProviderConnection = pgTable(
   'git_provider_connection',
   {
@@ -1909,6 +1930,8 @@ export const agentTool = pgTable(
     credentialId: integer('credential_id').references(() => integrationCredential.id, {
       onDelete: 'cascade',
     }),
+    // SHA-256 of (name, description, inputSchema) approved when a custom MCP tool is enabled.
+    definitionHash: text('definition_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

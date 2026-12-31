@@ -81,6 +81,9 @@ const IntegrationResponse = t.Object({
   credentialOptional: t.Optional(
     t.Boolean({ description: 'Its tools also run with no credential, on a keyless tier.' }),
   ),
+  requiresLabel: t.Optional(
+    t.Boolean({ description: 'Credentials of this integration must carry a name.' }),
+  ),
   credentialSchema: t.Array(ConfigFieldResponse),
   tools: t.Array(
     t.Object({
@@ -157,4 +160,15 @@ export const CredentialCheckResponse = t.Object({
         'What the service said: "rejected" is a clear refusal, "unavailable" a check that got no clear answer, "unknown" a credential that cannot be checked from here.',
     },
   ),
+});
+
+export const DiscoveredMcpToolResponse = t.Object({
+  key: t.String(),
+  name: t.String(),
+  description: t.String(),
+});
+
+export const McpServerRefreshResponse = t.Object({
+  credentialId: t.Number(),
+  tools: t.Array(DiscoveredMcpToolResponse),
 });

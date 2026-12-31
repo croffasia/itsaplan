@@ -350,6 +350,7 @@ export const qk = {
   // credential mutation refreshes them too.
   integrationOptions: (teamId: number, kind?: string) =>
     ['integrations', 'team', teamId, 'options', kind ?? 'all'] as const,
+  mcpServerTools: (teamId: number) => ['integrations', 'team', teamId, 'mcpTools'] as const,
   // Teams and workspaces can have the same numeric id.
   anyAgentSkills: ['agentSkills'] as const,
   agentSkills: (library: SkillLibrary) => ['agentSkills', library] as const,

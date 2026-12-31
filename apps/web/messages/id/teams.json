@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Integrasi",
       "credentials": "Bidang"
-    }
+    },
+    "name": "Nama",
+    "namePlaceholder": "mis. Datadog",
+    "headerName": "Nama header",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Biarkan kosong untuk mempertahankan nilai tersimpan",
+    "addHeader": "Tambah header",
+    "removeHeader": "Hapus header",
+    "refreshTools": "Segarkan alat",
+    "toolsRefreshed": "{count, plural, =0 {Tidak ada alat ditemukan} other {# alat ditemukan}}"
   },
   "skills": {
     "newSkill": "Keahlian baru",
@@ -520,7 +530,13 @@
     },
     "group": "Grup",
     "ownTools": "Alat sendiri",
-    "noGroupMatches": "Tidak ada alat di grup yang dipilih."
+    "noGroupMatches": "Tidak ada alat di grup yang dipilih.",
+    "refreshTools": "Segarkan alat",
+    "noDiscoveredTools": "Belum ada alat yang ditemukan dari server ini.",
+    "definitionChanged": "Definisi berubah — perlu persetujuan",
+    "definitionChangedHint": "Definisi alat ini berubah di server MCP. Agen tidak dapat memanggilnya sampai seseorang yang berwenang menyetujui pembaruan.",
+    "approveDefinition": "Setujui",
+    "definitionApproved": "Definisi terbaru untuk {tool} disetujui"
   },
   "agents": {
     "projectDefaultsColumn": "Proyek baru",

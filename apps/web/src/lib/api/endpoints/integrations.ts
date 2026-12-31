@@ -6,7 +6,7 @@ import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 export interface ConfigField {
   key: string;
   label: string;
-  type: 'string' | 'secret' | 'url' | 'number' | 'boolean';
+  type: 'string' | 'secret' | 'url' | 'number' | 'boolean' | 'headers';
   required: boolean;
   placeholder?: string;
   help?: string;
@@ -32,6 +32,7 @@ export interface IntegrationMeta {
   credentialSchema: ConfigField[];
   // Its tools also run with no credential, on the service's keyless tier.
   credentialOptional?: boolean;
+  requiresLabel?: boolean;
   tools: {
     key: string;
     label: string;
@@ -155,3 +156,20 @@ export const updateCredential = (teamId: number, credentialId: number, patch: Cr
 
 export const deleteCredential = (teamId: number, credentialId: number) =>
   request<void>(`/teams/${teamId}/integrations/${credentialId}`, { method: 'DELETE' });
+
+export interface DiscoveredMcpTool {
+  key: string;
+  name: string;
+  description: string;
+}
+
+export interface McpServerRefreshResult {
+  credentialId: number;
+  tools: DiscoveredMcpTool[];
+}
+
+export const refreshMcpServerTools = (teamId: number, credentialId: number) =>
+  request<McpServerRefreshResult>(
+    `/teams/${teamId}/integrations/${credentialId}/mcp-tools/refresh`,
+    { method: 'POST' },
+  );

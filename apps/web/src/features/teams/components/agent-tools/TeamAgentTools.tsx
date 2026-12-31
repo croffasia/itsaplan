@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ConfiguredTool } from '@/lib/api/endpoints/agentTools';
 import type { IntegrationMeta } from '@/lib/api/endpoints/integrations';
-import { useDeleteConfiguredTool } from '@/services/customTools.service';
+import { useApproveConfiguredTool, useDeleteConfiguredTool } from '@/services/customTools.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { integrationOf } from '@/utils/integrationLabels';
@@ -19,6 +20,7 @@ export default function TeamAgentTools({
   teamId,
   catalog,
   tools,
+  canEdit,
   canDelete,
   searchTerm,
   sources,
@@ -27,6 +29,7 @@ export default function TeamAgentTools({
   teamId: number;
   catalog: IntegrationMeta[];
   tools: ConfiguredTool[];
+  canEdit: boolean;
   canDelete: boolean;
   searchTerm: string | undefined;
   sources: ToolSourceEntry[];
@@ -35,7 +38,21 @@ export default function TeamAgentTools({
   const t = useTranslations('teams.tools');
   const tCommon = useTranslations('common');
   const [deleting, setDeleting] = useState<ConfiguredTool | null>(null);
+  const [approvingId, setApprovingId] = useState<number | null>(null);
+  const approveTool = useApproveConfiguredTool(teamId);
   const deleteTool = useDeleteConfiguredTool(teamId);
+
+  async function handleApprove(tool: ConfiguredTool) {
+    setApprovingId(tool.id);
+    try {
+      await approveTool.mutateAsync(tool.id);
+      toast.success(t('definitionApproved', { tool: tool.label }));
+    } catch {
+      // MutationCache shows the error toast.
+    } finally {
+      setApprovingId(null);
+    }
+  }
 
   const catalogTools = useMemo(() => catalog.flatMap((i) => i.tools), [catalog]);
   const catalogTool = (toolKey: string) => catalogTools.find((tool) => tool.key === toolKey);
@@ -85,6 +102,10 @@ export default function TeamAgentTools({
                 locked={source?.kind === 'locked' || !!integration.locked}
                 canDelete={canDelete}
                 onOpen={source?.kind === 'source' ? () => onOpen(tool) : undefined}
+                onApprove={
+                  canEdit && tool.definitionChanged ? () => void handleApprove(tool) : undefined
+                }
+                approving={approvingId === tool.id}
                 onDelete={() => setDeleting(tool)}
               />
             );

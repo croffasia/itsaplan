@@ -18,6 +18,8 @@ export interface ConfiguredTool {
   source: string | null;
   // False for a tool this instance does not have: no agent gets it.
   supported: boolean;
+  // True for a custom MCP tool whose definition changed on the server since approval.
+  definitionChanged?: boolean;
   createdAt: string;
 }
 
@@ -54,6 +56,11 @@ export const createConfiguredTool = (teamId: number, input: NewConfiguredToolInp
 export const deleteConfiguredTool = (teamId: number, agentToolId: number) =>
   request<void>(`/teams/${teamId}/agent-tools/${agentToolId}`, { method: 'DELETE' });
 
+export const approveConfiguredTool = (teamId: number, agentToolId: number) =>
+  request<ConfiguredTool>(`/teams/${teamId}/agent-tools/${agentToolId}/approve`, {
+    method: 'POST',
+  });
+
 export const listAgentToolLinks = (teamId: number, agentId: number) =>
   request<ConfiguredTool[]>(`/teams/${teamId}/ai-agents/${agentId}/tool-configs`);
 
@@ -62,3 +69,16 @@ export const setAgentTools = (teamId: number, agentId: number, agentToolIds: num
     method: 'PUT',
     body: JSON.stringify({ agentToolIds }),
   });
+
+export interface McpServerTools {
+  credentialId: number;
+  label: string;
+  tools: {
+    key: string;
+    name: string;
+    description: string;
+  }[];
+}
+
+export const listMcpServerTools = (teamId: number) =>
+  request<McpServerTools[]>(`/teams/${teamId}/agent-tools/mcp-servers`);

@@ -3,6 +3,7 @@ import { HttpError, errorAnswer } from '#shared/lib';
 import type { RunnableTool } from '../../../tools/service';
 import { errorMessage } from '../../helpers/errors';
 import { actFor, type AgentWork } from '../../run-initiator';
+import { extractJsonSchema } from './json-schema';
 import { imageModelOutput } from './route-tools';
 
 // Builds Mastra tools for the configured tools enabled on an agent. Each one already has
@@ -21,6 +22,7 @@ export function buildCustomTools(
       id: item.name,
       description: item.description,
       inputSchema: item.inputSchema,
+      ...(extractJsonSchema(item.inputSchema) ? { strict: false } : {}),
       toModelOutput: item.images ? imageModelOutput : undefined,
       execute: async (input) => {
         if (item.effect) work.onWrite?.();

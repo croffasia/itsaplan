@@ -30,6 +30,7 @@ import { pdf } from './tools/pdf';
 import { keenable } from './tools/keenable';
 import { dataforseo } from './tools/dataforseo';
 import { kie } from './tools/kie';
+import { mcpServer } from './tools/mcp-server';
 
 // The core's tool integrations. Add an integration by creating its folder under tools/
 // and listing it here.
@@ -55,6 +56,7 @@ export const INTEGRATIONS: Integration[] = [
   keenable,
   dataforseo,
   kie,
+  mcpServer,
 ];
 
 // Listed locked until setExtraIntegrations adds one with the same key.
@@ -155,6 +157,7 @@ export function integrationDescriptors(): IntegrationDescriptor[] {
     kind: i.kind ?? 'tool',
     credentialSchema: i.credentialSchema,
     credentialOptional: i.credentialOptional,
+    requiresLabel: i.requiresLabel,
     tools: i.tools.map((t) => ({
       key: t.key,
       label: t.label,
@@ -167,6 +170,55 @@ export function integrationDescriptors(): IntegrationDescriptor[] {
   }));
   const locked = lockedListings().map((l) => ({ ...l, kind: 'tool' as const, locked: true }));
   return [...running, ...locked];
+}
+
+const HEADER_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+const FORBIDDEN_HEADERS = new Set([
+  'host',
+  'content-length',
+  'transfer-encoding',
+  'connection',
+  'accept',
+  'content-type',
+  'mcp-session-id',
+  'mcp-protocol-version',
+]);
+const MAX_HEADERS = 20;
+const MAX_HEADER_NAME_LEN = 256;
+const MAX_HEADER_VALUE_LEN = 8192;
+
+function coerceHeaders(label: string, raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ToolConfigError(`Setting ${label} must be an object of header names and values`);
+  }
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > MAX_HEADERS) {
+    throw new ToolConfigError(`Setting ${label} may have at most ${MAX_HEADERS} headers`);
+  }
+  const out: Record<string, string> = {};
+  const seenLower = new Set<string>();
+  for (const [rawKey, rawVal] of entries) {
+    const key = rawKey.trim();
+    if (!key || key.length > MAX_HEADER_NAME_LEN || !HEADER_NAME_RE.test(key)) {
+      throw new ToolConfigError(`Invalid header name: ${rawKey}`);
+    }
+    const lower = key.toLowerCase();
+    if (FORBIDDEN_HEADERS.has(lower)) {
+      throw new ToolConfigError(`Header "${key}" is reserved and cannot be configured`);
+    }
+    if (seenLower.has(lower)) {
+      throw new ToolConfigError(`Duplicate header: ${key}`);
+    }
+    if (typeof rawVal !== 'string' || rawVal.length === 0) {
+      throw new ToolConfigError(`Header "${key}" must have a non-empty string value`);
+    }
+    if (rawVal.length > MAX_HEADER_VALUE_LEN || /[\r\n]/.test(rawVal)) {
+      throw new ToolConfigError(`Invalid value for header "${key}"`);
+    }
+    seenLower.add(lower);
+    out[key] = rawVal;
+  }
+  return out;
 }
 
 // Validates and coerces a submitted credential against a schema: required fields must
@@ -193,6 +245,17 @@ export function coerceConfig(fields: ConfigField[], input: unknown): ToolConfig 
       case 'boolean':
         out[field.key] = raw === true || raw === 'true';
         break;
+      case 'headers': {
+        const headers = coerceHeaders(field.label, raw);
+        if (Object.keys(headers).length === 0) {
+          if (field.required) {
+            throw new ToolConfigError(`Missing required setting: ${field.label}`);
+          }
+          break;
+        }
+        out[field.key] = headers;
+        break;
+      }
       default:
         out[field.key] = String(raw);
     }
@@ -201,8 +264,8 @@ export function coerceConfig(fields: ConfigField[], input: unknown): ToolConfig 
 }
 
 // Produces the redacted view of a credential: secret fields masked to their last four
-// characters, other fields verbatim. Stored in plaintext so a list UI can show what
-// is configured without decrypting.
+// characters, header maps reduced to header names only (zero value bytes), other fields
+// verbatim. Stored in plaintext so a list UI can show what is configured without decrypting.
 export function redactConfig(fields: ConfigField[], config: ToolConfig): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const field of fields) {
@@ -210,6 +273,12 @@ export function redactConfig(fields: ConfigField[], config: ToolConfig): Record<
     if (field.type === 'secret') {
       const s = String(config[field.key]);
       out[field.key] = s.length <= 4 ? '••••' : `••••${s.slice(-4)}`;
+    } else if (field.type === 'headers') {
+      const val = config[field.key];
+      if (val && typeof val === 'object' && !Array.isArray(val)) {
+        const names = Object.keys(val);
+        if (names.length > 0) out[field.key] = names;
+      }
     } else {
       out[field.key] = config[field.key];
     }

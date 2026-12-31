@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Інтеграція",
       "credentials": "Поля"
-    }
+    },
+    "name": "Назва",
+    "namePlaceholder": "напр. Datadog",
+    "headerName": "Назва заголовка",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Залиште порожнім, щоб зберегти поточне значення",
+    "addHeader": "Додати заголовок",
+    "removeHeader": "Видалити заголовок",
+    "refreshTools": "Оновити інструменти",
+    "toolsRefreshed": "{count, plural, =0 {Інструментів не знайдено} one {Знайдено # інструмент} few {Знайдено # інструменти} many {Знайдено # інструментів} other {Знайдено # інструментів}}"
   },
   "skills": {
     "newSkill": "Нова навичка",
@@ -520,7 +530,13 @@
     },
     "group": "Група",
     "ownTools": "Власні інструменти",
-    "noGroupMatches": "У вибраних групах немає інструментів."
+    "noGroupMatches": "У вибраних групах немає інструментів.",
+    "refreshTools": "Оновити інструменти",
+    "noDiscoveredTools": "На цьому сервері ще не виявлено інструментів.",
+    "definitionChanged": "Опис змінено — потрібне схвалення",
+    "definitionChangedHint": "Опис цього інструмента змінився на MCP-сервері. Агенти не зможуть викликати його, доки користувач із правами не схвалить оновлення.",
+    "approveDefinition": "Схвалити",
+    "definitionApproved": "Оновлений опис для {tool} схвалено"
   },
   "agents": {
     "projectDefaultsColumn": "Нові проєкти",

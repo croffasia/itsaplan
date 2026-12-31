@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ResourcePermissions } from '@/lib/api/endpoints/roles';
 import type { IntegrationCredential, IntegrationMeta } from '@/lib/api/endpoints/integrations';
-import { useDeleteCredential } from '@/services/integrations.service';
+import { useDeleteCredential, useRefreshMcpServerTools } from '@/services/integrations.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { integrationOf } from '@/utils/integrationLabels';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
@@ -29,7 +30,21 @@ export default function TeamIntegrations({
   const tCommon = useTranslations('common');
   const [editing, setEditing] = useState<IntegrationCredential | null>(null);
   const [deleting, setDeleting] = useState<IntegrationCredential | null>(null);
+  const [refreshingId, setRefreshingId] = useState<number | null>(null);
   const deleteCredential = useDeleteCredential(teamId);
+  const refreshTools = useRefreshMcpServerTools(teamId);
+
+  async function handleRefresh(credential: IntegrationCredential) {
+    setRefreshingId(credential.id);
+    try {
+      const result = await refreshTools.mutateAsync(credential.id);
+      toast.success(t('toolsRefreshed', { count: result.tools.length }));
+    } catch {
+      // MutationCache shows the error toast.
+    } finally {
+      setRefreshingId(null);
+    }
+  }
 
   return (
     <>
@@ -66,6 +81,12 @@ export default function TeamIntegrations({
                   canDelete={permissions.delete}
                   onEdit={() => setEditing(c)}
                   onDelete={() => setDeleting(c)}
+                  onRefresh={
+                    permissions.edit && c.integrationKey === 'mcp_server'
+                      ? () => void handleRefresh(c)
+                      : undefined
+                  }
+                  refreshing={refreshingId === c.id}
                 />
               ))}
             </TableBody>

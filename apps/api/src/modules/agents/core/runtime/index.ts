@@ -15,7 +15,12 @@ import { listAgentSkills } from '../../skills/service';
 import { chatDecisions } from '../../approvals/continue';
 import { agentToolSet } from '../../tools/service';
 import { buildCustomTools } from './tools/custom-tools';
-import { ACROSS_PROJECT_TOOLS, buildNamedRouteTools, buildRouteTools } from './tools/route-tools';
+import {
+  ACROSS_PROJECT_TOOLS,
+  buildNamedRouteTools,
+  buildRouteTools,
+  builtInToolNames,
+} from './tools/route-tools';
 import { runOrigin, type AgentWork } from '../run-initiator';
 import { buildLocalTools } from './tools/local';
 import { buildSkillTool, skillsPreamble } from './skill-runtime';
@@ -158,7 +163,11 @@ async function buildAgent(
     // are the tools configured on the team and enabled here.
     tools: {
       ...coreTools,
-      ...buildCustomTools(customTools, new Set(Object.keys(coreTools)), work),
+      ...buildCustomTools(
+        customTools,
+        new Set([...Object.keys(coreTools), ...builtInToolNames()]),
+        work,
+      ),
     },
     // Conversation memory (last N messages of a thread) when enabled.
     ...(remembers(row, opts)

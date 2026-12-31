@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Integration",
       "credentials": "Felder"
-    }
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Datadog",
+    "headerName": "Header-Name",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Leer lassen, um den gespeicherten Wert zu behalten",
+    "addHeader": "Header hinzufügen",
+    "removeHeader": "Header entfernen",
+    "refreshTools": "Tools aktualisieren",
+    "toolsRefreshed": "{count, plural, =0 {Keine Tools gefunden} one {# Tool gefunden} other {# Tools gefunden}}"
   },
   "skills": {
     "newSkill": "Neue Fähigkeit",
@@ -520,7 +530,13 @@
     },
     "group": "Gruppe",
     "ownTools": "Eigene Werkzeuge",
-    "noGroupMatches": "Keine Werkzeuge in den gewählten Gruppen."
+    "noGroupMatches": "Keine Werkzeuge in den gewählten Gruppen.",
+    "refreshTools": "Tools aktualisieren",
+    "noDiscoveredTools": "Auf diesem Server wurden noch keine Tools gefunden.",
+    "definitionChanged": "Definition geändert — Freigabe erforderlich",
+    "definitionChangedHint": "Die Definition dieses Tools wurde auf dem MCP-Server geändert. Agenten können es erst wieder aufrufen, wenn eine berechtigte Person die Änderung freigibt.",
+    "approveDefinition": "Freigeben",
+    "definitionApproved": "Aktualisierte Definition für {tool} freigegeben"
   },
   "agents": {
     "projectDefaultsColumn": "Neue Projekte",

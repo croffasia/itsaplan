@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Integrazione",
       "credentials": "Campi"
-    }
+    },
+    "name": "Nome",
+    "namePlaceholder": "es. Datadog",
+    "headerName": "Nome intestazione",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Lascia vuoto per mantenere il valore salvato",
+    "addHeader": "Aggiungi intestazione",
+    "removeHeader": "Rimuovi intestazione",
+    "refreshTools": "Aggiorna strumenti",
+    "toolsRefreshed": "{count, plural, =0 {Nessuno strumento trovato} one {# strumento trovato} other {# strumenti trovati}}"
   },
   "skills": {
     "newSkill": "Nuova skill",
@@ -520,7 +530,13 @@
     },
     "group": "Gruppo",
     "ownTools": "Strumenti personalizzati",
-    "noGroupMatches": "Nessuno strumento nei gruppi selezionati."
+    "noGroupMatches": "Nessuno strumento nei gruppi selezionati.",
+    "refreshTools": "Aggiorna strumenti",
+    "noDiscoveredTools": "Nessuno strumento scoperto su questo server.",
+    "definitionChanged": "Definizione modificata — approvazione richiesta",
+    "definitionChangedHint": "La definizione di questo strumento è cambiata sul server MCP. Gli agenti non possono chiamarlo finché una persona autorizzata non approva l'aggiornamento.",
+    "approveDefinition": "Approva",
+    "definitionApproved": "Definizione aggiornata approvata per {tool}"
   },
   "agents": {
     "projectDefaultsColumn": "Nuovi progetti",

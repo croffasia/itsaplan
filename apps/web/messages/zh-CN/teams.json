@@ -391,7 +391,17 @@
     "columns": {
       "integration": "集成",
       "credentials": "字段"
-    }
+    },
+    "name": "名称",
+    "namePlaceholder": "例如 Datadog",
+    "headerName": "请求头名称",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "留空以保留已保存的值",
+    "addHeader": "添加请求头",
+    "removeHeader": "移除请求头",
+    "refreshTools": "刷新工具",
+    "toolsRefreshed": "{count, plural, =0 {未发现工具} other {已发现 # 个工具}}"
   },
   "skills": {
     "newSkill": "新建技能",
@@ -520,7 +530,13 @@
     },
     "group": "分组",
     "ownTools": "自定义工具",
-    "noGroupMatches": "所选分组中没有工具。"
+    "noGroupMatches": "所选分组中没有工具。",
+    "refreshTools": "刷新工具",
+    "noDiscoveredTools": "尚未从此服务器发现任何工具。",
+    "definitionChanged": "定义已变更 — 需要批准",
+    "definitionChangedHint": "此工具在 MCP 服务器上的定义已更改。在有权限的用户批准更新之前，代理无法调用它。",
+    "approveDefinition": "批准",
+    "definitionApproved": "已批准 {tool} 的更新定义"
   },
   "agents": {
     "projectDefaultsColumn": "新项目",

@@ -32,6 +32,7 @@ export interface UnifiedIntegration {
   website?: string;
   credentialSchema: ConfigField[];
   credentialOptional?: boolean;
+  requiresLabel?: boolean;
   tools: {
     key: string;
     label: string;
@@ -94,6 +95,7 @@ export function integrationCatalog(showModelWait = true): UnifiedIntegration[] {
     website: d.website,
     credentialSchema: d.credentialSchema,
     credentialOptional: d.credentialOptional,
+    requiresLabel: d.requiresLabel,
     tools: d.tools,
     groups: d.groups,
     recommended: d.recommended,

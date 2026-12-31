@@ -34,7 +34,7 @@ export function ToolCredentialBar({
   const id = useId();
   const { integration, credentials, credentialId, pending, ready } = entry;
   const scopes = [...new Set(pending.flatMap((o) => o.scopes))];
-  if (!ready) return null;
+  if (!ready || integration.fixedCredentialId != null) return null;
 
   return (
     <div className="space-y-1.5 px-4 py-3 sm:px-6">

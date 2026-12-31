@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { errorMessage } from '#modules/agents/core/helpers/errors';
 import { agentOfUser } from '#modules/agents/core/service';
+import { extractJsonSchema } from '#modules/agents/core/runtime/tools/json-schema';
 import { agentToolSet, type RunnableTool } from '#modules/agents/tools/service';
 import { teamMcpEnabled } from '#modules/teams/service';
 import { HttpError } from '#shared/lib';
@@ -25,6 +26,10 @@ export async function agentMcpTools(
 }
 
 export function mcpInputSchema(tool: Pick<RunnableTool, 'inputSchema'>): McpInputSchema {
+  const raw = extractJsonSchema(tool.inputSchema);
+  if (raw) {
+    return { type: 'object', properties: {}, required: [], ...raw } as McpInputSchema;
+  }
   const { $schema: _, ...schema } = z.toJSONSchema(tool.inputSchema, {
     io: 'input',
     unrepresentable: 'any',
@@ -33,10 +38,14 @@ export function mcpInputSchema(tool: Pick<RunnableTool, 'inputSchema'>): McpInpu
 }
 
 export async function callConfiguredTool(tool: RunnableTool, args: Record<string, unknown>) {
-  const parsed = tool.inputSchema.safeParse(args);
-  if (!parsed.success) return toolFailure(400, z.prettifyError(parsed.error));
+  let input = args;
+  if (!extractJsonSchema(tool.inputSchema)) {
+    const parsed = tool.inputSchema.safeParse(args);
+    if (!parsed.success) return toolFailure(400, z.prettifyError(parsed.error));
+    input = parsed.data as Record<string, unknown>;
+  }
   try {
-    const result = await tool.run(parsed.data as Record<string, unknown>);
+    const result = await tool.run(input);
     if (tool.images) return { content: imageContent(result as ViewedAttachments) };
     return { content: [{ type: 'text' as const, text: JSON.stringify(result ?? null) }] };
   } catch (err) {

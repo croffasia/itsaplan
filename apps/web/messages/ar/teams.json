@@ -391,7 +391,17 @@
     "columns": {
       "integration": "التكامل",
       "credentials": "الحقول"
-    }
+    },
+    "name": "الاسم",
+    "namePlaceholder": "مثال: Datadog",
+    "headerName": "اسم الترويسة",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "اتركه فارغاً للاحتفاظ بالقيمة المحفوظة",
+    "addHeader": "إضافة ترويسة",
+    "removeHeader": "حذف الترويسة",
+    "refreshTools": "تحديث الأدوات",
+    "toolsRefreshed": "{count, plural, zero {لم يتم العثور على أدوات} one {تم اكتشاف أداة واحدة} two {تم اكتشاف أداتين} few {تم اكتشاف # أدوات} many {تم اكتشاف # أداة} other {تم اكتشاف # أداة}}"
   },
   "skills": {
     "newSkill": "مهارة جديدة",
@@ -520,7 +530,13 @@
     },
     "group": "المجموعة",
     "ownTools": "أدواتك الخاصة",
-    "noGroupMatches": "لا توجد أدوات في المجموعات المختارة."
+    "noGroupMatches": "لا توجد أدوات في المجموعات المختارة.",
+    "refreshTools": "تحديث الأدوات",
+    "noDiscoveredTools": "لم يتم اكتشاف أي أدوات من هذا الخادم بعد.",
+    "definitionChanged": "تغيّر التعريف — يتطلب الموافقة",
+    "definitionChangedHint": "تغيّر تعريف هذه الأداة على خادم MCP. لا يمكن للوكلاء استدعاؤها حتى يوافق شخص لديه الصلاحية على التحديث.",
+    "approveDefinition": "موافقة",
+    "definitionApproved": "تمت الموافقة على التعريف المحدّث للأداة {tool}"
   },
   "agents": {
     "projectDefaultsColumn": "المشاريع الجديدة",

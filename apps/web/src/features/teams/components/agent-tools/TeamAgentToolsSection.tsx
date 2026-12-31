@@ -46,7 +46,7 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
   const groups = [
     ...sources.map((source) => ({ value: source.key, label: t('tools.ownTools') })),
     ...catalog
-      .filter((integration) => integration.tools.length > 0)
+      .filter((integration) => integration.tools.length > 0 || integration.key === 'mcp_server')
       .map((integration) => ({ value: integration.key, label: integration.label })),
   ];
   const toolsQuery = useConfiguredToolsPageQuery(permissions?.read ? teamId : null, {
@@ -104,6 +104,7 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
             teamId={teamId}
             catalog={catalog}
             tools={toolsQuery.data?.items ?? []}
+            canEdit={permissions.edit}
             canDelete={permissions.delete}
             searchTerm={term}
             sources={sources}
@@ -146,6 +147,7 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
         <ToolConfigDialog
           teamId={teamId}
           canAddCredential={team.permissions.integrations.create}
+          canRefreshMcp={team.permissions.integrations.edit}
           catalog={catalog}
           onClose={() => setCreating(false)}
         />

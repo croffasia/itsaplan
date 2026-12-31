@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ConfiguredTool } from '@/lib/api/endpoints/agentTools';
 import type { IntegrationMeta } from '@/lib/api/endpoints/integrations';
+import { useRefreshMcpServerTools } from '@/services/integrations.service';
 import Modal from '@/components/common/overlay/Modal';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { EmptyState } from '@/components/common/page/EmptyState';
@@ -25,24 +27,37 @@ import { ToolRailSection } from './ToolRailSection';
 export function ToolConfigDialog({
   teamId,
   canAddCredential,
+  canRefreshMcp = false,
   catalog,
   onAdded,
   onClose,
 }: {
   teamId: number;
   canAddCredential: boolean;
+  canRefreshMcp?: boolean;
   catalog: IntegrationMeta[];
   // Given the configured tools the dialog added, before it closes.
   onAdded?: (tools: ConfiguredTool[]) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('teams.tools');
+  const tIntegrations = useTranslations('teams.integrations');
+  const refreshMcp = useRefreshMcpServerTools(teamId);
   const tools = useAddTools(teamId, catalog, (added) => {
     onAdded?.(added);
     onClose();
   });
   const { active } = tools;
   const [connecting, setConnecting] = useState<string | null>(null);
+
+  async function handleRefreshMcp(credentialId: number) {
+    try {
+      const result = await refreshMcp.mutateAsync(credentialId);
+      toast.success(tIntegrations('toolsRefreshed', { count: result.tools.length }));
+    } catch {
+      // MutationCache shows the error toast.
+    }
+  }
   const rail = {
     activeKey: active?.integration.key ?? null,
     searching: tools.query.trim() !== '',
@@ -108,6 +123,12 @@ export function ToolConfigDialog({
                     ? () => setConnecting(credentialKeyOf(active.integration))
                     : undefined
                 }
+                onRefreshMcp={
+                  canRefreshMcp && active.integration.fixedCredentialId != null
+                    ? () => void handleRefreshMcp(active.integration.fixedCredentialId!)
+                    : undefined
+                }
+                refreshingMcp={refreshMcp.isPending}
                 onToggle={tools.toggle}
                 onCredential={(id) => tools.setCredential(credentialKeyOf(active.integration), id)}
               />

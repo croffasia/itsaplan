@@ -28,6 +28,8 @@ export interface ToolIntegration {
   // An entry of an integration that lists its groups apart: the integration, whose row the
   // dialog lists its entries under and whose credentials their tools are added on.
   of?: { key: string; label: string; icon?: IntegrationMeta['icon'] };
+  // Fixed to one credential (a registered custom MCP server whose tools belong to it alone).
+  fixedCredentialId?: number;
 }
 
 // The integration whose credentials an entry's tools are added on, and its name.

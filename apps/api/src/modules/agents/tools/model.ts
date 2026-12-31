@@ -50,6 +50,10 @@ export const AgentToolResponse = t.Object({
     description:
       'False for a tool this instance does not have: no agent gets it until it does again.',
   }),
+  definitionChanged: t.Boolean({
+    description:
+      'True when a custom MCP tool definition changed on the server and needs re-approval before agents can use it.',
+  }),
   effect: t.Nullable(ToolEffectSchema, {
     description: 'What a call changes; null for a tool that only reads.',
   }),
@@ -93,3 +97,17 @@ export const setAgentToolsBody = t.Object({
     description: 'Configured tool ids from list_configured_tools.',
   }),
 });
+
+export const McpServerToolsResponse = t.Object({
+  credentialId: t.Number(),
+  label: t.String(),
+  tools: t.Array(
+    t.Object({
+      key: t.String(),
+      name: t.String(),
+      description: t.String(),
+    }),
+  ),
+});
+
+export const McpServerToolListResponse = t.Array(McpServerToolsResponse);

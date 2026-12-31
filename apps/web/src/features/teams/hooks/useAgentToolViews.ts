@@ -38,6 +38,9 @@ export function useAgentToolViews(
     const locked =
       !!integration.locked ||
       sources.some((one) => one.kind === 'locked' && one.key === tool.source);
+    let warning: string | undefined;
+    if (tool.definitionChanged) warning = t('definitionChanged');
+    else if (!tool.supported) warning = t(locked ? 'locked' : 'unavailable');
     return {
       tool,
       name: tool.source ? tool.label : nameInIntegration(tool.label, integration.label),
@@ -46,7 +49,7 @@ export function useAgentToolViews(
       groupKey: tool.source ? 'own' : `${tool.integrationKey}:${tool.credentialId ?? ''}`,
       integration,
       search: [tool.label, integration.label, credential].filter(Boolean).join(' '),
-      warning: tool.supported ? undefined : t(locked ? 'locked' : 'unavailable'),
+      warning,
     };
   });
 }

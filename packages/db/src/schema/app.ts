@@ -3459,10 +3459,11 @@ export const webhook = pgTable(
 );
 
 // Delivery queue for webhooks. One row per (event × subscribed webhook), inserted
-// by emitWebhookEvents outside the transaction of the domain change, so a failure
-// after the change can lose the event. The worker claims due rows, posts the
-// payload to the webhook, and records the outcome. event_id is stable across
-// retries so the receiver can deduplicate. status: pending | success | failed.
+// by emitWebhookEvents and emitExtensionWebhookEvent outside the transaction of
+// the domain change, so a failure after the change can lose the event. The worker
+// claims due rows, posts the payload to the webhook, and records the outcome.
+// event_id is stable across retries so the receiver can deduplicate. status:
+// pending | success | failed.
 export const webhookDelivery = pgTable(
   'webhook_delivery',
   {

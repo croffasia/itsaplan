@@ -178,8 +178,12 @@ export const qk = {
   // A search across spaces is under no space's lists, so a page write refreshes every one
   // through this prefix.
   workspaceDocumentsSearches: () => ['workspaceDocumentsSearch'] as const,
-  workspaceDocumentsSearch: (workspaceId: number, projectIds: number[], q: string) =>
-    ['workspaceDocumentsSearch', workspaceId, projectIds.join(','), q] as const,
+  workspaceDocumentsSearch: (
+    workspaceId: number,
+    projectIds: number[],
+    q: string,
+    linkable = false,
+  ) => ['workspaceDocumentsSearch', workspaceId, projectIds.join(','), q, linkable] as const,
   documentSpaceSettings: (spaceKey: string) => ['documents', spaceKey, 'settings'] as const,
   documentAccessCandidates: (spaceKey: string) =>
     ['documents', spaceKey, 'accessCandidates'] as const,

@@ -260,4 +260,44 @@ describe('GET /workspaces/:workspaceId/documents/search', () => {
     );
     expect(res.data!.some((page) => page.id === old.id)).toBe(false);
   });
+
+  it('keeps with linkable the pages the caller may link to an initiative', async () => {
+    const { asOwner, mkt, brief, workspaceId } = await setup();
+    const initiative = (
+      await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!;
+    const role = (permissions: Record<string, unknown>) =>
+      asOwner.teams({ teamId: mkt.teamId }).roles.post({ name: 'Role', permissions });
+    const reader = (
+      await role({
+        documents: { read: true },
+        initiatives: { read: true, create: true, edit: true },
+      })
+    ).data!;
+    const asReader = await addProjectMember(asOwner, 'MKT', reader.id);
+    const mktPages = async (api: Api, linkable?: 'true') =>
+      (
+        (
+          await api.workspaces({ workspaceId }).documents.search.get({
+            query: { projects: String(mkt.id), ...(linkable ? { linkable } : {}) },
+          })
+        ).data ?? []
+      )
+        .filter((page) => page.projectId === mkt.id)
+        .map((page) => page.title)
+        .sort();
+
+    expect(await mktPages(asReader)).toEqual(['Brief', 'Notes']);
+    expect(await mktPages(asReader, 'true')).toEqual([]);
+    const refused = await asReader
+      .documents({ documentId: brief.id })
+      .initiatives.post({ initiativeId: initiative.id });
+    expect(refused.status).toBe(403);
+
+    expect(await mktPages(asOwner, 'true')).toEqual(['Brief', 'Notes']);
+    const linked = await asOwner
+      .documents({ documentId: brief.id })
+      .initiatives.post({ initiativeId: initiative.id });
+    expect(linked.status).toBe(201);
+  });
 });

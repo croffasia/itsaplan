@@ -583,10 +583,18 @@ export const listWorkspaceDocuments = (
     )}`,
   );
 
-// Every live page there without q.
-export const searchWorkspaceDocuments = (workspaceId: number, projectIds: number[], q: string) =>
+// Every live page there without q. `linkable` keeps those the caller may link to an initiative.
+export const searchWorkspaceDocuments = (
+  workspaceId: number,
+  projectIds: number[],
+  q: string,
+  linkable = false,
+) =>
   request<ProjectDocumentSummary[]>(
-    `/workspaces/${workspaceId}/documents/search${homeQuery(projectIds, q ? { q } : {})}`,
+    `/workspaces/${workspaceId}/documents/search${homeQuery(projectIds, {
+      ...(q ? { q } : {}),
+      ...(linkable ? { linkable: 'true' } : {}),
+    })}`,
   );
 
 // Who edits a team's own Docs or the workspace's besides their admins, with the people who may be

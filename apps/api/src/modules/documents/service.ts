@@ -401,6 +401,28 @@ export async function homeSpaces(workspaceId: number, userId: string, projectIds
   };
 }
 
+// The spaces of homeSpaces whose pages the person may link to an initiative, as the link route
+// allows: where they edit pages, and in a project with initiatives on also edit initiatives.
+export function initiativeLinkSpaces({
+  accesses,
+  others,
+  projects,
+}: Awaited<ReturnType<typeof homeSpaces>>): DocumentSpace[] {
+  const linkable = projects.filter((row) => {
+    const access = accesses.get(row.id);
+    return (
+      row.initiativesEnabled &&
+      access !== undefined &&
+      hasPermission(access.permissions, 'documents', 'edit') &&
+      hasPermission(access.permissions, 'initiatives', 'edit')
+    );
+  });
+  return [
+    ...others.filter((access) => access.rights.edit).map((access) => access.space),
+    ...linkable.map(projectSpace),
+  ];
+}
+
 // A page's summary columns: everything but its text, and whether it is shared with chosen people.
 const {
   content: _content,

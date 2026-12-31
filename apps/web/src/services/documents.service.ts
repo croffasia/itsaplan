@@ -41,10 +41,11 @@ export function useWorkspaceDocumentsSearchQuery(
   projectIds: number[],
   q: string,
   all = false,
+  linkable = false,
 ) {
   return useQuery({
-    queryKey: qk.workspaceDocumentsSearch(workspaceId ?? 0, projectIds, q),
-    queryFn: () => searchWorkspaceDocuments(workspaceId!, projectIds, q),
+    queryKey: qk.workspaceDocumentsSearch(workspaceId ?? 0, projectIds, q, linkable),
+    queryFn: () => searchWorkspaceDocuments(workspaceId!, projectIds, q, linkable),
     enabled: workspaceId !== null && (all || q.length > 0),
     placeholderData: all ? keepPreviousData : undefined,
   });

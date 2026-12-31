@@ -108,6 +108,7 @@ import {
   getDocumentAsset,
   getDocumentRevision,
   homeSpaces,
+  initiativeLinkSpaces,
   listDocumentRevisions,
   listDocumentAssets,
   listDocuments,
@@ -317,12 +318,13 @@ export const documentRoutes = new Elysia({
     },
   )
   // The live pages in the Docs a workspace Home shows, those whose title or text matches q when it
-  // is given. Web-only.
+  // is given, and with linkable those an initiative's page picker offers. Web-only.
   .get(
     '/workspaces/:workspaceId/documents/search',
     async ({ params, user, query }) => {
       const userId = requireUser(user).id;
-      const { spaces } = await homeSpaces(params.workspaceId, userId, idList(query.projects));
+      const home = await homeSpaces(params.workspaceId, userId, idList(query.projects));
+      const spaces = query.linkable === 'true' ? initiativeLinkSpaces(home) : home.spaces;
       return listDocuments(spaces, userId, { q: query.q });
     },
     {

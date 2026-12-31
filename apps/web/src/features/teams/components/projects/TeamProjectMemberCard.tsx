@@ -13,6 +13,7 @@ import MemberAccessCard from '@/components/common/permissions/MemberAccessCard';
 import MemberDescriptionDialog from '@/features/members/components/members/MemberDescriptionDialog';
 import { useRemoveMember } from '@/services/members.service';
 import { emphasis } from '@/utils/emphasis';
+import { mayChangeMember } from '@/utils/memberActions';
 
 // One member of a project the team owns, managed from the team panel: the same card
 // the project's own members list shows, plus the role menu, the description dialog
@@ -51,8 +52,18 @@ export default function TeamProjectMemberCard({
   // too; an agent's role is set here like a person's.
   const provisioned = member.source === 'scim';
   // The last owner cannot be demoted, so their role has nothing left to change.
-  const canReassign = canEdit && !self && !provisioned && !isLastOwner;
-  const canRevoke = canDelete && !self && !member.isAgent && !provisioned && !isLastOwner;
+  // canGrantOwner is the standing of whoever runs the project, which an owner's row needs.
+  const canReassign =
+    mayChangeMember(member, { runsProject: canGrantOwner, permitted: canEdit }) &&
+    !self &&
+    !provisioned &&
+    !isLastOwner;
+  const canRevoke =
+    mayChangeMember(member, { runsProject: canGrantOwner, permitted: canDelete }) &&
+    !self &&
+    !member.isAgent &&
+    !provisioned &&
+    !isLastOwner;
   const canDescribe = !member.isAgent && (self || canEdit);
   const displayName = member.name || member.email;
 

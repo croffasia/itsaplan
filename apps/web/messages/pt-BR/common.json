@@ -118,6 +118,7 @@
     "toolOutput": "Saída",
     "thinking": "Pensando…",
     "waitingForRunner": "Aguardando o runner…",
+    "waitingForAgent": "Aguardando o agente…",
     "waitingToSend": "Aguardando para enviar",
     "removePending": "Remover mensagem",
     "title": "Conversa com {agent}",

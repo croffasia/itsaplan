@@ -118,6 +118,7 @@
     "toolOutput": "Відповідь",
     "thinking": "Думає…",
     "waitingForRunner": "Чекаємо на раннер…",
+    "waitingForAgent": "Чекаємо на агента…",
     "waitingToSend": "Чекає на надсилання",
     "removePending": "Видалити повідомлення",
     "title": "Чат з {agent}",

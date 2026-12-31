@@ -49,8 +49,8 @@ Comments deliberately do not move the board: the board does not show them, so re
 would be wasted work.
 
 Editing a label or a label group moves no counter. The board reads label and label group names
-and colors with the project. When the board scope moves, the board refetches its issues, not the
-project. An open board shows a label edit after the project is read again, as on a reload.
+and colors with the project. When the board scope moves, the board refetches its issues and
+cycles, not the project. An open board shows a label edit after the project is read again, as on a reload.
 
 `agentRuns:12` reads the row `runner-queue:12`. `runnerQueue:1` belongs to the session user and has
 no row of its own: the API combines the `runner-queue:` rows of the projects the user's run list

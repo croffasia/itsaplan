@@ -970,7 +970,8 @@ export async function listNotifications(
       readAt: notification.readAt,
       snoozedUntil: notification.snoozedUntil,
       createdAt: notification.createdAt,
-      cursorTs: sql<string>`${notification.createdAt}::text`,
+      // ISO 8601 under any DateStyle, so readNotificationCursor accepts the cursor it gave.
+      cursorTs: sql<string>`to_json(${notification.createdAt}) #>> '{}'`,
       issueId: notification.issueId,
       issueSeq: issue.sequenceNumber,
       issueTitle: issue.title,

@@ -442,8 +442,8 @@ describe('internal agent route tools', () => {
     ]);
   });
 
-  // Team and workspace Docs grant by team or workspace rights, so no matrix cell names
-  // what they need.
+  // Team and workspace Docs grant by team or workspace standing, and an agent also needs
+  // `documents` `edit`, so no one matrix cell names what they need.
   it('publishes no matrix permission on team and workspace Docs', () => {
     const table = new Map(routeTools(getMcpApp()).map((route) => [route.name, route]));
     const tools = [

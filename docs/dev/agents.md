@@ -184,9 +184,9 @@ input and output. Traces are stored in the `agent_trace` and `agent_trace_span` 
 
 - Only the person who chatted reads the trace of a chat answer, of an internal or an external
   agent. The team's owner does not read it either.
-- A member who is not a team owner or manager lists the traces of one project they are a member
-  of. Naming no project lists their own chats that no single project holds: a chat across
-  projects and every chat with an external agent.
+- A member with `ai_agents` `read` who is not a team owner or manager lists the traces of one
+  project they are a member of. Naming no project lists their own chats that no single project
+  holds: a chat across projects and every chat with an external agent.
 - The trace of a queued run has the readers of the run's steps: see
   [Reading and stopping runs](#reading-and-stopping-runs).
 

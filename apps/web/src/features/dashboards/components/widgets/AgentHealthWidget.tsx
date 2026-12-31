@@ -6,9 +6,9 @@ import { useAgentRunStatsQuery } from '../../services/analytics.service';
 import WidgetEmpty from './WidgetEmpty';
 
 // Agent run health over a window: the success rate as the headline figure, with the
-// finished-run total and the failed and queued counts underneath. The window is
-// configured from the header popover. The success rate is over finished runs
-// (success + failed), so pending runs do not drag it down.
+// total of runs, canceled ones included, and the failed and queued counts underneath.
+// The window is configured from the header popover. The success rate is over finished
+// runs (success + failed), so pending runs do not drag it down.
 export default function AgentHealthWidget({
   source,
   config,

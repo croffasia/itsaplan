@@ -789,6 +789,7 @@ export interface AgentRunStatsDto {
   success: number;
   failed: number;
   pending: number;
+  canceled: number;
 }
 
 // Agent run outcome counts over the last `days` days for the projects. Backs the
@@ -810,12 +811,13 @@ export async function getAgentRunStats(
     )
     .groupBy(agentRun.status);
 
-  const stats: AgentRunStatsDto = { total: 0, success: 0, failed: 0, pending: 0 };
+  const stats: AgentRunStatsDto = { total: 0, success: 0, failed: 0, pending: 0, canceled: 0 };
   for (const r of rows) {
     stats.total += r.count;
     if (r.status === 'success') stats.success = r.count;
     else if (r.status === 'failed') stats.failed = r.count;
     else if (r.status === 'pending') stats.pending = r.count;
+    else if (r.status === 'canceled') stats.canceled = r.count;
   }
   return stats;
 }

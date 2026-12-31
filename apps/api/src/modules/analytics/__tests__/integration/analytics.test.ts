@@ -944,7 +944,27 @@ describe('analytics', () => {
         .projects({ projectKey: 'MKT' })
         ['analytics']['agent-run-stats'].get();
       expect(res.status).toBe(200);
-      expect(res.data).toEqual({ total: 0, success: 0, failed: 0, pending: 0 });
+      expect(res.data).toEqual({ total: 0, success: 0, failed: 0, pending: 0, canceled: 0 });
+    });
+
+    it('counts a canceled run in its own field, so the outcomes add up to the total', async () => {
+      const { asOwner, col } = await setupProject();
+      // External, so the run waits unclaimed until it is canceled.
+      await createAgent(asOwner, 'MKT', {
+        name: 'extbot',
+        username: 'extbot',
+        kind: 'external',
+        triggerOnMention: true,
+      });
+      const issue = await createIssue(asOwner, col.unstarted);
+      await asOwner.issues({ issueId: issue.id }).comments.post({ body: '@extbot check this' });
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const [run] = (await scope['analytics']['agent-runs'].get()).data!;
+      expect((await asOwner['agent-runs']({ runId: run!.id }).cancel.post()).status).toBe(200);
+
+      const res = await scope['analytics']['agent-run-stats'].get();
+      expect(res.status).toBe(200);
+      expect(res.data).toEqual({ total: 1, success: 0, failed: 0, pending: 0, canceled: 1 });
     });
   });
 

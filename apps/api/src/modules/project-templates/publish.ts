@@ -194,7 +194,8 @@ export async function publishTemplate(
     : null;
   const published =
     update ?? (await gallery<Published>('POST', '/v1/templates', { body, key }).catch(answer));
-  const publishedAt = new Date();
+  // An update keeps the date the page went up, which the dialogs show as "since".
+  const publishedAt = (update && row.publishedAt) || new Date();
   await db
     .update(projectTemplate)
     .set({ publicationId: published.id, publicationUrl: published.url, publishedAt })

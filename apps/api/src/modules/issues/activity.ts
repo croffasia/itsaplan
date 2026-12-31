@@ -627,7 +627,7 @@ export async function deleteComment(
 // Puts active internal replies anywhere under the comment in its place, each with its own replies.
 async function keepInternalReplies(
   { id, replyToId }: FeedItemRow,
-  executor: Pick<typeof db, 'execute'> = db,
+  executor: Pick<typeof db, 'execute'>,
 ): Promise<void> {
   await executor.execute(sql`
     WITH RECURSIVE thread AS (

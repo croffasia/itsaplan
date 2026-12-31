@@ -220,6 +220,12 @@ describe('agent thread cleanup', () => {
     expect(await messageCount(threadId)).toBe(2);
 
     expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+    expect(await threadExists(threadId)).toBe(true);
+
+    const trashed = asOwner.projects({ projectKey: 'MKT' }).trash({ kind: 'issue' })({
+      id: String(issue.id),
+    });
+    expect((await trashed.delete()).status).toBe(204);
     expect(await threadExists(threadId)).toBe(false);
     expect(await messageCount(threadId)).toBe(0);
   });

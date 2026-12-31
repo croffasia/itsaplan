@@ -178,7 +178,7 @@ or on the request body is checked in the handler or the service.
 - An accepted or rejected invite keeps the invitee's address, and the list routes return the address
   until the invite is deleted. The web app lists pending invites only. The invitee leaving the team,
   or the deletion of their account, does not delete the invite. A project invite is deleted with
-  `members_invite` `delete`, and a team manager deletes any invite of the team
+  `members_invite` `delete`, and a team owner or manager deletes any invite of the team
   (`DELETE /teams/:teamId/invites/:inviteId`).
 - **Address policy** (`modules/invites/email-policy.ts`, 400 `EMAIL_DOMAIN_NOT_ALLOWED`) runs on
   create and renew. By default an address with an account passes, and one without passes when its

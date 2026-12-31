@@ -276,7 +276,7 @@ describe('notifications', () => {
       expect(item.readAt !== null).toBe(issue.id === parent.id);
     }
     const count = async (id: number) =>
-      (await inbox.unread.get({ query: { projectId: String(id) } })).data!.unread;
+      (await inbox.unread.get({ query: { projectId: id } })).data!.unread;
     expect(await count(project.id)).toBe(0);
     expect(await count(ops.id)).toBe(1);
   });

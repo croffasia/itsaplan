@@ -9,12 +9,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCreateCustomField, useCreateIssueType } from '../../services/settings.service';
 import { useFieldTypeLabel } from '../../utils/fieldTypes';
-import type { CustomFieldsImportPlan } from '../../utils/customFieldsTransfer';
+import type { CustomFieldsImportPlan, PlannedField } from '../../utils/customFieldsTransfer';
+import { useTransferActionLabel } from '../../utils/transferAction';
 
 // Confirms a custom fields paste before applying it. Lists any issue types that will be
 // created for scoped fields and each field with its target scope and whether it is new
 // or skipped (a same-name field already exists there). On confirm, missing types are
-// created first, then the fields.
+// created first, then the fields. After a failure the fields already created are
+// marked, and Apply sends only the rest.
 export default function CustomFieldsImportDialog({
   projectKey,
   plan,
@@ -29,21 +31,39 @@ export default function CustomFieldsImportDialog({
   const t = useTranslations('settings.customFields');
   const tCommon = useTranslations('common');
   const fieldTypeLabel = useFieldTypeLabel();
+  const actionLabel = useTransferActionLabel();
   const createIssueType = useCreateIssueType(projectKey);
   const createCustomField = useCreateCustomField(projectKey);
   const [busy, setBusy] = useState(false);
+  // Keyed by `type:` or `field:` plus the name; a created type keeps its id, so a retry
+  // can still scope fields to it.
+  const [applied, setApplied] = useState<ReadonlyMap<string, number | null>>(new Map());
 
-  const toCreate = plan.fields.filter((f) => f.action === 'create');
+  const typeKey = (name: string) => `type:${name.toLowerCase()}`;
+  const fieldKey = (field: PlannedField) => `field:${field.type ?? ''}:${field.name}`;
+  const toCreate = plan.fields.filter((f) => f.action === 'create' && !applied.has(fieldKey(f)));
+  const typesToCreate = plan.newTypeNames.filter((name) => !applied.has(typeKey(name)));
 
   async function apply() {
     setBusy(true);
+    const done = new Map(applied);
+    const mark = (key: string, id: number | null = null) => {
+      done.set(key, id);
+      setApplied(new Map(done));
+    };
     try {
       const typeIdByName = new Map<string, number>(
         existingTypes.map((type) => [type.name.toLowerCase(), type.id]),
       );
       for (const name of plan.newTypeNames) {
+        const id = done.get(typeKey(name));
+        if (id != null) {
+          typeIdByName.set(name.toLowerCase(), id);
+          continue;
+        }
         const row = (await createIssueType.mutateAsync({ name })) as IssueType;
         typeIdByName.set(name.toLowerCase(), row.id);
+        mark(typeKey(name), row.id);
       }
       for (const field of toCreate) {
         const issueTypeId = field.type
@@ -57,14 +77,13 @@ export default function CustomFieldsImportDialog({
           showInBody: field.showInBody,
           options: field.options,
         });
+        mark(fieldKey(field));
       }
+      const created = plan.fields.filter((f) => done.has(fieldKey(f))).length;
       toast.success(
         plan.newTypeNames.length
-          ? t('importedWithTypes', {
-              created: toCreate.length,
-              types: plan.newTypeNames.length,
-            })
-          : t('imported', { created: toCreate.length }),
+          ? t('importedWithTypes', { created, types: plan.newTypeNames.length })
+          : t('imported', { created }),
       );
       onClose();
     } catch {
@@ -77,11 +96,11 @@ export default function CustomFieldsImportDialog({
     <Modal
       title={t('importTitle')}
       description={
-        plan.newTypeNames.length > 0
+        typesToCreate.length > 0
           ? t('importSummaryWithTypes', {
               count: toCreate.length,
-              types: plan.newTypeNames.length,
-              names: plan.newTypeNames.join(', '),
+              types: typesToCreate.length,
+              names: typesToCreate.join(', '),
             })
           : t('importSummary', { count: toCreate.length })
       }
@@ -115,7 +134,9 @@ export default function CustomFieldsImportDialog({
               variant={field.action === 'skip' ? 'outline' : 'secondary'}
               className="w-14 shrink-0 justify-center px-1.5 py-0 text-[10px] font-normal"
             >
-              {t(field.action === 'create' ? 'actionNew' : 'actionExists')}
+              {applied.has(fieldKey(field))
+                ? actionLabel('applied')
+                : t(field.action === 'create' ? 'actionNew' : 'actionExists')}
             </Badge>
           </div>
         ))}

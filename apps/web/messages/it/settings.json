@@ -130,7 +130,8 @@
     "actions": {
       "create": "Nuovo",
       "update": "Aggiorna colore",
-      "unchanged": "Nessuna modifica"
+      "unchanged": "Nessuna modifica",
+      "applied": "Applicato"
     },
     "copyFailed": "Non è stato possibile copiare negli appunti.",
     "readFailed": "Non è stato possibile leggere gli appunti.",

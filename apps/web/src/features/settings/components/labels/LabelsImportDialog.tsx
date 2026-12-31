@@ -26,7 +26,7 @@ function ItemRow({
   color: string;
   name: string;
   meta?: string;
-  action: 'create' | 'update' | 'unchanged';
+  action: 'create' | 'update' | 'unchanged' | 'applied';
 }) {
   const actionLabel = useTransferActionLabel();
   return (
@@ -47,6 +47,7 @@ function ItemRow({
 // Confirms a labels paste before applying it: lists the incoming groups and labels and
 // whether each is created or recolored. On confirm, groups are applied first (so new
 // labels can be placed in their group), then labels. A matched label keeps its group.
+// After a failure the items already applied are marked, and Apply sends only the rest.
 export default function LabelsImportDialog({
   projectKey,
   plan,
@@ -65,49 +66,66 @@ export default function LabelsImportDialog({
   const createLabel = useCreateLabel(projectKey);
   const updateLabel = useUpdateLabel(projectKey);
   const [busy, setBusy] = useState(false);
+  // Keyed by `group:` or `label:` plus the name; a created group keeps its id, so a
+  // retry can still place new labels in it.
+  const [applied, setApplied] = useState<ReadonlyMap<string, number | null>>(new Map());
 
-  const changed = (items: (PlannedGroup | PlannedLabel)[]) =>
-    items.filter((i) => i.action !== 'unchanged');
-  const applicable = changed(plan.groups).length + changed(plan.labels).length;
+  const groupKey = (group: PlannedGroup) => `group:${group.name.toLowerCase()}`;
+  const labelKey = (label: PlannedLabel) => `label:${label.name.toLowerCase()}`;
+  const pending = <T extends PlannedGroup | PlannedLabel>(items: T[], key: (item: T) => string) =>
+    items.filter((i) => i.action !== 'unchanged' && !applied.has(key(i)));
+  const groupsToApply = pending(plan.groups, groupKey);
+  const labelsToApply = pending(plan.labels, labelKey);
+  const applicable = groupsToApply.length + labelsToApply.length;
 
   async function apply() {
     setBusy(true);
+    const done = new Map(applied);
+    const mark = (key: string, id: number | null = null) => {
+      done.set(key, id);
+      setApplied(new Map(done));
+    };
     try {
       // Resolve a group name to an id: seed with existing groups, then add created ones.
       const groupIdByName = new Map<string, number>(
         existingGroups.map((g) => [g.name.toLowerCase(), g.id]),
       );
-      let created = 0;
-      let updated = 0;
-
       for (const group of plan.groups) {
+        const id = done.get(groupKey(group));
+        if (id != null) groupIdByName.set(group.name.toLowerCase(), id);
+      }
+
+      for (const group of groupsToApply) {
         if (group.action === 'create') {
           const row = (await createGroup.mutateAsync({
             name: group.name,
             color: group.color,
           })) as LabelGroup;
           groupIdByName.set(group.name.toLowerCase(), row.id);
-          created += 1;
+          mark(groupKey(group), row.id);
         } else if (group.action === 'update' && group.existingId != null) {
           await updateGroup.mutateAsync({ id: group.existingId, patch: { color: group.color } });
-          updated += 1;
+          mark(groupKey(group));
         }
       }
 
-      for (const label of plan.labels) {
+      for (const label of labelsToApply) {
         if (label.action === 'create') {
           const groupId = label.group
             ? (groupIdByName.get(label.group.toLowerCase()) ?? null)
             : null;
           await createLabel.mutateAsync({ name: label.name, color: label.color, groupId });
-          created += 1;
+          mark(labelKey(label));
         } else if (label.action === 'update' && label.existingId != null) {
           await updateLabel.mutateAsync({ id: label.existingId, patch: { color: label.color } });
-          updated += 1;
+          mark(labelKey(label));
         }
       }
 
-      toast.success(t('imported', { created, updated }));
+      const count = (action: PlannedGroup['action']) =>
+        plan.groups.filter((g) => g.action === action && done.has(groupKey(g))).length +
+        plan.labels.filter((l) => l.action === action && done.has(labelKey(l))).length;
+      toast.success(t('imported', { created: count('create'), updated: count('update') }));
       onClose();
     } catch {
       // The failed mutation is toasted by the global handler; keep the dialog open.
@@ -140,7 +158,12 @@ export default function LabelsImportDialog({
             </p>
             <div className="divide-y divide-border/60 overflow-hidden rounded-md border border-border/60">
               {plan.groups.map((g) => (
-                <ItemRow key={g.name} color={g.color} name={g.name} action={g.action} />
+                <ItemRow
+                  key={g.name}
+                  color={g.color}
+                  name={g.name}
+                  action={applied.has(groupKey(g)) ? 'applied' : g.action}
+                />
               ))}
             </div>
           </div>
@@ -158,7 +181,7 @@ export default function LabelsImportDialog({
                   color={l.color}
                   name={l.name}
                   meta={l.group ?? t('ungrouped')}
-                  action={l.action}
+                  action={applied.has(labelKey(l)) ? 'applied' : l.action}
                 />
               ))}
             </div>

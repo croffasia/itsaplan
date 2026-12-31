@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CircleAlert, Minus, Plus, RefreshCw } from 'lucide-react';
+import { Check, CircleAlert, Minus, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import Modal from '@/components/common/overlay/Modal';
@@ -17,12 +17,14 @@ const ACTION_STYLE = {
   update: { Icon: RefreshCw, tint: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
   skip: { Icon: Minus, tint: 'bg-muted text-muted-foreground' },
   invalid: { Icon: CircleAlert, tint: 'bg-warning/10 text-warning' },
+  applied: { Icon: Check, tint: 'bg-muted text-muted-foreground' },
 } as const;
 
 // Confirms a roles paste before applying it: lists each incoming role, whether it is
 // created or overwrites an existing one, and a preview of its permission matrix. On
 // confirm, created and overwritten roles are applied; default-name collisions and roles
-// out of granting order are left untouched.
+// out of granting order are left untouched. After a failure the roles already applied
+// are marked, and Apply sends only the rest.
 export default function RolesImportDialog({
   teamId,
   planned,
@@ -37,29 +39,35 @@ export default function RolesImportDialog({
   const createRole = useCreateRole(teamId);
   const updateRole = useUpdateRole(teamId);
   const [busy, setBusy] = useState(false);
+  const [applied, setApplied] = useState<ReadonlySet<string>>(new Set());
 
   const isApplied = (p: PlannedRole) => p.action === 'create' || p.action === 'update';
-  const applicable = planned.filter(isApplied);
+  const applicable = planned.filter((p) => isApplied(p) && !applied.has(p.name));
 
   async function apply() {
     setBusy(true);
+    const done = new Set(applied);
+    const mark = (role: PlannedRole) => {
+      done.add(role.name);
+      setApplied(new Set(done));
+    };
     try {
-      let created = 0;
-      let updated = 0;
-      for (const role of planned) {
+      for (const role of applicable) {
         if (role.action === 'create') {
           await createRole.mutateAsync({ name: role.name, permissions: role.permissions });
-          created += 1;
+          mark(role);
         } else if (role.action === 'update' && role.existingId != null) {
           await updateRole.mutateAsync({
             roleId: role.existingId,
             patch: { permissions: role.permissions },
           });
-          updated += 1;
+          mark(role);
         }
       }
-      const skipped = planned.length - applicable.length;
-      toast.success(t('applied', { created, updated, skipped }));
+      const count = (action: PlannedRole['action']) =>
+        planned.filter((role) => role.action === action && done.has(role.name)).length;
+      const skipped = planned.filter((role) => !isApplied(role)).length;
+      toast.success(t('applied', { created: count('create'), updated: count('update'), skipped }));
       onClose();
     } catch {
       // The failed mutation is toasted by the global handler; keep the dialog open.
@@ -86,8 +94,9 @@ export default function RolesImportDialog({
     >
       <div className="space-y-2">
         {planned.map((role) => {
-          const { Icon, tint } = ACTION_STYLE[role.action];
-          const actionLabel = t(`actions.${role.action}`);
+          const action = applied.has(role.name) ? 'applied' : role.action;
+          const { Icon, tint } = ACTION_STYLE[action];
+          const actionLabel = t(`actions.${action}`);
           return (
             <div
               key={role.name}

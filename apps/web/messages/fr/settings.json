@@ -130,7 +130,8 @@
     "actions": {
       "create": "Nouveau",
       "update": "Mettre à jour la couleur",
-      "unchanged": "Aucun changement"
+      "unchanged": "Aucun changement",
+      "applied": "Appliqué"
     },
     "copyFailed": "Impossible de copier dans le presse-papiers.",
     "readFailed": "Impossible de lire le presse-papiers.",

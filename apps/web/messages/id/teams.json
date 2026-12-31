@@ -189,7 +189,8 @@
         "create": "Baru",
         "update": "Timpa",
         "skip": "Lewati (peran sistem)",
-        "invalid": "Lewati (izin perlu diperbaiki)"
+        "invalid": "Lewati (izin perlu diperbaiki)",
+        "applied": "Diterapkan"
       }
     },
     "transferErrors": {

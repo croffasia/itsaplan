@@ -1277,7 +1277,9 @@ export async function updateAgent(
 ): Promise<AiAgentRow | null> {
   const agent = await getAgentById(id, teamId);
   if (!agent) return null;
-  await assertModelCredential(teamId, patch.modelCredentialId);
+  // An external agent keeps the model config null, as createAgent stores it.
+  const config: AgentPatch = agent.kind === 'internal' ? patch : {};
+  await assertModelCredential(teamId, config.modelCredentialId);
   // Only an external agent is sent its work; an internal one runs here.
   const invocationUrl = agent.kind === 'external' ? patch.invocationUrl : undefined;
   if (invocationUrl) await assertPublicHttpUrl(invocationUrl);
@@ -1292,16 +1294,16 @@ export async function updateAgent(
     await assertUsernameFree(teamId, patch.username, id);
     set.username = patch.username;
   }
-  if (patch.modelCredentialId !== undefined) set.modelCredentialId = patch.modelCredentialId;
-  if (patch.model !== undefined) set.model = patch.model;
+  if (config.modelCredentialId !== undefined) set.modelCredentialId = config.modelCredentialId;
+  if (config.model !== undefined) set.model = config.model;
   if (patch.instructions !== undefined) set.instructions = patch.instructions;
-  if (patch.tools !== undefined) set.tools = normalizeToolKeys(patch.tools, agent.tools);
-  if (patch.temperature !== undefined) set.temperature = patch.temperature;
-  if (patch.reasoningEffort !== undefined) set.reasoningEffort = patch.reasoningEffort;
-  if (patch.maxSteps !== undefined) set.maxSteps = patch.maxSteps;
-  if (patch.runTimeoutSec !== undefined) set.runTimeoutSec = patch.runTimeoutSec;
-  if (patch.memoryEnabled !== undefined) set.memoryEnabled = patch.memoryEnabled;
-  if (patch.memoryLastMessages !== undefined) set.memoryLastMessages = patch.memoryLastMessages;
+  if (config.tools !== undefined) set.tools = normalizeToolKeys(config.tools, agent.tools);
+  if (config.temperature !== undefined) set.temperature = config.temperature;
+  if (config.reasoningEffort !== undefined) set.reasoningEffort = config.reasoningEffort;
+  if (config.maxSteps !== undefined) set.maxSteps = config.maxSteps;
+  if (config.runTimeoutSec !== undefined) set.runTimeoutSec = config.runTimeoutSec;
+  if (config.memoryEnabled !== undefined) set.memoryEnabled = config.memoryEnabled;
+  if (config.memoryLastMessages !== undefined) set.memoryLastMessages = config.memoryLastMessages;
   if (patch.triggerOnMention !== undefined) set.triggerOnMention = patch.triggerOnMention;
   if (patch.triggerOnAssign !== undefined) set.triggerOnAssign = patch.triggerOnAssign;
   if (patch.chatEnabled !== undefined) set.chatEnabled = patch.chatEnabled;

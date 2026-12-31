@@ -107,8 +107,14 @@ export default function Home() {
     );
   }
 
+  // With Home as the start page the redirect needs the workspace list, so it waits on it.
+  const homeUnreachable =
+    prefsSettled &&
+    (prefs?.startPage ?? 'home') === 'home' &&
+    workspacesFailed &&
+    !currentWorkspace;
   const loadFailed = projects
-    ? projects.length === 0 && (teamsFailed || workspacesFailed)
+    ? (projects.length === 0 && (teamsFailed || workspacesFailed)) || homeUnreachable
     : projectsFailed;
   if (loadFailed) {
     return (

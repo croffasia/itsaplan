@@ -183,3 +183,15 @@ it('says the projects could not be loaded when the list is empty and the teams f
 
   assert.ok(document.body.textContent?.includes(shell.loadFailedTitle));
 });
+
+it('says the projects could not be loaded when Home is the start page and the workspaces fail', async () => {
+  answer = (path) =>
+    path === '/workspaces'
+      ? Response.json({ error: 'Unavailable' }, { status: 500 })
+      : Response.json(path === '/projects' ? [project] : []);
+
+  await renderHome();
+
+  assert.ok(document.body.textContent?.includes(shell.loadFailedTitle));
+  assert.deepEqual(replaced, []);
+});

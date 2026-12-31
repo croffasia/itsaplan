@@ -2,6 +2,8 @@ import { useRouter } from 'next/navigation';
 import {
   File,
   Braces,
+  CirclePlay,
+  Globe,
   House,
   Inbox,
   LayoutDashboard,
@@ -9,6 +11,7 @@ import {
   Shield,
   Copy,
   Navigation2,
+  StickyNote,
   Users,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -18,6 +21,7 @@ import {
   aiAgentsPath,
   aiTeamPath,
   apiDocsPath,
+  cyclesPath,
   dashboardsPath,
   documentsPath,
   godPath,
@@ -27,7 +31,9 @@ import {
   manageTeamsPath,
   mcpServerPath,
   membersPath,
+  notesPath,
   projectPath,
+  publicSharesPath,
   workSectionPath,
 } from '@/utils/paths';
 import { accountPath, ACCOUNT_SECTIONS } from '@/utils/accountSections';
@@ -103,10 +109,12 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
     if (can('work_items', 'read'))
       add('nav.work-items', t('workItems'), <Copy />, projectPath(ws, key), 'board issues kanban');
     addWork('work-items');
+    if (features.cycles && can('cycles', 'read'))
+      add('nav.cycles', t('cycles'), <CirclePlay />, cyclesPath(ws, key), 'sprints iterations');
+    addWork('cycles');
     if (features.initiatives && can('initiatives', 'read'))
       add('nav.initiatives', t('initiatives'), <Navigation2 />, initiativesPath(ws, key), 'epics');
     addWork('initiatives');
-    addWork('cycles');
     if (features.documents && can('documents', 'read'))
       add(
         'nav.documents',
@@ -116,6 +124,8 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         'docs pages documentation',
       );
     addWork('documents');
+    if (features.notes && can('note_boards', 'read'))
+      add('nav.notes', t('notes'), <StickyNote />, notesPath(ws, key), 'boards sticky');
     addWork('notes');
     for (const s of aiTeamSections) {
       if (can(s.resource, 'read'))
@@ -135,7 +145,9 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         aiAgentsPath(ws, key),
         'ai team agents',
       );
-    add('nav.members', t('members'), <Users />, membersPath(ws, key), 'team people invite');
+    if (can('members_manage', 'read'))
+      add('nav.members', t('members'), <Users />, membersPath(ws, key), 'team people invite');
+    add('nav.public', t('public'), <Globe />, publicSharesPath(ws, key), 'share links revoke');
     // The settings destinations, already permission-filtered by the hook the
     // settings sidebar uses. The group label is a keyword so "workflow" or
     // "automation" finds its sections.

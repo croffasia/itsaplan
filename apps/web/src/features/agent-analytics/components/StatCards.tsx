@@ -29,7 +29,7 @@ export default function StatCards({
       key: 'cost',
       label: t('stats.cost'),
       value: formatCost(totals.cost),
-      current: totals.cost ?? 0,
+      current: totals.cost,
       previous: previous.cost,
       previousLabel: formatCost(previous.cost),
     },

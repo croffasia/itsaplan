@@ -21,11 +21,14 @@ export default function TokensOverTime({ data }: { data: AgentAnalytics }) {
   const [measure, setMeasure] = useState<Measure>('tokens');
   const tokens = data.totals.inputTokens + data.totals.outputTokens;
 
+  // A day whose calls no price covers leaves a gap in the cost line rather than reading
+  // as free, as the breakdown leaves such items out. A priced day between two gaps has no
+  // segment to draw, so the cost line marks every day with a dot.
   const chartData = data.tokensPerDay.map((day) => ({
     label: bucketLabel(data, day.day),
     input: day.inputTokens,
     output: day.outputTokens,
-    cost: day.cost ?? 0,
+    cost: day.cost,
   }));
 
   const config: ChartConfig =
@@ -63,10 +66,13 @@ export default function TokensOverTime({ data }: { data: AgentAnalytics }) {
               />
               <ChartTooltip
                 isAnimationActive={false}
+                filterNull={false}
                 content={
                   <ChartTooltipContent
                     formatter={(value) =>
-                      measure === 'tokens' ? formatCount(Number(value)) : formatCost(Number(value))
+                      measure === 'tokens'
+                        ? formatCount(Number(value))
+                        : formatCost(value == null ? null : Number(value))
                     }
                   />
                 }
@@ -78,7 +84,7 @@ export default function TokensOverTime({ data }: { data: AgentAnalytics }) {
                   type="monotone"
                   stroke={`var(--color-${key})`}
                   strokeWidth={2}
-                  dot={false}
+                  dot={measure === 'cost'}
                 />
               ))}
             </LineChart>

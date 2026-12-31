@@ -4,10 +4,10 @@ import { cn } from '@/lib/utils';
 import { changeRatio, formatCount, formatPercent } from '../utils/format';
 
 // How far one headline figure moved from the same span before it. A previous period
-// of zero has no ratio, and a previous cost nothing could be priced for is null; both
-// read as having nothing to compare against.
+// of zero has no ratio, and a cost nothing could be priced for, in either period, is
+// null; all read as having nothing to compare against.
 export interface StatComparison {
-  current: number;
+  current: number | null;
   previous: number | null;
   // What to print for the previous value when it is not a plain count.
   previousLabel?: string;
@@ -18,7 +18,8 @@ export interface StatComparison {
 
 export default function StatDelta({ stat }: { stat: StatComparison }) {
   const t = useTranslations('agentAnalytics');
-  const ratio = stat.previous == null ? null : changeRatio(stat.current, stat.previous);
+  const ratio =
+    stat.current == null || stat.previous == null ? null : changeRatio(stat.current, stat.previous);
   if (ratio == null) {
     return <p className="mt-1 text-xs text-muted-foreground">{t('noComparison')}</p>;
   }

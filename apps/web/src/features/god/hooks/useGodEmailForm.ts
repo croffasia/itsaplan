@@ -122,13 +122,12 @@ export function useGodEmailForm(settings: InstanceEmailSettings): GodEmailForm {
     from !== settings.from ||
     allowProjects !== settings.allowProjects ||
     (provider === 'smtp' ? smtpDirty : apiKey.length > 0);
+  const hasFrom = from.trim().length > 0 || settings.defaultFrom.length > 0;
   const testable =
     enabled &&
     (provider === 'smtp'
-      ? host.trim().length > 0 &&
-        smtpCredentialsReady &&
-        (from.trim().length > 0 || username.trim().length > 0)
-      : (apiKey.length > 0 || settings.resend.hasApiKey) && from.trim().length > 0);
+      ? host.trim().length > 0 && smtpCredentialsReady && (hasFrom || username.trim().length > 0)
+      : (apiKey.length > 0 || settings.resend.hasApiKey) && hasFrom);
 
   function currentPatch(): InstanceEmailSettingsPatch {
     return {

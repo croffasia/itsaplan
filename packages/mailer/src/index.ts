@@ -97,10 +97,15 @@ export interface SendResult {
 // the last fallback. Resend has no natural fallback: it needs a verified sender.
 function fromAddress(config: EmailConfig, provider: 'smtp' | 'resend'): string | null {
   if (config.from && config.from.length > 0) return config.from;
-  const env = process.env.EMAIL_FROM ?? process.env.NOTIFICATIONS_EMAIL_FROM;
-  if (env && env.length > 0) return env;
+  const env = envFromAddress();
+  if (env) return env;
   if (provider === 'smtp' && config.smtp.username.length > 0) return config.smtp.username;
   return null;
+}
+
+export function envFromAddress(): string | null {
+  const env = process.env.EMAIL_FROM ?? process.env.NOTIFICATIONS_EMAIL_FROM;
+  return env && env.length > 0 ? env : null;
 }
 
 function smtpReady(smtp: SmtpConfig): boolean {

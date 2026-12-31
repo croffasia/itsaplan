@@ -63,14 +63,16 @@ export async function listApprovalActionOptions(teamId: number): Promise<Approva
   );
 }
 
-// The actions a person approves first.
+// A page of the actions a person approves first. The actions come from the route table and the
+// team's tools, not from one query, so the window is cut from the whole list.
 export async function listApprovalActions(
   teamId: number,
   filter: { search?: string; groups?: string[] },
-): Promise<ApprovalAction[]> {
+  { limit, offset }: { limit: number; offset: number },
+): Promise<{ items: ApprovalAction[]; total: number }> {
   // Each word on its own, so "create label" finds "Create a label".
   const words = (filter.search ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-  return (await listApprovalActionOptions(teamId)).filter(
+  const rows = (await listApprovalActionOptions(teamId)).filter(
     (row) =>
       row.ask &&
       words.every((word) =>
@@ -78,4 +80,5 @@ export async function listApprovalActions(
       ) &&
       (!filter.groups || filter.groups.includes(row.group)),
   );
+  return { items: rows.slice(offset, offset + limit), total: rows.length };
 }

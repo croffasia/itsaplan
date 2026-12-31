@@ -505,6 +505,25 @@ describe('agent approvals', () => {
     expect(await issueStatus(asOwner, issueId)).toBe(404);
   });
 
+  it('pages the actions a person approves first', async () => {
+    const { asOwner, teamId } = await setup();
+    await askFirst(asOwner, teamId, ['create_issue', 'delete_issue', 'update_issue']);
+    const page = (page: number) =>
+      asOwner.teams({ teamId })['approval-actions'].get({ query: { page, pageSize: 2 } });
+
+    const first = await page(1);
+    expect(first.status).toBe(200);
+    expect(first.data).toMatchObject({ total: 3, page: 1, pageSize: 2 });
+    expect(first.data!.items).toHaveLength(2);
+    const second = (await page(2)).data!;
+    expect(second.items).toHaveLength(1);
+    expect([...first.data!.items, ...second.items].map(({ action }) => action).sort()).toEqual([
+      'create_issue',
+      'delete_issue',
+      'update_issue',
+    ]);
+  });
+
   it('is given to another person of the project, who then decides', async () => {
     const { asOwner, issueId } = await setup();
     const { apiKey } = await externalAgent(asOwner);

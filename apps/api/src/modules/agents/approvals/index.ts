@@ -205,13 +205,13 @@ export const agentApprovalRoutes = new Elysia({
   .get(
     '/teams/:teamId/approval-actions',
     ({ membership, query }) =>
-      paginate(query, async ({ limit, offset }) => {
-        const rows = await listApprovalActions(membership.teamId, {
-          search: query.search,
-          groups: query.group?.split(','),
-        });
-        return { items: rows.slice(offset, offset + limit), total: rows.length };
-      }),
+      paginate(query, (window) =>
+        listApprovalActions(
+          membership.teamId,
+          { search: query.search, groups: query.group?.split(',') },
+          window,
+        ),
+      ),
     {
       params: teamParams,
       query: approvalActionsQuery,

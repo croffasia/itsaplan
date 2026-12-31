@@ -1,10 +1,15 @@
 import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
+import { agentRun, db } from '@repo/db';
+import { asc, eq } from 'drizzle-orm';
 import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { untaggedRoutes } from '#tests/helpers/mcp';
-import { createAgent, projectIdOf, teamOf } from '#tests/helpers/agents';
+import { createAgent, projectIdOf, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
+import { actFor } from '#modules/agents/core/run-initiator';
+import { enqueueAgentRun } from '#modules/agents/core/run-queue';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { createRole } from '#tests/helpers/roles';
 
 // A schedule sends a fixed task to an internal agent on a cron, in UTC. The worker
 // picks up the queued runs, so a run created here stays pending. Access is the
@@ -269,6 +274,45 @@ describe('agent schedules', () => {
       prompt: 'Triage and label the new issues.',
     });
     expect(new Date(updated.data!.nextRunAt!).getUTCMinutes()).toBe(30);
+  });
+
+  it('keeps a run asked for in one steered from outside from the internal comments too', async () => {
+    const { asOwner } = await setup();
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'Lead', username: 'lead', kind: 'external' })
+    ).data!;
+    const scheduleId = (await createSchedule(asOwner, await makeAgent(asOwner))).data!.id;
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Schedules',
+      permissions: {
+        work_items: { read: true },
+        ai_agents: { read: true },
+        agent_schedules: { read: true, create: true, edit: true },
+      },
+    });
+    await setAgentProjectRole(asOwner, 'MKT', agent.agent.userId, role.data!.id);
+    const projectId = await projectIdOf(asOwner, 'MKT');
+    for (const openOnly of [false, true]) {
+      const runId = await enqueueAgentRun({
+        agentId: agent.agent.id,
+        projectId,
+        issueId: null,
+        sourceActivityId: null,
+        openOnly,
+        prompt: 'Answer them',
+      });
+      const started = await actFor({ initiator: null, runId }, () =>
+        schedules(apiKeyApi(agent.apiKey!))({ scheduleId }).run.post(),
+      );
+      expect(started.status).toBe(202);
+    }
+    const runs = await db
+      .select({ openOnly: agentRun.openOnly, threadId: agentRun.threadId })
+      .from(agentRun)
+      .where(eq(agentRun.scheduleId, scheduleId))
+      .orderBy(asc(agentRun.id));
+    expect(runs.map((run) => run.openOnly)).toEqual([false, true]);
+    expect(runs[1].threadId).not.toBe(runs[0].threadId);
   });
 
   it('queues a manual run and reports it in the run history', async () => {

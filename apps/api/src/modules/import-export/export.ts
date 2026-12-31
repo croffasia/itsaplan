@@ -15,6 +15,7 @@ import { eq, and, desc, inArray } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { actorText } from '#modules/git/providers';
 import { ofProject } from '#modules/cycles/service';
+import { shownEntries } from '#modules/issues/internal-comments';
 
 // A project's own data, read directly (no import_job involved) and shaped into a
 // self-contained, human-readable snapshot: states/cycles/parents/relations are named,
@@ -28,6 +29,7 @@ export interface ExportedComment {
   body: string;
   createdAt: string;
   replyToIndex: number | null;
+  internal: boolean;
 }
 
 export interface ExportedWorklog {
@@ -71,7 +73,10 @@ export interface ProjectExport {
   issues: ExportedIssue[];
 }
 
-export async function exportProject(projectId: number): Promise<ProjectExport> {
+export async function exportProject(
+  projectId: number,
+  readsInternal: boolean,
+): Promise<ProjectExport> {
   const [projectRow] = await db
     .select({
       key: project.key,
@@ -180,10 +185,17 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
           body: issueActivity.body,
           createdAt: issueActivity.createdAt,
           replyToId: issueActivity.replyToId,
+          internal: issueActivity.internal,
         })
         .from(issueActivity)
         .leftJoin(user, eq(user.id, issueActivity.actorUserId))
-        .where(and(inArray(issueActivity.issueId, issueIds), eq(issueActivity.kind, 'comment')))
+        .where(
+          and(
+            inArray(issueActivity.issueId, issueIds),
+            eq(issueActivity.kind, 'comment'),
+            shownEntries(readsInternal),
+          ),
+        )
         .orderBy(issueActivity.createdAt)
     : [];
 
@@ -239,6 +251,7 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
         body: c.body ?? '',
         createdAt: c.createdAt.toISOString(),
         replyToIndex: c.replyToId != null ? (commentIndexById.get(c.replyToId) ?? null) : null,
+        internal: c.internal,
       })),
       relations: (relationsBySourceId.get(row.id) ?? [])
         .map((r) => ({ kind: r.kind, targetIdentifier: identifierByIssueId.get(r.targetIssueId) }))

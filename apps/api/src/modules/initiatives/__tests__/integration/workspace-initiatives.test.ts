@@ -491,6 +491,24 @@ describe('workspace initiatives', () => {
       expect((await options(member.email.slice(0, 12))).data).toEqual([]);
     });
 
+    it('marks a deactivated account, which may not be made the owner', async () => {
+      const { asOwner, owner, workspaceId } = await setup();
+      const leaver = await joinProject(asOwner, 'MKT', { name: 'Lea Leaver' });
+      expect((await asOwner.god.users({ userId: leaver.userId }).deactivate.post()).status).toBe(
+        200,
+      );
+
+      const options = await workspace(asOwner, workspaceId).owners.options.get();
+      expect(options.data).toMatchObject([
+        { userId: leaver.userId, active: false },
+        { userId: owner.userId, active: true },
+      ]);
+      const made = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .initiatives.post({ title: 'Launch', ownerUserId: leaver.userId });
+      expect(made.status).toBe(400);
+    });
+
     it('is closed to a person outside the workspace', async () => {
       const { workspaceId } = await setup();
       const stranger = authedApi((await signUpTestUser()).cookie);

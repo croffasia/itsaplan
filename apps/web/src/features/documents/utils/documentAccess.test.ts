@@ -23,6 +23,7 @@ function page(id: number, patch: Partial<ProjectDocumentSummary> = {}): ProjectD
     pinPosition: null,
     isFavorite: false,
     archivedAt: null,
+    archivedByUserId: null,
     position: id,
     version: 1,
     ownerUserId: null,

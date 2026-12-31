@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { coversProjects } from '@/utils/homeScope';
+import type { HomeTabProps } from '@/utils/homeTabs';
 import { daysLeft } from '@/utils/cycleDates';
 import { issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useShell } from '@/context/shellContext';
 import { useNotificationsQuery, useSetNotificationRead } from '@/services/notifications.service';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import Avatar from '@/components/common/Avatar';
@@ -11,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useDueText } from '../hooks/useDueText';
 import { useMyCycleEndingIssuesQuery, useMyDueIssuesQuery } from '../services/home.service';
 import { useRunningCycles } from '../hooks/useRunningCycles';
-import { homeDates, homeDue, type HomeDates } from '../utils/homeDue';
+import { homeDue } from '../utils/homeDue';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import { homeMentions } from '../utils/homeMentions';
 import HomeEmpty from './HomeEmpty';
@@ -23,28 +25,17 @@ const MENTIONS = { types: ['mentioned' as const], includeRead: false };
 // What needs the user now. Waiting for them: their open issues past due or in a cycle that
 // ends today or tomorrow, and the issues they are mentioned in and have not read. Then their
 // issues due today and this week. An issue shows once, in the first of these it falls in.
-export default function HomeForYou({
-  dates = homeDates(),
-  userId,
-  projectIds,
-  refs,
-  onOpenIssue,
-}: {
-  dates?: HomeDates;
-  userId: string;
-  projectIds: number[] | null;
-  refs: Map<number, string>;
-  onOpenIssue: (projectRef: string, issueId: number) => void;
-}) {
+export default function HomeForYou({ user, projectIds, refs, dates }: HomeTabProps) {
   const t = useTranslations('home.forYou');
   const ws = useWorkspaceSlug();
+  const openIssue = useShell().onOpenHomeIssue;
   const tEvent = useTranslations('inbox.event');
   const tTypes = useTranslations('inbox.types');
   const dueText = useDueText();
   const markRead = useSetNotificationRead();
   const { today, weekEnd, cycleEnd } = dates;
-  const due = useMyDueIssuesQuery(userId, projectIds, weekEnd);
-  const ending = useMyCycleEndingIssuesQuery(userId, projectIds, cycleEnd);
+  const due = useMyDueIssuesQuery(user.id, projectIds, weekEnd);
+  const ending = useMyCycleEndingIssuesQuery(user.id, projectIds, cycleEnd);
   const running = useRunningCycles();
   const unread = useNotificationsQuery(projectIds && { projectIds }, MENTIONS);
   // The tab's count covers every unread mention, so the list reads them all.
@@ -87,7 +78,7 @@ export default function HomeForYou({
           meta={dueText(due, issue.dueDate, true)}
           danger={due === 'overdue'}
           wide
-          onOpenPanel={() => onOpenIssue(issue.projectRef, issue.id)}
+          onOpenPanel={() => openIssue(issue.projectRef, issue.id)}
         />
       ));
   const groups = [
@@ -104,7 +95,7 @@ export default function HomeForYou({
               meta={t('cycleEnds', { when })}
               danger={when === 'today'}
               wide
-              onOpenPanel={() => onOpenIssue(issue.projectRef, issue.id)}
+              onOpenPanel={() => openIssue(issue.projectRef, issue.id)}
             />
           );
         }),
@@ -135,7 +126,7 @@ export default function HomeForYou({
             }
             wide
             onOpen={() => ids.forEach((id) => markRead.mutate({ id, read: true }))}
-            onOpenPanel={() => onOpenIssue(refs.get(n.projectId!)!, n.issueId!)}
+            onOpenPanel={() => openIssue(refs.get(n.projectId!)!, n.issueId!)}
           />
         )),
       ],

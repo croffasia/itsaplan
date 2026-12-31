@@ -7,7 +7,7 @@ import {
   issueChecklistItem,
   project,
 } from '@repo/db';
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { issueSelection, issuesInProject } from '#modules/issues/service';
 import { issueName } from './refs';
 import type { SubjectContent } from './subjects';
@@ -112,15 +112,35 @@ export async function contentsOfMany(ids: number[], subtasks: unknown): Promise<
         ${goesAlong ? sql`union select child.id from ${issue} child join tree on child.parent_id = tree.id` : sql``}
       )
       select count(*)::int as count from tree where id not in (${taken})`),
-    db.$count(
-      issueActivity,
-      and(inArray(issueActivity.issueId, ids), eq(issueActivity.kind, 'comment')),
-    ),
-    db.$count(issueAttachment, inArray(issueAttachment.issueId, ids)),
+    commentsAmong('comments', inArray(issueActivity.issueId, ids)),
+    filesOf(ids),
   ]);
   return [
     { of: 'subtasks', count: tree.count, ...(goesAlong ? {} : { stays: true }) },
-    { of: 'comments', count: comments },
-    { of: 'files', count: files },
+    ...comments,
+    ...files,
   ].filter(({ count }) => count > 0);
+}
+
+const internalOf = (column: typeof issueActivity.internal | typeof issueAttachment.internal) =>
+  sql<number>`count(*) FILTER (WHERE ${column})`.mapWith(Number);
+
+const contentOf = (of: string, { count, internal }: { count: number; internal: number }) =>
+  count > 0 ? [{ of, count, ...(internal > 0 && { internal }) }] : [];
+
+// The comments `where` picks, with how many of them are internal.
+export async function commentsAmong(of: string, where: SQL): Promise<SubjectContent[]> {
+  const [row] = await db
+    .select({ count: count(), internal: internalOf(issueActivity.internal) })
+    .from(issueActivity)
+    .where(and(where, eq(issueActivity.kind, 'comment')));
+  return contentOf(of, row);
+}
+
+export async function filesOf(issueIds: number[]): Promise<SubjectContent[]> {
+  const [row] = await db
+    .select({ count: count(), internal: internalOf(issueAttachment.internal) })
+    .from(issueAttachment)
+    .where(inArray(issueAttachment.issueId, issueIds));
+  return contentOf('files', row);
 }

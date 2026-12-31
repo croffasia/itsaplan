@@ -15,6 +15,7 @@ const item: ActivityItem = {
   body: null,
   action: 'description',
   payload: {},
+  internal: false,
   createdAt: '2026-10-21T00:00:00.000Z',
 };
 

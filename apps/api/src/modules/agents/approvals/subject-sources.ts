@@ -45,6 +45,7 @@ import { spaceOf } from '#modules/documents/space';
 import { isRepositoryIssue } from '#modules/git/comment-sync';
 import { noteBoardVisibleTo } from '#modules/note-boards/service';
 import { agentsForCaller, getAgentById } from '../core/service';
+import { commentsAmong, filesOf } from './issues';
 import { issueName } from './refs';
 import type {
   LoadedSubject,
@@ -164,8 +165,8 @@ const issues = source<number>('issue', async (id, { projects }, args, effect) =>
   const [subtaskCount, subtasks, comments, files, labels] = await Promise.all([
     under(issue, id, args.subtasks === 'cascade'),
     isLeaving ? subtasksOf(id) : [],
-    db.$count(issueActivity, and(eq(issueActivity.issueId, id), eq(issueActivity.kind, 'comment'))),
-    db.$count(issueAttachment, eq(issueAttachment.issueId, id)),
+    commentsAmong('comments', eq(issueActivity.issueId, id)),
+    filesOf([id]),
     Array.isArray(args.labelIds)
       ? db
           .select({ id: issueLabel.labelId })
@@ -190,8 +191,8 @@ const issues = source<number>('issue', async (id, { projects }, args, effect) =>
       text: start(one.description),
       contents: [
         ...content('subtasks', subtaskCount, 'subtasks' in args && args.subtasks !== 'cascade'),
-        ...content('comments', comments),
-        ...content('files', files),
+        ...comments,
+        ...files,
       ],
       ...(subtasks.length > 0 && { subtasks }),
     },
@@ -475,6 +476,7 @@ const comments = source<number>('comment', async (id, reach) => {
   const [row] = await db
     .select({
       body: issueActivity.body,
+      internal: issueActivity.internal,
       actorName: issueActivity.actorName,
       person: personFields,
       issueId: issueActivity.issueId,
@@ -490,7 +492,7 @@ const comments = source<number>('comment', async (id, reach) => {
     .where(and(eq(issueActivity.id, id), eq(issueActivity.kind, 'comment')));
   if (!row || (row.projectId !== null && !reach.projects.includes(row.projectId))) return undefined;
   const [replies, repliesStay] = await Promise.all([
-    db.$count(issueActivity, eq(issueActivity.replyToId, id)),
+    commentsAmong('replies', eq(issueActivity.replyToId, id)),
     row.issueId !== null && isRepositoryIssue(row.issueId),
   ]);
   return {
@@ -498,11 +500,11 @@ const comments = source<number>('comment', async (id, reach) => {
       id,
       name: row.person?.name ?? row.actorName ?? '',
       person: row.person,
-      text: start(row.body),
+      ...(row.internal ? {} : { text: start(row.body) }),
       place: row.initiative ?? row.issue,
-      contents: content('replies', replies, repliesStay),
+      contents: repliesStay ? replies.map((one) => ({ ...one, stays: true })) : replies,
     },
-    values: { body: row.body },
+    values: row.internal ? {} : { body: row.body },
   };
 });
 
@@ -541,7 +543,13 @@ const attachments = source<string>('file', async (id, { projects: reached }) => 
     .from(issueAttachment)
     .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
     .innerJoin(project, eq(project.id, issue.projectId))
-    .where(and(sql`${issueAttachment.publicId}::text = ${id}`, inArray(issue.projectId, reached)));
+    .where(
+      and(
+        sql`${issueAttachment.publicId}::text = ${id}`,
+        inArray(issue.projectId, reached),
+        eq(issueAttachment.internal, false),
+      ),
+    );
   return row && { card: { id, ...row } };
 });
 

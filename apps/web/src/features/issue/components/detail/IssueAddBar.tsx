@@ -53,7 +53,7 @@ export default function IssueAddBar({
   const canEdit = permissions.can('work_items', 'edit');
   const canCreate = permissions.can('work_items', 'create');
   const options = {
-    files: canEdit,
+    files: permissions.can('attachments', 'create'),
     documents: features.documents && canEdit && permissions.can('documents', 'edit'),
     subtasks: features.subtasks && canEdit && canHaveSubtasks(issue),
     checklists: features.checklists && canEdit,

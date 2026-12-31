@@ -118,6 +118,7 @@
     "toolOutput": "المخرجات",
     "thinking": "جارٍ التفكير…",
     "waitingForRunner": "مستني الرانر…",
+    "waitingForAgent": "مستني الوكيل…",
     "waitingToSend": "في انتظار الإرسال",
     "removePending": "حذف الرسالة",
     "title": "محادثة مع {agent}",

@@ -3,6 +3,9 @@
   "canView": "می‌تواند ببیند",
   "resources": {
     "work_items": "تسک‌ها",
+    "comments": "دیدگاه‌ها",
+    "internal_comments": "دیدگاه‌های داخلی",
+    "attachments": "پیوست‌ها",
     "initiatives": "ابتکارها",
     "global_initiatives": "ابتکارهای سراسری",
     "cycles": "سیکل‌ها",

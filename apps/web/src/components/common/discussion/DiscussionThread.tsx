@@ -49,7 +49,15 @@ export default function DiscussionThread({
   );
 
   const name = discussion.key ?? (discussion.title || tDocuments('untitled'));
-  const mentions = discussionMentions(discussion, workspaceId, replyTo);
+  const mentionsFor = (message: DiscussionMessage | null) => (internal: boolean) =>
+    discussionMentions(discussion, workspaceId, message, internal);
+
+  const { canComment, canCommentInternally } = discussion;
+  const canWrite = canComment || canCommentInternally;
+  // Only an issue's discussion tells the two rights apart: an initiative's holds the internal
+  // comments of its issues under one right.
+  const writesLike = ({ internal }: DiscussionMessage) =>
+    internal && discussion.kind === 'issue' ? canCommentInternally : canComment;
 
   // The same handlers for every message, so a message that did not change is not drawn again.
   const toggleReaction = react.mutate;
@@ -81,16 +89,18 @@ export default function DiscussionThread({
         message={message}
         approvals={byComment.get(commentOf(message) ?? '')}
         viewerId={viewerId}
-        canComment={discussion.canComment}
+        canReact={writesLike(message)}
+        canReply={message.internal ? writesLike(message) : canWrite}
         editor={
           editing ? (
             <DiscussionComposer
               placeholder={t('composer.editPlaceholder')}
-              mentions={discussionMentions(discussion, workspaceId, message)}
+              mentionsFor={mentionsFor(message)}
+              onInternal={message.internal}
               initialBody={message.body ?? ''}
               onCloseEdit={() => setEditingId((id) => (id === message.id ? null : id))}
               uploadFile={uploadTo(message)}
-              onSend={(body) => edit.mutateAsync({ message, body })}
+              onSend={({ body }) => edit.mutateAsync({ message, body })}
             />
           ) : null
         }
@@ -136,14 +146,16 @@ export default function DiscussionThread({
             flush ? 'pb-0' : 'px-4 pb-4 sm:px-6',
           )}
         >
-          {discussion.canComment ? (
+          {canWrite ? (
             <DiscussionComposer
               placeholder={t('composer.placeholder', { name })}
-              mentions={mentions}
+              mentionsFor={mentionsFor(replyTo)}
+              rights={{ everyone: canComment, internal: canCommentInternally }}
+              onInternal={replyTo?.internal}
               replyTo={replyTo}
               onCancelReply={() => setReplyTo((current) => (current === replyTo ? null : current))}
               uploadFile={uploadTo(replyTo)}
-              onSend={(body) => send.mutateAsync({ body, replyTo })}
+              onSend={(comment) => send.mutateAsync({ ...comment, replyTo })}
             />
           ) : (
             <p className="text-center text-sm text-muted-foreground">{t('composer.readOnly')}</p>

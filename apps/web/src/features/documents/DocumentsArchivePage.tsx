@@ -78,7 +78,7 @@ export default function DocumentsArchivePage() {
                   document={document}
                   path={documentAncestors(document, all).map(name).join(' / ')}
                   archivedBy={
-                    document.updatedByUserId ? assignees.get(document.updatedByUserId) : undefined
+                    document.archivedByUserId ? assignees.get(document.archivedByUserId) : undefined
                   }
                   canManage={canManage(document)}
                   pending={restore.isPending || remove.isPending}

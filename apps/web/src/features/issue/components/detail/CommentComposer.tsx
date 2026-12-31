@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { type Editor } from '@tiptap/react';
 import Avatar from '@/components/common/Avatar';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import { insertUploads } from '@/components/common/editor/attachmentEmbed';
+import CommentVisibilityMenu from '@/components/common/comments/CommentVisibilityMenu';
+import InternalCommentMark from '@/components/common/comments/InternalCommentMark';
+import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
+import { commentVisibility } from '@/utils/commentVisibility';
 import type { CommentDraftBox } from '@/utils/commentDrafts';
 import type { LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { useCreateComment, useUpdateComment } from '../../services/comments.service';
@@ -44,6 +48,7 @@ export default function CommentComposer({
   repositoryIssue,
   replyToId,
   replyToName,
+  onInternal = false,
   onClose,
   commentId,
   initialBody,
@@ -52,6 +57,8 @@ export default function CommentComposer({
   // Set on the reply box a thread opens: the comment it answers and its author.
   replyToId?: number;
   replyToName?: string | null;
+  // Whether the comment being answered or edited is internal: what is written then is too.
+  onInternal?: boolean;
   // Closes the box — on the cancel button, on Escape, and once the comment is
   // posted or saved. The boxes a thread opens (reply, edit) are the only ones that
   // can be closed. Escape keeps the draft, the cancel button drops it.
@@ -71,16 +78,22 @@ export default function CommentComposer({
   let draftBox: CommentDraftBox = 'new';
   if (commentId != null) draftBox = `edit:${commentId}`;
   else if (replyToId != null) draftBox = `reply:${replyToId}`;
-  const { body, setBody, clearBody, discard, loaded } = useCommentDraft(
-    userId,
-    issueId,
-    draftBox,
-    initialBody,
+  const draft = useCommentDraft(userId, issueId, draftBox, initialBody);
+  const { body, setBody, discard } = draft;
+  const { can } = usePermissions();
+  const canBeInternal = can('internal_comments', 'create');
+  const visibility = commentVisibility(
+    { everyone: can('comments', 'create'), internal: canBeInternal },
+    onInternal,
   );
-  const uploads = useCommentUploads(issueId);
-  const images = useIssueImages(issueId, true);
+  const internal = visibility.internal || draft.internal;
+  const canEditFiles = can('attachments', 'edit');
+  const uploads = useCommentUploads(issueId, canBeInternal);
+  const uploadFile = can('attachments', 'create') ? uploads.uploadFile : undefined;
+  const images = useIssueImages(issueId, canEditFiles);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [focused, setFocused] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const notice = useUnsentCommentNotice(repositoryIssue);
   // Held while the notice is open: "Don't show again" or a new account clears `notice.host`,
   // and the connect dialog inside the notice must stay open through both.
@@ -105,7 +118,7 @@ export default function CommentComposer({
   async function post(noticed = false) {
     const next = body.trim();
     if (!next || posting || uploads.uploading || !editor) return;
-    if (!isEdit && !noticed && notice.host) {
+    if (!isEdit && !internal && !noticed && notice.host) {
       setNoticeHost(notice.host);
       return;
     }
@@ -114,13 +127,13 @@ export default function CommentComposer({
       if (next === initialBody?.trim()) return cancel();
       await updateComment.mutateAsync({ issueId, commentId: commentId!, body: next });
     } else {
-      await createComment.mutateAsync({ issueId, input: { body: next, replyToId } });
+      await createComment.mutateAsync({ issueId, input: { body: next, internal, replyToId } });
     }
     if (editor.isDestroyed) return discard();
     if (editor.state.doc !== submitted) return;
     if (!isEdit) {
       editor.commands.clearContent(false);
-      clearBody();
+      draft.clear();
     }
     discard();
     onClose?.();
@@ -142,11 +155,11 @@ export default function CommentComposer({
   }
 
   function attach(files: FileList | null) {
-    if (files && editor)
-      void insertUploads(editor, files, editor.state.selection.to, uploads.uploadFile);
+    if (files && editor && uploadFile)
+      void insertUploads(editor, files, editor.state.selection.to, uploadFile);
   }
 
-  let placeholder = t('placeholder');
+  let placeholder = t(internal ? 'internalPlaceholder' : 'placeholder');
   if (isReply)
     placeholder = replyToName ? t('replyTo', { name: replyToName }) : t('replyPlaceholder');
 
@@ -159,8 +172,21 @@ export default function CommentComposer({
   // without the bottom gap the standalone composer keeps.
   const compact = isReply || isEdit;
   // The standalone box stays one line until it is used, so it weighs no more than
-  // the feed under it; it grows its footer once focused, holding a draft or uploading.
-  const expanded = compact || focused || body.length > 0 || uploads.uploading;
+  // the feed under it; it grows its footer once focused, holding a draft, uploading or set to
+  // internal. An open visibility menu takes the focus out of the box, so it counts too.
+  const expanded =
+    compact || focused || choosing || draft.internal || body.length > 0 || uploads.uploading;
+
+  let visibilityControl: ReactNode = internal && <InternalCommentMark className="px-2" />;
+  if (visibility.choosable && !isEdit)
+    visibilityControl = (
+      <CommentVisibilityMenu
+        internal={internal}
+        onChange={draft.setInternal}
+        onOpenChange={setChoosing}
+        onClosed={() => editor?.commands.focus()}
+      />
+    );
 
   return (
     <div className={cn(!compact && 'mb-5')}>
@@ -177,20 +203,20 @@ export default function CommentComposer({
             onFocus={() => setFocused(true)}
             onBlur={onBlur}
           >
-            {loaded > 0 && (
+            {draft.loaded > 0 && (
               <MarkdownEditor
                 // The editor reads its content once: a draft read later remounts it.
-                key={loaded}
+                key={draft.loaded}
                 defaultValue={body}
                 onChange={setBody}
                 onReady={setEditor}
                 onSubmit={() => void post()}
                 onEscape={onClose}
                 placeholder={placeholder}
-                uploadFile={uploads.uploadFile}
+                uploadFile={uploadFile}
                 imageAttachments={uploads.images}
                 imageActions={images.actions}
-                mentions={{ projectKey, on: 'issue', place: 'comment' }}
+                mentions={{ projectKey, on: 'issue', place: 'comment', internal }}
                 readingLinks={false}
                 className={cn(
                   'comment-body px-3 py-2.5 text-sm',
@@ -203,7 +229,8 @@ export default function CommentComposer({
             <CommentComposerFooter
               hidden={!expanded}
               showHint={!isEdit}
-              onAttach={attach}
+              onAttach={uploadFile && attach}
+              visibility={visibilityControl}
               onCancel={onClose && cancel}
               submitLabel={submitLabel}
               canSubmit={!!body.trim() && !posting && !uploads.uploading}
@@ -215,7 +242,7 @@ export default function CommentComposer({
             <IssueAttachmentViewer
               issueId={issueId}
               attachment={images.opened.attachment}
-              editable
+              editable={canEditFiles}
               editing={images.opened.editing}
               onClose={images.close}
             />

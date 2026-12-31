@@ -87,6 +87,7 @@ export default function DocumentAccessOptions({
               variant="ghost"
               size="sm"
               className="h-7 px-2.5 text-[13px] text-muted-foreground"
+              disabled={disabled}
               onClick={onCancel}
             >
               {tCommon('cancel')}

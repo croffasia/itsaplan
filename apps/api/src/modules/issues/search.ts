@@ -1,7 +1,8 @@
-import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { inArray, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { db, issue, issueActivity } from '@repo/db';
 import { escapeLike, PG_INT_MAX } from '#shared/lib';
 import { queryWords, TYPO_SIMILARITY, typoMatch } from '#shared/search';
+import { shownEntriesAcross } from './internal-comments';
 
 // 'every': each word anywhere in a text. 'some', when no issue holds every word: a word
 // has to start a word of the text, so "ai" finds "AI-based" but not "training".
@@ -53,6 +54,14 @@ function textHolds(text: SQLWrapper, words: string[], mode: MatchMode): SQL {
   return sql`${text} ~* ${wordsRegex(words, mode)}`;
 }
 
+export interface IssueHitOptions {
+  scope?: number[];
+  limit: number;
+  perProjectLimit?: number;
+  // Of the projects searched, those whose internal comments the reader sees.
+  internalProjects: number[];
+}
+
 // The ids of the issues of projectIds that match raw, best first, and the search that
 // found them. An 'every' hit holds every word, in its title (a long word also with a
 // typo), description, a comment, a custom field text value or option label; or it is the
@@ -62,7 +71,7 @@ function textHolds(text: SQLWrapper, words: string[], mode: MatchMode): SQL {
 export async function findIssueHits(
   projectIds: number[],
   raw: string,
-  opts: { scope?: number[]; limit: number; perProjectLimit?: number },
+  opts: IssueHitOptions,
 ): Promise<{ ids: number[]; mode: MatchMode }> {
   if (!projectIds.length || !raw) return { ids: [], mode: 'every' };
   return db.transaction(async (tx) => {
@@ -85,11 +94,7 @@ export async function findIssueHits(
 // Each word with three letters or digits in a row is looked up through the trigram
 // index of each text. A shorter word gives the index nothing to look up, so it is read
 // only in the issues that hold every longer word.
-function everyHits(
-  projectIds: number[],
-  raw: string,
-  opts: { scope?: number[]; limit: number; perProjectLimit?: number },
-): SQL {
+function everyHits(projectIds: number[], raw: string, opts: IssueHitOptions): SQL {
   const words = queryWords(raw);
   const long = words.flatMap((word, k) => (/[\p{L}\p{N}]{3}/u.test(word) ? [k] : []));
   const short = words.flatMap((_, k) => (long.includes(k) ? [] : [k]));
@@ -97,7 +102,7 @@ function everyHits(
   const searched = sql`i.project_id in (select id from searched)`;
   const rows = (ks: number[], within: SQL) =>
     ks.flatMap((k) =>
-      wordPlaces(words[k]!, 'every').map(
+      wordPlaces(words[k]!, 'every', opts.internalProjects).map(
         (place) =>
           sql`select i.id, i.project_id, ${k}::int from ${place.from}
             where ${within} and ${place.holds}`,
@@ -159,14 +164,9 @@ function everyHits(
 
 // The 'some' hits: the issues of projectIds where words start a word of a text, or
 // are in the title with a typo. A word scores 2 in the title, 1 elsewhere, 0 for a typo.
-function someHits(
-  projectIds: number[],
-  raw: string,
-  words: string[],
-  opts: { limit: number; perProjectLimit?: number },
-): SQL {
+function someHits(projectIds: number[], raw: string, words: string[], opts: IssueHitOptions): SQL {
   const rows = words.flatMap((word, k) =>
-    wordPlaces(word, 'some').map(
+    wordPlaces(word, 'some', opts.internalProjects).map(
       (place) =>
         sql`select i.id, ${k}::int, ${place.points}::int from ${place.from}
           where i.project_id in (select id from projects) and ${place.holds}`,
@@ -225,14 +225,19 @@ function rankedIds(opts: { limit: number; perProjectLimit?: number }): SQL {
 
 // The places of an issue i that hold word: the FROM and WHERE of a select over them.
 // points: what word adds to the score of a 'some' hit there.
-function wordPlaces(word: string, mode: MatchMode): { from: SQL; holds: SQL; points: number }[] {
+function wordPlaces(
+  word: string,
+  mode: MatchMode,
+  internalProjects: number[],
+): { from: SQL; holds: SQL; points: number }[] {
   const regex = wordsRegex([word], mode);
   const places = [
     { from: sql`issue i`, holds: sql`i.title ~* ${regex}`, points: 2 },
     { from: sql`issue i`, holds: sql`i.description ~* ${regex}`, points: 1 },
     {
       from: sql`issue_activity a join issue i on i.id = a.issue_id`,
-      holds: sql`a.kind = 'comment' and a.body ~* ${regex}`,
+      holds: sql`a.kind = 'comment' and a.body ~* ${regex}
+        and (not a.internal or ${inArray(sql`i.project_id`, internalProjects)})`,
       points: 1,
     },
     {
@@ -280,7 +285,11 @@ const CONTEXT_LENGTH = 160;
 // word in the description, else in the newest comment that holds one. A text that
 // holds every word the title lacks goes before one that holds only some. Null for a
 // title hit and a match only in a custom field.
-export function matchContext(raw: string, mode: MatchMode): SQL<string | null> {
+export function matchContext(
+  raw: string,
+  mode: MatchMode,
+  internalProjects: number[],
+): SQL<string | null> {
   const found = searchWords(raw, mode);
   if (!found.length) return sql<string | null>`null`;
   const at = (text: SQLWrapper, word: string) =>
@@ -304,7 +313,7 @@ export function matchContext(raw: string, mode: MatchMode): SQL<string | null> {
   const inComment = (holds: (text: SQLWrapper) => SQL) =>
     sql`(select ${around(issueActivity.body)} from ${issueActivity}
       where ${issueActivity.issueId} = ${issue.id} and ${issueActivity.kind} = 'comment'
-        and ${holds(issueActivity.body)}
+        and ${holds(issueActivity.body)} and ${shownEntriesAcross(internalProjects)}
       order by ${issueActivity.createdAt} desc limit 1)`;
   return sql<string | null>`coalesce(
     ${inDescription(hasEvery)}, ${inComment(hasEvery)},

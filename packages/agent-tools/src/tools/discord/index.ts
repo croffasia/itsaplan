@@ -29,7 +29,7 @@ export const discord: Integration = {
       type: 'string',
       required: false,
       placeholder: '123456789012345678',
-      help: 'Used when the agent names no channel. In Discord, turn on Developer Mode in Settings → Advanced, then right-click the channel → Copy Channel ID.',
+      help: 'Where Discord Send Message posts when the agent names no channel or person. The other Discord tools never use it. In Discord, turn on Developer Mode in Settings → Advanced, then right-click the channel → Copy Channel ID.',
     },
   ],
   icon: discordIcon,

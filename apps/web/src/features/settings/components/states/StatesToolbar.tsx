@@ -28,7 +28,8 @@ import {
 
 // The States page header actions: copy the project's states to the clipboard and
 // paste states from it (with Cmd/Ctrl+C/V shortcuts). Shown to users who can create
-// states. Creating states is done inline per group in the list below.
+// states; paste also needs edit. Creating states is done inline per group in the list
+// below.
 export default function StatesToolbar({
   projectKey,
   columns,
@@ -42,6 +43,9 @@ export default function StatesToolbar({
   const { can } = usePermissions();
   const isMac = useIsMac();
   const [importing, setImporting] = useState<PlannedState[] | null>(null);
+  const canCreate = can('states', 'create');
+  // A paste recolors matched states, which needs edit.
+  const canPaste = canCreate && can('states', 'edit');
 
   const copyStates = useCallback(async () => {
     if (columns.length === 0) {
@@ -75,6 +79,7 @@ export default function StatesToolbar({
   // Cmd/Ctrl+C copies, Cmd/Ctrl+V pastes — but only on this page, not while typing,
   // and Cmd+C only when no text is selected (so an intentional text copy still works).
   useEffect(() => {
+    if (!canCreate) return;
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
       const key = pressedKey(e);
@@ -90,16 +95,16 @@ export default function StatesToolbar({
         if ((window.getSelection()?.toString() ?? '') !== '') return;
         e.preventDefault();
         void copyStates();
-      } else {
+      } else if (canPaste) {
         e.preventDefault();
         void pasteStates();
       }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [importing, copyStates, pasteStates]);
+  }, [canCreate, canPaste, importing, copyStates, pasteStates]);
 
-  if (!can('states', 'create')) return null;
+  if (!canCreate) return null;
 
   return (
     <>
@@ -122,11 +127,13 @@ export default function StatesToolbar({
                 {t('copy')}
                 <DropdownMenuShortcut>{formatCombo('mod+c', isMac)}</DropdownMenuShortcut>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void pasteStates()}>
-                <ClipboardPaste className="size-4" />
-                {t('paste')}
-                <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
-              </DropdownMenuItem>
+              {canPaste && (
+                <DropdownMenuItem onClick={() => void pasteStates()}>
+                  <ClipboardPaste className="size-4" />
+                  {t('paste')}
+                  <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         }

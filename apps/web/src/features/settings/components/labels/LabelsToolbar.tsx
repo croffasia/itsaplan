@@ -49,6 +49,8 @@ export default function LabelsToolbar({
   const [importing, setImporting] = useState<LabelsImportPlan | null>(null);
 
   const total = groups.length + labels.length;
+  // A paste recolors matched groups and labels, which needs edit.
+  const canPaste = can(resource, 'create') && can(resource, 'edit');
 
   const copyLabels = useCallback(async () => {
     if (total === 0) {
@@ -98,14 +100,14 @@ export default function LabelsToolbar({
         if ((window.getSelection()?.toString() ?? '') !== '') return;
         e.preventDefault();
         void copyLabels();
-      } else {
+      } else if (canPaste) {
         e.preventDefault();
         void pasteLabels();
       }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [resource, can, importing, copyLabels, pasteLabels]);
+  }, [resource, can, canPaste, importing, copyLabels, pasteLabels]);
 
   if (!can(resource, 'create')) return null;
 
@@ -130,11 +132,13 @@ export default function LabelsToolbar({
                 {t('copy')}
                 <DropdownMenuShortcut>{formatCombo('mod+c', isMac)}</DropdownMenuShortcut>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void pasteLabels()}>
-                <ClipboardPaste className="size-4" />
-                {t('paste')}
-                <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
-              </DropdownMenuItem>
+              {canPaste && (
+                <DropdownMenuItem onClick={() => void pasteLabels()}>
+                  <ClipboardPaste className="size-4" />
+                  {t('paste')}
+                  <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         }

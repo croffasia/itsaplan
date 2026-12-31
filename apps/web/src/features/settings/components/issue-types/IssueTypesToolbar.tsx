@@ -47,6 +47,8 @@ export default function IssueTypesToolbar({
   const { can } = usePermissions();
   const isMac = useIsMac();
   const [importing, setImporting] = useState<PlannedIssueType[] | null>(null);
+  // A paste recolors matched types, which needs edit.
+  const canPaste = can(resource, 'create') && can(resource, 'edit');
 
   const copyTypes = useCallback(async () => {
     if (types.length === 0) {
@@ -96,14 +98,14 @@ export default function IssueTypesToolbar({
         if ((window.getSelection()?.toString() ?? '') !== '') return;
         e.preventDefault();
         void copyTypes();
-      } else {
+      } else if (canPaste) {
         e.preventDefault();
         void pasteTypes();
       }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [resource, can, importing, copyTypes, pasteTypes]);
+  }, [resource, can, canPaste, importing, copyTypes, pasteTypes]);
 
   if (!can(resource, 'create')) return null;
 
@@ -128,11 +130,13 @@ export default function IssueTypesToolbar({
                 {t('copy')}
                 <DropdownMenuShortcut>{formatCombo('mod+c', isMac)}</DropdownMenuShortcut>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void pasteTypes()}>
-                <ClipboardPaste className="size-4" />
-                {t('paste')}
-                <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
-              </DropdownMenuItem>
+              {canPaste && (
+                <DropdownMenuItem onClick={() => void pasteTypes()}>
+                  <ClipboardPaste className="size-4" />
+                  {t('paste')}
+                  <DropdownMenuShortcut>{formatCombo('mod+v', isMac)}</DropdownMenuShortcut>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         }

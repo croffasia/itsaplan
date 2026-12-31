@@ -181,6 +181,18 @@ describe('god users', () => {
       expect(noMatch.data?.total).toBe(0);
     });
 
+    it('searches for % and _ as the characters themselves', async () => {
+      const { god } = await setup();
+      await addUser({ name: 'john_doe', email: 'john_doe@example.com' });
+      await addUser({ name: 'johnXdoe', email: 'johnxdoe@example.com' });
+
+      const underscore = await god.api.god.users.get({ query: { ...ALL, search: 'john_doe' } });
+      const percent = await god.api.god.users.get({ query: { ...ALL, search: '%' } });
+
+      expect(underscore.data?.items.map((u) => u.name)).toEqual(['john_doe']);
+      expect(percent.data).toMatchObject({ items: [], total: 0 });
+    });
+
     it('pages while the total stays the full match count', async () => {
       const { god } = await setup();
       await addUser();

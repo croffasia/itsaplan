@@ -1,6 +1,6 @@
 import { db, teamRole, projectMember, aiAgent, teamInvite, scimGroupMapping } from '@repo/db';
 import { and, asc, count, eq, ilike, isNull, or, sql } from 'drizzle-orm';
-import { HttpError, iso } from '#shared/lib';
+import { HttpError, iso, likePattern } from '#shared/lib';
 import { memberRoles } from '#shared/member-roles';
 import {
   PERMISSION_ACTIONS,
@@ -65,7 +65,10 @@ export async function listRolesPage(
   options: { search?: string; limit: number; offset: number },
 ): Promise<RolePage> {
   const term = options.search?.trim();
-  const where = and(assignableBy(teamId), term ? ilike(teamRole.name, `%${term}%`) : undefined);
+  const where = and(
+    assignableBy(teamId),
+    term ? ilike(teamRole.name, likePattern(term)) : undefined,
+  );
   const [rows, counted] = await Promise.all([
     db
       .select()

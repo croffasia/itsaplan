@@ -36,7 +36,7 @@ import {
 } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { accountReady, accountsManagedByScim } from '@repo/auth';
-import { iso } from '#shared/lib';
+import { iso, likePattern } from '#shared/lib';
 import { deleteAccount } from '#shared/account-deletion';
 import { memberPermissions } from '#shared/member-roles';
 import { effectivePermissions, type Permissions } from '#shared/permissions';
@@ -193,7 +193,9 @@ export async function listInstanceUsers(options: {
     .from(aiAgent)
     .where(eq(aiAgent.userId, user.id));
   const where = and(
-    term ? or(ilike(user.name, `%${term}%`), ilike(user.email, `%${term}%`)) : undefined,
+    term
+      ? or(ilike(user.name, likePattern(term)), ilike(user.email, likePattern(term)))
+      : undefined,
     options.kind === 'human'
       ? notExists(isAgent)
       : options.kind === 'agent'
@@ -506,7 +508,7 @@ export async function listInstanceProjects(options: {
 }): Promise<InstanceProjectPage> {
   const term = options.search?.trim();
   const where = term
-    ? or(ilike(project.key, `%${term}%`), ilike(project.name, `%${term}%`))
+    ? or(ilike(project.key, likePattern(term)), ilike(project.name, likePattern(term)))
     : undefined;
 
   const [rows, totals] = await Promise.all([
@@ -690,7 +692,7 @@ export async function listInstanceTeams(options: {
   offset: number;
 }): Promise<InstanceTeamPage> {
   const term = options.search?.trim();
-  const where = term ? ilike(team.name, `%${term}%`) : undefined;
+  const where = term ? ilike(team.name, likePattern(term)) : undefined;
 
   const [rows, totals] = await Promise.all([
     db
@@ -729,7 +731,9 @@ export async function listInstanceTeamProjects(
   const term = options.search?.trim();
   const where = and(
     eq(project.teamId, teamId),
-    term ? or(ilike(project.key, `%${term}%`), ilike(project.name, `%${term}%`)) : undefined,
+    term
+      ? or(ilike(project.key, likePattern(term)), ilike(project.name, likePattern(term)))
+      : undefined,
   );
 
   const [rows, totals] = await Promise.all([
@@ -772,7 +776,9 @@ export async function listInstanceTeamMembers(
   const term = options.search?.trim();
   const where = and(
     eq(teamMember.teamId, teamId),
-    term ? or(ilike(user.name, `%${term}%`), ilike(user.email, `%${term}%`)) : undefined,
+    term
+      ? or(ilike(user.name, likePattern(term)), ilike(user.email, likePattern(term)))
+      : undefined,
   );
 
   const [rows, totals] = await Promise.all([

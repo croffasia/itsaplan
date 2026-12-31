@@ -30,7 +30,7 @@ import {
 } from '@repo/db';
 import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { HttpError, iso } from '#shared/lib';
+import { HttpError, iso, likePattern } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
 import { forgetWorkspaceLocks, lockedWorkspaceIds } from '#shared/workspace-locks';
@@ -678,7 +678,9 @@ async function visibleTeamProjects(
       ? undefined
       : sql`exists (select 1 from ${projectMember} where ${projectMember.projectId} = ${project.id}
       and ${projectMember.userId} = ${userId})`,
-    term ? or(ilike(project.key, `%${term}%`), ilike(project.name, `%${term}%`)) : undefined,
+    term
+      ? or(ilike(project.key, likePattern(term)), ilike(project.name, likePattern(term)))
+      : undefined,
   );
 }
 

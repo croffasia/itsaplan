@@ -280,7 +280,7 @@ export async function deleteProjectTemplate(
     .where(and(eq(projectTemplate.id, templateId), isNull(projectTemplate.publicationId)))
     .returning({ id: projectTemplate.id });
   if (!deleted) {
-    throw new HttpError(409, 'The template was published while it was being deleted. Try again.');
+    throw new HttpError(409, 'The template changed while it was being deleted. Try again.');
   }
 }
 

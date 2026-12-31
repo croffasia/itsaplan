@@ -61,6 +61,23 @@ jobs:
       - name: Runner tests
         run: bun test packages/runner/
 
+  # The runner starts and stops a run differently on Windows, and those tests skip on any
+  # other platform.
+  runner-windows:
+    name: Runner tests on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # No install: the runner imports only its own files and Node built-ins.
+      - name: Windows runner tests
+        working-directory: packages/runner
+        run: bun test src/__tests__/windows.test.ts
+
   build:
     name: Build apps
     runs-on: ubuntu-latest

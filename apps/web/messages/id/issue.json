@@ -565,7 +565,8 @@
     "error": "Kesalahan terakhir",
     "result": "Hasil",
     "noTrace": "Belum ada langkah yang tercatat.",
-    "externalHint": "Tidak ada langkah yang tercatat. Untuk melihatnya, perbarui runner ke versi terbaru.",
+    "externalHint": "Tidak ada langkah yang disimpan untuk sesi ini. Endpoint atau runner yang lebih lama dari versi terbaru mungkin tidak mengirimkannya, dan langkah dihapus setelah masa simpan trace instance.",
+    "noSteps": "Tidak ada langkah yang disimpan untuk sesi ini. Langkah dihapus setelah masa simpan trace instance.",
     "notReceived": "Agen tidak menerima sesi ini.",
     "triggers": {
       "mention": "Sebutan",

@@ -565,7 +565,8 @@
     "error": "Último erro",
     "result": "Resultado",
     "noTrace": "Nenhuma etapa registrada ainda.",
-    "externalHint": "Nenhuma etapa foi registrada. Para vê-las, atualize o runner para a versão mais recente.",
+    "externalHint": "Nenhuma etapa desta sessão é mantida. Um endpoint ou um runner anterior à versão mais recente pode não enviá-las, e as etapas são apagadas após a retenção de rastros da instância.",
+    "noSteps": "Nenhuma etapa desta sessão é mantida. As etapas são apagadas após a retenção de rastros da instância.",
     "notReceived": "O agente não recebeu esta sessão.",
     "triggers": {
       "mention": "Menção",

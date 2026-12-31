@@ -565,7 +565,8 @@
     "error": "Last error",
     "result": "Result",
     "noTrace": "No steps recorded yet.",
-    "externalHint": "No steps were recorded. To see them, update the runner to the latest version.",
+    "externalHint": "No steps are kept for this session. An endpoint or a runner older than the latest version may send none, and steps are deleted after the instance's trace retention.",
+    "noSteps": "No steps are kept for this session. Steps are deleted after the instance's trace retention.",
     "notReceived": "The agent did not receive this session.",
     "triggers": {
       "mention": "Mention",

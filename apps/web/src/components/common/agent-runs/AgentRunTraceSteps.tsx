@@ -17,10 +17,12 @@ interface Run {
   receivedAt: string | null;
 }
 
-// Why the run shows no steps: it still waits or works, or an external agent never received
-// it or its runner sends no events.
+// Why the run shows no steps: it still waits or works, an external agent never received it,
+// or it ended with none kept, as the trace retention deletes old ones and an endpoint or an
+// older runner may send none.
 function noStepsKey(run: Run) {
-  if (run.kind === 'internal' || run.status === 'pending') return 'noTrace';
+  if (run.status === 'pending') return 'noTrace';
+  if (run.kind === 'internal') return 'noSteps';
   if (run.receivedAt == null) return 'notReceived';
   return 'externalHint';
 }

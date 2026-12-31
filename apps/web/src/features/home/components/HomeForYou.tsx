@@ -15,7 +15,7 @@ import { useMyCycleEndingIssuesQuery, useMyDueIssuesQuery } from '../services/ho
 import { useRunningCycles } from '../hooks/useRunningCycles';
 import { homeDue } from '../utils/homeDue';
 import { homeIssueRow } from '../utils/homeIssueRow';
-import { homeMentions } from '../utils/homeMentions';
+import { homeForYou } from '../utils/homeForYou';
 import HomeEmpty from './HomeEmpty';
 import HomeIssueRow from './HomeIssueRow';
 import HomeListGroup from './HomeListGroup';
@@ -24,7 +24,7 @@ const MENTIONS = { types: ['mentioned' as const], includeRead: false };
 
 // What needs the user now. Waiting for them: their open issues past due or in a cycle that
 // ends today or tomorrow, and the issues they are mentioned in and have not read. Then their
-// issues due today and this week. An issue shows once, in the first of these it falls in.
+// issues due today and this week.
 export default function HomeForYou({ user, projectIds, refs, dates }: HomeTabProps) {
   const t = useTranslations('home.forYou');
   const ws = useWorkspaceSlug();
@@ -52,14 +52,12 @@ export default function HomeForYou({ user, projectIds, refs, dates }: HomeTabPro
     issue,
     due: homeDue(issue.dueDate, today, weekEnd),
   }));
-  const overdue = new Set(dated.filter((one) => one.due === 'overdue').map((one) => one.issue.id));
-  const inEndingCycle = (ending.data ?? []).filter((issue) => !overdue.has(issue.id));
-  const endingIds = new Set(inEndingCycle.map((issue) => issue.id));
-  const issues = dated.filter((one) => !endingIds.has(one.issue.id));
-  const mentions = homeMentions(
+  const { inEndingCycle, mentions, issues } = homeForYou(
+    dated,
+    ending.data ?? [],
     unread.data?.pages.flatMap((page) => page.items) ?? [],
-    new Set([...issues.map(({ issue }) => issue.id), ...endingIds]),
-  ).filter(({ latest }) => latest.projectId !== null && refs.has(latest.projectId));
+    (projectId) => refs.has(projectId),
+  );
   // One the running list does not hold ends soon.
   const cycleEnds = (cycleId: number | null) => {
     const cycle = cycleId == null ? undefined : running.cycles.get(cycleId);

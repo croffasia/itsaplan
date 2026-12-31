@@ -293,11 +293,12 @@
     "filters": {
       "all": "Alle Sitzungen",
       "failed": "Fehlgeschlagen",
-      "pending": "In Warteschlange",
+      "pending": "In Bearbeitung",
       "success": "Erfolgreich"
     },
     "status": {
-      "pending": "in Warteschlange",
+      "queued": "in Warteschlange",
+      "running": "läuft",
       "success": "erfolgreich",
       "failed": "fehlgeschlagen",
       "canceled": "abgebrochen"
@@ -319,7 +320,8 @@
     "successRate": "Erfolgsrate",
     "runs": "{count, plural, one {# Sitzung} other {# Sitzungen}}",
     "failed": "{count} fehlgeschlagen",
-    "queued": "{count} in Warteschlange"
+    "queued": "{count} in Warteschlange",
+    "running": "{count} in Ausführung"
   },
   "webhookHealth": {
     "deliveries": "Zustellungen",

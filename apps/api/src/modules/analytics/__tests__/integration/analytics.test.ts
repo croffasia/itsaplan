@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, issue, issueStatus } from '@repo/db';
+import { agentRun, db, issue, issueStatus } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
@@ -897,7 +897,42 @@ describe('analytics', () => {
     return res.data.agent;
   }
 
+  // Two pending runs of one agent, on two issues: the first is left waiting and the
+  // second is put where an agent works on it. No route starts a run, so the row is set.
+  async function queuedAndRunning() {
+    const { asOwner, col } = await setupProject();
+    await makeAgent(asOwner, 'helperbot', 'internal');
+    for (const title of ['Waiting', 'Working']) {
+      const created = await createIssue(asOwner, col.unstarted, { title });
+      await asOwner
+        .issues({ issueId: created.id })
+        .comments.post({ body: '@helperbot check this' });
+    }
+    const runs = await db.select({ id: agentRun.id }).from(agentRun).orderBy(agentRun.id);
+    expect(runs).toHaveLength(2);
+    const startedAt = new Date();
+    await db
+      .update(agentRun)
+      .set({
+        startedAt,
+        executionStartedAt: startedAt,
+        nextAttemptAt: new Date(startedAt.getTime() + 60_000),
+      })
+      .where(eq(agentRun.id, runs[1]!.id));
+    return { asOwner, queuedId: runs[0]!.id, runningId: runs[1]!.id };
+  }
+
   describe('agent runs', () => {
+    it('tells a waiting pending run from one an agent works on', async () => {
+      const { asOwner, queuedId, runningId } = await queuedAndRunning();
+      const res = await asOwner.projects({ projectKey: 'MKT' })['analytics']['agent-runs'].get();
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject([
+        { id: runningId, status: 'pending', executionState: 'running' },
+        { id: queuedId, status: 'pending', executionState: 'queued' },
+      ]);
+    });
+
     it('returns an empty feed for a project with no runs', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner.projects({ projectKey: 'MKT' })['analytics']['agent-runs'].get();
@@ -944,7 +979,30 @@ describe('analytics', () => {
         .projects({ projectKey: 'MKT' })
         ['analytics']['agent-run-stats'].get();
       expect(res.status).toBe(200);
-      expect(res.data).toEqual({ total: 0, success: 0, failed: 0, pending: 0 });
+      expect(res.data).toEqual({
+        total: 0,
+        success: 0,
+        failed: 0,
+        pending: 0,
+        queued: 0,
+        running: 0,
+      });
+    });
+
+    it('splits the pending runs into queued and running', async () => {
+      const { asOwner } = await queuedAndRunning();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        ['analytics']['agent-run-stats'].get();
+      expect(res.status).toBe(200);
+      expect(res.data).toEqual({
+        total: 2,
+        success: 0,
+        failed: 0,
+        pending: 2,
+        queued: 1,
+        running: 1,
+      });
     });
   });
 

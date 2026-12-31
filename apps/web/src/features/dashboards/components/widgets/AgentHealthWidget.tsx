@@ -6,7 +6,7 @@ import { useAgentRunStatsQuery } from '../../services/analytics.service';
 import WidgetEmpty from './WidgetEmpty';
 
 // Agent run health over a window: the success rate as the headline figure, with the
-// finished-run total and the failed and queued counts underneath. The window is
+// finished-run total and the failed, running and queued counts underneath. The window is
 // configured from the header popover. The success rate is over finished runs
 // (success + failed), so pending runs do not drag it down.
 export default function AgentHealthWidget({
@@ -43,7 +43,8 @@ export default function AgentHealthWidget({
                 {t('agentHealth.failed', { count: data.failed })}
               </span>
             )}
-            {data.pending > 0 && <span>{t('agentHealth.queued', { count: data.pending })}</span>}
+            {data.running > 0 && <span>{t('agentHealth.running', { count: data.running })}</span>}
+            {data.queued > 0 && <span>{t('agentHealth.queued', { count: data.queued })}</span>}
           </div>
         </>
       )}

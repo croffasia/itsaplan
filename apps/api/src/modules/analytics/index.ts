@@ -180,7 +180,9 @@ export const analyticsRoutes = new Elysia({
       response: { 200: AgentRunFeedListResponse, ...commonErrors },
       detail: {
         summary: 'List agent runs',
-        description: "List the project's agent runs.",
+        description:
+          "List the project's agent runs. A pending run's executionState says whether it " +
+          'waits (queued) or an agent works on it (running).',
         ...mcpTool('list_agent_runs'),
       },
     },
@@ -196,7 +198,9 @@ export const analyticsRoutes = new Elysia({
       response: { 200: AgentRunStatsDto, ...commonErrors },
       detail: {
         summary: 'Get agent run stats',
-        description: 'Count agent runs by outcome: success, failed, pending.',
+        description:
+          'Count agent runs by outcome: success, failed, pending. Pending splits into ' +
+          'queued (waiting) and running (an agent works on it).',
         ...mcpTool('get_agent_run_stats'),
       },
     },

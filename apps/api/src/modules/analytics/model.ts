@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 import { ActivityPayloadResponse } from '#shared/activity';
-import { agentRunTrigger } from '#modules/agents/model';
+import { agentExecutionState, agentRunTrigger } from '#modules/agents/model';
 import { ActorSourceResponse } from '#modules/git/model';
 import { idListQuery, instantQuery } from '#shared/schemas';
 
@@ -84,6 +84,7 @@ const AgentRunFeedItem = t.Object({
   id: t.Number(),
   projectId: t.Number(),
   status: t.String(),
+  executionState: agentExecutionState,
   trigger: agentRunTrigger,
   agentId: t.Number(),
   agentName: t.String(),
@@ -98,6 +99,8 @@ export const AgentRunStatsDto = t.Object({
   success: t.Number(),
   failed: t.Number(),
   pending: t.Number(),
+  queued: t.Number(),
+  running: t.Number(),
 });
 
 export const WebhookStatsDto = t.Object({

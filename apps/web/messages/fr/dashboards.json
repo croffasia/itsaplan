@@ -293,11 +293,12 @@
     "filters": {
       "all": "Toutes les sessions",
       "failed": "En échec",
-      "pending": "En file d'attente",
+      "pending": "Actives",
       "success": "Réussies"
     },
     "status": {
-      "pending": "en file d'attente",
+      "queued": "en file d'attente",
+      "running": "en cours",
       "success": "réussie",
       "failed": "en échec",
       "canceled": "annulée"
@@ -319,7 +320,8 @@
     "successRate": "de réussite",
     "runs": "{count, plural, one {# session} other {# sessions}}",
     "failed": "{count} en échec",
-    "queued": "{count} en file d'attente"
+    "queued": "{count} en file d'attente",
+    "running": "{count} en cours"
   },
   "webhookHealth": {
     "deliveries": "livraisons",

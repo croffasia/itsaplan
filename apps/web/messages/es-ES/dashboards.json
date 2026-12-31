@@ -293,11 +293,12 @@
     "filters": {
       "all": "Todas las sesiones",
       "failed": "Fallidas",
-      "pending": "En cola",
+      "pending": "En curso",
       "success": "Con éxito"
     },
     "status": {
-      "pending": "en cola",
+      "queued": "en cola",
+      "running": "en ejecución",
       "success": "con éxito",
       "failed": "fallida",
       "canceled": "cancelada"
@@ -319,7 +320,8 @@
     "successRate": "tasa de éxito",
     "runs": "{count, plural, one {# sesión} other {# sesiones}}",
     "failed": "{count} fallidas",
-    "queued": "{count} en cola"
+    "queued": "{count} en cola",
+    "running": "{count} en ejecución"
   },
   "webhookHealth": {
     "deliveries": "entregas",

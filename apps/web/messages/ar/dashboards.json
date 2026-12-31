@@ -293,11 +293,12 @@
     "filters": {
       "all": "كل الجلسات",
       "failed": "فاشلة",
-      "pending": "في الانتظار",
+      "pending": "قيد التنفيذ",
       "success": "ناجحة"
     },
     "status": {
-      "pending": "في الانتظار",
+      "queued": "في الانتظار",
+      "running": "قيد التشغيل",
       "success": "نجاح",
       "failed": "فشل",
       "canceled": "أُلغيت"
@@ -319,7 +320,8 @@
     "successRate": "معدل النجاح",
     "runs": "{count, plural, zero {لا جلسات} one {جلسة واحدة} two {جلستان} few {# جلسات} many {# جلسة} other {# جلسة}}",
     "failed": "{count} فاشلة",
-    "queued": "{count} في الانتظار"
+    "queued": "{count} في الانتظار",
+    "running": "{count} قيد التشغيل"
   },
   "webhookHealth": {
     "deliveries": "عمليات تسليم",

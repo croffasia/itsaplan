@@ -428,6 +428,23 @@
     "botTokenHint": "O token é verificado com o Telegram ao salvar, então um errado é recusado aqui em vez de falhar silenciosamente depois.",
     "resolvedHint": "Resolvido a partir do token. Este é o bot que as pessoas verão ao conectar."
   },
+  "onlyoffice": {
+    "saved": "OnlyOffice settings saved",
+    "server": "Document Server",
+    "serverConfigured": "When on, members with edit rights can open Word, Excel and PowerPoint attachments in OnlyOffice and save them back.",
+    "serverMissing": "Point this instance at an OnlyOffice Docs Document Server and paste its JWT secret.",
+    "documentServerUrl": "Document Server URL",
+    "documentServerUrlHint": "The origin browsers and this api use to reach Document Server, with no trailing slash.",
+    "jwtSecret": "JWT secret",
+    "jwtSecretPlaceholder": "Same value as JWT_SECRET on Document Server",
+    "jwtSecretHint": "Must match Document Server. Leave blank when saving to keep the stored secret.",
+    "jwtHeader": "JWT header",
+    "jwtHeaderHint": "HTTP header Document Server uses for JWT. Leave empty for Authorization (Bearer). Set this if Document Server uses a custom header such as VuethorizationJwt.",
+    "callbackBaseUrl": "Callback base URL",
+    "callbackBaseUrlPlaceholder": "Defaults to API_URL",
+    "callbackBaseUrlHint": "Absolute api origin Document Server uses to download files and post the save callback. Leave empty to use API_URL.",
+    "tlsHint": "If this api uses a self-signed HTTPS certificate, configure Document Server to trust it (or set rejectUnauthorized to false for that host). Otherwise Document Server cannot download attachments."
+  },
   "slack": {
     "saved": "Configurações do Slack salvas",
     "app": "App do Slack",

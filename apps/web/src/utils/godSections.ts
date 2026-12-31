@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   Building2,
   Box,
+  FileType,
   Hash,
   HardDrive,
   Keyboard,
@@ -120,6 +121,12 @@ export const GOD_SECTIONS: GodSection[] = godSections([
     slug: 'email',
     group: 'instance',
     icon: Mail,
+    integration: true,
+  },
+  {
+    slug: 'onlyoffice',
+    group: 'instance',
+    icon: FileType,
     integration: true,
   },
   {

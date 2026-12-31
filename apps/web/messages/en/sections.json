@@ -74,6 +74,10 @@
       "label": "Email provider",
       "description": "The mail provider the instance sends through: password resets, address confirmation, and sign-in links."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Auth provider",
       "description": "The external accounts people may sign in with."

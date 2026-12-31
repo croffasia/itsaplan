@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { NextRequest } from 'next/server';
 import { proxy } from './proxy';
 import { forgetEmbedSites } from './utils/embedSites';
+import { forgetOnlyOfficeOrigins } from './utils/onlyOfficeOrigins';
 
 const COOKIE = 'better-auth.session_token=stale.signature';
 
@@ -91,6 +92,22 @@ describe('proxy', () => {
 });
 
 describe('proxy security headers', () => {
+  const realFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    forgetOnlyOfficeOrigins();
+    globalThis.fetch = (async (url: string) => {
+      if (String(url).endsWith('/onlyoffice-origins')) {
+        return Response.json({ origins: [] });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    }) as typeof fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
   it('serves every page with a content security policy naming the api origin', async () => {
     process.env.API_URL = 'http://api.test:3000/';
     const csp = (await run('/login')).headers.get('content-security-policy');
@@ -112,13 +129,29 @@ describe('proxy security headers', () => {
     const document = '/protected-media/projects/KEY/documents/1/assets/x/raw';
     assert.equal((await run(document, COOKIE)).headers.get('content-security-policy'), null);
   });
+
+  it('allows a configured OnlyOffice Document Server in the policy', async () => {
+    process.env.API_URL = 'http://api.test:3000/';
+    forgetOnlyOfficeOrigins();
+    globalThis.fetch = (async (url: string) => {
+      if (String(url).endsWith('/onlyoffice-origins')) {
+        return Response.json({ origins: ['http://192.168.0.22:59082'] });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    }) as typeof fetch;
+    const csp = (await run('/login')).headers.get('content-security-policy')!;
+    assert.match(csp, /(^|; )script-src [^;]*http:\/\/192\.168\.0\.22:59082(;|$)/);
+    assert.match(csp, /(^|; )frame-src 'self' http:\/\/192\.168\.0\.22:59082(;|$)/);
+    assert.match(csp, /(^|; )connect-src [^;]*http:\/\/192\.168\.0\.22:59082(;|$)/);
+  });
 });
 
 describe('proxy frames', () => {
   const realFetch = globalThis.fetch;
   let asked: string[] = [];
 
-  // The api answers `GET /embed-sites` with these sites, or not at all.
+  // The api answers `GET /embed-sites` and `GET /onlyoffice-origins` with these
+  // origins, or not at all.
   function api(origins: string[] | null) {
     globalThis.fetch = (async (url: string) => {
       asked.push(String(url));
@@ -134,6 +167,7 @@ describe('proxy frames', () => {
     process.env.API_URL = 'http://api.test:3000';
     asked = [];
     forgetEmbedSites();
+    forgetOnlyOfficeOrigins();
   });
 
   afterEach(() => {
@@ -148,14 +182,22 @@ describe('proxy frames', () => {
       assert.equal(ancestors(res), "'self' https://acme.com http://localhost:5055");
       assert.equal(res.headers.get('x-frame-options'), null);
     }
-    assert.deepEqual(asked, ['http://api.test:3000/embed-sites']);
+    assert.deepEqual(asked, [
+      'http://api.test:3000/onlyoffice-origins',
+      'http://api.test:3000/embed-sites',
+      'http://api.test:3000/onlyoffice-origins',
+      'http://api.test:3000/embed-sites',
+    ]);
   });
 
   it("reads the sites at the api's address inside the deployment when it has one", async () => {
     process.env.SERVICE_URL_API = 'http://api:3000';
     api(['https://acme.com']);
     await run('/share/abc');
-    assert.deepEqual(asked, ['http://api:3000/embed-sites']);
+    assert.deepEqual(asked, [
+      'http://api:3000/onlyoffice-origins',
+      'http://api:3000/embed-sites',
+    ]);
   });
 
   it('lets only the app frame a public page while no site is trusted or the api does not answer', async () => {
@@ -165,15 +207,19 @@ describe('proxy frames', () => {
     assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
 
     forgetEmbedSites();
+    forgetOnlyOfficeOrigins();
     api(null);
     assert.equal(ancestors(await run('/p/forms/support')), "'self'");
   });
 
-  it('never frames another page, nor asks the api for one', async () => {
+  it('never frames another page; still asks for OnlyOffice origins for CSP', async () => {
     api(['https://acme.com']);
     assert.equal(ancestors(await run('/login')), "'none'");
     assert.equal(ancestors(await run('/projects', COOKIE)), "'none'");
-    assert.deepEqual(asked, []);
+    assert.deepEqual(asked, [
+      'http://api.test:3000/onlyoffice-origins',
+      'http://api.test:3000/onlyoffice-origins',
+    ]);
   });
 });
 

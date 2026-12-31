@@ -311,6 +311,11 @@
     "empty": "文件为空。",
     "download": "下载"
   },
+  "onlyOffice": {
+    "edit": "用 OnlyOffice 编辑",
+    "loading": "正在打开 OnlyOffice…",
+    "failed": "无法用 OnlyOffice 打开此文件。请在 god 模式中检查 Document Server 是否已配置。"
+  },
   "documentViewer": {
     "thumbnails": "缩略图",
     "pages": "页面",

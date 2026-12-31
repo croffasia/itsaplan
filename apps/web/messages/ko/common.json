@@ -311,6 +311,11 @@
     "empty": "빈 파일입니다.",
     "download": "다운로드"
   },
+  "onlyOffice": {
+    "edit": "Edit in OnlyOffice",
+    "loading": "Opening OnlyOffice…",
+    "failed": "OnlyOffice could not open this file. Check that Document Server is configured in god mode."
+  },
   "documentViewer": {
     "thumbnails": "썸네일",
     "pages": "페이지",

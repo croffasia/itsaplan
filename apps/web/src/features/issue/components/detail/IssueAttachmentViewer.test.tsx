@@ -93,6 +93,7 @@ afterEach(async () => {
 async function open(files: ReturnType<typeof file>[], attachment: ReturnType<typeof file>) {
   const { qk } = await import('@/services/queryKeys');
   client.setQueryData(qk.attachments(1), files);
+  client.setQueryData(qk.onlyOfficeOrigins, { origins: [] });
   const { default: IssueAttachmentViewer } = await import('./IssueAttachmentViewer');
   await act(async () => {
     root.render(

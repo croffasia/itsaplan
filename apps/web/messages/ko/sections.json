@@ -74,6 +74,10 @@
       "label": "이메일 서비스 공급자",
       "description": "비밀번호 재설정, 이메일 인증 및 로그인 링크 전송에 사용할 이메일 공급자를 설정합니다."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "인증 서비스 공급자",
       "description": "사용자가 로그인할 때 사용할 수 있는 외부 계정을 설정합니다."

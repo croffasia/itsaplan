@@ -74,6 +74,10 @@
       "label": "Provider email",
       "description": "Il provider email tramite cui l'istanza invia: reset della password, conferma dell'indirizzo e link di accesso."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Provider di autenticazione",
       "description": "Gli account esterni con cui le persone possono accedere."

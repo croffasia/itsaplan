@@ -74,6 +74,10 @@
       "label": "Penyedia email",
       "description": "Penyedia email yang digunakan instance: pengaturan ulang kata sandi, konfirmasi alamat, dan tautan masuk."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Penyedia autentikasi",
       "description": "Akun eksternal yang dapat digunakan pengguna untuk masuk."

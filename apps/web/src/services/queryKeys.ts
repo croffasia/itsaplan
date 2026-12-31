@@ -530,6 +530,8 @@ export const qk = {
   instanceGoogleSettings: ['instanceGoogleSettings'] as const,
   instanceOidcSettings: ['instanceOidcSettings'] as const,
   instanceTelegramSettings: ['instanceTelegramSettings'] as const,
+  instanceOnlyOfficeSettings: ['instanceOnlyOfficeSettings'] as const,
+  onlyOfficeOrigins: ['onlyOfficeOrigins'] as const,
   instanceSlackSettings: ['instanceSlackSettings'] as const,
   instanceDiscordSettings: ['instanceDiscordSettings'] as const,
   instanceProjectDefaults: ['instanceProjectDefaults'] as const,

@@ -311,6 +311,11 @@
     "empty": "Файл пустой.",
     "download": "Скачать"
   },
+  "onlyOffice": {
+    "edit": "Edit in OnlyOffice",
+    "loading": "Opening OnlyOffice…",
+    "failed": "OnlyOffice could not open this file. Check that Document Server is configured in god mode."
+  },
   "documentViewer": {
     "thumbnails": "Миниатюры",
     "pages": "Страницы",

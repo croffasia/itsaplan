@@ -74,6 +74,10 @@
       "label": "E-posta Sağlayıcısı",
       "description": "Örneklemin e-posta gönderdiği sağlayıcı: şifre sıfırlama, adres doğrulama ve giriş bağlantıları."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Kimlik Doğrulama Sağlayıcısı",
       "description": "Kullanıcıların giriş yapabileceği harici hesaplar."

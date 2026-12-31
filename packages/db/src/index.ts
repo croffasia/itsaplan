@@ -112,3 +112,10 @@ export {
   lockWorkspaceStorage,
   type StorageSettings,
 } from './domains/storage';
+export {
+  ONLYOFFICE_SECRET_KEY,
+  defaultOnlyOfficeConfig,
+  getOnlyOfficeConfig,
+  isOnlyOfficeUsable,
+  type OnlyOfficeConfig,
+} from './domains/onlyoffice';

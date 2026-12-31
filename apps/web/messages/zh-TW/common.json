@@ -311,6 +311,11 @@
     "empty": "檔案是空的。",
     "download": "下載"
   },
+  "onlyOffice": {
+    "edit": "Edit in OnlyOffice",
+    "loading": "Opening OnlyOffice…",
+    "failed": "OnlyOffice could not open this file. Check that Document Server is configured in god mode."
+  },
   "documentViewer": {
     "thumbnails": "縮圖",
     "pages": "頁面",

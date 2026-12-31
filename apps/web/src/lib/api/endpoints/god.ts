@@ -183,6 +183,22 @@ export interface InstanceTelegramSettingsPatch {
   botToken?: string;
 }
 
+export interface InstanceOnlyOfficeSettings {
+  enabled: boolean;
+  documentServerUrl: string;
+  jwtHeader: string;
+  callbackBaseUrl: string;
+  hasJwtSecret: boolean;
+}
+
+export interface InstanceOnlyOfficeSettingsPatch {
+  enabled?: boolean;
+  documentServerUrl?: string;
+  jwtSecret?: string;
+  jwtHeader?: string;
+  callbackBaseUrl?: string;
+}
+
 // The instance Slack app: what every workspace's projects send Slack notifications
 // through unless a workspace set an app of its own.
 export interface InstanceSlackSettings extends SlackApp {
@@ -411,6 +427,15 @@ export const getInstanceTelegramSettings = () =>
 
 export const updateInstanceTelegramSettings = (patch: InstanceTelegramSettingsPatch) =>
   request<InstanceTelegramSettings>('/god/telegram-settings', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
+export const getInstanceOnlyOfficeSettings = () =>
+  request<InstanceOnlyOfficeSettings>('/god/onlyoffice-settings');
+
+export const updateInstanceOnlyOfficeSettings = (patch: InstanceOnlyOfficeSettingsPatch) =>
+  request<InstanceOnlyOfficeSettings>('/god/onlyoffice-settings', {
     method: 'PUT',
     body: JSON.stringify(patch),
   });

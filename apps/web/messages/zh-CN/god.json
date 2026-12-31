@@ -428,6 +428,23 @@
     "botTokenHint": "保存时会通过 Telegram 验证令牌，错误令牌会立即被拒绝。",
     "resolvedHint": "根据令牌解析。用户关联账户时会看到此机器人。"
   },
+  "onlyoffice": {
+    "saved": "OnlyOffice 设置已保存",
+    "server": "文档服务器",
+    "serverConfigured": "开启后，有编辑权限的成员可用 OnlyOffice 打开 Word、Excel、PowerPoint 附件并保存回去。",
+    "serverMissing": "填写 OnlyOffice Docs Document Server 地址，并粘贴其 JWT 密钥。",
+    "documentServerUrl": "Document Server 地址",
+    "documentServerUrlHint": "浏览器和本 api 访问 Document Server 的地址，不要末尾斜杠。",
+    "jwtSecret": "JWT 密钥",
+    "jwtSecretPlaceholder": "与 Document Server 的 JWT_SECRET 相同",
+    "jwtSecretHint": "必须与 Document Server 一致。保存时留空表示不改已存密钥。",
+    "jwtHeader": "JWT 请求头",
+    "jwtHeaderHint": "Document Server 发送 JWT 时用的 HTTP 头。留空表示 Authorization（Bearer）。若使用自定义头（如 VuethorizationJwt）请填写。",
+    "callbackBaseUrl": "回调基址",
+    "callbackBaseUrlPlaceholder": "默认使用 API_URL",
+    "callbackBaseUrlHint": "Document Server 用来拉文件和提交保存回调的 api 绝对地址。留空则使用 API_URL。",
+    "tlsHint": "若本 api 使用自签 HTTPS 证书，需在 Document Server 上信任该证书（或对该主机关闭 rejectUnauthorized）。否则 Document Server 无法下载附件。"
+  },
   "slack": {
     "saved": "Slack 设置已保存",
     "app": "Slack 应用",

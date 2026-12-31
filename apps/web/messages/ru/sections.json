@@ -74,6 +74,10 @@
       "label": "Почтовый провайдер",
       "description": "Провайдер, через который инстанс отправляет почту: сброс пароля, подтверждение адреса и ссылки для входа."
     },
+    "onlyoffice": {
+      "label": "OnlyOffice",
+      "description": "Edit Word, Excel and PowerPoint attachments in an OnlyOffice Docs Document Server and save them back."
+    },
     "auth-provider": {
       "label": "Провайдер входа",
       "description": "Внешние аккаунты, через которые можно входить."

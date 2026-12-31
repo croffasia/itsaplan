@@ -23,20 +23,34 @@ function apiOrigin(): string {
 // compile and allows no JavaScript eval. The PDF engine starts its worker from a
 // blob: URL, and a document's embedded fonts are loaded from blob: URLs.
 // `frameAncestors` are the sites that may show the page in a frame; none by default.
-export function contentSecurityPolicy(frameAncestors: string[] = []): string {
+// `documentServerOrigins` are OnlyOffice Document Server origins: the browser loads
+// their api.js and embeds their editor frames when god mode has OnlyOffice on.
+export function contentSecurityPolicy(
+  frameAncestors: string[] = [],
+  documentServerOrigins: string[] = [],
+): string {
   const scriptSources =
     process.env.NODE_ENV === 'development'
       ? "'self' 'unsafe-inline' 'unsafe-eval'"
       : "'self' 'unsafe-inline' 'wasm-unsafe-eval'";
+  const documentServers = documentServerOrigins.join(' ');
+  const scriptSrc = documentServers
+    ? `script-src ${scriptSources} ${documentServers}`
+    : `script-src ${scriptSources}`;
+  const connectSrc = [`connect-src 'self' blob:`, apiOrigin(), documentServers]
+    .filter(Boolean)
+    .join(' ');
+  const frameSrc = documentServers ? `frame-src 'self' ${documentServers}` : "frame-src 'self'";
   return [
     "default-src 'self'",
-    `script-src ${scriptSources}`,
+    scriptSrc,
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https: http:",
     "media-src 'self' data: blob: https: http:",
     "font-src 'self' data: blob:",
-    `connect-src 'self' blob: ${apiOrigin()}`.trimEnd(),
+    connectSrc,
+    frameSrc,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

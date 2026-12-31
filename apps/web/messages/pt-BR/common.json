@@ -311,6 +311,11 @@
     "empty": "O arquivo está vazio.",
     "download": "Baixar"
   },
+  "onlyOffice": {
+    "edit": "Edit in OnlyOffice",
+    "loading": "Opening OnlyOffice…",
+    "failed": "OnlyOffice could not open this file. Check that Document Server is configured in god mode."
+  },
   "documentViewer": {
     "thumbnails": "Miniaturas",
     "pages": "Páginas",

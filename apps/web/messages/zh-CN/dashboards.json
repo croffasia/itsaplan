@@ -18,6 +18,7 @@
   "addPanel": {
     "title": "添加组件",
     "description": "点击组件可将其添加到顶部，也可将其拖到所需位置。",
+    "descriptionClick": "点击组件可将其添加到顶部。",
     "added": "{count, plural, =1 {已添加} other {已添加 # 次}}",
     "status": "{count, plural, =0 {尚未添加组件} other {已添加 # 个组件}}",
     "undo": "移除最后一个",

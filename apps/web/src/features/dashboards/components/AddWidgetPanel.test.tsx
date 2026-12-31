@@ -35,7 +35,12 @@ const LOCKED: WidgetKind = {
   locked: 'dashboard-widgets',
 };
 
-function render(addedTypes: WidgetType[], cyclesEnabled = false, extra: WidgetKind[] = []) {
+function render(
+  addedTypes: WidgetType[],
+  cyclesEnabled = false,
+  extra: WidgetKind[] = [],
+  droppable = true,
+) {
   const project = { project: { cyclesEnabled } } as unknown as ProjectDetail;
   act(() =>
     root.render(
@@ -48,6 +53,7 @@ function render(addedTypes: WidgetType[], cyclesEnabled = false, extra: WidgetKi
           kinds={offeredKinds([...CORE_WIDGETS, ...extra], project)}
           addedTypes={addedTypes}
           dragging={false}
+          droppable={droppable}
           onAdd={(kind) => calls.push(`add:${kind.type}`)}
           onDragStart={(kind) => calls.push(`drag:${kind.type}`)}
           onDragEnd={() => calls.push('dragend')}
@@ -130,6 +136,22 @@ describe('AddWidgetPanel', () => {
     assert.equal(document.activeElement, rows[0]);
     key(rows[0]!, 'ArrowUp');
     assert.equal(document.activeElement, search);
+  });
+
+  it('offers only the click while the grid takes no drop', () => {
+    render([]);
+    assert.ok(document.body.textContent?.includes(dashboards.addPanel.description));
+
+    render([], false, [], false);
+    const text = document.body.textContent ?? '';
+    assert.ok(text.includes(dashboards.addPanel.descriptionClick));
+    assert.equal(text.includes(dashboards.addPanel.description), false);
+    assert.equal(document.querySelectorAll('[draggable="true"]').length, 0);
+    const burnup = [...document.querySelectorAll<HTMLElement>('[role="button"]')].find((r) =>
+      r.textContent?.includes(dashboards.widgets.burnup.label),
+    );
+    act(() => burnup?.click());
+    assert.deepEqual(calls, ['add:burnup']);
   });
 
   it('offers the cycle widgets only to a project with cycles on', () => {

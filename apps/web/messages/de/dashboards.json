@@ -18,6 +18,7 @@
   "addPanel": {
     "title": "Widgets hinzufügen",
     "description": "Klicken Sie auf ein Widget, um es oben hinzuzufügen, oder ziehen Sie es an die gewünschte Stelle.",
+    "descriptionClick": "Klicken Sie auf ein Widget, um es oben hinzuzufügen.",
     "added": "{count, plural, one {Hinzugefügt} other {# hinzugefügt}}",
     "status": "{count, plural, =0 {Noch nichts hinzugefügt} one {# Widget hinzugefügt} other {# Widgets hinzugefügt}}",
     "undo": "Zuletzt hinzugefügtes entfernen",

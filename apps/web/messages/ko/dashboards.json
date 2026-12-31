@@ -18,6 +18,7 @@
   "addPanel": {
     "title": "위젯 추가",
     "description": "위젯을 클릭하면 맨 위에 추가되고, 끌어서 원하는 위치에 놓을 수도 있습니다.",
+    "descriptionClick": "위젯을 클릭하면 맨 위에 추가됩니다.",
     "added": "{count, plural, =1 {추가됨} other {#번 추가됨}}",
     "status": "{count, plural, =0 {아직 추가한 위젯이 없습니다} other {위젯 #개 추가됨}}",
     "undo": "마지막 항목 제거",

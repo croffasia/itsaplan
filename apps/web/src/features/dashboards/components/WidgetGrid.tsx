@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import GridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout';
 import { Direction } from 'radix-ui';
 import { useTranslations } from 'next-intl';
@@ -33,6 +33,8 @@ import WidgetUnavailable from './WidgetUnavailable';
 // Below STACK_WIDTH the saved positions are replaced by a two-column layout
 // derived from them (stackLayout), and dragging and resizing are off: what is
 // stored is the desktop layout, and a drag on the derived one would overwrite it.
+// `onStackedChange` is told of each switch, because the add panel offers a drag only while
+// the grid takes the drop.
 //
 // `kinds` are the kinds of widget this build has, by type. `dropKind` is the widget being
 // dragged in from the add panel: the grid shows where it would land at its default size and
@@ -48,6 +50,7 @@ export default function WidgetGrid({
   newIds,
   lastAdded,
   onAdded,
+  onStackedChange,
 }: {
   project: ProjectDetail;
   editor: LayoutEditor;
@@ -57,6 +60,7 @@ export default function WidgetGrid({
   newIds: string[];
   lastAdded: string | null;
   onAdded: (id: string) => void;
+  onStackedChange?: (stacked: boolean) => void;
 }) {
   const direction = Direction.useDirection();
   const t = useTranslations('dashboards');
@@ -67,6 +71,7 @@ export default function WidgetGrid({
   const stacked = width < STACK_WIDTH;
   const movable = editing && !stacked;
   const dropSize = movable ? dropKind : null;
+  useEffect(() => onStackedChange?.(stacked), [stacked, onStackedChange]);
 
   const layout = useMemo(
     () => (stacked ? stackLayout(editor.layout) : editor.layout),

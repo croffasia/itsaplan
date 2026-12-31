@@ -119,10 +119,10 @@ const DEFAULT_INCLUDE: CopyProjectInclude = {
 };
 
 // Resolves the selection and force-enables the dependencies each entity needs to be
-// copied correctly. Views, dashboards, actions and issue templates remap the ids of states,
-// types, labels and fields, so those must be copied too; a schedule cannot exist without its
-// agent, and a status schedule without its state. A template leaves out what it never
-// carries.
+// copied correctly. Views, dashboards and actions remap the ids of states, types, labels and
+// fields, and issue templates those of states, types and labels, so those must be copied
+// too; a schedule cannot exist without its agent, and a status schedule without its state.
+// A template leaves out what it never carries.
 function normalizeInclude(
   raw: Record<string, boolean | undefined> | undefined,
   template: boolean,

@@ -218,7 +218,8 @@
       "title": "Excluir o modelo \"{name}\"?",
       "description": "Os projetos criados a partir dele continuam iguais.",
       "confirm": "Excluir modelo",
-      "galleryNote": "A página dele na galeria também sai do ar."
+      "galleryNote": "A página dele na galeria também sai do ar.",
+      "galleryUnlinked": "A página dele na galeria continua no ar enquanto o workspace estiver desvinculado da galeria. Vincule de novo o endereço de onde ela foi publicada para excluir o modelo."
     },
     "panel": {
       "saved": "Salvo em {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "Tirar a página do ar?",
       "unpublishHint": "O link dela vai parar de funcionar.",
       "keep": "Manter",
+      "unlinkConfirm": "Desvincular o workspace da galeria?",
+      "unlinkHint": "Os modelos publicados continuam na galeria. Até {email} ser vinculado de novo, eles não podem sair do ar e os modelos de origem não podem ser excluídos.",
       "publishedToast": "Publicado",
       "updatedToast": "Página atualizada",
       "badge": "Público",

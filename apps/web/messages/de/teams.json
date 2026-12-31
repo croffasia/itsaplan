@@ -218,7 +218,8 @@
       "title": "Vorlage „{name}“ löschen?",
       "description": "Daraus erstellte Projekte bleiben unverändert.",
       "confirm": "Vorlage löschen",
-      "galleryNote": "Die Galerieseite geht ebenfalls offline."
+      "galleryNote": "Die Galerieseite geht ebenfalls offline.",
+      "galleryUnlinked": "Die Galerieseite bleibt online, solange der Workspace nicht mit der Galerie verknüpft ist. Verknüpfe die Adresse, unter der sie veröffentlicht wurde, erneut, um die Vorlage zu löschen."
     },
     "panel": {
       "saved": "Gespeichert am {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "Seite offline nehmen?",
       "unpublishHint": "Ihr Link funktioniert dann nicht mehr.",
       "keep": "Behalten",
+      "unlinkConfirm": "Verknüpfung des Workspace mit der Galerie aufheben?",
+      "unlinkHint": "Veröffentlichte Vorlagen bleiben in der Galerie. Bis {email} erneut verknüpft ist, können sie nicht offline genommen und ihre Vorlagen nicht gelöscht werden.",
       "publishedToast": "Veröffentlicht",
       "updatedToast": "Seite aktualisiert",
       "badge": "Öffentlich",

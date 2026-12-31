@@ -218,7 +218,8 @@
       "title": "Supprimer le modèle « {name} » ?",
       "description": "Les projets créés à partir de ce modèle restent inchangés.",
       "confirm": "Supprimer le modèle",
-      "galleryNote": "Sa page dans la galerie est aussi retirée."
+      "galleryNote": "Sa page dans la galerie est aussi retirée.",
+      "galleryUnlinked": "Sa page reste dans la galerie tant que l’espace de travail n’y est pas associé. Associez à nouveau l’adresse depuis laquelle elle a été publiée pour supprimer le modèle."
     },
     "panel": {
       "saved": "Enregistré le {date}",
@@ -255,6 +256,8 @@
       "unpublishConfirm": "Retirer la page ?",
       "unpublishHint": "Son lien ne fonctionnera plus.",
       "keep": "Garder",
+      "unlinkConfirm": "Dissocier l’espace de travail de la galerie ?",
+      "unlinkHint": "Les modèles publiés restent dans la galerie. Tant que {email} n’est pas associée à nouveau, ils ne peuvent pas être retirés et leurs modèles ne peuvent pas être supprimés.",
       "publishedToast": "Publié",
       "updatedToast": "Page mise à jour",
       "badge": "Public",

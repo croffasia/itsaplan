@@ -4,16 +4,14 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { WorkspaceProjectTemplate } from '@/lib/api/endpoints/project-templates';
 import { useSession } from '@/lib/auth-client';
-import {
-  useTemplatePublisherQuery,
-  useUnlinkTemplatePublisher,
-} from '@/services/projectTemplates.service';
+import { useTemplatePublisherQuery } from '@/services/projectTemplates.service';
 import Modal from '@/components/common/overlay/Modal';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import WorkspaceTemplatePublishForm from './WorkspaceTemplatePublishForm';
 import WorkspaceTemplatePublisherAuthor from './WorkspaceTemplatePublisherAuthor';
 import WorkspaceTemplatePublisherLink from './WorkspaceTemplatePublisherLink';
 import WorkspaceTemplatePublisherMenu from './WorkspaceTemplatePublisherMenu';
+import WorkspaceTemplateUnlinkConfirm from './WorkspaceTemplateUnlinkConfirm';
 
 // Publishes a template to the gallery at itsaplan.dev. A workspace not linked to the
 // gallery yet confirms an email first, and an address with no author names one.
@@ -29,9 +27,9 @@ export default function WorkspaceTemplatePublishDialog({
   const t = useTranslations('teams.templates.publish');
   const { data: session } = useSession();
   const publisher = useTemplatePublisherQuery(workspaceId);
-  const unlink = useUnlinkTemplatePublisher(workspaceId);
   const [relinking, setRelinking] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [unlinking, setUnlinking] = useState(false);
   const linked = publisher.data && !relinking ? publisher.data : null;
   const askAuthor = naming || !linked?.authorName;
 
@@ -43,12 +41,16 @@ export default function WorkspaceTemplatePublishDialog({
         linked && (
           <WorkspaceTemplatePublisherMenu
             publisher={linked}
-            onChangeAuthor={() => setNaming(true)}
+            onChangeAuthor={() => {
+              setUnlinking(false);
+              setNaming(true);
+            }}
             onChangeEmail={() => {
               setNaming(false);
+              setUnlinking(false);
               setRelinking(true);
             }}
-            onUnlink={() => unlink.mutate()}
+            onUnlink={() => setUnlinking(true)}
           />
         )
       }
@@ -61,6 +63,13 @@ export default function WorkspaceTemplatePublishDialog({
           defaultEmail={publisher.data?.email ?? session?.user.email ?? ''}
           onLinked={() => setRelinking(false)}
           onCancel={relinking ? () => setRelinking(false) : onClose}
+        />
+      )}
+      {linked && unlinking && (
+        <WorkspaceTemplateUnlinkConfirm
+          workspaceId={workspaceId}
+          email={linked.email}
+          onDone={() => setUnlinking(false)}
         />
       )}
       {linked && askAuthor && (
@@ -76,7 +85,10 @@ export default function WorkspaceTemplatePublishDialog({
           workspaceId={workspaceId}
           template={template}
           publisher={linked}
-          onChangeAuthor={() => setNaming(true)}
+          onChangeAuthor={() => {
+            setUnlinking(false);
+            setNaming(true);
+          }}
           onClose={onClose}
         />
       )}

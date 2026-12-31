@@ -198,16 +198,24 @@ describe('the OAuth callback', () => {
     expect(sent.clientId).toBe('google-client-2');
   });
 
-  it('refuses a start once the provider is off, with a code the sign-in screen words', async () => {
-    expect((await god.god['google-settings'].put({ enabled: false })).status).toBe(200);
-    const res = await app.handle(
-      new Request('http://localhost/api/auth/sign-in/social', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ provider: 'google', callbackURL: '/' }),
-      }),
-    );
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ code: 'GOOGLE_DISABLED' });
-  });
+  for (const via of ['oidc', 'google'] as const) {
+    it(`refuses a ${via} start once the provider is off, with a code the sign-in screen words`, async () => {
+      const off =
+        via === 'google'
+          ? await god.god['google-settings'].put({ enabled: false })
+          : await god.god['oidc-settings'].put({ enabled: false });
+      expect(off.status).toBe(200);
+
+      const res = await app.handle(
+        new Request('http://localhost/api/auth/sign-in/social', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ provider: routes[via].provider, callbackURL: '/' }),
+        }),
+      );
+
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ code: codes[via] });
+    });
+  }
 });

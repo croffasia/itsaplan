@@ -241,7 +241,8 @@ better-auth builds the provider list once per process, on first use, but the pro
 object by reference and reads `clientId` / `clientSecret` off it on every call. So
 `refreshGoogleOptions()` in `hooks.before` reloads it on `/sign-in/social`, `/link-social` and
 `/callback/google`. When the credentials are missing or the toggle is off, the start is refused
-with 403 `GOOGLE_DISABLED` and the callback redirects to `/login?error=GOOGLE_DISABLED`.
+with 403 `GOOGLE_DISABLED`. On the callback, the same case redirects to
+`/login?error=GOOGLE_DISABLED`.
 
 By default a provider address that has an account but no link to that identity signs into the
 account only when the provider reports the address verified and the account's email is confirmed.

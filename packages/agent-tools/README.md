@@ -29,6 +29,7 @@ You only touch that integration's folder.
    export const telegramFoo: CustomToolEntry = {
      key: "telegram_foo",          // unique across ALL integrations
      label: "Telegram Foo",
+     effect: "send",               // or "write", "delete"; left out only for a tool that reads
      description: "What the tool does. Passed to the model verbatim.",
      inputSchema: z.object({
        text: z.string().min(1).describe("Field docs help the model."),
@@ -64,16 +65,19 @@ resolves it.
      ```
 
    Optional fields of the `Integration`:
+   - `description`: what the service is and what agents do with it, in one sentence.
+   - `kind`: `"service"` for an integration with no tools of its own, whose credential is an
+     address and a key that a team's own tools send requests to. `"tool"` by default.
    - `icon`: the brand mark in `icon.ts`, one SVG path in a 24×24 box and its fill
      color. Leave the color out for a black mark, so it follows the text color.
      Without an icon the interface shows the label's first letters.
    - `website`: the service's homepage, linked from the interface.
    - `verify`: asks the service whether it accepts a credential before it is saved, in
-     `verify.ts`. Use one request that spends nothing. Answer `rejected` only for a
-     refusal the API itself sends (a bot wall answers 403 with a page). Answer
-     `unavailable` for anything else that is not a success. Call an address that comes
-     from the credential through `pinnedFetch` from `@repo/net`. Without `verify` the
-     credential is saved unchecked.
+     `verify.ts`. Use the cheapest request: one that spends nothing where the service has
+     one. Answer `rejected` only for a refusal the API itself sends (a bot wall answers 403
+     with a page). Answer `unavailable` for anything else that is not a success. Call an
+     address that comes from the credential through `pinnedFetch` from `@repo/net`. Without
+     `verify` the credential is saved unchecked.
    - `credentialOptional`: its tools also run with no credential, on the service's
      keyless tier.
    - `groups`: groups of its tools, named as the tools' `group`, that the add-tool dialog
@@ -82,6 +86,7 @@ resolves it.
      platforms on one key.
    - `recommended`: lists it first in its section of the add-tool dialog, with a star.
    - `help` on a credential field: markdown shown behind a "?" by the field's label.
+   - `group` on a credential field: the section of the form the field is listed under.
 
 2. Register it in `src/registry.ts`. This is the one manual step: import the
    integration and add it to the `INTEGRATIONS` array.
@@ -127,7 +132,9 @@ it.
   stored in plaintext and shown unredacted in the list UI.
 - **Throw a clear `Error` on failure.** The runtime catches it and returns
   `{ error: message }` to the model instead of aborting the run, so that message is
-  the model's only signal. Use `jsonOrThrow` from `http.ts` for fetch calls.
+  the model's only signal. Use `jsonOrThrow` from `http.ts` for a plain JSON API. A client that
+  calls an address from the credential through `pinnedFetch`, or a service that reports errors in
+  a 200 body, reads its errors itself.
 - **`execute` receives the decrypted credential**, keyed by `credentialSchema` field
   key. Read config values off it; the model never sees the secret.
 - **An id from the model that goes into the request path accepts only the service's id

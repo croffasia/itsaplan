@@ -102,8 +102,8 @@ export async function igRequest(
 // Polls a media container until it is FINISHED (ready to publish) or fails with
 // ERROR/EXPIRED. A definitive container error aborts at once; a read error is
 // treated as transient and polling continues. Gives up after ~60s: a container
-// still processing returns so the caller can try to publish anyway, but when every
-// read failed the last error is thrown instead, so a bad token or id surfaces
+// still processing returns so the caller can try to publish anyway, but when the
+// last read failed its error is thrown instead, so a bad token or id surfaces
 // rather than being swallowed.
 export async function waitForContainer(creationId: string, token: string): Promise<void> {
   let lastError: unknown = null;

@@ -6,7 +6,7 @@ import type { z } from 'zod';
 //
 //   - credentialSchema — the fields a human configures once per credential (the
 //     secret, e.g. a Jina apiKey or a Telegram botToken, plus any non-secret
-//     connection setting). A project can hold several credentials per integration.
+//     connection setting). A team can hold several credentials per integration.
 //   - tools — each tool declares only what the model provides at call time
 //     (inputSchema) and how to run it (execute); the credential is passed in.
 //
@@ -133,8 +133,9 @@ export interface Integration {
   groups?: IntegrationGroup[];
   // Listed first in the add-tool dialog, with a star, before the rest by name.
   recommended?: boolean;
-  // Asks the service whether it accepts the credential, with one request that spends
-  // nothing. Left out when the service offers no such request.
+  // Asks the service whether it accepts the credential, with its cheapest request: one that
+  // spends nothing where the service has one. Left out when the service has no request to
+  // check it.
   verify?: (credential: ToolConfig, signal: AbortSignal) => Promise<CredentialCheck>;
 }
 

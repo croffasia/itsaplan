@@ -354,8 +354,8 @@ project's own work. The initiator is never an agent.
 ### Who is the initiator
 
 - **A person starts the run:** that person. A person starts a run by a mention in a comment on an
-  issue or a document, a reply to a comment of the agent, a mention added by an edit, a delegation,
-  a member field or an API task.
+  issue, a document or an initiative, a reply to a comment of the agent, a mention added by an
+  edit, a delegation, a member field or an API task.
 - **A schedule starts the run:** no initiator, also when a person runs the schedule by hand.
 - **Another agent starts the run:** the initiator of the run or the chat that agent is in. An agent
   starts a run by a delegation, a member field or an API task. So a chain of agents works for the
@@ -371,12 +371,14 @@ initiator.
 | An internal agent in a queued run                                              | The initiator of that run                                                                   |
 | An internal agent in a chat                                                    | The person who writes in the chat. When an agent writes in the chat, the initiator of the run or the chat that agent is in |
 | An external agent in a run                                                     | The initiator of that run                                                                   |
+| An external agent in a chat answer                                             | The person who writes in the chat                                                           |
 | An agent in any other case: a REST call, or an MCP call without its running run | None                                                                                        |
 
-The api finds the run of an external agent by the run id in its MCP call. The runner gives its
-command the run id in `ITSAPLAN_RUN_ID`, and the agent's MCP config sends the id in the
-`X-Itsaplan-Run-Id` header. The api takes the run only when it is the agent's own run and is
-running. See [Coding agent setup](../runner.md).
+The api finds the run or the chat answer of an external agent by the id in its MCP call. The
+runner gives its command the run id in `ITSAPLAN_RUN_ID`, or `chat-<message id>` in a chat
+answer. The agent's MCP config sends that id in the `X-Itsaplan-Run-Id` header. The
+api takes the run only when it is the agent's own run and is running, and the chat answer only
+while the agent writes it. See [Coding agent setup](../runner.md).
 
 ### Actions that do not start an agent
 
@@ -479,8 +481,8 @@ attempt ends.
 ## Run list
 
 The run list shows the active and past runs of internal and external agents. The web app shows a
-project's list in the side panel next to the AI chat, and a team's and a workspace's list on their
-Agent runs pages.
+project's list in the side panel next to the AI chat, and the caller's list in the same panel
+outside a project. A team's and a workspace's list are in their settings, under Agent sessions.
 
 | List | Runs of | Who reads it |
 | --- | --- | --- |
@@ -524,6 +526,7 @@ A run's `status` stays `pending` while it waits and while an agent works on it. 
 tells the two apart:
 
 - `running`: an agent works on the run and its lease is valid. An internal run starts running when
-  it gets its slot. An external run starts running with its runner's first heartbeat.
+  it gets its slot. An external run starts running when its runner claims it, or when the api takes
+  it to send to its invocation endpoint.
 - `queued`: the run waits for its turn, a delay or a retry, or its lease ran out.
 - An ended run has the same `executionState` as its `status`.

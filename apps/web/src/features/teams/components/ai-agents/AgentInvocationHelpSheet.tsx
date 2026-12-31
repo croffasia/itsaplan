@@ -20,7 +20,9 @@ function verify(secret, header, rawBody) {
   const { t, v1 } = Object.fromEntries(header.split(',').map((part) => part.split('=')));
   if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
   const expected = createHmac('sha256', secret).update(\`\${t}.\${rawBody}\`).digest('hex');
-  return v1?.length === expected.length && timingSafeEqual(Buffer.from(v1), Buffer.from(expected));
+  const given = Buffer.from(v1 ?? '');
+  const wanted = Buffer.from(expected);
+  return given.length === wanted.length && timingSafeEqual(given, wanted);
 }`;
 
 const AGENT = `"agent": { "id": 12, "username": "cloud-bot" },
@@ -77,9 +79,14 @@ const REPORT = `const api = (path, body = {}) =>
     body: JSON.stringify(body),
   });
 
-// A task: a heartbeat at least every 5 minutes while you work, then the result.
-await api(\`/agent-runs/\${payload.run.id}/heartbeat\`);
-await api(\`/agent-runs/\${payload.run.id}/result\`, { status: 'success', output: 'Opened PR #12' });
+// A task: heartbeats while you work, each before the lease ends (300 seconds by default),
+// then the result.
+await api(\`/agent-runs/\${payload.run.id}/heartbeat\`, { attempt: payload.run.attempts });
+await api(\`/agent-runs/\${payload.run.id}/result\`, {
+  attempt: payload.run.attempts,
+  status: 'success',
+  output: 'Opened PR #12',
+});
 
 // A chat message: the answer as it is written, then the end of it.
 await api(\`/agent-chats/\${payload.message.id}/events\`, {

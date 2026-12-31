@@ -49,9 +49,10 @@ async function ownPricesByKey(workspaceId: number): Promise<Map<string, OwnPrice
   return new Map(rows.map((price) => [priceKey(price.provider, price.model), price]));
 }
 
-// The models the workspace's agents called in the last 90 days, and those it set a
-// price for without calling them since. A model no price covers comes first, since its
-// calls are left out of the dashboard's cost; then the most called.
+// The models the workspace's agents called in the last 90 days, counted from the traces the
+// trace retention keeps (30 days by default), and those it set a price for without calling
+// them since. A model no price covers comes first, since its calls are left out of the
+// dashboard's cost; then the most called.
 export async function listUsedModelPrices(
   workspaceId: number,
 ): Promise<(ModelPriceRow & { calls: number })[]> {

@@ -38,7 +38,11 @@ export const ModelPriceRowResponse = t.Object({
 
 export const UsedModelPriceResponse = t.Composite([
   ModelPriceRowResponse,
-  t.Object({ calls: t.Number({ description: 'Calls in the last 90 days.' }) }),
+  t.Object({
+    calls: t.Number({
+      description: 'Calls in the last 90 days, within the trace retention (30 days by default).',
+    }),
+  }),
 ]);
 
 export const ModelPriceCatalogPageResponse = pageResponse(ModelPriceRowResponse);

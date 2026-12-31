@@ -140,16 +140,16 @@ Call the API at `apiUrl`. Put the agent's API key in the `x-api-key` header:
 | Route                                    | Body                                                     |
 | ---------------------------------------- | -------------------------------------------------------- |
 | `POST /agent-runs/:runId/events`         | `{ "attempt", "offset", "events": [AG-UI events], "cliSessionId" }` |
-| `POST /agent-runs/:runId/heartbeat`      | none                                                     |
-| `POST /agent-runs/:runId/result`         | `{ "status": "success" \| "failed", "output", "error", "sessionId" }` |
+| `POST /agent-runs/:runId/heartbeat`      | `{ "attempt" }`                                          |
+| `POST /agent-runs/:runId/result`         | `{ "attempt", "status": "success" \| "failed", "output", "error", "usage", "sessionId" }` |
 | `POST /agent-chats/:messageId/events`    | `{ "attempt", "offset", "events": [AG-UI events], "sessionId" }` |
 | `POST /agent-chats/:messageId/heartbeat` | `{ "attempt" }`                                          |
-| `POST /agent-chats/:messageId/result`    | `{ "attempt", "status": "success" \| "failed", "error" }` |
+| `POST /agent-chats/:messageId/result`    | `{ "attempt", "status": "success" \| "failed", "error", "usage" }` |
 
 A chat answer is a sequence of AG-UI events. Send a `TEXT_MESSAGE_CONTENT` event with a
 `delta` for each part of the text. Send the tool call events for each tool that the agent
-uses. When the person stops the answer, the events, heartbeat and result routes of that
-answer return `{ "canceled": true }`. Then stop the work on that answer.
+uses. When the person stops the answer, the events and heartbeat routes of that answer return
+`{ "canceled": true }`, and the result route answers 204. Then stop the work on that answer.
 
 The events of a run are its steps. Send them while the run works:
 
@@ -165,6 +165,12 @@ In a chat answer, `attempt` and `offset` are optional:
   a request with the earlier attempt gets 404.
 - `offset` is the number of events of this attempt sent before the request. With it, a request
   sent again adds no copies. An `offset` past the events received gets 409.
+
+Send the same `attempt` with the heartbeat and the result of a run. After the instance sends the
+run again, a heartbeat or a result with the earlier attempt gets 404.
+
+`usage` in the result of a run or a chat answer is `{ "inputTokens", "outputTokens" }` of the
+last model call: the size of the context the run or the answer left.
 
 `traceEvents`, `thinkingEvents` and `usageEvents` are `true` when the instance accepts the
 events of a run, the reasoning events and the `usage` event. An instance that leaves out one of
@@ -192,15 +198,16 @@ Report each model call of the agent, in a run or a chat answer, with a `usage` e
 - `provider`, `model` and the cache counts are optional. Leave out what the agent does not
   report.
 - The instance prices the call when its price table has the `provider` and the `model`.
-- The instance counts the call in AI usage only while its god mode setting Count external
-  agents is on.
+- The instance counts the call in AI usage only while its god mode setting Track external
+  agents' cost is on.
 - `timestamp` is optional on every event: the time the agent made the event, in milliseconds
   since 1970. Without it, the step gets the time the request arrived.
 
 The agent reads and changes issues with the same key, through the REST API or the MCP
 server at `<apiUrl>/mcp`. On its MCP calls in a run, send `run.id` in the `X-Itsaplan-Run-Id`
 header. A run the agent then starts, such as by delegating an issue, works for the same person.
-Without it, that run is the project's work.
+In a chat answer, send `chat-<message.id>`: a run the agent then starts works for the person in
+the chat. Without the header, that run is the project's work.
 
 ## With the runner
 
@@ -235,6 +242,7 @@ export const handler = async (event) => {
   if (payload.event === 'agent.run') {
     const output = await doTheWork(payload.run); // your agent: a model call, a pull request
     await api(payload.apiUrl, `/agent-runs/${payload.run.id}/result`, {
+      attempt: payload.run.attempts,
       status: 'success',
       output,
     });

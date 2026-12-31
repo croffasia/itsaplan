@@ -4,7 +4,9 @@ export { agentParams } from '../model';
 
 export const InvocationSecretResponse = t.Object({
   secret: t.Nullable(
-    t.String({ description: 'Null while the agent has never had an invocation URL.' }),
+    t.String({
+      description: 'Null until the agent first gets an invocation URL or a secret rotation.',
+    }),
   ),
 });
 

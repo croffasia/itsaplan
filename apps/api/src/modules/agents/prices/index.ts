@@ -36,9 +36,9 @@ export const modelPriceRoutes = new Elysia({
       detail: {
         summary: 'List the models a workspace uses, with their prices',
         description:
-          'The models the agents of the workspace called in the last 90 days, and those it ' +
-          'set a price for, each with the built-in price and its own. Models no price ' +
-          'covers come first.',
+          'The models the agents of the workspace called in the last 90 days, within the ' +
+          'trace retention (30 days by default), and those it set a price for, each with the ' +
+          'built-in price and its own. Models no price covers come first.',
       },
     },
   )

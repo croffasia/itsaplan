@@ -14,10 +14,11 @@ export const timeFilter = z.union([z.number().int(), z.string()]);
 
 // Coerce a time-filter value to unix seconds. A number is taken as seconds already; a
 // numeric string is parsed as seconds; any other string is parsed as a date
-// (Date.parse handles "2026-06-14" and ISO datetimes, in UTC). Unix milliseconds are
-// not supported (the API reads them as a far-future seconds value), so a 13-digit
-// numeric string stays as-is and the caller/API rejects it. Returns undefined for a
-// missing value; throws on an unparseable string.
+// (Date.parse reads "2026-06-14" in UTC, and a datetime without an offset in the
+// server's local time). Unix milliseconds are not supported (the API reads them as a
+// far-future seconds value), so a 13-digit numeric string stays as-is and the
+// caller/API rejects it. Returns undefined for a missing value; throws on an
+// unparseable string.
 export function toUnixSeconds(v: number | string | undefined | null): number | undefined {
   if (v == null) return undefined;
   if (typeof v === 'number') return Math.floor(v);

@@ -30,8 +30,13 @@ let originals: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
 let nextPage: number | null;
 
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 const text = () => document.body.textContent ?? '';
+
+async function waitFor(shown: string) {
+  for (let i = 0; i < 100 && !text().includes(shown); i++)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  assert.ok(text().includes(shown));
+}
 
 async function search(value: string) {
   const input = document.querySelector('input')!;
@@ -40,8 +45,6 @@ async function search(value: string) {
     set.call(input, value);
     input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
   });
-  await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
-  await settle();
 }
 
 beforeEach(async () => {
@@ -100,7 +103,7 @@ beforeEach(async () => {
       </QueryClientProvider>,
     ),
   );
-  await settle();
+  await waitFor(issue.development.noPullRequests);
 });
 
 afterEach(async () => {
@@ -116,11 +119,9 @@ afterEach(async () => {
 
 describe('IssueDevelopmentLinkDialog', () => {
   it('finds a pull request the first page does not hold', async () => {
-    assert.ok(text().includes(issue.development.noPullRequests));
-
     await search('login');
 
-    assert.ok(text().includes('Fix login'));
+    await waitFor('Fix login');
   });
 
   it('does not say there are none while the host has more pages', async () => {
@@ -128,7 +129,7 @@ describe('IssueDevelopmentLinkDialog', () => {
 
     await search('nothing');
 
+    await waitFor(issue.development.loadMore);
     assert.equal(text().includes(issue.development.noPullRequests), false);
-    assert.ok(text().includes(issue.development.loadMore));
   });
 });

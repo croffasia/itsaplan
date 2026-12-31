@@ -44,7 +44,7 @@ import {
   cloneAttachmentObject,
   deleteAttachmentObject,
 } from '#modules/attachments/storage';
-import { replaceAssetReferences } from '#modules/documents/service';
+import { documentAssetPath, rewriteAssetUrls } from '#modules/documents/service';
 import { copyBlocks, emptiedAction } from '#modules/actions/extensions';
 import { copySections } from './copy-extension';
 import { mapDisplay, mapEffect, mapFilters, mapLayout, type References } from './references';
@@ -752,7 +752,8 @@ export async function copyProject(
         for (const asset of assetRows) {
           await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType, tx);
         }
-        const assetIdsByDocument = new Map<number, Map<string, string>>();
+        // By the source asset's public id: a page can show an image held by another page.
+        const copiedAssets = new Map<string, { documentId: number; publicId: string }>();
         for (const asset of assetRows) {
           const targetDocumentId = documentMap.get(asset.documentId);
           if (targetDocumentId == null) continue;
@@ -770,30 +771,27 @@ export async function copyProject(
               sizeBytes: asset.sizeBytes,
             })
             .returning({ publicId: documentAsset.publicId });
-          const publicIds = assetIdsByDocument.get(asset.documentId) ?? new Map<string, string>();
-          publicIds.set(asset.publicId.toLowerCase(), copy.publicId);
-          assetIdsByDocument.set(asset.documentId, publicIds);
+          copiedAssets.set(asset.publicId.toLowerCase(), {
+            documentId: targetDocumentId,
+            publicId: copy.publicId,
+          });
         }
-        for (const source of documentRows) {
+        const rewrite = <T>(value: T): T =>
+          rewriteAssetUrls(value, null, (match, mediaPrefix, publicId) => {
+            const copied = copiedAssets.get(publicId.toLowerCase());
+            return copied
+              ? `${mediaPrefix ?? ''}${documentAssetPath(copied.documentId, copied.publicId)}`
+              : match;
+          });
+        for (const source of copiedAssets.size > 0 ? documentRows : []) {
           const targetDocumentId = documentMap.get(source.id);
-          const publicIds = assetIdsByDocument.get(source.id);
-          if (targetDocumentId == null || !publicIds || publicIds.size === 0) continue;
+          if (targetDocumentId == null) continue;
           await tx
             .update(projectDocument)
             .set({
-              content: replaceAssetReferences(
-                source.content,
-                source.id,
-                targetDocumentId,
-                publicIds,
-              ),
-              cover: replaceAssetReferences(source.cover, source.id, targetDocumentId, publicIds),
-              contentJson: replaceAssetReferences(
-                source.contentJson,
-                source.id,
-                targetDocumentId,
-                publicIds,
-              ),
+              content: rewrite(source.content),
+              cover: rewrite(source.cover),
+              contentJson: rewrite(source.contentJson),
             })
             .where(eq(projectDocument.id, targetDocumentId));
         }

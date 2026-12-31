@@ -1930,7 +1930,7 @@ export const agentTool = pgTable(
     credentialId: integer('credential_id').references(() => integrationCredential.id, {
       onDelete: 'cascade',
     }),
-    // SHA-256 of (name, description, inputSchema) approved when a custom MCP tool is enabled.
+    // SHA-256 of (server url, name, description, inputSchema) approved when a custom MCP tool is enabled.
     definitionHash: text('definition_hash'),
     // Snapshot of the approved { description, inputSchema } so a changed tool can be diffed before re-approval.
     approvedDefinition: jsonb('approved_definition'),

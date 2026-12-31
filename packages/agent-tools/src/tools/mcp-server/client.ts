@@ -117,12 +117,14 @@ function canonicalJson(value: unknown): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
 }
 
-// Deterministic SHA-256 over a tool's name, description, and input schema. Sorting object
-// keys ensures the hash is invariant across JSONB round-trips in Postgres.
-export function mcpToolDefinitionHash(tool: McpToolDefinition): string {
+// Deterministic SHA-256 over the server's address and a tool's name, description, and input
+// schema. The address is part of it because another server can offer the same definition.
+// Sorting object keys ensures the hash is invariant across JSONB round-trips in Postgres.
+export function mcpToolDefinitionHash(url: string, tool: McpToolDefinition): string {
   return createHash('sha256')
     .update(
       canonicalJson({
+        url,
         name: tool.name,
         description: tool.description,
         inputSchema: tool.inputSchema,

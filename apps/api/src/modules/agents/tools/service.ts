@@ -63,7 +63,7 @@ export interface AgentToolRow {
   source: string | null;
   // False for a tool the instance does not have: its integration or its source is gone.
   supported: boolean;
-  // True for a custom MCP tool whose definition changed since approval.
+  // True for a custom MCP tool whose definition or server address changed since approval.
   definitionChanged: boolean;
   approvedDefinition: ToolDefinitionSnapshot | null;
   pendingDefinition: PendingToolDefinition | null;
@@ -473,7 +473,8 @@ async function loadMcpToolsForRun(
 
   const perServer = await Promise.all(
     [...byServer.entries()].map(async ([credentialId, { credential, rows }]) => {
-      const client = new McpClient(mcpServerConfig(credential));
+      const server = mcpServerConfig(credential);
+      const client = new McpClient(server);
       let liveTools: McpToolDefinition[];
       try {
         liveTools = await client.listTools();
@@ -489,12 +490,12 @@ async function loadMcpToolsForRun(
         const remoteName = mcpToolName(row.toolKey);
         const def = byName.get(remoteName);
         if (!def) continue;
-        const liveHash = mcpToolDefinitionHash(def);
+        const liveHash = mcpToolDefinitionHash(server.url, def);
         if (!row.definitionHash || liveHash !== row.definitionHash) {
           warnMcpServer(
             `skipping tool "${def.name}" on credential ${credentialId}: definition changed`,
           );
-          await syncDiscoveredMcpTool(credentialId, def).catch(() => {});
+          await syncDiscoveredMcpTool(credentialId, server.url, def).catch(() => {});
           continue;
         }
         out.push({

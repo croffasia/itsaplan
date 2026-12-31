@@ -120,6 +120,10 @@ page works in several projects at once.
 - The web dialog also stops a save when the service did not answer.
 - An internal agent gets its configured tools in runs and chat. An external agent gets them over
   MCP.
+- Adding a tool of a custom MCP server approves its name, description and input schema at the
+  server's URL. After a change of any of them, agents do not get the tool until a member with
+  `agent_tools: edit` approves it again. A change of the server's headers or label keeps the
+  approval.
 
 ### Limitations
 

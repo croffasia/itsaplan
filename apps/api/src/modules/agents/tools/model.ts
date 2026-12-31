@@ -63,7 +63,7 @@ export const AgentToolResponse = t.Object({
   }),
   definitionChanged: t.Boolean({
     description:
-      'True when a custom MCP tool definition changed on the server and needs re-approval before agents can use it.',
+      'True when the definition of a custom MCP tool or the address of its server changed and needs re-approval before agents can use it.',
   }),
   approvedDefinition: t.Nullable(ToolDefinitionSnapshotResponse),
   pendingDefinition: t.Nullable(PendingToolDefinitionResponse),

@@ -54,6 +54,7 @@ export interface TeamMcpServerTools {
 
 async function replaceMcpServerTools(
   credentialId: number,
+  url: string,
   tools: McpToolDefinition[],
 ): Promise<void> {
   await db.transaction(async (tx) => {
@@ -65,7 +66,7 @@ async function replaceMcpServerTools(
           toolName: tool.name,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          definitionHash: mcpToolDefinitionHash(tool),
+          definitionHash: mcpToolDefinitionHash(url, tool),
         })),
       );
     }
@@ -85,8 +86,9 @@ export async function syncMcpServerToolsBestEffort(
   config: ToolConfig,
 ): Promise<void> {
   try {
-    const tools = await new McpClient(mcpServerConfig(config)).listTools();
-    await replaceMcpServerTools(credentialId, tools);
+    const server = mcpServerConfig(config);
+    const tools = await new McpClient(server).listTools();
+    await replaceMcpServerTools(credentialId, server.url, tools);
   } catch (err) {
     warnMcpServer(
       `initial tool discovery failed for credential ${credentialId}: ${errorMessage(err, 'unknown error')}`,
@@ -98,14 +100,15 @@ export async function discoverMcpServerTools(
   credentialId: number,
   config: ToolConfig,
 ): Promise<DiscoveredMcpTool[]> {
+  const server = mcpServerConfig(config);
   let tools: McpToolDefinition[];
   try {
-    tools = await new McpClient(mcpServerConfig(config)).listTools();
+    tools = await new McpClient(server).listTools();
   } catch (err) {
     if (err instanceof UrlNotAllowedError) throw new HttpError(400, err.message);
     throw new HttpError(502, errorMessage(err, 'Could not reach MCP server'));
   }
-  await replaceMcpServerTools(credentialId, tools);
+  await replaceMcpServerTools(credentialId, server.url, tools);
   return tools.map((tool) => ({
     key: mcpToolKey(tool.name),
     name: tool.name,
@@ -160,6 +163,7 @@ export async function listTeamMcpServerTools(teamId: number): Promise<TeamMcpSer
 
 export async function syncDiscoveredMcpTool(
   credentialId: number,
+  url: string,
   tool: McpToolDefinition,
 ): Promise<void> {
   await db
@@ -169,14 +173,14 @@ export async function syncDiscoveredMcpTool(
       toolName: tool.name,
       description: tool.description,
       inputSchema: tool.inputSchema,
-      definitionHash: mcpToolDefinitionHash(tool),
+      definitionHash: mcpToolDefinitionHash(url, tool),
     })
     .onConflictDoUpdate({
       target: [mcpServerTool.credentialId, mcpServerTool.toolName],
       set: {
         description: tool.description,
         inputSchema: tool.inputSchema,
-        definitionHash: mcpToolDefinitionHash(tool),
+        definitionHash: mcpToolDefinitionHash(url, tool),
         discoveredAt: new Date(),
       },
     });

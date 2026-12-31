@@ -719,6 +719,71 @@ describe('custom MCP servers', () => {
     ).toBe(404);
   });
 
+  it('asks to approve a tool again when its server address changes, and only then', async () => {
+    const lookup = { name: 'lookup', description: 'Look up an order' };
+    const first = track(fakeMcpServer({ tools: [lookup] }));
+    const second = track(fakeMcpServer({ tools: [lookup] }));
+    const { asOwner, teamId } = await setup();
+    process.env.NODE_ENV = 'development';
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+    ).data!.agent;
+    const { id: credentialId } = (
+      await integrations(asOwner, teamId).post({
+        integrationKey: 'mcp_server',
+        label: 'Orders',
+        credential: { url: first.url },
+      })
+    ).data!;
+    const { id: agentToolId } = (
+      await tools(asOwner, teamId).post({ toolKey: 'mcp_server:lookup', credentialId })
+    ).data!;
+    await agents(
+      asOwner,
+      teamId,
+    )({ agentId: agent.id })['tool-configs'].put({ agentToolIds: [agentToolId] });
+    const credential = integrations(asOwner, teamId)({ credentialId });
+    const runnable = () => agentToolSet({ id: agent.id, teamId });
+    const listed = async () => (await tools(asOwner, teamId).get()).data!.items[0]!;
+
+    // The dialog sends the unchanged address with every save.
+    const unrelated = await credential.patch({
+      label: 'Renamed',
+      credential: { url: first.url, headers: { 'X-Any': 'value' } },
+    });
+    expect(unrelated.status).toBe(200);
+    expect(await listed()).toMatchObject({ supported: true, definitionChanged: false });
+    expect(await runnable()).toHaveLength(1);
+
+    // The tools of the new address are not read on this save, so only the run can tell.
+    setCredentialChecker(async () => 'unavailable');
+    const moved = await credential.patch({
+      credential: { url: second.url, headers: { 'X-Any': 'value' } },
+    });
+    expect(moved.status).toBe(200);
+    expect(await runnable()).toEqual([]);
+    const changed = await listed();
+    expect(changed).toMatchObject({ supported: false, definitionChanged: true });
+
+    const approved = await tools(
+      asOwner,
+      teamId,
+    )({ agentToolId }).approve.post({
+      definitionHash: changed.pendingDefinition!.definitionHash,
+    });
+    expect(approved.status).toBe(200);
+    const [tool] = await runnable();
+    await tool!.run({});
+    expect(first.calls).toHaveLength(0);
+    expect(second.calls).toHaveLength(1);
+
+    // A save that reads the tools of the new address marks the tool at once.
+    setCredentialChecker(askService);
+    await credential.patch({ credential: { url: first.url, headers: { 'X-Any': 'value' } } });
+    expect(await listed()).toMatchObject({ supported: false, definitionChanged: true });
+    expect(await runnable()).toEqual([]);
+  });
+
   it('blocks a tool whose definition changed at discovery or run time until re-approved by an authorized user', async () => {
     const mcp = track(
       fakeMcpServer({

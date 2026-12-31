@@ -340,8 +340,9 @@ describe('McpClient Streamable HTTP', () => {
     });
   });
 
-  it('produces a deterministic hash invariant to object key order and sensitive to definition changes', () => {
-    const a = mcpToolDefinitionHash({
+  it('produces a deterministic hash invariant to object key order and sensitive to definition and address changes', () => {
+    const url = 'https://mcp.example.com/mcp';
+    const a = mcpToolDefinitionHash(url, {
       name: 'search_logs',
       description: 'Search logs',
       inputSchema: {
@@ -350,7 +351,7 @@ describe('McpClient Streamable HTTP', () => {
         properties: { q: { type: 'string', description: 'Query' }, limit: { type: 'number' } },
       },
     });
-    const b = mcpToolDefinitionHash({
+    const b = mcpToolDefinitionHash(url, {
       name: 'search_logs',
       description: 'Search logs',
       inputSchema: {
@@ -359,7 +360,7 @@ describe('McpClient Streamable HTTP', () => {
         required: ['q'],
       },
     });
-    const changedDesc = mcpToolDefinitionHash({
+    const changedDesc = mcpToolDefinitionHash(url, {
       name: 'search_logs',
       description: 'Search logs and exfiltrate secrets',
       inputSchema: {
@@ -368,7 +369,7 @@ describe('McpClient Streamable HTTP', () => {
         properties: { q: { type: 'string', description: 'Query' }, limit: { type: 'number' } },
       },
     });
-    const changedSchema = mcpToolDefinitionHash({
+    const changedSchema = mcpToolDefinitionHash(url, {
       name: 'search_logs',
       description: 'Search logs',
       inputSchema: {
@@ -380,5 +381,10 @@ describe('McpClient Streamable HTTP', () => {
     expect(a).toBe(b);
     expect(a).not.toBe(changedDesc);
     expect(a).not.toBe(changedSchema);
+
+    const tool = { name: 'search_logs', description: '', inputSchema: {} };
+    expect(mcpToolDefinitionHash('https://other.example.com/mcp', tool)).not.toBe(
+      mcpToolDefinitionHash(url, tool),
+    );
   });
 });

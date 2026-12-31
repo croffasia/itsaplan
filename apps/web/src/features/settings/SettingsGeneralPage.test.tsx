@@ -45,8 +45,9 @@ it('shows a reader the key and each section as values, and who can change the se
   assert.equal(page.querySelector('input'), null);
   const text = page.textContent ?? '';
   assert.ok(text.includes('MKT'));
-  assert.ok(text.includes(settings.general.statusOn));
-  assert.ok(text.includes(settings.general.statusOff));
+  const values = [...page.querySelectorAll('span')].map((span) => span.textContent);
+  assert.ok(values.includes(settings.general.statusOn));
+  assert.ok(values.includes(settings.general.statusOff));
   assert.ok(text.includes(settings.general.featuresAdminOnly));
 });
 

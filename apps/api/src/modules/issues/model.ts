@@ -406,7 +406,8 @@ export const IssueSearchHitResponse = t.Object({
     t.String({
       description:
         'From a text search: the text around the match in the description or a comment, ' +
-        'when the title lacks a query word. Null for a match only in a custom field.',
+        'when the title lacks a query word. Null for a match only in a custom field or by ' +
+        'issue number.',
     }),
   ),
 });

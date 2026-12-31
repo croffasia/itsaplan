@@ -1480,23 +1480,6 @@ describe('issues', () => {
       ]);
     });
 
-    it('finds a custom field value and quotes nothing for it', async () => {
-      const { asOwner, columnId } = await setupProject();
-      const field = (
-        await asOwner
-          .projects({ projectKey: 'MKT' })
-          ['custom-fields'].post({ name: 'Notes', fieldType: 'text' })
-      ).data!;
-      const hit = (await createIssue(asOwner, columnId, { title: 'Plain' })).data!;
-      await asOwner
-        .issues({ issueId: hit.id })
-        .fields({ fieldId: field.id })
-        .put({ value: 'the quokka notes' });
-
-      const res = await search(asOwner, { q: 'quokka' });
-      expect(res.data!.map((i) => [i.id, i.snippet])).toEqual([[hit.id, null]]);
-    });
-
     it('carries the column and the assignee', async () => {
       const { asOwner, ownerUserId, columnId } = await setupProject();
       const columns = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns;
@@ -1526,9 +1509,8 @@ describe('issues', () => {
       const issue = (await createIssue(asOwner, columnId, { title: 'Numbered' })).data!;
       const seq = issue.sequenceNumber;
 
-      expect((await search(asOwner, { q: String(seq) })).data!.map((i) => i.id)).toContain(
-        issue.id,
-      );
+      const byNumber = (await search(asOwner, { q: String(seq) })).data!;
+      expect(byNumber.find((i) => i.id === issue.id)).toMatchObject({ snippet: null });
       expect((await search(asOwner, { q: `MKT-${seq}` })).data!.map((i) => i.id)).toContain(
         issue.id,
       );
@@ -1538,7 +1520,7 @@ describe('issues', () => {
       );
     });
 
-    it('matches by a scalar custom field text value', async () => {
+    it('matches by a scalar custom field text value and quotes nothing for it', async () => {
       const { asOwner, columnId } = await setupProject();
       const field = (
         await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
@@ -1553,7 +1535,7 @@ describe('issues', () => {
         .put({ value: 'narwhal note' });
 
       const res = await search(asOwner, { q: 'narwhal' });
-      expect(res.data!.map((i) => i.id)).toEqual([issue.id]);
+      expect(res.data!.map((i) => [i.id, i.snippet])).toEqual([[issue.id, null]]);
     });
 
     it('matches by a select option label', async () => {

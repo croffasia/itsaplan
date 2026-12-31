@@ -10,6 +10,7 @@ import { useCopyColumns } from '@/hooks/useCopyColumns';
 import { includeOf, type CopyInclude } from '@/utils/copyOptions';
 import { projectPath } from '@/utils/paths';
 import { normalizeKey, suggestKey } from '@/utils/projectKey';
+import { copyProjectName } from '@/utils/projectName';
 import type { PresetKey } from '@/utils/projectPresets';
 import Modal from '@/components/common/overlay/Modal';
 import DialogPlaceName from '@/components/common/overlay/DialogPlaceName';
@@ -39,7 +40,9 @@ export default function NewProjectModal({
   const router = useRouter();
   const t = useTranslations('newProject');
   const tCommon = useTranslations('common');
-  const initialName = copyFrom ? t('copyName', { name: copyFrom.name }) : '';
+  const initialName = copyFrom
+    ? copyProjectName(copyFrom.name, (name) => t('copyName', { name }))
+    : '';
   const [key, setKey] = useState(() => suggestKey(initialName));
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(copyFrom?.description ?? '');

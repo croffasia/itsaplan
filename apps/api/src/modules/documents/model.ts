@@ -100,6 +100,14 @@ export const documentsHomeQuery = t.Object({
 export const documentsSearchQuery = t.Object({
   projects: projectsOfHome,
   q: t.Optional(t.String({ maxLength: 200 })),
+  linkable: t.Optional(
+    t.Union([t.Literal('true'), t.Literal('false')], {
+      description:
+        "'true' keeps the pages you may link to an initiative: those you edit in team and " +
+        'workspace Docs, and in projects with initiatives on, those you edit when you also edit ' +
+        'initiatives.',
+    }),
+  ),
 });
 
 export const linkableDocumentsQuery = t.Object({

@@ -20,8 +20,8 @@ import {
 // The Docs pages linked to an initiative, beside its description. Mirrors the
 // issue's Docs section. In the project `projectKey` it lists the pages of that project, of its
 // team's own Docs and of the workspace's, and links more of them. Under Home, with none, it lists
-// the pages of every Docs the person reads, which open in Home's Docs, and links any of them
-// while the person may change the initiative (`editable`).
+// the pages of every Docs the person reads, which open in Home's Docs, and while the person may
+// change the initiative (`editable`) links those they may link.
 export default function InitiativeDocuments({
   projectKey,
   initiativeId,

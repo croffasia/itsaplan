@@ -36,15 +36,17 @@ export function useDocumentsQuery(
 
 // The live pages of the Docs a workspace's Home shows whose title or text matches q. An empty q
 // asks for none, or with `all` for every page, as a picker does, keeping the last hits on screen.
+// `linkable` keeps those the caller may link to an initiative.
 export function useWorkspaceDocumentsSearchQuery(
   workspaceId: number | null,
   projectIds: number[],
   q: string,
   all = false,
+  linkable = false,
 ) {
   return useQuery({
-    queryKey: qk.workspaceDocumentsSearch(workspaceId ?? 0, projectIds, q),
-    queryFn: () => searchWorkspaceDocuments(workspaceId!, projectIds, q),
+    queryKey: qk.workspaceDocumentsSearch(workspaceId ?? 0, projectIds, q, linkable),
+    queryFn: () => searchWorkspaceDocuments(workspaceId!, projectIds, q, linkable),
     enabled: workspaceId !== null && (all || q.length > 0),
     placeholderData: all ? keepPreviousData : undefined,
   });

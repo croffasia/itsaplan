@@ -3,7 +3,8 @@ import { useDocumentsQuery, useWorkspaceDocumentsSearchQuery } from '@/services/
 import { useLinkableDocumentsQuery } from '../services/documents.service';
 
 // Where a page picker takes its pages from: one Docs (`space`), the Docs a work item or an
-// initiative of a project links (`project`), or every Docs a workspace's Home shows.
+// initiative of a project links (`project`), or the pages of every Docs a workspace's Home shows
+// that an initiative there can link (`workspace`).
 export type DocumentPickerSource =
   | { kind: 'space'; key: string }
   | { kind: 'project'; key: string }
@@ -29,6 +30,7 @@ export function useDocumentPickerResults(source: DocumentPickerSource, q: string
     source.kind === 'workspace' ? source.id : null,
     source.kind === 'workspace' ? source.projectIds : [],
     q,
+    true,
     true,
   );
   const result = { space: inSpace, project: linkable, workspace: inWorkspace }[source.kind];

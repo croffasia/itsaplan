@@ -26,7 +26,10 @@ export default function AuthForgotPasswordForm() {
   const { error, pending, run } = useAuthAction();
   // The api mails no reset link while the password form is off: the identity provider
   // holds the password then.
-  const passwordEnabled = useAuthConfig()?.emailPassword !== false;
+  const authConfig = useAuthConfig();
+  const passwordEnabled = authConfig?.emailPassword !== false;
+  // Without a mail provider the api drops the reset mail, so the "sent" panel would be false.
+  const canSendMail = authConfig?.emailEnabled !== false;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -78,6 +81,20 @@ export default function AuthForgotPasswordForm() {
           </FieldDescription>
         </FieldGroup>
       </div>
+    );
+  }
+
+  if (!canSendMail) {
+    return (
+      <AuthMessagePanel
+        title={t('forgotPassword.title')}
+        description={t('forgotPassword.noEmail')}
+        footer={
+          <Link href="/login" className="underline underline-offset-4">
+            {t('forgotPassword.backToSignIn')}
+          </Link>
+        }
+      />
     );
   }
 

@@ -10,7 +10,8 @@ import { qk } from '@/services/queryKeys';
 import auth from '../../../../../messages/en/auth.json';
 
 // With password sign-in off the identity provider owns the password, so the recovery
-// screen sends people there instead of asking for an address to mail a link to.
+// screen sends people there instead of asking for an address to mail a link to. Without a
+// mail provider no link can go out, so the screen says so instead of asking for an address.
 const replacedGlobals = [
   'window',
   'document',
@@ -123,9 +124,20 @@ describe('AuthForgotPasswordForm', () => {
   });
 
   it('asks for the address when password sign-in is on', async () => {
-    await render({ emailPassword: true });
+    await render({ emailPassword: true, emailEnabled: true });
 
     assert.ok(document.querySelector('#email'));
+  });
+
+  it('says no link can be sent when the instance has no mail provider', async () => {
+    await render({ emailPassword: true, emailEnabled: false });
+
+    assert.equal(document.querySelector('#email'), null);
+    assert.ok(document.body.textContent?.includes(auth.forgotPassword.noEmail));
+    assert.equal(
+      document.querySelector('a[href="/login"]')?.textContent,
+      auth.forgotPassword.backToSignIn,
+    );
   });
 
   it('asks for the address while the config loads', async () => {

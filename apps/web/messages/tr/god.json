@@ -2,6 +2,7 @@
   "providers": {
     "credential": "Şifre",
     "google": "Google",
+    "oidc": "OpenID Connect",
     "passkey": "Geçiş Anahtarı"
   },
   "users": {

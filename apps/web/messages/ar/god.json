@@ -2,6 +2,7 @@
   "providers": {
     "credential": "كلمة المرور",
     "google": "Google",
+    "oidc": "OpenID Connect",
     "passkey": "مفتاح المرور"
   },
   "users": {

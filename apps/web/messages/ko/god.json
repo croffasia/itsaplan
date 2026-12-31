@@ -2,6 +2,7 @@
   "providers": {
     "credential": "비밀번호",
     "google": "Google",
+    "oidc": "OpenID Connect",
     "passkey": "패스키"
   },
   "users": {

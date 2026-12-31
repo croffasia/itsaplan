@@ -2,6 +2,7 @@
   "providers": {
     "credential": "密碼",
     "google": "Google",
+    "oidc": "OpenID Connect",
     "passkey": "通行金鑰"
   },
   "users": {

@@ -4,8 +4,8 @@ import { keenableFetch } from './fetch';
 import { keenableIcon } from './icon';
 import { verifyKeenable } from './verify';
 
-// Keenable's public endpoints need no key: they allow 1,000 calls an hour per IP address,
-// shared with all other traffic from it. A key lifts the hourly cap and is billed in
+// Keenable's public endpoints need no key: they have an hourly limit and a monthly budget
+// per IP address, shared with all other traffic from it. A key lifts both and is billed in
 // credits, with a free monthly allowance.
 export const keenable: Integration = {
   key: 'keenable',
@@ -20,7 +20,7 @@ export const keenable: Integration = {
       type: 'secret',
       required: true,
       placeholder: 'keen_...',
-      help: 'Lifts the keyless limit of 1,000 calls an hour per IP address and includes 100,000 free calls a month. Create a key in the [Keenable console](https://app.keenable.ai/console/api-keys).',
+      help: 'Lifts the keyless hourly limit and monthly budget, which are shared per IP address, and includes 100,000 free calls a month. Create a key in the [Keenable console](https://app.keenable.ai/console/api-keys).',
     },
   ],
   credentialOptional: true,

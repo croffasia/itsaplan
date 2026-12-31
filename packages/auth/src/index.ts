@@ -1099,7 +1099,7 @@ function createAuth() {
       // /api/auth/open-api/generate-schema. The schema is built from every active plugin,
       // so the passkey and apiKey endpoints are documented automatically. This is
       // docs-only: it adds no table, so `auth:generate` is not needed. The Scalar page at
-      // /api/auth/reference is the api's (app.ts), because the plugin's loads Scalar
+      // /api/auth/reference is the api's (app.ts), because the plugin's page loads Scalar
       // unpinned. The planner's own OpenAPI docs stay at /docs.
       openAPI({ disableDefaultReference: true }),
       // A build's own (./extensions). Typed as none, so the instance's type stays the core's.

@@ -87,7 +87,7 @@ function isCrossSiteCookieRequest(request: Request): boolean {
   return site !== null && site !== 'same-origin' && site !== 'none';
 }
 
-// better-auth's API reference and its raw document. The planner's are the swagger routes.
+// The auth handler's API reference and its raw document. The planner's are the swagger routes.
 const AUTH_REFERENCE_PATHS = new Set(['/api/auth/reference', '/api/auth/open-api/generate-schema']);
 
 // The response that refuses a request for an API reference, or undefined when the caller may
@@ -356,7 +356,8 @@ export const app = new Elysia()
   // access on an OIDC-only instance too, not just one that also runs a SCIM sync.
   .all('/api/auth/*', async ({ request, set }) => {
     const url = new URL(request.url);
-    // better-auth routes on this same pathname and serves a reference on an exact match only.
+    // Both are answered on an exact pathname only: the page below, and the schema by
+    // better-auth, which routes on this same pathname.
     if (AUTH_REFERENCE_PATHS.has(url.pathname)) {
       const refusal = await apiDocsRefusal(request, set);
       if (refusal) return refusal;

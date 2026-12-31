@@ -18,7 +18,9 @@ import { getRevs } from '@/lib/api/endpoints/sync';
 // change markers and invalidates the queries of the scopes that moved. The heavy reads happen only on an actual change.
 //
 // While the tab is hidden (TanStack counts that as unfocused) the poll covers only the
-// scopes of watchers that set `background`, and it stops when nothing is registered.
+// scopes of watchers that set `background`, and it stops when nothing is registered. A new scope
+// is read once even then: a page opened in a hidden tab would otherwise take its first marker
+// when the tab is shown, and miss every change made before that.
 const POLL_MS = 8000;
 
 const subscribeFocus = (onChange: () => void) => focusManager.subscribe(onChange);
@@ -40,6 +42,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [backgroundScopes, setBackgroundScopes] = useState<string[]>([]);
   const focused = useSyncExternalStore(subscribeFocus, isFocused, () => true);
   const seen = useRef(new Map<string, string>());
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
 
   const subscribe = useCallback((watcher: ScopeWatcher) => {
     const sync = () => {
@@ -59,7 +62,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const polled = focused ? scopes : backgroundScopes;
+  const polled = focused || scopes.some((scope) => !marked.has(scope)) ? scopes : backgroundScopes;
   const { data, dataUpdatedAt, isFetchedAfterMount, isSuccess } = useQuery({
     // The scope list is part of the key: a screen that mounts starts its own read
     // right away instead of waiting for the next tick.
@@ -77,6 +80,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isSuccess || !isFetchedAfterMount) return;
+    setMarked((known) =>
+      Object.keys(data.revs).every((scope) => known.has(scope))
+        ? known
+        : new Set([...known, ...Object.keys(data.revs)]),
+    );
     for (const [scope, rev] of Object.entries(data.revs)) {
       const previous = seen.current.get(scope);
       seen.current.set(scope, rev);

@@ -118,6 +118,7 @@
     "toolOutput": "Saída",
     "thinking": "Pensando…",
     "waitingForRunner": "Aguardando o runner…",
+    "waitingForAgent": "Aguardando o agente…",
     "waitingToSend": "Aguardando para enviar",
     "removePending": "Remover mensagem",
     "title": "Conversa com {agent}",
@@ -423,5 +424,21 @@
     "title": "Não foi possível carregar os dados",
     "hint": "Verifique sua conexão e tente novamente.",
     "retry": "Tentar de novo"
+  },
+  "timezonePicker": {
+    "placeholder": "Selecione um fuso horário",
+    "empty": "Nenhum fuso horário encontrado.",
+    "groups": {
+      "America": "Américas",
+      "Europe": "Europa",
+      "Africa": "África",
+      "Asia": "Ásia",
+      "Australia": "Austrália",
+      "Pacific": "Pacífico",
+      "Atlantic": "Atlântico",
+      "Indian": "Oceano Índico",
+      "Antarctica": "Antártica",
+      "Other": "Outro"
+    }
   }
 }

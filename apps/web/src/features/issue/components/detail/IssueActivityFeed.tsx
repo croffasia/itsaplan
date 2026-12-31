@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { useSession } from '@/lib/auth-client';
+import { usePermissions } from '@/hooks/usePermissions';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { type ActivityFeedView, type ActivityTab } from '../../hooks/useActivityFeedView';
 import { useCommentAnchor } from '../../hooks/useCommentAnchor';
@@ -45,6 +46,9 @@ export default function IssueActivityFeed({
   const t = useTranslations('issue.comments');
   const { data: session } = useSession();
   const highlightedId = useCommentAnchor(issueId, view, commentId);
+
+  const { can } = usePermissions();
+  const mayComment = can('comments', 'create') || can('internal_comments', 'create');
 
   const user = session?.user ?? null;
   const composer: ComposerContext = {
@@ -91,7 +95,7 @@ export default function IssueActivityFeed({
 
       {/* Keyed, so a post that ends after the panel moved to another issue cannot clear
           that issue's box. */}
-      <CommentComposer key={issueId} {...composer} />
+      {mayComment && <CommentComposer key={issueId} {...composer} />}
 
       {view.ready && (
         <Tabs

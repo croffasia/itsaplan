@@ -118,6 +118,7 @@
     "toolOutput": "المخرجات",
     "thinking": "جارٍ التفكير…",
     "waitingForRunner": "مستني الرانر…",
+    "waitingForAgent": "مستني الوكيل…",
     "waitingToSend": "في انتظار الإرسال",
     "removePending": "حذف الرسالة",
     "title": "محادثة مع {agent}",
@@ -423,5 +424,21 @@
     "title": "تعذّر تحميل البيانات",
     "hint": "تحقّق من اتصالك ثم حاول مرة أخرى.",
     "retry": "إعادة المحاولة"
+  },
+  "timezonePicker": {
+    "placeholder": "اختر منطقة زمنية",
+    "empty": "لم يتم العثور على مناطق زمنية.",
+    "groups": {
+      "America": "الأمريكتان",
+      "Europe": "أوروبا",
+      "Africa": "أفريقيا",
+      "Asia": "آسيا",
+      "Australia": "أستراليا",
+      "Pacific": "المحيط الهادئ",
+      "Atlantic": "المحيط الأطلسي",
+      "Indian": "المحيط الهندي",
+      "Antarctica": "القارة القطبية الجنوبية",
+      "Other": "أخرى"
+    }
   }
 }

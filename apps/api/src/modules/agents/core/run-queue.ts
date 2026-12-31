@@ -22,6 +22,7 @@ import { equalJitterBackoffMs } from './helpers/backoff';
 import type { Conversation } from './conversations';
 import { emitRunsFinished } from './run-finished';
 import { runVisibleTo } from './run-visibility';
+import { readsInternalComments } from '#modules/issues/internal-comments';
 import { runThreadId } from './runtime/thread-ids';
 import { actorText } from '#modules/git/providers';
 
@@ -45,13 +46,14 @@ export function runRetryDelayMs(attempts: number): number {
 // one at a time, oldest first: a run waits while another of them holds a slot (claimed and
 // inside its lease, or waiting out a retry), and while an older one is due, which the same
 // claim takes instead. So do the runs an extension queues in one conversation of its own. The
-// runs of a schedule on no issue share a thread as well, but do not wait for each other.
+// independent starts of a schedule on no issue can run together. A follow-up after an
+// approval resumes the conversation, so it still waits its turn.
 export const runTurn = sql`NOT EXISTS (
   SELECT 1 FROM agent_run o
   WHERE o.agent_id = q.agent_id AND o.id <> q.id
     AND (o.issue_id = q.issue_id OR o.document_id = q.document_id
       OR o.initiative_id = q.initiative_id
-      OR (q.schedule_id IS NULL AND o.thread_id = q.thread_id))
+      OR ((q.schedule_id IS NULL OR q.trigger = 'approval') AND o.thread_id = q.thread_id))
     AND o.status = 'pending'
     AND ((o.started_at IS NOT NULL AND o.next_attempt_at > now())
       OR (o.next_attempt_at <= now() AND o.id < q.id))
@@ -135,6 +137,15 @@ export function rootRunOf(parentRunId: number | null | undefined) {
     : sql<number>`(SELECT coalesce(root_run_id, id) FROM agent_run WHERE id = ${parentRunId})`;
 }
 
+// Whether the run is for a person who does not read the project's internal comments.
+export async function isForOutsider(run: {
+  projectId: number;
+  requestedByUserId?: string | null;
+}): Promise<boolean> {
+  if (!run.requestedByUserId) return false;
+  return !(await readsInternalComments(run.projectId, { id: run.requestedByUserId }));
+}
+
 export async function enqueueAgentRun(
   input: {
     agentId: number;
@@ -144,10 +155,15 @@ export async function enqueueAgentRun(
     projectId: number;
     issueId: number | null;
     sourceActivityId: number | null;
+    // Whether that is an internal comment, and whether someone outside the team steers the run.
+    // Either also holds for a run whose parent it holds for.
+    internal?: boolean;
+    openOnly?: boolean;
     // Where the run comes from (see run-initiator.ts); none for the project's own work.
     requestedByUserId?: string | null;
     startedByUserId?: string | null;
     parentRunId?: number | null;
+    scheduleId?: number | null;
     // A mention in a document comment: the document and the comment, with no issue.
     documentId?: number;
     sourceDocumentCommentId?: string;
@@ -165,6 +181,15 @@ export async function enqueueAgentRun(
   executor: DbExecutor = db,
 ): Promise<number> {
   const delay = Math.max(0, Math.trunc(input.delaySeconds ?? 0));
+  const [parent] =
+    input.parentRunId == null
+      ? []
+      : await executor
+          .select({ internal: agentRun.internal, openOnly: agentRun.openOnly })
+          .from(agentRun)
+          .where(eq(agentRun.id, input.parentRunId));
+  const internal = input.internal || parent?.internal;
+  const openOnly = input.openOnly || parent?.openOnly;
   const [run] = await executor
     .insert(agentRun)
     .values({
@@ -172,9 +197,12 @@ export async function enqueueAgentRun(
       projectId: input.projectId,
       issueId: input.issueId,
       sourceActivityId: input.sourceActivityId,
+      internal,
+      openOnly,
       requestedByUserId: input.requestedByUserId,
       startedByUserId: input.startedByUserId,
       parentRunId: input.parentRunId,
+      scheduleId: input.scheduleId,
       rootRunId: rootRunOf(input.parentRunId),
       documentId: input.documentId,
       sourceDocumentCommentId: input.sourceDocumentCommentId,
@@ -188,6 +216,7 @@ export async function enqueueAgentRun(
           documentId: input.documentId,
           initiativeId: input.initiativeId,
           projectId: input.projectId,
+          openOnly: openOnly || (await isForOutsider(input)),
         }),
       continuesThread: input.conversation?.continues ?? false,
       trigger: input.trigger ?? (input.sourceActivityId == null ? 'delegation' : 'mention'),
@@ -212,6 +241,7 @@ export interface ClaimedRun {
   // The source comment id when the run was triggered by a mention, null for a
   // delegation. The poller frames the task differently for each.
   sourceActivityId: number | null;
+  internal: boolean;
   // The run's project and the agent's bot user, read inline so the poller can run it
   // without a second query.
   projectId: number;
@@ -323,6 +353,7 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
         r.continues_thread AS "continuesThread",
         r.attempts,
         r.source_activity_id AS "sourceActivityId",
+        r.internal,
         r.document_id AS "documentId",
         r.source_document_comment_id AS "sourceDocumentCommentId",
         r.initiative_id AS "initiativeId",

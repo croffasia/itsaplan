@@ -23,6 +23,7 @@ import {
   isNull,
   lt,
   ne,
+  not,
   notInArray,
   or,
   sql,
@@ -37,9 +38,11 @@ import {
   deciderReach,
   decidesOn,
   mayBeAssigned,
+  readsInternalOf,
   readsItemsOf,
   type DeciderReach,
 } from './access';
+import { isSettled } from './continue';
 import { approvalExtension } from './extension';
 import type { ApprovalSubject, SubjectContent } from './subjects';
 
@@ -58,6 +61,8 @@ export interface ApprovalFilter {
   issueId?: number;
   documentId?: number;
   initiativeId?: number;
+  // The projects whose issues' comments the initiative's discussion shows the caller.
+  initiativeProjectIds?: number[];
   noteBoardId?: number;
   runId?: number;
   agentId?: number;
@@ -96,6 +101,9 @@ function selectApprovals(isList = false) {
           color: projectColumn.color,
         },
         assignee: { id: assignee.id, name: assignee.name, image: assignee.image },
+        // Whether the comment the request is told of in is internal.
+        isToldInternally: sql<boolean>`EXISTS (SELECT 1 FROM ${issueActivity}
+          WHERE ${issueActivity.id}::text = ${agentApproval.commentId} AND ${issueActivity.internal})`,
         requestedBy: { id: requester.id, name: requester.name, image: requester.image },
         decidedBy: { id: decider.id, name: decider.name, image: decider.image },
       })
@@ -133,30 +141,50 @@ function shortened(args: Record<string, unknown>, limit: number) {
   return { args: short(args) as Record<string, unknown>, isCut };
 }
 
+const readsInternal = (reach: DeciderReach | null, row: Selected['row']) =>
+  reach === null || readsInternalOf(reach, row);
+
+const isClosedTo = (reach: DeciderReach | null, row: Selected['row']) =>
+  row.internal && !readsInternal(reach, row);
+
 // A person reads of an approved action only why it failed: its answer can hold a secret of the
-// agent, such as a new key.
-const resultForPeople = ({ result, failed }: { result: string | null; failed: boolean }) =>
-  result === null || failed ? result : '';
+// agent, such as a new key. Of an internal request not even that.
+const resultForPeople = (
+  { result, failed }: { result: string | null; failed: boolean },
+  isClosed = false,
+) => (result === null || (failed && !isClosed) ? result : '');
 
 // The notes a call sends are counted on its card. A canvas can be private from those who read the
-// request.
-function argsForPeople({ args, subject }: Selected['row']) {
+// request. Of an internal request they may only be told that it is one.
+function argsForPeople({ row }: Selected, reach: DeciderReach) {
+  const { args, subject } = row;
+  if (isClosedTo(reach, row)) return { internal: true };
   if (!(subject as ApprovalSubject | null)?.covers.includes('canvas')) return args;
   return Object.fromEntries(Object.entries(args).filter(([key]) => key !== 'canvas'));
 }
 
-// How many work items an object holds, and how far they are, is told to those who read them.
+// How many work items an object holds, and how far they are, is told to those who read them. The
+// internal comments and files are counted for their readers alone.
 function subjectForPeople({ row }: Selected, reach: DeciderReach | null): ApprovalSubject | null {
   const subject = row.subject as ApprovalSubject | null;
-  if (!subject || reach === null || readsItemsOf(reach, row)) return subject;
-  const withoutItems = (contents?: SubjectContent[]) =>
-    contents?.filter(({ of }) => of !== 'items');
+  if (!subject || isClosedTo(reach, row)) return null;
+  const countsInternal = readsInternal(reach, row);
+  const readsItems = reach === null || readsItemsOf(reach, row);
+  const told = (contents?: SubjectContent[]) =>
+    contents
+      ?.filter(({ of }) => readsItems || of !== 'items')
+      .map(({ internal = 0, ...one }) => ({
+        ...one,
+        count: countsInternal ? one.count : one.count - internal,
+      }))
+      .filter(({ count }) => count > 0);
   return {
     ...subject,
-    contents: withoutItems(subject.contents),
-    cards: subject.cards.map(({ progress: _progress, ...card }) => ({
+    contents: told(subject.contents),
+    cards: subject.cards.map(({ progress, ...card }) => ({
       ...card,
-      contents: withoutItems(card.contents),
+      ...(readsItems && { progress }),
+      contents: told(card.contents),
     })),
   };
 }
@@ -168,15 +196,16 @@ function toDto(
   textLimit = IN_LIST,
 ) {
   const { row, projectKey } = selected;
+  const isClosed = isClosedTo(reach, row);
   return {
     id: row.id,
     status: row.status as ApprovalStatus,
     title: row.title,
     action: row.action,
-    ...shortened(reach === null ? row.args : argsForPeople(row), textLimit),
-    refs: row.refs,
+    ...shortened(reach === null ? row.args : argsForPeople(selected, reach), textLimit),
+    refs: isClosed ? {} : row.refs,
     subject: subjectForPeople(selected, reach),
-    commentId: row.commentId,
+    commentId: selected.isToldInternally && !readsInternal(reach, row) ? null : row.commentId,
     agent: selected.agent,
     teamId: row.teamId,
     project: selected.project,
@@ -186,7 +215,7 @@ function toDto(
       title: selected.issue.title,
       state: selected.issueState,
     },
-    runId: row.runId,
+    runId: isClosed ? null : row.runId,
     // null is the Agents channel. A channel deleted since has no name.
     channel:
       row.channelId == null
@@ -196,9 +225,10 @@ function toDto(
     assignee: selected.assignee,
     decidedBy: selected.decidedBy,
     decidedAt: row.decidedAt ? iso(row.decidedAt) : null,
-    comment: row.comment,
-    result: reach === null ? row.result : resultForPeople(row),
+    comment: isClosed && row.decidedByUserId !== reach?.userId ? null : row.comment,
+    result: reach === null ? row.result : resultForPeople(row, isClosed),
     failed: row.failed,
+    isCutOff: row.status === 'approved' && row.result === null && isSettled(row),
     canDecide: row.status === 'pending' && reach !== null && decidesOn(reach, row),
     canOpen: true,
     createdAt: iso(row.createdAt),
@@ -226,9 +256,20 @@ const toldIn = (owner: SQL) =>
   );
 
 // The requests the comments of a page tell of.
-function toldOnPage({ issueId, documentId, initiativeId }: ApprovalFilter): SQL | undefined {
+function toldOnPage(filter: ApprovalFilter): SQL | undefined {
+  const { issueId, documentId, initiativeId, initiativeProjectIds = [] } = filter;
   if (issueId != null) return toldIn(eq(issueActivity.issueId, issueId));
-  if (initiativeId != null) return toldIn(eq(issueActivity.initiativeId, initiativeId));
+  if (initiativeId != null) {
+    const own = toldIn(eq(issueActivity.initiativeId, initiativeId));
+    if (initiativeProjectIds.length === 0) return own;
+    const issues = db
+      .select({ id: issue.id })
+      .from(issue)
+      .where(
+        and(eq(issue.initiativeId, initiativeId), inArray(issue.projectId, initiativeProjectIds)),
+      );
+    return or(own, toldIn(inArray(issueActivity.issueId, issues)));
+  }
   if (documentId == null) return undefined;
   return inArray(
     agentApproval.commentId,
@@ -238,6 +279,19 @@ function toldOnPage({ issueId, documentId, initiativeId }: ApprovalFilter): SQL 
       .where(eq(documentComment.documentId, documentId)),
   );
 }
+
+// The requests an internal comment tells of, outside the projects whose internal comments the
+// reader sees.
+const toldInternally = (internalProjects: number[]) =>
+  toldIn(
+    and(
+      eq(issueActivity.internal, true),
+      notInArray(
+        issueActivity.issueId,
+        db.select({ id: issue.id }).from(issue).where(inArray(issue.projectId, internalProjects)),
+      ),
+    )!,
+  );
 
 // The requests one page shows: about its object, or told of in its comments. The discussion of an
 // initiative also holds the comments of its issues.
@@ -313,7 +367,8 @@ function matches(filter: ApprovalFilter, userId: string): SQL | undefined {
 }
 
 // Newest first, a page before `cursor`. The caller has checked that the person reads the issue,
-// the page or the initiative of the filter: they are shown every request its comments tell of.
+// the page or the initiative of the filter: they are shown every request the comments they
+// read there tell of.
 export async function listApprovals(
   userId: string,
   filter: ApprovalFilter,
@@ -321,10 +376,12 @@ export async function listApprovals(
 ): Promise<{ items: ApprovalDto[]; nextCursor: number | null }> {
   const reach = await deciderReach(userId);
   const visible = await approvalVisibleTo(reach);
+  const told = toldOnPage(filter);
+  const toldToReader = told && and(told, not(toldInternally([...reach.internalCommentProjectIds])));
   const rows = await selectApprovals(true)
     .where(
       and(
-        or(visible, toldOnPage(filter)),
+        or(visible, toldToReader),
         matches(filter, userId),
         cursor == null ? undefined : lt(agentApproval.id, cursor),
       ),
@@ -354,7 +411,10 @@ export async function listApprovals(
 // those the caller reads.
 export async function countApprovals(
   userId: string,
-  filter: Pick<ApprovalFilter, 'workspaceId' | 'projectIds' | 'teamIds' | 'channelId'>,
+  filter: Pick<
+    ApprovalFilter,
+    'workspaceId' | 'projectIds' | 'teamIds' | 'issueId' | 'documentId' | 'channelId'
+  >,
 ): Promise<{ mine: number; all: number; total: number }> {
   const open = eq(agentApproval.status, 'pending');
   const [row] = await db
@@ -381,7 +441,10 @@ export async function findApproval(id: number, userId: string): Promise<Approval
           .where(and(eq(agentApproval.id, id), await approvalVisibleTo(reach)))
           .limit(1);
   if (!row) return null;
-  return toDto(row, await channelNames([row]), byAgent.length > 0 ? null : reach, ALONE);
+  // An agent reads its own request in full, but an internal one only in work for someone who reads
+  // internal comments.
+  const inFull = byAgent.length > 0 && !isClosedTo(reach, row.row);
+  return toDto(row, await channelNames([row]), inFull ? null : reach, ALONE);
 }
 
 export async function getApproval(id: number, userId: string): Promise<ApprovalDto> {

@@ -1,12 +1,12 @@
 import { db, documentCollaboration, documentStep, projectDocument } from '@repo/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { Step, Mapping } from '@tiptap/pm/transform';
 import { DOCUMENT_BLOCK_TYPES } from '@repo/editor';
 import { HttpError } from '#shared/lib';
 import { assertValidDocumentContentJson } from './service';
+import { convertedJson } from './markdown';
 import { collaborationSchema } from './collaboration-schema';
 import { documentVisibleTo } from './access';
-import { documentJsonOf } from './markdown';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
 import { inSpace, type DocumentSpace } from './space';
 
@@ -34,6 +34,20 @@ export async function openDocumentSession(
   documentId: number,
   userId: string,
 ) {
+  // Converted before the page is locked, and kept for the transaction: a conversion holds the
+  // api's one thread.
+  const [stored] = await db
+    .select({ content: projectDocument.content })
+    .from(projectDocument)
+    .where(
+      and(
+        visibleDocument(space, documentId, userId),
+        isNull(projectDocument.contentJson),
+        isNull(projectDocument.archivedAt),
+        eq(projectDocument.isLocked, false),
+      ),
+    );
+  if (stored) convertedJson(stored.content);
   return db.transaction(async (tx) => {
     const document = await lockVisibleDocument(tx, space, documentId, userId, true);
     const [existing] = await tx
@@ -41,8 +55,9 @@ export async function openDocumentSession(
       .from(documentCollaboration)
       .where(eq(documentCollaboration.documentId, documentId));
     if (existing && document.contentJson) return { ...existing, contentJson: document.contentJson };
-    // A page written as Markdown has no editor JSON until its first session.
-    const json = document.contentJson ?? documentJsonOf(document.content);
+    // A page stored without editor JSON gets it in its first session.
+    const json = document.contentJson ?? convertedJson(document.content);
+    if (!json) throw new HttpError(400, 'This page is too large to open in the editor.');
     assertValidDocumentContentJson(json);
     let normalized: Record<string, unknown>;
     try {

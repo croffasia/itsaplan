@@ -12,6 +12,7 @@ export {
   permissionGaps,
   needsWorkItems,
   effectivePermissions,
+  fromWorkItems,
   hasPermission,
   resourceActions,
   permissionExtension,

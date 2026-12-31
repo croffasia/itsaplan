@@ -19,8 +19,15 @@ export function useAttachmentsQuery(id: number, enabled = true) {
 export function useUploadAttachment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ issueId, file }: { issueId: number; file: File }): Promise<Attachment> =>
-      uploadAttachment(issueId, file),
+    mutationFn: ({
+      issueId,
+      file,
+      internal,
+    }: {
+      issueId: number;
+      file: File;
+      internal?: boolean;
+    }): Promise<Attachment> => uploadAttachment(issueId, file, internal),
     onSuccess: (_data, { issueId }) =>
       void qc.invalidateQueries({ queryKey: qk.attachments(issueId) }),
   });

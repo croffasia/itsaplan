@@ -41,7 +41,8 @@ async function processRun(run: ClaimedRun): Promise<void> {
   const teamId = await getProjectTeamId(run.projectId);
   // The worker queues a schedule's runs without knowing which workspaces are locked; in a
   // locked one the run goes as if the schedule never fired, so no failed run piles up.
-  if (run.scheduleId !== null && (await isTeamLocked(teamId))) {
+  // Keep a continuation as failed. Deleting it would make approval recovery queue it again.
+  if (run.scheduleId !== null && run.trigger !== 'approval' && (await isTeamLocked(teamId))) {
     await db.delete(agentRun).where(eq(agentRun.id, run.id));
     return;
   }
@@ -81,6 +82,7 @@ async function processRun(run: ClaimedRun): Promise<void> {
   if (run.executionDeadline <= performance.now()) return;
   const canceled = whenCanceled(run.id, run.attempts);
   let budget: RunBudget | undefined;
+  let wrote = false;
   let timeout: AbortSignal | undefined;
   let timeoutMs = 0;
   async function fail(message: string, output?: string) {
@@ -120,6 +122,9 @@ async function processRun(run: ClaimedRun): Promise<void> {
       initiatorUserId: run.requesterUserId,
       contextPreamble: runModePreamble(run) + peopleContext(run),
       budget,
+      onWrite: () => {
+        wrote = true;
+      },
       abortSignal: AbortSignal.any([timeout, canceled.signal]),
     });
     // A canceled run is already ended, so nothing more is written for it.
@@ -134,7 +139,7 @@ async function processRun(run: ClaimedRun): Promise<void> {
     // A streaming provider can throw on abort. Replaying the prompt can repeat a tool action.
     if (timeout?.aborted) return await timedOut();
     const message = error instanceof Error ? error.message : String(error);
-    if (!budget?.usedTool && run.attempts < (await getJobSettings()).agentRuns.maxAttempts) {
+    if (!wrote && run.attempts < (await getJobSettings()).agentRuns.maxAttempts) {
       await scheduleRunRetry(run.id, runRetryDelayMs(run.attempts), message, run.attempts);
       return;
     }

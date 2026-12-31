@@ -6,6 +6,7 @@ import { commonErrors } from '#shared/responses';
 import {
   MentionCandidateResponse,
   documentMentionParams,
+  issueMentionCandidatesQuery,
   issueMentionParams,
   mentionCandidatesQuery,
 } from './model';
@@ -20,11 +21,11 @@ export const mentionRoutes = new Elysia({ name: 'mentions', detail: { tags: ['Me
   .get(
     '/projects/:projectKey/mention-candidates',
     ({ project, user, query }) =>
-      listMentionCandidates(project.id, requireUser(user).id, { on: 'issue', place: query.place }),
+      listMentionCandidates(project.id, requireUser(user).id, { on: 'issue', ...query }),
     {
       permission: ['work_items', 'read'],
       params: issueMentionParams,
-      query: mentionCandidatesQuery,
+      query: issueMentionCandidatesQuery,
       response: { 200: t.Array(MentionCandidateResponse), ...commonErrors },
       detail: {
         summary: 'List who a mention on an issue reaches',

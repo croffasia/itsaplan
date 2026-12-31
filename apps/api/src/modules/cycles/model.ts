@@ -48,9 +48,9 @@ export const homeCycleGroupsQuery = t.Object({
   ...homeQueryFields,
 });
 
-// CycleRow from the service. status follows from the dates against today (upcoming /
-// active / completed), unless completedAt marks the cycle as finished early; progress
-// is derived issue counts.
+// CycleRow from the service. status follows from the dates against today in its timezone
+// (upcoming / active / completed), unless completedAt marks the cycle as finished early;
+// progress is derived issue counts.
 export const CycleResponse = t.Object({
   id: t.Number(),
   projectId: t.Nullable(t.Number({ description: 'The project of a project cycle.' })),
@@ -61,6 +61,9 @@ export const CycleResponse = t.Object({
   goal: t.String(),
   startDate: t.String(),
   endDate: t.String(),
+  timezone: t.String({
+    description: "The cycle starts and ends at midnight here: its team's timezone.",
+  }),
   completedAt: t.Nullable(t.String()),
   status: t.String(),
   createdAt: t.String(),
@@ -179,6 +182,16 @@ export const cycleModeBody = t.Object({
   }),
   firstCycle: t.Optional(createCycleBody),
 });
+
+export const teamTimezoneBody = t.Object({
+  timezone: t.String({
+    minLength: 1,
+    maxLength: 64,
+    description: "An IANA timezone name, for example 'Europe/Berlin'.",
+  }),
+});
+
+export const TeamTimezoneResponse = t.Object({ timezone: t.String() });
 
 export const transferCycleBody = t.Object({
   targetCycleId: t.Nullable(
@@ -345,9 +358,11 @@ const VelocityCycles = t.Array(
     startDate: t.String(),
     endDate: t.String(),
     completedAt: t.Nullable(t.String()),
+    timezone: t.String(),
     planned: Count,
     added: Count,
     completed: Count,
+    completedPlanned: Count,
     movedOn: Count,
   }),
 );

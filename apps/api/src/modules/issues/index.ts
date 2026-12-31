@@ -1,4 +1,4 @@
-import { Elysia, t, type DocumentDecoration } from 'elysia';
+import { Elysia, t, type DocumentDecoration, type Static } from 'elysia';
 import { applyActionBody } from '#modules/actions/model';
 import { applyAction } from '#modules/actions/service';
 import { listIssueAgentRuns } from './agent-runs';
@@ -9,6 +9,7 @@ import {
   entityGuard,
   assertMcpAllowed,
   assertReachable,
+  permissionDetail,
   requiresPermission,
 } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
@@ -17,6 +18,7 @@ import {
   assertProjectOwner,
   readableProjectIds,
   requireUser,
+  type AuthUser,
 } from '#shared/access';
 import { boundProjectIds, isMcpRequest, noteWorkedProjects } from '#shared/mcp-request';
 import { getProjectById } from '#modules/projects/service';
@@ -66,8 +68,14 @@ import {
   deleteComment,
   recordActivity,
   textSide,
+  NOT_A_PARENT_COMMENT,
   type FeedCursor,
 } from './activity';
+import {
+  internalCommentProjects,
+  isMoveRevealing,
+  readsInternalComments,
+} from './internal-comments';
 import { addReaction, removeReaction } from './reactions';
 import { listStatusTimeline } from './status-history';
 import { addIssueLink, listIssueLinks, removeIssueLink } from './links';
@@ -248,6 +256,24 @@ async function crossProjectScope(userId: string, request: Request): Promise<numb
   return bound == null ? ids : ids.filter((id) => bound.includes(id));
 }
 
+// The right that writes a comment, by who sees it.
+const commentResource = (internal: boolean) => (internal ? 'internal_comments' : 'comments');
+
+// The comment a caller edits, deletes or reacts to. That takes the right to write one of its
+// kind, and an internal comment does not exist for a caller who may not read those.
+async function writableComment(params: unknown, user: AuthUser | null | undefined) {
+  const comment = await getCommentRef(Number((params as { commentId: string }).commentId));
+  if (!comment || (comment.internal && !(await readsInternalComments(comment.projectId, user))))
+    throw new HttpError(404, 'Comment not found');
+  const project = await assertPermission(
+    comment.projectId,
+    user,
+    commentResource(comment.internal),
+    'create',
+  );
+  return { comment, project };
+}
+
 const OPEN_STATE_TYPES: IssueStateType[] = ['backlog', 'unstarted', 'started'];
 
 const BULK_ISSUES =
@@ -273,9 +299,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .use(guards)
   // Guards for routes that address an entity by its own id (no :projectKey in the
   // path). Set `workItem` / `checklist` / `checklistItem` to the action in the
-  // route options, `worklog` / `comment` to true. A checklist, its items, a time
-  // entry and a comment belong to the issue that carries them, so they all resolve
-  // to the same work_items permission.
+  // route options, `worklog` to true. A checklist, its items and a time entry belong
+  // to the issue that carries them, so they all resolve to the same work_items
+  // permission. A comment has rights of its own.
   .macro({
     // An issue's runs are read as the run list reads them: reading the issue is not needed.
     issueAgentRuns(_enabled: boolean) {
@@ -349,39 +375,75 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       };
     },
     // The project an issue moves to: the caller must be allowed to create issues there,
-    // on top of the delete the issue's own project asks for through workItem.
+    // on top of the delete the issue's own project asks for through workItem. The internal
+    // comments go along, so whoever reads none here does not move them to where they would.
     moveTarget(_enabled: boolean) {
       return {
-        async resolve({ body, user, request }) {
+        async resolve({ params, body, user, request }) {
           const targetId = (body as { projectId: number }).projectId;
           if (!(await getProjectById(targetId))) throw new HttpError(404, 'Project not found');
           const target = await assertPermission(targetId, user, 'work_items', 'create');
           assertReachable(target, request);
+          const sourceId = await getIssueProjectId(Number((params as { issueId: string }).issueId));
+          if (sourceId != null && (await isMoveRevealing(sourceId, targetId, requireUser(user).id)))
+            throw new HttpError(
+              403,
+              'You read internal comments in the target project and not in this one, so you cannot move an issue there',
+            );
           return { target };
         },
       };
     },
+    // A new comment: an internal one, and a reply to one, takes its own right.
+    newComment(_enabled: boolean) {
+      return {
+        ...permissionDetail(['comments', 'create']),
+        async resolve({ params, body, user, request }) {
+          const { replyToId, internal } = body as Static<typeof createCommentBody>;
+          const projectId = await getIssueProjectId(
+            Number((params as { issueId: string }).issueId),
+          );
+          if (projectId == null) throw new HttpError(404, 'Issue not found');
+          await assertPermission(projectId, user, 'work_items', 'read');
+          const parent = replyToId == null ? null : await getCommentRef(replyToId);
+          if (parent?.internal && !(await readsInternalComments(projectId, user)))
+            throw new HttpError(400, NOT_A_PARENT_COMMENT);
+          const project = await assertPermission(
+            projectId,
+            user,
+            commentResource(internal || !!parent?.internal),
+            'create',
+          );
+          assertReachable(project, request);
+          return { projectId };
+        },
+      };
+    },
     // A comment belongs to the member who wrote it, the same rule the time entry
-    // above carries: the author changes or deletes their own with the work_items
-    // edit this asserts; another member's only a project owner can touch.
+    // above carries: another member's only a project owner can touch.
     comment(_enabled: boolean) {
       return {
+        ...permissionDetail(['comments', 'create']),
         async resolve({ params, user, request }) {
-          const entry = await getCommentRef(Number((params as { commentId: string }).commentId));
-          if (!entry) throw new HttpError(404, 'Comment not found');
-          const project = await assertPermission(entry.projectId, user, 'work_items', 'edit');
-          if (entry.actorUserId !== requireUser(user).id)
-            await assertProjectOwner(entry.projectId, user);
+          const { comment, project } = await writableComment(params, user);
+          if (comment.actorUserId !== requireUser(user).id)
+            await assertProjectOwner(comment.projectId, user);
           assertReachable(project, request);
-          return { projectId: entry.projectId };
+          return { projectId: comment.projectId };
         },
       };
     },
     // Reacting to a comment asks for what writing one asks for, whoever wrote it.
-    commentReaction: entityGuard('work_items', 'Comment not found', async (p) => {
-      const entry = await getCommentRef(Number(p.commentId));
-      return entry?.projectId ?? null;
-    }),
+    commentReaction(_enabled: boolean) {
+      return {
+        ...permissionDetail(['comments', 'create']),
+        async resolve({ params, user, request }) {
+          const { comment, project } = await writableComment(params, user);
+          assertReachable(project, request);
+          return { projectId: comment.projectId };
+        },
+      };
+    },
   })
   .post(
     '/projects/:projectKey/issues',
@@ -573,10 +635,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const limit = pageLimit(query.limit, 50, 500);
       // No text: the most recently updated issues.
       if (!query.q?.trim()) return filterIssues(project, { limit }, { includeArchived: true });
-      const scope =
-        query.allProjects === 'true' ? await crossProjectScope(requireUser(user).id, request) : [];
+      const userId = requireUser(user).id;
+      const scope = query.allProjects === 'true' ? await crossProjectScope(userId, request) : [];
       noteWorkedProjects(request.headers, scope);
-      return searchIssues(project, query.q, { limit, scope });
+      const internalProjects = await internalCommentProjects(userId, [project.id, ...scope]);
+      return searchIssues(project, query.q, { limit, scope, internalProjects });
     },
     {
       params: projectKeyParams,
@@ -757,13 +820,15 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/issues/search',
     async ({ user, query, request }) => {
-      const scope = await crossProjectScope(requireUser(user).id, request);
+      const userId = requireUser(user).id;
+      const scope = await crossProjectScope(userId, request);
       const searched = scope.filter((id) => id !== query.excludeProjectId);
       noteWorkedProjects(request.headers, searched);
       return searchIssuesInProjects(searched, query.q, {
         limit: pageLimit(query.limit, 20, 50),
         perProjectLimit: pageLimit(query.perProjectLimit, 5, 50),
         scope,
+        internalProjects: await internalCommentProjects(userId, scope),
       });
     },
     {
@@ -1012,8 +1077,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Move an issue and its subtasks to another project in the same team. Each moved issue ' +
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
-          'fields are matched by name. The initiative stays. Cycle and links to issues that ' +
-          'stay behind are dropped.',
+          'fields are matched by name. Links to issues that stay behind and all links to ' +
+          'documents are dropped. A team cycle stays while the target has cycles on; a project ' +
+          'cycle is dropped. The initiative stays when the caller could link it in the target. ' +
+          'An assignee, delegate, watcher or person in a custom field who is not a member of ' +
+          'the target is dropped.',
         ...mcpCompactTool('move_issue', issueWriteCompact, { additive: false }),
       },
     },
@@ -1521,8 +1589,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
 
   .get(
     '/issues/:issueId/agent-runs',
-    async ({ params, query, projectId }) =>
-      listIssueAgentRuns(projectId, params.issueId, query.before, query.limit),
+    async ({ params, query, projectId, user }) =>
+      listIssueAgentRuns(
+        projectId,
+        params.issueId,
+        requireUser(user).id,
+        query.before,
+        query.limit,
+      ),
     {
       params: issueParams,
       query: issueAgentRunsQuery,
@@ -1739,8 +1813,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // nextCursor is null on the last page.
   .get(
     '/issues/:issueId/feed',
-    async ({ params, query }) =>
-      listFeed(params.issueId, { ...query, cursor: feedCursor(query.cursor) }),
+    async ({ params, query, projectId, user }) =>
+      listFeed(params.issueId, {
+        ...query,
+        cursor: feedCursor(query.cursor),
+        readsInternal: await readsInternalComments(projectId, user),
+      }),
     {
       params: issueParams,
       query: feedPageQuery,
@@ -1761,8 +1839,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // grouped shape of the activity log reads this instead of grouping client-side.
   .get(
     '/issues/:issueId/feed/grouped',
-    async ({ params, query }) =>
-      listGroupedFeed(params.issueId, { ...query, cursor: feedCursor(query.cursor) }),
+    async ({ params, query, projectId, user }) =>
+      listGroupedFeed(params.issueId, {
+        ...query,
+        cursor: feedCursor(query.cursor),
+        readsInternal: await readsInternalComments(projectId, user),
+      }),
     {
       params: issueParams,
       query: feedPageQuery,
@@ -1777,15 +1859,20 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   )
 
   // The number of entries behind each feed filter, for the tabs of the activity log.
-  .get('/issues/:issueId/feed/counts', async ({ params }) => countFeed(params.issueId), {
-    params: issueParams,
-    workItem: 'read',
-    response: { 200: FeedCountsResponse, ...commonErrors },
-    detail: {
-      summary: 'Count an issue feed',
-      description: "Count an issue's comments, change-log entries and time entries.",
+  .get(
+    '/issues/:issueId/feed/counts',
+    async ({ params, projectId, user }) =>
+      countFeed(params.issueId, await readsInternalComments(projectId, user)),
+    {
+      params: issueParams,
+      workItem: 'read',
+      response: { 200: FeedCountsResponse, ...commonErrors },
+      detail: {
+        summary: 'Count an issue feed',
+        description: "Count an issue's comments, change-log entries and time entries.",
+      },
     },
-  })
+  )
 
   // The stretches the issue spent in one column, oldest first, with the duration of
   // each. Entry-free and unpaged: the change log holds a handful of status entries,
@@ -1805,7 +1892,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // client opening a bar asks for [from, to), leaving `to` off for the open one.
   .get(
     '/issues/:issueId/timeline/items',
-    async ({ params, query }) => listFeedRange(params.issueId, query.from, query.to),
+    async ({ params, query, projectId, user }) =>
+      listFeedRange(
+        params.issueId,
+        query.from,
+        query.to,
+        await readsInternalComments(projectId, user),
+      ),
     {
       params: issueParams,
       query: feedRangeQuery,
@@ -1840,28 +1933,28 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       return createComment({
         issueId: params.issueId,
         actorUserId: requireUser(user).id,
-        body: body.body,
-        replyToId: body.replyToId,
+        ...body,
       });
     },
     {
       body: createCommentBody,
       params: issueParams,
-      workItem: 'edit',
+      newComment: true,
       response: { 201: FeedItemResponse, ...commonErrors },
       detail: {
         summary: 'Add a comment',
         description:
           'Add a comment to an issue. Pass replyToId to reply to an existing comment of the ' +
-          'issue. @username in the body notifies that member ' +
+          'issue. Pass internal to hide the comment from clients; a reply to an internal comment ' +
+          'is internal too. Do not repeat an internal comment in one for everyone. ' +
+          '@username in the body notifies that member ' +
           'or AI agent. Usernames are in get_project.assignees.',
         ...mcpTool('add_comment'),
       },
     },
   )
 
-  // Edits a comment's body. The author edits their own with the work_items edit
-  // the comment guard asserts; another member's only a project owner can change.
+  // Edits a comment's body. Who sees the comment does not change.
   .patch(
     '/comments/:commentId',
     async ({ params, body, user, projectId }) =>
@@ -1875,15 +1968,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         summary: 'Edit a comment',
         description:
           "Change a comment's text. Members newly mentioned in the edit are notified, and newly " +
-          'mentioned agents run. Your own comment needs work_items edit. Only a project owner ' +
-          "can change another member's comment.",
+          'mentioned agents run. Your own comment needs comments create, an internal one ' +
+          "internal_comments create. Only a project owner can change another member's comment.",
         ...mcpTool('update_comment'),
-        ...requiresPermission(['work_items', 'edit']),
       },
     },
   )
 
-  // Deletes a comment, together with its replies (they cascade on reply_to_id).
+  // Deletes a comment. Its replies cascade on reply_to_id, except on a repository issue.
   .delete(
     '/comments/:commentId',
     async ({ params, user, projectId }) => {
@@ -1898,10 +1990,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Delete a comment',
         description:
-          'Delete a comment and its replies. Your own comment needs work_items edit. Only a ' +
-          "project owner can delete another member's comment.",
+          'Delete a comment and its replies. On an issue linked to a repository issue the replies ' +
+          'stay, one level up. Your own comment needs comments create, an internal one ' +
+          "internal_comments create. Only a project owner can delete another member's comment.",
         ...mcpTool('delete_comment'),
-        ...requiresPermission(['work_items', 'edit']),
       },
     },
   )
@@ -1916,7 +2008,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     {
       body: addReactionBody,
       params: commentParams,
-      commentReaction: 'edit',
+      commentReaction: true,
       response: { 201: t.Array(CommentReactionResponse), ...commonErrors, ...errors(409) },
       detail: {
         summary: 'React to a comment',
@@ -1938,7 +2030,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
     {
       params: reactionParams,
-      commentReaction: 'edit',
+      commentReaction: true,
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Remove a reaction from a comment',

@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { agentApproval, aiAgent, db } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
 import { apiKeyApi, app, authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { joinProject } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
+import { actFor } from '#modules/agents/core/run-initiator';
+import { enqueueAgentRun } from '#modules/agents/core/run-queue';
 import { routeTools } from '#mcp/generate';
 import { ACTION_RULES, routeEffect, SIDE_ROUTES } from '../../rules';
 import { SUBJECT_SOURCES } from '../../subject-sources';
@@ -391,6 +396,26 @@ describe('what a request is about', () => {
     expect(listed.data!.items).toHaveLength(1);
   });
 
+  it('counts only the subpages an archive takes along', async () => {
+    const { asOwner, asAgent } = await setup('archive_document');
+    const docs = asOwner.projects({ projectKey }).documents;
+    const page = (await docs.post({ title: 'Handbook' })).data!;
+    await docs.post({ title: 'Onboarding', parentId: page.id });
+    const old = (await docs.post({ title: 'Old', parentId: page.id })).data!;
+    await asOwner.documents({ documentId: old.id }).archive.post({ version: old.version });
+    const ann = await joinProject(asOwner, projectKey, { name: 'Ann' });
+    const mine = await ann.api
+      .projects({ projectKey })
+      .documents.post({ title: 'Mine', parentId: page.id, isPrivate: true });
+    expect(mine.status).toBe(201);
+
+    const subject = await subjectOf(
+      asOwner,
+      asAgent.documents({ documentId: page.id }).archive.post({ version: page.version }),
+    );
+    expect(subject.cards[0].contents).toEqual([{ of: 'pages', count: 1 }]);
+  });
+
   it('asks to delete a page only once it is archived', async () => {
     const { asOwner, asAgent } = await setup('delete_document');
     const docs = asAgent.projects({ projectKey }).documents;
@@ -435,5 +460,197 @@ describe('what a request is about', () => {
       kind: 'comment',
       cards: [{ name: 'Owner', text: 'Look at this', place: 'MKT-1 Fix login' }],
     });
+  });
+
+  it('tells nothing of a call made in an internal run to who reads no internal comments', async () => {
+    const { asOwner, asAgent, columns } = await setup('update_issue');
+    const role = await createRole(asOwner, projectKey, {
+      name: 'Reader',
+      permissions: { work_items: { read: true } },
+    });
+    const reader = await joinProject(asOwner, projectKey, { roleId: role.data!.id });
+    const issueId = await addIssue(asOwner, columns[0].id, 'Fix login');
+    const [agent] = await db.select().from(aiAgent);
+    const { project } = (await asOwner.projects({ projectKey }).get()).data!;
+    for (const internal of [true, false]) {
+      const runId = await enqueueAgentRun({
+        agentId: agent!.id,
+        projectId: project.id,
+        issueId,
+        sourceActivityId: null,
+        internal,
+        prompt: 'Rename it',
+      });
+      const held = await actFor({ initiator: null, runId }, () =>
+        asAgent
+          .issues({ issueId })
+          .patch({ title: `Quoted ${internal}`, assigneeUserId: reader.userId }),
+      );
+      expect(held.status).toBe(403);
+    }
+
+    const asked = async (who: Api) =>
+      (await who['agent-approvals'].get({ query: { state: 'open' } })).data!.items.reverse();
+    for (const { id } of await asked(asOwner)) {
+      const request = asOwner['agent-approvals']({ approvalId: id });
+      expect((await request.assignee.put({ userId: reader.userId })).status).toBe(204);
+    }
+    const assignee = { assigneeUserId: reader.userId };
+    const refs = { assigneeUserId: expect.any(String), issueId: `${projectKey}-1 Fix login` };
+    expect((await asked(reader.api)).map((one) => ({ args: one.args, refs: one.refs }))).toEqual([
+      { args: { internal: true }, refs: {} },
+      { args: { issueId, title: 'Quoted false', ...assignee }, refs },
+    ]);
+    expect((await asked(asOwner))[0]).toMatchObject({
+      args: { issueId, title: 'Quoted true', ...assignee },
+      refs,
+    });
+
+    const [closed, open] = await asked(reader.api);
+    expect([closed.runId, open.runId]).toEqual([null, expect.any(Number)]);
+    // Both fail: the agent may not edit work items any more.
+    await setAgentProjectRole(asOwner, projectKey, agent!.userId, role.data!.id);
+    const comment = 'Go on';
+    for (const { id: approvalId } of [closed, open]) {
+      await asOwner['agent-approvals']({ approvalId }).decision.post({ approve: true, comment });
+    }
+    const outcome = async (who: Api, approvalId: number) => {
+      const { data } = await who['agent-approvals']({ approvalId }).get();
+      return { failed: data!.failed, comment: data!.comment, result: data!.result };
+    };
+    const told = { failed: true, comment, result: expect.stringMatching(/./) };
+    expect(await outcome(asOwner, closed.id)).toEqual(told);
+    expect(await outcome(reader.api, open.id)).toEqual(told);
+    expect(await outcome(reader.api, closed.id)).toEqual({
+      failed: true,
+      comment: null,
+      result: '',
+    });
+
+    // In another project whoever asked may read nothing internal, and still decides on the call.
+    const elsewhere = (await createProject(asOwner, { key: 'OPS', name: 'Ops' })).data!;
+    const { columns: others } = (await asOwner.projects({ projectKey: 'OPS' }).get()).data!;
+    await asOwner
+      .projects({ projectKey: 'OPS' })
+      .members.post({ userId: agent!.userId, role: 'member' });
+    const other = (
+      await asOwner
+        .projects({ projectKey: 'OPS' })
+        .issues.post({ columnId: others[0].id, title: 'Deploy' })
+    ).data!;
+    const runId = await enqueueAgentRun({
+      agentId: agent!.id,
+      projectId: project.id,
+      issueId,
+      sourceActivityId: null,
+      internal: true,
+      prompt: 'Rename it',
+    });
+    await actFor({ initiator: null, runId }, () =>
+      asAgent.issues({ issueId: other.id }).patch({ title: 'Deploy now' }),
+    );
+    const [request] = await db
+      .select({ internal: agentApproval.internal })
+      .from(agentApproval)
+      .where(eq(agentApproval.projectId, elsewhere.id));
+    expect(request).toEqual({ internal: false });
+  });
+
+  it('tells a decider who reads no internal comments only that the call is about one', async () => {
+    const { asOwner, asAgent, columns } = await setup(
+      'add_comment',
+      'add_comment_reaction',
+      'delete_attachment',
+      'delete_issue',
+    );
+    const role = await createRole(asOwner, projectKey, {
+      name: 'Client',
+      permissions: { work_items: { read: true }, comments: { create: true } },
+    });
+    const client = await joinProject(asOwner, projectKey, { roleId: role.data!.id });
+    const issueId = await addIssue(asOwner, columns[0].id, 'Fix login');
+    const onIssue = asOwner.issues({ issueId });
+    const secret = (await onIssue.comments.post({ body: 'Secret', internal: true })).data!;
+    const file = (
+      await onIssue.attachments.post({
+        file: new File(['x'], 'secret.png', { type: 'image/png' }),
+        internal: true,
+      })
+    ).data!;
+
+    const comments = asAgent.issues({ issueId }).comments;
+    const calls = [
+      () => comments.post({ body: 'New secret', internal: true }),
+      () => comments.post({ body: 'Answer to the secret', replyToId: secret.id }),
+      () => asAgent.comments({ commentId: secret.id }).reactions.post({ emoji: '👀' }),
+      () => asAgent.attachments({ publicId: file.id }).delete(),
+      () => comments.post({ body: 'Open' }),
+      () => asAgent.issues({ issueId }).delete(),
+    ];
+    for (const call of calls) expect((await call()).status).toBe(403);
+
+    const asked = async (who: Api) =>
+      (await who['agent-approvals'].get({ query: { state: 'open' } })).data!.items.reverse();
+    for (const { id } of await asked(asOwner)) {
+      const given = await asOwner['agent-approvals']({ approvalId: id }).assignee.put({
+        userId: client.userId,
+      });
+      expect(given.status).toBe(204);
+    }
+    const internal = { internal: true };
+    const shown = await asked(client.api);
+    expect(shown.map(({ args }) => args)).toEqual([
+      internal,
+      internal,
+      internal,
+      internal,
+      { issueId, body: 'Open' },
+      { issueId },
+    ]);
+    expect(JSON.stringify(shown)).not.toMatch(/secret/i);
+    expect(shown.slice(0, 4).map(({ subject }) => subject)).toEqual([null, null, null, null]);
+    const contents = (one: (typeof shown)[number]) => one.subject!.cards[0].contents;
+    expect(contents(shown[5])).toEqual([]);
+    const alone = client.api['agent-approvals']({ approvalId: shown[0].id });
+    expect((await alone.get()).data!.args).toEqual(internal);
+    expect((await asked(asOwner)).map(({ args }) => args)).toEqual([
+      { issueId, body: 'New secret', internal: true },
+      { issueId, body: 'Answer to the secret', replyToId: secret.id },
+      { commentId: secret.id, emoji: '👀' },
+      { publicId: file.id },
+      { issueId, body: 'Open' },
+      { issueId },
+    ]);
+    expect(contents((await asked(asOwner))[5])).toEqual([
+      { of: 'comments', count: 1 },
+      { of: 'files', count: 1 },
+    ]);
+
+    // The agent reads its own request, but not in work for who reads no internal comments.
+    const own = async (initiator: string | null) => {
+      const read = () => asAgent['agent-approvals']({ approvalId: shown[1].id }).get();
+      const { args, subject } = (await actFor({ initiator, runId: null }, read)).data!;
+      return { args, hasSubject: subject !== null };
+    };
+    const answer = { issueId, body: 'Answer to the secret', replyToId: secret.id };
+    expect(await own(client.userId)).toEqual({ args: internal, hasSubject: false });
+    expect((await own(null)).args).toEqual(answer);
+
+    // What the call was about stays untold once the comment is gone.
+    await asOwner.comments({ commentId: secret.id }).delete();
+    expect((await asked(client.api)).slice(0, 4).map(({ args }) => args)).toEqual(
+      Array(4).fill(internal),
+    );
+  });
+
+  it.each([1.5, 3_000_000_000])('holds a call that answers comment %p', async (replyToId) => {
+    const { asOwner, asAgent } = await setup('add_initiative_comment');
+    const initiative = await asOwner.projects({ projectKey }).initiatives.post({ title: 'Launch' });
+    const { status } = await asAgent
+      .initiatives({ initiativeId: initiative.data!.id })
+      .comments.post({ body: 'Hi', replyToId });
+    expect(status).toBe(403);
+    const list = await asOwner['agent-approvals'].get({ query: { state: 'open' } });
+    expect(list.data!.items).toHaveLength(1);
   });
 });

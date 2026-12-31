@@ -9,6 +9,7 @@ import {
 import {
   assignApproval,
   countApprovals,
+  countPageApprovals,
   decideApproval,
   getApproval,
   listApprovalActionOptions,
@@ -53,6 +54,16 @@ export function useApprovalCountsQuery(
     queryFn: () => countApprovals(scope!, channel),
     enabled: scope !== null,
     placeholderData: keepPreviousData,
+  });
+}
+
+export function usePageApprovalCountsQuery(
+  page: Pick<ApprovalListParams, 'issueId' | 'documentId'>,
+) {
+  useLiveApprovals();
+  return useQuery({
+    queryKey: qk.agentApprovalPageCounts(page),
+    queryFn: () => countPageApprovals(page),
   });
 }
 

@@ -118,6 +118,7 @@
     "toolOutput": "Salida",
     "thinking": "Pensando…",
     "waitingForRunner": "Esperando al ejecutor…",
+    "waitingForAgent": "Esperando al agente…",
     "waitingToSend": "Esperando para enviar",
     "removePending": "Quitar el mensaje",
     "title": "Chatea con {agent}",
@@ -423,5 +424,21 @@
     "title": "No se pudieron cargar los datos",
     "hint": "Comprueba tu conexión e inténtalo otra vez.",
     "retry": "Reintentar"
+  },
+  "timezonePicker": {
+    "placeholder": "Seleccionar una zona horaria",
+    "empty": "No se han encontrado zonas horarias.",
+    "groups": {
+      "America": "Américas",
+      "Europe": "Europa",
+      "Africa": "África",
+      "Asia": "Asia",
+      "Australia": "Australia",
+      "Pacific": "Pacífico",
+      "Atlantic": "Atlántico",
+      "Indian": "Océano Índico",
+      "Antarctica": "Antártida",
+      "Other": "Otra"
+    }
   }
 }

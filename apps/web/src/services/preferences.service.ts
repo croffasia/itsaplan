@@ -73,7 +73,14 @@ export function useUpdateAccountPreferences() {
       if (previous) qc.setQueryData(qk.accountPreferences, { ...previous, ...input });
       return { previous };
     },
-    onSuccess: (data) => qc.setQueryData(qk.accountPreferences, data),
+    onSuccess: (data, input) => {
+      qc.setQueryData(qk.accountPreferences, data);
+      // The first zone of an account becomes that of its first team and its cycles.
+      if (!input.timezone) return;
+      for (const queryKey of [qk.teams, qk.anyCycles, qk.anyCycle]) {
+        void qc.invalidateQueries({ queryKey });
+      }
+    },
     onError: (_err, _input, context) => {
       if (context?.previous) qc.setQueryData(qk.accountPreferences, context.previous);
     },

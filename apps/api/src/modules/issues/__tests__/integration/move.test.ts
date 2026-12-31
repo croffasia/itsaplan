@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { db, issue } from '@repo/db';
 import { eq, sql } from 'drizzle-orm';
-import { authedApi, type Api, ownWorkspaceId, createProject } from '#tests/helpers/app';
+import { app, authedApi, type Api, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { joinProject } from '#tests/helpers/members';
 
 // Moving an issue to another project of the same team: it takes the next number
 // there, its old identifier keeps resolving, and what belongs to the source project is
@@ -220,6 +221,65 @@ describe('move issue', () => {
 
     await asOwner.issues({ issueId: issue.id }).move.post({ projectId: ops.id });
     expect((await read(asOwner, other.id)).links).toEqual([]);
+  });
+
+  it('keeps a team cycle, drops what the target cannot hold and says so', async () => {
+    const owner = await signUpTestUser();
+    const asOwner = authedApi(owner.cookie);
+    await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
+    const ops = (await createProject(asOwner, { key: 'OPS', name: 'Operations' })).data!;
+    const mkt = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const cycleId = (
+      await asOwner.teams({ teamId: mkt.project.teamId })['cycle-mode'].put({
+        teamCycles: true,
+        firstCycle: { name: 'Sprint 1', startDate: day(0), endDate: day(13) },
+      })
+    ).data!.cycle!.id;
+    const initiativeId = (
+      await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+    ).data!.id;
+    await asOwner
+      .projects({ projectKey: 'OPS' })
+      .settings.patch({ features: { initiatives: false } });
+    const assignee = await joinProject(asOwner, 'MKT');
+    const issue = (
+      await asOwner.projects({ projectKey: 'MKT' }).issues.post({
+        title: 'Task',
+        columnId: mkt.columns[0]!.id,
+        cycleId,
+        initiativeId,
+        assigneeUserId: assignee.userId,
+      })
+    ).data!;
+    // A team page still reaches the issue in the target, so only the move removes the link.
+    const teamDocs = asOwner.teams({ teamId: mkt.project.teamId }).documents;
+    const page = asOwner.documents({
+      documentId: (await teamDocs.post({ title: 'Plan' })).data!.id,
+    });
+    expect((await page.issues.post({ issueId: issue.id })).status).toBe(201);
+
+    const res = await asOwner.issues({ issueId: issue.id }).move.post({ projectId: ops.id });
+    expect(res.status).toBe(200);
+    const moved = await read(asOwner, issue.id);
+    expect(moved.cycle?.id).toBe(cycleId);
+    expect(moved.initiative).toBeNull();
+    expect(moved.assigneeUserId).toBeNull();
+    expect((await page.issues.get()).data).toEqual([]);
+
+    // The route description is the move_issue tool description agents act on.
+    const docs = await app.handle(
+      new Request('http://localhost/docs/json', { headers: { cookie: owner.cookie } }),
+    );
+    const { paths } = (await docs.json()) as {
+      paths: Record<string, Record<string, { description?: string }>>;
+    };
+    const description = paths['/issues/{issueId}/move']!.post!.description!;
+    expect(description).toContain('all links to documents are dropped');
+    expect(description).toContain('A team cycle stays while the target has cycles on');
+    expect(description).toContain('The initiative stays when the caller could link it');
+    expect(description).toContain('is not a member of the target is dropped');
   });
 
   it('refuses the project the issue is in and a project of another team', async () => {

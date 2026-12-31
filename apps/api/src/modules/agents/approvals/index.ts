@@ -10,6 +10,7 @@ import { paginate } from '#shared/pagination';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { idList } from '#shared/schemas';
 import { resolveDiscussion } from '#modules/discussions/service';
+import { initiativeIssueProjects } from '#modules/initiatives/access';
 import { isAgentUser } from '../core/service';
 import { isOnWorkItems } from './access';
 import { listApprovalActionOptions, listApprovalActions } from './actions';
@@ -66,13 +67,23 @@ export const agentApprovalRoutes = new Elysia({
     async ({ query, user, request }) => {
       const { channel, limit, cursor, projectIds, teamIds, ...filter } = query;
       const { issueId, documentId, initiativeId } = filter;
+      const userId = requireUser(user).id;
       if (issueId != null) await resolveDiscussion('issue', issueId, user, request);
       if (documentId != null) await resolveDiscussion('document', documentId, user, request);
-      if (initiativeId != null) await resolveDiscussion('initiative', initiativeId, user, request);
+      let initiativeProjectIds: number[] | undefined;
+      if (initiativeId != null) {
+        const target = await resolveDiscussion('initiative', initiativeId, user, request);
+        if (target.kind === 'initiative') {
+          const { workspaceId } = target.owner;
+          const { headers } = request;
+          initiativeProjectIds = await initiativeIssueProjects(workspaceId, userId, headers);
+        }
+      }
       return listApprovals(
-        requireUser(user).id,
+        userId,
         {
           ...filter,
+          initiativeProjectIds,
           projectIds: idList(projectIds),
           teamIds: idList(teamIds),
           channelId: channelOf(channel),
@@ -89,24 +100,36 @@ export const agentApprovalRoutes = new Elysia({
           'List the actions agents asked a person to approve, newest first: the ones that wait ' +
           'for you, that an agent asked for while it worked for you, and every one of the teams ' +
           'you run and the projects you own. By an issue, a page or an initiative it also lists ' +
-          'those its comments tell of, without what the agent sent if you cannot open the request.',
+          'those its comments tell of, for an initiative also the comments of its issues in the ' +
+          'projects you can read, without what the agent sent if you cannot open the request.',
       },
     },
   )
 
   .get(
     '/agent-approvals/count',
-    ({ query, user }) =>
-      countApprovals(requireUser(user).id, {
+    async ({ query, user, request }) => {
+      const { issueId, documentId } = query;
+      if (issueId != null) await resolveDiscussion('issue', issueId, user, request);
+      if (documentId != null) await resolveDiscussion('document', documentId, user, request);
+      return countApprovals(requireUser(user).id, {
         workspaceId: query.workspaceId,
         projectIds: idList(query.projectIds),
         teamIds: idList(query.teamIds),
+        issueId,
+        documentId,
         channelId: channelOf(query.channel),
-      }),
+      });
+    },
     {
       query: countApprovalsQuery,
-      response: { 200: ApprovalCountResponse, ...errors(400, 401) },
-      detail: { summary: 'Count approval requests' },
+      response: { 200: ApprovalCountResponse, ...commonErrors },
+      detail: {
+        summary: 'Count approval requests',
+        description:
+          'Count the requests you can open. By an issue or a page it counts those about it and ' +
+          'those its comments tell of.',
+      },
     },
   )
 

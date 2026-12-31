@@ -260,3 +260,24 @@ describe('StickerEditor links', () => {
     assert.equal(updates, 1);
   });
 });
+
+describe('StickerEditor task lists', () => {
+  it('keeps plain items that stand before tasks out of the task list', () => {
+    const editor = createEditor('- plain\n\n- [ ] open\n- [x] done');
+    assert.deepEqual(
+      [...editor.view.dom.children].map((list) => [
+        list.getAttribute('data-type'),
+        [...list.querySelectorAll('p')].map((item) => item.textContent),
+      ]),
+      [
+        [null, ['plain']],
+        ['taskList', ['open', 'done']],
+      ],
+    );
+  });
+
+  it('writes tasks back without blank lines between them', () => {
+    const editor = createEditor('- [ ] open\n- [x] done');
+    assert.equal(editor.storage.markdown.getMarkdown(), '- [ ] open\n- [x] done');
+  });
+});

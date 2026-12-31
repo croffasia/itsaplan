@@ -102,9 +102,12 @@ export interface AgentApproval {
   decidedBy: ApprovalPerson | null;
   decidedAt: string | null;
   comment: string | null;
-  // Why the approved action failed. Null while it is being done, empty once it succeeded.
+  // Why the approved action failed. Null while it is being done or once it was cut off, empty
+  // once it succeeded.
   result: string | null;
   failed: boolean;
+  // Approved, and its call never answered: the api stopped while it ran.
+  isCutOff: boolean;
   canDecide: boolean;
   // False for one seen only by a comment that tells of it: what the agent sent is left out.
   canOpen: boolean;
@@ -162,6 +165,12 @@ export const listApprovals = (
 export const countApprovals = (scope: InboxScope, channel?: ApprovalListParams['channel']) => {
   const query = new URLSearchParams(scopeQuery(scope));
   if (channel != null) query.set('channel', String(channel));
+  return request<ApprovalCounts>(`/agent-approvals/count?${query}`);
+};
+
+export const countPageApprovals = (page: Pick<ApprovalListParams, 'issueId' | 'documentId'>) => {
+  const query = new URLSearchParams();
+  for (const [key, id] of Object.entries(page)) if (id != null) query.set(key, String(id));
   return request<ApprovalCounts>(`/agent-approvals/count?${query}`);
 };
 

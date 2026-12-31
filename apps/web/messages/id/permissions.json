@@ -3,6 +3,9 @@
   "canView": "Dapat melihat",
   "resources": {
     "work_items": "Item pekerjaan",
+    "comments": "Komentar",
+    "internal_comments": "Komentar internal",
+    "attachments": "Lampiran",
     "initiatives": "Inisiatif",
     "global_initiatives": "Inisiatif global",
     "cycles": "Cycle",

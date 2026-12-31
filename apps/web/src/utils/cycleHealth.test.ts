@@ -13,6 +13,7 @@ function cycle(status: Cycle['status'], completed: number, total: number, cancel
     goal: '',
     startDate: '2026-03-01',
     endDate: '2026-03-05',
+    timezone: 'UTC',
     completedAt: null,
     status,
     createdAt: '',

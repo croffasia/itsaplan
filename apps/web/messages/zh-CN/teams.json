@@ -1109,6 +1109,9 @@
     "managerOnly": "由团队所有者和管理者以及工作区管理者更改。",
     "on": "开启",
     "off": "关闭",
+    "timezone": "时区",
+    "timezoneHint": "周期在此时区的午夜开始和结束。",
+    "timezoneSaved": "时区已保存",
     "pastKept": "已完成的周期保持不变。",
     "switchOn": {
       "title": "切换到团队周期",

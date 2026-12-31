@@ -205,7 +205,9 @@ Without it, that run is the project's work.
 ## With the runner
 
 With `listen`, `@itsaplan/runner` is the endpoint. It receives the tasks on a port and
-runs them with a coding agent CLI, the same as when it polls. See
+runs them with a coding agent CLI, the same as when it polls. If the instance sends a newer
+attempt while a task waits for a slot, the runner keeps its place and uses the newer attempt.
+It ignores repeat deliveries while the task runs. See
 [Receiving tasks on a port](https://github.com/croffasia/itsaplan/blob/main/packages/runner/README.md#receiving-tasks-on-a-port).
 
 ## Example: AWS Lambda

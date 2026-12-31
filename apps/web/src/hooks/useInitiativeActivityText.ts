@@ -36,6 +36,10 @@ export function useInitiativeActivityText() {
         return to ? t('targetDateSet', { date: fmtDate(to) }) : t('targetDateRemoved');
       case 'team':
         return to ? t('teamSet', { team: to }) : t('teamRemoved');
+      case 'label_add':
+        return t('labelAdded', { label: to ?? '' });
+      case 'label_remove':
+        return t('labelRemoved', { label: from ?? '' });
       default:
         return a.action ?? '';
     }

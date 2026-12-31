@@ -83,6 +83,8 @@ export const INITIATIVE_ACTION_ICON: Record<string, LucideIcon> = {
   start_date: Calendar,
   target_date: Calendar,
   team: Users,
+  label_add: Tag,
+  label_remove: Tag,
 };
 
 // The icon of each change of a Docs page a discussion shows.

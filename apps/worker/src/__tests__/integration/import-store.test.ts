@@ -466,6 +466,17 @@ describe('createLocalCycleAndRecord', () => {
     expect(row).toMatchObject({ projectId, teamId: null, name: 'S1' });
   });
 
+  it('maps concurrent imports for the same dates to one cycle', async () => {
+    const { projectId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const results = await Promise.all([
+      createLocalCycleAndRecord(jobId, 'c1', projectId, sprint('A')),
+      createLocalCycleAndRecord(jobId, 'c2', projectId, sprint('B')),
+    ]);
+    expect(results[0]!.id).toBe(results[1]!.id);
+    expect(results.filter((r) => r!.parallelTo === null)).toHaveLength(1);
+  });
+
   it("runs in the team's time zone, which its issues join it in", async () => {
     const { projectId, userId, columnId } = await makeProject();
     const teamId = await projectTeamId(projectId);

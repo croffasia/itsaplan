@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { cycle, db, team as teamTable } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -59,6 +59,36 @@ async function switchOn(api: Api, teamId: number, start = 0, end = 13) {
 describe('team cycles', () => {
   beforeEach(resetDb);
   afterEach(clearLimits);
+
+  for (const scope of ['team', 'project']) {
+    it(`allows only one of two overlapping ${scope} cycles created together`, async () => {
+      const { api, teamId } = await setup();
+      if (scope === 'team') await switchOn(api, teamId);
+      const cycles =
+        scope === 'team'
+          ? api.teams({ teamId }).cycles
+          : api.projects({ projectKey: 'MKT' }).cycles;
+      const pending = await db.transaction(async (tx) => {
+        await tx.select().from(teamTable).where(eq(teamTable.id, teamId)).for('update');
+        const a = cycles.post(sprint('A', 14, 20));
+        const b = cycles.post(sprint('B', 20, 24));
+        for (let n = 0; n < 200; n++) {
+          const [row] = await tx.execute(sql`
+            SELECT count(*) AS waiting FROM pg_locks WHERE NOT granted AND
+              (pg_backend_pid() = ANY(pg_blocking_pids(pid)) OR EXISTS (
+                SELECT 1 FROM unnest(pg_blocking_pids(pid)) AS blocker
+                WHERE pg_backend_pid() = ANY(pg_blocking_pids(blocker))
+              ))
+          `);
+          if (Number(row.waiting) >= 2) return [a, b];
+          await Bun.sleep(10);
+        }
+        throw new Error('Expected both requests to wait for the team');
+      });
+      const results = await Promise.all(pending);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
+    });
+  }
 
   it('keeps project cycles until the team switches', async () => {
     const { api, teamId } = await setup();

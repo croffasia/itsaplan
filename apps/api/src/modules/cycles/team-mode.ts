@@ -1,12 +1,12 @@
 import { db, cycle, issue, project, projectColumn, team, type DbExecutor } from '@repo/db';
 import { and, eq, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
+import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 import { transferCycleIssues } from '#modules/issues/service';
 import {
   FINISHED,
   TODAY,
   createCycle,
-  ownerTimezone,
   todayIn,
   type CycleRow,
   type NewCycleInput,
@@ -116,15 +116,15 @@ export async function setTeamCycles(
   actorUserId: string,
 ): Promise<ModeSwitched> {
   if (on && !firstCycle) throw new HttpError(400, 'Set up the first team cycle to switch');
-  if (on && firstCycle!.endDate < todayIn(await ownerTimezone({ teamId })))
-    throw new HttpError(400, 'The first team cycle must not have ended');
   const switched = await db.transaction(async (tx) => {
     const [locked] = await tx
-      .select({ teamCycles: team.teamCycles })
+      .select({ teamCycles: team.teamCycles, timezone: team.timezone })
       .from(team)
       .where(eq(team.id, teamId))
       .for('update');
     if (!locked) throw new HttpError(404, 'Team not found');
+    if (on && firstCycle!.endDate < todayIn(locked.timezone ?? DEFAULT_TIMEZONE))
+      throw new HttpError(400, 'The first team cycle must not have ended');
     if (locked.teamCycles === on) return null;
     for (const { id } of (await closing(teamId, on, tx)).running) {
       if (!(await claimRollover(tx, id)))
@@ -166,10 +166,4 @@ export async function setTeamCycles(
     moved += await transferCycleIssues(projectIds, finished.id, opened?.id ?? null, actorUserId);
   }
   return { teamCycles: on, cycle: opened, moved };
-}
-
-export async function createTeamCycle(teamId: number, input: NewCycleInput): Promise<CycleRow> {
-  if (!(await teamMode(teamId)))
-    throw new HttpError(409, 'The team plans in cycles of each project');
-  return createCycle({ teamId }, input);
 }

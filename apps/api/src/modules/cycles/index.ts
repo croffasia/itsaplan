@@ -90,7 +90,7 @@ import {
   type CycleGroupWindow,
   type CycleStatus,
 } from './service';
-import { createTeamCycle, previewModeChange, setTeamCycles } from './team-mode';
+import { previewModeChange, setTeamCycles } from './team-mode';
 import { setTeamTimezone } from './timezone';
 
 function projectIds(value?: string): number[] | null {
@@ -295,8 +295,6 @@ export const cycleRoutes = new Elysia({
     '/projects/:projectKey/cycles',
     async ({ project, body, user, request, set }) => {
       await assertProjectCycles(project, user, 'create', request.headers);
-      if (project.teamCycles)
-        throw new HttpError(409, "The project plans in its team's cycles: create a team cycle");
       set.status = 201;
       return createCycle({ projectId: project.id }, body);
     },
@@ -323,7 +321,7 @@ export const cycleRoutes = new Elysia({
     async ({ params, body, user, request, set }) => {
       await assertTeamCycles(params.teamId, user, 'create', request, 'Team not found');
       set.status = 201;
-      return createTeamCycle(params.teamId, body);
+      return createCycle({ teamId: params.teamId }, body);
     },
     {
       params: teamParams,

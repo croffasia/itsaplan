@@ -118,7 +118,16 @@ export const listDocumentsQuery = t.Object({
 const documentFields = {
   title: t.Optional(t.String({ maxLength: 255 })),
   content: t.Optional(t.String({ maxLength: 250_000 })),
-  contentJson: t.Optional(t.Nullable(t.Record(t.String(), t.Any()))),
+  contentJson: t.Optional(
+    t.Nullable(
+      t.Record(t.String(), t.Any(), {
+        description:
+          'The editor JSON of the same text as content. An object is accepted only together ' +
+          'with content (400 otherwise). Without an object the api stores the JSON of content, ' +
+          'or of the stored Markdown when null is sent alone.',
+      }),
+    ),
+  ),
   icon: t.Optional(t.Nullable(t.String({ maxLength: 64 }))),
   cover: t.Optional(
     t.Nullable(

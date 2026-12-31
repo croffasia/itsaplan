@@ -236,6 +236,7 @@ describe('document assets', () => {
 
     const embedded = await asOwner.documents({ documentId: page.id }).patch({
       version: page.version,
+      content: `![note.txt](${added.data!.embedUrl})`,
       contentJson: {
         type: 'doc',
         content: [{ type: 'image', attrs: { src: added.data!.embedUrl } }],

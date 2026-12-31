@@ -73,6 +73,22 @@ describe('parseGithubSkillUrl', () => {
     });
   });
 
+  it('decodes a folder name with a space or a non-ASCII letter', () => {
+    const spaced = parseGithubSkillUrl('https://github.com/o/r/tree/main/skills/my%20skill');
+    expect(spaced.subpath).toBe('skills/my skill');
+    expect(parseGithubSkillUrl('https://github.com/o/r/tree/main/caf%C3%A9').subpath).toBe('café');
+    expect(parseGithubSkillUrl('https://github.com/o/r/tree/main/café').subpath).toBe('café');
+  });
+
+  it('rejects an encoded slash that leaves the repository', () => {
+    expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/main/a%2F..%2F..%2Fx')).toThrow();
+    expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/a%2F..%2F..%2Fx')).toThrow();
+  });
+
+  it('rejects a malformed percent-encoding', () => {
+    expect(() => parseGithubSkillUrl('https://github.com/o/r/tree/main/%E0%A4%A')).toThrow();
+  });
+
   it('rejects a non-https URL', () => {
     expect(() => parseGithubSkillUrl('http://github.com/o/r')).toThrow();
   });

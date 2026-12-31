@@ -149,9 +149,16 @@ export function parseGithubSkillUrl(url: string): GithubSkillLocation {
   if (marker !== 'tree' && marker !== 'blob') {
     throw new HttpError(400, 'GitHub URL must point at a repo, a /tree/ folder, or a /blob/ file');
   }
-  const ref = parts[3];
+  // The URL percent-encodes a space or a non-ASCII letter; the repository file tree does not.
+  let segments: string[];
+  try {
+    segments = parts.slice(3).map((seg) => decodeURIComponent(seg));
+  } catch {
+    throw new HttpError(400, 'Invalid GitHub URL');
+  }
+  const ref = sanitizeSubpath(segments[0] ?? '');
   if (!ref) throw new HttpError(400, 'GitHub URL is missing a branch or ref');
-  const rest = parts.slice(4);
+  const rest = segments.slice(1);
   // A blob URL names a file; import the folder that contains it.
   const subpath = marker === 'blob' ? rest.slice(0, -1).join('/') : rest.join('/');
   return { owner, repo, ref, subpath: sanitizeSubpath(subpath) };

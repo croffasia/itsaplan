@@ -277,7 +277,8 @@ Config and secret changes trigger a rolling restart automatically (the deploymen
 ConfigMap and Secret). With `existingSecret`, a change to that Secret does not; see
 [Secrets in production](#secrets-in-production).
 
-A change to `secrets.*` also restarts RustFS. Attachments are unavailable until it is ready again.
+A change to `secrets.s3AccessKeyId` or `secrets.s3SecretAccessKey` also restarts RustFS. Attachments
+are unavailable until it is ready again.
 
 ## Uninstalling
 

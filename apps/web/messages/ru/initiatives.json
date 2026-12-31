@@ -26,7 +26,7 @@
     "chip": "Глобальная",
     "tooltipTitle": "Глобальная инициатива",
     "tooltipProjects": "Содержит задачи из {projects}.",
-    "tooltipNoProjects": "Задач пока нет."
+    "tooltipNoProjects": "В видимых вам проектах задач нет."
   },
   "dates": {
     "from": "С {date}",

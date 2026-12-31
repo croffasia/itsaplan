@@ -26,7 +26,7 @@
     "chip": "Global",
     "tooltipTitle": "Globale Initiative",
     "tooltipProjects": "Enthält Vorgänge aus {projects}.",
-    "tooltipNoProjects": "Enthält noch keine Vorgänge."
+    "tooltipNoProjects": "Enthält keine Vorgänge in den Projekten, die Sie sehen können."
   },
   "dates": {
     "from": "Ab {date}",

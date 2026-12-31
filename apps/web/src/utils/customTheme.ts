@@ -1,8 +1,9 @@
 // Builds every color token of the app from the three values of a custom theme. Text
 // and the colors that carry meaning are moved in OKLCH lightness only, hue kept, until
-// they meet the APCA targets of DESIGN.md: Lc 75 for text, 70 and 64 for the two quieter
-// text levels on light, 60 and 46 on dark, 60 for small state text, 45 for the red that is
-// both text and a button fill, 30 for the focus ring and icons.
+// they meet these APCA targets, each at or above the minimum in DESIGN.md: Lc 75 for
+// text, 70 and 64 for the two quieter text levels on light, 60 and 46 on dark, 60 for
+// small state text, 45 for the red that is both text and a button fill, 30 for the focus
+// ring and icons.
 
 export interface CustomTheme {
   accent: string;

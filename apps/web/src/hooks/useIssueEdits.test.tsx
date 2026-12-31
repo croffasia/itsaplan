@@ -125,4 +125,17 @@ describe('useIssueEdits', () => {
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
     assert.equal(answerGets.length, 1);
   });
+
+  it('leaves the cycles of the issue loading when a label is picked', async () => {
+    const client = await renderIssue([1]);
+    void client.prefetchQuery({
+      queryKey: qk.issueCycles(7),
+      queryFn: () => new Promise(() => {}),
+    });
+    assert.equal(client.getQueryState(qk.issueCycles(7))?.fetchStatus, 'fetching');
+
+    await act(async () => edits.toggleLabel(2));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    assert.equal(client.getQueryState(qk.issueCycles(7))?.fetchStatus, 'fetching');
+  });
 });

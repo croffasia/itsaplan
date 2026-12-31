@@ -19,14 +19,15 @@ export function useIssueEdits(projectRef: string, issueId: number, issue: IssueD
 
   // The label picker stays open and each pick sends the whole list, so the list is kept
   // in the cache at once: the next pick builds on it before the issue is fetched again.
-  // A fetch already in flight would answer with the older list, so it is cancelled first.
+  // A fetch of the issue already in flight would answer with the older list, so it is
+  // cancelled first. Only that one: the queries under its prefix keep loading.
   function toggleLabel(id: number) {
     const current = qc.getQueryData<IssueDetail>(qk.issue(issueId)) ?? issue;
     if (!current) return;
     const next = current.labelIds.includes(id)
       ? current.labelIds.filter((x) => x !== id)
       : [...current.labelIds, id];
-    void qc.cancelQueries({ queryKey: qk.issue(issueId) });
+    void qc.cancelQueries({ queryKey: qk.issue(issueId), exact: true });
     qc.setQueryData<IssueDetail>(qk.issue(issueId), (old) => old && { ...old, labelIds: next });
     patch({ labelIds: next });
   }

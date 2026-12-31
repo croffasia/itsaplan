@@ -22,11 +22,11 @@ until later.
 ## Steps
 
 1. Open the project's **Settings → Import/Export** and choose **Linear** under Source.
-2. Paste the API key, then **Test connection**. This checks the key live against Linear and
+2. Paste the API key, then **Connect**. This checks the key live against Linear and
    lists the teams it can see, each with its projects — nothing is saved yet at this point.
 3. Pick the team, then **Entire team**, one of its projects, or **Issues with no project**.
    The team's workflow states appear for review (see below), with
-   a choice for how to handle an unmatched assignee or comment author.
+   a choice for comments whose author is not a member of this project.
 4. **Start import.** The job appears in the list below, in the background. You can leave the
    page and come back — it keeps running, and you can pause, resume, or cancel it from the
    same list at any time.
@@ -97,8 +97,11 @@ titles and code comments names the same issue here as in Linear.
   with its own sub-issues.
 - **Priority** — Urgent, High, Medium, and Low keep their level; No priority stays empty.
 - **Assignees and comment authors** — matched to an existing project member by email. It is
-  never assigned to the wrong person, and no placeholder account is created; what happens
-  when no member has that email is a choice you make in the mapping review step below.
+  never assigned to the wrong person, and no placeholder account is created. An assignee whose
+  email matches no member is left empty. What happens to a comment whose author matches no
+  member is a choice you make in the mapping review step below.
+- **Status history** — when each issue entered each state in Linear. An issue's status
+  timeline and completed time follow Linear's dates.
 - **Comments** — body, reply threading, original author, and original date. A comment
   posted by an integration (GitHub, Slack, and so on) keeps the integration's name as its
   author.
@@ -112,7 +115,16 @@ titles and code comments names the same issue here as in Linear.
 - **Cycles** — with their start and end dates. A cycle with no name is named after its
   number, for example `Cycle 3`. Two cycles with the same name are kept apart: the repeated
   name becomes `<name> (Cycle <number>)`. Every cycle of the team is created, whether or not an
-  imported issue belongs to it.
+  imported issue belongs to it, except in these cases:
+  - Two cycles of a project never share a day. A cycle that meets another one on its first or
+    last day gives up that day.
+  - A cycle that runs at the same time as another cycle of the project is not created. Its
+    issues go to that other cycle.
+  - When the target team plans in **Team cycles**, the import creates no cycle. A cycle joins
+    the team cycle with the same name that is not finished and not past its end date. Without
+    one, its issues come without a cycle.
+
+  The job's log names each cycle that went to another cycle or was left out.
 - **Issue relations** — "blocks", "related", and "duplicate", each once and in its original
   direction, when both issues are part of the same import.
 - **Links attached to an issue** (a GitHub pull request, a URL, including archived link
@@ -140,8 +152,6 @@ titles and code comments names the same issue here as in Linear.
 ## What is not imported
 
 - **Estimates, SLAs, reactions, subscribers (watchers), and activity history.**
-- **Completed and canceled times.** An issue keeps its state, which places it in the right
-  column, but not the time it was completed or canceled.
 - **Project milestones, project updates, project documents, Linear initiatives, and custom
   views.** A Linear project's own labels and priority are not copied to its initiative.
 - **Archived state.** An archived Linear issue is imported as an ordinary issue in its state.
@@ -165,18 +175,21 @@ Completed, and Canceled types map to the same categories, Triage to Backlog, and
 Canceled. Change any row that reads wrong before starting the import — a state you don't
 change keeps the automatic mapping.
 
-The same screen has one more choice: what happens to an assignee or comment author whose
-email matches no member of this project. "Leave unassigned" (the default) imports the issue
-or comment anyway, with that field empty. "Skip the assignment or comment" leaves an issue's
-assignee empty the same way, but drops a comment entirely rather than importing it with no
-attributed author. A comment from an integration has no email to match, so it is always
-imported under the integration's name.
+The same screen has one more choice, **Comments by people who aren't project members**: what
+happens to a comment whose author's email matches no member of this project.
+
+- **Import** (the default) imports the comment under the author's Linear name, linked to no
+  member.
+- **Don't import** leaves the comment out. The job's log counts each comment left out.
+
+The choice does not affect assignees. A comment from an integration has no email to match, so
+it is always imported under the integration's name.
 
 ## Rate limits are real, and the import waits them out
 
 Linear allows each API key a fixed number of requests, and of query complexity, per hour. A
 project of any real size can reach that limit, and the job pauses to wait it out — you will
-see "The source's rate limit was reached. Retrying in Ns." in the job list when this happens.
+see "The source hit its request limit. Retrying in Ns." in the job list when this happens.
 This is normal, not a failure; the import resumes on its own once Linear's limit resets,
 which can take up to an hour. A large project can take a long time to finish for this reason
 alone.

@@ -101,7 +101,7 @@ change keeps the automatic category.
 ## Rate limits
 
 Trello allows each token 100 requests every 10 seconds. When the import reaches that limit, it
-waits 10 seconds and continues. The job list then shows "The source's rate limit was reached.
+waits 10 seconds and continues. The job list then shows "The source hit its request limit.
 Retrying in Ns." This is normal, not a failure.
 
 ## Pausing, resuming, canceling, and running it again

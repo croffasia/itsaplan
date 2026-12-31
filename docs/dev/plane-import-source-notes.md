@@ -159,18 +159,14 @@ conversion to markdown. That means description handling can't be a pure function
 during Create — it may need a pass revisited during Attachments. Not yet designed; flagged here
 so it isn't discovered mid-implementation.
 
-## Comments — not yet placed in the phase design
+## Comments
 
 `GET .../work-items/{id}/comments/` is a real, working, unpaginated array endpoint
 (`comment_html`, `comment_stripped`, `created_by`, `created_at`, ...) — the one work item
 checked here had zero comments, so its shape wasn't fully exercised, but the endpoint itself is
-confirmed live. **The phase list posted to #253 (Discover → Create → Link → Attachments → Done)
-has nowhere for comments to go.** They need either their own phase (most likely between Create
-and Link, since a comment can itself contain a cross-reference needing the same second-pass
-resolution as description text) or an explicit decision that comments don't migrate in v1 — but
-right now the design implies neither, silently. Comments also carry `created_by`, which needs
-the same unmatched-user policy as `assignees` do. On a 488-issue project, comments plausibly
-outnumber issues — this isn't a minor omission to patch in later.
+confirmed live. The import reads an issue's comments in the Create step, with the issue. A
+comment whose author matches no project member follows the job's unmatched-user policy; see
+[plane-import.md](plane-import.md).
 
 ## Idempotency vs. re-run — resume and re-run are different problems
 
@@ -219,7 +215,7 @@ exposes. Plane's own UI reportedly offers CSV/XLSX export for work items, which 
 spreadsheet of rows losing relations, comments, attachments, and cycle membership — the same
 shape (and the same limitations) as this app's own file importer (#228) already handles, not a
 shortcut past it. The REST-walking approach isn't a fallback; it's the only path, and it's the
-same machinery Linear and Jira will need anyway.
+same machinery the Linear reader uses.
 
 ## Modules — 30 of them, real usage, a concrete answer rather than more investigation
 
@@ -245,8 +241,7 @@ start_after, finish_before, finish_after`. Three map cleanly onto itsaplan's `is
 
 The other four (`start_before/after`, `finish_before/after`) are Gantt-style scheduling
 dependencies with no destination in itsaplan's schema at all — not a translation problem, an
-absent concept. Add to the does-not-migrate list, or collapse to `relates` as a lossy
-best-effort (undecided — see open questions).
+absent concept. The import drops them; see [plane-import.md](plane-import.md).
 
 There is also a separate **custom relation definitions** system
 (`work_item_relation_definitions.py`, `CreateWorkItemCustomRelation`) — workspaces can define
@@ -360,6 +355,5 @@ against a different Plane instance (or version) where the endpoint actually resp
   built-in relation types.
 - A real 429 response's exact headers (only ever saw a normal 200 with remaining/reset).
 - Milestones' actual field shape — not pulled (modules already resolved above).
-- Linear (GraphQL cursor shape, attachment auth) and Jira (REST pagination token, ADF shape) —
-  not started; same source-code-first approach applies once there's an SDK or OpenAPI spec to
-  read for each.
+- Jira (REST pagination token, ADF shape) — not pulled; the same source-code-first approach
+  applies once there's an SDK or OpenAPI spec to read.

@@ -1,8 +1,8 @@
 import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
 import { guards } from '#shared/guards';
-import { HttpError } from '#shared/lib';
-import { commonErrors } from '#shared/responses';
+import { HttpError, rethrowDuplicate } from '#shared/lib';
+import { commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import {
   IssueTemplateListResponse,
@@ -42,13 +42,17 @@ export const issueTemplateRoutes = new Elysia({
   .post(
     '/projects/:projectKey/issue-templates',
     async ({ project, body, set }) => {
-      set.status = 201;
-      return createIssueTemplate(project.id, body);
+      try {
+        set.status = 201;
+        return await createIssueTemplate(project.id, body);
+      } catch (err) {
+        rethrowDuplicate(err, 'issue template');
+      }
     },
     {
       body: createIssueTemplateBody,
       permission: ['issue_templates', 'create'],
-      response: { 201: IssueTemplateResponse, ...commonErrors },
+      response: { 201: IssueTemplateResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Create an issue template',
         description:
@@ -62,7 +66,12 @@ export const issueTemplateRoutes = new Elysia({
   .patch(
     '/projects/:projectKey/issue-templates/:templateId',
     async ({ project, params, body }) => {
-      const template = await updateIssueTemplate(project.id, params.templateId, body);
+      let template;
+      try {
+        template = await updateIssueTemplate(project.id, params.templateId, body);
+      } catch (err) {
+        rethrowDuplicate(err, 'issue template');
+      }
       if (!template) throw new HttpError(404, 'Issue template not found');
       return template;
     },
@@ -70,7 +79,7 @@ export const issueTemplateRoutes = new Elysia({
       body: updateIssueTemplateBody,
       params: templateParams,
       permission: ['issue_templates', 'edit'],
-      response: { 200: IssueTemplateResponse, ...commonErrors },
+      response: { 200: IssueTemplateResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Update an issue template',
         description:

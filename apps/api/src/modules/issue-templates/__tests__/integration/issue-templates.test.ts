@@ -142,7 +142,13 @@ describe('issue-templates', () => {
     it('rejects a name the project already uses', async () => {
       const { asOwner } = await setupProject();
       await templates(asOwner).post({ name: 'Bug report' });
-      expect((await templates(asOwner).post({ name: 'Bug report' })).status).toBe(409);
+
+      const res = await templates(asOwner).post({ name: 'Bug report' });
+
+      expect(res.status).toBe(409);
+      expect(res.error?.value).toMatchObject({
+        error: 'An issue template with this name already exists.',
+      });
     });
 
     it('rejects a preset that belongs to another project', async () => {
@@ -232,6 +238,19 @@ describe('issue-templates', () => {
         name: 'Moved',
       });
       expect(updated.status).toBe(404);
+    });
+
+    it('rejects a rename onto a name the project already uses', async () => {
+      const { asOwner } = await setupProject();
+      await templates(asOwner).post({ name: 'Bug report' });
+      const other = (await templates(asOwner).post({ name: 'Feature request' })).data!;
+
+      const res = await templates(asOwner)({ templateId: other.id }).patch({ name: 'Bug report' });
+
+      expect(res.status).toBe(409);
+      expect(res.error?.value).toMatchObject({
+        error: 'An issue template with this name already exists.',
+      });
     });
   });
 

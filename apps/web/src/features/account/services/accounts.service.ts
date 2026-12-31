@@ -94,9 +94,8 @@ export function useGoogleAvailable(): boolean {
   return useAuthConfigQuery().data?.google ?? false;
 }
 
-// The password credential counts as a sign-in method, so disconnecting the last
-// social provider is only safe when one exists. better-auth reports it as an account
-// with providerId 'credential'.
+// Whether the account has a password. better-auth reports it as an account with
+// providerId 'credential'. It is a way to sign in only while the instance accepts passwords.
 export function hasPasswordCredential(accounts: LinkedAccount[]): boolean {
   return accounts.some((a) => a.providerId === 'credential');
 }

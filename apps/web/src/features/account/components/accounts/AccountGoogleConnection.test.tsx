@@ -132,6 +132,13 @@ describe('AccountGoogleConnection', () => {
     assert.equal(button(labels.disconnect), null);
     assert.equal(button(labels.setPasswordFirst), null);
     assert.ok(text().includes(labels.onlyWayIn));
+
+    setUp({ emailPassword: false, emailEnabled: true }, ['google']);
+    await render();
+
+    assert.equal(button(labels.disconnect), null);
+    assert.equal(button(labels.setPasswordFirst), null);
+    assert.ok(text().includes(labels.onlyWayIn));
   });
 
   it('mails an account without a password a link to set one', async () => {

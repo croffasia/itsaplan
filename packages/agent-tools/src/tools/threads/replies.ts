@@ -22,7 +22,7 @@ export const threadsListReplies: CustomToolEntry = {
     reverse: z
       .boolean()
       .optional()
-      .describe('true for oldest-first, false (default) for newest-first.'),
+      .describe('true (default) for newest-first, false for oldest-first.'),
     fields: graphFields()
       .optional()
       .describe('Comma-separated fields per reply. Defaults to a broad set.'),
@@ -52,7 +52,7 @@ export const threadsGetConversation: CustomToolEntry = {
     reverse: z
       .boolean()
       .optional()
-      .describe('true for oldest-first, false (default) for newest-first.'),
+      .describe('true (default) for newest-first, false for oldest-first.'),
     fields: graphFields()
       .optional()
       .describe('Comma-separated fields per reply. Defaults to a broad set.'),
@@ -110,20 +110,20 @@ export const threadsListUserReplies: CustomToolEntry = {
   },
 };
 
-// Pending replies awaiting approval on posts with a restricted reply audience.
+// Replies held for approval on a post created with reply approvals on.
 export const threadsPendingReplies: CustomToolEntry = {
   key: 'threads_pending_replies',
   group: 'Replies',
   label: 'Threads List Pending Replies',
   scopes: ['threads_basic', 'threads_read_replies'],
   description:
-    "List pending replies awaiting your approval on a post with a restricted reply audience, by the post's media id.",
+    "List the replies held for your approval on a post created with reply approvals on, by the post's media id. Lists both pending and ignored replies unless approvalStatus picks one.",
   inputSchema: z.object({
     mediaId: threadsId('mediaId').describe('Media id of the post whose pending replies to list.'),
     reverse: z
       .boolean()
       .optional()
-      .describe('true (default) for oldest-first, false for newest-first.'),
+      .describe('true (default) for newest-first, false for oldest-first.'),
     approvalStatus: z
       .enum(['pending', 'ignored'])
       .optional()

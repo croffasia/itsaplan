@@ -112,6 +112,24 @@ describe('threads', () => {
     expect(sent.searchParams.get('auto_publish_text')).toBeNull();
   });
 
+  // The API reads reverse=true, its default, as newest first, and approve=false as
+  // ignore, which a later approve can undo.
+  it('describes the reply order and the pending reply actions as the API applies them', () => {
+    for (const tool of [threadsListReplies, threadsGetConversation, threadsPendingReplies]) {
+      const reverse = (tool.inputSchema as z.ZodObject).shape.reverse as z.ZodType;
+      expect({ tool: tool.key, reverse: reverse.description }).toEqual({
+        tool: tool.key,
+        reverse: 'true (default) for newest-first, false for oldest-first.',
+      });
+    }
+    const { approve } = (threadsManagePendingReply.inputSchema as z.ZodObject).shape;
+    expect((approve as z.ZodType).description).toBe(
+      'true to approve the pending reply, false to ignore it.',
+    );
+    expect(threadsManagePendingReply.description).toContain('can still be approved');
+    expect(threadsPendingReplies.description).toContain('reply approvals on');
+  });
+
   it('accepts the default field sets in every field list', () => {
     expect(fieldInputs.length).toBeGreaterThan(0);
     const defaults = [

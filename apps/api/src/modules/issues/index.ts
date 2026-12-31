@@ -651,8 +651,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           "Search a project's issues by text in titles, descriptions, comments and custom " +
           'fields. A hit holds every word of q; when no issue does, hits hold some of them. ' +
-          'A hit found in the description or a comment, and not in its title, carries the ' +
-          'matching text in snippet. A hit found only in a custom field has no snippet.',
+          'A hit carries in snippet the text around a query word its title lacks, from the ' +
+          'description or a comment. A hit found only in a custom field has no snippet.',
         ...mcpCompactTool('search_issues', issueHitCompact),
       },
     },

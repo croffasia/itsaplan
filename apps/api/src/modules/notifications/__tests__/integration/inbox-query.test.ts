@@ -51,7 +51,15 @@ describe('inbox query', () => {
 
   it('serves the first page for a cursor it did not give', async () => {
     const { member } = await inboxWithTwo();
-    for (const cursor of ['not json', '1', '{"ts":"x","id":1}', '{"ts":"2026-01-01","id":"7"}']) {
+    for (const cursor of [
+      'not json',
+      '1',
+      '{"ts":"x","id":1}',
+      '{"ts":"2026-01-01","id":"7"}',
+      '{"ts":"2026-01-01","id":0}',
+      '{"ts":"2026-01-01","id":2147483648}',
+      '{"ts":"2026-01-01"}',
+    ]) {
       const res = await member.notifications.get({ query: { cursor } });
       expect(res.status).toBe(200);
       expect(res.data!.items).toHaveLength(2);

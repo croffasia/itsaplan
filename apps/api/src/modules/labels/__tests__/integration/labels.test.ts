@@ -6,8 +6,9 @@ import { resetDb } from '#tests/helpers/db';
 // Labels and label groups belong to one project. There is no GET /labels or
 // /label-groups route — both are read back through the project view
 // (GET /projects/:projectKey), whose `labels` and `labelGroups` fields are
-// listLabels()/listLabelGroups() ordered by name. A new project seeds neither, so both lists start empty. Names are unique
-// within a project (UNIQUE (project_id, name) on each table → 409 on a duplicate).
+// listLabels()/listLabelGroups() ordered by name. A new project seeds neither, so
+// both lists start empty. Names are unique within a project (UNIQUE (project_id,
+// name) on each table → 409 on a duplicate).
 // A label may belong to at most one group; deleting the group ungroups its labels
 // (label.group_id -> SET NULL).
 

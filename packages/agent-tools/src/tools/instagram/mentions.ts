@@ -10,15 +10,17 @@ export const instagramReplyToMention: CustomToolEntry = {
   scopes: ['instagram_basic', 'instagram_manage_comments'],
   label: 'Instagram Reply To Mention',
   description:
-    'Reply to a place where the connected account was @mentioned. Provide mediaId to reply on the media (a caption mention), or commentId to reply to the mentioning comment.',
+    'Reply to a place where the connected account was @mentioned. Always provide mediaId, the media the mention is on. Alone it replies on the media (a caption mention); with commentId as well it replies to the mentioning comment.',
   inputSchema: z.object({
     message: z.string().min(1).describe('The reply text.'),
-    mediaId: z.string().describe('The media id where the account was mentioned.'),
+    mediaId: z
+      .string()
+      .describe('The media id where the account was mentioned, also for a comment mention.'),
     commentId: z
       .string()
       .optional()
       .describe(
-        'The mentioning comment id. Provide to reply to a comment mention; omit for a caption mention.',
+        'The mentioning comment id, given together with its mediaId to reply to a comment mention; omit for a caption mention.',
       ),
   }),
   execute: async (credential, input) => {

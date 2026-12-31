@@ -143,6 +143,43 @@ describe('ai agents', () => {
     });
   });
 
+  it('stores no model config on an external agent when an update sends it', async () => {
+    const { asOwner, teamId } = await setup();
+    const credentialId = await openAiCredential(asOwner);
+    const res = await createAgent(asOwner, 'MKT', {
+      name: 'Ext',
+      username: 'ext',
+      kind: 'external',
+    });
+    const agent = agents(asOwner, teamId)({ agentId: res.data!.agent.id });
+
+    const patched = await agent.patch({
+      modelCredentialId: credentialId,
+      model: 'gpt-5.4',
+      tools: ['create_issue'],
+      temperature: 0.5,
+      reasoningEffort: 'high',
+      maxSteps: 5,
+      runTimeoutSec: 600,
+      memoryEnabled: true,
+      memoryLastMessages: 10,
+      instructions: 'Answer in German.',
+    });
+    expect(patched.status).toBe(200);
+    expect((await agent.get()).data).toMatchObject({
+      modelCredentialId: null,
+      model: null,
+      tools: [],
+      temperature: null,
+      reasoningEffort: null,
+      maxSteps: null,
+      runTimeoutSec: null,
+      memoryEnabled: false,
+      memoryLastMessages: null,
+      instructions: 'Answer in German.',
+    });
+  });
+
   it('creates an internal agent and keeps only registered tools', async () => {
     const { asOwner } = await setup();
     const res = await createAgent(asOwner, 'MKT', {

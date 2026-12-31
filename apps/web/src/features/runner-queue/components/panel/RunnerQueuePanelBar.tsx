@@ -3,6 +3,8 @@ import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { useShell } from '@/context/shellContext';
 import { useProjectAgents } from '@/hooks/useProjectAgents';
+import { useSession } from '@/lib/auth-client';
+import { offersChat } from '@/utils/chatAgents';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { runPath } from '../../utils/runPath';
@@ -32,7 +34,10 @@ export default function RunnerQueuePanelBar({
   const tCommon = useTranslations('common');
   const ws = useWorkspaceSlug();
   const { onChatWithAgent } = useShell();
-  const agent = useProjectAgents().data?.find((one) => one.id === run?.agentId && one.chatEnabled);
+  const userId = useSession().data?.user.id ?? null;
+  const agent = useProjectAgents().data?.find(
+    (one) => one.id === run?.agentId && offersChat(one, userId),
+  );
   const beside = placement === 'beside';
   const viewLabel = t(beside ? 'compactView' : 'fullView');
 

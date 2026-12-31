@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
+import * as auth from '@/lib/auth-client';
 import teams from '../../../../../messages/en/teams.json';
 import common from '../../../../../messages/en/common.json';
 import { AgentSectionProvider } from '../../context/agentSection';
+
+const spyOn = createRequire(import.meta.url)('bun:test').spyOn as (
+  target: object,
+  method: string,
+) => { mockReturnValue(value: unknown): { mockRestore(): void } };
 
 // Editing or deleting an agent acts on it in every project it works in, so a member who
 // shares only some of them is offered neither, although their role may edit agents.
@@ -37,6 +44,7 @@ const replacedGlobals = [
 let dom: JSDOM;
 let root: Root;
 let originals: Map<string, PropertyDescriptor | undefined>;
+let restoreSession: () => void;
 let edited = 0;
 let chatted = 0;
 
@@ -76,6 +84,13 @@ const agent = (canManage: boolean): AiAgent => ({
   toolCount: 0,
   canManage,
   chatEnabled: true,
+});
+
+const ownerOnly = (ownerUserId: string): AiAgent => ({
+  ...agent(true),
+  kind: 'external',
+  runnerScope: 'owner',
+  ownerUserId,
 });
 
 // `chat` renders the row of the list under Home, which chats with the agent itself.
@@ -148,6 +163,12 @@ beforeEach(async () => {
     configurable: true,
     value: true,
   });
+  const session = spyOn(auth, 'useSession').mockReturnValue({
+    data: { user: { id: 'viewer' } },
+    isPending: false,
+    error: null,
+  });
+  restoreSession = () => session.mockRestore();
   edited = 0;
   chatted = 0;
   const { createRoot } = await import('react-dom/client');
@@ -156,6 +177,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  restoreSession();
   dom.window.close();
   for (const [name, descriptor] of originals) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
@@ -195,6 +217,28 @@ describe('TeamAiAgentRow', () => {
     await render({ ...agent(true), chatEnabled: false });
 
     assert.ok(!(await menuItems()).some((i) => i.includes(teams.agents.testChat)));
+  });
+
+  // The api refuses everyone else's messages to such an agent.
+  it("does not offer the test chat of another member's owner-only external agent", async () => {
+    await render(ownerOnly('someone'));
+
+    assert.ok(!(await menuItems()).some((i) => i.includes(teams.agents.testChat)));
+  });
+
+  it('offers the test chat of an owner-only external agent to its owner', async () => {
+    await render(ownerOnly('viewer'));
+
+    assert.ok((await menuItems()).some((i) => i.includes(teams.agents.testChat)));
+  });
+
+  it("opens the editor from the Home row of another member's owner-only agent", async () => {
+    await render(ownerOnly('someone'), true);
+
+    await act(async () => (document.querySelector('tr') as HTMLElement).click());
+    assert.equal(chatted, 0);
+    assert.equal(edited, 1);
+    assert.equal(chatButton(), null);
   });
 
   it('opens the chat with the agent from the row and its own button under Home', async () => {

@@ -2709,14 +2709,24 @@ export async function deleteDocument(
     const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertDeletable(current, version);
-    // A child moves to the top level, where the head of its archive batch no longer reaches it,
-    // and the foreign key would empty archived_by_ancestor_id when that head is this page. Each
-    // archived child heads its own part of the batch instead.
+    // After this page is gone, a subpage whose archive batch is headed by this page or a page
+    // above it is out of that head's reach: the children move to the top level, and the foreign
+    // key empties archived_by_ancestor_id. Each such part of a batch gets its top page as its head.
     await tx.execute(sql`
-      with recursive batch as (
-        select id, id as head, archived_by_ancestor_id as batch_id from ${projectDocument}
-        where parent_id = ${documentId} and archived_at is not null
-          and archived_by_ancestor_id is not null
+      with recursive tree as (
+        select id from ${projectDocument} where parent_id = ${documentId}
+        union all
+        select page.id from ${projectDocument} page join tree on page.parent_id = tree.id
+      ),
+      batch as (
+        select page.id, page.id as head, page.archived_by_ancestor_id as batch_id
+        from ${projectDocument} page
+        join tree on tree.id = page.id
+        left join ${projectDocument} parent on parent.id = page.parent_id
+        where page.archived_by_ancestor_id is not null
+          and page.archived_by_ancestor_id not in (select id from tree)
+          and (page.parent_id = ${documentId}
+            or parent.archived_by_ancestor_id is distinct from page.archived_by_ancestor_id)
         union all
         select page.id, batch.head, batch.batch_id
         from ${projectDocument} page join batch on page.parent_id = batch.id

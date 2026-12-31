@@ -1048,6 +1048,42 @@ describe('documents', () => {
     });
   });
 
+  it('restores a private page with its subpages after the archived page above it is deleted', async () => {
+    const owner = await setupOwnerProject();
+    const member = await addMember(owner.api);
+    const root = (await documents(member.api).post({ title: 'Root' })).data!;
+    const shared = (await documents(owner.api).post({ title: 'Shared', parentId: root.id })).data!;
+    const page = (
+      await documents(member.api).post({ title: 'Page', parentId: shared.id, isPrivate: true })
+    ).data!;
+    const subpage = (await documents(member.api).post({ title: 'Subpage', parentId: page.id }))
+      .data!;
+    const archivedShared = await owner.api
+      .documents({ documentId: shared.id })
+      .archive.post({ version: shared.version });
+    expect(archivedShared.status).toBe(200);
+    const archivedRoot = await member.api
+      .documents({ documentId: root.id })
+      .archive.post({ version: root.version });
+    expect(archivedRoot.status).toBe(200);
+
+    const deletedRoot = await owner.api
+      .documents({ documentId: root.id })
+      .delete({}, { query: { version: archivedRoot.data!.version } });
+    expect(deletedRoot.status).toBe(204);
+
+    const archivedPage = (await member.api.documents({ documentId: page.id }).get()).data!;
+    expect(archivedPage).toMatchObject({ parentId: shared.id, archivedAt: expect.any(Date) });
+    const restoredPage = await member.api
+      .documents({ documentId: page.id })
+      .restore.post({ version: archivedPage.version });
+    expect(restoredPage.status).toBe(200);
+    expect((await member.api.documents({ documentId: subpage.id }).get()).data).toMatchObject({
+      parentId: page.id,
+      archivedAt: null,
+    });
+  });
+
   it('uses optimistic versions for archive, restore, and permanent delete', async () => {
     const { api } = await setupOwnerProject();
     const page = (await documents(api).post({ title: 'Lifecycle' })).data!;

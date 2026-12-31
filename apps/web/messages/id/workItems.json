@@ -137,6 +137,7 @@
     "noType": "{project} tidak punya tipe “{name}”.",
     "noCycle": "Cycle “{name}” tidak ada di {project}.",
     "noMember": "{name} bukan anggota {project}.",
+    "initiativesOff": "Inisiatif dinonaktifkan di {project}.",
     "moved": "Dipindahkan sebagai {identifier}"
   },
   "boards": {

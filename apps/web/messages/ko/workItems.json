@@ -137,6 +137,7 @@
     "noType": "{project}에 “{name}” 유형이 없습니다.",
     "noCycle": "“{name}” 사이클이 {project}에 없습니다.",
     "noMember": "{name}님은 {project}의 멤버가 아닙니다.",
+    "initiativesOff": "{project}에서 이니셔티브가 꺼져 있습니다.",
     "moved": "{identifier}(으)로 이동했습니다"
   },
   "boards": {

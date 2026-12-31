@@ -137,6 +137,7 @@
     "noType": "{project} içinde “{name}” türü yok.",
     "noCycle": "“{name}” döngüsü {project} içinde değil.",
     "noMember": "{name}, {project} üyesi değil.",
+    "initiativesOff": "{project} projesinde girişimler kapalı.",
     "moved": "{identifier} olarak taşındı"
   },
   "boards": {

@@ -137,6 +137,7 @@
     "noType": "{project} hat keinen Vorgangstyp „{name}“.",
     "noCycle": "Der Zyklus „{name}“ ist nicht in {project}.",
     "noMember": "{name} ist kein Mitglied von {project}.",
+    "initiativesOff": "Initiativen sind in {project} deaktiviert.",
     "moved": "Verschoben als {identifier}"
   },
   "boards": {

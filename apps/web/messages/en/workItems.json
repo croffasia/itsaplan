@@ -137,6 +137,7 @@
     "noType": "{project} has no issue type “{name}”.",
     "noCycle": "Cycle “{name}” is not in {project}.",
     "noMember": "{name} is not a member of {project}.",
+    "initiativesOff": "Initiatives are turned off in {project}.",
     "moved": "Moved as {identifier}"
   },
   "boards": {

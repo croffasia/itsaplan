@@ -7,6 +7,7 @@ import {
   createTargets,
   dropMoveTarget,
   firstsOfName,
+  localDefaults,
   localDrop,
   mergeProjects,
   moveTargets,
@@ -124,6 +125,35 @@ describe('createTargets', () => {
   it('keeps to the project a group names and to the ones the filters leave', () => {
     assert.deepEqual(names(createTargets(board, { projectId: 3 })), ['OPS']);
     assert.deepEqual(names(createTargets(board, {}, [web, ops])), ['OPS']);
+  });
+});
+
+describe('a project with initiatives off', () => {
+  const initiatives = (one: ProjectDetail, initiativesEnabled: boolean) =>
+    ({ ...one, project: { ...one.project, initiativesEnabled } }) as ProjectDetail;
+  const on = initiatives(api, true);
+  const off = initiatives(ops, false);
+  const mixed = mergeProjects([on, off], { id: 8, name: 'Mixed' })!;
+
+  it('refuses a drop into an initiative lane, and takes one into No initiative', () => {
+    assert.deepEqual(localDrop(mixed, off, { patch: { initiativeId: 5 }, fields: [] }), {
+      refused: { reason: 'initiativesOff', name: '' },
+    });
+    assert.deepEqual(localDrop(mixed, off, { patch: { initiativeId: null }, fields: [] }), {
+      patch: { initiativeId: null },
+    });
+    assert.deepEqual(localDrop(mixed, on, { patch: { initiativeId: 5 }, fields: [] }), {
+      patch: { initiativeId: 5 },
+    });
+  });
+
+  it('leaves it out of the issues created from an initiative lane', () => {
+    const names = createTargets(mixed, { initiativeId: 5 }).map((p) => p.project.name);
+    assert.deepEqual(names, ['API']);
+    assert.deepEqual(localDefaults(mixed, off, { initiativeId: 5, title: 'Task' }), {
+      title: 'Task',
+    });
+    assert.deepEqual(localDefaults(mixed, on, { initiativeId: 5 }), { initiativeId: 5 });
   });
 });
 

@@ -137,6 +137,7 @@
     "noType": "У проєкті {project} немає типу «{name}».",
     "noCycle": "Циклу «{name}» немає в проєкті {project}.",
     "noMember": "{name} не учасник проєкту {project}.",
+    "initiativesOff": "Ініціативи в проєкті {project} вимкнено.",
     "moved": "Перенесено як {identifier}"
   },
   "boards": {

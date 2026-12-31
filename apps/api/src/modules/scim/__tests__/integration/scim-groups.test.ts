@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, beforeEach } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { setWorkspaceScim } from '@repo/auth';
 import { createWorkspace, db, freeSlug, team } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { addUser } from '#modules/god/__tests__/helpers';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { patchOps, scimUserBody, setupOtherWorkspace, setupScim } from '../helpers';
 
 const groupBody = (overrides: Record<string, unknown> = {}) => ({
@@ -214,6 +215,68 @@ describe('SCIM groups', () => {
       expect(res.status).toBe(400);
       const group = await scim.scim.v2.Groups({ id: created.data!.id }).get();
       expect(group.data!.members).toEqual([]);
+    });
+
+    it('keeps the members of two changes that overlap', async () => {
+      const { scim } = await setupScim();
+      const ada = await scim.scim.v2.Users.post(scimUserBody());
+      const grace = await scim.scim.v2.Users.post(scimUserBody({ userName: 'grace@example.com' }));
+      const created = await scim.scim.v2.Groups.post(groupBody());
+      const groupId = created.data!.id;
+      const adding = (userId: string) => () =>
+        scim.scim.v2
+          .Groups({ id: groupId })
+          .patch(patchOps([{ op: 'add', path: 'members', value: [{ value: userId }] }]));
+
+      const requests = await db.transaction(async (tx) => {
+        // Holding the group row lets both requests start before either one writes.
+        await tx.execute(sql`SELECT 1 FROM scim_group WHERE id = ${groupId} FOR UPDATE`);
+        const first = send(adding(ada.data!.id));
+        const pid = await blockedBy(tx, null, () => first.done);
+        if (pid === null) throw new Error('Expected the first change to be held');
+        const second = send(adding(grace.data!.id));
+        await blockedBy(tx, pid, () => second.done);
+        return [first, second];
+      });
+      const answers = await Promise.all(requests.map((request) => request.response));
+      expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+
+      const group = await scim.scim.v2.Groups({ id: groupId }).get();
+      expect(group.data!.members.map((m) => m.value).sort()).toEqual(
+        [ada.data!.id, grace.data!.id].sort(),
+      );
+    });
+
+    it('keeps a member that a user sync adds by its groups while a change waits', async () => {
+      const { scim } = await setupScim();
+      const ada = await scim.scim.v2.Users.post(scimUserBody());
+      const created = await scim.scim.v2.Groups.post(groupBody());
+      const groupId = created.data!.id;
+
+      const { change, joined } = await db.transaction(async (tx) => {
+        // FOR NO KEY UPDATE holds the change back but not the sync, whose member insert
+        // takes only a key share on the group row. An OIDC groups claim writes the same way.
+        await tx.execute(sql`SELECT 1 FROM scim_group WHERE id = ${groupId} FOR NO KEY UPDATE`);
+        const change = send(() =>
+          scim.scim.v2
+            .Groups({ id: groupId })
+            .patch(patchOps([{ op: 'add', path: 'members', value: [{ value: ada.data!.id }] }])),
+        );
+        if ((await blockedBy(tx, null, () => change.done)) === null) {
+          throw new Error('Expected the change to be held');
+        }
+        const joined = await scim.scim.v2.Users.post(
+          scimUserBody({ userName: 'grace@example.com', groups: [{ display: 'Engineering' }] }),
+        );
+        return { change, joined };
+      });
+      expect(joined.status).toBe(201);
+      expect((await change.response).status).toBe(200);
+
+      const group = await scim.scim.v2.Groups({ id: groupId }).get();
+      expect(group.data!.members.map((m) => m.value).sort()).toEqual(
+        [ada.data!.id, joined.data!.id].sort(),
+      );
     });
   });
 

@@ -128,9 +128,10 @@ export interface TeamRow {
   memberCount: number;
   // How many of those members are owners: the last one cannot leave.
   ownerCount: number;
-  // The roles the team's projects assign from, the integration credentials they run
-  // on, the agents that work in them, and the skills and tools those agents use.
-  // Counted here so the page shows them beside the section without opening it.
+  // The roles the team made (not the system roles every team assigns), the integration
+  // credentials its projects run on, the agents that work in them, and the skills and
+  // tools those agents use. Counted here so the page shows them beside the section
+  // without opening it.
   roleCount: number;
   integrationCount: number;
   agentCount: number;

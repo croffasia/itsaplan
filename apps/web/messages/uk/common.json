@@ -130,6 +130,7 @@
     "attachFile": "Прикріпити таблицю, документ, PDF або текстовий файл для агента",
     "removeAttachment": "Вилучити вкладення",
     "uploadFailed": "Не вдалося завантажити файл.",
+    "uploadingAttachment": "Завантажуємо…",
     "tooManyAttachments": "До одного повідомлення можна прикріпити не більше {max} файлів.",
     "importRows": "{count, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}",
     "confirmImport": "Підтвердити імпорт",

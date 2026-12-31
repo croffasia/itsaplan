@@ -130,6 +130,7 @@
     "attachFile": "附加表格、文档、PDF 或文本文件供智能体读取",
     "removeAttachment": "移除附件",
     "uploadFailed": "文件上传失败。",
+    "uploadingAttachment": "正在上传…",
     "tooManyAttachments": "一条消息最多可附加 {max} 个文件。",
     "importRows": "{count} 行",
     "confirmImport": "确认导入",

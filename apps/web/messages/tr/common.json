@@ -130,6 +130,7 @@
     "attachFile": "Ajanın okuması için bir tablo, belge, PDF veya metin dosyası ekleyin",
     "removeAttachment": "Eki kaldır",
     "uploadFailed": "Dosya yüklenemedi.",
+    "uploadingAttachment": "Yükleniyor…",
     "tooManyAttachments": "Bir mesaja en fazla {max} dosya ekleyebilirsiniz.",
     "importRows": "{count, plural, one {# satır} other {# satır}}",
     "confirmImport": "İçe aktarmayı onayla",

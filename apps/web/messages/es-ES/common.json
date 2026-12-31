@@ -130,6 +130,7 @@
     "attachFile": "Adjunta una hoja de cálculo, un documento, un PDF o un fichero de texto para que el agente lo lea",
     "removeAttachment": "Quitar adjunto",
     "uploadFailed": "No se ha podido subir el fichero.",
+    "uploadingAttachment": "Subiendo…",
     "tooManyAttachments": "Puedes adjuntar hasta {max} ficheros a un solo mensaje.",
     "importRows": "{count, plural, one {# fila} other {# filas}}",
     "confirmImport": "Confirmar la importación",

@@ -130,6 +130,7 @@
     "attachFile": "یک صفحه‌گسترده، سند، PDF یا فایل متنی برای خواندن ایجنت پیوست کنید",
     "removeAttachment": "حذف پیوست",
     "uploadFailed": "بارگذاری فایل ممکن نشد.",
+    "uploadingAttachment": "در حال بارگذاری…",
     "tooManyAttachments": "می‌توانید حداکثر {max} فایل به یک پیام پیوست کنید.",
     "importRows": "{count, plural, one {# ردیف} other {# ردیف}}",
     "confirmImport": "تأیید ورود",

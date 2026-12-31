@@ -130,6 +130,7 @@
     "attachFile": "Lampirkan spreadsheet, dokumen, PDF, atau file teks untuk dibaca agen",
     "removeAttachment": "Hapus lampiran",
     "uploadFailed": "Gagal mengunggah file.",
+    "uploadingAttachment": "Mengunggah…",
     "tooManyAttachments": "Anda dapat melampirkan hingga {max} file dalam satu pesan.",
     "importRows": "{count, plural, one {# baris} other {# baris}}",
     "confirmImport": "Konfirmasi impor",

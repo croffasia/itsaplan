@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
-import { ArrowUp, Bot, Paperclip, RotateCw, Square, X } from 'lucide-react';
+import { ArrowUp, Bot, Loader2, Paperclip, RotateCw, Square, X } from 'lucide-react';
 import { uploadChatAttachment, type ChatAttachment } from '@/lib/api/endpoints/agentChat';
 import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import type { ChatMessage, ChatStatus, PendingMessage } from '@/hooks/useAgentChat';
@@ -91,7 +91,8 @@ export function AgentChatPanel({
   const runnerOffline = agent.kind === 'external' && !agent.invocationUrl && !isRunnerOnline(agent);
   // Mirrors the api refusing new messages to an agent out of chat; old threads stay readable.
   const chatDisabled = !agent.chatEnabled;
-  const canSend = input.trim().length > 0 && !runnerOffline && !chatDisabled;
+  // A message sent mid-upload would leave without the file it was written about.
+  const canSend = input.trim().length > 0 && !runnerOffline && !chatDisabled && !uploading;
   const running = status !== 'ready';
   let placeholder = t('messagePlaceholder', { agent: agent.name });
   if (chatDisabled) placeholder = t('chatDisabled');
@@ -216,7 +217,7 @@ export function AgentChatPanel({
               submit();
             }}
           >
-            {(attachments.length > 0 || uploadError) && (
+            {(attachments.length > 0 || uploading || uploadError) && (
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 {attachments.map((a) => (
                   <span
@@ -238,6 +239,12 @@ export function AgentChatPanel({
                     </button>
                   </span>
                 ))}
+                {uploading && (
+                  <span className="flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground">
+                    <Loader2 className="size-3 animate-spin" />
+                    {t('uploadingAttachment')}
+                  </span>
+                )}
                 {uploadError && (
                   <span className="w-full text-xs text-destructive">{uploadError}</span>
                 )}

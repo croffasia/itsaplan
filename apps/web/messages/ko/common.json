@@ -130,6 +130,7 @@
     "attachFile": "AI 에이전트가 읽을 스프레드시트, 문서, PDF 또는 텍스트 파일 첨부",
     "removeAttachment": "첨부 파일 제거",
     "uploadFailed": "파일을 업로드할 수 없습니다.",
+    "uploadingAttachment": "업로드 중…",
     "tooManyAttachments": "메시지 하나에 최대 {max}개의 파일을 첨부할 수 있습니다.",
     "importRows": "{count, plural, one {#개 행} other {#개 행}}",
     "confirmImport": "가져오기 확인",

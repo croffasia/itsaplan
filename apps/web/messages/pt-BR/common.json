@@ -130,6 +130,7 @@
     "attachFile": "Anexe uma planilha, documento, PDF ou arquivo de texto para o agente ler",
     "removeAttachment": "Remover anexo",
     "uploadFailed": "Não foi possível enviar o arquivo.",
+    "uploadingAttachment": "Enviando…",
     "tooManyAttachments": "Você pode anexar até {max} arquivos em uma mensagem.",
     "importRows": "{count, plural, one {# linha} other {# linhas}}",
     "confirmImport": "Confirmar importação",

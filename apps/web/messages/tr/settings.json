@@ -144,6 +144,7 @@
     "saved": "Proje güncellendi",
     "project": "Proje",
     "projectHint": "Proje anahtarı her işin ön eki olur ve değiştirilemez.",
+    "projectHintOldKey": "Proje anahtarı her işin ön eki olur. Bu anahtar iş bağlantısı oluşturmaz, bu yüzden bir takım sahibi veya yöneticisi onu takımın proje listesinden bir kez değiştirebilir.",
     "key": "Anahtar",
     "ownerOnly": "Adı ve açıklamayı yalnızca bir proje sahibi değiştirir.",
     "features": "Özellikler",

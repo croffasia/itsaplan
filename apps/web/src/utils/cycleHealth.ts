@@ -1,5 +1,6 @@
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import type { InitiativeHealth } from '@/lib/api/endpoints/initiatives';
+import { cycleToday } from '@/utils/cycleDates';
 import { paceShare } from '@/utils/cyclePace';
 
 // The gaps between the work done and the pace at which a running cycle is at risk, then off
@@ -9,7 +10,7 @@ const OFF_TRACK = -0.25;
 
 // How a running cycle keeps up with its pace: the share of its open issues done against the
 // share of its days gone. Null for a cycle that is not running or holds no open issue.
-export function cycleHealth(cycle: Cycle, today = new Date()): InitiativeHealth | null {
+export function cycleHealth(cycle: Cycle, today = cycleToday(cycle)): InitiativeHealth | null {
   if (cycle.status !== 'active') return null;
   const open = cycle.progress.total - cycle.progress.canceled;
   if (open <= 0) return null;

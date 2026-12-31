@@ -190,8 +190,9 @@ with the same command, heartbeats and result. The rules for a request:
 
 - The runner accepts only a `POST` request signed with the secret of one of its agents.
 - It refuses a request whose signature time is more than five minutes from its clock.
-- If the instance sends a task again while the task runs, the runner does not start it a
-  second time.
+- If a newer attempt arrives while a task waits for a slot, the runner uses that attempt
+  and keeps the task in the same place in the queue.
+- Once the task starts, the runner ignores repeat deliveries until it finishes.
 
 Several agents can use one port. The runner identifies the agent by the secret, so each
 agent needs its own `signingSecret`. Put the agents in `agents`:

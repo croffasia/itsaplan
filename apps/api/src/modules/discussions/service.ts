@@ -28,6 +28,7 @@ import {
 import { escapeLike, HttpError, iso } from '#shared/lib';
 import { getLimits } from '#shared/limits';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
+import { shownEntriesAcross } from '#modules/issues/internal-comments';
 import { getIssueProjectId } from '#modules/issues/service';
 import { listIssueWatchers, setIssueWatching } from '#modules/issues/watchers';
 import { snippetOf } from '#modules/issues/search';
@@ -98,13 +99,28 @@ export async function resolveDiscussion(
 
 // Deleting a comment clears its reference on the notification. A mention in the text of
 // an issue or a page stays in the Inbox alone.
-const discussionNotification = and(
-  inArray(notification.type, ['commented', 'mentioned']),
-  or(
-    sql`${notification.documentCommentId} IS NOT NULL`,
-    sql`EXISTS (SELECT 1 FROM ${issueActivity} WHERE ${issueActivity.id} = ${notification.sourceActivityId} AND ${issueActivity.kind} = 'comment')`,
-  ),
-)!;
+const discussionNotification = aboutComment();
+
+// The same without the internal comments the person no longer reads, for what is counted.
+const shownNotification = (internalProjects: number[]) =>
+  aboutComment(
+    or(eq(issueActivity.internal, false), inArray(notification.projectId, internalProjects)),
+  );
+
+function aboutComment(shown?: SQL): SQL {
+  const comment = and(
+    eq(issueActivity.id, notification.sourceActivityId),
+    eq(issueActivity.kind, 'comment'),
+    shown,
+  );
+  return and(
+    inArray(notification.type, ['commented', 'mentioned']),
+    or(
+      sql`${notification.documentCommentId} IS NOT NULL`,
+      sql`EXISTS (SELECT 1 FROM ${issueActivity} WHERE ${comment})`,
+    ),
+  )!;
+}
 
 function notificationOf(target: { kind: DiscussionKind; id: number }): SQL {
   if (target.kind === 'issue') return eq(notification.issueId, target.id);
@@ -141,6 +157,7 @@ async function readScope(workspaceId: number, userId: string) {
       ];
   return {
     issueProjects: reads('work_items').map((row) => row.id),
+    internalProjects: reads('internal_comments').map((row) => row.id),
     spaces,
     initiatives: visibleInitiatives(
       workspaceId,
@@ -211,7 +228,11 @@ function followedDiscussions(
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(
       issueActivity,
-      and(eq(issueActivity.issueId, issue.id), eq(issueActivity.kind, 'comment')),
+      and(
+        eq(issueActivity.issueId, issue.id),
+        eq(issueActivity.kind, 'comment'),
+        shownEntriesAcross(scope.internalProjects),
+      ),
     )
     .where(
       and(
@@ -271,12 +292,12 @@ function followedDiscussions(
 }
 
 // Whether the row `d` of followedDiscussions has a notification the person has not read.
-function hasUnread(userId: string): SQL {
+function hasUnread(userId: string, internalProjects: number[]): SQL {
   return sql`EXISTS (
     SELECT 1 FROM ${notification}
     WHERE ${notification.userId} = ${userId}
       AND ${notification.readAt} IS NULL
-      AND ${discussionNotification}
+      AND ${shownNotification(internalProjects)}
       AND CASE d.kind
         WHEN 'issue' THEN ${notification.issueId} = d.id
         WHEN 'document' THEN ${notification.documentId} = d.id
@@ -300,7 +321,7 @@ export async function listDiscussions(
   const rows = (await db.execute(sql`
     SELECT kind, id, unread, last_at::text AS "lastAt"
     FROM (
-      SELECT kind, id, last_at, (${hasUnread(userId)})::int AS unread
+      SELECT kind, id, last_at, (${hasUnread(userId, scope.internalProjects)})::int AS unread
       FROM (${followedDiscussions(scope, userId, term)}) d
     ) l
     ${cursor ? sql`WHERE (unread, last_at, kind, id) < (${cursor.unread}, ${cursor.at}::timestamptz, ${cursor.kind}, ${cursor.id})` : sql``}
@@ -310,7 +331,7 @@ export async function listDiscussions(
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   return {
-    items: await describeDiscussions(page, userId),
+    items: await describeDiscussions(page, userId, scope.internalProjects),
     nextCursor:
       rows.length > limit && last
         ? JSON.stringify({ unread: last.unread, at: last.lastAt, kind: last.kind, id: last.id })
@@ -329,6 +350,7 @@ function lineOf(body: string | null): string {
 async function describeDiscussions(
   rows: { kind: DiscussionKind; id: number }[],
   userId: string,
+  internalProjects: number[],
 ): Promise<DiscussionListItem[]> {
   const issueIds = ofKind(rows, 'issue');
   const documentIds = ofKind(rows, 'document');
@@ -370,11 +392,13 @@ async function describeDiscussions(
             createdAt: issueActivity.createdAt,
           })
           .from(issueActivity)
+          .leftJoin(issue, eq(issue.id, issueActivity.issueId))
           .leftJoin(user, eq(user.id, issueActivity.actorUserId))
           .leftJoin(aiAgent, eq(aiAgent.userId, issueActivity.actorUserId))
           .where(
             and(
               eq(issueActivity.kind, 'comment'),
+              shownEntriesAcross(internalProjects),
               or(
                 issueIds.length ? inArray(issueActivity.issueId, issueIds) : undefined,
                 initiativeIds.length
@@ -406,7 +430,7 @@ async function describeDiscussions(
           .where(inArray(documentComment.documentId, documentIds))
           .orderBy(documentComment.documentId, desc(documentComment.createdAt))
       : [],
-    unreadCounts(userId, { issueIds, documentIds, initiativeIds }),
+    unreadCounts(userId, internalProjects, { issueIds, documentIds, initiativeIds }),
   ]);
   const message = (found?: {
     authorName: string | null;
@@ -503,6 +527,7 @@ function pagePlaces(documentIds: number[]) {
 
 async function unreadCounts(
   userId: string,
+  internalProjects: number[],
   ids: { issueIds: number[]; documentIds: number[]; initiativeIds: number[] },
 ): Promise<Map<string, number>> {
   const targets = or(
@@ -523,7 +548,7 @@ async function unreadCounts(
       and(
         eq(notification.userId, userId),
         isNull(notification.readAt),
-        discussionNotification,
+        shownNotification(internalProjects),
         targets,
       ),
     )
@@ -545,7 +570,7 @@ export async function countUnreadDiscussions(workspaceId: number, userId: string
   const [row] = (await db.execute(sql`
     SELECT count(*)::int AS unread
     FROM (${followedDiscussions(scope, userId, null)}) d
-    WHERE ${hasUnread(userId)}
+    WHERE ${hasUnread(userId, scope.internalProjects)}
   `)) as unknown as { unread: number }[];
   return row?.unread ?? 0;
 }
@@ -637,6 +662,7 @@ export interface DiscussionHeader {
   openThreads: number;
   following: boolean;
   canComment: boolean;
+  canCommentInternally: boolean;
   canAttach: boolean;
 }
 
@@ -691,6 +717,7 @@ async function describeDiscussion(
     status: null,
     priority: null,
     openThreads: 0,
+    canCommentInternally: false,
   };
   if (target.kind === 'issue') {
     const [row] = await db
@@ -723,10 +750,10 @@ async function describeDiscussion(
         .from(issueWatcher)
         .where(and(eq(issueWatcher.issueId, target.id), eq(issueWatcher.userId, userId))),
     ]);
-    const canComment =
+    const creates = (resource: PermissionResource) =>
       !!access &&
       row.projectArchived == null &&
-      (access.role === 'owner' || hasPermission(access.permissions, 'work_items', 'edit'));
+      (access.role === 'owner' || hasPermission(access.permissions, resource, 'create'));
     return {
       ...base,
       title: row.title,
@@ -745,8 +772,9 @@ async function describeDiscussion(
       archived: row.archivedAt != null,
       participants: watchers.map((one) => ({ id: one.userId, name: one.name, image: one.image })),
       following: mine[0]?.subscribed === true,
-      canComment,
-      canAttach: canComment,
+      canComment: creates('comments'),
+      canCommentInternally: creates('internal_comments'),
+      canAttach: creates('attachments'),
     };
   }
   if (target.kind === 'document') {

@@ -158,6 +158,7 @@ function buildOne(
       const args: Record<string, unknown> = { ...input };
       for (const name of hidden) delete args[name];
       if (filledProject) args.projectKey = filledProject.ref;
+      if (route.tier !== 'read') work.onWrite?.();
       const { text, isError, workedProjectIds } = await actFor(work, () =>
         dispatchTool(
           getMcpApp(),

@@ -65,7 +65,7 @@ export const githubGetDiscussion: CustomToolEntry = {
     cursor: z.string().optional().describe('nextCursor from the previous page of comments.'),
   }),
   execute: async (credential, input) => {
-    const number = numberRef(input.discussion, 'discussion');
+    const number = numberRef(credential, input, 'discussion');
     const data = await githubGraphql<{ repository: { discussion: Discussion | null } | null }>(
       credential,
       `query($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: String, $replies: Int!) {

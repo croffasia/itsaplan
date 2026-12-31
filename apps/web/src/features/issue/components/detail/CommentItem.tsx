@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import RelativeTime from '@/components/common/RelativeTime';
 import { readCommentDraft } from '@/utils/commentDrafts';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { commentPath } from '@/utils/paths';
 import CommentBody from './CommentBody';
@@ -39,15 +40,15 @@ export default function CommentItem({
 }: {
   item: FeedItem;
   image: string | null;
-  // Left out where replying is not offered: the shared read-only feed and the
+  // Left out where the reader may not reply, as in the shared read-only feed and the
   // timeline popover.
   onReply?: () => void;
-  // Set by CommentThread only where the current user may change this comment: the
-  // author with work_items edit, or a project owner. The API asserts the same.
+  // Set by CommentThread only where the current user may change this comment: its author or
+  // a project owner, who may write one of this kind. The API asserts the same.
   canEdit?: boolean;
   canDelete?: boolean;
-  // Set by CommentThread where the current user may react: any member who may
-  // comment, on anyone's comment.
+  // Set by CommentThread where the current user may react: whoever may write a comment of
+  // this kind, on anyone's comment.
   viewer?: ReactionViewer;
   // The feed's composer state; the edit box posts with the same @-mention menu.
   composer?: ComposerContext;
@@ -57,6 +58,7 @@ export default function CommentItem({
   const deleteComment = useDeleteComment();
   const link = useCommentLink();
   const ws = useWorkspaceSlug();
+  const { can } = usePermissions();
   const author = item.actorName ?? t('unknownAuthor');
   const [editing, setEditing] = useState<'clicked' | 'restored' | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -104,7 +106,7 @@ export default function CommentItem({
           · <RelativeTime value={item.createdAt} />
           {item.editedAt && ` · ${t('edited')}`}
         </span>
-        {(onReply || canEdit || canDelete || toggle || item.repositoryComment) && (
+        {(onReply || canEdit || canDelete || toggle || link || item.repositoryComment) && (
           <div className="ms-auto flex shrink-0 items-center gap-0.5 focus-within:opacity-100 has-data-[state=open]:opacity-100 sm:opacity-0 sm:group-hover/comment:opacity-100">
             {toggle && viewer && (
               <CommentReactionPicker
@@ -185,12 +187,18 @@ export default function CommentItem({
             {...composer}
             commentId={item.id}
             initialBody={item.body ?? ''}
+            onInternal={item.internal}
             restored={editing === 'restored'}
             onClose={() => setEditing(null)}
           />
         </div>
       ) : (
-        <CommentBody issueId={item.issueId} body={item.body ?? ''} canEdit={!!canEdit} />
+        <CommentBody
+          issueId={item.issueId}
+          body={item.body ?? ''}
+          internal={item.internal}
+          canEditImages={!!canEdit && can('attachments', 'edit')}
+        />
       )}
       <CommentReactions
         className="ps-8.5"

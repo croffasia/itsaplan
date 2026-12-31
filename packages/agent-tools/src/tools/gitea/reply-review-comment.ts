@@ -19,7 +19,7 @@ export const giteaReplyReviewComment: CustomToolEntry = {
     const reply = await giteaReviewCommentRequest<{ id?: number; html_url?: string }>(
       credential,
       'reply to',
-      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull)}/comments/${Number(input.comment)}/replies`,
+      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/comments/${Number(input.comment)}/replies`,
       { body: String(input.body) },
     );
     return { id: reply.id ?? null, url: reply.html_url ?? null };

@@ -144,7 +144,7 @@ async function buildAgent(
   const coreTools = {
     ...buildRouteTools(projects, apiKey, row.tools, work),
     ...(across ? buildNamedRouteTools(projects, apiKey, new Set(ACROSS_PROJECT_TOOLS), work) : {}),
-    ...buildLocalTools(onlyProject(projectIds), row.tools),
+    ...buildLocalTools(onlyProject(projectIds), row.tools, work),
     ...(skills.length > 0 ? buildSkillTool(row.teamId, skills) : {}),
   };
   const config: AgentConfig = {
@@ -337,7 +337,11 @@ async function prepareRun(
   // is for its member, or for the person behind an agent that chats.
   const work: AgentWork =
     opts.runId != null
-      ? { initiator: opts.initiatorUserId ?? null, runId: opts.runId }
+      ? {
+          initiator: opts.initiatorUserId ?? null,
+          runId: opts.runId,
+          onWrite: opts.onWrite,
+        }
       : { initiator: (await runOrigin(opts.callerUserId)).requestedByUserId, runId: null };
   // A queued run was asked about in the poller, before it was recorded as started. A chat
   // across several projects leaves out the ones refused, such as one whose budget is spent.
@@ -432,6 +436,7 @@ export type RunOpts = {
   // the wall time its team allows.
   abortSignal?: AbortSignal;
   budget?: RunBudget;
+  onWrite?: () => void;
   threadId?: string | null;
   continuesThread?: boolean;
   issueId?: number | null;

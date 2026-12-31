@@ -1109,6 +1109,9 @@
     "managerOnly": "팀 소유자와 매니저, 워크스페이스 관리자가 변경할 수 있습니다.",
     "on": "켜짐",
     "off": "꺼짐",
+    "timezone": "시간대",
+    "timezoneHint": "사이클은 이 시간대의 자정에 시작하고 끝납니다.",
+    "timezoneSaved": "시간대를 저장했습니다",
     "pastKept": "완료된 사이클은 그대로 유지됩니다.",
     "switchOn": {
       "title": "팀 사이클로 전환",

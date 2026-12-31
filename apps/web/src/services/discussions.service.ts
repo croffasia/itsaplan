@@ -107,10 +107,22 @@ function documentThreadOf(message: DiscussionMessage): string | undefined {
 export function useSendDiscussionMessage(ref: DiscussionRef) {
   const invalidate = useInvalidateDiscussion(ref);
   return useMutation({
-    mutationFn: async ({ body, replyTo }: { body: string; replyTo: DiscussionMessage | null }) => {
+    mutationFn: async ({
+      body,
+      internal,
+      replyTo,
+    }: {
+      body: string;
+      internal: boolean;
+      replyTo: DiscussionMessage | null;
+    }) => {
       const owner = commentOwner(ref, replyTo);
       if (owner.on === 'issue')
-        await createComment(owner.issueId, { body, replyToId: owner.commentId ?? undefined });
+        await createComment(owner.issueId, {
+          body,
+          internal,
+          replyToId: owner.commentId ?? undefined,
+        });
       else if (owner.on === 'initiative')
         await addInitiativeComment(owner.initiativeId, {
           body,
@@ -197,19 +209,21 @@ export function useToggleDiscussionReaction(ref: DiscussionRef) {
 }
 
 // Stores a file of a message with the object the message is written to: an issue's files, an
-// initiative's, or a page's.
+// initiative's, or a page's. Only an issue's file can be `internal`.
 export function useDiscussionUpload(ref: DiscussionRef) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
       file,
+      internal,
       to,
     }: {
       file: File;
+      internal: boolean;
       to: DiscussionMessage | null;
     }): Promise<Embeddable> => {
       const owner = commentOwner(ref, to);
-      if (owner.on === 'issue') return uploadAttachment(owner.issueId, file);
+      if (owner.on === 'issue') return uploadAttachment(owner.issueId, file, internal);
       if (owner.on === 'initiative') return uploadInitiativeAttachment(owner.initiativeId, file);
       return uploadDocumentAsset(owner.documentId, file);
     },

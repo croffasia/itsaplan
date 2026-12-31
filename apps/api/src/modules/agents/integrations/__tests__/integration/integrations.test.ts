@@ -451,6 +451,39 @@ describe('integrations', () => {
       expect(checked).toEqual([{ botToken: '123:abc', defaultChatId: '42' }]);
     });
 
+    it('refuses an edit read before a token rotation with 409', async () => {
+      const { asOwner, teamId } = await setup();
+      const created = await integrations(asOwner, teamId).post({
+        integrationKey: 'telegram',
+        credential: { botToken: '123:old-aaaa', defaultChatId: '42' },
+      });
+      const credential = integrations(asOwner, teamId)({ credentialId: created.data!.id });
+      let entered!: () => void;
+      const checking = new Promise<void>((resolve) => (entered = resolve));
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      setCredentialChecker(async (_key, config) => {
+        if (config.defaultChatId === '99') {
+          entered();
+          await released;
+        }
+        return 'unknown';
+      });
+
+      const stale = credential.patch({ credential: { defaultChatId: '99' } });
+      await checking;
+      const rotated = await credential.patch({ credential: { botToken: '123:new-bbbb' } });
+      release();
+
+      expect(rotated.status).toBe(200);
+      expect((await stale).status).toBe(409);
+      const list = await integrations(asOwner, teamId).get();
+      expect(list.data!.items[0]!.redacted).toMatchObject({
+        botToken: '••••bbbb',
+        defaultChatId: '42',
+      });
+    });
+
     it('checks a new credential without storing it', async () => {
       const { asOwner, teamId } = await setup();
       setCredentialChecker(async () => 'valid');

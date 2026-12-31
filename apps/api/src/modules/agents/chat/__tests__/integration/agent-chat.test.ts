@@ -6,6 +6,7 @@ import { addProjectMember } from '#tests/helpers/members';
 import { createAgent, teamOf } from '#tests/helpers/agents';
 import { setTestJobSettings } from '#tests/helpers/jobs';
 import { setRunRefusal } from '../../../core/run-refusal';
+import { setWorkspaceLocks } from '#shared/workspace-locks';
 import { db, agentTrace, agentTraceSpan } from '@repo/db';
 import { eq } from 'drizzle-orm';
 
@@ -515,6 +516,37 @@ describe('external agent chat', () => {
       });
     } finally {
       await waiting;
+    }
+  });
+
+  it('fails an answer its runner abandoned once the workspace is locked', async () => {
+    await setTestJobSettings({ agentChat: { leaseSeconds: 1 } });
+    const { owner, asOwner, asRunner, agent } = await setup();
+    const sent = (await send(asOwner, agent.id, 'Ping')).data!;
+    expect((await asRunner['agent-chats'].claim.post()).data!.message!.id).toBe(sent.messageId);
+    const message = 'This workspace is locked: its plan is not paid for';
+    const lock = () => setWorkspaceLocks({ locked: () => new Set([owner.workspaceId!]), message });
+    // The member reads the answer between claims: a locked workspace answers them 403.
+    const statusAfterClaim = async () => {
+      const claimed = await asRunner['agent-chats'].claim.post();
+      setWorkspaceLocks();
+      const page = await chatOf(asOwner, agent.id).chat({ messageId: sent.messageId }).events.get();
+      lock();
+      return { claimed: claimed.data!.message, page: page.data! };
+    };
+    lock();
+    try {
+      expect(await statusAfterClaim()).toMatchObject({
+        claimed: null,
+        page: { status: 'streaming' },
+      });
+      await Bun.sleep(1100);
+      expect(await statusAfterClaim()).toMatchObject({
+        claimed: null,
+        page: { status: 'failed', error: message },
+      });
+    } finally {
+      setWorkspaceLocks();
     }
   });
 

@@ -8,7 +8,9 @@ const pinnedFetch = mock(
 mock.module('@repo/net', () => ({ pinnedFetch, ResponseTooLargeError, UrlNotAllowedError }));
 
 const { splitDiff } = await import('../diff');
-const { numberRef } = await import('../client');
+const { giteaCommentIssue } = await import('../comment-issue');
+const { giteaUpdateIssue } = await import('../update-issue');
+const { giteaGetPullRequest } = await import('../get-pull-request');
 const { giteaListPullRequestFiles } = await import('../list-pull-request-files');
 const { giteaReviewPullRequest } = await import('../review-pull-request');
 const { giteaMergePullRequest } = await import('../merge-pull-request');
@@ -131,8 +133,54 @@ describe('gitea diff', () => {
 describe('gitea pull request tools', () => {
   beforeEach(() => pinnedFetch.mockClear());
 
-  it('takes the pull request number from a URL that carries a comment anchor', () => {
-    expect(numberRef('https://git.example.com/acme/widgets/pulls/12#issuecomment-345')).toBe(12);
+  it('refuses an issue from another repository before updating or commenting', async () => {
+    const issue = 'https://git.example.com/acme/other/issues/12';
+    await expect(
+      giteaUpdateIssue.execute(credential, { ...repo, issue, title: 'Fix' }),
+    ).rejects.toThrow(/does not match/);
+    await expect(
+      giteaCommentIssue.execute(credential, { ...repo, issue, body: 'Fix' }),
+    ).rejects.toThrow(/does not match/);
+    expect(pinnedFetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses an upstream pull request when the caller names a fork', async () => {
+    const pull = 'https://git.example.com/upstream/widgets/pulls/12';
+    for (const tool of [
+      giteaGetPullRequest,
+      giteaListPullRequestFiles,
+      giteaListReviewComments,
+      giteaReviewPullRequest,
+      giteaReplyReviewComment,
+      giteaMergePullRequest,
+    ]) {
+      await expect(
+        tool.execute(credential, { ...repo, pull, event: 'approve', comment: 5, body: 'ok' }),
+      ).rejects.toThrow(/does not match/);
+    }
+    expect(pinnedFetch).not.toHaveBeenCalled();
+  });
+
+  it('checks the Gitea instance and installation path before merging', async () => {
+    const scoped = { ...credential, baseUrl: 'https://git.example.com/forge/' };
+    for (const pull of [
+      'https://elsewhere.example.com/forge/acme/widgets/pulls/12',
+      'https://git.example.com/other/acme/widgets/pulls/12',
+    ]) {
+      await expect(giteaMergePullRequest.execute(scoped, { ...repo, pull })).rejects.toThrow(
+        /does not match/,
+      );
+    }
+    expect(pinnedFetch).not.toHaveBeenCalled();
+
+    route(() => Response.json({}));
+    const pull = 'https://git.example.com/forge/acme/widgets/pulls/12#issuecomment-345';
+    await giteaMergePullRequest.execute(scoped, { ...repo, pull });
+    await giteaCommentIssue.execute(scoped, { ...repo, issue: pull, body: 'ok' });
+    expect(pinnedFetch.mock.calls.map(([url]) => url)).toEqual([
+      'https://git.example.com/forge/api/v1/repos/acme/widgets/pulls/12/merge',
+      'https://git.example.com/forge/api/v1/repos/acme/widgets/issues/12/comments',
+    ]);
   });
 
   it('pages the files of the diff', async () => {

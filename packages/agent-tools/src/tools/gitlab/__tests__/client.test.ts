@@ -12,7 +12,7 @@ mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
 const { gitlabListIssues } = await import('../list-issues');
 const { gitlabUpdateIssue } = await import('../update-issue');
 const { verifyGitlab } = await import('../verify');
-const { apiRoot, gitlabRequest, issueRef, projectPath } = await import('../client');
+const { apiRoot, gitlabRequest, issuePath, projectPath } = await import('../client');
 
 const credential = { token: 'glpat-test' };
 
@@ -38,10 +38,15 @@ describe('gitlab helpers', () => {
   });
 
   it('takes an issue number bare, hashed, or from either issue URL', () => {
-    expect(issueRef(12)).toBe(12);
-    expect(issueRef('#12')).toBe(12);
-    expect(issueRef('https://gitlab.com/acme/widgets/-/issues/12#note_345')).toBe(12);
-    expect(issueRef('https://gitlab.com/acme/widgets/-/work_items/7')).toBe(7);
+    const issueRef = (issue: unknown) => issuePath(credential, { project: 'acme/widgets', issue });
+    expect(issueRef(12)).toBe('projects/acme%2Fwidgets/issues/12');
+    expect(issueRef('#12')).toBe('projects/acme%2Fwidgets/issues/12');
+    expect(issueRef('https://gitlab.com/acme/widgets/-/issues/12#note_345')).toBe(
+      'projects/acme%2Fwidgets/issues/12',
+    );
+    expect(issueRef('https://gitlab.com/acme/widgets/-/work_items/7')).toBe(
+      'projects/acme%2Fwidgets/issues/7',
+    );
     expect(() => issueRef('https://gitlab.com/acme/widgets/-/merge_requests/7')).toThrow(
       'not a GitLab issue number or URL',
     );
@@ -81,6 +86,36 @@ describe('gitlab client', () => {
     expect(result.issues).toEqual([
       expect.objectContaining({ number: 3, state: 'open', labels: ['bug'] }),
     ]);
+  });
+
+  it('checks the whole project and instance path before updating an issue', async () => {
+    const config = { ...credential, baseUrl: 'https://git.example.com/gitlab/api/v4/' };
+    const project = 'acme/tools/widgets';
+    const input = { project, title: 'Fix' };
+    const issue = 'https://git.example.com/gitlab/acme/tools/widgets/-/work_items/3#note_5';
+    respond(200, { iid: 3 });
+    for (const other of [
+      issue.replace('tools', 'apps'),
+      issue.replace('/gitlab/', '/other/'),
+      issue.replace('git.example.com', 'other.example.com'),
+    ]) {
+      await expect(gitlabUpdateIssue.execute(config, { ...input, issue: other })).rejects.toThrow(
+        'does not match',
+      );
+    }
+    expect(pinnedFetch).not.toHaveBeenCalled();
+    await gitlabUpdateIssue.execute(config, { ...input, issue });
+    expect(pinnedFetch.mock.calls[0]![0]).toBe(
+      'https://git.example.com/gitlab/api/v4/projects/acme%2Ftools%2Fwidgets/issues/3',
+    );
+  });
+
+  it('requires a project path with an issue URL', async () => {
+    const issue = 'https://gitlab.com/acme/widgets/-/issues/3';
+    await expect(
+      gitlabUpdateIssue.execute(credential, { project: 42, issue, title: 'Fix' }),
+    ).rejects.toThrow('project path');
+    expect(pinnedFetch).not.toHaveBeenCalled();
   });
 
   it('closes an issue through state_event and sends the body as its description', async () => {

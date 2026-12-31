@@ -1,5 +1,6 @@
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { z } from 'zod';
+import { forgeNumber } from '../../forge-number';
 import type { ToolConfig } from '../../types';
 
 // GitLab REST API v4 client for gitlab.com, GitLab Self-Managed and GitLab Dedicated.
@@ -42,29 +43,39 @@ interface GitlabResponse {
   [key: string]: unknown;
 }
 
-// The API root of the credential's instance. A self-managed instance can sit under a
+// The web root of the credential's instance. A self-managed instance can sit under a
 // path, such as https://example.com/gitlab, so the path is kept.
-export function apiRoot(credential: ToolConfig): string {
+function webRoot(credential: ToolConfig): string {
   const base = String(credential.baseUrl ?? '')
     .trim()
     .replace(/\/+$/, '')
     .replace(/\/api\/v4$/, '');
-  return `${base || 'https://gitlab.com'}/api/v4`;
+  return base || 'https://gitlab.com';
+}
+
+export function apiRoot(credential: ToolConfig): string {
+  return `${webRoot(credential)}/api/v4`;
 }
 
 // A project is addressed by its numeric ID or by its full path, which is sent as one
 // encoded segment, as GitLab requires.
-export function projectPath(project: unknown): string {
+function projectName(project: unknown): string {
   const value = String(project ?? '')
     .trim()
     .replace(/^\/+|\/+$/g, '');
   if (!value) throw new Error('No GitLab project given.');
-  return `projects/${encodeURIComponent(value)}`;
+  return value;
+}
+
+export function projectPath(project: unknown): string {
+  return `projects/${encodeURIComponent(projectName(project))}`;
 }
 
 export const projectInput = z
   .union([z.string().min(1), z.number().int()])
-  .describe('Project path with its group, such as group/subgroup/project, or the project ID.');
+  .describe(
+    'Project path with its group, such as group/subgroup/project, or the project ID. Use the path with an issue or merge request URL.',
+  );
 
 export const issueInput = z
   .union([z.number(), z.string()])
@@ -74,23 +85,33 @@ export const mergeRequestInput = z
   .union([z.number(), z.string()])
   .describe('Merge request number (the !number GitLab shows), !number, or the merge request URL.');
 
-// The project-scoped number (iid) of an issue. A model passes it bare, with a # prefix,
-// or as the issue URL, which GitLab also serves under /-/work_items/ and which can
-// carry a #note_ anchor with digits of its own.
-export function issueRef(raw: unknown): number {
-  const value = String(raw ?? '').trim();
-  const match = value.match(/^#?(\d+)$/) ?? value.match(/\/-\/(?:issues|work_items)\/(\d+)/);
-  if (!match) throw new Error(`"${value}" is not a GitLab issue number or URL.`);
-  return Number(match[1]);
+function target(credential: ToolConfig, project: unknown, ref: unknown) {
+  const name = projectName(project);
+  if (/^\d+$/.test(name) && URL.canParse(String(ref))) {
+    throw new Error(
+      'Use a GitLab project path with a URL, or pass the issue or merge request number with a project ID.',
+    );
+  }
+  return { baseUrl: webRoot(credential), path: [...name.split('/'), '-'] };
 }
 
-// The iid of a merge request, bare, with the ! prefix GitLab writes it with, or from its
-// URL.
-export function mergeRequestRef(raw: unknown): number {
-  const value = String(raw ?? '').trim();
-  const match = value.match(/^!?(\d+)$/) ?? value.match(/\/-\/merge_requests\/(\d+)/);
-  if (!match) throw new Error(`"${value}" is not a GitLab merge request number or URL.`);
-  return Number(match[1]);
+export function issuePath(credential: ToolConfig, input: Record<string, unknown>): string {
+  const iid = forgeNumber(input.issue, {
+    ...target(credential, input.project, input.issue),
+    label: 'GitLab issue',
+    kinds: ['issues', 'work_items'],
+  });
+  return `${projectPath(input.project)}/issues/${iid}`;
+}
+
+export function mergeRequestPath(credential: ToolConfig, input: Record<string, unknown>): string {
+  const iid = forgeNumber(input.mergeRequest, {
+    ...target(credential, input.project, input.mergeRequest),
+    label: 'GitLab merge request',
+    kinds: ['merge_requests'],
+    prefix: '!',
+  });
+  return `${projectPath(input.project)}/merge_requests/${iid}`;
 }
 
 // The id of a comment thread, a hash. Encoding alone keeps "..", which would post a reply as a

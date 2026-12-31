@@ -7,8 +7,12 @@ function withMediaUrl(a: Attachment): Attachment {
   return { ...a, url: mediaUrl(a.url) };
 }
 
-const sendAttachmentFile = (path: string, method: 'POST' | 'PUT', file: File) =>
-  uploadFile<Attachment>(path, method, file).then(withMediaUrl);
+const sendAttachmentFile = (
+  path: string,
+  method: 'POST' | 'PUT',
+  file: File,
+  fields?: Record<string, string>,
+) => uploadFile<Attachment>(path, method, file, fields).then(withMediaUrl);
 
 export interface Attachment {
   id: string;
@@ -21,13 +25,22 @@ export interface Attachment {
   // Sent by the issue's list: the comments that embed the file. It cannot be deleted
   // while it is above 0.
   commentCount?: number;
+  // Sent by the issue's list: only those who read internal comments see the file.
+  internal?: boolean;
 }
 
 export const listAttachments = (issueId: number) =>
   request<Attachment[]>(`/issues/${issueId}/attachments`).then((rows) => rows.map(withMediaUrl));
 
-export const uploadAttachment = (issueId: number, file: File) =>
-  sendAttachmentFile(`/issues/${issueId}/attachments`, 'POST', file);
+// An internal file is opened to everyone by the first text for everyone that embeds it: a comment,
+// the description or a field.
+export const uploadAttachment = (issueId: number, file: File, internal = false) =>
+  sendAttachmentFile(
+    `/issues/${issueId}/attachments`,
+    'POST',
+    file,
+    internal ? { internal: 'true' } : undefined,
+  );
 
 // Keeps the attachment's id and URL, so an embed of it in a description shows
 // the new file.

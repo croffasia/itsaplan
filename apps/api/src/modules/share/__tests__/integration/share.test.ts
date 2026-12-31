@@ -1,10 +1,17 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { countConversions } from '#tests/helpers/conversions';
 import { resetDb } from '#tests/helpers/db';
 import { createRole } from '#tests/helpers/roles';
-import { db, issue as issueTable, projectDocument, projectView } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import {
+  db,
+  issue as issueTable,
+  projectDocument,
+  projectDocumentRevision,
+  projectView,
+} from '@repo/db';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { sweepExpiredShares } from '#modules/share/service';
 
 // Public read-only sharing. Enabling sharing on an issue, a saved view or a document sets an
@@ -880,6 +887,16 @@ describe('share', () => {
   describe('document sharing', () => {
     type Client = ReturnType<typeof authedApi>;
     const documents = (client: Client) => client.projects({ projectKey: 'MKT' }).documents;
+    const codeBlockOf = (text: string) => ({
+      type: 'doc',
+      content: [
+        {
+          type: 'codeBlock',
+          attrs: { blockId: null, language: null },
+          content: [{ type: 'text', text }],
+        },
+      ],
+    });
 
     async function page(client: Client, title: string, parentId: number | null = null) {
       return (await documents(client).post({ title, parentId, content: `# ${title}` })).data!;
@@ -920,6 +937,186 @@ describe('share', () => {
       expect((await api.share.document({ token }).get()).status).toBe(404);
       const after = await asOwner.documents({ documentId: root.id }).get();
       expect(after.data!.shareToken).toBeNull();
+    });
+
+    // A conversion holds the api's one thread, so a read of a link must not convert a page written
+    // as Markdown. Such a page keeps the editor JSON made when it was written.
+    it('serves a page written as Markdown from the editor JSON stored with it', async () => {
+      const { asOwner } = await setup();
+      const doc = (
+        await documents(asOwner).post({ title: 'Long', content: 'Line\n\n'.repeat(3_000) })
+      ).data!;
+      expect(doc.contentJson).not.toBeNull();
+      const { token } = (await asOwner.documents({ documentId: doc.id }).share.post()).data!;
+
+      const shared = await api.share.document({ token }).get();
+
+      expect(shared.status).toBe(200);
+      const blocks = shared.data!.document.contentJson.content as { type: string }[];
+      expect(blocks).toHaveLength(3_000);
+      expect(new Set(blocks.map((block) => block.type))).toEqual(new Set(['paragraph']));
+    });
+
+    // The API stores editor JSON with every page it writes, so a page without it is written to the
+    // database, as a release before that one left it.
+    async function sharedOldPage(client: Client, content: string) {
+      const doc = (await documents(client).post({ title: 'Old', content: 'Old' })).data!;
+      await db
+        .update(projectDocument)
+        .set({ content, contentJson: null })
+        .where(eq(projectDocument.id, doc.id));
+      const { token } = (await client.documents({ documentId: doc.id }).share.post()).data!;
+      const page = async () =>
+        (await db.select().from(projectDocument).where(eq(projectDocument.id, doc.id)))[0]!;
+      const read = async () => (await api.share.document({ token }).get()).data!.document;
+      return { id: doc.id, read, page };
+    }
+
+    it('converts a page stored without editor JSON on its first read and keeps the result', async () => {
+      const { asOwner } = await setup();
+      const old = await sharedOldPage(asOwner, '# Guide\n\nFirst line');
+      const before = await old.page();
+      expect(before.contentJson).toBeNull();
+
+      const first = await old.read();
+
+      expect(first.contentJson).toMatchObject({
+        content: [{ type: 'heading' }, { type: 'paragraph' }],
+      });
+      expect(await old.page()).toEqual({ ...before, contentJson: first.contentJson });
+      expect((await old.read()).contentJson).toEqual(first.contentJson);
+    });
+
+    // An editor opens the stored JSON, so this Markdown as code must not be stored. The bound
+    // leaves room for a loaded machine.
+    it.each([
+      ['too large', 'x\n\n'.repeat(30_000)],
+      ['nested too deep', '<div>'.repeat(4_000)],
+    ])('serves a page %s to convert as its Markdown and stores nothing', async (_, content) => {
+      const { asOwner } = await setup();
+      const old = await sharedOldPage(asOwner, content);
+
+      const started = performance.now();
+      expect((await old.read()).contentJson).toEqual(codeBlockOf(content));
+
+      expect(performance.now() - started).toBeLessThan(1_000);
+      expect((await old.page()).contentJson).toBeNull();
+    });
+
+    it('copies, duplicates and restores a page past the size of a save after it is read', async () => {
+      const { asOwner } = await setup();
+      const rows = '| a | b | c |\n'.repeat(2_000);
+      const old = await sharedOldPage(asOwner, `| a | b | c |\n| - | - | - |\n${rows}`);
+      const page = asOwner.documents({ documentId: old.id });
+      const { version } = await old.page();
+      await old.read();
+      const { contentJson } = await old.page();
+      expect(contentJson).not.toBeNull();
+
+      const duplicate = await page.duplicate.post({ version });
+      expect(duplicate.status).toBe(201);
+      expect(duplicate.data!.contentJson).toEqual(contentJson);
+      const copy = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .copy.post({ key: 'CPY', name: 'Copy', include: { documents: true } });
+      expect(copy.status).toBe(201);
+      const [revision] = await db
+        .select()
+        .from(projectDocumentRevision)
+        .where(eq(projectDocumentRevision.documentId, old.id))
+        .orderBy(desc(projectDocumentRevision.version));
+      const restored = await page.revisions({ revisionId: revision!.id }).restore.post({ version });
+      expect(restored.status).toBe(200);
+    });
+
+    // The api keeps the texts it converted last, so each test reads one it has not seen.
+    const newText = () => `# Guide ${crypto.randomUUID()}`;
+
+    it('converts a page once for the readers who read it at the same time', async () => {
+      const { asOwner } = await setup();
+      const content = newText();
+      const old = await sharedOldPage(asOwner, content);
+      using conversions = countConversions();
+
+      const reads = await Promise.all(Array.from({ length: 6 }, () => old.read()));
+
+      expect(conversions.of(content)).toBe(1);
+      expect(reads.map((read) => read.contentJson)).toEqual(reads.map(() => reads[0]!.contentJson));
+    });
+
+    // Restores a page to a version stored without editor JSON and reads it, twice.
+    async function restoreAndReadTwice(
+      client: Client,
+      content: string,
+      between?: () => Promise<unknown>,
+    ) {
+      const old = await sharedOldPage(client, content);
+      const page = client.documents({ documentId: old.id });
+      const saved = await page.patch({ version: (await old.page()).version, content: 'New' });
+      expect(saved.status).toBe(200);
+      const [legacy] = await db
+        .select()
+        .from(projectDocumentRevision)
+        .where(
+          and(
+            eq(projectDocumentRevision.documentId, old.id),
+            isNull(projectDocumentRevision.contentJson),
+          ),
+        );
+
+      for (const next of ['Newer', 'Newest']) {
+        const restored = await page
+          .revisions({ revisionId: legacy!.id })
+          .restore.post({ version: (await old.page()).version });
+        expect(restored.status).toBe(200);
+        expect((await old.page()).contentJson).toBeNull();
+        await old.read();
+        await page.patch({ version: (await old.page()).version, content: next });
+        await between?.();
+      }
+    }
+
+    it('does not convert the text of a version again each time it is restored', async () => {
+      const { asOwner } = await setup();
+      const content = newText();
+      using conversions = countConversions();
+
+      await restoreAndReadTwice(asOwner, content);
+
+      expect(conversions.of(content)).toBe(1);
+    });
+
+    it('keeps no more converted pages than the JSON a save may keep', async () => {
+      const { asOwner } = await setup();
+      const large = await sharedOldPage(asOwner, 'a'.repeat(1_000_000));
+      const content = newText();
+      using conversions = countConversions();
+
+      await restoreAndReadTwice(asOwner, content, large.read);
+
+      expect(conversions.of(content)).toBe(2);
+    });
+
+    it('does not end the editing of a page when its link is read', async () => {
+      const { asOwner } = await setup();
+      const old = await sharedOldPage(asOwner, '# Guide\n\nFirst line');
+      const session = asOwner.documents({ documentId: old.id }).session;
+      const opened = (await session.post()).data!;
+
+      expect((await old.read()).contentJson).toEqual(opened.contentJson);
+
+      expect((await session.post()).data!.epoch).toBe(opened.epoch);
+    });
+
+    it('serves a page created without text as an empty page', async () => {
+      const { asOwner } = await setup();
+      const doc = (await documents(asOwner).post({ title: 'Blank' })).data!;
+      const { token } = (await asOwner.documents({ documentId: doc.id }).share.post()).data!;
+
+      const shared = await api.share.document({ token }).get();
+
+      const { content } = shared.data!.document.contentJson as { content: { type: string }[] };
+      expect(content.map((block) => block.type)).toEqual(['paragraph']);
     });
 
     it('names the issues of the project the page mentions only when the link shows them', async () => {

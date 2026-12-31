@@ -748,6 +748,27 @@ describe('documents', () => {
     ).toBe(copiedRoot.id);
   });
 
+  it('restores the subpages of an archived page in a copy of the project', async () => {
+    const { api } = await setupOwnerProject();
+    const root = (await documents(api).post({ title: 'Runbook' })).data!;
+    await documents(api).post({ title: 'Deploy', parentId: root.id });
+    await api.documents({ documentId: root.id }).archive.post({ version: root.version });
+
+    await api.projects({ projectKey: 'MKT' }).copy.post({ key: 'CPY', name: 'Copy' });
+
+    const archived = (await documents(api, 'CPY').get({ query: { archived: 'true' } })).data!;
+    const copiedRoot = archived.find((document) => document.title === 'Runbook')!;
+    const copiedChild = archived.find((document) => document.title === 'Deploy')!;
+    const restored = await api
+      .documents({ documentId: copiedRoot.id })
+      .restore.post({ version: copiedRoot.version });
+    expect(restored.status).toBe(200);
+    expect((await api.documents({ documentId: copiedChild.id }).get()).data).toMatchObject({
+      parentId: copiedRoot.id,
+      archivedAt: null,
+    });
+  });
+
   it('stores every revision and restores history as a new optimistic version', async () => {
     const { api } = await setupOwnerProject();
     const created = (
@@ -917,6 +938,31 @@ describe('documents', () => {
     expect(
       (await api.documents({ documentId: independentChild.id }).get()).data?.archivedAt,
     ).not.toBeNull();
+  });
+
+  it('keeps who archived a page when someone else deletes its archived parent', async () => {
+    const owner = await setupOwnerProject();
+    const member = await addMember(owner.api);
+    const root = (await documents(member.api).post({ title: 'Root' })).data!;
+    const child = (await documents(member.api).post({ title: 'Child', parentId: root.id })).data!;
+    const archived = await member.api.documents({ documentId: root.id }).archive.post({
+      version: root.version,
+    });
+    expect(archived.data).toMatchObject({ archivedByUserId: member.userId });
+
+    const deleted = await owner.api
+      .documents({ documentId: root.id })
+      .delete({}, { query: { version: archived.data!.version } });
+    expect(deleted.status).toBe(204);
+    const list = await documents(owner.api).get({ query: { archived: 'true' } });
+    expect(list.data).toMatchObject([
+      { id: child.id, archivedByUserId: member.userId, updatedByUserId: owner.userId },
+    ]);
+
+    const restored = await member.api
+      .documents({ documentId: child.id })
+      .restore.post({ version: list.data![0]!.version });
+    expect(restored.data).toMatchObject({ archivedAt: null, archivedByUserId: null });
   });
 
   it('uses optimistic versions for archive, restore, and permanent delete', async () => {
@@ -1292,6 +1338,41 @@ describe('documents', () => {
       parentId: plan.id,
       archivedAt: null,
     });
+  });
+
+  it('restores a subpage under its private parent after its owner leaves that parent', async () => {
+    const owner = await setupOwnerProject();
+    const member = await addMember(owner.api);
+    const plan = (await documents(owner.api).post({ title: 'Plan', isPrivate: true })).data!;
+    const shared = await owner.api.documents({ documentId: plan.id }).access.post({
+      version: 1,
+      isPrivate: true,
+      memberIds: [member.userId],
+    });
+    const notes = (await documents(member.api).post({ title: 'Notes', parentId: plan.id })).data!;
+    await owner.api.documents({ documentId: plan.id }).access.post({
+      version: shared.data!.version,
+      isPrivate: true,
+      memberIds: [],
+    });
+    const kept = await member.api.documents({ documentId: notes.id }).get();
+    const archived = await member.api
+      .documents({ documentId: notes.id })
+      .archive.post({ version: kept.data!.version });
+
+    const restored = await member.api
+      .documents({ documentId: notes.id })
+      .restore.post({ version: archived.data!.version });
+    expect(restored.status).toBe(200);
+    expect((await owner.api.documents({ documentId: notes.id }).get()).data).toMatchObject({
+      parentId: plan.id,
+      archivedAt: null,
+    });
+    const reopened = await member.api.documents({ documentId: notes.id }).access.post({
+      version: restored.data!.version,
+      isPrivate: false,
+    });
+    expect(reopened.status).toBe(409);
   });
 
   it('enforces locks and keeps favorites personal', async () => {

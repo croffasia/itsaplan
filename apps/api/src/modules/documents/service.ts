@@ -33,6 +33,12 @@ import {
 } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
+  MAX_CELL_SPAN,
+  MAX_CODE_LANGUAGE,
+  MAX_COLUMN_WIDTH,
+  MAX_LIST_START,
+  MAX_TITLE,
+  ORDERED_LIST_TYPES,
   TEXT_ALIGNMENTS,
   documentBlockMarkdown,
   isAllowedImageStyle,
@@ -45,6 +51,7 @@ import {
   isSafeDocumentImageSource,
   isSafeLinkHref,
 } from '@repo/editor';
+import { markdownToDocumentJson } from '@repo/editor/markdown';
 import { HttpError, iso, likePattern, shareLive, storable } from '#shared/lib';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
 import {
@@ -143,6 +150,7 @@ export interface DocumentSummaryRow {
   pinPosition: number | null;
   isFavorite: boolean;
   archivedAt: string | null;
+  archivedByUserId: string | null;
   position: number;
   version: number;
   ownerUserId: string | null;
@@ -1195,6 +1203,8 @@ export async function createDocument(input: {
 }): Promise<DocumentRow> {
   assertValidDocumentContentJson(input.contentJson);
   assertValidMetadata(input.metadata);
+  const content = input.content ?? '';
+  const contentJson = withStoredJson(content, input.contentJson);
   const cover = coverOf(input.cover);
   const parentId = input.parentId ?? null;
   const document = await db.transaction(async (tx) => {
@@ -1208,8 +1218,8 @@ export async function createDocument(input: {
         ...input.space,
         parentId,
         title: input.title ?? '',
-        content: input.content ?? '',
-        contentJson: input.contentJson ?? null,
+        content,
+        contentJson,
         icon: input.icon,
         cover,
         coverPosition: input.coverPosition,
@@ -1264,10 +1274,14 @@ export function assertDeletable(
   }
 }
 
-const MAX_DOCUMENT_JSON_BYTES = 1_000_000;
+export const MAX_DOCUMENT_JSON_BYTES = 1_000_000;
 const MAX_DOCUMENT_JSON_NODES = 10_000;
+// A mark is an element in the HTML and not a node in the JSON. Twice the nodes a save keeps hold a
+// page near that limit whose texts carry one mark each.
+const MAX_SAVED_HTML_NODES = 2 * MAX_DOCUMENT_JSON_NODES;
 const MAX_DOCUMENT_JSON_DEPTH = 100;
 const MAX_DOCUMENT_METADATA_BYTES = 16_384;
+const TOO_LARGE = 'This page is too large or nested too deep. Split it into several pages.';
 const DOCUMENT_NODE_TYPES = new Set([
   'doc',
   'paragraph',
@@ -1305,14 +1319,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function assertJsonByteSize(value: unknown, maximum: number, field: string): void {
+function assertJsonByteSize(
+  value: unknown,
+  maximum: number,
+  field: string,
+  message = `${field} exceeds the ${maximum} byte limit.`,
+): void {
   let bytes: number;
   try {
     bytes = Buffer.byteLength(JSON.stringify(value), 'utf8');
   } catch {
     throw new HttpError(400, `${field} must contain valid JSON values.`);
   }
-  if (bytes > maximum) throw new HttpError(400, `${field} exceeds the ${maximum} byte limit.`);
+  if (bytes > maximum) throw new HttpError(400, message);
 }
 
 function documentAttributes(value: Record<string, unknown>): Record<string, unknown> {
@@ -1405,8 +1424,8 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
           400,
           'An image src must be an http or https URL, a Docs asset path or a workspace file path, up to 4096 characters with no spaces.',
         );
-      assertOptionalBoundedString(attrs.alt, 1_000, 'Image alt');
-      assertOptionalBoundedString(attrs.title, 1_000, 'Image title');
+      assertOptionalBoundedString(attrs.alt, MAX_TITLE, 'Image alt');
+      assertOptionalBoundedString(attrs.title, MAX_TITLE, 'Image title');
       if (
         attrs.width != null &&
         (!Number.isInteger(attrs.width) || Number(attrs.width) < 1 || Number(attrs.width) > 4_096)
@@ -1433,7 +1452,7 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
         const span = attrs[key];
         if (
           span !== undefined &&
-          (!Number.isInteger(span) || Number(span) < 1 || Number(span) > 100)
+          (!Number.isInteger(span) || Number(span) < 1 || Number(span) > MAX_CELL_SPAN)
         ) {
           throw new HttpError(400, `Table ${key} must be an integer from 1 to 100.`);
         }
@@ -1442,9 +1461,10 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
         attrs.colwidth != null &&
         (!Array.isArray(attrs.colwidth) ||
           attrs.colwidth.length === 0 ||
-          attrs.colwidth.length > 100 ||
+          attrs.colwidth.length > MAX_CELL_SPAN ||
           attrs.colwidth.some(
-            (width) => !Number.isInteger(width) || Number(width) < 1 || Number(width) > 10_000,
+            (width) =>
+              !Number.isInteger(width) || Number(width) < 1 || Number(width) > MAX_COLUMN_WIDTH,
           ))
       ) {
         throw new HttpError(400, 'Table colwidth must contain positive integer widths.');
@@ -1458,20 +1478,19 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
     case 'orderedList':
       assertAllowedAttributes(attrs, ['start', 'tight', 'type'], 'An ordered list');
       assertOptionalBoolean(attrs.tight, 'List tight');
-      assertOptionalOneOf(attrs.type, ['a', 'A', 'i', 'I', '1'], 'Ordered-list type');
-      // Markdown numbers a list from 0 up to nine digits.
+      assertOptionalOneOf(attrs.type, ORDERED_LIST_TYPES, 'Ordered-list type');
       if (
         attrs.start !== undefined &&
         (!Number.isInteger(attrs.start) ||
           Number(attrs.start) < 0 ||
-          Number(attrs.start) > 999_999_999)
+          Number(attrs.start) > MAX_LIST_START)
       ) {
         throw new HttpError(400, 'Ordered-list start must be an integer from 0 to 999999999.');
       }
       return;
     case 'codeBlock':
       assertAllowedAttributes(attrs, ['language'], 'A code block');
-      assertOptionalBoundedString(attrs.language, 100, 'Code-block language');
+      assertOptionalBoundedString(attrs.language, MAX_CODE_LANGUAGE, 'Code-block language');
       return;
     case 'documentBlock':
       assertAllowedAttributes(attrs, ['kind', 'ref'], 'A block');
@@ -1495,7 +1514,7 @@ function assertDocumentMarkAttributes(mark: Record<string, unknown>): void {
   switch (mark.type) {
     case 'link':
       assertAllowedAttributes(attrs, ['href', 'target', 'rel', 'class', 'title'], 'A link');
-      assertOptionalBoundedString(attrs.title, 1_000, 'Link title');
+      assertOptionalBoundedString(attrs.title, MAX_TITLE, 'Link title');
       assertSafeLinkHref(attrs.href);
       assertOptionalOneOf(attrs.target, ['_blank', '_self'], 'Link target');
       assertOptionalBoundedString(attrs.rel, 200, 'Link rel');
@@ -1523,7 +1542,7 @@ function assertDocumentJsonNode(value: unknown, depth: number, counter: { value:
   }
   counter.value += 1;
   if (counter.value > MAX_DOCUMENT_JSON_NODES || depth > MAX_DOCUMENT_JSON_DEPTH) {
-    throw new HttpError(400, 'contentJson is too deeply nested or contains too many nodes.');
+    throw new HttpError(400, TOO_LARGE);
   }
   if (value.type === 'text' && typeof value.text !== 'string') {
     throw new HttpError(400, 'A contentJson text node must contain text.');
@@ -1555,8 +1574,26 @@ export function assertValidDocumentContentJson(
   if (!isRecord(value) || value.type !== 'doc') {
     throw new HttpError(400, 'contentJson must be a Tiptap document object.');
   }
-  assertJsonByteSize(value, MAX_DOCUMENT_JSON_BYTES, 'contentJson');
+  assertJsonByteSize(value, MAX_DOCUMENT_JSON_BYTES, 'contentJson', TOO_LARGE);
   assertDocumentJsonNode(value, 0, { value: 0 });
+}
+
+// The editor JSON written with a page's Markdown: a page written as Markdown alone gets its JSON
+// here, so that its readers convert nothing.
+function withStoredJson(
+  content: string | undefined,
+  contentJson: Record<string, unknown> | null | undefined,
+): Record<string, unknown> | null | undefined {
+  return contentJson || content === undefined ? contentJson : documentJsonOf(content);
+}
+
+// The editor JSON of a page's Markdown. A page the editor could not open is refused, and one whose
+// HTML has more nodes than a save reads is refused before ProseMirror reads it.
+function documentJsonOf(content: string): Record<string, unknown> {
+  const json = storable(markdownToDocumentJson(content, MAX_SAVED_HTML_NODES));
+  if (!json) throw new HttpError(400, TOO_LARGE);
+  assertValidDocumentContentJson(json);
+  return json;
 }
 
 function assertValidMetadata(value: Record<string, unknown> | undefined): void {
@@ -1634,6 +1671,7 @@ export async function updateDocument(
 ): Promise<DocumentRow | null> {
   assertValidDocumentContentJson(input.contentJson);
   assertValidMetadata(input.metadata);
+  const contentJson = withStoredJson(input.content, input.contentJson);
   const cover = coverOf(input.cover);
   let mentionedBefore: string[] = [];
   const document = await db.transaction(async (tx) => {
@@ -1654,6 +1692,11 @@ export async function updateDocument(
     assertExpectedVersion(current, input.version);
     assertActive(current);
     assertUnlocked(current);
+    // Without content, a null contentJson stands for the stored Markdown's JSON, as with content.
+    const storedJson =
+      contentJson === null && input.content === undefined
+        ? withStoredJson(current.content, null)
+        : contentJson;
     if (input.parentId !== undefined) {
       await assertValidParent(tx, space, documentId, input.parentId, userId);
     }
@@ -1678,11 +1721,7 @@ export async function updateDocument(
       .set({
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.content !== undefined ? { content: input.content } : {}),
-        ...(input.contentJson !== undefined
-          ? { contentJson: input.contentJson }
-          : input.content !== undefined
-            ? { contentJson: null }
-            : {}),
+        ...(storedJson !== undefined ? { contentJson: storedJson } : {}),
         ...(input.icon !== undefined ? { icon: input.icon } : {}),
         ...(cover !== undefined ? { cover } : {}),
         ...(input.coverPosition !== undefined ? { coverPosition: input.coverPosition } : {}),
@@ -1891,7 +1930,7 @@ export async function setDocumentLocked(
 
 // A page and the subpages that go with it: the caller's own, and with `withPublic` the public ones
 // and those that take a private page's access from it. A page only shared with the caller stays.
-async function documentSubtreeIds(
+export async function documentSubtreeIds(
   executor: Executor,
   space: DocumentSpace,
   documentId: number,
@@ -1950,6 +1989,7 @@ export async function archiveDocument(
       .set({
         archivedAt: sql`now()`,
         archivedByAncestorId: null,
+        archivedByUserId: userId,
         // An archived page has no public link, and restoring it does not bring the link back.
         ...revokedDocumentShare,
         updatedByUserId: userId,
@@ -1974,6 +2014,7 @@ export async function archiveDocument(
         .set({
           archivedAt: sql`now()`,
           archivedByAncestorId: documentId,
+          archivedByUserId: userId,
           ...revokedDocumentShare,
           updatedByUserId: userId,
           updatedAt: sql`now()`,
@@ -2186,10 +2227,12 @@ export async function restoreDocument(
     const ids = await documentSubtreeIds(tx, space, documentId, userId, true);
     let detachFromParent = false;
     if (current.parentId !== null) {
+      // A parent the caller cannot see still holds the page, as it does an active subpage of
+      // theirs: at the top level the page would leave the access the parent gives it.
       const [parent] = await tx
         .select({ archivedAt: projectDocument.archivedAt })
         .from(projectDocument)
-        .where(and(eq(projectDocument.id, current.parentId), documentVisibleTo(userId)));
+        .where(eq(projectDocument.id, current.parentId));
       detachFromParent = !parent || parent.archivedAt !== null;
     }
     const [row] = await tx
@@ -2197,6 +2240,7 @@ export async function restoreDocument(
       .set({
         archivedAt: null,
         archivedByAncestorId: null,
+        archivedByUserId: null,
         ...(detachFromParent ? { parentId: null } : {}),
         updatedByUserId: userId,
         updatedAt: sql`now()`,
@@ -2220,6 +2264,7 @@ export async function restoreDocument(
         .set({
           archivedAt: null,
           archivedByAncestorId: null,
+          archivedByUserId: null,
           updatedByUserId: userId,
           updatedAt: sql`now()`,
           version: sql`${projectDocument.version} + 1`,
@@ -2257,7 +2302,6 @@ export async function duplicateDocument(input: {
       const source = await selectDocument(tx, space, input.documentId, input.userId);
       if (!source) return null;
       assertExpectedVersion(source, input.version);
-      assertValidDocumentContentJson(source.contentJson);
       const parentId =
         input.parentId === undefined
           ? await usableRevisionParent(tx, space, null, source.parentId, input.userId)
@@ -2581,7 +2625,6 @@ export async function restoreDocumentRevision(
     if (revision.isPrivate && (revision.ownerUserId !== userId || current.ownerUserId !== userId)) {
       throw new HttpError(403, 'Only the current document owner can restore a private revision.');
     }
-    assertValidDocumentContentJson(revision.contentJson);
     const parentId = await usableRevisionParent(tx, space, documentId, revision.parentId, userId);
     const access =
       parentId === current.parentId ? null : await parentMoveAccess(tx, current, parentId, userId);

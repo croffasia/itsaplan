@@ -138,7 +138,9 @@ export async function teamAccesses(
   return out;
 }
 
-async function heldTeamAccess(teamId: number, userId: string) {
+// getTeamAccess without the workspace lock, so a caller can refuse with 403 WORKSPACE_LOCKED only
+// those with access.
+export async function heldTeamAccess(teamId: number, userId: string) {
   const [standing, grant] = await Promise.all([
     getTeamMembership(teamId, userId),
     workspaceGrant(teamId, userId),

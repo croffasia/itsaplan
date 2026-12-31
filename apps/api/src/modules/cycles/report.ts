@@ -5,7 +5,6 @@ import { MAX_BURNUP_DAYS } from '#modules/analytics/service';
 import { cycleTimes, type CycleTimes } from './report-time';
 import {
   FINISHED,
-  TODAY,
   cycleStatus,
   ofProject,
   ownedBy,
@@ -24,8 +23,8 @@ import {
 // comes from the issue_cycle and issue_status stretches, so a finished cycle reads
 // the same later as on the day it ended.
 //
-// A cycle starts at 00:00 UTC of its start date and ends when it was finished early,
-// else at 00:00 UTC the day after its end date. It is read now while it runs and at
+// A cycle starts at midnight of its start date in its time zone and ends when it was finished
+// early, else at the midnight after its end date. It is read now while it runs and at
 // its end once finished. Its scope is the issues on it at that moment, not canceled,
 // not archived unfinished and in the projects its reader sees: the cycle's project, or
 // those of a team cycle's team they read issues in. Planned issues were on it before
@@ -83,9 +82,9 @@ export interface CycleCapacity {
 }
 
 export interface CycleScope {
-  at: Date;
-  start: Date;
-  end: Date;
+  at: string;
+  start: string;
+  timezone: string;
   issueIds: number[];
 }
 
@@ -96,6 +95,7 @@ export interface FinishedCycle {
   endDate: string;
   // Set when the cycle was finished before its end date: it ran until that day.
   completedAt: string | null;
+  timezone: string;
 }
 
 export interface CycleVelocity {
@@ -122,41 +122,63 @@ const ZERO_SUMMARY: CycleSummary = {
 // and its series is empty.
 function moments(cycleIds: number[]): SQL {
   return sql`
-    SELECT id AS cycle_id, project_id AS cycle_project_id, start_date, start_at, end_at,
-           least(now(), end_at) AS at,
-           least(${TODAY}, coalesce((completed_at AT TIME ZONE 'utc')::date, end_date)) AS last_day
+    SELECT id AS cycle_id, project_id AS cycle_project_id, timezone, start_date, start_at, end_at,
+           (start_date + 1)::timestamp AT TIME ZONE timezone AS first_day_end,
+           least(now(), end_at) AS at, created_at >= end_at AS past,
+           least((now() AT TIME ZONE timezone)::date,
+                 coalesce((completed_at AT TIME ZONE timezone)::date, end_date)) AS last_day
       FROM (SELECT *,
-                   start_date::timestamp AT TIME ZONE 'utc' AS start_at,
-                   coalesce(completed_at, (end_date + 1)::timestamp AT TIME ZONE 'utc') AS end_at
+                   start_date::timestamp AT TIME ZONE timezone AS start_at,
+                   coalesce(completed_at, (end_date + 1)::timestamp AT TIME ZONE timezone) AS end_at
               FROM cycle
              WHERE ${inArray(cycle.id, cycleIds)}) c`;
 }
 
-// The scope each row of the CTE `m` (cycle_id, cycle_project_id, start_at, at) finds on
-// its cycle at moment `at`, one row per issue of the `visible` projects. An issue moved
-// out of a project cycle's project keeps its closed stretches, so it is left out by its
-// project: a project cycle counts its own project's issues whatever else `visible`
-// holds. Archived unfinished issues drop out from the moment they were archived, as in
-// getBurnup. Moved on: not completed at the read moment and now planned into another
-// cycle. Only a finished cycle has such issues: a running one is read now, while every
+// The stretches on the cycles of `m`, a CTE of moments(), each with its issue and `j.entered`,
+// when it counts from. An issue put on a past cycle, one created after its end, joins it after
+// the end too, and counts from the start.
+const HELD = (m: SQL) => sql`
+    JOIN issue_cycle ic ON ic.cycle_id = ${m}.cycle_id
+    JOIN issue i ON i.id = ic.issue_id
+   CROSS JOIN LATERAL (
+     SELECT CASE WHEN late THEN ${m}.start_at ELSE ic.entered_at END AS entered,
+            late AND i.created_at >= ${m}.at AS no_history
+       FROM (SELECT ${m}.past AND ic.entered_at >= ${m}.at AS late) l) j`;
+
+// The columns the issue of a HELD row was in. One created after the end of its past cycle was
+// in none during it: the column it joined the cycle in stands for all of its days.
+const STATUSES = (m: SQL) => sql`(
+  SELECT column_id, state_type,
+         CASE WHEN j.no_history THEN ${m}.start_at ELSE entered_at END AS entered_at,
+         CASE WHEN NOT j.no_history THEN left_at END AS left_at
+    FROM issue_status
+   WHERE issue_id = i.id
+     AND (NOT j.no_history
+          OR entered_at <= ic.entered_at AND (left_at IS NULL OR left_at > ic.entered_at)))`;
+
+// The scope each row of the CTE `m` (moments) finds on its cycle at moment `at`, one row per
+// issue of the `visible` projects. An issue moved out of a project cycle's project keeps its
+// closed stretches, so it is left out by its project: a project cycle counts its own project's
+// issues whatever else `visible` holds. Archived unfinished issues drop out from the moment they
+// were archived, as in getBurnup. Moved on: not completed at the read moment and now planned into
+// another cycle. Only a finished cycle has such issues: a running one is read now, while every
 // issue in its scope still holds it.
 const SCOPE = (visible: number[]) => sql`
   SELECT m.*, i.id AS issue_id, i.project_id, i.sequence_number, i.title, i.estimate_points,
          coalesce(i.estimate_points, 0) AS points, coalesce(i.estimate_minutes, 0) AS minutes,
          i.assignee_user_id,
          i.cycle_id AS current_cycle_id, ic.entered_at,
-         ic.entered_at < m.start_at + interval '1 day' AS planned,
+         j.entered < m.first_day_end AS planned,
          s.state_type, s.column_id,
          s.state_type IS DISTINCT FROM 'completed'
            AND coalesce(i.cycle_id <> m.cycle_id, false) AS moved_on
-    FROM m
-    JOIN issue_cycle ic ON ic.cycle_id = m.cycle_id
-     AND ic.entered_at <= m.at AND (ic.left_at IS NULL OR ic.left_at >= m.at)
-    JOIN issue i ON i.id = ic.issue_id AND ${inArray(sql`i.project_id`, visible)}
-     AND (m.cycle_project_id IS NULL OR i.project_id = m.cycle_project_id)
-    LEFT JOIN issue_status s ON s.issue_id = i.id
-     AND s.entered_at < m.at AND (s.left_at IS NULL OR s.left_at >= m.at)
+    FROM m ${HELD(sql`m`)}
+    LEFT JOIN LATERAL ${STATUSES(sql`m`)} s
+      ON s.entered_at < m.at AND (s.left_at IS NULL OR s.left_at >= m.at)
    WHERE m.at >= m.start_at
+     AND j.entered <= m.at AND (ic.left_at IS NULL OR ic.left_at >= m.at)
+     AND ${inArray(sql`i.project_id`, visible)}
+     AND (m.cycle_project_id IS NULL OR i.project_id = m.cycle_project_id)
      AND s.state_type IS DISTINCT FROM 'canceled'
      AND (i.archived_at IS NULL OR i.archived_at >= m.at OR s.state_type = 'completed')`;
 
@@ -201,8 +223,9 @@ async function summaries(
 }
 
 // One entry per day from the start date to today or to the cycle's last day, each read at the
-// midnight that ends the day (UTC) or at the read moment, whichever comes first. Cycle dates are
-// free, so the series keeps the last MAX_BURNUP_DAYS days, as the project burnup does.
+// midnight that ends the day (in the cycle's time zone) or at the read moment, whichever comes
+// first. Cycle dates are free, so the series keeps the last MAX_BURNUP_DAYS days, as the project
+// burnup does.
 //
 // The counts are built from stretches, each read once: a stretch adds to a count on the first day
 // it covers and takes it away after the last, and a running sum gives each day's counts. An issue
@@ -225,29 +248,27 @@ async function daySeries(
          b AS (SELECT *, greatest(start_date, last_day - ${MAX_BURNUP_DAYS - 1}::int) AS first_day
                  FROM c),
          stretches AS (
-           SELECT b.cycle_id, b.at, b.first_day, b.last_day, ic.entered_at AS entered, p.*,
-                  coalesce(i.estimate_points, 0) AS points
-             FROM b
-             JOIN issue_cycle ic ON ic.cycle_id = b.cycle_id
-             JOIN issue i ON i.id = ic.issue_id AND ${inArray(sql`i.project_id`, visible)}
-              AND (b.cycle_project_id IS NULL OR i.project_id = b.cycle_project_id)
+           SELECT b.cycle_id, b.at, b.timezone, b.first_day, b.last_day,
+                  j.entered, p.*, coalesce(i.estimate_points, 0) AS points
+             FROM b ${HELD(sql`b`)}
             CROSS JOIN LATERAL (
               SELECT NULL::timestamptz AS after, least(ic.left_at, i.archived_at) AS until,
                      1 AS scope, 0 AS started, 0 AS completed
               UNION ALL
               SELECT s.entered_at, least(ic.left_at, s.left_at, i.archived_at),
                      -(s.state_type = 'canceled')::int, (s.state_type = 'started')::int, 0
-                FROM issue_status s
-               WHERE s.issue_id = i.id AND s.state_type IN ('canceled', 'started')
+                FROM ${STATUSES(sql`b`)} s
+               WHERE s.state_type IN ('canceled', 'started')
               UNION ALL
               SELECT s.entered_at, least(ic.left_at, s.left_at), 0, 0, 1
-                FROM issue_status s
-               WHERE s.issue_id = i.id AND s.state_type = 'completed'
+                FROM ${STATUSES(sql`b`)} s
+               WHERE s.state_type = 'completed'
               UNION ALL
               SELECT greatest(s.entered_at, i.archived_at), least(ic.left_at, s.left_at), 1, 0, 0
-                FROM issue_status s
-               WHERE s.issue_id = i.id AND s.state_type = 'completed'
-                 AND i.archived_at IS NOT NULL) p
+                FROM ${STATUSES(sql`b`)} s
+               WHERE s.state_type = 'completed' AND i.archived_at IS NOT NULL) p
+            WHERE ${inArray(sql`i.project_id`, visible)}
+              AND (b.cycle_project_id IS NULL OR i.project_id = b.cycle_project_id)
          ),
          spans AS (
            SELECT cycle_id, scope, started, completed, points, last_day,
@@ -255,13 +276,13 @@ async function daySeries(
                        WHEN at >= entered AND (after IS NULL OR at > after) THEN last_day
                   END AS first,
                   CASE WHEN until IS NULL OR at <= until THEN last_day
-                       ELSE (until AT TIME ZONE 'utc')::date - 1
+                       ELSE (until AT TIME ZONE timezone)::date - 1
                   END AS last
              FROM stretches
             CROSS JOIN LATERAL (
               SELECT greatest(first_day,
-                              (entered AT TIME ZONE 'utc' - interval '1 microsecond')::date,
-                              (after AT TIME ZONE 'utc')::date) AS lo) x
+                              (entered AT TIME ZONE timezone - interval '1 microsecond')::date,
+                              (after AT TIME ZONE timezone)::date) AS lo) x
          ),
          changes AS (
            SELECT cycle_id, day, sum(scope) AS scope, sum(scope * points) AS scope_points,
@@ -361,7 +382,7 @@ const USUAL_CYCLES = 3;
 
 type OwnCycle = Pick<
   typeof cycle.$inferSelect,
-  'projectId' | 'teamId' | 'startDate' | 'endDate' | 'completedAt'
+  'projectId' | 'teamId' | 'startDate' | 'endDate' | 'completedAt' | 'timezone'
 >;
 
 async function ownCycle(cycleId: number): Promise<OwnCycle> {
@@ -372,6 +393,7 @@ async function ownCycle(cycleId: number): Promise<OwnCycle> {
       startDate: cycle.startDate,
       endDate: cycle.endDate,
       completedAt: cycle.completedAt,
+      timezone: cycle.timezone,
     })
     .from(cycle)
     .where(eq(cycle.id, cycleId));
@@ -434,7 +456,7 @@ async function timeParts(cycleId: number, visible: number[]): Promise<CycleTimes
     cycleScope(cycleId, visible),
     usualDone(found, visible),
   ]);
-  const active = cycleStatus(found.startDate, found.endDate, found.completedAt) === 'active';
+  const active = cycleStatus(found) === 'active';
   return cycleTimes(visible.length === 1 ? visible[0]! : null, scope, usual.people, active);
 }
 
@@ -502,24 +524,16 @@ export async function getCycleReport(cycleId: number, visible: number[]): Promis
   };
 }
 
-// The scope of one cycle by the report's definitions: its read moment, its start and
-// end moments, and the ids of the issues in its scope at the read moment. An
-// upcoming cycle is read now and has no scope yet.
+// Keep PostgreSQL timestamps as text. Historical offsets can include seconds,
+// which JavaScript dates cannot parse.
 async function cycleScope(cycleId: number, visible: number[]): Promise<CycleScope> {
-  const [row] = await rows<{ at: string; start_at: string; end_at: string; issue_ids: number[] }>(
-    sql`
-      WITH ${cycleWith(cycleId, visible)}
-      SELECT at, start_at, end_at,
-             (SELECT coalesce(json_agg(issue_id ORDER BY issue_id), '[]') FROM scope) AS issue_ids
-        FROM m`,
-  );
+  const [row] = await rows<CycleScope>(sql`
+    WITH ${cycleWith(cycleId, visible)}
+    SELECT at::text, start_at::text AS start, timezone,
+           (SELECT coalesce(json_agg(issue_id ORDER BY issue_id), '[]') FROM scope) AS "issueIds"
+      FROM m`);
   if (!row) throw new HttpError(404, 'Cycle not found');
-  return {
-    at: new Date(row.at),
-    start: new Date(row.start_at),
-    end: new Date(row.end_at),
-    issueIds: row.issue_ids,
-  };
+  return row;
 }
 
 // The last `count` finished cycles of `of` (ofProject or ownedBy), newest first.
@@ -536,6 +550,7 @@ async function lastFinishedCycles(
       startDate: cycle.startDate,
       endDate: cycle.endDate,
       completedAt: cycle.completedAt,
+      timezone: cycle.timezone,
     })
     .from(cycle)
     .where(and(of, FINISHED, before === undefined ? undefined : lt(cycle.startDate, before)))
@@ -588,6 +603,7 @@ function lastFinishedPerOwner(where: SQL, count: number) {
       startDate: cycle.startDate,
       endDate: cycle.endDate,
       completedAt: cycle.completedAt,
+      timezone: cycle.timezone,
       projectId: cycle.projectId,
       teamId: cycle.teamId,
       rank: sql<number>`row_number() over (partition by ${cycle.projectId}, ${cycle.teamId} order by ${cycle.startDate} desc, ${cycle.id} desc)`.as(
@@ -604,6 +620,7 @@ function lastFinishedPerOwner(where: SQL, count: number) {
       startDate: ranked.startDate,
       endDate: ranked.endDate,
       completedAt: ranked.completedAt,
+      timezone: ranked.timezone,
       projectId: ranked.projectId,
       teamId: ranked.teamId,
     })

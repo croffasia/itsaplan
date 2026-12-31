@@ -173,6 +173,7 @@ export function AgentChatPanel({
               hasEarlierMessages={hasEarlierMessages}
               isLoadingEarlier={isLoadingEarlier}
               onLoadEarlier={onLoadEarlier}
+              invoked={!!agent.invocationUrl}
             />
           )}
         </div>

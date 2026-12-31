@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { cycle, db } from '@repo/db';
+import { cycle, db, issue as issues } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { blockedBy } from '#tests/helpers/locks';
 import { nextCycleName, rollOverCycles } from '../../rollover';
 
 // When a cycle ends on its dates, its unfinished issues move on to the next cycle of its
@@ -28,8 +29,12 @@ async function setup() {
   return {
     api,
     teamId: mkt.project.teamId,
-    mkt: { todo: column(mkt, 'unstarted'), done: column(mkt, 'completed') },
-    ops: { todo: column(ops, 'unstarted') },
+    mkt: {
+      todo: column(mkt, 'unstarted'),
+      done: column(mkt, 'completed'),
+      canceled: column(mkt, 'canceled'),
+    },
+    ops: { id: ops.project.id, todo: column(ops, 'unstarted') },
   };
 }
 
@@ -83,6 +88,109 @@ describe('cycle rollover', () => {
     });
 
     expect(await rollOverCycles()).toBe(0);
+  });
+
+  it('rechecks cycle membership and open status after waiting for a lock', async () => {
+    const { api, mkt, ops } = await setup();
+    const ended = await projectCycle(api, 'Sprint 1', -10, 3);
+    const task = () => issue(api, 'MKT', mkt.todo, ended.id);
+    const removed = await task();
+    const completed = await task();
+    const canceled = await task();
+    const moved = await task();
+    const archived = await task();
+    const open = await task();
+    await endYesterday(api, ended.id);
+    const next = await projectCycle(api, 'Sprint 2', 2, 8);
+
+    let rollover!: Promise<number>;
+    await db.transaction(async (tx) => {
+      await tx
+        .select({ id: issues.id })
+        .from(issues)
+        .where(eq(issues.id, removed.id))
+        .for('update');
+      rollover = rollOverCycles();
+      expect(await blockedBy(tx, null)).not.toBeNull();
+      const move = await api.issues({ issueId: moved.id }).move.post({ projectId: ops.id });
+      expect(move.status).toBe(200);
+      await tx.update(issues).set({ columnId: mkt.canceled }).where(eq(issues.id, canceled.id));
+      await tx.update(issues).set({ cycleId: null }).where(eq(issues.id, removed.id));
+      await tx.update(issues).set({ columnId: mkt.done }).where(eq(issues.id, completed.id));
+      await tx.update(issues).set({ archivedAt: new Date() }).where(eq(issues.id, archived.id));
+    });
+
+    expect(await rollover).toBe(1);
+    expect(await cycleOf(api, open.id)).toBe(next.id);
+    for (const [task, expected] of [
+      [removed, null],
+      [moved, null],
+      [completed, ended.id],
+      [canceled, ended.id],
+      [archived, ended.id],
+    ] as const) {
+      expect(await cycleOf(api, task.id)).toBe(expected);
+      const feed = (await api.issues({ issueId: task.id }).feed.get({ query: {} })).data!.items;
+      expect(
+        feed.some((item) => item.action === 'cycle' && item.actorName === 'Auto-rollover'),
+      ).toBe(false);
+    }
+  });
+
+  it('keeps no request waiting, and refuses a change of the mode, while it runs', async () => {
+    const { api, teamId, mkt } = await setup();
+    const ended = await projectCycle(api, 'Sprint 1', -10, 3);
+    const open = await issue(api, 'MKT', mkt.todo, ended.id);
+    await endYesterday(api, ended.id);
+    const toTeamCycles = () =>
+      api.teams({ teamId })['cycle-mode'].put({
+        teamCycles: true,
+        firstCycle: { name: 'Team 1', startDate: day(0), endDate: day(6) },
+      });
+
+    let rollover!: Promise<number>;
+    await db.transaction(async (tx) => {
+      await tx.select({ id: issues.id }).from(issues).where(eq(issues.id, open.id)).for('update');
+      rollover = rollOverCycles();
+      expect(await blockedBy(tx, null)).not.toBeNull();
+
+      const renamed = await api.cycles({ cycleId: ended.id }).patch({ name: 'Renamed' });
+      expect(renamed.status).toBe(200);
+      expect((await toTeamCycles()).status).toBe(409);
+      expect(await rollOverCycles()).toBe(0);
+    });
+
+    expect(await rollover).toBe(1);
+    expect((await toTeamCycles()).data).toMatchObject({ teamCycles: true, moved: 1 });
+  });
+
+  it('transfers and counts only issues still open in the source cycle after a concurrent edit', async () => {
+    const { api, mkt } = await setup();
+    const source = await projectCycle(api, 'Sprint 1', -4, 3);
+    const target = await projectCycle(api, 'Sprint 2', 4, 10);
+    const task = () => issue(api, 'MKT', mkt.todo, source.id);
+    const done = await task();
+    const removed = await task();
+    const moved = await task();
+    const open = await task();
+
+    const transfer = () =>
+      api.cycles({ cycleId: source.id }).transfer.post({ targetCycleId: target.id });
+    let pending!: ReturnType<typeof transfer>;
+    await db.transaction(async (tx) => {
+      await tx.update(issues).set({ columnId: mkt.done }).where(eq(issues.id, done.id));
+      await tx.update(issues).set({ cycleId: null }).where(eq(issues.id, removed.id));
+      await tx.update(issues).set({ cycleId: target.id }).where(eq(issues.id, moved.id));
+      pending = transfer();
+      expect(await blockedBy(tx, null)).not.toBeNull();
+    });
+
+    const result = await pending;
+    expect(await cycleOf(api, done.id)).toBe(source.id);
+    expect(await cycleOf(api, removed.id)).toBeNull();
+    expect(await cycleOf(api, moved.id)).toBe(target.id);
+    expect(await cycleOf(api, open.id)).toBe(target.id);
+    expect(result.data).toEqual({ moved: 1 });
   });
 
   it('waits while the workspace limits block cycles', async () => {

@@ -1109,6 +1109,9 @@
     "managerOnly": "Les propriétaires et les managers de l'équipe et les responsables de l'espace le modifient.",
     "on": "Activé",
     "off": "Désactivé",
+    "timezone": "Fuseau horaire",
+    "timezoneHint": "Les cycles commencent et se terminent à minuit dans ce fuseau horaire.",
+    "timezoneSaved": "Fuseau horaire enregistré",
     "pastKept": "Les cycles terminés restent tels quels.",
     "switchOn": {
       "title": "Passer aux cycles d'équipe",

@@ -7,8 +7,10 @@ import { attachmentError } from '@/utils/uploadLimits';
 import { useAttachmentsQuery, useUploadAttachment } from '../services/attachments.service';
 
 // The files a comment embeds. Each one is uploaded as an attachment of the issue, so
-// it is listed with the issue's files. `uploading` holds while any upload is running.
-export function useCommentUploads(issueId: number) {
+// it is listed with the issue's files. Only the readers of internal comments see an
+// `internal` one until a comment for everyone holds it. `uploading` holds while any upload
+// is running.
+export function useCommentUploads(issueId: number, internal: boolean) {
   const upload = useUploadAttachment();
   const limits = useStorageSettingsQuery().data;
   const images = (useAttachmentsQuery(issueId).data ?? []).filter(isImage);
@@ -24,7 +26,7 @@ export function useCommentUploads(issueId: number) {
     }
     setRunning((n) => n + 1);
     try {
-      return await upload.mutateAsync({ issueId, file });
+      return await upload.mutateAsync({ issueId, file, internal });
     } finally {
       setRunning((n) => n - 1);
     }

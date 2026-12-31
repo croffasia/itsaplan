@@ -112,4 +112,68 @@ describe('GitHub skill import', () => {
     expect(created.status).toBe(404);
     expect(github.feeds).toEqual(['nope', 'nope/a', 'nope/a/b', 'nope/a/b/c', 'nope/a/b/c/d']);
   });
+
+  it('keeps a reference file whose path has a space or a non-ASCII letter', async () => {
+    const { api, teamId } = await setup();
+    github.files = {
+      'skills/foo/SKILL.md': skillMd('Foo'),
+      'skills/foo/café notes.md': '# Café',
+      'skills/foo/my docs/guide.md': '# Guide',
+      'skills/foo/plain.md': '# Plain',
+    };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/main/skills/foo',
+    });
+    expect(created.status).toBe(201);
+    expect(created.data!.files.map((f) => f.path).sort()).toEqual([
+      'cafe_notes.md',
+      'my_docs/guide.md',
+      'plain.md',
+    ]);
+
+    const refs = skills(api, teamId)({ skillId: created.data!.id }).references;
+    const content = await refs.content.get({ query: { path: 'cafe_notes.md' } });
+    expect(content.status).toBe(200);
+    expect(content.data?.content).toBe('# Café');
+  });
+
+  it('keeps the first of two reference files that get the same path', async () => {
+    const { api, teamId } = await setup();
+    github.files = {
+      'skills/foo/SKILL.md': skillMd('Foo'),
+      'skills/foo/a b.md': '# First',
+      'skills/foo/a_b.md': '# Second',
+    };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/main/skills/foo',
+    });
+    expect(created.status).toBe(201);
+    expect(created.data!.files.map((f) => f.path)).toEqual(['a_b.md']);
+
+    const refs = skills(api, teamId)({ skillId: created.data!.id }).references;
+    const content = await refs.content.get({ query: { path: 'a_b.md' } });
+    expect(content.data?.content).toBe('# First');
+  });
+
+  it('keeps SKILL.md when a reference name becomes SKILL.md', async () => {
+    const { api, teamId } = await setup();
+    github.files = {
+      'skills/foo/SKILL.md': skillMd('Foo'),
+      'skills/foo/SKÍLL.md': '# Other',
+    };
+
+    const created = await skills(api, teamId).post({
+      source: 'github',
+      sourceUrl: 'https://github.com/o/r/tree/main/skills/foo',
+    });
+    expect(created.status).toBe(201);
+    expect(created.data!.files).toEqual([]);
+
+    const skill = skills(api, teamId)({ skillId: created.data!.id });
+    expect((await skill.markdown.get()).data?.markdown).toBe(skillMd('Foo'));
+  });
 });

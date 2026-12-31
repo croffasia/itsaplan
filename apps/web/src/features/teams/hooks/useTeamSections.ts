@@ -8,6 +8,7 @@ import {
   Box,
   GitBranch,
   Info,
+  PackageCheck,
   Plug,
   Radio,
   ShieldCheck,
@@ -28,6 +29,7 @@ import { useManagesWorkspace } from './useManagesWorkspace';
 // read is left out.
 export function useTeamSections(team: Team) {
   const t = useTranslations('teams.sections');
+  const tReleases = useTranslations('releases');
   const tNav = useTranslations('nav');
   const tApprovals = useTranslations('approvals.actions');
   const pathname = usePathname();
@@ -53,6 +55,7 @@ export function useTeamSections(team: Team) {
   const top = [
     section('info', t('info.title'), Info),
     section('projects', t('projects.title'), Box, team.projectCount),
+    section('releases', tReleases('title'), PackageCheck),
     // The roles are managed by the team's owner and managers, so the section is theirs.
     ...(runsTeam ? [section('roles', t('roles.title'), ShieldCheck, team.roleCount)] : []),
     section('members', t('members.title'), Users, team.memberCount),

@@ -20,6 +20,7 @@ export const revScope = {
   // The actions of agents that wait for approval, in every team of the session user.
   approvals: 'approvals:1',
   documents: (projectId: number) => `documents:${projectId}`,
+  releases: (teamId: number) => `releases:${teamId}`,
   teamDocuments: (teamId: number) => `teamDocuments:${teamId}`,
   workspaceDocuments: (workspaceId: number) => `workspaceDocuments:${workspaceId}`,
 };

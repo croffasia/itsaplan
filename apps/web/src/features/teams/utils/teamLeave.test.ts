@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { canLeaveTeam } from './teamLeave';
 
-// The same rules as leaveTeam on the API, which answers 409 to the rest.
 describe('canLeaveTeam', () => {
   it('reads the rank of the own membership, not the one the workspace raises', () => {
     assert.equal(canLeaveTeam({ memberRole: 'member', ownerCount: 1, source: 'invite' }), true);

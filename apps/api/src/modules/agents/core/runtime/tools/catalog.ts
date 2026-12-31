@@ -252,7 +252,8 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     key: 'delete_document',
     group: 'documents',
     label: 'Delete documents',
-    description: 'Permanently delete documents this agent owns.',
+    description:
+      'Permanently delete archived documents this agent owns. Archiving is the Archive documents action.',
     always: false,
   },
   // A new thread is anchored to text the agent cannot select, so its copy only replies.

@@ -3,9 +3,8 @@ import type { CustomToolEntry } from '../../types';
 import {
   gitlabRequest,
   mergeRequestInput,
-  mergeRequestRef,
+  mergeRequestPath,
   projectInput,
-  projectPath,
   stateOf,
   type GitlabMergeRequest,
 } from './client';
@@ -21,7 +20,7 @@ export const gitlabGetMergeRequest: CustomToolEntry = {
     const mr = await gitlabRequest<GitlabMergeRequest>(
       credential,
       'GET',
-      `${projectPath(input.project)}/merge_requests/${mergeRequestRef(input.mergeRequest)}`,
+      mergeRequestPath(credential, input),
     );
     return {
       number: mr.iid,

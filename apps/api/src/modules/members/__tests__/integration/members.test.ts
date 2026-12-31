@@ -370,6 +370,29 @@ describe('members', () => {
       expect(second.data?.total).toBe(3);
     });
 
+    it('pages members added at the same moment without repeating or skipping one', async () => {
+      const owner = await setupOwner();
+      for (let i = 0; i < 4; i++) await addMember(owner);
+      const projectId = (await owner.api.projects({ projectKey: 'MKT' }).get()).data!.project.id;
+      // Members added in one transaction share created_at; the API cannot time two requests so.
+      await db.execute(
+        sql`UPDATE project_member SET created_at = '2026-01-01T00:00:00Z' WHERE project_id = ${projectId}`,
+      );
+      const expected = (
+        await db.execute<{ user_id: string }>(
+          sql`SELECT user_id FROM project_member WHERE project_id = ${projectId} ORDER BY user_id DESC`,
+        )
+      ).map((r) => r.user_id);
+      const members = owner.api.projects({ projectKey: 'MKT' }).members;
+
+      const paged: string[] = [];
+      for (let page = 1; page <= 3; page++) {
+        const res = await members.get({ query: { page, pageSize: 2 } });
+        paged.push(...res.data!.items.map((m) => m.userId));
+      }
+      expect(paged).toEqual(expected);
+    });
+
     it('lets a plain member read the list on the default role', async () => {
       const owner = await setupOwner();
       const member = await addMember(owner);

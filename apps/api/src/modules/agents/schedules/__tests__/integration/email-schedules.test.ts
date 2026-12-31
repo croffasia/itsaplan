@@ -7,6 +7,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
+import { setCredentialChecker } from '#modules/agents/integrations/credential-check';
 import { setEmailBaselineReader } from '../../email-baseline';
 
 const schedules = (api: Api, projectKey = 'MKT') => api.projects({ projectKey })['agent-schedules'];
@@ -61,6 +62,7 @@ describe('email agent schedules', () => {
   beforeEach(async () => {
     await resetDb();
     setEmailBaselineReader(async () => null);
+    setCredentialChecker(async () => 'unknown');
   });
 
   afterEach(() => {
@@ -314,6 +316,42 @@ describe('email agent schedules', () => {
     expect(switched.data).toMatchObject({ credentialId: credB.id, credentialLabel: 'B' });
     [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, created.id));
     expect(row).toMatchObject({ emailUidValidity: '200', emailLastUid: 9 });
+  });
+
+  it('keeps the watermark when a mailbox change is refused for an overlapping credential save', async () => {
+    const { asOwner, teamId, agent } = await setup();
+    const { id: credentialId } = await addEmailCredential(asOwner, teamId);
+    setEmailBaselineReader(async () => ({ uidValidity: '100', lastUid: 25 }));
+    const created = (
+      await schedules(asOwner).post({
+        agentId: agent.id,
+        name: 'Inbox',
+        type: 'email',
+        credentialId,
+      })
+    ).data!;
+    const credential = asOwner.teams({ teamId }).integrations({ credentialId });
+
+    const checking = Promise.withResolvers<void>();
+    const released = Promise.withResolvers<void>();
+    setCredentialChecker(async (_key, config) => {
+      if (config.address === 'other@example.com') {
+        checking.resolve();
+        await released.promise;
+      }
+      return 'unknown';
+    });
+    const stale = credential.patch({
+      credential: { address: 'other@example.com', password: 'app-password' },
+    });
+    await checking.promise;
+    const rotated = await credential.patch({ credential: { password: 'new-app-password' } });
+    released.resolve();
+
+    expect(rotated.status).toBe(200);
+    expect((await stale).status).toBe(409);
+    const [row] = await db.select().from(agentSchedule).where(eq(agentSchedule.id, created.id));
+    expect(row).toMatchObject({ emailUidValidity: '100', emailLastUid: 25 });
   });
 
   it('deletes the email schedule when its credential is deleted and copies it with a fresh watermark', async () => {

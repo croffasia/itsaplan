@@ -69,11 +69,14 @@ export async function ensureThread(
 ): Promise<void> {
   const memory = getReadMemory();
   if (await memory.getThreadById({ threadId })) return;
+  // Mentions and delegations share the issue thread with runs started by a schedule.
+  const metadata = { ...meta };
+  if (metadata.issueId != null) delete metadata.scheduleId;
   await memory.createThread({
     threadId,
     resourceId,
     title: title.slice(0, TITLE_LIMIT),
-    metadata: meta,
+    metadata,
     saveThread: true,
   });
 }
@@ -124,10 +127,13 @@ export async function deleteThreadsWhere(
   );
   if (!found?.exists) return;
   // Containment, as in Mastra's own filter, so the GIN index on metadata is used.
-  const bound = sql.join(
+  const matches = sql.join(
     ids.map((id) => sql`metadata @> ${JSON.stringify({ [binding]: id })}::jsonb`),
     sql` OR `,
   );
+  // Older issue threads can carry the id of the schedule that started them.
+  const bound =
+    binding === 'scheduleId' ? sql`(${matches}) AND metadata->>'issueId' IS NULL` : matches;
   // A subquery, not a list of thread ids: a project can hold more threads than a query
   // takes parameters.
   const threadIds = sql`(SELECT id FROM public.mastra_threads WHERE ${bound})`;

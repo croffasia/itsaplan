@@ -313,11 +313,17 @@ describe('runAttachments', () => {
       .from(importJob)
       .where(eq(importJob.id, job.id));
     const jobLog = new ImportLogBuffer();
-    await runAttachments(
-      { ...job, cursor: last!.cursor as Record<string, unknown> },
-      reader,
-      jobLog,
-    );
+    const finalTick = {
+      ...job,
+      status: 'pending',
+      cursor: last!.cursor as Record<string, unknown>,
+    };
+    // The row is still paused when an in-flight tick reaches the end.
+    await runAttachments(finalTick, reader, jobLog);
+    expect(jobLog.drain()).toEqual([]);
+
+    await db.update(importJob).set({ status: 'pending' }).where(eq(importJob.id, job.id));
+    await runAttachments(finalTick, reader, jobLog);
     const [done] = await db
       .select({ status: importJob.status })
       .from(importJob)

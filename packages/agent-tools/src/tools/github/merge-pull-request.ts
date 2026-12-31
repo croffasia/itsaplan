@@ -26,7 +26,7 @@ export const githubMergePullRequest: CustomToolEntry = {
     const result = await githubRequest<{ merged?: boolean; sha?: string; message?: string }>(
       credential,
       'PUT',
-      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull, 'pull request')}/merge`,
+      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/merge`,
       {
         ...(input.method !== undefined ? { merge_method: input.method } : {}),
         ...(input.title !== undefined ? { commit_title: String(input.title) } : {}),

@@ -118,6 +118,7 @@
     "toolOutput": "خروجی",
     "thinking": "در حال فکر کردن…",
     "waitingForRunner": "در انتظار رانر…",
+    "waitingForAgent": "در انتظار ایجنت…",
     "waitingToSend": "در انتظار ارسال",
     "removePending": "حذف پیام",
     "title": "چت با {agent}",

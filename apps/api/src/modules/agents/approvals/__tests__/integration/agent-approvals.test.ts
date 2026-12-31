@@ -533,6 +533,20 @@ describe('agent approvals', () => {
     expect(decided.data).toMatchObject({ status: 'approved' });
   });
 
+  it('counts the requests of one issue that the caller can open', async () => {
+    const { asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    await askToDelete(apiKey, issueId);
+    await askToDelete(apiKey, await addIssue(asOwner, 'Other'));
+    const count = (api: Api) => api['agent-approvals'].count.get({ query: { issueId } });
+
+    expect((await count(asOwner)).data).toMatchObject({ all: 1, total: 1 });
+    const { api: asReader } = await joinProject(asOwner, 'MKT', { name: 'Reader' });
+    expect((await count(asReader)).data).toEqual({ mine: 0, all: 0, total: 0 });
+    const stranger = authedApi((await signUpTestUser()).cookie);
+    expect((await count(stranger)).status).toBe(403);
+  });
+
   it('is closed to its assignee once they left the project', async () => {
     const { asOwner, issueId } = await setup();
     const { apiKey } = await externalAgent(asOwner);
@@ -1096,6 +1110,32 @@ describe('agent approvals', () => {
     expect(await chatDecisions(work.threadId)).toContain('Approved by Owner and done');
   });
 
+  it('tells people an approved call of a chat that never answered was cut off', async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const work = { initiator: owner.userId, runId: null, threadId: 'chat-cut-off' };
+    await actFor(work, () => apiKeyApi(apiKey).issues({ issueId }).delete());
+    const [request] = await openRequests(asOwner);
+    // The api stopped while the approved call ran, so no answer was ever written.
+    const decide = (minutesAgo: number) =>
+      db
+        .update(agentApproval)
+        .set({
+          status: 'approved',
+          decidedByUserId: owner.userId,
+          decidedAt: new Date(Date.now() - minutesAgo * 60_000),
+        })
+        .where(eq(agentApproval.id, request.id));
+    const read = async () =>
+      (await asOwner['agent-approvals']({ approvalId: request.id }).get()).data!;
+
+    await decide(1);
+    expect(await read()).toMatchObject({ status: 'approved', result: null, isCutOff: false });
+    await decide(20);
+    expect(await read()).toMatchObject({ status: 'approved', result: null, isCutOff: true });
+    expect(await chatDecisions(work.threadId)).toContain('but it was cut off');
+  });
+
   it('of a chat is told to the agent with the next message', async () => {
     await setTestJobSettings({ agentChat: { claimWaitMs: 50, claimPollMs: 10 } });
     const { owner, asOwner, issueId } = await setup();
@@ -1125,6 +1165,37 @@ describe('agent approvals', () => {
     expect(next.prompt).toContain('Rejected by Owner. It was not done.');
     expect(next.prompt).toContain('Archive it instead');
     expect(next.prompt).toContain('Go on');
+  });
+
+  it('of a chat is canceled with the chat and can no longer be approved', async () => {
+    await setTestJobSettings({ agentChat: { claimWaitMs: 50, claimPollMs: 10 } });
+    const { asOwner, issueId } = await setup();
+    const { agent, apiKey } = await externalAgent(asOwner);
+    const asRunner = apiKeyApi(apiKey);
+    const withAgent = asOwner.projects({ projectKey: 'MKT' })['ai-agents']({ agentId: agent.id });
+
+    const { threadId } = (await withAgent.chat.post({ prompt: 'Delete the login issue' })).data!;
+    const answer = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await mcpRpc(
+      apiKey,
+      'tools/call',
+      { name: 'delete_issue', arguments: { issueId } },
+      { 'x-itsaplan-run-id': `chat-${answer.id}` },
+    );
+    await asRunner['agent-chats']({ messageId: answer.id }).result.post({ status: 'success' });
+    const [request] = await openRequests(asOwner);
+    expect(request).toMatchObject({ status: 'pending', runId: null });
+
+    expect((await withAgent.threads({ threadId }).delete()).status).toBe(204);
+
+    expect(await openRequests(asOwner)).toEqual([]);
+    const read = await asOwner['agent-approvals']({ approvalId: request.id }).get();
+    expect(read.data).toMatchObject({ status: 'canceled', canDecide: false });
+    const approved = await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+      approve: true,
+    });
+    expect(approved.status as number).toBe(409);
+    expect(await issueStatus(asOwner, issueId)).toBe(200);
   });
 
   describe('of a run', () => {

@@ -1,5 +1,5 @@
 {
-  "id": "53e41052-2ff6-4836-9bde-f4b1ca0a65d0",
+  "id": "fd341dd9-1ab1-4baf-8ad6-33146ddf3e02",
   "prevId": "56892a60-a6a6-4ff1-a60e-1cab65054316",
   "version": "7",
   "dialect": "postgresql",
@@ -3068,12 +3068,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "email_message_key": {
-          "name": "email_message_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "source_activity_id": {
           "name": "source_activity_id",
           "type": "integer",
@@ -3268,28 +3262,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_run_schedule_email_uq": {
-          "name": "agent_run_schedule_email_uq",
-          "columns": [
-            {
-              "expression": "schedule_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "email_message_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agent_run\".\"email_message_key\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3640,7 +3612,7 @@
         },
         "agent_run_trigger_check": {
           "name": "agent_run_trigger_check",
-          "value": "\"agent_run\".\"trigger\" IN ('mention', 'delegation', 'field', 'schedule', 'manual', 'status', 'event', 'api', 'approval', 'email')"
+          "value": "\"agent_run\".\"trigger\" IN ('mention', 'delegation', 'field', 'schedule', 'manual', 'status', 'event', 'api', 'approval')"
         }
       },
       "isRLSEnabled": false
@@ -3798,30 +3770,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "credential_id": {
-          "name": "credential_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email_uid_validity": {
-          "name": "email_uid_validity",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email_last_uid": {
-          "name": "email_last_uid",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email_next_check_at": {
-          "name": "email_next_check_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "delay_sec": {
           "name": "delay_sec",
           "type": "integer",
@@ -3879,28 +3827,6 @@
           "method": "btree",
           "with": {}
         },
-        "agent_schedule_email_due_idx": {
-          "name": "agent_schedule_email_due_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "email_next_check_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_schedule\".\"type\" = 'email'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "agent_schedule_agent_idx": {
           "name": "agent_schedule_agent_idx",
           "columns": [
@@ -3945,22 +3871,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "agent_schedule_credential_idx": {
-          "name": "agent_schedule_credential_idx",
-          "columns": [
-            {
-              "expression": "credential_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_schedule\".\"credential_id\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -4002,19 +3912,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "agent_schedule_credential_id_integration_credential_id_fk": {
-          "name": "agent_schedule_credential_id_integration_credential_id_fk",
-          "tableFrom": "agent_schedule",
-          "tableTo": "integration_credential",
-          "columnsFrom": [
-            "credential_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4037,7 +3934,7 @@
         },
         "agent_schedule_type_check": {
           "name": "agent_schedule_type_check",
-          "value": "(\"agent_schedule\".\"type\" = 'cron' AND \"agent_schedule\".\"cron\" IS NOT NULL AND \"agent_schedule\".\"next_run_at\" IS NOT NULL AND \"agent_schedule\".\"column_id\" IS NULL AND \"agent_schedule\".\"credential_id\" IS NULL)\n        OR (\"agent_schedule\".\"type\" = 'status' AND \"agent_schedule\".\"column_id\" IS NOT NULL AND \"agent_schedule\".\"cron\" IS NULL AND \"agent_schedule\".\"next_run_at\" IS NULL AND \"agent_schedule\".\"credential_id\" IS NULL)\n        OR (\"agent_schedule\".\"type\" = 'email' AND \"agent_schedule\".\"credential_id\" IS NOT NULL AND \"agent_schedule\".\"cron\" IS NULL AND \"agent_schedule\".\"next_run_at\" IS NULL AND \"agent_schedule\".\"column_id\" IS NULL)\n        OR (\"agent_schedule\".\"type\" NOT IN ('cron', 'status', 'email') AND \"agent_schedule\".\"cron\" IS NULL AND \"agent_schedule\".\"next_run_at\" IS NULL AND \"agent_schedule\".\"column_id\" IS NULL AND \"agent_schedule\".\"credential_id\" IS NULL)"
+          "value": "(\"agent_schedule\".\"type\" = 'cron' AND \"agent_schedule\".\"cron\" IS NOT NULL AND \"agent_schedule\".\"next_run_at\" IS NOT NULL AND \"agent_schedule\".\"column_id\" IS NULL)\n        OR (\"agent_schedule\".\"type\" = 'status' AND \"agent_schedule\".\"column_id\" IS NOT NULL AND \"agent_schedule\".\"cron\" IS NULL AND \"agent_schedule\".\"next_run_at\" IS NULL)\n        OR (\"agent_schedule\".\"type\" NOT IN ('cron', 'status') AND \"agent_schedule\".\"cron\" IS NULL AND \"agent_schedule\".\"next_run_at\" IS NULL AND \"agent_schedule\".\"column_id\" IS NULL)"
         },
         "agent_schedule_delay_check": {
           "name": "agent_schedule_delay_check",
@@ -13671,6 +13568,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "archived_by_user_id": {
+          "name": "archived_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "position": {
           "name": "position",
           "type": "double precision",
@@ -13942,6 +13845,19 @@
           "tableTo": "project_document",
           "columnsFrom": [
             "archived_by_ancestor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "project_document_archived_by_user_id_user_id_fk": {
+          "name": "project_document_archived_by_user_id_user_id_fk",
+          "tableFrom": "project_document",
+          "tableTo": "user",
+          "columnsFrom": [
+            "archived_by_user_id"
           ],
           "columnsTo": [
             "id"

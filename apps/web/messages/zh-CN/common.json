@@ -118,6 +118,7 @@
     "toolOutput": "输出",
     "thinking": "正在思考…",
     "waitingForRunner": "正在等待运行器…",
+    "waitingForAgent": "正在等待代理…",
     "waitingToSend": "等待发送",
     "removePending": "删除消息",
     "title": "与 {agent} 对话",

@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // @repo/editor is compiled from source, and its parse rules are typed against the DOM.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["bun"]
   },
   "include": ["src", "scripts"]

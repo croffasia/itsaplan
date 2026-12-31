@@ -1,5 +1,6 @@
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { z } from 'zod';
+import { forgeNumber } from '../../forge-number';
 import type { ToolConfig } from '../../types';
 
 // GitHub API client for github.com, GitHub Enterprise Cloud with data residency
@@ -97,17 +98,24 @@ export const pullInput = z
   .union([z.number(), z.string()])
   .describe('Pull request number, #number, or the pull request URL.');
 
-const REF_PATHS = { issue: 'issues|pull', discussion: 'discussions', 'pull request': 'pull' };
+const REF_PATHS = { issue: ['issues', 'pull'], discussion: ['discussions'], pull: ['pull'] };
 
-// The bare number of an issue, a discussion or a pull request. A model passes the number bare, with a
-// # prefix, or as the URL it was given, which can carry a comment anchor with digits of
-// its own; all three are accepted.
-export function numberRef(raw: unknown, kind: keyof typeof REF_PATHS): number {
-  const value = String(raw ?? '').trim();
-  const match =
-    value.match(/^#?(\d+)$/) ?? value.match(new RegExp(`/(?:${REF_PATHS[kind]})/(\\d+)`));
-  if (!match) throw new Error(`"${value}" is not a GitHub ${kind} number or URL.`);
-  return Number(match[1]);
+export function numberRef(
+  credential: ToolConfig,
+  input: Record<string, unknown>,
+  kind: keyof typeof REF_PATHS,
+): number {
+  const root = apiRoot(credential);
+  // Only the cloud API adds an api. subdomain. It can be part of a server's own name.
+  const baseUrl = root.endsWith('/api/v3')
+    ? new URL(root).origin
+    : root.replace('https://api.', 'https://');
+  return forgeNumber(input[kind], {
+    label: kind === 'pull' ? 'GitHub pull request' : `GitHub ${kind}`,
+    baseUrl,
+    path: [String(input.owner), String(input.repo)],
+    kinds: REF_PATHS[kind],
+  });
 }
 
 // What GitHub said went wrong: the message of a REST error with the causes of a 422,
@@ -255,11 +263,10 @@ export async function githubGraphql<T>(
 // a person knows it by.
 export async function discussionId(
   credential: ToolConfig,
-  owner: unknown,
-  repo: unknown,
-  ref: unknown,
+  input: Record<string, unknown>,
 ): Promise<string> {
-  const number = numberRef(ref, 'discussion');
+  const { owner, repo } = input;
+  const number = numberRef(credential, input, 'discussion');
   const data = await githubGraphql<{ repository: { discussion: { id: string } | null } | null }>(
     credential,
     `query($owner: String!, $repo: String!, $number: Int!) {

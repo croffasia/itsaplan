@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db } from '@repo/db';
-import { sql } from 'drizzle-orm';
+import { agentRun, db } from '@repo/db';
+import { eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -36,6 +36,23 @@ async function createIssue(asOwner: Api, columnId: number, title: string, parent
     .projects({ projectKey: 'MKT' })
     .issues.post({ columnId, title, parentId });
   return res.data!;
+}
+
+async function setupStatusRun() {
+  const { asOwner, columnId } = await setup();
+  const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+  const schedules = asOwner.projects({ projectKey: 'MKT' })['agent-schedules'];
+  const created = await schedules.post({
+    agentId: agent.id,
+    name: 'Review',
+    type: 'status',
+    columnId,
+  });
+  const scheduleId = created.data!.id;
+  const issue = await createIssue(asOwner, columnId, 'Ship it');
+  const [run] = await db.select().from(agentRun).where(eq(agentRun.scheduleId, scheduleId));
+  expect(run).toMatchObject({ trigger: 'status', issueId: issue.id });
+  return { asOwner, agent, issue, schedules, scheduleId, run };
 }
 
 async function seedChatThread(
@@ -179,6 +196,45 @@ describe('agent thread cleanup', () => {
 
     expect(await threadExists(thread)).toBe(false);
     expect(await messageCount(thread)).toBe(0);
+  });
+
+  it('keeps a shared issue thread when the status schedule that started it is deleted', async () => {
+    const { asOwner, agent, issue, schedules, scheduleId, run } = await setupStatusRun();
+
+    // A status run could create a thread with both bindings before a mention continued it.
+    const { threadId, agentId, projectId } = run;
+    await memory().createThread({
+      threadId,
+      resourceId: 'agent-bot',
+      metadata: { agentId, projectId, kind: 'run', issueId: issue.id, scheduleId },
+      title: 'Review',
+      saveThread: true,
+    });
+    await seedMessage(threadId, 'agent-bot');
+    const mentionThread = await seedIssueThread(agent, issue.id);
+    expect(mentionThread).toBe(threadId);
+    await seedMessage(mentionThread, 'agent-bot');
+
+    expect((await schedules({ scheduleId }).delete()).status).toBe(204);
+    expect(await threadExists(threadId)).toBe(true);
+    expect(await messageCount(threadId)).toBe(2);
+
+    expect((await asOwner.issues({ issueId: issue.id }).delete()).status).toBe(204);
+    expect(await threadExists(threadId)).toBe(false);
+    expect(await messageCount(threadId)).toBe(0);
+  });
+
+  it('binds a new status thread to the issue alone', async () => {
+    const { issue, scheduleId, run } = await setupStatusRun();
+    const { threadId, agentId, projectId } = run;
+    await ensureThread(
+      threadId,
+      'agent-bot',
+      { agentId, projectId, kind: 'run', issueId: issue.id, scheduleId },
+      'Review',
+    );
+    const thread = await memory().getThreadById({ threadId });
+    expect(thread?.metadata).toEqual({ agentId, projectId, kind: 'run', issueId: issue.id });
   });
 
   it("keeps an issue's run threads when it is archived", async () => {

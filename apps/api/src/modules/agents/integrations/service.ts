@@ -1,5 +1,5 @@
 import { db, agentSchedule, integrationCredential } from '@repo/db';
-import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import {
   coerceConfig,
   isEmailIntegrationKey,
@@ -150,7 +150,12 @@ export async function getCredentialById(id: number, teamId: number): Promise<Cre
   return rows[0] ? mapRow(rows[0]) : null;
 }
 
-async function decrypt(id: number, teamId: number): Promise<ToolConfig | null> {
+// The stored credential and the iv it was encrypted with. Every write draws a new iv, so
+// the iv also tells whether the row changed since it was read.
+async function decrypt(
+  id: number,
+  teamId: number,
+): Promise<{ config: ToolConfig; iv: string } | null> {
   const rows = await db
     .select({
       ciphertext: integrationCredential.ciphertext,
@@ -161,7 +166,7 @@ async function decrypt(id: number, teamId: number): Promise<ToolConfig | null> {
     .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
   const row = rows[0];
   if (!row) return null;
-  return JSON.parse(decryptSecret(row)) as ToolConfig;
+  return { config: JSON.parse(decryptSecret(row)) as ToolConfig, iv: row.iv };
 }
 
 export interface NewCredentialInput {
@@ -246,16 +251,17 @@ function assertSecretsResent(
 }
 
 // The stored credential with the changed fields over it, so unchanged secrets (left out
-// by the form) are kept, re-validated as a whole.
+// by the form) are kept, re-validated as a whole. Null when the credential is gone.
 async function mergedConfig(
   id: number,
   teamId: number,
   schema: ConfigField[],
   patch: Record<string, unknown>,
-): Promise<ToolConfig> {
-  const current = (await decrypt(id, teamId)) ?? {};
-  assertSecretsResent(schema, current, patch);
-  return coerce(schema, { ...current, ...patch });
+): Promise<{ config: ToolConfig; iv: string } | null> {
+  const current = await decrypt(id, teamId);
+  if (!current) return null;
+  assertSecretsResent(schema, current.config, patch);
+  return { config: coerce(schema, { ...current.config, ...patch }), iv: current.iv };
 }
 
 export async function updateCredential(
@@ -271,28 +277,40 @@ export async function updateCredential(
   const set: Partial<typeof integrationCredential.$inferInsert> = {};
   if (patch.label !== undefined) set.label = patch.label;
 
-  let merged: ToolConfig | undefined;
+  let merged: { config: ToolConfig; iv: string } | null = null;
+  let unchanged: SQL | undefined;
   if (patch.credential !== undefined) {
     merged = await mergedConfig(id, teamId, schema, patch.credential);
-    await assertAccepted(existing.integrationKey, merged);
-    const enc = encryptSecret(JSON.stringify(merged));
+    if (!merged) return null;
+    await assertAccepted(existing.integrationKey, merged.config);
+    const enc = encryptSecret(JSON.stringify(merged.config));
     set.ciphertext = enc.ciphertext;
     set.iv = enc.iv;
     set.authTag = enc.authTag;
-    set.redacted = redactConfig(schema, merged);
+    set.redacted = redactConfig(schema, merged.config);
+    // The merge carries every stored field, so writing it over a save made since the read
+    // would put back what that save replaced, such as a rotated token.
+    unchanged = eq(integrationCredential.iv, merged.iv);
   }
 
   if (Object.keys(set).length > 0) {
-    await db.transaction(async (tx) => {
-      await tx
+    const updated = await db.transaction(async (tx) => {
+      const rows = await tx
         .update(integrationCredential)
         .set(set)
-        .where(and(eq(integrationCredential.id, id), eq(integrationCredential.teamId, teamId)));
-      if (merged && isEmailIntegrationKey(existing.integrationKey)) {
-        const mailboxChanged =
-          String(existing.redacted.address ?? '') !== String(merged.address ?? '') ||
-          String(existing.redacted.imapHost ?? '') !== String(merged.imapHost ?? '') ||
-          String(existing.redacted.tenantId ?? '') !== String(merged.tenantId ?? '');
+        .where(
+          and(
+            eq(integrationCredential.id, id),
+            eq(integrationCredential.teamId, teamId),
+            unchanged,
+          ),
+        )
+        .returning({ id: integrationCredential.id });
+      if (rows.length > 0 && merged && isEmailIntegrationKey(existing.integrationKey)) {
+        const { config } = merged;
+        const mailboxChanged = ['address', 'imapHost', 'tenantId'].some(
+          (key) => String(existing.redacted[key] ?? '') !== String(config[key] ?? ''),
+        );
         await tx
           .update(agentSchedule)
           .set({
@@ -301,7 +319,11 @@ export async function updateCredential(
           })
           .where(eq(agentSchedule.credentialId, id));
       }
+      return rows;
     });
+    if (updated.length === 0 && unchanged && (await getCredentialById(id, teamId))) {
+      throw new HttpError(409, 'The credential was changed by another save. Try again.');
+    }
   }
   return getCredentialById(id, teamId);
 }
@@ -326,10 +348,9 @@ export async function checkStoredCredential(
   if (!existing) return null;
   const schema = credentialSchemaFor(existing.integrationKey);
   if (!schema) throw new HttpError(400, `Unknown integration: ${existing.integrationKey}`);
-  return checkCredential(
-    existing.integrationKey,
-    await mergedConfig(id, teamId, schema, credential),
-  );
+  const merged = await mergedConfig(id, teamId, schema, credential);
+  if (!merged) return null;
+  return checkCredential(existing.integrationKey, merged.config);
 }
 
 export async function deleteCredential(id: number, teamId: number): Promise<boolean> {
@@ -349,6 +370,6 @@ export async function getCredentialSecret(
 ): Promise<{ integrationKey: string; config: ToolConfig } | null> {
   const existing = await getCredentialById(id, teamId);
   if (!existing) return null;
-  const config = (await decrypt(id, teamId)) ?? {};
+  const config = (await decrypt(id, teamId))?.config ?? {};
   return { integrationKey: existing.integrationKey, config };
 }

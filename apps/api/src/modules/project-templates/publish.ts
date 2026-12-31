@@ -1,6 +1,6 @@
 import { db, projectTemplate, templatePublisher } from '@repo/db';
 import { decryptSecret, encryptSecret } from '@repo/crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { requireWorkspaceTemplate } from './service';
 import { sharedTemplate } from './share';
@@ -217,4 +217,16 @@ export async function unpublishTemplate(workspaceId: number, templateId: number)
     .update(projectTemplate)
     .set({ publicationId: null, publicationUrl: null, publishedAt: null })
     .where(eq(projectTemplate.id, templateId));
+}
+
+// Takes down the pages of every published template of the workspace, as deleting each
+// template does, before the workspace goes with them.
+export async function unpublishWorkspaceTemplates(workspaceId: number): Promise<void> {
+  const published = await db
+    .select({ id: projectTemplate.id })
+    .from(projectTemplate)
+    .where(
+      and(eq(projectTemplate.workspaceId, workspaceId), isNotNull(projectTemplate.publicationId)),
+    );
+  for (const { id } of published) await unpublishTemplate(workspaceId, id);
 }

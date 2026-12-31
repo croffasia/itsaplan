@@ -1124,6 +1124,27 @@ describe('project templates', () => {
       expect(gallery.pages.size).toBe(0);
     });
 
+    it('takes the pages down before the workspace is deleted', async () => {
+      const { api, workspaceId, one } = await linked();
+      await one.publication.post();
+      const ws = api.workspaces({ workspaceId });
+      expect((await ws.delete()).status).toBe(409);
+      expect(gallery.pages.size).toBe(1);
+      expect((await api.projects({ projectKey: 'SRC' }).delete()).status).toBe(204);
+
+      gallery.down = true;
+      expect((await ws.delete()).status).toBe(502);
+      expect((await ws.get()).status).toBe(200);
+      gallery.down = false;
+      await ws['template-publisher'].delete();
+      expect((await ws.delete()).status).toBe(409);
+      expect(gallery.pages.size).toBe(1);
+
+      await ws['template-publisher'].post({ email: 'ann@example.com', code: '123456' });
+      expect((await ws.delete()).status).toBe(204);
+      expect(gallery.pages.size).toBe(0);
+    });
+
     it('publishes again when the gallery no longer holds the page', async () => {
       const { one } = await linked();
       const first = (await one.publication.post()).data!.url;

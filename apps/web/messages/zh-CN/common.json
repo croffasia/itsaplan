@@ -211,7 +211,7 @@
   "copy": "复制",
   "copied": "已复制",
   "change": "更改",
-  "featureOffHint": "项目所有者可在常规设置中重新启用此部分。",
+  "featureOffHint": "项目所有者，或其团队的所有者或管理员，可在常规设置中重新启用此部分。",
   "description": "描述",
   "pickColor": "选择颜色",
   "new": "新建",

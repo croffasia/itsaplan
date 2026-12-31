@@ -211,7 +211,7 @@
   "copy": "Copier",
   "copied": "Copié",
   "change": "Modifier",
-  "featureOffHint": "Un propriétaire peut réactiver cette section dans les paramètres généraux.",
+  "featureOffHint": "Le propriétaire du projet, ou un propriétaire ou un gestionnaire de son équipe, peut réactiver cette section dans les paramètres généraux.",
   "description": "Description",
   "pickColor": "Choisir une couleur",
   "new": "Nouveau",

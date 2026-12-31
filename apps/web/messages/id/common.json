@@ -211,7 +211,7 @@
   "copy": "Salin",
   "copied": "Disalin",
   "change": "Ubah",
-  "featureOffHint": "Pemilik dapat mengaktifkan kembali bagian ini di pengaturan Umum.",
+  "featureOffHint": "Pemilik proyek, atau pemilik atau manajer timnya, dapat mengaktifkan kembali bagian ini di pengaturan Umum.",
   "description": "Deskripsi",
   "pickColor": "Pilih warna",
   "new": "Baru",

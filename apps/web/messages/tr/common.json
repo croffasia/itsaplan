@@ -211,7 +211,7 @@
   "copy": "Kopyala",
   "copied": "Kopyalandı",
   "change": "Değiştir",
-  "featureOffHint": "Proje sahibi bu bölümü Genel ayarlardan tekrar açabilir.",
+  "featureOffHint": "Proje sahibi veya takımının sahibi ya da yöneticisi bu bölümü Genel ayarlardan tekrar açabilir.",
   "description": "Açıklama",
   "pickColor": "Renk seç",
   "new": "Yeni",

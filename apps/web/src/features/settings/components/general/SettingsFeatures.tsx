@@ -20,8 +20,8 @@ const FEATURES = [
   'issueStats',
 ] as const satisfies (keyof ProjectFeatures)[];
 
-// The Features block of the General page. Each switch saves on its own. Only an
-// owner may change them; others see the current state read-only.
+// The Features block of the General page. Each switch saves on its own. Those who
+// may not change them see the current state read-only.
 export default function SettingsFeatures({ form }: { form: FeatureTogglesForm }) {
   const t = useTranslations('settings.general');
   const featureLabel = useFeatureLabel();

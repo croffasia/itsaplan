@@ -32,6 +32,8 @@
     "from": "{date} itibarıyla",
     "target": "Hedef tarih",
     "start": "Başlangıç tarihi",
+    "targetOn": "Hedef tarih: {date}",
+    "startOn": "Başlangıç tarihi: {date}",
     "late": "{days, plural, other {# gün gecikti}}"
   },
   "team": {

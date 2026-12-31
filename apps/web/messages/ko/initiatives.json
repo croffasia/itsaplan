@@ -32,6 +32,8 @@
     "from": "{date}부터",
     "target": "목표일",
     "start": "시작일",
+    "targetOn": "목표일: {date}",
+    "startOn": "시작일: {date}",
     "late": "{days, plural, other {#일 지연}}"
   },
   "team": {

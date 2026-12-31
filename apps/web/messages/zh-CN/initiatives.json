@@ -32,6 +32,8 @@
     "from": "自 {date} 起",
     "target": "目标日期",
     "start": "开始日期",
+    "targetOn": "目标日期：{date}",
+    "startOn": "开始日期：{date}",
     "late": "{days, plural, other {已逾期 # 天}}"
   },
   "team": {

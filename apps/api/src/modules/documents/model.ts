@@ -103,8 +103,9 @@ export const documentsSearchQuery = t.Object({
   linkable: t.Optional(
     t.Union([t.Literal('true'), t.Literal('false')], {
       description:
-        "'true' keeps the pages you may link to an initiative: where you edit pages, and in a " +
-        'project with initiatives on also edit initiatives.',
+        "'true' keeps the pages you may link to an initiative: those you edit in team and " +
+        'workspace Docs, and in projects with initiatives on, those you edit when you also edit ' +
+        'initiatives.',
     }),
   ),
 });

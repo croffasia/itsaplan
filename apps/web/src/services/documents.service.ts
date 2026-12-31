@@ -36,6 +36,7 @@ export function useDocumentsQuery(
 
 // The live pages of the Docs a workspace's Home shows whose title or text matches q. An empty q
 // asks for none, or with `all` for every page, as a picker does, keeping the last hits on screen.
+// `linkable` keeps those the caller may link to an initiative.
 export function useWorkspaceDocumentsSearchQuery(
   workspaceId: number | null,
   projectIds: number[],

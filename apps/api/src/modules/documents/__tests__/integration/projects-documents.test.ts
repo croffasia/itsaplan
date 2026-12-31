@@ -266,10 +266,10 @@ describe('GET /workspaces/:workspaceId/documents/search', () => {
     const initiative = (
       await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
     ).data!;
-    const role = (permissions: Record<string, unknown>) =>
-      asOwner.teams({ teamId: mkt.teamId }).roles.post({ name: 'Role', permissions });
+    const role = (name: string, permissions: Record<string, unknown>) =>
+      asOwner.teams({ teamId: mkt.teamId }).roles.post({ name, permissions });
     const reader = (
-      await role({
+      await role('Reader', {
         documents: { read: true },
         initiatives: { read: true, create: true, edit: true },
       })
@@ -294,10 +294,26 @@ describe('GET /workspaces/:workspaceId/documents/search', () => {
       .initiatives.post({ initiativeId: initiative.id });
     expect(refused.status).toBe(403);
 
+    const pagesOnly = (
+      await role('Pages only', {
+        documents: { read: true, create: true, edit: true },
+        initiatives: { read: true },
+      })
+    ).data!;
+    const asPagesOnly = await addProjectMember(asOwner, 'MKT', pagesOnly.id);
+    expect(await mktPages(asPagesOnly)).toEqual(['Brief', 'Notes']);
+    expect(await mktPages(asPagesOnly, 'true')).toEqual([]);
+
     expect(await mktPages(asOwner, 'true')).toEqual(['Brief', 'Notes']);
     const linked = await asOwner
       .documents({ documentId: brief.id })
       .initiatives.post({ initiativeId: initiative.id });
     expect(linked.status).toBe(201);
+
+    const off = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.patch({ features: { initiatives: false } });
+    expect(off.status).toBe(200);
+    expect(await mktPages(asOwner, 'true')).toEqual([]);
   });
 });

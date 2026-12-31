@@ -402,7 +402,8 @@ export async function homeSpaces(workspaceId: number, userId: string, projectIds
 }
 
 // The spaces of homeSpaces whose pages the person may link to an initiative, as the link route
-// allows: where they edit pages, and in a project with initiatives on also edit initiatives.
+// allows: team and workspace Docs where they edit pages, and projects with initiatives on where
+// they edit pages and initiatives.
 export function initiativeLinkSpaces({
   accesses,
   others,

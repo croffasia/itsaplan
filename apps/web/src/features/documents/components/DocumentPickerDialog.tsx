@@ -19,8 +19,8 @@ import {
   type DocumentPickerSource,
 } from '../hooks/useDocumentPickerResults';
 
-// Picks a live page from `source`, as wide as the command palette. Where pages of several Docs
-// are listed, a page outside the project of the work item or initiative is tagged with its Docs.
+// Picks a live page from `source`. Where pages of several Docs are listed, a page outside the
+// project of the work item or initiative is tagged with its Docs.
 export default function DocumentPickerDialog({
   source,
   excludeIds,

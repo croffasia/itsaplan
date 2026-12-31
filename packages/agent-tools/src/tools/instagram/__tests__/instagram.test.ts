@@ -20,7 +20,11 @@ import {
   instagramMediaChildren,
   instagramUpdateMedia,
 } from '../media';
-import { instagramGetMentionedComment, instagramGetMentionedMedia } from '../mentions';
+import {
+  instagramGetMentionedComment,
+  instagramGetMentionedMedia,
+  instagramReplyToMention,
+} from '../mentions';
 import { instagramContainerStatus } from '../publishing';
 import { verifyInstagram } from '../verify';
 
@@ -158,6 +162,21 @@ describe('instagram', () => {
     expect(url.pathname).toBe(`/v25.0/${ID}%3Fmethod%3Ddelete%23`);
     expect(url.searchParams.get('method')).toBeNull();
     expect(url.hash).toBe('');
+  });
+
+  // The mentions edge needs media_id for a comment mention too.
+  it('asks for the media id on every reply to a mention', async () => {
+    const commentOnly = { message: 'thanks', commentId: ID };
+    expect(instagramReplyToMention.inputSchema.safeParse(commentOnly).success).toBe(false);
+    expect(instagramReplyToMention.description).toContain('Always provide mediaId');
+
+    fetchSpy.mockResolvedValue(Response.json({ id: '1' }));
+    await instagramReplyToMention.execute(credential, { ...commentOnly, mediaId: ID });
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    const form = (init as RequestInit).body as URLSearchParams;
+    expect(new URL(String(url)).pathname).toBe(`/v25.0/${credential.igUserId}/mentions`);
+    expect(form.get('media_id')).toBe(ID);
+    expect(form.get('comment_id')).toBe(ID);
   });
 
   it('accepts the documented default of every field list', () => {

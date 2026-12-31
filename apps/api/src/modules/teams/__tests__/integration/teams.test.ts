@@ -137,7 +137,7 @@ describe('teams', () => {
       const defaults = (api: Api) => api.teams({ teamId })['project-defaults'];
 
       const requests = await db.transaction(async (tx) => {
-        // Both switches wait on the team row, so each reads the list after the other's write.
+        // Both switches wait on the team row, so the second reads the list after the first one's write.
         await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
         const one = send(() => defaults(owner.api).agents({ agentId: first.id }).put());
         const pid = await blockedBy(tx, null, () => one.done);

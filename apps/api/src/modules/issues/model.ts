@@ -698,6 +698,9 @@ export const searchAllIssuesQuery = t.Object({
         'hits that hold only some.',
     }),
   ),
+  projectIds: idListQuery(
+    'Comma-separated project ids. Searches only those of them you can read; none when empty.',
+  ),
 });
 
 export const listIssuesQuery = t.Object({

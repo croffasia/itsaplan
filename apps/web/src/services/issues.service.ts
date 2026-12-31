@@ -219,30 +219,35 @@ export function useRecentIssuesQuery(projectKey: string | null, ids: number[]) {
 }
 
 // The palette's search in every project the user can read. It leaves out the
-// current project, whose own group lists its matches above.
+// current project, whose own group lists its matches above. `projectIds` narrows it to
+// those projects before the server caps the hits.
 // While that project is still loading its id is unknown, so nothing is searched or
 // shown: a search without the id, or one cached from a page with no project, would
 // list its issues here too. Disabled, it shows no cached hits either.
 export function useOtherProjectIssueSearch(
   q: string,
   current: { key: string | null; id: number | null },
-  opts: { enabled: boolean },
+  opts: { enabled: boolean; projectIds?: number[] },
 ) {
   const term = q.trim();
   const active = opts.enabled && (current.key === null || current.id !== null);
+  const projects = opts.projectIds?.join(',') ?? null;
   const search = useQuery({
-    queryKey: qk.issueSearchAll(term, current.id),
+    queryKey: qk.issueSearchAll(term, current.id, projects),
     queryFn: () =>
       searchAllIssues({
         q: term,
         limit: 50,
         perProjectLimit: 5,
         excludeProjectId: current.id ?? undefined,
+        projectIds: opts.projectIds,
       }),
     enabled: active && term.length > 0,
-    // Only the term changed: the previous hits leave out the same project.
+    // Only the term changed: the previous hits cover the same projects.
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[2] === current.id ? previous : undefined,
+      previousQuery?.queryKey[2] === current.id && previousQuery.queryKey[3] === projects
+        ? previous
+        : undefined,
   });
   return {
     hits: active ? (search.data ?? []) : [],

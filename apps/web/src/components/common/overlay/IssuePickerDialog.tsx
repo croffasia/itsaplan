@@ -43,17 +43,22 @@ export default function IssuePickerDialog({
   const debounced = useDebouncedValue(query, 250);
   const ws = useWorkspaceSlug();
   const inProject = useIssueSearchQuery(projectKey, debounced, { enabled: true });
+  // The server caps the hits of each project and of the search, so it is told which
+  // projects are this workspace's instead of having the others filtered out after.
+  const workspaceProjectIds = useProjectsQuery()
+    .data?.filter((one) => one.workspaceSlug === ws)
+    .map((one) => one.id);
   const inWorkspace = useOtherProjectIssueSearch(
     debounced,
     { key: null, id: null },
-    { enabled: projectKey == null },
+    {
+      enabled: projectKey == null && workspaceProjectIds !== undefined,
+      projectIds: workspaceProjectIds,
+    },
   );
-  const projects = useProjectsQuery().data;
   const found: (IssueSearchHit & { projectRef: string })[] =
     projectKey == null
-      ? inWorkspace.hits.filter((hit) =>
-          projects?.some((one) => one.ref === hit.projectRef && one.workspaceSlug === ws),
-        )
+      ? inWorkspace.hits
       : (inProject.data ?? []).map((hit) => ({ ...hit, projectRef: projectKey }));
   const hits = found.filter((hit) => !exclude?.(hit, hit.projectRef));
 

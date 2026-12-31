@@ -31,7 +31,13 @@ async function createIssue(api: Api, projectKey: string, title: string) {
 
 function search(
   api: Api,
-  query: { q: string; limit?: number; perProjectLimit?: number; excludeProjectId?: number },
+  query: {
+    q: string;
+    limit?: number;
+    perProjectLimit?: number;
+    excludeProjectId?: number;
+    projectIds?: string;
+  },
 ) {
   return api.issues.search.get({ query });
 }
@@ -243,6 +249,18 @@ describe('cross-project issue search', () => {
     expect((await search(api, { q: 'item', limit: 2, excludeProjectId: projectId })).data).toEqual([
       expect.objectContaining({ id: ops.id }),
     ]);
+  });
+
+  it('searches only the projects in projectIds and finds some-word hits among them', async () => {
+    const { api } = await setup();
+    for (let i = 1; i <= 3; i++) await createIssue(api, 'MKT', `Zephyr launch ${i}`);
+    const ops = await createIssue(api, 'OPS', 'Zephyr');
+    const opsId = (await api.projects({ projectKey: 'OPS' }).get()).data!.project.id;
+
+    const narrowed = await search(api, { q: 'zephyr launch', projectIds: String(opsId) });
+    expect(narrowed.status).toBe(200);
+    expect(narrowed.data!.map((hit) => hit.id)).toEqual([ops.id]);
+    expect((await search(api, { q: 'zephyr', projectIds: '' })).data).toEqual([]);
   });
 
   it('takes at most perProjectLimit hits from each project, five by default', async () => {

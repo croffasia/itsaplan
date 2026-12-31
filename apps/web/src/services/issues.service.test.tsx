@@ -49,12 +49,14 @@ function Harness({
   q,
   current,
   enabled,
+  projectIds,
 }: {
   q: string;
   current: { key: string | null; id: number | null };
   enabled: boolean;
+  projectIds?: number[];
 }) {
-  result = useOtherProjectIssueSearch(q, current, { enabled });
+  result = useOtherProjectIssueSearch(q, current, { enabled, projectIds });
   return null;
 }
 
@@ -62,11 +64,12 @@ async function render(
   current: { key: string | null; id: number | null },
   q = 'launch',
   enabled = true,
+  projectIds?: number[],
 ) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <Harness q={q} current={current} enabled={enabled} />
+        <Harness q={q} current={current} enabled={enabled} projectIds={projectIds} />
       </QueryClientProvider>,
     );
   });
@@ -212,6 +215,14 @@ it('searches every project when no project is open', async () => {
     result.hits.map((h) => h.identifier),
     ['OPS-3'],
   );
+});
+
+it('asks the server for the given projects only, so its caps apply to them', async () => {
+  client.setQueryData(qk.issueSearchAll('launch', null), [hit(1, 'MKT'), hit(3, 'OPS')]);
+
+  await render({ key: null, id: null }, 'launch', true, [2]);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]!.searchParams.get('projectIds'), '2');
 });
 
 it('keeps the previous hits while a changed term is searched', async () => {

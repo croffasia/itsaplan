@@ -3,7 +3,7 @@ import { noContent } from '#shared/http';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
-import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
 import { teamParams } from '#modules/teams/model';
@@ -49,7 +49,7 @@ export const agentToolRoutes = new Elysia({
   .get('/teams/:teamId/ai-agents/tools', () => actionCatalog(), {
     params: teamParams,
     teamPermission: ['ai_agents', 'read'],
-    response: { 200: ToolMetaListResponse, ...accessErrors },
+    response: { 200: ToolMetaListResponse, ...commonErrors },
     detail: {
       summary: 'List built-in agent actions',
       description:
@@ -91,7 +91,7 @@ export const agentToolRoutes = new Elysia({
     {
       params: teamParams,
       teamPermission: ['agent_tools', 'read'],
-      response: { 200: AgentToolListResponse, ...accessErrors },
+      response: { 200: AgentToolListResponse, ...commonErrors },
       detail: {
         summary: 'List every configured tool',
         description:
@@ -131,7 +131,7 @@ export const agentToolRoutes = new Elysia({
     {
       params: toolParams,
       teamPermission: ['agent_tools', 'delete'],
-      response: { 204: t.Void(), ...accessErrors },
+      response: { 204: t.Void(), ...commonErrors },
       detail: { summary: 'Delete a configured tool', description: 'Delete a configured tool.' },
     },
   )
@@ -147,7 +147,7 @@ export const agentToolRoutes = new Elysia({
     {
       params: agentParams,
       teamPermission: ['agent_tools', 'read'],
-      response: { 200: AgentToolListResponse, ...accessErrors },
+      response: { 200: AgentToolListResponse, ...commonErrors },
       detail: {
         summary: "List an agent's enabled tools",
         description: 'List the configured tools enabled on an agent.',

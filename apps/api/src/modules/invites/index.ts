@@ -376,7 +376,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
     {
       teamManager: true,
       params: teamParams,
-      response: { 200: InviteRowListResponse, ...errors(401, 403, 404) },
+      response: { 200: InviteRowListResponse, ...errors(400, 401, 403, 404) },
       detail: {
         summary: "List a team's invites",
         description:
@@ -441,7 +441,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
     {
       teamManager: true,
       params: teamInviteParams,
-      response: { 200: InviteEmailResponse, ...errors(401, 403, 404, 409, 502) },
+      response: { 200: InviteEmailResponse, ...errors(400, 401, 403, 404, 409, 502) },
       detail: {
         summary: 'Send an invite email of the team',
         description:
@@ -500,7 +500,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
     {
       teamManager: true,
       params: teamInviteParams,
-      response: { 204: t.Void(), ...errors(401, 403, 404) },
+      response: { 204: t.Void(), ...errors(400, 401, 403, 404) },
       detail: {
         summary: 'Delete an invite of the team',
         description: 'Revoke an invite into the team or into one of its projects.',

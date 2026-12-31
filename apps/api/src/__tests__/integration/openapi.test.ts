@@ -104,6 +104,23 @@ describe('OpenAPI document', () => {
     }
   });
 
+  it('declares 400 on every team route that validates its input', async () => {
+    const doc = await document();
+    // Reads teamId in the guard and has no params schema, so nothing answers 400.
+    const unvalidated = ['get /teams/{teamId}/settings/git/connections'];
+
+    const missing = Object.entries(doc.paths)
+      .filter(([path]) => path.startsWith('/teams/{teamId}'))
+      .flatMap(([path, operations]) =>
+        Object.entries(operations)
+          .filter(([, operation]) => 'responses' in operation && !operation.responses?.['400'])
+          .map(([method]) => `${method} ${path}`),
+      )
+      .filter((operation) => !unvalidated.includes(operation));
+
+    expect(missing).toEqual([]);
+  });
+
   it('groups SCIM and gives every operation a description', async () => {
     const doc = await document();
     const operations = Object.values(doc.paths).flatMap((path) =>

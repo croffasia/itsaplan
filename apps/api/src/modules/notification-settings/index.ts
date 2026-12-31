@@ -88,7 +88,7 @@ export const notificationSettingsRoutes = new Elysia({
     {
       teamOwner: true,
       params: teamParams,
-      response: { 200: TeamNotificationSettingsResponse, ...accessErrors },
+      response: { 200: TeamNotificationSettingsResponse, ...commonErrors },
       detail: {
         summary: 'Get team notification settings',
         description:
@@ -122,7 +122,7 @@ export const notificationSettingsRoutes = new Elysia({
     {
       teamOwner: true,
       params: teamParams,
-      response: { 204: t.Void(), ...accessErrors },
+      response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Remove team notification settings',
         description: "Removes a team's own notification settings, so it uses its workspace's.",

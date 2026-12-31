@@ -5,7 +5,7 @@ import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { paginate } from '#shared/pagination';
-import { accessErrors, errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import { isMcpRequest } from '#shared/mcp-request';
 import { mcpTool } from '#mcp/generate';
 import {
@@ -107,7 +107,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 200: TeamDetailResponse, ...accessErrors },
+      response: { 200: TeamDetailResponse, ...commonErrors },
       detail: {
         summary: 'Get a team',
         description:
@@ -132,7 +132,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamParams,
       query: memberListQuery,
-      response: { 200: TeamMemberPageResponse, ...accessErrors },
+      response: { 200: TeamMemberPageResponse, ...commonErrors },
       detail: {
         summary: 'List team members',
         description:
@@ -149,7 +149,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamManager: true,
       params: teamMemberParams,
-      response: { 200: TeamMemberProjectListResponse, ...accessErrors },
+      response: { 200: TeamMemberProjectListResponse, ...commonErrors },
       detail: {
         summary: "List a team member's projects",
         description:
@@ -172,7 +172,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamParams,
       query: teamProjectListQuery,
-      response: { 200: TeamProjectPageResponse, ...accessErrors },
+      response: { 200: TeamProjectPageResponse, ...commonErrors },
       detail: {
         summary: 'List team projects',
         description:
@@ -192,7 +192,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 200: TeamProjectOptionListResponse, ...accessErrors },
+      response: { 200: TeamProjectOptionListResponse, ...commonErrors },
       detail: {
         summary: 'List team project options',
         description: 'Every project the reader has in the team: id, key, name and MCP reach.',
@@ -210,7 +210,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamProjectParams,
-      response: { 200: TeamProjectDetailResponse, ...accessErrors },
+      response: { 200: TeamProjectDetailResponse, ...commonErrors },
       detail: {
         summary: 'Get a project the team owns',
         description:
@@ -236,7 +236,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamProjectParams,
       query: memberListQuery,
-      response: { 200: TeamProjectMemberPageResponse, ...accessErrors },
+      response: { 200: TeamProjectMemberPageResponse, ...commonErrors },
       detail: {
         summary: "List a project's members",
         description:
@@ -271,7 +271,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 200: TeamProjectDefaultsResponse, ...errors(401, 403, 404) },
+      response: { 200: TeamProjectDefaultsResponse, ...errors(400, 401, 403, 404) },
       detail: { summary: "Get a team's defaults for new projects" },
     },
   )
@@ -355,7 +355,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamOwner: true,
       params: teamParams,
-      response: { 204: t.Void(), ...accessErrors },
+      response: { 204: t.Void(), ...commonErrors },
       detail: { summary: "Remove a team's avatar" },
     },
   )
@@ -369,7 +369,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamOwner: true,
       params: teamParams,
-      response: { 204: t.Void(), ...errors(401, 403, 404, 409) },
+      response: { 204: t.Void(), ...errors(400, 401, 403, 404, 409) },
       detail: {
         summary: 'Delete a team',
         description:
@@ -465,7 +465,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamManager: true,
       params: teamProjectParams,
-      response: { 200: ProjectResponse, ...errors(401, 403, 404) },
+      response: { 200: ProjectResponse, ...errors(400, 401, 403, 404) },
       detail: {
         summary: 'Archive a project of the team',
         description:
@@ -487,7 +487,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamManager: true,
       params: teamProjectParams,
-      response: { 200: ProjectResponse, ...errors(401, 403, 404) },
+      response: { 200: ProjectResponse, ...errors(400, 401, 403, 404) },
       detail: { summary: 'Restore an archived project of the team' },
     },
   )
@@ -502,7 +502,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamOwner: true,
       params: teamProjectParams,
-      response: { 204: t.Void(), ...errors(401, 403, 404) },
+      response: { 204: t.Void(), ...errors(400, 401, 403, 404) },
       detail: {
         summary: 'Delete a project of the team',
         description:
@@ -523,7 +523,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamManager: true,
       params: teamMemberParams,
       body: setTeamMemberRoleBody,
-      response: { 204: t.Void(), ...errors(401, 403, 404, 409) },
+      response: { 204: t.Void(), ...errors(400, 401, 403, 404, 409) },
       detail: {
         summary: "Update a member's rank in the team",
         description:
@@ -543,7 +543,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamOwner: true,
       params: teamMemberParams,
-      response: { 204: t.Void(), ...errors(401, 403, 404, 409) },
+      response: { 204: t.Void(), ...errors(400, 401, 403, 404, 409) },
       detail: {
         summary: 'Remove a member from the team',
         description:
@@ -563,7 +563,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 204: t.Void(), ...accessErrors, ...errors(409) },
+      response: { 204: t.Void(), ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Leave a team',
         description:

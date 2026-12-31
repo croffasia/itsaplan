@@ -12,7 +12,7 @@ import {
   permissionExtension,
   resourceActions,
 } from '#shared/permissions';
-import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import {
   listRoles,
   listRolesPage,
@@ -91,7 +91,7 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
       params: teamParams,
       query: roleListQuery,
       teamMember: true,
-      response: { 200: RolePageResponse, ...accessErrors },
+      response: { 200: RolePageResponse, ...commonErrors },
       detail: {
         summary: "List a team's roles",
         description:
@@ -109,7 +109,7 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
   .get('/teams/:teamId/roles/options', ({ membership }) => listRoles(membership.teamId), {
     params: teamParams,
     teamMember: true,
-    response: { 200: t.Array(RoleResponse), ...accessErrors },
+    response: { 200: t.Array(RoleResponse), ...commonErrors },
     detail: {
       summary: "List a team's role options",
       description:

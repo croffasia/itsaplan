@@ -365,7 +365,7 @@ export const projectTemplateRoutes = new Elysia({
     {
       teamManager: true,
       params: teamParams,
-      response: { 200: ProjectTemplateListResponse, ...errors(401, 403, 404) },
+      response: { 200: ProjectTemplateListResponse, ...errors(400, 401, 403, 404) },
       detail: {
         summary: 'List the project templates of a team',
         description:

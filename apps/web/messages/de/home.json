@@ -70,7 +70,7 @@
   },
   "ask": {
     "agent": "Agent",
-    "placeholder": "Einen Agenten zu einem Projekt oder Team fragen…",
+    "placeholder": "Einen Agenten zu den Projekten fragen, in denen er arbeitet…",
     "send": "Senden",
     "searchAgents": "Agenten suchen",
     "newAgent": "Neuer Agent",

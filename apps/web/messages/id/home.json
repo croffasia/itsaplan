@@ -70,7 +70,7 @@
   },
   "ask": {
     "agent": "Agen",
-    "placeholder": "Tanyakan agen tentang proyek atau tim mana pun…",
+    "placeholder": "Tanyakan agen tentang proyek tempat ia bekerja…",
     "send": "Kirim",
     "searchAgents": "Cari agen",
     "newAgent": "Agen baru",

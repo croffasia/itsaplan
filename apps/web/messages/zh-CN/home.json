@@ -70,7 +70,7 @@
   },
   "ask": {
     "agent": "代理",
-    "placeholder": "向代理询问任何项目或团队…",
+    "placeholder": "向代理询问它所在的项目…",
     "send": "发送",
     "searchAgents": "查找代理",
     "newAgent": "新建代理",

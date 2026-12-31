@@ -70,7 +70,7 @@
   },
   "ask": {
     "agent": "AI 에이전트",
-    "placeholder": "프로젝트나 팀에 대해 AI 에이전트에게 물어보세요…",
+    "placeholder": "AI 에이전트에게 그 에이전트가 일하는 프로젝트에 대해 물어보세요…",
     "send": "보내기",
     "searchAgents": "AI 에이전트 찾기",
     "newAgent": "새 AI 에이전트",

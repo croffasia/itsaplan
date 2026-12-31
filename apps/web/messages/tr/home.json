@@ -70,7 +70,7 @@
   },
   "ask": {
     "agent": "Ajan",
-    "placeholder": "Herhangi bir proje ya da ekip hakkında bir ajana sorun…",
+    "placeholder": "Bir ajana çalıştığı projeler hakkında sorun…",
     "send": "Gönder",
     "searchAgents": "Ajan bul",
     "newAgent": "Yeni ajan",

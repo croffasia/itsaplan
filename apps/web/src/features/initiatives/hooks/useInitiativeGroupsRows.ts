@@ -60,16 +60,19 @@ export function useInitiativeGroupsRows(
     }
     const last = own.at(-1);
     let hasMore = group.total > group.items.length;
-    if (last) hasMore = last.data ? nextPageParam(last.data) != null : !last.isError;
+    if (last) hasMore = !last.data || nextPageParam(last.data) != null;
     return {
       items: [...group.items, ...extra],
       hasMore,
       loadingMore: own.some((page) => page.isFetching),
-      loadMore: () =>
-        setAsked((counts) => ({
-          ...counts,
-          [askedKey(group)]: (counts[askedKey(group)] ?? 0) + 1,
-        })),
+      // A page that failed keeps the button, which reads that page again.
+      loadMore: last?.isError
+        ? () => void last.refetch()
+        : () =>
+            setAsked((counts) => ({
+              ...counts,
+              [askedKey(group)]: (counts[askedKey(group)] ?? 0) + 1,
+            })),
     };
   });
 }

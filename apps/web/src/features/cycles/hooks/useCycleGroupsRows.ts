@@ -46,16 +46,19 @@ export function useCycleGroupsRows(
     const items = [...group.items, ...extra];
     const last = own.at(-1);
     let hasMore = group.total > items.length;
-    if (last) hasMore = last.data ? (last.data[0]?.total ?? 0) > items.length : !last.isError;
+    if (last) hasMore = !last.data || (last.data[0]?.total ?? 0) > items.length;
     return {
       items,
       hasMore,
       loadingMore: own.some((page) => page.isFetching),
-      loadMore: () =>
-        setAsked((counts) => ({
-          ...counts,
-          [askedKey(group)]: (counts[askedKey(group)] ?? 0) + 1,
-        })),
+      // A page that failed keeps the button, which reads that page again.
+      loadMore: last?.isError
+        ? () => void last.refetch()
+        : () =>
+            setAsked((counts) => ({
+              ...counts,
+              [askedKey(group)]: (counts[askedKey(group)] ?? 0) + 1,
+            })),
     };
   });
 }

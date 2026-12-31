@@ -8,7 +8,7 @@ import { pageProperties, pageTitle } from './page';
 // because there is no tokenizer here: Cyrillic markdown runs about 2.5 characters per
 // token, so 60,000 stays inside the budget in the worst case and holds a much longer
 // page in Latin script. `truncated` says the page went on — whether it was Notion or
-// this cap that stopped it.
+// this cap that stopped it — and `nextOffset` lets the next call read on past the cap.
 const MAX_CHARS = 60000;
 
 // Cuts at the last line break before the bound, so the body does not end mid-line.
@@ -27,9 +27,15 @@ export const notionReadPage: CustomToolEntry = {
   label: 'Notion Read Page',
   scopes: ['Read content'],
   description:
-    'Read a Notion page: its properties and its full body as markdown, tables, callouts and sub-pages included. The exact text that comes back is what notion_update_page matches against when editing part of the page.',
+    'Read a Notion page: its properties and its body as markdown, tables, callouts and sub-pages included. The body comes back in parts of up to 60,000 characters: `truncated: true` means the page goes on, and `nextOffset`, when present, is the offset that reads the next part. The exact text that comes back is what notion_update_page matches against when editing part of the page. Do not rewrite a truncated page with mode "replace": the part not read would be deleted.',
   inputSchema: z.object({
     pageId: z.string().min(1).describe('The page id, or the page URL copied from Notion.'),
+    offset: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe('The character the body starts from: the nextOffset of the previous read.'),
   }),
   execute: async (credential, input) => {
     const token = notionToken(credential);
@@ -38,8 +44,10 @@ export const notionReadPage: CustomToolEntry = {
       notionRequest(token, 'GET', `pages/${id}`),
       notionRequest(token, 'GET', `pages/${id}/markdown`),
     ]);
-    const markdown = String(body.markdown ?? '');
-    const content = cut(markdown);
+    const start = Number(input.offset ?? 0);
+    const rest = String(body.markdown ?? '').slice(start);
+    const content = cut(rest);
+    const more = content.length < rest.length;
     return {
       id,
       url: page.url ?? null,
@@ -47,7 +55,8 @@ export const notionReadPage: CustomToolEntry = {
       properties: pageProperties(page),
       lastEditedTime: page.last_edited_time ?? null,
       content,
-      truncated: body.truncated === true || content.length < markdown.length,
+      truncated: body.truncated === true || more,
+      ...(more ? { nextOffset: start + content.length } : {}),
     };
   },
 };

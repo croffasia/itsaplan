@@ -45,6 +45,18 @@ describe('localeFromAcceptLanguage', () => {
     assert.equal(localeFromAcceptLanguage('zh,en;q=0.8'), 'zh-CN');
   });
 
+  it('gives Traditional Chinese to Hong Kong, Macau and a Traditional script tag', () => {
+    assert.equal(localeFromAcceptLanguage('zh-HK,zh;q=0.9,en;q=0.8'), 'zh-TW');
+    assert.equal(localeFromAcceptLanguage('zh-MO,zh;q=0.9'), 'zh-TW');
+    assert.equal(localeFromAcceptLanguage('zh-Hant,zh;q=0.9'), 'zh-TW');
+    assert.equal(localeFromAcceptLanguage('zh-Hant-HK'), 'zh-TW');
+  });
+
+  it('gives Simplified Chinese to a Simplified script tag and other regions', () => {
+    assert.equal(localeFromAcceptLanguage('zh-Hans-HK'), 'zh-CN');
+    assert.equal(localeFromAcceptLanguage('zh-SG,zh;q=0.9'), 'zh-CN');
+  });
+
   it('uses the fallback for a preferred wildcard', () => {
     assert.equal(localeFromAcceptLanguage('ja-JP,*;q=0.9,zh;q=0.8'), 'en');
   });

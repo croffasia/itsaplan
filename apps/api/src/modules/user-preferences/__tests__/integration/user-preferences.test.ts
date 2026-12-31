@@ -64,6 +64,17 @@ describe('user preferences', () => {
     expect(res.data?.locale).toBe('zh-CN');
   });
 
+  it('uses Traditional Chinese for a Hong Kong browser when nothing was saved', async () => {
+    const u = await signUpWithoutPreferences();
+
+    const res = await authedApi(u.cookie, {
+      'accept-language': 'zh-HK,zh;q=0.9,en;q=0.8',
+    }).account.preferences.get();
+
+    expect(res.status).toBe(200);
+    expect(res.data?.locale).toBe('zh-TW');
+  });
+
   it('saves the preferred browser language with the first preference update', async () => {
     const u = await signUpWithoutPreferences();
     const client = authedApi(u.cookie, {

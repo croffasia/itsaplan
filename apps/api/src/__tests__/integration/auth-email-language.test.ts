@@ -61,6 +61,12 @@ describe('the language of an authentication email', () => {
     expect(await nextSubject()).toBe('Ссылка для входа');
   });
 
+  it('is Traditional Chinese for a Hong Kong browser', async () => {
+    await post('/sign-in/magic-link', { email: 'hk@example.test' }, 'zh-HK,zh;q=0.9,en;q=0.8');
+
+    expect(await nextSubject()).toBe('你的登入連結');
+  });
+
   it('is English with neither', async () => {
     await post('/sign-in/magic-link', { email: 'new@example.test' });
 

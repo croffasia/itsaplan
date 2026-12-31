@@ -44,6 +44,18 @@ describe('localeFromAcceptLanguage', () => {
     expect(localeFromAcceptLanguage('zh,en;q=0.8')).toBe('zh-CN');
   });
 
+  it('gives Traditional Chinese to Hong Kong, Macau and a Traditional script tag', () => {
+    expect(localeFromAcceptLanguage('zh-HK,zh;q=0.9,en;q=0.8')).toBe('zh-TW');
+    expect(localeFromAcceptLanguage('zh-MO,zh;q=0.9')).toBe('zh-TW');
+    expect(localeFromAcceptLanguage('zh-Hant,zh;q=0.9')).toBe('zh-TW');
+    expect(localeFromAcceptLanguage('zh-Hant-HK')).toBe('zh-TW');
+  });
+
+  it('gives Simplified Chinese to a Simplified script tag and other regions', () => {
+    expect(localeFromAcceptLanguage('zh-Hans-HK')).toBe('zh-CN');
+    expect(localeFromAcceptLanguage('zh-SG,zh;q=0.9')).toBe('zh-CN');
+  });
+
   it('uses the fallback for a preferred wildcard', () => {
     expect(localeFromAcceptLanguage('ja-JP,*;q=0.9,zh;q=0.8')).toBe('en');
   });

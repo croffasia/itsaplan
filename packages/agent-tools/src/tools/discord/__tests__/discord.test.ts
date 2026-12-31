@@ -56,7 +56,9 @@ describe('discord', () => {
   it('describes the default channel as used by sending alone', async () => {
     const { credentialSchema } = getTool('discord_send_message')!.integration;
     const field = credentialSchema.find((f) => f.key === 'defaultChannelId');
-    expect(field?.help).toStartWith('Where discord_send_message posts when the agent names no');
+    expect(field?.help).toStartWith(
+      'Where Discord Send Message posts when the agent names no channel or person. The other Discord tools never use it.',
+    );
 
     await expect(discordGetMessages.execute(credential, {})).rejects.toThrow(
       'Pass channelId or userId.',

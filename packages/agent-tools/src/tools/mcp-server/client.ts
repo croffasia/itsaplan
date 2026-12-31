@@ -24,6 +24,10 @@ function hasControlChar(value: string): boolean {
   return false;
 }
 
+export function mcpAddressNotAllowedMessage(reason: string): string {
+  return `The MCP server address is not allowed (${reason}). A server on a private network has to be named in SSRF_ALLOWED_HOSTS on the instance.`;
+}
+
 export class McpHttpError extends Error {
   constructor(
     public readonly status: number,
@@ -217,7 +221,9 @@ export class McpClient {
         signal: opts.signal,
       });
     } catch (err) {
-      if (err instanceof UrlNotAllowedError) throw err;
+      if (err instanceof UrlNotAllowedError) {
+        throw new UrlNotAllowedError(mcpAddressNotAllowedMessage(err.message));
+      }
       if (err instanceof ResponseTooLargeError) {
         throw new Error('MCP server response exceeded the size limit');
       }

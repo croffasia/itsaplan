@@ -97,17 +97,24 @@ describe('McpClient Streamable HTTP', () => {
     return `http://127.0.0.1:${server.port}/mcp`;
   }
 
-  it('blocks private and non-HTTPS URLs through @repo/net under NODE_ENV=test', async () => {
+  it('blocks private and non-HTTPS URLs through @repo/net under NODE_ENV=test and names SSRF_ALLOWED_HOSTS', async () => {
     await withEnv({ NODE_ENV: 'test', SSRF_ALLOWED_HOSTS: undefined }, async () => {
       const client = new McpClient({ url: 'https://127.0.0.1:9999/mcp', headers: {} });
-      await expect(client.listTools()).rejects.toBeInstanceOf(UrlNotAllowedError);
+      const loopbackErr = await client.listTools().catch((err: unknown) => err);
+      expect(loopbackErr).toBeInstanceOf(UrlNotAllowedError);
+      expect((loopbackErr as Error).message).toContain('SSRF_ALLOWED_HOSTS');
 
       const httpClient = new McpClient({ url: 'http://example.com/mcp', headers: {} });
-      await expect(httpClient.listTools()).rejects.toBeInstanceOf(UrlNotAllowedError);
+      const httpErr = await httpClient.listTools().catch((err: unknown) => err);
+      expect(httpErr).toBeInstanceOf(UrlNotAllowedError);
+      expect((httpErr as Error).message).toContain('SSRF_ALLOWED_HOSTS');
 
-      await expect(
-        verifyMcpServer({ url: 'https://127.0.0.1:9999/mcp' }, AbortSignal.timeout(5000)),
-      ).rejects.toBeInstanceOf(UrlNotAllowedError);
+      const verifyErr = await verifyMcpServer(
+        { url: 'https://127.0.0.1:9999/mcp' },
+        AbortSignal.timeout(5000),
+      ).catch((err: unknown) => err);
+      expect(verifyErr).toBeInstanceOf(UrlNotAllowedError);
+      expect((verifyErr as Error).message).toContain('SSRF_ALLOWED_HOSTS');
     });
   });
 

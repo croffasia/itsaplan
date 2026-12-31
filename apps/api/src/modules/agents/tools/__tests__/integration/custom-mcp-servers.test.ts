@@ -137,6 +137,9 @@ describe('custom MCP servers', () => {
       credential: { url: 'https://127.0.0.1:9999/mcp' },
     });
     expect(loopback.status).toBe(400);
+    expect(String((loopback.error?.value as { error?: string })?.error ?? '')).toContain(
+      'SSRF_ALLOWED_HOSTS',
+    );
 
     const plainHttp = await integrations(asOwner, teamId).post({
       integrationKey: 'mcp_server',
@@ -144,6 +147,9 @@ describe('custom MCP servers', () => {
       credential: { url: 'http://example.com/mcp' },
     });
     expect(plainHttp.status).toBe(400);
+    expect(String((plainHttp.error?.value as { error?: string })?.error ?? '')).toContain(
+      'SSRF_ALLOWED_HOSTS',
+    );
   });
 
   it('registers an MCP server, encrypts headers, never returns header values, and discovers tools', async () => {

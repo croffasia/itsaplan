@@ -3,14 +3,15 @@ import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import {
   coerceConfig,
   MCP_SERVER_INTEGRATION_KEY,
+  mcpAddressNotAllowedMessage,
   redactConfig,
   ToolConfigError,
   type CredentialCheck,
   type ToolConfig,
   type ConfigField,
 } from '@repo/agent-tools';
+import { assertPublicHttpUrl, UrlNotAllowedError } from '@repo/net';
 import { iso, HttpError, likePattern } from '#shared/lib';
-import { assertPublicHttpUrl } from '#shared/net';
 import { encryptSecret, decryptSecret } from '@repo/crypto';
 import {
   credentialSchemaFor,
@@ -177,7 +178,15 @@ export interface NewCredentialInput {
 }
 
 async function assertMcpUrl(rawUrl: string): Promise<void> {
-  const url = await assertPublicHttpUrl(rawUrl);
+  let url: URL;
+  try {
+    url = await assertPublicHttpUrl(rawUrl);
+  } catch (err) {
+    if (err instanceof UrlNotAllowedError) {
+      throw new HttpError(400, mcpAddressNotAllowedMessage(err.message));
+    }
+    throw err;
+  }
   if (url.username || url.password) {
     throw new HttpError(400, 'URL must not include embedded credentials; use Headers instead.');
   }

@@ -31,6 +31,7 @@ export {
 export {
   MCP_SERVER_INTEGRATION_KEY,
   McpClient,
+  mcpAddressNotAllowedMessage,
   mcpServerConfig,
   mcpToolDefinitionHash,
   type McpToolDefinition,

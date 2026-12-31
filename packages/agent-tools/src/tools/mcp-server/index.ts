@@ -35,6 +35,7 @@ export const mcpServer: Integration = {
 export {
   McpClient,
   McpHttpError,
+  mcpAddressNotAllowedMessage,
   mcpServerConfig,
   mcpToolDefinitionHash,
   formatMcpCallResult,

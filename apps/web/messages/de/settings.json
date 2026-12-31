@@ -133,7 +133,8 @@
     "emailProviders": {
       "email": "E-Mail",
       "outlook": "Microsoft 365 Mail"
-    }
+    },
+    "newEmailIn": "Neue E-Mail in {integration}"
   },
   "agents": {
     "emptyHint": "Wenn das Team bereits einen Agenten hat, fügen Sie ihn in den Teameinstellungen zum Projekt hinzu."

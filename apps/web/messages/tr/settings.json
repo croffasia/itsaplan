@@ -133,7 +133,8 @@
     "emailProviders": {
       "email": "E-posta",
       "outlook": "Microsoft 365 Mail"
-    }
+    },
+    "newEmailIn": "{integration} içinde yeni e-posta"
   },
   "agents": {
     "emptyHint": "Takımın zaten bir ajanı varsa takım ayarlarından projeye ekleyin."

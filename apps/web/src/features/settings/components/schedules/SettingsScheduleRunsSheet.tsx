@@ -47,15 +47,15 @@ export function SettingsScheduleRunsSheet({
     const parsed = parseScheduleInput(schedule.cron);
     when = parsed.ok ? parsed.description : schedule.cron;
   } else if (schedule?.type === 'email') {
-    const provider = t(emailProviderKey(schedule.credentialIntegrationKey));
-    when = `${t('types.email')} (${schedule.credentialLabel ?? provider})`;
+    const integration =
+      schedule.credentialLabel ?? t(emailProviderKey(schedule.credentialIntegrationKey));
+    when = t('newEmailIn', { integration });
   } else if (addedType) {
     when = typeName(addedType);
   }
   const delayMin = Math.round((schedule?.delaySec ?? 0) / 60);
   let nextRun = t('startsAtOnce');
   if (schedule?.nextRunAt) nextRun = `${t('nextRun')}: ${formatUtc(schedule.nextRunAt)}`;
-  else if (schedule?.type === 'email') nextRun = t('nextRunOnEmail');
   else if (addedType) nextRun = t('nextRunOnTrigger');
   else if (delayMin > 0) nextRun = t('startsAfter', { minutes: delayMin });
 

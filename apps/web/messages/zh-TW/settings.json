@@ -133,7 +133,8 @@
     "emailProviders": {
       "email": "郵件",
       "outlook": "Microsoft 365 Mail"
-    }
+    },
+    "newEmailIn": "{integration} 中的新郵件"
   },
   "agents": {
     "emptyHint": "如果團隊已有代理，請在團隊設定中將其加入專案。"

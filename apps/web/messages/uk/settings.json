@@ -133,7 +133,8 @@
     "emailProviders": {
       "email": "Електронна пошта",
       "outlook": "Microsoft 365 Mail"
-    }
+    },
+    "newEmailIn": "Новий лист у {integration}"
   },
   "agents": {
     "emptyHint": "Якщо в команді вже є агент, додайте його до проєкту в налаштуваннях команди."

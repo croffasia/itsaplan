@@ -127,7 +127,11 @@ function incomingMessage(overrides: Partial<IncomingEmailMessage> = {}): Incomin
 }
 
 describe('pollDueEmailSchedules', () => {
-  const clearEmailSchedules = () => db.delete(agentSchedule).where(eq(agentSchedule.type, 'email'));
+  // The worker tests share the test DB with the api suite, so clear any leftover email
+  // schedules before and after each test (same pattern as notification-send.test.ts).
+  async function clearEmailSchedules() {
+    await db.delete(agentSchedule).where(eq(agentSchedule.type, 'email'));
+  }
 
   beforeEach(clearEmailSchedules);
   afterEach(clearEmailSchedules);

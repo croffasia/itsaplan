@@ -133,7 +133,8 @@
     "emailProviders": {
       "email": "البريد الإلكتروني",
       "outlook": "Microsoft 365 Mail"
-    }
+    },
+    "newEmailIn": "بريد إلكتروني جديد في {integration}"
   },
   "agents": {
     "emptyHint": "إذا كان لدى الفريق وكيل بالفعل، فأضفه إلى المشروع من إعدادات الفريق."

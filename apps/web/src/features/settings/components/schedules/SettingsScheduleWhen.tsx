@@ -27,12 +27,12 @@ export function SettingsScheduleWhen({
     );
   }
   if (schedule.type === 'email') {
+    const integration =
+      schedule.credentialLabel ?? t(emailProviderKey(schedule.credentialIntegrationKey));
     return (
       <>
-        <p className="text-sm">{t('types.email')}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {schedule.credentialLabel ?? t(emailProviderKey(schedule.credentialIntegrationKey))}
-        </p>
+        <p className="text-sm">{t('newEmailIn', { integration })}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t('startsAtOnce')}</p>
       </>
     );
   }

@@ -24,7 +24,7 @@ export const giteaMergePullRequest: CustomToolEntry = {
     deleteBranch: z.boolean().optional().describe('Delete the head branch after the merge.'),
   }),
   execute: async (credential, input) => {
-    const number = numberRef(input.pull);
+    const number = numberRef(credential, input, 'pull');
     await giteaRequest(
       credential,
       'POST',

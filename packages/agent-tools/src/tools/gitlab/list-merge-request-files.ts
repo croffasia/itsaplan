@@ -1,12 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import {
-  gitlabRequest,
-  mergeRequestInput,
-  mergeRequestRef,
-  projectInput,
-  projectPath,
-} from './client';
+import { gitlabRequest, mergeRequestInput, mergeRequestPath, projectInput } from './client';
 
 interface GitlabDiff {
   old_path?: string;
@@ -52,7 +46,7 @@ export const gitlabListMergeRequestFiles: CustomToolEntry = {
     const files = await gitlabRequest<GitlabDiff[]>(
       credential,
       'GET',
-      `${projectPath(input.project)}/merge_requests/${mergeRequestRef(input.mergeRequest)}/diffs?${query}`,
+      `${mergeRequestPath(credential, input)}/diffs?${query}`,
     );
     return {
       files: files.map((file) => {

@@ -39,7 +39,7 @@ export const githubListReviewThreads: CustomToolEntry = {
     cursor: z.string().optional().describe('nextCursor from the previous page of threads.'),
   }),
   execute: async (credential, input) => {
-    const number = numberRef(input.pull, 'pull request');
+    const number = numberRef(credential, input, 'pull');
     const data = await githubGraphql<{ repository: { pullRequest: PullThreads | null } | null }>(
       credential,
       `query($owner: String!, $repo: String!, $number: Int!, $after: String, $comments: Int!) {

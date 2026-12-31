@@ -139,8 +139,8 @@ async function setTemplateLabels(templateId: number, labelIds: number[]): Promis
       .from(issueTemplate)
       .where(eq(issueTemplate.id, templateId))
       .for('update');
-    // Locked before the old rows, in the order a label delete takes them, so a delete that
-    // started first is waited for here instead of deadlocking with its cascade.
+    // Locked before the old rows, in the order a label delete takes them, so a delete of one
+    // of these labels that started first is waited for here instead of deadlocking.
     if (next.length > 0)
       await tx
         .select({ id: label.id })

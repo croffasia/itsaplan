@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db } from '@repo/db';
+import { sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Columns (kanban states). There is no GET /columns route — a column is read back
 // through the project view (GET /projects/:projectKey), whose `columns` field is
@@ -275,6 +278,34 @@ describe('columns', () => {
       expect(cols.map((c) => c.id)).not.toContain(todo.id);
       const gone = await asOwner.issues({ issueId: issue.id }).get();
       expect(gone.status).toBe(404);
+    });
+
+    it('waits for an issue a write holds before it deletes its labels', async () => {
+      const { asOwner } = await setupProject();
+      const todo = await columnByName(asOwner, 'Todo');
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const tag = (await scope.labels.post({ name: 'tag' })).data!;
+      const created = (
+        await scope.issues.post({ columnId: todo.id, title: 'Task', labelIds: [tag.id] })
+      ).data!;
+
+      const { deleting, unlocked } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${created.id} FOR UPDATE`);
+        const deleting = send(() =>
+          scope.columns({ columnId: todo.id }).delete({ mode: 'delete' }),
+        );
+        if ((await blockedBy(tx, null, () => deleting.done)) === null)
+          throw new Error('Expected the delete to be held');
+        // A label edit takes these rows after the issue: the held delete must not have them yet.
+        const rows = await tx.execute(
+          sql`SELECT 1 FROM issue_label WHERE issue_id = ${created.id} FOR UPDATE SKIP LOCKED`,
+        );
+        return { deleting: deleting.response, unlocked: rows.length };
+      });
+      expect(unlocked).toBe(1);
+      expect((await deleting).status).toBe(204);
+
+      expect((await asOwner.issues({ issueId: created.id }).get()).status).toBe(404);
     });
 
     it('records the broken parent links on the issues that stay in delete mode', async () => {

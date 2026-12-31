@@ -327,6 +327,14 @@ export async function deleteColumn(
         .where(eq(issue.columnId, columnId))
         .returning({ id: issue.id });
     } else {
+      // Locked before their child rows, in the order a label edit and a move take them, so
+      // a write that holds one of these issues is waited for instead of deadlocking.
+      await tx
+        .select({ id: issue.id })
+        .from(issue)
+        .where(eq(issue.columnId, columnId))
+        .orderBy(issue.id)
+        .for('update');
       const inColumn = tx.select({ id: issue.id }).from(issue).where(eq(issue.columnId, columnId));
       await tx.delete(issueFieldOption).where(inArray(issueFieldOption.issueId, inColumn));
       await tx.delete(issueFieldValue).where(inArray(issueFieldValue.issueId, inColumn));

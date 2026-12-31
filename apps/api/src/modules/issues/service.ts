@@ -1628,8 +1628,8 @@ async function replaceIssueLabels(
       .where(eq(issueLabel.issueId, issueId));
     const before = beforeRows.map((r) => r.labelId);
     const next = [...new Set(nextOf(before))];
-    // Locked before the old rows, in the order a label delete takes them, so a delete that
-    // started first is waited for here instead of deadlocking with its cascade.
+    // Locked before the old rows, in the order a label delete takes them, so a delete of one
+    // of these labels that started first is waited for here instead of deadlocking.
     if (next.length)
       await tx
         .select({ id: label.id })

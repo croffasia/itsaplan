@@ -105,8 +105,8 @@ interface UrlPolicy {
 
 const OWN_FILE = /^\/(?:initiative-)?attachments\/[0-9a-f-]{36}\/raw$/i;
 
-// The operator sets API_URL, and these paths answer anyone who has the link, so a fetch of
-// one reaches nothing that is not public already.
+// The operator sets API_URL, and the callers send no credentials, so a fetch of one of these
+// paths opens only what anyone who has the link can open.
 function isOwnFile(url: URL): boolean {
   const api = (process.env.API_URL ?? '').replace(/\/+$/, '');
   const address = url.origin + url.pathname;

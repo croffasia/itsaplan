@@ -11,7 +11,7 @@ const videoUrl = z
   .string()
   .url()
   .describe(
-    'Public URL of the video file. Facebook downloads it itself, so the URL has to open without sign-in. The URL of a file attached to a work item works when this instance is open to the internet.',
+    'Public URL of the video file. Facebook downloads it itself, so the URL has to open without sign-in. The URL of a file attached to a work item works when this instance is open to the internet and does not require sign-in to open attachments.',
   );
 
 export const facebookPublishPost: CustomToolEntry = {

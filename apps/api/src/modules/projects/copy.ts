@@ -667,7 +667,7 @@ export async function copyProject(
   const inc = normalizeInclude(rawInclude, false);
   const source = await getProjectById(sourceProjectId);
   if (!source) throw new HttpError(404, 'Project not found');
-  const ownerTeam = await targetTeam(ownerId, teamId);
+  const ownerTeam = await targetTeam(teamId);
   // Agents, integration credentials and roles belong to the team, so what references
   // them survives the copy only when it stays in the same team.
   const sameTeam = ownerTeam.id === source.teamId;

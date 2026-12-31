@@ -241,6 +241,7 @@ describe('Gitea and Forgejo development links', () => {
       pullRequests: [{ number: 8, state: 'closed' }],
       nextPage: null,
     });
+    expect((await pullRequests.get({ query: { state: 'all', page: 1.5 } })).status).toBe(400);
   });
 
   it('links an existing Gitea pull request that the server webhook then updates', async () => {

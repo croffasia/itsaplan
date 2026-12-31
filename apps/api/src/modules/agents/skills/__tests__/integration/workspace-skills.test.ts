@@ -15,7 +15,7 @@ const enabled = (api: Api, teamId: number, agentId: number) =>
   api.teams({ teamId })['ai-agents']({ agentId }).skills;
 const triage = { source: 'inline', name: 'Triage', markdown: 'Read the issue.' } as const;
 
-type SkillPage = ReturnType<ReturnType<typeof local>['get']>;
+type SkillPage = ReturnType<ReturnType<typeof local>['get'] | ReturnType<typeof library>['get']>;
 
 // The copies of each listed skill, itself left out: the name, and whether the text is the same.
 async function copies(page: SkillPage) {

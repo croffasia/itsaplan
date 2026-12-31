@@ -56,7 +56,7 @@ export const workspaceSkillRoutes = new Elysia({
       params: workspaceParams,
       query: skillListQuery,
       workspaceManager: true,
-      response: { 200: SkillPageResponse, ...accessErrors },
+      response: { 200: SkillPageResponse, ...commonErrors },
       detail: { summary: 'List workspace skills' },
     },
   )

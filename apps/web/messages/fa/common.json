@@ -148,7 +148,8 @@
     "importSkipReasons": {
       "emptyTitle": "عنوان خالی است",
       "duplicateTitle": "تسکی با این عنوان از قبل وجود دارد",
-      "invalidDate": "«{value}» تاریخ معتبری نیست"
+      "invalidDate": "«{value}» تاریخ معتبری نیست",
+      "rejected": "{value}"
     },
     "contextSize": "زمینه گفتگو: {count, plural, one {# توکن} other {# توکن}}",
     "contextUnavailable": "اندازه زمینه برای این ایجنت در دسترس نیست"

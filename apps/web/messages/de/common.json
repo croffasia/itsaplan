@@ -148,7 +148,8 @@
     "importSkipReasons": {
       "emptyTitle": "Der Titel ist leer",
       "duplicateTitle": "Ein Vorgang mit diesem Titel existiert bereits",
-      "invalidDate": "„{value}“ ist kein gültiges Datum"
+      "invalidDate": "„{value}“ ist kein gültiges Datum",
+      "rejected": "{value}"
     },
     "contextSize": "Unterhaltungskontext: {count, plural, one {# Token} other {# Tokens}}",
     "contextUnavailable": "Die Kontextgröße ist für diesen Agenten nicht verfügbar"

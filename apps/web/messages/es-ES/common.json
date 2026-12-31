@@ -148,7 +148,8 @@
     "importSkipReasons": {
       "emptyTitle": "El título está vacío",
       "duplicateTitle": "Ya existe un ticket con este título",
-      "invalidDate": "«{value}» no es una fecha válida"
+      "invalidDate": "«{value}» no es una fecha válida",
+      "rejected": "{value}"
     },
     "contextSize": "Contexto de la conversación: {count, plural, one {# token} other {# tokens}}",
     "contextUnavailable": "El tamaño del contexto no está disponible para este agente"

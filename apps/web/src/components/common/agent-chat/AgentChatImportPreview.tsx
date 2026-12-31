@@ -22,7 +22,8 @@ const FIELD_NAMES = {
 // content before confirming. The server sends only the mapped columns — a file
 // exported from a tracker repeats a column per value it holds and runs into the
 // thousands — and every row, so the whole import can be checked here. A row the
-// confirm would pass over carries the reason it will report.
+// confirm would pass over carries the reason it will report, except one the issue
+// service refuses, such as one over a hard WIP limit, which only confirm finds.
 export function AgentChatImportPreview({ columns, rows }: Pick<ImportPreview, 'columns' | 'rows'>) {
   const t = useTranslations('common.agentChat');
   const tField = useTranslations();

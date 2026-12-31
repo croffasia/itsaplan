@@ -4,8 +4,12 @@ import { IMPORT_FIELDS } from './mapping';
 export const importIdParams = t.Object({ importId: t.String() });
 
 const SkipReasonResponse = t.Object({
-  code: t.UnionEnum(['emptyTitle', 'duplicateTitle', 'invalidDate']),
-  value: t.String({ description: 'The text of the cell the reason is about.' }),
+  code: t.UnionEnum(['emptyTitle', 'duplicateTitle', 'invalidDate', 'rejected']),
+  value: t.String({
+    description:
+      'The text of the cell the reason is about. For `rejected`, which only confirm returns, ' +
+      'why the issue was refused, such as a hard WIP limit.',
+  }),
 });
 
 // The draft the UI renders and confirms against. `mapping` passes through as the

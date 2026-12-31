@@ -174,8 +174,8 @@ describe('workspace access', () => {
     expect(members.items.map((m) => m.userId)).toContain(owner.userId);
   });
 
-  it('gives the last seat to only one of an accept and a project created at once', async () => {
-    const { asOwner, asLead, owner, teamId } = await setup();
+  it('gives the last seat to only one of a project create and an accept sent at once', async () => {
+    const { asOwner, asLead, teamId } = await setup();
     const invitee = await signUpTestUser({ team: false });
     const invite = await asLead
       .projects({ projectKey: 'MKT' })
@@ -186,22 +186,22 @@ describe('workspace access', () => {
     const requests = await db.transaction(async (tx) => {
       // Holding the team row keeps both requests waiting until both have been sent.
       await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
-      const accepting = send(() =>
-        authedApi(invitee.cookie).invites({ token: invite.data!.token }).accept.post(),
-      );
-      const pid = await blockedBy(tx, null, () => accepting.done);
-      if (pid === null) throw new Error('Expected the accept to be held');
       const creating = send(() =>
         asOwner.teams({ teamId }).projects.post({ key: 'OPS', name: 'Ops' }),
       );
-      await blockedBy(tx, pid, () => creating.done);
-      return { accepting, creating };
+      const pid = await blockedBy(tx, null, () => creating.done);
+      if (pid === null) throw new Error('Expected the create to be held');
+      const accepting = send(() =>
+        authedApi(invitee.cookie).invites({ token: invite.data!.token }).accept.post(),
+      );
+      await blockedBy(tx, pid, () => accepting.done);
+      return { creating, accepting };
     });
-    expect((await requests.accepting.response).status).toBe(200);
-    expect((await requests.creating.response).status).toBe(409);
+    expect((await requests.creating.response).status).toBe(201);
+    expect((await requests.accepting.response).status).toBe(409);
 
-    const members = (await asOwner.teams({ teamId }).members.get()).data!;
-    expect(members.items.map((m) => m.userId)).not.toContain(owner.userId);
+    const members = (await asLead.projects({ projectKey: 'MKT' }).members.get({ query: {} })).data!;
+    expect(members.items.map((m) => m.userId)).not.toContain(invitee.userId);
   });
 
   it('adds neither of them to the members', async () => {

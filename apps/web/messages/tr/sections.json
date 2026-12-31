@@ -60,7 +60,7 @@
     },
     "telegram": {
       "label": "Telegram",
-      "description": "Kullanıcıların Telegram hesaplarını bağladığı ve kendi botunu ayarlamayan çalışma alanları ve ekipler için bildirim gönderen bot."
+      "description": "Kullanıcıların Telegram hesaplarını bağladığı ve kendi botunu ayarlamayan çalışma alanları ve takımlar için bildirim gönderen bot."
     },
     "slack": {
       "label": "Slack",

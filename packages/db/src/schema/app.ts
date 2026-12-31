@@ -3449,7 +3449,8 @@ export const webhook = pgTable(
     secret: text('secret').notNull(),
     events: jsonb('events').notNull().default([]),
     isActive: boolean('is_active').notNull().default(true),
-    // Count of consecutive failed deliveries. Reset to 0 on a successful delivery.
+    // Count of consecutive failed deliveries. Reset to 0 on a successful delivery, when
+    // someone switches the webhook on, and when someone switches an active webhook off.
     // When it crosses the worker's threshold the webhook is auto-disabled
     // (is_active set false) so one dead endpoint cannot occupy the worker.
     consecutiveFailures: integer('consecutive_failures').notNull().default(0),

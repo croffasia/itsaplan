@@ -213,7 +213,9 @@ export const analyticsRoutes = new Elysia({
       response: { 200: WebhookStatsDto, ...commonErrors },
       detail: {
         summary: 'Get webhook stats',
-        description: 'Get webhook delivery outcomes and counts of active and disabled webhooks.',
+        description:
+          'Get webhook delivery outcomes and counts of active and disabled webhooks, and of ' +
+          'the disabled ones the worker switched off after failed deliveries.',
         ...mcpTool('get_webhook_stats'),
       },
     },

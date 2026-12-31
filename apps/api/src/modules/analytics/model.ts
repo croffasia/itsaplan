@@ -107,6 +107,9 @@ export const WebhookStatsDto = t.Object({
   pending: t.Number(),
   activeWebhooks: t.Number(),
   disabledWebhooks: t.Number(),
+  autoDisabledWebhooks: t.Number({
+    description: 'Disabled webhooks the worker switched off after their deliveries kept failing.',
+  }),
 });
 
 const AgentWorkloadItem = t.Object({

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, issue, issueStatus } from '@repo/db';
+import { db, issue, issueStatus, webhook } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
@@ -960,6 +960,7 @@ describe('analytics', () => {
         pending: 0,
         activeWebhooks: 0,
         disabledWebhooks: 0,
+        autoDisabledWebhooks: 0,
       });
     });
 
@@ -977,6 +978,41 @@ describe('analytics', () => {
       const res = await scope['analytics']['webhook-stats'].get();
       expect(res.status).toBe(200);
       expect(res.data).toMatchObject({ activeWebhooks: 1, disabledWebhooks: 1 });
+    });
+
+    it('warns only of the webhooks the worker disabled, not of those switched off', async () => {
+      const { asOwner } = await setupProject();
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const create = (url: string) => scope.webhooks.post({ url, events: ['issue.created'] });
+      const switchedOff = (await create('https://example.com/off')).data!;
+      const failingThenOff = (await create('https://example.com/failing')).data!;
+      const dead = (await create('https://example.com/dead')).data!;
+      // Failed deliveries come only from the worker.
+      await db
+        .update(webhook)
+        .set({ consecutiveFailures: 3 })
+        .where(eq(webhook.id, failingThenOff.id));
+      await db
+        .update(webhook)
+        .set({ consecutiveFailures: 20, isActive: false })
+        .where(eq(webhook.id, dead.id));
+      for (const { id } of [switchedOff, failingThenOff]) {
+        const off = await asOwner.webhooks({ webhookId: id }).patch({ isActive: false });
+        expect(off.status).toBe(200);
+      }
+      // The settings dialog sends isActive on every save.
+      const edit = await asOwner
+        .webhooks({ webhookId: dead.id })
+        .patch({ url: 'https://example.com/dead-2', isActive: false });
+      expect(edit.status).toBe(200);
+
+      const res = await scope['analytics']['webhook-stats'].get();
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject({
+        activeWebhooks: 0,
+        disabledWebhooks: 3,
+        autoDisabledWebhooks: 1,
+      });
     });
   });
 

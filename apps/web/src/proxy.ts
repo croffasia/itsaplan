@@ -112,7 +112,12 @@ function gate(request: NextRequest): NextResponse {
 
 export const config = {
   // Run on every route except Next internals and static assets.
-  // Protected media is listed first so a valid project key containing a dot is
-  // still session-gated instead of falling through the static-file exclusion.
-  matcher: ['/protected-media/:path*', '/((?!_next/static|_next/image|favicon.ico|.*\\.).*)'],
+  // The routes listed first carry a project ref ("<team>.<KEY>"), whose dot would
+  // otherwise fall through the static-file exclusion and skip the session gate and the policy.
+  matcher: [
+    '/protected-media/:path*',
+    '/:workspaceSlug/-/docs/:path*',
+    '/:workspaceSlug/-/notes/:path*',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.).*)',
+  ],
 };

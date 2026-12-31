@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { NextRequest } from 'next/server';
-import { proxy } from './proxy';
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
+import { config, proxy } from './proxy';
 import { forgetEmbedSites } from './utils/embedSites';
 
 const COOKIE = 'better-auth.session_token=stale.signature';
@@ -111,6 +112,24 @@ describe('proxy security headers', () => {
     );
     const document = '/protected-media/projects/KEY/documents/1/assets/x/raw';
     assert.equal((await run(document, COOKIE)).headers.get('content-security-policy'), null);
+  });
+});
+
+describe('proxy matcher', () => {
+  const runsOn = (path: string) =>
+    unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` });
+
+  it('runs on the Home Docs and note board pages, whose project ref holds a dot', () => {
+    assert.equal(runsOn('/acme/-/docs/ops.MKT'), true);
+    assert.equal(runsOn('/acme/-/docs/ops.MKT/12'), true);
+    assert.equal(runsOn('/acme/-/notes/ops.MKT/3'), true);
+  });
+
+  it('still skips static files and Next internals', () => {
+    assert.equal(runsOn('/icon.svg'), false);
+    assert.equal(runsOn('/sw.js'), false);
+    assert.equal(runsOn('/_next/static/chunks/app.js'), false);
+    assert.equal(runsOn('/acme/ops/MKT/docs/12'), true);
   });
 });
 

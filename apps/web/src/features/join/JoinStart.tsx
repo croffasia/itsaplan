@@ -5,6 +5,7 @@ import { Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { BrandMark } from '@/cloud';
 import { useSession } from '@/lib/auth-client';
+import { ApiError } from '@/lib/api/core/client';
 import type { JoinableWorkspace } from '@/lib/api/endpoints/joinRequests';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -54,8 +55,14 @@ export default function JoinStart() {
 
   const groups = groupInvites(invites.data?.items ?? []);
   const found = joinable.data ?? { items: [], total: 0 };
-  const failed = invites.isError || joinable.isError;
-  if (!failed && groups.length === 0 && found.total === 0) {
+  // A refusal, such as an address that must be confirmed first, answers the same on every retry,
+  // so its reason is shown in place of a retry.
+  const refusal =
+    joinable.error instanceof ApiError && joinable.error.status === 403
+      ? joinable.error.message
+      : null;
+  const failed = invites.isError || (joinable.isError && refusal === null);
+  if (!failed && refusal === null && groups.length === 0 && found.total === 0) {
     return (
       <StartEmpty
         icon={<Users />}
@@ -122,6 +129,7 @@ export default function JoinStart() {
             <p className="mt-3 text-sm text-muted-foreground">{t('noMatches')}</p>
           )}
           {!verified && <p className="mt-3 text-[13px] text-muted-foreground">{t('unverified')}</p>}
+          {refusal && <p className="mt-3 text-sm text-muted-foreground">{refusal}</p>}
           {failed && (
             <div role="alert" className="mt-3 flex items-center gap-2">
               <p className="text-sm text-destructive">{t('loadFailed')}</p>

@@ -4,9 +4,8 @@ import {
   escapeQuickActions,
   gitlabRequest,
   mergeRequestInput,
-  mergeRequestRef,
+  mergeRequestPath,
   projectInput,
-  projectPath,
   type GitlabMergeRequest,
 } from './client';
 
@@ -132,7 +131,7 @@ export const gitlabReviewMergeRequest: CustomToolEntry = {
       .describe('Comments on lines of the diff.'),
   }),
   execute: async (credential, input) => {
-    const mr = `${projectPath(input.project)}/merge_requests/${mergeRequestRef(input.mergeRequest)}`;
+    const mr = mergeRequestPath(credential, input);
     const event = input.event as 'approve' | 'request_changes' | 'comment';
     const body = input.body === undefined ? '' : String(input.body).trim();
     const comments = (input.comments ?? []) as LineComment[];

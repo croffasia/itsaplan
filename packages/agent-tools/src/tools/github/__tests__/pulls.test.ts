@@ -6,6 +6,8 @@ const pinnedFetch = mock(async (_url: string, _init?: { method?: string; body?: 
 );
 mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
 
+const { githubGetPullRequest } = await import('../get-pull-request');
+const { githubListPullRequestFiles } = await import('../list-pull-request-files');
 const { githubReviewPullRequest } = await import('../review-pull-request');
 const { githubMergePullRequest } = await import('../merge-pull-request');
 const { githubListReviewThreads } = await import('../list-review-threads');
@@ -28,10 +30,27 @@ describe('github pull request tools', () => {
   beforeEach(() => pinnedFetch.mockClear());
 
   it('takes a pull request number from its URL, past a tab of the page', () => {
-    expect(numberRef('https://github.com/acme/widgets/pull/12/files', 'pull request')).toBe(12);
-    expect(() => numberRef('https://github.com/acme/widgets/issues/12', 'pull request')).toThrow(
+    const pullNumber = (pull: string) => numberRef(credential, { ...repo, pull }, 'pull');
+    expect(pullNumber('https://github.com/acme/widgets/pull/12/files')).toBe(12);
+    expect(() => pullNumber('https://github.com/acme/widgets/issues/12')).toThrow(
       'not a GitHub pull request number or URL',
     );
+  });
+
+  it('refuses an upstream pull request when the caller names a fork', async () => {
+    const pull = 'https://github.com/upstream/widgets/pull/12/files';
+    for (const tool of [
+      githubGetPullRequest,
+      githubListPullRequestFiles,
+      githubListReviewThreads,
+      githubReviewPullRequest,
+      githubMergePullRequest,
+    ]) {
+      await expect(tool.execute(credential, { ...repo, pull, event: 'approve' })).rejects.toThrow(
+        /does not match/,
+      );
+    }
+    expect(pinnedFetch.mock.calls).toHaveLength(0);
   });
 
   it('places a comment on the new side, or on the old side when it has only an old line', async () => {

@@ -5,9 +5,8 @@ import {
   gitlabRequest,
   MOVED,
   mergeRequestInput,
-  mergeRequestRef,
+  mergeRequestPath,
   projectInput,
-  projectPath,
   stateOf,
   type GitlabMergeRequest,
 } from './client';
@@ -38,7 +37,7 @@ export const gitlabAcceptMergeRequest: CustomToolEntry = {
       mr = await gitlabRequest<Merged>(
         credential,
         'PUT',
-        `${projectPath(input.project)}/merge_requests/${mergeRequestRef(input.mergeRequest)}/merge`,
+        `${mergeRequestPath(credential, input)}/merge`,
         {
           ...(input.squash !== undefined ? { squash: input.squash } : {}),
           ...(input.message !== undefined ? { merge_commit_message: String(input.message) } : {}),

@@ -1,7 +1,7 @@
 import { db, documentVisit, projectDocumentRevision, user } from '@repo/db';
 import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { iso } from '#shared/lib';
-import { documentJsonOf } from './markdown';
+import { storedDocumentJson } from './markdown';
 import { selectDocument } from './service';
 import type { DocumentSpace } from './space';
 
@@ -33,6 +33,7 @@ export const readableVersions = (documentId: number, userId: string) =>
   );
 
 const versionColumns = {
+  id: projectDocumentRevision.id,
   version: projectDocumentRevision.version,
   title: projectDocumentRevision.title,
   content: projectDocumentRevision.content,
@@ -55,11 +56,12 @@ async function versionAt(documentId: number, userId: string, version: number | n
   return found ?? null;
 }
 
-const versionOf = (row: NonNullable<Awaited<ReturnType<typeof versionAt>>>): DocumentVersion => ({
+const versionOf = async (
+  row: NonNullable<Awaited<ReturnType<typeof versionAt>>>,
+): Promise<DocumentVersion> => ({
   version: row.version,
   title: row.title,
-  // A page written as Markdown has no editor JSON in the versions it saved then.
-  contentJson: row.contentJson ?? documentJsonOf(row.content),
+  contentJson: await storedDocumentJson(projectDocumentRevision, row),
   createdAt: iso(row.createdAt),
 });
 
@@ -123,7 +125,7 @@ export async function getDocumentChanges(
         .limit(1)
     )[0]!;
   const { people } = await editorsAfter(documentId, userId, before.version, after.version, false);
-  return { from: versionOf(before), to: versionOf(after), editors: people };
+  return { from: await versionOf(before), to: await versionOf(after), editors: people };
 }
 
 // Records that the viewer has the page open at its current version. Answers the version they

@@ -7,6 +7,10 @@ const pinnedFetch = mock(
 );
 mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
 
+const { githubUpdateIssue } = await import('../update-issue');
+const { githubCommentIssue } = await import('../comment-issue');
+const { githubCommentDiscussion } = await import('../comment-discussion');
+const { githubUpdateDiscussion } = await import('../update-discussion');
 const { githubListIssues } = await import('../list-issues');
 const { githubCreateDiscussion } = await import('../create-discussion');
 const { githubGetDiscussion } = await import('../get-discussion');
@@ -22,6 +26,63 @@ describe('github client', () => {
   beforeEach(() => {
     pinnedFetch.mockClear();
   });
+
+  const repo = { owner: 'acme', repo: 'widgets' };
+
+  it('rejects another repository before an issue edit', async () => {
+    await expect(
+      githubUpdateIssue.execute(credential, {
+        ...repo,
+        issue: 'https://github.com/acme/other/issues/12',
+        title: 'New title',
+      }),
+    ).rejects.toThrow(/does not match/);
+    expect(pinnedFetch.mock.calls).toHaveLength(0);
+  });
+
+  it('rejects a link on another host before a comment', async () => {
+    await expect(
+      githubCommentIssue.execute(credential, {
+        ...repo,
+        issue: 'https://github.example.com/acme/widgets/pull/12',
+        body: 'Done',
+      }),
+    ).rejects.toThrow(/does not match/);
+    expect(pinnedFetch.mock.calls).toHaveLength(0);
+  });
+
+  it('rejects a discussion from another owner before the GraphQL lookup', async () => {
+    const discussion = 'https://github.com/other/widgets/discussions/12';
+    for (const tool of [githubGetDiscussion, githubUpdateDiscussion, githubCommentDiscussion]) {
+      await expect(tool.execute(credential, { ...repo, discussion, body: 'Done' })).rejects.toThrow(
+        /does not match/,
+      );
+    }
+    expect(pinnedFetch.mock.calls).toHaveLength(0);
+  });
+
+  for (const [baseUrl, web, api] of [
+    ['https://api.github.com', 'https://github.com', 'https://api.github.com'],
+    ['https://api.acme.ghe.com', 'https://acme.ghe.com', 'https://api.acme.ghe.com'],
+    [
+      'https://api.example.com:8443/api/v3',
+      'https://api.example.com:8443',
+      'https://api.example.com:8443/api/v3',
+    ],
+  ]) {
+    it(`accepts the web URL for ${baseUrl} before posting to the configured API`, async () => {
+      respond(201, { id: 123 });
+      await githubCommentIssue.execute(
+        { ...credential, baseUrl },
+        {
+          ...repo,
+          issue: `${web}/acme/widgets/pull/12#issuecomment-3`,
+          body: 'Done',
+        },
+      );
+      expect(pinnedFetch.mock.calls[0]![0]).toBe(`${api}/repos/acme/widgets/issues/12/comments`);
+    });
+  }
 
   it('sends the headers GitHub requires', async () => {
     respond(200, {});

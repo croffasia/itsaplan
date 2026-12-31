@@ -11,8 +11,9 @@ import { DocumentBlock } from './document-block';
 import { MarkdownImage } from './image';
 import { DocumentLink } from './link';
 import { MentionNode } from './mention';
+import { DocumentOrderedList } from './ordered-list';
 import { TEXT_ALIGNMENTS, isSafeDocumentImageSource, isSafeLinkHref } from './rules';
-import { MarkdownTable } from './table';
+import { DocumentTableCell, DocumentTableHeader, MarkdownTable } from './table';
 import { MarkdownTaskList } from './task-list';
 
 // The parts the web editor swaps for ones that carry its interface. Each replacement
@@ -35,12 +36,14 @@ export function documentExtensions(parts: DocumentEditorParts = {}): AnyExtensio
       paragraph: false,
       heading: false,
       link: false,
+      orderedList: false,
       // Inline code is not prose, so the browser's spellcheck skips it.
       code: { HTMLAttributes: { spellcheck: 'false' } },
       // Its paragraph is added before collab starts, so the server copy never gets it.
       trailingNode: false,
     }),
     ...(parts.codeBlock ? [parts.codeBlock] : []),
+    DocumentOrderedList,
     DocumentLink.configure({
       autolink: true,
       defaultProtocol: 'https',
@@ -51,7 +54,9 @@ export function documentExtensions(parts: DocumentEditorParts = {}): AnyExtensio
     AlignedParagraph,
     AlignedHeading.configure({ levels: [1, 2, 3, 4, 5, 6] }),
     (parts.image ?? MarkdownImage).configure({ isAllowedSrc: isSafeDocumentImageSource }),
-    TableKit.configure({ table: false }),
+    TableKit.configure({ table: false, tableCell: false, tableHeader: false }),
+    DocumentTableCell,
+    DocumentTableHeader,
     MarkdownTable.configure({ resizable: false }),
     MarkdownTaskList,
     TaskItem.configure({ nested: true }),

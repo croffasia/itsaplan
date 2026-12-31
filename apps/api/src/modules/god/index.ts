@@ -1075,10 +1075,9 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       if (!role) throw new HttpError(404, 'Role not found');
       if (role.isDefault) throw new HttpError(400, 'The default role cannot be deleted');
       // Deleting a role in use would drop its holders onto the default matrix.
-      if (isRoleInUse(await getRoleUsage(params.roleId))) {
-        throw new HttpError(409, 'This role is in use');
-      }
-      await deleteRole(null, params.roleId, null);
+      const inUse = new HttpError(409, 'This role is in use');
+      if (isRoleInUse(await getRoleUsage(params.roleId))) throw inUse;
+      if (!(await deleteRole(null, params.roleId, null))) throw inUse;
       return noContent();
     },
     {

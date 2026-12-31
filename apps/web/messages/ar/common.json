@@ -212,6 +212,7 @@
   "copied": "تم النسخ",
   "change": "تغيير",
   "featureOffHint": "المالك يقدر يرجّع تشغيل القسم ده من الإعدادات العامة.",
+  "featureUnavailableHint": "القسم ده مش متاح في مساحة العمل دي.",
   "description": "الوصف",
   "pickColor": "اختيار لون",
   "new": "جديد",

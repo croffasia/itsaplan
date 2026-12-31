@@ -212,6 +212,7 @@
   "copied": "Kopyalandı",
   "change": "Değiştir",
   "featureOffHint": "Proje sahibi bu bölümü Genel ayarlardan tekrar açabilir.",
+  "featureUnavailableHint": "Bu bölüm bu çalışma alanında kullanılamıyor.",
   "description": "Açıklama",
   "pickColor": "Renk seç",
   "new": "Yeni",

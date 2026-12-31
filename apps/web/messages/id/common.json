@@ -212,6 +212,7 @@
   "copied": "Disalin",
   "change": "Ubah",
   "featureOffHint": "Pemilik dapat mengaktifkan kembali bagian ini di pengaturan Umum.",
+  "featureUnavailableHint": "Bagian ini tidak tersedia di workspace ini.",
   "description": "Deskripsi",
   "pickColor": "Pilih warna",
   "new": "Baru",

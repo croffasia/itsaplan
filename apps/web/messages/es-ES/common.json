@@ -212,6 +212,7 @@
   "copied": "Copiado",
   "change": "Cambiar",
   "featureOffHint": "Un propietario puede volver a activar esta sección en los ajustes generales.",
+  "featureUnavailableHint": "Esta sección no está disponible en este espacio de trabajo.",
   "description": "Descripción",
   "pickColor": "Elegir color",
   "new": "Nuevo",

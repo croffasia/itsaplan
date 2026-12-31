@@ -212,6 +212,7 @@
   "copied": "已复制",
   "change": "更改",
   "featureOffHint": "项目所有者可在常规设置中重新启用此部分。",
+  "featureUnavailableHint": "此工作区无法使用此部分。",
   "description": "描述",
   "pickColor": "选择颜色",
   "new": "新建",

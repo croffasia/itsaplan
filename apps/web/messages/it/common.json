@@ -212,6 +212,7 @@
   "copied": "Copiato",
   "change": "Cambia",
   "featureOffHint": "Un proprietario può riattivare questa sezione nelle impostazioni Generali.",
+  "featureUnavailableHint": "Questa sezione non è disponibile in questo workspace.",
   "description": "Descrizione",
   "pickColor": "Scegli colore",
   "new": "Nuovo",

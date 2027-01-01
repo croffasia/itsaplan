@@ -13,7 +13,7 @@ import GodProjectsTable from './components/projects/GodProjectsTable';
 import { useInstanceProjectsQuery } from './services/god.service';
 
 // The instance project directory: one row per project with what it holds, and a side
-// panel showing every member and the permissions their membership resolves to. Like
+// panel showing every member and the permissions they hold there. Like
 // the user directory, search and paging run on the server, so the list never holds
 // every project.
 export default function GodProjectsPage() {

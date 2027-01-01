@@ -17,7 +17,7 @@
       "account": "Compte",
       "role": "Rôle",
       "signIn": "Connexion",
-      "projects": "Projets",
+      "projects": "Adhésions",
       "lastSeen": "Dernière activité",
       "email": "E-mail",
       "active": "Actif"
@@ -58,14 +58,14 @@
     "verifyDone": "Adresse e-mail confirmée",
     "signInMethods": "Méthodes de connexion",
     "noProviders": "Aucune liée",
-    "projects": "Projets",
+    "projects": "Adhésions",
     "noProjects": "Aucun",
     "registered": "Inscription",
     "lastSeen": "Dernière activité",
     "neverSignedIn": "Jamais connecté",
-    "projectAccess": "Accès aux projets",
-    "noAccessTitle": "Aucun accès à un projet",
-    "noAccessHint": "Ce compte n'atteint rien tant que personne ne l'invite dans un projet.",
+    "projectAccess": "Adhésions aux projets",
+    "noAccessTitle": "Aucune adhésion à un projet",
+    "noAccessHint": "Les propriétaires et gestionnaires d'une équipe, ainsi que le propriétaire et les responsables d'un espace, accèdent à ses projets sans en être membres.",
     "deleteHint": "Les tickets et les commentaires sont conservés, sans auteur.",
     "deleteTitle": "Supprimer le compte",
     "deleteConfirm": "Supprimer le compte",
@@ -112,7 +112,7 @@
     },
     "members": "Membres",
     "noMembersTitle": "Aucun membre",
-    "noMembersHint": "Personne ne peut accéder à ce projet tant que personne n'y est invité."
+    "noMembersHint": "Le propriétaire et les gestionnaires de l'équipe, ainsi que le propriétaire et les responsables de l'espace, y accèdent toujours."
   },
   "teams": {
     "empty": "Aucune équipe ne correspond à cette recherche.",

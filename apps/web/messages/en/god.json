@@ -17,7 +17,7 @@
       "account": "Account",
       "role": "Role",
       "signIn": "Sign-in",
-      "projects": "Projects",
+      "projects": "Memberships",
       "lastSeen": "Last seen",
       "email": "Email",
       "active": "Active"
@@ -58,14 +58,14 @@
     "verifyDone": "Email address confirmed",
     "signInMethods": "Sign-in methods",
     "noProviders": "None linked",
-    "projects": "Projects",
+    "projects": "Memberships",
     "noProjects": "None",
     "registered": "Registered",
     "lastSeen": "Last seen",
     "neverSignedIn": "Never signed in",
-    "projectAccess": "Project access",
-    "noAccessTitle": "No project access",
-    "noAccessHint": "This account reaches nothing until someone invites it to a project.",
+    "projectAccess": "Project memberships",
+    "noAccessTitle": "No project memberships",
+    "noAccessHint": "Team owners and managers, and workspace owners and managers, reach their projects without a membership.",
     "deleteHint": "Issues and comments stay, with the author unassigned.",
     "deleteTitle": "Delete account",
     "deleteConfirm": "Delete account",
@@ -112,7 +112,7 @@
     },
     "members": "Members",
     "noMembersTitle": "No members",
-    "noMembersHint": "Nobody can reach this project until someone is invited to it."
+    "noMembersHint": "The team's owners and managers, and the workspace's owner and managers, still reach it."
   },
   "teams": {
     "empty": "No teams match this search.",

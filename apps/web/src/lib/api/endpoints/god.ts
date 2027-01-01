@@ -222,8 +222,8 @@ export interface InstanceUser {
   createdAt: string;
 }
 
-// A project the user can reach, with the permissions their membership resolves to
-// (full for an owner, the assigned role's matrix for a member).
+// A project the user is a member of, with what they hold there: the membership raised to
+// what their team rank and workspace role grant.
 export interface InstanceUserProject {
   projectId: number;
   projectKey: string;
@@ -265,8 +265,8 @@ export interface InstanceProject {
   createdAt: string;
 }
 
-// One member of a project, with the permissions their membership resolves to (full
-// for an owner, the assigned role's matrix for a member).
+// One member of a project, with what they hold there: the membership raised to what
+// their team rank and workspace role grant.
 export interface InstanceProjectMember {
   userId: string;
   name: string;
@@ -578,7 +578,7 @@ export const updateInstanceOidcSettings = (patch: InstanceOidcSettingsPatch) =>
   });
 
 // The instance user directory: one page of accounts, and one account with the
-// projects it can reach. Search, the kind filter and paging all run on the server.
+// projects it is a member of. Search, the kind filter and paging all run on the server.
 export const listInstanceUsers = (
   params: PageParams & { search?: string; kind: InstanceUserKind },
 ) =>

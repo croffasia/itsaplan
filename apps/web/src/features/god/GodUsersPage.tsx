@@ -14,7 +14,7 @@ import GodUserDetailPanel from './components/users/GodUserDetailPanel';
 import { useInstanceUsersQuery } from './services/god.service';
 
 // The instance user directory: one row per account, with a side panel showing the
-// projects a user can reach and the permissions their membership resolves to. The
+// projects a user is a member of and the permissions they hold in each. The
 // table is wide, so the page spans the whole shell instead of the centered settings
 // column the other sections use.
 //

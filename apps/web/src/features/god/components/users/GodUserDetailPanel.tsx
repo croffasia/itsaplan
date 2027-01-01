@@ -29,8 +29,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // One account in a right-hand side panel (the same surface the role editor uses):
-// the account facts and every project it can reach, each with the permissions its
-// membership resolves to. Escape or a backdrop click closes it.
+// the account facts and every project it is a member of, each with the permissions it
+// holds there. Escape or a backdrop click closes it.
 export default function GodUserDetailPanel({
   userId,
   onClose,

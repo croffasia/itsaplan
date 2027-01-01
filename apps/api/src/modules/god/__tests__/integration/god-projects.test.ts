@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { createProject } from '#tests/helpers/app';
+import { createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { resetDb } from '#tests/helpers/db';
+import { createRole } from '#tests/helpers/roles';
 import { addUser, createAgentUser, joinProject, setup } from '../helpers';
 
 // The instance project directory under god mode: listing every project on the
@@ -180,6 +181,49 @@ describe('god projects', () => {
       // Joining without a role assigned leaves the default member matrix, which does
       // not reach role management.
       expect(member.permissions.members_manage.edit).toBe(false);
+    });
+
+    it("raises a membership to what the member's team rank grants", async () => {
+      const { god } = await setup();
+      const created = await createProject(god.api, { key: 'MKT', name: 'Marketing' });
+      const bob = await addUser({ name: 'Bob', email: 'bob@example.com' });
+      await joinProject(god, bob, 'MKT', 'member');
+      const ranked = await god.api
+        .teams({ teamId: created.data!.teamId })
+        .members({ userId: bob.id })
+        .patch({ role: 'owner' });
+      expect(ranked.status).toBe(204);
+
+      const res = await god.api.god.projects({ projectId: created.data!.id }).get();
+      const member = res.data!.members.find((m) => m.userId === bob.id)!;
+
+      expect(member.role).toBe('member');
+      // A team owner owns every project of the team, whatever their membership says.
+      expect(member.permissions.members_manage.delete).toBe(true);
+    });
+
+    it("raises a membership to what the member's workspace role grants", async () => {
+      const { god } = await setup();
+      const created = await createProject(god.api, { key: 'MKT', name: 'Marketing' });
+      const bob = await addUser({ name: 'Bob', email: 'bob@example.com' });
+      await joinProject(god, bob, 'MKT', 'member');
+      const role = await createRole(god.api, 'MKT', { name: 'Guest', permissions: {} });
+      expect(role.status).toBe(201);
+      const assigned = await god.api
+        .projects({ projectKey: 'MKT' })
+        .members({ userId: bob.id })
+        .patch({ role: 'member', roleId: role.data!.id });
+      expect(assigned.status).toBe(204);
+      const workspaceId = await ownWorkspaceId(god.api);
+      const added = await god.api.workspaces({ workspaceId }).managers.post({ userId: bob.id });
+      expect(added.status).toBe(201);
+
+      const res = await god.api.god.projects({ projectId: created.data!.id }).get();
+      const member = res.data!.members.find((m) => m.userId === bob.id)!;
+
+      expect(member.roleName).toBe('Guest');
+      // The role grants nothing; a workspace admin reads every project of the workspace.
+      expect(member.permissions.work_items.read).toBe(true);
     });
 
     it("marks an agent's bot user as an agent", async () => {

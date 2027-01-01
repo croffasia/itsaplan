@@ -19,6 +19,7 @@ import {
   teamMember,
   teamRole,
   projectView,
+  workspaceManager,
 } from '@repo/db';
 import {
   and,
@@ -39,9 +40,16 @@ import { accountReady, accountsManagedByScim } from '@repo/auth';
 import { iso } from '#shared/lib';
 import { deleteAccount } from '#shared/account-deletion';
 import { memberPermissions } from '#shared/member-roles';
-import { effectivePermissions, type Permissions } from '#shared/permissions';
+import type { Permissions } from '#shared/permissions';
+import {
+  projectAccess,
+  projectGrantOf,
+  workspaceRoleGrant,
+  type ProjectGrant,
+} from '#shared/workspace-roles';
 import { listAllMembers, listMemberContexts, toMemberContext } from '#modules/members/service';
 import type { TeamStanding } from '#modules/teams/service';
+import { projectGrants } from '#modules/workspaces/service';
 
 // Data access for the instance directories (god mode): every account and every
 // project on this instance. It reads across the better-auth tables (user, session,
@@ -77,7 +85,8 @@ export interface InstanceUserRow {
   createdAt: string;
 }
 
-// A project the user can reach, with the access their membership resolves to.
+// A project the user is a member of. The role is the membership's; the permissions are
+// what they hold there, with what their team rank and workspace role grant.
 export interface InstanceUserProject {
   projectId: number;
   projectKey: string;
@@ -220,17 +229,20 @@ export async function listInstanceUsers(options: {
   return { items: rows.map((r) => toRow(r, facts, scim)), total: totals[0]?.count ?? 0 };
 }
 
-// One account with the projects it can reach. Returns null for an unknown id.
+// One account with the projects it is a member of. A project it reaches only by a team rank
+// or a workspace role is not listed. Returns null for an unknown id.
 export async function getInstanceUser(userId: string): Promise<InstanceUserDetail | null> {
   const rows = await db.select().from(user).where(eq(user.id, userId));
   const row = rows[0];
   if (!row) return null;
 
-  const [facts, memberships] = await Promise.all([
+  const [facts, grants, memberships] = await Promise.all([
     loadUserFacts([row.id]),
+    projectGrants(userId),
     db
       .select({
         projectId: project.id,
+        teamId: project.teamId,
         projectKey: project.key,
         projectName: project.name,
         role: projectMember.role,
@@ -259,7 +271,10 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
       roleId: m.roleId,
       roleName: m.roleName,
       ownerCount: ownerCounts.get(m.projectId) ?? 0,
-      permissions: effectivePermissions(toMemberContext(role, m.permissions).permissions),
+      permissions: projectAccess(
+        toMemberContext(role, m.permissions),
+        grants.get(m.teamId) ?? null,
+      )!.permissions,
       joinedAt: iso(m.joinedAt),
     };
   });
@@ -337,8 +352,8 @@ export interface InstanceProjectRow extends InstanceProjectCounts {
   createdAt: string;
 }
 
-// One member of the project, with the access their membership resolves to. The
-// mirror of InstanceUserProject: same facts, read from the project's side.
+// One member of the project, with what they hold there. The mirror of
+// InstanceUserProject: same facts, read from the project's side.
 export interface InstanceProjectMember {
   userId: string;
   name: string;
@@ -528,17 +543,48 @@ export async function listInstanceProjects(options: {
   return { items, total: totals[0]?.count ?? 0 };
 }
 
-// One project with its members and the access each membership resolves to. Returns
-// null for an unknown id.
+// What each member's rank in the project's team and role in its workspace grant there.
+async function memberGrants(projectId: number): Promise<Map<string, ProjectGrant>> {
+  const rows = await db
+    .select({ userId: projectMember.userId, rank: teamMember.role, role: workspaceManager.role })
+    .from(projectMember)
+    .innerJoin(project, eq(project.id, projectMember.projectId))
+    .innerJoin(team, eq(team.id, project.teamId))
+    .leftJoin(
+      teamMember,
+      and(eq(teamMember.teamId, team.id), eq(teamMember.userId, projectMember.userId)),
+    )
+    .leftJoin(
+      workspaceManager,
+      and(
+        eq(workspaceManager.workspaceId, team.workspaceId),
+        eq(workspaceManager.userId, projectMember.userId),
+      ),
+    )
+    .where(eq(projectMember.projectId, projectId));
+  const out = new Map<string, ProjectGrant>();
+  for (const r of rows) {
+    const granted = projectGrantOf(
+      r.rank as TeamStanding | null,
+      r.role ? workspaceRoleGrant(r.role) : null,
+    );
+    if (granted) out.set(r.userId, granted);
+  }
+  return out;
+}
+
+// One project with its members and what each holds there. Who reaches it only by a team
+// rank or a workspace role is not listed. Returns null for an unknown id.
 export async function getInstanceProject(projectId: number): Promise<InstanceProjectDetail | null> {
   const rows = await db.select().from(project).where(eq(project.id, projectId));
   const row = rows[0];
   if (!row) return null;
 
-  const [facts, memberships, contexts] = await Promise.all([
+  const [facts, memberships, contexts, grants] = await Promise.all([
     loadProjectFacts([row.id]),
     listAllMembers(projectId),
     listMemberContexts(projectId),
+    memberGrants(projectId),
   ]);
 
   const members: InstanceProjectMember[] = memberships.flatMap((m) => {
@@ -555,7 +601,7 @@ export async function getInstanceProject(projectId: number): Promise<InstancePro
         role: m.role,
         roleId: m.roleId,
         roleName: m.roleName,
-        permissions: effectivePermissions(context.permissions),
+        permissions: projectAccess(context, grants.get(m.userId) ?? null)!.permissions,
         description: m.description,
         timezone: m.timezone,
         joinedAt: m.createdAt,

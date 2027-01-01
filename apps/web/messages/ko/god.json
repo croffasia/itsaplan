@@ -17,7 +17,7 @@
       "account": "계정",
       "role": "역할",
       "signIn": "로그인",
-      "projects": "프로젝트",
+      "projects": "멤버십",
       "lastSeen": "최근 활동",
       "email": "이메일",
       "active": "활성"
@@ -58,14 +58,14 @@
     "verifyDone": "이메일 주소가 인증되었습니다",
     "signInMethods": "로그인 방법",
     "noProviders": "연결된 로그인 방법 없음",
-    "projects": "프로젝트",
+    "projects": "멤버십",
     "noProjects": "없음",
     "registered": "가입일",
     "lastSeen": "최근 활동",
     "neverSignedIn": "로그인한 적 없음",
-    "projectAccess": "프로젝트 접근 권한",
-    "noAccessTitle": "프로젝트 접근 권한 없음",
-    "noAccessHint": "프로젝트에 초대되기 전까지 이 계정은 어떤 프로젝트에도 접근할 수 없습니다.",
+    "projectAccess": "프로젝트 멤버십",
+    "noAccessTitle": "프로젝트 멤버십 없음",
+    "noAccessHint": "팀 소유자와 관리자, 워크스페이스 소유자와 관리자는 멤버가 아니어도 해당 프로젝트에 접근할 수 있습니다.",
     "deleteHint": "이슈와 댓글은 유지되며 작성자는 지정되지 않은 상태가 됩니다.",
     "deleteTitle": "계정 삭제",
     "deleteConfirm": "계정 삭제",
@@ -112,7 +112,7 @@
     },
     "members": "멤버",
     "noMembersTitle": "멤버 없음",
-    "noMembersHint": "멤버를 초대하기 전까지 누구도 이 프로젝트에 접근할 수 없습니다."
+    "noMembersHint": "팀 소유자와 관리자, 워크스페이스 소유자와 관리자는 계속 이 프로젝트에 접근할 수 있습니다."
   },
   "teams": {
     "empty": "검색 결과와 일치하는 팀이 없습니다.",

@@ -17,7 +17,7 @@
       "account": "Hesap",
       "role": "Rol",
       "signIn": "Giriş",
-      "projects": "Projeler",
+      "projects": "Üyelikler",
       "lastSeen": "Son görülme",
       "email": "E-posta",
       "active": "Aktif"
@@ -58,14 +58,14 @@
     "verifyDone": "E-posta adresi doğrulandı",
     "signInMethods": "Giriş yöntemleri",
     "noProviders": "Bağlı yöntem yok",
-    "projects": "Projeler",
+    "projects": "Üyelikler",
     "noProjects": "Yok",
     "registered": "Kayıt tarihi",
     "lastSeen": "Son görülme",
     "neverSignedIn": "Hiç giriş yapmadı",
-    "projectAccess": "Proje erişimi",
-    "noAccessTitle": "Proje erişimi yok",
-    "noAccessHint": "Biri bu hesabı bir projeye davet edene kadar hiçbir şeye erişemez.",
+    "projectAccess": "Proje üyelikleri",
+    "noAccessTitle": "Proje üyeliği yok",
+    "noAccessHint": "Takım sahipleri ve yöneticileri ile çalışma alanı sahibi ve yöneticileri, üye olmadan da onların projelerine erişir.",
     "deleteHint": "İşler ve yorumlar yazar atanmamış olarak kalır.",
     "deleteTitle": "Hesabı sil",
     "deleteConfirm": "Hesabı sil",
@@ -112,7 +112,7 @@
     },
     "members": "Üyeler",
     "noMembersTitle": "Üye yok",
-    "noMembersHint": "Biri davet edilene kadar bu projeye kimse erişemez."
+    "noMembersHint": "Takımın sahipleri ve yöneticileri ile çalışma alanının sahibi ve yöneticileri yine de erişebilir."
   },
   "teams": {
     "empty": "Bu aramayla eşleşen takım bulunamadı.",

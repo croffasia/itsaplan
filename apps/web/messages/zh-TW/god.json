@@ -17,7 +17,7 @@
       "account": "帳號",
       "role": "角色",
       "signIn": "登入方式",
-      "projects": "專案",
+      "projects": "成員身分",
       "lastSeen": "最近登入",
       "email": "電子郵件",
       "active": "啟用"
@@ -58,14 +58,14 @@
     "verifyDone": "電子郵件已驗證",
     "signInMethods": "登入方式",
     "noProviders": "未關聯",
-    "projects": "專案",
+    "projects": "成員身分",
     "noProjects": "無",
     "registered": "註冊時間",
     "lastSeen": "最近登入",
     "neverSignedIn": "從未登入",
-    "projectAccess": "專案存取權限",
-    "noAccessTitle": "無專案存取權限",
-    "noAccessHint": "在收到專案邀請前，此帳號無法存取任何專案。",
+    "projectAccess": "專案成員身分",
+    "noAccessTitle": "無專案成員身分",
+    "noAccessHint": "團隊所有者和管理者，以及工作區所有者和管理者，無需成為成員即可存取其專案。",
     "deleteHint": "該帳號建立的工作項目和留言會保留，但作者將取消關聯。",
     "deleteTitle": "刪除帳號",
     "deleteConfirm": "刪除帳號",
@@ -112,7 +112,7 @@
     },
     "members": "成員",
     "noMembersTitle": "暫無成員",
-    "noMembersHint": "需要邀請成員後才能存取此專案。"
+    "noMembersHint": "團隊所有者和管理者，以及工作區所有者和管理者，仍可存取此專案。"
   },
   "teams": {
     "empty": "沒有符合搜尋條件的團隊。",

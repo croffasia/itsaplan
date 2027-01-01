@@ -40,8 +40,8 @@ const STATS = [
 ] as const;
 
 // One project in a right-hand side panel (the same surface the user directory uses):
-// what the project holds, and every member with the permissions their membership
-// resolves to. Escape or a backdrop click closes it.
+// what the project holds, and every member with the permissions they hold there.
+// Escape or a backdrop click closes it.
 export default function GodProjectDetailPanel({
   projectId,
   onClose,

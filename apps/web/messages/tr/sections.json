@@ -16,7 +16,7 @@
   "god": {
     "users": {
       "label": "Kullanıcılar",
-      "description": "Bu örneklemdeki her hesap: genel rol, e-posta onay durumu ve kullanıcının erişebildiği projeler."
+      "description": "Bu örneklemdeki her hesap: genel rol, e-posta onay durumu ve kullanıcının üyesi olduğu projeler."
     },
     "teams": {
       "label": "Takımlar",
@@ -24,7 +24,7 @@
     },
     "projects": {
       "label": "Projeler",
-      "description": "Bu örneklemdeki her proje: içerdiği varlıklar, son etkinlik zamanı ve erişebilen kişiler."
+      "description": "Bu örneklemdeki her proje: içerdiği varlıklar, son etkinlik zamanı ve üyeleri."
     },
     "roles": {
       "label": "Sistem rolleri",

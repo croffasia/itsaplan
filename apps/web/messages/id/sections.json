@@ -16,7 +16,7 @@
   "god": {
     "users": {
       "label": "Pengguna",
-      "description": "Setiap akun di instance ini: peran global, status konfirmasi alamat, dan proyek yang dapat diakses setiap pengguna."
+      "description": "Setiap akun di instance ini: peran global, status konfirmasi alamat, dan proyek tempat setiap pengguna menjadi anggota."
     },
     "teams": {
       "label": "Tim",
@@ -24,7 +24,7 @@
     },
     "projects": {
       "label": "Proyek",
-      "description": "Setiap proyek di instance ini: apa yang dimuatnya, waktu aktif terakhir, dan siapa yang dapat mengaksesnya."
+      "description": "Setiap proyek di instance ini: apa yang dimuatnya, waktu aktif terakhir, dan siapa anggotanya."
     },
     "roles": {
       "label": "Peran sistem",

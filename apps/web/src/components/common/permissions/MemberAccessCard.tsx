@@ -9,10 +9,10 @@ import { Badge } from '@/components/ui/badge';
 import AccessCard from './AccessCard';
 import MemberProfileDetails from './MemberProfileDetails';
 
-// One member of a project, with the access their membership resolves to behind the
-// toggle. Rendered wherever a project's member list is shown: the instance project
-// panel and the team panel. `actions` holds what the reader may do with the
-// membership; it sits outside the toggle, so a control in it opens nothing.
+// One member of a project, with their permissions behind the toggle. Rendered wherever
+// a project's member list is shown: the instance project panel and the team panel.
+// `actions` holds what the reader may do with the membership; it sits outside the
+// toggle, so a control in it opens nothing.
 export default function MemberAccessCard({
   member,
   permissions,
@@ -31,8 +31,8 @@ export default function MemberAccessCard({
     timezone: string;
     joinedAt: string;
   };
-  // What the membership resolves to, shown behind the toggle. Undefined renders as a
-  // skeleton, for a caller that resolves it from the team's roles as they load.
+  // The permissions shown behind the toggle. Undefined renders as a skeleton, for a
+  // caller that resolves it from the team's roles as they load.
   permissions: Permissions | undefined;
   catalog: PermissionCatalog | undefined;
   actions?: ReactNode;

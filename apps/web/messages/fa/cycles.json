@@ -44,8 +44,7 @@
     "noCycle": "بدون سیکل",
     "submit": "انتقال تسک‌ها",
     "moving": "در حال انتقال…",
-    "moved": "{count, plural, one {# تسک منتقل شد} other {# تسک منتقل شد}}",
-    "failed": "تسک‌ها منتقل نشدند"
+    "moved": "{count, plural, one {# تسک منتقل شد} other {# تسک منتقل شد}}"
   },
   "finish": {
     "action": "پایان سیکل",
@@ -64,7 +63,6 @@
     "title": "حذف سیکل",
     "description": "<b>{cycle}</b> برای همیشه حذف می‌شود. {count, plural, =0 {هیچ تسکی در آن نیست.} one {# تسک بدون سیکل می‌ماند.} other {# تسک بدون سیکل می‌مانند.}}"
   },
-  "dragFailed": "سیکل جابه‌جا نشد",
   "notFound": "سیکل پیدا نشد.",
   "defaultName": "اسپرینت {n}",
   "tabs": {

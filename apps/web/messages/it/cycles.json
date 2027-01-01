@@ -44,8 +44,7 @@
     "noCycle": "Nessun ciclo",
     "submit": "Sposta issue",
     "moving": "Spostamento…",
-    "moved": "{count, plural, one {# issue spostata} other {# issue spostate}}",
-    "failed": "Impossibile spostare le issue"
+    "moved": "{count, plural, one {# issue spostata} other {# issue spostate}}"
   },
   "finish": {
     "action": "Concludi ciclo",
@@ -64,7 +63,6 @@
     "title": "Elimina ciclo",
     "description": "<b>{cycle}</b> viene eliminato per sempre. {count, plural, =0 {Non contiene issue.} one {# issue resta senza ciclo.} other {# issue restano senza ciclo.}}"
   },
-  "dragFailed": "Impossibile spostare il ciclo",
   "notFound": "Ciclo non trovato.",
   "defaultName": "Sprint {n}",
   "tabs": {

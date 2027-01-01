@@ -567,7 +567,6 @@
     "nativeLoadMore": "Charger plus",
     "nativeConnectSelected": "Connecter {count, plural, one {# dépôt} other {# dépôts}}",
     "nativeRepositoriesConnected": "{count, plural, one {# dépôt connecté} other {# dépôts connectés}}",
-    "nativeRepositoryConnectFailed": "Impossible de connecter les dépôts sélectionnés.",
     "nativeRepositoryLimit": "Connectez jusqu'à 50 dépôts à la fois.",
     "nativeWebhookActive": "Webhook actif",
     "nativeWebhookError": "Nécessite votre attention",

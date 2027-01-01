@@ -614,11 +614,12 @@ export function useBulkDeleteIssues(projectKey: string) {
   return useBulkRemoval(projectKey, (ids, subtasks) => bulkDeleteIssues(projectKey, ids, subtasks));
 }
 
-export function useCreateIssue() {
+export function useCreateIssue(meta?: { suppressErrorToast: true }) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ projectKey, input }: { projectKey: string; input: NewIssueInput }) =>
       createIssue(projectKey, input),
+    meta,
     onSuccess: (_data, { projectKey }) => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
       invalidateGroupings(qc, projectKey);

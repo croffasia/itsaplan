@@ -42,7 +42,8 @@ export default function IssueLinkDialog({
   const relationLabel = useLinkRelationLabel();
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const linkIssues = useLinkIssues();
+  // A refused link shows above the results, so another issue can be picked.
+  const linkIssues = useLinkIssues({ suppressErrorToast: true });
 
   // A relation picked again starts a fresh search.
   useEffect(() => {

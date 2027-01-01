@@ -567,7 +567,6 @@
     "nativeLoadMore": "بارگذاری بیشتر",
     "nativeConnectSelected": "اتصال {count, plural, one {# مخزن} other {# مخزن}}",
     "nativeRepositoriesConnected": "{count, plural, one {# مخزن} other {# مخزن}} متصل شد",
-    "nativeRepositoryConnectFailed": "اتصال مخازن انتخاب‌شده ممکن نشد.",
     "nativeRepositoryLimit": "حداکثر ۵۰ مخزن را هم‌زمان متصل کنید.",
     "nativeWebhookActive": "وب‌هوک فعال",
     "nativeWebhookError": "نیاز به بررسی",

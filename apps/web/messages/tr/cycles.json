@@ -44,8 +44,7 @@
     "noCycle": "Döngü yok",
     "submit": "İşleri taşı",
     "moving": "Taşınıyor…",
-    "moved": "{count, plural, one {# iş taşındı} other {# iş taşındı}}",
-    "failed": "İşler taşınamadı"
+    "moved": "{count, plural, one {# iş taşındı} other {# iş taşındı}}"
   },
   "finish": {
     "action": "Döngüyü tamamla",
@@ -64,7 +63,6 @@
     "title": "Döngüyü sil",
     "description": "<b>{cycle}</b> kalıcı olarak silinecektir. {count, plural, =0 {İçinde iş bulunmuyor.} one {# iş döngüsüz kalır.} other {# iş döngüsüz kalır.}}"
   },
-  "dragFailed": "Döngü taşınamadı",
   "notFound": "Döngü bulunamadı.",
   "defaultName": "Sprint {n}",
   "tabs": {

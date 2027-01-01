@@ -616,6 +616,8 @@ export function useRestoreDocumentRevision(spaceKey: string | null) {
       revisionId: number;
       version: number;
     }) => restoreDocumentRevision(documentId, revisionId, version),
+    // The history dialog shows a failed restore beside the version.
+    meta: { suppressErrorToast: true },
     onSuccess: (document) => {
       if (!spaceKey) return;
       cacheDocument(qc, spaceKey, document);

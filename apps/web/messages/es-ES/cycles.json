@@ -44,8 +44,7 @@
     "noCycle": "Sin ciclo",
     "submit": "Mover tickets",
     "moving": "Moviendo…",
-    "moved": "{count, plural, one {# ticket movido} other {# tickets movidos}}",
-    "failed": "No se han podido mover los tickets"
+    "moved": "{count, plural, one {# ticket movido} other {# tickets movidos}}"
   },
   "finish": {
     "action": "Terminar el ciclo",
@@ -64,7 +63,6 @@
     "title": "Eliminar ciclo",
     "description": "<b>{cycle}</b> se elimina de forma definitiva. {count, plural, =0 {No contiene tickets.} one {# ticket se queda sin ciclo.} other {# tickets se quedan sin ciclo.}}"
   },
-  "dragFailed": "No se ha podido mover el ciclo",
   "notFound": "No se ha encontrado el ciclo.",
   "defaultName": "Sprint {n}",
   "tabs": {

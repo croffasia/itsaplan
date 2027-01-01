@@ -40,7 +40,7 @@ export default function DocumentHistoryDialog({
   const restore = useRestoreDocumentRevision(spaceKey);
   const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
   const [restoringRevisionId, setRestoringRevisionId] = useState<number | null>(null);
-  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const [comparing, setComparing] = useState(false);
   const mountedRef = useRef(false);
   const openRef = useRef(open);
@@ -69,14 +69,14 @@ export default function DocumentHistoryDialog({
   useEffect(() => {
     restoreAttemptRef.current += 1;
     setSelectedRevisionId(null);
-    setRestoreFailed(false);
+    setRestoreError(null);
   }, [documentId]);
 
   useEffect(() => {
     if (!open) {
       restoreAttemptRef.current += 1;
       setSelectedRevisionId(null);
-      setRestoreFailed(false);
+      setRestoreError(null);
       setComparing(false);
       return;
     }
@@ -100,7 +100,7 @@ export default function DocumentHistoryDialog({
         mounted: mountedRef.current,
       });
     setRestoringRevisionId(revisionId);
-    setRestoreFailed(false);
+    setRestoreError(null);
 
     try {
       const updated = await restore.mutateAsync({ documentId, revisionId, version });
@@ -108,8 +108,9 @@ export default function DocumentHistoryDialog({
         onRestored(updated);
         onOpenChange(false);
       }
-    } catch {
-      if (stillCurrent()) setRestoreFailed(true);
+    } catch (error) {
+      if (stillCurrent())
+        setRestoreError(error instanceof Error && error.message ? error.message : t('saveFailed'));
     } finally {
       restoreLockRef.current = false;
       if (mountedRef.current) setRestoringRevisionId(null);
@@ -144,7 +145,7 @@ export default function DocumentHistoryDialog({
             authorNames={authorNames}
             disabled={!canInteract}
             onSelect={(revisionId) => {
-              setRestoreFailed(false);
+              setRestoreError(null);
               setSelectedRevisionId(revisionId);
             }}
           />
@@ -160,7 +161,7 @@ export default function DocumentHistoryDialog({
             authorNames={authorNames}
             canRestore={canRestore}
             restoringRevisionId={restoringRevisionId}
-            restoreFailed={restoreFailed}
+            restoreError={restoreError}
             disabled={!canInteract}
             onRestore={(revisionId) => void restoreRevision(revisionId)}
           />

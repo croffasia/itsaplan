@@ -11,10 +11,14 @@ interface LinkVars {
   otherIssueId: number;
 }
 
-function useLinkMutation<TVars extends LinkVars>(run: (vars: TVars) => Promise<unknown>) {
+function useLinkMutation<TVars extends LinkVars>(
+  run: (vars: TVars) => Promise<unknown>,
+  meta?: { suppressErrorToast: true },
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: run,
+    meta,
     onSuccess: (_data, { projectKey, issueId, otherIssueId }) => {
       for (const id of [issueId, otherIssueId]) {
         void qc.invalidateQueries({ queryKey: qk.issue(id) });
@@ -27,9 +31,11 @@ function useLinkMutation<TVars extends LinkVars>(run: (vars: TVars) => Promise<u
   });
 }
 
-export function useLinkIssues() {
-  return useLinkMutation((vars: LinkVars & { kind: IssueLinkInputKind }) =>
-    linkIssues(vars.issueId, vars.otherIssueId, vars.kind),
+export function useLinkIssues(meta?: { suppressErrorToast: true }) {
+  return useLinkMutation(
+    (vars: LinkVars & { kind: IssueLinkInputKind }) =>
+      linkIssues(vars.issueId, vars.otherIssueId, vars.kind),
+    meta,
   );
 }
 

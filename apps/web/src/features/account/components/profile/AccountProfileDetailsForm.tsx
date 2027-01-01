@@ -40,6 +40,7 @@ export default function AccountProfileDetailsForm() {
     },
     onSuccess: () => toast.success(t('detailsUpdated')),
     onError: (err) => setError(err instanceof Error ? err.message : t('detailsUpdateFailed')),
+    meta: { suppressErrorToast: true },
   });
 
   // The session loads after mount; fill the fields once it arrives.

@@ -1,8 +1,5 @@
 import { useState } from 'react';
-import { toast } from 'sonner';
-import { useTranslations } from 'next-intl';
 import type { Cycle, CyclePatch } from '@/lib/api/endpoints/cycles';
-import { ApiError } from '@/lib/api/core/client';
 import { addDays, daysBetween, toDateStr } from '@/utils/dates';
 import { inlineSign } from '@/utils/inlineSign';
 import { cycleSpan } from '@/utils/cycleDates';
@@ -32,7 +29,6 @@ export function useCycleDrag({
   dayW: number;
   onOpen: (id: number) => void;
 }) {
-  const t = useTranslations('cycles');
   const update = useUpdateCycle();
   const [preview, setPreview] = useState<{ cycleId: number; start: Date; end: Date } | null>(null);
 
@@ -100,12 +96,7 @@ export function useCycleDrag({
         if (!travelled) onOpen(cycle.id);
         return;
       }
-      update.mutate(
-        { id: cycle.id, patch },
-        {
-          onError: (err) => toast.error(err instanceof ApiError ? err.message : t('dragFailed')),
-        },
-      );
+      update.mutate({ id: cycle.id, patch });
     };
 
     window.addEventListener('pointermove', onMove);

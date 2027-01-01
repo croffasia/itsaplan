@@ -567,7 +567,6 @@
     "nativeLoadMore": "加载更多",
     "nativeConnectSelected": "连接 {count} 个仓库",
     "nativeRepositoriesConnected": "已连接 {count} 个仓库",
-    "nativeRepositoryConnectFailed": "无法连接所选仓库。",
     "nativeRepositoryLimit": "每次最多连接 50 个仓库。",
     "nativeWebhookActive": "Webhook 已启用",
     "nativeWebhookError": "需要处理",

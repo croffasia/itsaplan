@@ -66,8 +66,8 @@ export default function IssueDevelopmentLinkDialog({
       await link.mutateAsync({ repositoryId, number: selectedNumber });
       toast.success(t('linkedSuccess'));
       onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('linkFailed'));
+    } catch {
+      // The mutation cache has shown the error.
     }
   }
 

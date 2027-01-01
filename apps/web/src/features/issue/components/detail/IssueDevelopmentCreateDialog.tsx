@@ -90,8 +90,8 @@ export default function IssueDevelopmentCreateDialog({
       });
       toast.success(t('createdSuccess'));
       onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('createFailed'));
+    } catch {
+      // The mutation cache has shown the error.
     }
   }
 

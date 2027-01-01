@@ -44,8 +44,7 @@
     "noCycle": "사이클 없음",
     "submit": "이슈 이동",
     "moving": "이동 중…",
-    "moved": "{count, plural, one {이슈 #개 이동됨} other {이슈 #개 이동됨}}",
-    "failed": "이슈를 이동할 수 없습니다."
+    "moved": "{count, plural, one {이슈 #개 이동됨} other {이슈 #개 이동됨}}"
   },
   "finish": {
     "action": "사이클 완료",
@@ -64,7 +63,6 @@
     "title": "사이클 삭제",
     "description": "<b>{cycle}</b> 사이클이 영구적으로 삭제됩니다. {count, plural, =0 {이 사이클에는 이슈가 없습니다.} one {이슈 #개는 사이클 없이 남습니다.} other {이슈 #개는 사이클 없이 남습니다.}}"
   },
-  "dragFailed": "사이클을 이동할 수 없습니다.",
   "notFound": "사이클을 찾을 수 없습니다.",
   "defaultName": "스프린트 {n}",
   "tabs": {

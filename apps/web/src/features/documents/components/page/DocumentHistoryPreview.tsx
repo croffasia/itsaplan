@@ -19,7 +19,7 @@ export default function DocumentHistoryPreview({
   authorNames,
   canRestore,
   restoringRevisionId,
-  restoreFailed,
+  restoreError,
   disabled,
   onCompare,
   onRestore,
@@ -32,7 +32,7 @@ export default function DocumentHistoryPreview({
   authorNames: Record<string, string>;
   canRestore: boolean;
   restoringRevisionId: number | null;
-  restoreFailed: boolean;
+  restoreError: string | null;
   disabled: boolean;
   onCompare: (comparing: boolean) => void;
   onRestore: (revisionId: number) => void;
@@ -91,12 +91,12 @@ export default function DocumentHistoryPreview({
         onCompare={onCompare}
         onRestore={() => onRestore(selected.id)}
       />
-      {restoreFailed && (
+      {restoreError && (
         <p
           className="mx-8 mb-5 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
           role="alert"
         >
-          {t('saveFailed')}
+          {restoreError}
         </p>
       )}
       {comparing && previousVersion !== null ? (

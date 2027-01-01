@@ -42,6 +42,7 @@ export default function AccountSecurityPasswordForm() {
       reset();
     },
     onError: (err) => setError(err instanceof Error ? err.message : t('passwordChangeFailed')),
+    meta: { suppressErrorToast: true },
   });
 
   const valid = current.length > 0 && next.length >= MIN_LENGTH && confirm.length > 0;

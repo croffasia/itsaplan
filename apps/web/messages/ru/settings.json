@@ -567,7 +567,6 @@
     "nativeLoadMore": "Загрузить ещё",
     "nativeConnectSelected": "Подключить: {count}",
     "nativeRepositoriesConnected": "Подключено репозиториев: {count}",
-    "nativeRepositoryConnectFailed": "Не удалось подключить выбранные репозитории.",
     "nativeRepositoryLimit": "За один раз можно подключить не более 50 репозиториев.",
     "nativeWebhookActive": "Webhook активен",
     "nativeWebhookError": "Требует внимания",

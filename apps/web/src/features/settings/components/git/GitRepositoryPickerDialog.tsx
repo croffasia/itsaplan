@@ -66,8 +66,8 @@ export default function GitRepositoryPickerDialog({
       await connect.mutateAsync([...selected]);
       toast.success(t('nativeRepositoriesConnected', { count: selected.size }));
       onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('nativeRepositoryConnectFailed'));
+    } catch {
+      // The mutation cache has shown the error.
     }
   }
 

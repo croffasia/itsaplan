@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
-import { ApiError } from '@/lib/api/core/client';
 import { formatShortDate } from '@/utils/dates';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { emphasis } from '@/utils/emphasis';
@@ -74,8 +73,8 @@ export default function TransferIssuesDialog({
       });
       toast.success(t('moved', { count: moved }));
       close();
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t('failed'));
+    } catch {
+      // The mutation cache has shown the error.
     }
   };
 

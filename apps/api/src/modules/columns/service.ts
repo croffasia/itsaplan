@@ -6,6 +6,7 @@ import {
   issueLabel,
   issueFieldValue,
   issueFieldOption,
+  type DbExecutor,
 } from '@repo/db';
 import { and, eq, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
@@ -169,6 +170,22 @@ async function getColumnById(id: number): Promise<ColumnRow | null> {
   return rows[0] ? mapColumn(rows[0]) : null;
 }
 
+// Keep one backlog column per project. The column is read after the project lock, so
+// concurrent writes cannot take away the last two.
+async function assertNotLastBacklog(
+  tx: DbExecutor,
+  projectId: number,
+  columnId: number,
+  message: string,
+): Promise<void> {
+  await tx.select({ id: project.id }).from(project).where(eq(project.id, projectId)).for('update');
+  const backlog = await tx
+    .select({ id: projectColumn.id })
+    .from(projectColumn)
+    .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'backlog')));
+  if (backlog.length === 1 && backlog[0].id === columnId) throw new HttpError(400, message);
+}
+
 // Scoped to projectId so a column id from another project resolves to null (the
 // route turns that into a 404), never a cross-project edit.
 export async function updateColumn(
@@ -209,7 +226,17 @@ export async function updateColumn(
     const rows = await db.select().from(projectColumn).where(scope);
     return rows[0] ? mapColumn(rows[0]) : null;
   }
-  const [row] = await db.update(projectColumn).set(set).where(scope).returning();
+  const [row] = await db.transaction(async (tx) => {
+    if (set.stateType !== undefined && set.stateType !== 'backlog') {
+      await assertNotLastBacklog(
+        tx,
+        projectId,
+        id,
+        'The last backlog column must stay a backlog column',
+      );
+    }
+    return tx.update(projectColumn).set(set).where(scope).returning();
+  });
   return row ? mapColumn(row) : null;
 }
 
@@ -260,8 +287,7 @@ const issuesChanged = () =>
 export type DeleteColumnOptions =
   { mode: 'move'; targetColumnId: number } | { mode: 'delete'; issueCount?: number };
 
-// Keep one backlog column per project. The column and its issues go in one
-// transaction so neither is left half-deleted.
+// The column and its issues go in one transaction so neither is left half-deleted.
 export async function deleteColumn(
   columnId: number,
   projectId: number,
@@ -303,19 +329,12 @@ export async function deleteColumn(
   }
 
   const columnIssueIds = await db.transaction(async (tx) => {
-    if (column.stateType === 'backlog') {
-      // Serialize backlog deletions so concurrent requests cannot remove the last two.
-      await tx
-        .select({ id: project.id })
-        .from(project)
-        .where(eq(project.id, projectId))
-        .for('update');
-      const [{ count }] = await tx
-        .select({ count: sql<number>`count(*)::int` })
-        .from(projectColumn)
-        .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'backlog')));
-      if (count <= 1) throw new HttpError(400, 'The last backlog column cannot be deleted');
-    }
+    await assertNotLastBacklog(
+      tx,
+      projectId,
+      columnId,
+      'The last backlog column cannot be deleted',
+    );
 
     let rows: { id: number }[];
     if (opts.mode === 'move') {

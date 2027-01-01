@@ -1,6 +1,6 @@
 import type { Cycle, CycleStatus } from '@/lib/api/endpoints/cycles';
-import { addDays, daysBetween, parseDate } from '@/utils/dates';
-import { cycleSpan, cycleToday } from '@/utils/cycleDates';
+import { addDays, daysBetween, parseDate, toDateStr } from '@/utils/dates';
+import { cycleSpan, cycleToday, finishedDay } from '@/utils/cycleDates';
 
 // The cycle's length in days, both ends counted. 0 when a date does not parse.
 export function cycleLength(cycle: Cycle): number {
@@ -25,14 +25,21 @@ export function movableEnds(status: CycleStatus): { move: boolean; start: boolea
   };
 }
 
+// The last day a cycle keeps others out of, as the API reads it: one finished early
+// gives up the day it was finished and the rest of its range.
+function occupiedUntil(cycle: Cycle): string {
+  const finished = finishedDay(cycle);
+  return finished ? toDateStr(addDays(parseDate(finished)!, -1)) : cycle.endDate;
+}
+
 // The days a cycle's dates may move within: the gap left by the cycles around it,
 // since cycles of one project may not overlap. Null on a side with no neighbour,
 // which leaves that direction open.
 export function dateWindow(cycles: Cycle[], cycle: Cycle): { from: Date | null; to: Date | null } {
   const others = cycles.filter((c) => c.id !== cycle.id);
   const before = others
-    .filter((c) => c.endDate < cycle.startDate)
-    .map((c) => c.endDate)
+    .map(occupiedUntil)
+    .filter((end) => end < cycle.startDate)
     .sort();
   const after = others
     .filter((c) => c.startDate > cycle.endDate)

@@ -3506,9 +3506,7 @@ export const importJob = pgTable(
     projectId: integer('project_id')
       .notNull()
       .references(() => project.id, { onDelete: 'cascade' }),
-    createdByUserId: text('created_by_user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    createdByUserId: text('created_by_user_id').references(() => user.id, { onDelete: 'set null' }),
     source: text('source').notNull(),
     // The board, team or project the job reads and the address that opens it in the
     // source, as its reader names them once Discover starts; null until then.

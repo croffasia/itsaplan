@@ -5,11 +5,14 @@ import { SettingsScheduleRunRow } from './SettingsScheduleRunRow';
 
 export default function SettingsScheduleRunsList({
   runs,
+  pendingRuns,
   canCancel,
   canceling,
   onCancel,
 }: {
   runs: AgentScheduleRun[];
+  // Every run "stop all" cancels, while `runs` holds only the latest the person may see.
+  pendingRuns: number;
   canCancel: boolean;
   canceling: boolean;
   onCancel: (runId?: number) => void;
@@ -55,7 +58,7 @@ export default function SettingsScheduleRunsList({
                 >
                   <span>
                     {t('stopAllPending')}
-                    <sup className="ms-0.5 text-[9px] tabular-nums">{cancelable}</sup>
+                    <sup className="ms-0.5 text-[9px] tabular-nums">{pendingRuns}</sup>
                   </span>
                 </Button>
               )}

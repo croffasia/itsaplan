@@ -92,6 +92,7 @@ export function SettingsScheduleRunsSheet({
           {query.isSuccess && (
             <SettingsScheduleRunsList
               runs={runs}
+              pendingRuns={schedule?.pendingRuns ?? 0}
               canCancel={canCancel}
               canceling={cancelRuns.isPending}
               onCancel={cancel}

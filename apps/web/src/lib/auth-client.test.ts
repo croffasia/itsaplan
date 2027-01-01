@@ -183,6 +183,31 @@ describe('signOut', () => {
     assert.equal(dom.window.localStorage.getItem('theme'), 'dark');
   });
 
+  it('drops the unsaved Docs pages kept in this browser', async () => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: dom.window.localStorage,
+    });
+    const draftKey = 'itsaplan:document-draft:u-ana:MKT:1';
+    dom.window.localStorage.setItem(draftKey, '{}');
+
+    await signOut();
+
+    assert.equal(dom.window.localStorage.getItem(draftKey), null);
+  });
+
+  it('takes the unread count off the app icon', async () => {
+    let cleared = false;
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { clearAppBadge: async () => (cleared = true) },
+    });
+
+    await signOut();
+
+    assert.equal(cleared, true);
+  });
+
   it('drops the push subscription of this browser even when the api cannot be reached', async () => {
     let unsubscribed = false;
     const subscription = {

@@ -6,8 +6,10 @@ import { passkeyClient } from '@better-auth/passkey/client';
 import { oauthProviderClient } from '@better-auth/oauth-provider/client';
 import { apiKeyClient } from '@better-auth/api-key/client';
 import { API_URL, markSigningOut } from '@/lib/api/core/client';
+import { clearAppBadge } from '@/utils/appBadge';
 import { waitForPushCleanup } from '@/utils/browserNotifications';
 import { clearCommentDrafts } from '@/utils/commentDrafts';
+import { clearDocumentDrafts } from '@/utils/documentDrafts';
 import { clearSharedDrafts } from '@/utils/sharedDrafts';
 import { clearStoredChats } from '@/utils/storedChat';
 import { unsubscribeThisBrowser } from '@/utils/webPush';
@@ -101,9 +103,10 @@ export async function signOut(then: 'login' | 'here' = 'login'): Promise<void> {
   for (const listener of signingOutListeners) listener();
   // Lets React take the app down before the session goes.
   await new Promise((resolve) => setTimeout(resolve, 0));
-  // Unsent comments, the title of a chat and shares from the phone must not stay readable in
-  // this browser for whoever uses it next.
+  // Unsent comments, unsaved pages, the title of a chat and shares from the phone must not
+  // stay readable in this browser for whoever uses it next.
   clearCommentDrafts();
+  clearDocumentDrafts();
   clearStoredChats();
   await clearSharedDrafts();
   // A browser left subscribed would show this account's notifications to whoever uses it
@@ -112,6 +115,7 @@ export async function signOut(then: 'login' | 'here' = 'login'): Promise<void> {
   // Leaves whatever the sign-out answered, as lib/api's endSession does: a failed
   // request must not hold the browser on the signing-out screen.
   await authClient.signOut().catch(() => {});
+  clearAppBadge();
   if (then === 'here') window.location.reload();
   else window.location.replace('/login');
 }

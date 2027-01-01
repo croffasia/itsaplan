@@ -86,6 +86,25 @@ describe('an ended session', () => {
     assert.equal(navigations, 1);
   });
 
+  it('drops the unsent comments and the count on the app icon, and keeps unsaved pages', async () => {
+    let badgeCleared = false;
+    Object.assign(navigator, { clearAppBadge: async () => (badgeCleared = true) });
+    localStorage.setItem(
+      'itsaplan:comment-draft:u-ana:1:new',
+      JSON.stringify({ body: 'half a reply', savedAt: Date.now() }),
+    );
+    localStorage.setItem('itsaplan:document-draft:u-ana:MKT:1', '{}');
+
+    await assert.rejects(request('/projects'));
+    for (let i = 0; i < 20 && navigations === 0; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+
+    assert.equal(localStorage.getItem('itsaplan:comment-draft:u-ana:1:new'), null);
+    assert.equal(localStorage.getItem('itsaplan:document-draft:u-ana:MKT:1'), '{}');
+    assert.equal(badgeCleared, true);
+  });
+
   it('leaves a sign-in screen open when a request there is refused', async () => {
     dom.reconfigure({ url: 'https://planner.test/login?expired=1' });
     await assert.rejects(request('/projects'));

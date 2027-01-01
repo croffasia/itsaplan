@@ -2,6 +2,8 @@
 // helper, and the failure path. The API is a separate service, so every request
 // sends credentials (the better-auth session cookie).
 
+import { clearAppBadge } from '@/utils/appBadge';
+import { clearCommentDrafts } from '@/utils/commentDrafts';
 import { isSignInScreen, signInPath } from '@/utils/signInReturn';
 import { runtimeEnv } from '@/utils/runtimeEnv';
 import { clearSharedDrafts } from '@/utils/sharedDrafts';
@@ -75,9 +77,12 @@ function endSession(): void {
     waitForPushCleanup(endPushInThisBrowser()),
     clearSharedDrafts(),
   ]).then(() => {
-    // The titles of the chats, like the shares from the phone, must not show to whoever signs
-    // in next. Last, because an open chat stores itself again when its turn ends.
+    // The titles of the chats, like the shares from the phone and the unsent comments, must not
+    // show to whoever signs in next. Last, because an open chat stores itself again when its
+    // turn ends. Unsaved pages stay: the refused save may be the only copy of that work.
     clearStoredChats();
+    clearCommentDrafts();
+    clearAppBadge();
     const { pathname, search } = window.location;
     window.location.replace(signInPath('/login?expired=1', `${pathname}${search}`));
   });

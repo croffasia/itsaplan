@@ -1,7 +1,8 @@
 // Unsent comments, kept in this browser so that closing the issue, opening another
 // one or reloading the page does not lose them. A draft belongs to one user, one issue
 // and one box: the new-comment box, the reply box under a comment, or the edit box of
-// a comment. A draft not changed for 30 days is dropped; signing out drops them all.
+// a comment. A draft not changed for 30 days is dropped; signing out, or a session the
+// api refuses, drops them all.
 
 const PREFIX = 'itsaplan:comment-draft:';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;

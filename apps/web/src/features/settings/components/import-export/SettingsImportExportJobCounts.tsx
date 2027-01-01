@@ -17,7 +17,14 @@ const ENTITY_ORDER: ImportEntityType[] = [
 ];
 
 // Only some sources bring these, so they show once a job has found any.
-const SOURCE_SPECIFIC = new Set<ImportEntityType>(['issue_type', 'initiative', 'worklog']);
+const SOURCE_SPECIFIC = new Set<ImportEntityType>([
+  'cycle',
+  'checklist',
+  'custom_field',
+  'issue_type',
+  'initiative',
+  'worklog',
+]);
 
 // Per-entity progress: how many the discover phase found in the source against how many
 // exist here so far. Attachment counts are metadata captured during create, not

@@ -128,7 +128,8 @@ or on the request body is checked in the handler or the service.
   is deleted with all its teams while it holds no project, AI agent, initiative, Docs page or shared
   skill. Any other passes to the instance owner. No core route changes a workspace's owner otherwise. In every
   workspace, the teams and projects the account owned alone pass to the workspace's owner
-  (`releaseWorkspaces` in `modules/teams/service.ts`).
+  (`releaseWorkspaces` in `modules/teams/service.ts`). An import the account started stays with
+  its project and runs on.
 - **Workspace deletion** (`DELETE /workspaces/:workspaceId`, `workspaceDeletion` in
   `modules/workspaces/service.ts`): the owner deletes a workspace that has no initiative and whose
   teams hold no project and no AI agent. Any other answers 409. Deletion removes all skills and

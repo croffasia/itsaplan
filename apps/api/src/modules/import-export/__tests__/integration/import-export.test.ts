@@ -168,6 +168,21 @@ describe('import jobs', () => {
       });
     });
 
+    it('keeps the job of a person whose account is deleted', async () => {
+      const { api } = await setupOwnerProject();
+      const other = await signUpTestUser();
+      const invite = await api
+        .projects({ projectKey: 'MKT' })
+        .invites.post({ email: other.email, role: 'owner' });
+      const otherApi = authedApi(other.cookie);
+      await otherApi.invites({ token: invite.data!.token }).accept.post();
+      const created = (await jobs(otherApi).post(validBody)).data!;
+
+      expect((await api.god.users({ userId: other.userId }).delete()).status).toBe(204);
+
+      expect((await jobs(api).get()).data?.map((j) => j.id)).toEqual([created.id]);
+    });
+
     it('returns an empty list for a project with no import jobs', async () => {
       const { api } = await setupOwnerProject();
       const res = await jobs(api).get();

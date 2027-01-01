@@ -48,7 +48,9 @@ export function SkillRow({
               <SourceIcon className="size-3.5" aria-hidden />
             </span>
             <span className="sr-only">{sourceLabel}</span>
-            <span className="truncate">{skill.name}</span>
+            <span dir="auto" className="truncate">
+              {skill.name}
+            </span>
           </span>
           {refCount > 0 && (
             <span className="text-xs text-muted-foreground">
@@ -69,7 +71,9 @@ export function SkillRow({
       </TableCell>
       <TableCell className={CELL}>
         {skill.description ? (
-          <p className="line-clamp-2 text-sm text-muted-foreground">{skill.description}</p>
+          <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">
+            {skill.description}
+          </p>
         ) : (
           <span className="text-sm text-muted-foreground">{t('noDescription')}</span>
         )}

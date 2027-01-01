@@ -129,6 +129,7 @@ describe('github client', () => {
       'renamed or transferred',
     );
   });
+
   it('drops pull requests from the issue list and reads either label shape', async () => {
     respond(200, [
       { number: 1, title: 'Bug', state: 'open', labels: [{ name: 'bug' }, 'p1'] },

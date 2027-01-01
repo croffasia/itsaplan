@@ -230,6 +230,7 @@ describe('discord', () => {
     });
     expect(call(1).url).toBe(`${API}/users/@me/guilds?limit=200&after=200`);
   });
+
   it('turns an error code into what to do about it', async () => {
     respond({ body: { code: 50013, message: 'Missing Permissions' }, status: 403 });
     await expect(discordSendMessage.execute(credential, { text: 'hi' })).rejects.toThrow(

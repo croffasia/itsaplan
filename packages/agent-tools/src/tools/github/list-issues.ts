@@ -23,9 +23,10 @@ export const githubListIssues: CustomToolEntry = {
     page: z.number().int().min(1).optional().describe('Page number (default 1).'),
   }),
   execute: async (credential, input) => {
+    const limit = Number(input.limit ?? 10);
     const query = new URLSearchParams({
       state: input.state ? String(input.state) : 'open',
-      per_page: String(input.limit ?? 10),
+      per_page: String(limit),
       page: String(input.page ?? 1),
     });
     const items = await githubRequest<GithubIssue[]>(
@@ -35,7 +36,7 @@ export const githubListIssues: CustomToolEntry = {
     );
     return {
       // GitHub counts the pull requests in the page.
-      hasMore: items.length === Number(input.limit ?? 10),
+      hasMore: items.length === limit,
       issues: items
         .filter((issue) => !issue.pull_request)
         .map((issue) => ({

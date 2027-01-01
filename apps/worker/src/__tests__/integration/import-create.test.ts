@@ -877,7 +877,7 @@ describe('runCreate time entries', () => {
     const lines = jobLog.drain().filter((line) => line.message.includes('time entry'));
     expect(lines.map((line) => [line.message, line.count])).toEqual([
       ['A time entry was left out: it is under one minute or too large', 2],
-      ['A time entry was left out: its date is not valid', 1],
+      ['A time entry was left out: its date is not in YYYY-MM-DD form', 1],
     ]);
   });
 });

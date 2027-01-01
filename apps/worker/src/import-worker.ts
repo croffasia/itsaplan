@@ -607,7 +607,7 @@ async function createWorklogs(
       continue;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(worklog.spentOn)) {
-      log.warn('A time entry was left out: its date is not valid');
+      log.warn('A time entry was left out: its date is not in YYYY-MM-DD form');
       continue;
     }
     if ((await findImportRecord(job.id, 'worklog', worklog.sourceId))?.localId != null) {

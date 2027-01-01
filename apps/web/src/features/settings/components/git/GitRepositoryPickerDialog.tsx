@@ -61,13 +61,14 @@ export default function GitRepositoryPickerDialog({
     });
   }
 
-  function submit() {
-    connect.mutate([...selected], {
-      onSuccess: () => {
-        toast.success(t('nativeRepositoriesConnected', { count: selected.size }));
-        onOpenChange(false);
-      },
-    });
+  async function submit() {
+    try {
+      await connect.mutateAsync([...selected]);
+      toast.success(t('nativeRepositoriesConnected', { count: selected.size }));
+      onOpenChange(false);
+    } catch {
+      // The mutation cache has shown the error.
+    }
   }
 
   if (!open) return null;
@@ -86,7 +87,7 @@ export default function GitRepositoryPickerDialog({
           <Button
             type="button"
             disabled={selected.size === 0 || connect.isPending}
-            onClick={submit}
+            onClick={() => void submit()}
           >
             {connect.isPending
               ? t('nativeConnecting')

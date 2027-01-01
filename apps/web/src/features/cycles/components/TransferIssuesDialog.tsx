@@ -65,16 +65,17 @@ export default function TransferIssuesDialog({
     if (landOnProgress) router.push(cycleHref(ws, source, cycle, 'progress'));
   };
 
-  const submit = () => {
-    transfer.mutate(
-      { id: cycle.id, targetCycleId: target === NO_CYCLE ? null : Number(target) },
-      {
-        onSuccess: ({ moved }) => {
-          toast.success(t('moved', { count: moved }));
-          close();
-        },
-      },
-    );
+  const submit = async () => {
+    try {
+      const { moved } = await transfer.mutateAsync({
+        id: cycle.id,
+        targetCycleId: target === NO_CYCLE ? null : Number(target),
+      });
+      toast.success(t('moved', { count: moved }));
+      close();
+    } catch {
+      // The mutation cache has shown the error.
+    }
   };
 
   return (
@@ -105,7 +106,7 @@ export default function TransferIssuesDialog({
           <Button variant="ghost" onClick={close}>
             {tCommon('cancel')}
           </Button>
-          <Button disabled={transfer.isPending} onClick={submit}>
+          <Button disabled={transfer.isPending} onClick={() => void submit()}>
             {transfer.isPending ? t('moving') : t('submit')}
           </Button>
         </div>

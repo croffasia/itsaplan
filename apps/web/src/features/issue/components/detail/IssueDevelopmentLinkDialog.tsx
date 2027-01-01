@@ -60,17 +60,15 @@ export default function IssueDevelopmentLinkDialog({
     }
   }, [open, repositoryId, repositoriesQuery.data]);
 
-  function submit() {
+  async function submit() {
     if (repositoryId === null || selectedNumber === null) return;
-    link.mutate(
-      { repositoryId, number: selectedNumber },
-      {
-        onSuccess: () => {
-          toast.success(t('linkedSuccess'));
-          onOpenChange(false);
-        },
-      },
-    );
+    try {
+      await link.mutateAsync({ repositoryId, number: selectedNumber });
+      toast.success(t('linkedSuccess'));
+      onOpenChange(false);
+    } catch {
+      // The mutation cache has shown the error.
+    }
   }
 
   if (!open) return null;
@@ -89,7 +87,7 @@ export default function IssueDevelopmentLinkDialog({
           <Button
             type="button"
             disabled={selectedNumber === null || link.isPending}
-            onClick={submit}
+            onClick={() => void submit()}
           >
             {link.isPending ? t('linking') : t('linkPullRequest')}
           </Button>

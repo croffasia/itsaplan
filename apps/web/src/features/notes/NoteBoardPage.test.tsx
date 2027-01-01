@@ -29,8 +29,9 @@ let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
 let status: number;
+let boardReads: number;
 
-beforeEach(() => {
+beforeEach(async () => {
   originals = new Map(
     globals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
   );
@@ -45,13 +46,21 @@ beforeEach(() => {
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
     fetch: {
       configurable: true,
-      value: async (input: string | URL | Request) =>
-        new URL(String(input)).pathname === '/projects/ops.MKT/note-boards/5'
-          ? Response.json({ error: 'Unavailable' }, { status })
-          : Response.json([]),
+      value: async (input: string | URL | Request) => {
+        if (new URL(String(input)).pathname !== '/projects/ops.MKT/note-boards/5') {
+          return Response.json([]);
+        }
+        boardReads++;
+        return status === 200
+          ? Response.json({ id: 5, name: 'Plan', canvas: { nodes: [], edges: [] } })
+          : Response.json({ error: 'Unavailable' }, { status });
+      },
     },
   });
+  boardReads = 0;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { createRoot } = await import('react-dom/client');
+  root = createRoot(document.getElementById('root')!);
 });
 
 afterEach(() => {
@@ -66,8 +75,6 @@ afterEach(() => {
 
 async function renderBoard() {
   const { default: NoteBoardPage } = await import('./NoteBoardPage');
-  const { createRoot } = await import('react-dom/client');
-  root = createRoot(document.getElementById('root')!);
   const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
   const shell = { project: null, focusProject() {} } as unknown as ShellContext;
   const params = { workspaceSlug: 'acme', teamRef: 'ops', projectKey: 'MKT', boardId: '5' };
@@ -88,6 +95,10 @@ async function renderBoard() {
       </AppRouterContext.Provider>,
     );
   });
+  await settle();
+}
+
+async function settle() {
   for (let tick = 0; tick < 5; tick++) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
   }
@@ -101,6 +112,22 @@ it('offers a retry when the board cannot be read, instead of saying there is no 
   const text = document.body.textContent ?? '';
   assert.ok(text.includes(common.loadFailed.title));
   assert.ok(!text.includes(notes.noAccess));
+});
+
+it('reads the board again when Try again is pressed', async () => {
+  status = 500;
+  await renderBoard();
+  status = 200;
+
+  const retry = Array.from(document.querySelectorAll('button')).find(
+    (button) => button.textContent === common.loadFailed.retry,
+  );
+  assert.ok(retry);
+  await act(async () => retry.click());
+  await settle();
+
+  assert.ok(!document.body.textContent?.includes(common.loadFailed.title));
+  assert.equal(boardReads, 2);
 });
 
 it('says there is no access when the board is refused', async () => {

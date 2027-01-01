@@ -19,10 +19,10 @@ export default function RunnerQueueRunLoader({
   const query = useRunnerQueueRunQuery(api, runId);
   const { error } = query;
   const denied = error instanceof ApiError && (error.status === 403 || error.status === 404);
-  // Only a refusal hides the run; another failure keeps what was read, or offers a retry.
-  const run = denied ? null : query.data?.items[0];
+  const run = query.isError ? null : query.data?.items[0];
   if (query.isLoading) return <p className="text-sm text-muted-foreground">{t('loading')}</p>;
-  if (!run && error && !denied) return <LoadFailed onRetry={() => void query.refetch()} />;
+  // Only a refusal reads as missing; another failure may pass on a retry.
+  if (error && !denied) return <LoadFailed onRetry={() => void query.refetch()} />;
   if (!run) {
     return (
       <p role="alert" className="text-sm text-muted-foreground">

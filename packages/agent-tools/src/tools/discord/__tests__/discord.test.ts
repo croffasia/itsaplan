@@ -219,6 +219,18 @@ describe('discord', () => {
     expect(call(1).url).toBe(`${API}/channels/300/messages`);
   });
 
+  it('names the thread it created when the first message fails', async () => {
+    respond({ body: { id: '55' } }, { body: { code: 50013, message: 'No access' }, status: 403 });
+    await expect(
+      discordCreateThread.execute(credential, {
+        channelId: '100',
+        messageId: '9',
+        name: 'Plan',
+        text: 'first',
+      }),
+    ).rejects.toThrow(/threadId 55.*No access/);
+  });
+
   it('turns an error code into what to do about it', async () => {
     respond({ body: { code: 50013, message: 'Missing Permissions' }, status: 403 });
     await expect(discordSendMessage.execute(credential, { text: 'hi' })).rejects.toThrow(

@@ -55,9 +55,11 @@ beforeEach(async () => {
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount());
   client.clear();
+  // The query client still notifies the failed mutation after the test ends.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   dom.window.close();
   for (const [name, descriptor] of descriptors) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);

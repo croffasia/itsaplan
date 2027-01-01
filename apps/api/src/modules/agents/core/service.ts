@@ -1285,7 +1285,7 @@ export async function updateAgent(
 ): Promise<AiAgentRow | null> {
   const agent = await getAgentById(id, teamId);
   if (!agent) return null;
-  // A handle saved before the rule stays, so the rest of the agent can still be edited.
+  // An unchanged handle is not checked, so a stored one no mention can name blocks no other edit.
   if (patch.username !== undefined && patch.username !== agent.username)
     assertMentionable(patch.username);
   await assertModelCredential(teamId, patch.modelCredentialId);

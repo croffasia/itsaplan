@@ -68,9 +68,9 @@ export function suggestUsername(name: string): string {
     .replace(/-+$/, '');
 }
 
-// Whether the form holds a submittable value: a non-empty name, a username matching
-// the server rules (1-64 chars, a mention handle or the one already saved), and a URL when the
-// tasks are sent to one.
+// Whether the form holds a submittable value: a non-empty name, a username matching the server
+// rules (1-64 chars, a mention handle or the one already saved), and a URL when the tasks are sent
+// to one.
 export function isAgentFormValid(v: AgentFormValue, savedUsername?: string): boolean {
   const username = v.username.trim();
   const sendsToUrl = v.kind === 'external' && v.delivery === 'url';

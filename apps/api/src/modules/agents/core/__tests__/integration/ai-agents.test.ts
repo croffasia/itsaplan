@@ -90,7 +90,7 @@ describe('ai agents', () => {
     const agent = agents(asOwner, teamId)({ agentId: id });
     expect((await agent.patch({ username: 'bot-' })).status).toBe(400);
 
-    // Saved before the rule: the rest of the agent stays editable.
+    // A stored handle no mention can name does not block other edits.
     await db.update(aiAgent).set({ username: 'old-' }).where(eq(aiAgent.id, id));
     const kept = await agent.patch({ name: 'Renamed', username: 'old-' });
     expect(kept.status).toBe(200);

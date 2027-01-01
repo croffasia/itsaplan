@@ -627,9 +627,9 @@ function assertMentionable(handle: string): void {
 }
 
 // Nobody is asked for a username at sign-up: it is derived from the address — the
-// local part, with everything the plugin's validator rejects removed — and the owner
-// changes it later in the profile. A name already in use gets a random suffix, and
-// the check repeats until the name is free.
+// local part, with everything the plugin's validator rejects and the dots at either end
+// removed — and the owner changes it later in the profile. A name already in use gets a
+// random suffix, and the check repeats until the name is free.
 export async function generateUsername(email: string): Promise<string> {
   const stem =
     email

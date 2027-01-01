@@ -152,7 +152,7 @@ function rateLimit(res: Response, body: GithubResponse): string | null {
 function explain(credential: ToolConfig, res: Response, body: GithubResponse): string {
   const origin = redirectedOrigin(res, apiRoot(credential));
   if (origin) {
-    return `The GitHub address redirects to ${origin}, and redirects are not followed. Set the Enterprise Server URL of the credential to the address GitHub answers on.`;
+    return `The GitHub address redirects to ${origin}, and redirects are not followed. Set the Instance URL of the credential to the address GitHub answers on.`;
   }
   const limited = rateLimit(res, body);
   if (limited) return limited;

@@ -160,7 +160,7 @@ export const MOVED = 'The project was renamed or moved. Use its current path or 
 function explain(credential: ToolConfig, res: Response, body: GitlabResponse): string {
   const origin = redirectedOrigin(res, apiRoot(credential));
   if (origin) {
-    return `The GitLab address redirects to ${origin}, and redirects are not followed. Set the instance URL of the credential to the address GitLab answers on.`;
+    return `The GitLab address redirects to ${origin}, and redirects are not followed. Set the Instance URL of the credential to the address GitLab answers on.`;
   }
   const message = causes(body);
   const detail = message ? `: ${message}` : '';

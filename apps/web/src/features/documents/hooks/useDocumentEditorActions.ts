@@ -68,7 +68,7 @@ export function useDocumentEditorActions({
     }
     const synchronized = usesSession ? await collaboration.flush() : null;
     if (usesSession && !synchronized) {
-      toast.error(t('sync.error'));
+      toast.error(t(collaboration.status === 'connecting' ? 'sync.connecting' : 'sync.error'));
       return null;
     }
     const updatedDraft = await draft.save();

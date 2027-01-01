@@ -35,7 +35,6 @@ const replacedGlobals = [
   'requestAnimationFrame',
   'cancelAnimationFrame',
   'ResizeObserver',
-  'fetch',
   'IS_REACT_ACT_ENVIRONMENT',
 ] as const;
 
@@ -55,7 +54,7 @@ beforeEach(async () => {
   const win = dom.window as unknown as Record<string, unknown>;
   win.__ITSAPLAN_ENV__ = { apiUrl: 'http://api.test' };
   for (const name of replacedGlobals) {
-    if (name === 'window' || name === 'fetch' || name === 'IS_REACT_ACT_ENVIRONMENT') continue;
+    if (name === 'window' || name === 'IS_REACT_ACT_ENVIRONMENT') continue;
     const value = win[name];
     const bound = name.startsWith('get') || name.endsWith('AnimationFrame');
     Object.defineProperty(globalThis, name, {
@@ -119,13 +118,19 @@ describe('useDocumentEditorActions', () => {
     toast.error = ((message: unknown) => errors.push(message)) as typeof toast.error;
     const { useDocumentEditorActions } = await import('./useDocumentEditorActions');
     let lock: () => void = () => {};
-    function Probe({ saveState }: { saveState: 'conflict' | 'error' | 'saved' }) {
+    function Probe({
+      saveState,
+      status = 'error',
+    }: {
+      saveState: 'conflict' | 'error' | 'saved';
+      status?: 'connecting' | 'error';
+    }) {
       const actions = useDocumentEditorActions({
         spaceKey: 'acme.MKT',
         document: { id: 1 } as ProjectDocument,
         gate: { pending: false, run: (action) => action() },
         draft: { saveState } as never,
-        collaboration: { flush: async () => null } as never,
+        collaboration: { status, flush: async () => null } as never,
         usesSession: true,
         onDuplicate: async () => {},
       });
@@ -140,10 +145,17 @@ describe('useDocumentEditorActions', () => {
       await act(async () => lock());
       await render(<Probe saveState="saved" />);
       await act(async () => lock());
+      await render(<Probe saveState="saved" status="connecting" />);
+      await act(async () => lock());
     } finally {
       toast.error = error;
     }
 
-    assert.deepEqual(errors, [documents.conflict, documents.saveFailed, documents.sync.error]);
+    assert.deepEqual(errors, [
+      documents.conflict,
+      documents.saveFailed,
+      documents.sync.error,
+      documents.sync.connecting,
+    ]);
   });
 });

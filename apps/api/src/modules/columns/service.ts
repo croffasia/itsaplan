@@ -381,21 +381,22 @@ export async function deleteColumn(
       { action: 'status', from: statusSide(column), to: statusSide(target) },
       actorUserId,
     );
-    for (const { id, from } of reassigned) {
-      const [entry] = await recordActivity(
-        id,
-        [{ action: 'assignee', from: await userSide(from), to: await userSide(autoAssignee) }],
-        actorUserId,
-      );
-      await notifyIssueChange({
-        projectId,
-        issueId: id,
-        actorUserId: actorUserId ?? null,
-        assignedUserId: autoAssignee,
-        assignedActivityId: entry?.id ?? null,
-      });
-    }
     if (reassigned.length) {
+      const to = await userSide(autoAssignee);
+      for (const { id, from } of reassigned) {
+        const [entry] = await recordActivity(
+          id,
+          [{ action: 'assignee', from: await userSide(from), to }],
+          actorUserId,
+        );
+        await notifyIssueChange({
+          projectId,
+          issueId: id,
+          actorUserId: actorUserId ?? null,
+          assignedUserId: autoAssignee,
+          assignedActivityId: entry?.id ?? null,
+        });
+      }
       const assigned = () => getIssues(reassigned.map((r) => r.id));
       await emitIssueEvents(projectId, 'issue.assigned', assigned, actorUserId);
     }

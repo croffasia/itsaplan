@@ -72,8 +72,8 @@ export const deleteColumnBody = t.Union([
       t.Integer({
         minimum: 0,
         description:
-          'The issue count the caller confirmed, from the issue-count route. The delete is ' +
-          'refused with 409 when the column holds a different number.',
+          'The issue count the caller confirmed, the total of get_column_issue_count. The ' +
+          'delete is refused with 409 when the column holds a different number.',
       }),
     ),
   }),

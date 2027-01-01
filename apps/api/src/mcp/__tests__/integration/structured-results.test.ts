@@ -28,6 +28,22 @@ describe('MCP structured results through the SDK client', () => {
     await Promise.all(clients.splice(0).map((client) => client.close()));
   });
 
+  it('gives an MCP client the count a column delete confirms', async () => {
+    const user = await signUpTestUser();
+    const client = await connect(user.userId);
+    await callTool(client, { name: 'create_project', arguments: { key: 'MKT', name: 'M' } });
+    const project = authedApi(user.cookie).projects({ projectKey: 'MKT' });
+    const columnId = (await project.get()).data!.columns[0].id;
+    await project.issues.post({ columnId, title: 'Task' });
+
+    const counted = await callTool(client, {
+      name: 'get_column_issue_count',
+      arguments: { projectKey: 'MKT', columnId },
+    });
+
+    expect(counted.structuredContent).toMatchObject({ data: { total: 1, archived: 0 } });
+  });
+
   it('compiles every advertised output schema and validates object, array, and empty results', async () => {
     const user = await signUpTestUser();
     const client = await connect(user.userId);

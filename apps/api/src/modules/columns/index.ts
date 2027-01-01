@@ -96,6 +96,7 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
         description:
           "The issues deleting the column with mode 'delete' removes: total includes the " +
           'archived ones, which the board does not show.',
+        ...mcpTool('get_column_issue_count'),
       },
     },
   )
@@ -120,9 +121,9 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
         summary: 'Delete a column',
         description:
           "Delete a column. mode 'move' moves its issues to targetColumnId. mode 'delete' " +
-          'deletes them, archived ones included; pass issueCount from the issue-count route ' +
-          'to refuse the delete when the column holds other issues by then. You cannot ' +
-          'delete the last backlog column, or a column whose agent ' +
+          'deletes them, archived ones included; pass issueCount, the total of ' +
+          'get_column_issue_count, to refuse the delete when the column holds other issues by ' +
+          'then. You cannot delete the last backlog column, or a column whose agent ' +
           "schedules have unfinished runs. The column's schedules are deleted with it. A " +
           "column that holds issues also needs work_items edit for mode 'move', or " +
           "work_items delete for mode 'delete'.",

@@ -9,7 +9,7 @@ export const githubListIssues: CustomToolEntry = {
   group: 'Issues',
   label: 'GitHub List Issues',
   description:
-    'List issues in a GitHub repository, most recently created first. Returns each issue with its number, which the other GitHub tools take. Pull requests are not included, so a page can hold fewer issues than the limit, or none; hasMore says there is a next page.',
+    'List issues in a GitHub repository, most recently created first. Returns each issue with its number, which the other GitHub tools take. Pull requests are not included, so a page can hold fewer issues than the limit, or none; hasMore says the page was full, so there may be a next page.',
   inputSchema: z.object({
     ...repoInput,
     state: z.enum(['open', 'closed', 'all']).optional().describe('Filter by state (default open).'),

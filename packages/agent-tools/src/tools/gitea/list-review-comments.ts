@@ -33,7 +33,7 @@ export const giteaListReviewComments: CustomToolEntry = {
   group: 'Pull requests',
   label: 'Gitea List Review Comments',
   description:
-    'List the comments on lines of a Gitea or Forgejo pull request diff, from every review, with whether their conversation is resolved. Comments on the same path and line form one conversation. Returns each comment with its id, which gitea_reply_review_comment and gitea_resolve_review_comment take.',
+    'List the comments on lines of a Gitea or Forgejo pull request diff, from every review, with whether their conversation is resolved. Comments on the same path and line form one conversation. Returns each comment with its id, which gitea_reply_review_comment takes, and the conversationId, the id of the first comment of its conversation, which gitea_resolve_review_comment takes.',
   inputSchema: z.object({ ...repoInput, pull: pullInput }),
   execute: async (credential, input) => {
     const base = `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/reviews`;
@@ -58,16 +58,23 @@ export const giteaListReviewComments: CustomToolEntry = {
         )),
       );
     }
+    // Gitea resolves single comments, and takes a conversation as resolved when its first one is.
+    const place = (c: ReviewComment) => JSON.stringify([c.path, c.position, c.original_position]);
+    const firsts = new Map<string, ReviewComment>();
+    for (const c of [...comments].sort((a, b) => (a.id ?? 0) - (b.id ?? 0))) {
+      if (!firsts.has(place(c))) firsts.set(place(c), c);
+    }
     return {
       comments: comments.map((c) => ({
         id: c.id,
+        conversationId: firsts.get(place(c))?.id,
         reviewId: c.pull_request_review_id ?? null,
         path: c.path ?? '',
         newLine: c.position || null,
         oldLine: c.original_position || null,
         author: c.user?.login ?? null,
         body: c.body ?? '',
-        resolved: Boolean(c.resolver),
+        resolved: Boolean(firsts.get(place(c))?.resolver),
         createdAt: c.created_at ?? null,
         url: c.html_url ?? null,
       })),

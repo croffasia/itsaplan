@@ -66,13 +66,14 @@ export function useInitiativeGroupsRows(
       hasMore,
       loadingMore: own.some((page) => page.isFetching),
       // A failed page with no rows keeps the button, which reads that page again.
-      loadMore: last?.isError && !last.data
-        ? () => void last.refetch()
-        : () =>
-            setAsked((counts) => ({
-              ...counts,
-              [askedKey(group)]: (counts[askedKey(group)] ?? 0) + 1,
-            })),
+      loadMore:
+        last?.isError && !last.data
+          ? () => void last.refetch()
+          : () =>
+              setAsked((counts) => ({
+                ...counts,
+                [askedKey(group)]: (counts[askedKey(group)] ?? 0) + 1,
+              })),
     };
   });
 }

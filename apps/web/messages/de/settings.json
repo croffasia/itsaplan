@@ -206,6 +206,7 @@
     "moveAndDelete": "Verschieben und löschen",
     "deleteWithIssues": "{count, plural, one {Status und # Vorgang löschen} other {Status und # Vorgänge löschen}}",
     "deleteNoIssues": "Der Status <b>{name}</b> hat keine Vorgänge. Er wird entfernt.",
+    "deleteSchedules": "{count, plural, one {# Agenten-Zeitplan dieses Status wird mit ihm gelöscht, samt Ausführungsverlauf.} other {# Agenten-Zeitpläne dieses Status werden mit ihm gelöscht, samt Ausführungsverlauf.}}",
     "deleteHasIssues": "Dem Status <b>{name}</b> sind {count, plural, one {# Vorgang} other {# Vorgänge}} zugeordnet. Wählen Sie, was damit geschieht.",
     "deleteHasArchived": "{count, plural, =1 {Der Status <b>{name}</b> hat 1 archivierten Vorgang. Wählen Sie, was mit ihm geschieht.} other {Der Status <b>{name}</b> hat # Vorgänge, davon {archived} archiviert. Wählen Sie, was mit ihnen geschieht.}}",
     "moveIssues": "Vorgänge in einen anderen Status verschieben",

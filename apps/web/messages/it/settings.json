@@ -206,6 +206,7 @@
     "moveAndDelete": "Sposta ed elimina stato",
     "deleteWithIssues": "{count, plural, other {Elimina stato e # issue}}",
     "deleteNoIssues": "Lo stato <b>{name}</b> non ha issue. Verrà rimosso.",
+    "deleteSchedules": "{count, plural, one {# pianificazione dell'agente di questo stato viene eliminata con esso, con la cronologia delle esecuzioni.} other {# pianificazioni dell'agente di questo stato vengono eliminate con esso, con la cronologia delle esecuzioni.}}",
     "deleteHasIssues": "Lo stato <b>{name}</b> ha {count, plural, one {# issue} other {# issue}}. Scegli cosa farne.",
     "deleteHasArchived": "{count, plural, =1 {Lo stato <b>{name}</b> ha 1 issue archiviata. Scegli cosa farne.} other {Lo stato <b>{name}</b> ha # issue, di cui {archived} archiviate. Scegli cosa farne.}}",
     "moveIssues": "Sposta le issue in un altro stato",

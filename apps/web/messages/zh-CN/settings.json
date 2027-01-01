@@ -206,6 +206,7 @@
     "moveAndDelete": "移动工作项并删除状态",
     "deleteWithIssues": "{count, plural, other {删除状态和 # 个工作项}}",
     "deleteNoIssues": "状态 <b>{name}</b> 下没有工作项，将删除该状态。",
+    "deleteSchedules": "{count, plural, other {此状态上的 # 个代理定时任务将连同其运行历史记录一起删除。}}",
     "deleteHasIssues": "状态 <b>{name}</b> 下有 {count, plural, other {# 个工作项}}。请选择如何处理。",
     "deleteHasArchived": "{count, plural, =1 {状态 <b>{name}</b> 下有 1 个已归档的工作项。请选择如何处理。} other {状态 <b>{name}</b> 下有 # 个工作项，其中 {archived} 个已归档。请选择如何处理。}}",
     "moveIssues": "将工作项移至另一个状态",

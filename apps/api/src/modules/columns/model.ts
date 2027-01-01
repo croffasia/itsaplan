@@ -62,7 +62,11 @@ export const reorderColumnsBody = t.Object({
   orderedIds: orderedIdsField,
 });
 
-export const ColumnIssueCountResponse = t.Object({ total: t.Number(), archived: t.Number() });
+export const ColumnIssueCountResponse = t.Object({
+  total: t.Number(),
+  archived: t.Number(),
+  schedules: t.Number({ description: 'Agent schedules that are deleted with the column.' }),
+});
 
 export const deleteColumnBody = t.Union([
   t.Object({ mode: t.Literal('move'), targetColumnId: t.Integer() }),

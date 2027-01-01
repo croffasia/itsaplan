@@ -206,6 +206,7 @@
     "moveAndDelete": "Move & delete state",
     "deleteWithIssues": "{count, plural, one {Delete state and # issue} other {Delete state and # issues}}",
     "deleteNoIssues": "<b>{name}</b> has no issues. It will be removed.",
+    "deleteSchedules": "{count, plural, one {# agent schedule of this state is deleted with it, with its run history.} other {# agent schedules of this state are deleted with it, with their run history.}}",
     "deleteHasIssues": "<b>{name}</b> has {count, plural, one {# issue} other {# issues}}. Choose what happens to them.",
     "deleteHasArchived": "{count, plural, =1 {<b>{name}</b> has 1 archived issue. Choose what happens to it.} other {<b>{name}</b> has # issues, {archived} of them archived. Choose what happens to them.}}",
     "moveIssues": "Move issues to another state",

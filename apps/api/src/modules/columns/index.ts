@@ -95,7 +95,8 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
         summary: 'Count the issues of a column',
         description:
           "The issues deleting the column with mode 'delete' removes: total includes the " +
-          'archived ones, which the board does not show.',
+          'archived ones, which the board does not show. schedules counts the agent ' +
+          'schedules a delete removes in either mode.',
       },
     },
   )

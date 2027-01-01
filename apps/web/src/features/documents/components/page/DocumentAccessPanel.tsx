@@ -11,6 +11,7 @@ import type {
 } from '@/lib/api/endpoints/documents';
 import { copyText } from '@/utils/clipboard';
 import { shareUrl } from '@/utils/paths';
+import { useDocumentsQuery } from '@/services/documents.service';
 import { Button } from '@/components/ui/button';
 import DocumentAccessOptions from './DocumentAccessOptions';
 import DocumentAccessReadOnly from './DocumentAccessReadOnly';
@@ -22,7 +23,6 @@ import {
   useSharedDocumentIds,
 } from '../../services/documents.service';
 import { useDocumentLinks } from '../../context/documentLinks';
-import { useDocumentsQuery } from '@/services/documents.service';
 import { documentSubpages } from '../../utils/documentMove';
 
 export default function DocumentAccessPanel({

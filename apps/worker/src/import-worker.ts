@@ -683,7 +683,7 @@ async function createComments(
 // dependencies" in the notes file). Also gives every issue's parent link a
 // second chance to resolve: Create only knew what import_record held at the
 // moment it ran, so a sub-issue processed before its parent existed was left
-// with no parent — by Link, every issue in the job has been created.
+// with no parent — by Link, Create has processed every issue in the job.
 
 export async function runLink(
   job: ClaimedImportJob,

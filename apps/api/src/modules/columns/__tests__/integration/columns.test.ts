@@ -220,6 +220,23 @@ describe('columns', () => {
     });
   });
 
+  describe('state type of the backlog', () => {
+    it('keeps the last backlog column a backlog column', async () => {
+      const { asOwner } = await setupProject();
+      const backlog = await columnByName(asOwner, 'Backlog');
+      const columns = asOwner.projects({ projectKey: 'MKT' }).columns;
+
+      const alone = await columns({ columnId: backlog.id }).patch({ stateType: 'started' });
+      expect(alone.status as number).toBe(400);
+      expect((await columnByName(asOwner, 'Backlog')).stateType).toBe('backlog');
+
+      await columns.post({ name: 'Icebox', stateType: 'backlog' });
+      const spare = await columns({ columnId: backlog.id }).patch({ stateType: 'started' });
+      expect(spare.status).toBe(200);
+      expect(spare.data).toMatchObject({ stateType: 'started' });
+    });
+  });
+
   describe('delete', () => {
     it("moves the column's issues to the target, then drops the column", async () => {
       const { asOwner } = await setupProject();

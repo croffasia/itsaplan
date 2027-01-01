@@ -6,6 +6,7 @@ import {
   issueLabel,
   issueFieldValue,
   issueFieldOption,
+  type DbExecutor,
 } from '@repo/db';
 import { and, eq, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
@@ -209,7 +210,22 @@ export async function updateColumn(
     const rows = await db.select().from(projectColumn).where(scope);
     return rows[0] ? mapColumn(rows[0]) : null;
   }
-  const [row] = await db.update(projectColumn).set(set).where(scope).returning();
+  const [row] = await db.transaction(async (tx) => {
+    if (set.stateType !== undefined && set.stateType !== 'backlog') {
+      const [current] = await tx
+        .select({ stateType: projectColumn.stateType })
+        .from(projectColumn)
+        .where(scope);
+      if (current?.stateType === 'backlog') {
+        await assertAnotherBacklog(
+          tx,
+          projectId,
+          'The last backlog column must stay a backlog column',
+        );
+      }
+    }
+    return tx.update(projectColumn).set(set).where(scope).returning();
+  });
   return row ? mapColumn(row) : null;
 }
 
@@ -260,8 +276,22 @@ const issuesChanged = () =>
 export type DeleteColumnOptions =
   { mode: 'move'; targetColumnId: number } | { mode: 'delete'; issueCount?: number };
 
-// Keep one backlog column per project. The column and its issues go in one
-// transaction so neither is left half-deleted.
+// Keep one backlog column per project. The project lock keeps concurrent writes from
+// taking away the last two.
+async function assertAnotherBacklog(
+  tx: DbExecutor,
+  projectId: number,
+  message: string,
+): Promise<void> {
+  await tx.select({ id: project.id }).from(project).where(eq(project.id, projectId)).for('update');
+  const [{ count }] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(projectColumn)
+    .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'backlog')));
+  if (count <= 1) throw new HttpError(400, message);
+}
+
+// The column and its issues go in one transaction so neither is left half-deleted.
 export async function deleteColumn(
   columnId: number,
   projectId: number,
@@ -304,17 +334,7 @@ export async function deleteColumn(
 
   const columnIssueIds = await db.transaction(async (tx) => {
     if (column.stateType === 'backlog') {
-      // Serialize backlog deletions so concurrent requests cannot remove the last two.
-      await tx
-        .select({ id: project.id })
-        .from(project)
-        .where(eq(project.id, projectId))
-        .for('update');
-      const [{ count }] = await tx
-        .select({ count: sql<number>`count(*)::int` })
-        .from(projectColumn)
-        .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'backlog')));
-      if (count <= 1) throw new HttpError(400, 'The last backlog column cannot be deleted');
+      await assertAnotherBacklog(tx, projectId, 'The last backlog column cannot be deleted');
     }
 
     let rows: { id: number }[];

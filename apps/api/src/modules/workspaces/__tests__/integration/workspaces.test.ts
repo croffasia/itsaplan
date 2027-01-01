@@ -172,8 +172,8 @@ describe('workspaces', () => {
 
     it('takes the slug a team had while someone accepts the last seat in that team', async () => {
       const { ownerApi, workspaceId, teamId } = await setup();
-      const teamSlug = (await ownerApi.teams.get()).data!.find((one) => one.id === teamId)!.slug;
-      await ownerApi.teams({ teamId }).patch({ slug: 'core' });
+      const renamed = await ownerApi.teams({ teamId }).patch({ slug: 'core' });
+      const teamSlug = renamed.data!.previousSlug!;
       const invitee = await signUpTestUser({ team: false });
       const invite = await ownerApi
         .teams({ teamId })

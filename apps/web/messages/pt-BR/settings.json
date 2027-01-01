@@ -206,7 +206,7 @@
     "moveAndDelete": "Mover e excluir estado",
     "deleteWithIssues": "{count, plural, one {Excluir estado e # issue} other {Excluir estado e # issues}}",
     "deleteNoIssues": "O estado <b>{name}</b> não tem issues. Ele será removido.",
-    "deleteSchedules": "{count, plural, one {# agendamento de agente deste estado é excluído com ele, junto com o histórico de execuções.} other {# agendamentos de agente deste estado são excluídos com ele, junto com o histórico de execuções.}}",
+    "deleteSchedules": "{count, plural, one {# agendamento de agente deste estado é excluído com ele, junto com o histórico de sessões.} other {# agendamentos de agente deste estado são excluídos com ele, junto com o histórico de sessões.}}",
     "deleteHasIssues": "O estado <b>{name}</b> tem {count, plural, one {# issue} other {# issues}}. Escolha o que acontece com elas.",
     "deleteHasArchived": "{count, plural, =1 {O estado <b>{name}</b> tem 1 issue arquivada. Escolha o que acontece com ela.} other {O estado <b>{name}</b> tem # issues, {archived} delas arquivadas. Escolha o que acontece com elas.}}",
     "moveIssues": "Mover issues para outro estado",

@@ -206,7 +206,7 @@
     "moveAndDelete": "Pindahkan & hapus status",
     "deleteWithIssues": "{count, plural, other {Hapus status dan # issue}}",
     "deleteNoIssues": "Status <b>{name}</b> tidak memiliki issue. Status akan dihapus.",
-    "deleteSchedules": "{count, plural, other {# jadwal agen pada status ini ikut dihapus, beserta riwayat eksekusinya.}}",
+    "deleteSchedules": "{count, plural, other {# jadwal agen pada status ini ikut dihapus, beserta riwayat sesinya.}}",
     "deleteHasIssues": "Status <b>{name}</b> memiliki {count, plural, one {# issue} other {# issue}}. Pilih tindakan yang akan dilakukan terhadap issue ini.",
     "deleteHasArchived": "{count, plural, =1 {Status <b>{name}</b> memiliki 1 issue yang diarsipkan. Pilih tindakan yang akan dilakukan terhadap issue ini.} other {Status <b>{name}</b> memiliki # issue, {archived} di antaranya diarsipkan. Pilih tindakan yang akan dilakukan terhadap issue ini.}}",
     "moveIssues": "Pindahkan issue ke status lain",

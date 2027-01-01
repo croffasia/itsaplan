@@ -206,7 +206,7 @@
     "moveAndDelete": "Déplacer et supprimer l'état",
     "deleteWithIssues": "{count, plural, one {Supprimer l'état et # ticket} other {Supprimer l'état et # tickets}}",
     "deleteNoIssues": "L'état <b>{name}</b> ne contient aucun ticket. Il sera supprimé.",
-    "deleteSchedules": "{count, plural, one {# planification d'agent de cet état est supprimée avec lui, avec son historique d'exécutions.} other {# planifications d'agent de cet état sont supprimées avec lui, avec leur historique d'exécutions.}}",
+    "deleteSchedules": "{count, plural, one {# planification d'agent de cet état est supprimée avec lui, avec son historique de sessions.} other {# planifications d'agent de cet état sont supprimées avec lui, avec leur historique de sessions.}}",
     "deleteHasIssues": "L'état <b>{name}</b> contient {count, plural, one {# ticket} other {# tickets}}. Choisissez ce qu'il advient de ces tickets.",
     "deleteHasArchived": "{count, plural, =1 {L'état <b>{name}</b> contient 1 ticket archivé. Choisissez ce qu'il advient de ce ticket.} other {L'état <b>{name}</b> contient # tickets, dont {archived} archivés. Choisissez ce qu'il advient de ces tickets.}}",
     "moveIssues": "Déplacer les tickets vers un autre état",

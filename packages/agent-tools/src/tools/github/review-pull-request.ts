@@ -12,12 +12,16 @@ export const githubReviewPullRequest: CustomToolEntry = {
   group: 'Pull requests',
   label: 'GitHub Review Pull Request',
   description:
-    'Submit a review of a GitHub pull request: approve it, request changes, or only comment. The review can carry comments on lines of the diff; take the line numbers from github_list_pull_request_files. A body is required to request changes or to comment. GitHub does not let anyone approve or request changes on their own pull request.',
+    'Submit a review of a GitHub pull request: approve it, request changes, or only comment. The review can carry comments on lines of the diff; take the line numbers from github_list_pull_request_files. A body is required to request changes or to comment. Pass sha, so that the review is not recorded on commits pushed since the code was read. GitHub does not let anyone approve or request changes on their own pull request.',
   inputSchema: z.object({
     ...repoInput,
     pull: pullInput,
     event: z.enum(['approve', 'request_changes', 'comment']).describe('What the review does.'),
     body: z.string().optional().describe('The review summary, as markdown.'),
+    sha: z
+      .string()
+      .optional()
+      .describe('The head commit that was reviewed, from github_get_pull_request.'),
     comments: z
       .array(
         z.object({
@@ -68,6 +72,7 @@ export const githubReviewPullRequest: CustomToolEntry = {
         event: EVENTS[event],
         ...(body ? { body } : {}),
         ...(comments.length ? { comments } : {}),
+        ...(input.sha !== undefined ? { commit_id: String(input.sha) } : {}),
       },
     );
     return { id: review.id ?? null, state: review.state ?? null, url: review.html_url ?? null };

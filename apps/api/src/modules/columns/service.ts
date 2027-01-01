@@ -144,7 +144,7 @@ export async function createColumn(input: {
   autoAssignUserId?: string | null;
 }): Promise<ColumnRow> {
   await assertAssignableMember(input.projectId, input.autoAssignUserId, undefined, 'Auto-assignee');
-  const row = await db.transaction(async (tx) => {
+  const [row] = await db.transaction(async (tx) => {
     // The lock keeps two creates from taking the same position.
     await tx
       .select({ id: project.id })
@@ -155,7 +155,7 @@ export async function createColumn(input: {
       .select({ pos: sql<number>`COALESCE(MAX(${projectColumn.position}), -1) + 1` })
       .from(projectColumn)
       .where(eq(projectColumn.projectId, input.projectId));
-    const [created] = await tx
+    return tx
       .insert(projectColumn)
       .values({
         projectId: input.projectId,
@@ -168,7 +168,6 @@ export async function createColumn(input: {
         autoAssignUserId: input.autoAssignUserId ?? null,
       })
       .returning();
-    return created;
   });
   return mapColumn(row);
 }

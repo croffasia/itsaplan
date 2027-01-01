@@ -210,7 +210,9 @@ describe('workspaces', () => {
 
       const requests = await db.transaction(async (tx) => {
         // Both requests end the redirect from the team's old slug, so holding the team row
-        // keeps them waiting until both have been sent.
+        // keeps them waiting until both have been sent. Both pass the slug check before
+        // either commits, so the team and the workspace end with the same slug. That is a
+        // separate race: this test checks that the two do not deadlock.
         await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
         const creating = send(() =>
           ownerApi.teams.post({ name: 'Design', slug: teamSlug, workspaceId }),

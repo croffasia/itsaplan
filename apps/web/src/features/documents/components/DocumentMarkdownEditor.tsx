@@ -22,6 +22,7 @@ import { openLinkOnModifierClick } from '@/components/common/editor/modifierClic
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
 import { useDocumentAnchor } from '../hooks/useDocumentAnchor';
 import { DocumentBlockId } from '../extensions/documentBlockId';
+import { DocumentAssetPage } from '../extensions/documentHtmlPreview';
 import { DocumentBlockNode } from '../extensions/documentBlockNode';
 import { DocumentImageUpload, trackImageUpload } from '../extensions/documentImageUpload';
 import { DocumentResizableImage } from '../extensions/documentResizableImage';
@@ -358,7 +359,9 @@ export default function DocumentMarkdownEditor({
         </EditorSelectionMenu>
       )}
       {editable && <EditorTableMenu editor={editor} />}
-      <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      <DocumentAssetPage.Provider value={spaceKey && documentId ? { spaceKey, documentId } : null}>
+        <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      </DocumentAssetPage.Provider>
       {editable && <DocumentEndLine editor={editor} />}
       <EditorMentionCard editor={editor} />
       <EditorLinkPreview

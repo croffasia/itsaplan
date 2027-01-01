@@ -48,7 +48,7 @@ export default function DocumentPreviewContent({
 
   return (
     <article className="pb-16">
-      <DocumentReadView document={page} wideColumn />
+      <DocumentReadView spaceKey={spaceKey} document={page} wideColumn />
     </article>
   );
 }

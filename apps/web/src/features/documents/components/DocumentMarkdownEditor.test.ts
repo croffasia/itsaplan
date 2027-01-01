@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { Editor, type JSONContent } from '@tiptap/core';
 import { JSDOM } from 'jsdom';
+import { insertHtmlBlock, removeHtmlBlocks } from '../extensions/documentHtmlPreview';
 import {
   documentEditorExtensions,
   firstImageFile,
@@ -623,5 +624,42 @@ describe('collaborative block anchors', () => {
     assert.equal(sendableSteps(editors[0].state), null);
     assert.equal(sendableSteps(editors[1].state), null);
     editors.forEach((editor) => editor.destroy());
+  });
+});
+
+describe('HTML attachments', () => {
+  it('round trips explicit preview blocks separately from a standalone HTML link', () => {
+    const extensions = documentEditorExtensions({
+      placeholder: '',
+      codeBlockLabel: 'Code',
+      tableLabel: 'Table',
+    });
+    const id = '123e4567-e89b-12d3-a456-426614174000';
+    const link = '[demo.html](/protected-media/documents/1/assets/' + id + '/raw)';
+    const editor = new Editor({
+      element: document.querySelector('#one') as HTMLElement,
+      extensions,
+      content: link,
+    });
+    assert.equal(editor.state.doc.firstChild?.type.name, 'paragraph');
+    assert.equal(editor.state.doc.firstChild?.firstChild?.marks[0].type.name, 'link');
+    editor.commands.setTextSelection('demo.html'.length + 1);
+    insertHtmlBlock(editor, id);
+    const markdown = editor.storage.markdown.getMarkdown();
+    assert.equal(
+      markdown,
+      link + '\n\n<div data-document-block="html-attachment" data-ref="' + id + '"></div>',
+    );
+    editor.destroy();
+    const reader = new Editor({
+      element: document.querySelector('#two') as HTMLElement,
+      extensions,
+      content: markdown,
+    });
+    assert.equal(reader.state.doc.child(1).type.name, 'documentBlock');
+    assert.equal(reader.state.doc.child(1).attrs.ref, id);
+    removeHtmlBlocks(reader, id);
+    assert.equal(reader.storage.markdown.getMarkdown(), link);
+    reader.destroy();
   });
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, before, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
@@ -12,66 +12,10 @@ import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import type { ProjectDocumentRevision } from '@/lib/api/endpoints/documents';
 import common from '../../../../../messages/en/common.json';
 import documents from '../../../../../messages/en/documents.json';
-import {
-  canApplyDocumentHistoryRestore,
-  canInteractWithDocumentHistory,
-} from './DocumentHistoryDialog';
 
-describe('DocumentHistoryDialog restore guard', () => {
-  it('allows interaction only when no restore owns the dialog', () => {
-    assert.equal(canInteractWithDocumentHistory(null), true);
-    assert.equal(canInteractWithDocumentHistory(0), false);
-    assert.equal(canInteractWithDocumentHistory(42), false);
-  });
-
-  it('accepts the active restore while the dialog is mounted and open', () => {
-    assert.equal(
-      canApplyDocumentHistoryRestore({
-        attempt: 2,
-        currentAttempt: 2,
-        open: true,
-        mounted: true,
-      }),
-      true,
-    );
-  });
-
-  it('rejects restore results after the dialog closes', () => {
-    assert.equal(
-      canApplyDocumentHistoryRestore({
-        attempt: 2,
-        currentAttempt: 2,
-        open: false,
-        mounted: true,
-      }),
-      false,
-    );
-  });
-
-  it('rejects an older result after a new attempt starts', () => {
-    assert.equal(
-      canApplyDocumentHistoryRestore({
-        attempt: 2,
-        currentAttempt: 3,
-        open: true,
-        mounted: true,
-      }),
-      false,
-    );
-  });
-
-  it('rejects restore results after unmount', () => {
-    assert.equal(
-      canApplyDocumentHistoryRestore({
-        attempt: 2,
-        currentAttempt: 2,
-        open: true,
-        mounted: false,
-      }),
-      false,
-    );
-  });
-});
+// Radix picks its layout effect when it is first loaded, and its portals only mount with the real
+// one. So the dialog is imported once a DOM exists: in the first test's setup, not at the top.
+type Dialog = typeof import('./DocumentHistoryDialog');
 
 const replaced = [
   'window',
@@ -227,9 +171,6 @@ describe('DocumentHistoryDialog restore failure', () => {
         </AppRouterContext.Provider>,
       ),
     );
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
   });
 
   afterEach(async () => {
@@ -246,18 +187,90 @@ describe('DocumentHistoryDialog restore failure', () => {
     }
   });
 
+  async function until(check: () => boolean) {
+    for (let i = 0; i < 100 && !check(); i++) {
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    }
+    assert.ok(check(), 'the condition never held');
+  }
+
   it('shows the reason for a refused restore beside the version, without a toast', async () => {
-    const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
-      (one) => one.textContent === documents.restoreVersion,
-    );
-    assert.ok(button);
-    await act(async () => {
-      button.click();
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    const restoreButton = () =>
+      [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+        (one) => one.textContent === documents.restoreVersion,
+      );
+    const alert = () => document.querySelector('[role="alert"]');
+    await until(() => restoreButton() !== undefined);
+    await act(async () => restoreButton()!.click());
+    await until(() => alert() !== null);
 
     assert.deepEqual(posts, ['/documents/42/revisions/1/restore']);
-    assert.equal(document.querySelector('[role="alert"]')?.textContent, conflict);
+    assert.equal(alert()?.textContent, conflict);
     assert.deepEqual(errorToasts(), []);
+  });
+});
+
+describe('DocumentHistoryDialog restore guard', () => {
+  let canApplyDocumentHistoryRestore: Dialog['canApplyDocumentHistoryRestore'];
+  let canInteractWithDocumentHistory: Dialog['canInteractWithDocumentHistory'];
+
+  before(async () => {
+    const dialog = await import('./DocumentHistoryDialog');
+    canApplyDocumentHistoryRestore = dialog.canApplyDocumentHistoryRestore;
+    canInteractWithDocumentHistory = dialog.canInteractWithDocumentHistory;
+  });
+
+  it('allows interaction only when no restore owns the dialog', () => {
+    assert.equal(canInteractWithDocumentHistory(null), true);
+    assert.equal(canInteractWithDocumentHistory(0), false);
+    assert.equal(canInteractWithDocumentHistory(42), false);
+  });
+
+  it('accepts the active restore while the dialog is mounted and open', () => {
+    assert.equal(
+      canApplyDocumentHistoryRestore({
+        attempt: 2,
+        currentAttempt: 2,
+        open: true,
+        mounted: true,
+      }),
+      true,
+    );
+  });
+
+  it('rejects restore results after the dialog closes', () => {
+    assert.equal(
+      canApplyDocumentHistoryRestore({
+        attempt: 2,
+        currentAttempt: 2,
+        open: false,
+        mounted: true,
+      }),
+      false,
+    );
+  });
+
+  it('rejects an older result after a new attempt starts', () => {
+    assert.equal(
+      canApplyDocumentHistoryRestore({
+        attempt: 2,
+        currentAttempt: 3,
+        open: true,
+        mounted: true,
+      }),
+      false,
+    );
+  });
+
+  it('rejects restore results after unmount', () => {
+    assert.equal(
+      canApplyDocumentHistoryRestore({
+        attempt: 2,
+        currentAttempt: 2,
+        open: true,
+        mounted: false,
+      }),
+      false,
+    );
   });
 });

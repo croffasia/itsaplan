@@ -129,6 +129,17 @@ async function sharedIds(spaceKey: string) {
   return ids;
 }
 
+async function sharedWithSubpages(spaceKey: string) {
+  const { useDocumentsSharedWithSubpages } = await import('./documents.service');
+  let ids: number[] = [];
+  function Probe() {
+    ids = [...(useDocumentsSharedWithSubpages(spaceKey, true).data ?? [])];
+    return null;
+  }
+  await render(<Probe />);
+  return ids;
+}
+
 describe('useSharedDocumentIds', () => {
   it('reads the public links of a team and of a workspace', async () => {
     serve({
@@ -138,5 +149,20 @@ describe('useSharedDocumentIds', () => {
 
     assert.deepEqual(await sharedIds('team:3'), [7]);
     assert.deepEqual(await sharedIds('workspace:2'), [9]);
+  });
+});
+
+describe('useDocumentsSharedWithSubpages', () => {
+  it('reads the links of a team that open subpages', async () => {
+    serve({
+      '/teams/3/documents/shares': {
+        documents: [
+          { id: 7, includeChildren: true },
+          { id: 8, includeChildren: false },
+        ],
+      },
+    });
+
+    assert.deepEqual(await sharedWithSubpages('team:3'), [7]);
   });
 });

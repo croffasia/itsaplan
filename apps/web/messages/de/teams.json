@@ -554,7 +554,7 @@
     "namePlaceholder": "z. B. Triage-Bot",
     "username": "Benutzername",
     "usernamePlaceholder": "z. B. triage-bot",
-    "usernameHint": "Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche. Bis zu 64 Zeichen.",
+    "usernameHint": "Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche. Bis zu 64 Zeichen. Nicht mit einem Punkt oder Bindestrich beginnen oder enden.",
     "chat": "Im Chat antworten",
     "chatHint": "Startet, wenn ihm jemand im Chat schreibt.",
     "access": "Verfügbarkeit",

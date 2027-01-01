@@ -9,7 +9,7 @@
     "detailsDescription": "Adınız uygulama genelinde görüntülenir. Kullanıcı adınız veya e-postanızla giriş yapabilirsiniz.",
     "name": "Ad Soyad",
     "username": "Kullanıcı adı",
-    "usernameHint": "Harfler, rakamlar, noktalar ve alt çizgiler. 3 ila 30 karakter.",
+    "usernameHint": "Harfler, rakamlar, noktalar ve alt çizgiler. 3 ila 30 karakter. Nokta ile başlayamaz veya bitemez.",
     "detailsUpdated": "Profil güncellendi",
     "detailsUpdateFailed": "Profil güncellenemedi."
   },

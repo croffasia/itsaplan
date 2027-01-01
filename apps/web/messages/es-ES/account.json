@@ -9,7 +9,7 @@
     "detailsDescription": "Tu nombre aparece a través de la aplicación. Inicia sesión con tu nombre de usuario o tu correo.",
     "name": "Nombre",
     "username": "Nombre de usuario",
-    "usernameHint": "Letras, números, puntos y barras bajas. De 3 a 30 caracteres.",
+    "usernameHint": "Letras, números, puntos y barras bajas. De 3 a 30 caracteres. Sin punto al principio ni al final.",
     "detailsUpdated": "El perfil se ha actualizado",
     "detailsUpdateFailed": "No se ha podido actualizar el perfil."
   },

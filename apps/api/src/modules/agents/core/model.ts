@@ -29,7 +29,7 @@ const username = t.String({
   minLength: 1,
   maxLength: 64,
   pattern: '^[a-zA-Z0-9._-]+$',
-  description: 'Mention handle.',
+  description: 'Mention handle. It cannot start or end with a dot or a dash.',
 });
 
 // The reasoning effort levels the provider SDKs share (see runtime/index.ts).

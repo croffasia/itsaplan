@@ -195,7 +195,7 @@ export function AgentSheetForm({
   }
 
   async function submit() {
-    if (!isAgentFormValid(value) || saving || waitingForLinks) return;
+    if (!isAgentFormValid(value, agent?.username) || saving || waitingForLinks) return;
     setSaving(true);
     try {
       await saveAgent();
@@ -330,7 +330,7 @@ export function AgentSheetForm({
             <Button
               type="submit"
               className={expanded ? 'min-w-40' : 'w-full'}
-              disabled={!isAgentFormValid(value) || saving || waitingForLinks}
+              disabled={!isAgentFormValid(value, agent?.username) || saving || waitingForLinks}
             >
               {saving ? tCommon('saving') : isCreate ? t('create') : t('save')}
             </Button>

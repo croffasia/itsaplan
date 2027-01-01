@@ -9,7 +9,7 @@
     "detailsDescription": "Your name appears across the app. Sign in with your username or email.",
     "name": "Name",
     "username": "Username",
-    "usernameHint": "Letters, numbers, dots, and underscores. 3 to 30 characters.",
+    "usernameHint": "Letters, numbers, dots, and underscores. 3 to 30 characters. No dot at the start or end.",
     "detailsUpdated": "Profile updated",
     "detailsUpdateFailed": "Could not update profile."
   },

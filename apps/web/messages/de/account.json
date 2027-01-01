@@ -9,7 +9,7 @@
     "detailsDescription": "Ihr Name erscheint in der ganzen App. Melden Sie sich mit Benutzername oder E-Mail an.",
     "name": "Name",
     "username": "Benutzername",
-    "usernameHint": "Buchstaben, Zahlen, Punkte und Unterstriche. 3 bis 30 Zeichen.",
+    "usernameHint": "Buchstaben, Zahlen, Punkte und Unterstriche. 3 bis 30 Zeichen. Nicht mit einem Punkt beginnen oder enden.",
     "detailsUpdated": "Profil aktualisiert",
     "detailsUpdateFailed": "Profil konnte nicht aktualisiert werden."
   },

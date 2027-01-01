@@ -9,7 +9,7 @@
     "detailsDescription": "Nama Anda muncul di seluruh aplikasi. Masuk dengan nama pengguna atau email Anda.",
     "name": "Nama",
     "username": "Nama pengguna",
-    "usernameHint": "Huruf, angka, titik, dan garis bawah. 3 hingga 30 karakter.",
+    "usernameHint": "Huruf, angka, titik, dan garis bawah. 3 hingga 30 karakter. Tidak boleh diawali atau diakhiri titik.",
     "detailsUpdated": "Profil diperbarui",
     "detailsUpdateFailed": "Gagal memperbarui profil."
   },

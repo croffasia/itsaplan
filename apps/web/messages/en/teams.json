@@ -554,7 +554,7 @@
     "namePlaceholder": "e.g. Triage bot",
     "username": "Username",
     "usernamePlaceholder": "e.g. triage-bot",
-    "usernameHint": "Letters, digits, dots, dashes, and underscores. Up to 64 characters.",
+    "usernameHint": "Letters, digits, dots, dashes, and underscores. Up to 64 characters. No dot or dash at the start or end.",
     "chat": "Reply in chat",
     "chatHint": "Starts when someone writes to it in the chat.",
     "access": "Availability",

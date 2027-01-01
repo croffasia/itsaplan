@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { agentRun, apikey, db } from '@repo/db';
+import { agentRun, aiAgent, apikey, db } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { apiKeyApi, authedApi, type Api, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { createRole, listProjectRoles } from '#tests/helpers/roles';
@@ -72,6 +72,28 @@ function stubModelEndpoint() {
 describe('ai agents', () => {
   beforeEach(async () => {
     await resetDb();
+  });
+
+  it('refuses a new handle no mention can name, and keeps a saved one', async () => {
+    const { asOwner, teamId } = await setup();
+    for (const username of ['bot-', '.bot', '-bot', 'bot.']) {
+      const res = await createAgent(asOwner, 'MKT', { name: 'Bot', username, kind: 'external' });
+      expect(res.status).toBe(400);
+    }
+
+    const created = await createAgent(asOwner, 'MKT', {
+      name: 'Bot',
+      username: 'bot',
+      kind: 'external',
+    });
+    const id = created.data!.agent.id;
+    const agent = agents(asOwner, teamId)({ agentId: id });
+    expect((await agent.patch({ username: 'bot-' })).status).toBe(400);
+
+    // A stored handle no mention can name does not block other edits.
+    await db.update(aiAgent).set({ username: 'old-' }).where(eq(aiAgent.id, id));
+    const kept = await agent.patch({ name: 'Renamed', username: 'old-' });
+    expect(kept.status).toBe(200);
   });
 
   it('creates an external agent and returns its key once', async () => {

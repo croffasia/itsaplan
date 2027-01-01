@@ -32,6 +32,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { auth } from '@repo/auth';
+import { isMentionHandle } from '@repo/editor';
 import { iso, HttpError, likePattern, rethrowDuplicate } from '#shared/lib';
 import { getCredentialById } from '../integrations/service';
 import { findIntegration, integrationKind } from '../integrations/catalog';
@@ -1038,6 +1039,12 @@ async function assertUsernameFree(
     throw new HttpError(409, 'An agent with this username already exists');
 }
 
+// A handle no mention can name would never start a run.
+function assertMentionable(username: string): void {
+  if (!isMentionHandle(username))
+    throw new HttpError(400, 'A username cannot start or end with a dot or a dash');
+}
+
 // Issues a fresh API key owned by the agent's bot user and returns its plaintext
 // value (only available at creation). The server-side call sets the owner via
 // userId — better-auth allows this only for a direct (non-request) server call.
@@ -1068,6 +1075,7 @@ export async function createAgent(
   const email = `${userId}@agents.local`;
   const isInternal = input.kind === 'internal';
   const invocationUrl = isInternal ? null : (input.invocationUrl ?? null);
+  assertMentionable(input.username);
   await assertUsernameFree(teamId, input.username);
   if (isInternal) await assertModelCredential(teamId, input.modelCredentialId);
   if (invocationUrl) await assertPublicHttpUrl(invocationUrl);
@@ -1277,6 +1285,9 @@ export async function updateAgent(
 ): Promise<AiAgentRow | null> {
   const agent = await getAgentById(id, teamId);
   if (!agent) return null;
+  // An unchanged handle is not checked, so a stored one no mention can name blocks no other edit.
+  if (patch.username !== undefined && patch.username !== agent.username)
+    assertMentionable(patch.username);
   await assertModelCredential(teamId, patch.modelCredentialId);
   // Only an external agent is sent its work; an internal one runs here.
   const invocationUrl = agent.kind === 'external' ? patch.invocationUrl : undefined;

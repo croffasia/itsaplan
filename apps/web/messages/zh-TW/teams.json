@@ -554,7 +554,7 @@
     "namePlaceholder": "例如：工作項目分類機器人",
     "username": "使用者名稱",
     "usernamePlaceholder": "例如：triage-bot",
-    "usernameHint": "可使用字母、數字、點、連字元和底線，最多 64 個字元。",
+    "usernameHint": "可使用字母、數字、點、連字元和底線，最多 64 個字元。不能以點或連字元開頭或結尾。",
     "chat": "在聊天中回覆",
     "chatHint": "有人在聊天中傳訊息給它時啟動。",
     "access": "可用範圍",

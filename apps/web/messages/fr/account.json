@@ -9,7 +9,7 @@
     "detailsDescription": "Votre nom apparaît dans toute l'application. Connectez-vous avec votre nom d'utilisateur ou votre e-mail.",
     "name": "Nom",
     "username": "Nom d'utilisateur",
-    "usernameHint": "Lettres, chiffres, points et tirets bas. De 3 à 30 caractères.",
+    "usernameHint": "Lettres, chiffres, points et tirets bas. De 3 à 30 caractères. Pas de point au début ni à la fin.",
     "detailsUpdated": "Profil mis à jour",
     "detailsUpdateFailed": "Impossible de mettre à jour le profil."
   },

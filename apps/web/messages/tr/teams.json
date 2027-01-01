@@ -554,7 +554,7 @@
     "namePlaceholder": "Örn. Triyaj botu",
     "username": "Kullanıcı adı",
     "usernamePlaceholder": "Örn. triyaj-botu",
-    "usernameHint": "Harfler, rakamlar, noktalar, tireler ve alt çizgiler. 64 karaktere kadar.",
+    "usernameHint": "Harfler, rakamlar, noktalar, tireler ve alt çizgiler. 64 karaktere kadar. Nokta veya tire ile başlayamaz veya bitemez.",
     "chat": "Sohbette yanıt ver",
     "chatHint": "Biri sohbette ona yazdığında başlar.",
     "access": "Erişilebilirlik",

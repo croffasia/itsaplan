@@ -117,7 +117,7 @@ export default function GodUsersTable({
               </div>
             </TableCell>
 
-            <TableCell className="px-3 py-3 align-top text-xs text-muted-foreground">
+            <TableCell className="px-3 py-3 align-top text-xs whitespace-normal text-muted-foreground">
               {u.providers.length ? providerList(u.providers) : t('noProviders')}
             </TableCell>
 

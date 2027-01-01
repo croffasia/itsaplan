@@ -66,7 +66,9 @@ export default function AssigneeSelect({
             ) : (
               <CircleDashed />
             )}
-            <span className="truncate">{assignee?.name ?? placeholder ?? none}</span>
+            <span dir="auto" className="truncate">
+              {assignee?.name ?? placeholder ?? none}
+            </span>
           </Pill>
         )
       }

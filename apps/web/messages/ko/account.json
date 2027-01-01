@@ -7,6 +7,7 @@
     "description": "{email}(으)로 로그인했습니다.",
     "detailsTitle": "이름 및 사용자 이름",
     "detailsDescription": "이름은 앱 전체에 표시됩니다. 사용자 이름 또는 이메일로 로그인할 수 있습니다.",
+    "detailsDescriptionNoPassword": "이름은 앱 전체에 표시됩니다. 다른 사람은 사용자 이름으로 나를 멘션합니다.",
     "name": "이름",
     "username": "사용자 이름",
     "usernameHint": "영문자, 숫자, 마침표, 밑줄을 사용할 수 있으며, 3자 이상 30자 이하로 입력해야 합니다.",

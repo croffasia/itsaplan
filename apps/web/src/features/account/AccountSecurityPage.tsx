@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/lib/auth-client';
 import { qk } from '@/services/queryKeys';
+import { useAuthConfig } from '@/services/authConfig.service';
 import FullPageView from '@/components/common/page/FullPageView';
 import type { ConnectedApp } from '@/lib/api/endpoints/connectedApps';
 import { hasPasswordCredential, useLinkedAccountsQuery } from './services/accounts.service';
@@ -29,9 +30,12 @@ export default function AccountSecurityPage() {
   const [deleting, setDeleting] = useState<PasskeyRow | null>(null);
   const [disconnecting, setDisconnecting] = useState<ConnectedApp | null>(null);
   const { data: linkedAccounts } = useLinkedAccountsQuery();
-  // An account created through single sign-on has no password to change; while the
-  // list loads the form stays, as it does when the list cannot be read.
-  const canChangePassword = !linkedAccounts || hasPasswordCredential(linkedAccounts);
+  // An account created through single sign-on has no password to change, and while the
+  // instance refuses password sign-in a changed password opens nothing. While the list
+  // or the config loads the form stays, as it does when either cannot be read.
+  const passwordSignIn = useAuthConfig()?.emailPassword !== false;
+  const canChangePassword =
+    passwordSignIn && (!linkedAccounts || hasPasswordCredential(linkedAccounts));
 
   const { data: passkeys, isPending } = usePasskeysQuery();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: qk.passkeys });

@@ -7,6 +7,7 @@
     "description": "Signed in as {email}.",
     "detailsTitle": "Name and username",
     "detailsDescription": "Your name appears across the app. Sign in with your username or email.",
+    "detailsDescriptionNoPassword": "Your name appears across the app. People mention you by your username.",
     "name": "Name",
     "username": "Username",
     "usernameHint": "Letters, numbers, dots, and underscores. 3 to 30 characters.",

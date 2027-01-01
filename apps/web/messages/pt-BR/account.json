@@ -7,6 +7,7 @@
     "description": "Conectado como {email}.",
     "detailsTitle": "Nome e nome de usuário",
     "detailsDescription": "Seu nome aparece no app. Entre com seu nome de usuário ou e-mail.",
+    "detailsDescriptionNoPassword": "Seu nome aparece no app. As pessoas mencionam você pelo seu nome de usuário.",
     "name": "Nome",
     "username": "Nome de usuário",
     "usernameHint": "Letras, números, pontos e sublinhados. De 3 a 30 caracteres.",

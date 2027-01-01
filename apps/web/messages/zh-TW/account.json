@@ -7,6 +7,7 @@
     "description": "目前登入電子郵件：{email}。",
     "detailsTitle": "名稱和使用者名稱",
     "detailsDescription": "姓名會顯示在整個應用程式中。登入時可用使用者名稱或電子郵件。",
+    "detailsDescriptionNoPassword": "姓名會顯示在整個應用程式中。其他人用你的使用者名稱提及你。",
     "name": "姓名",
     "username": "使用者名稱",
     "usernameHint": "字母、數字、點和底線，3 到 30 個字元。",

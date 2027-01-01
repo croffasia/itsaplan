@@ -554,7 +554,7 @@
     "namePlaceholder": "es. Bot di triage",
     "username": "Nome utente",
     "usernamePlaceholder": "es. triage-bot",
-    "usernameHint": "Lettere, cifre, punti, trattini e underscore. Fino a 64 caratteri. Senza punto o trattino all’inizio o alla fine.",
+    "usernameHint": "Lettere, cifre, punti, trattini e underscore. Fino a 64 caratteri. Senza punto o trattino all'inizio o alla fine.",
     "chat": "Rispondi in chat",
     "chatHint": "Si avvia quando qualcuno gli scrive in chat.",
     "access": "Disponibilità",

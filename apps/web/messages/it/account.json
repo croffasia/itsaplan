@@ -9,7 +9,7 @@
     "detailsDescription": "Il tuo nome compare in tutta l'app. Accedi con il tuo nome utente o la tua email.",
     "name": "Nome",
     "username": "Nome utente",
-    "usernameHint": "Lettere, numeri, punti e underscore. Da 3 a 30 caratteri. Senza punto all’inizio o alla fine.",
+    "usernameHint": "Lettere, numeri, punti e underscore. Da 3 a 30 caratteri. Senza punto all'inizio o alla fine.",
     "detailsUpdated": "Profilo aggiornato",
     "detailsUpdateFailed": "Non è stato possibile aggiornare il profilo."
   },

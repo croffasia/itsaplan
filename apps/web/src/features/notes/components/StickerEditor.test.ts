@@ -262,6 +262,15 @@ describe('StickerEditor links', () => {
 });
 
 describe('StickerEditor task lists', () => {
+  it('registers one extension that sets the direction of list items and quotes', () => {
+    const editor = createEditor();
+    assert.equal(
+      editor.extensionManager.extensions.filter((extension) => extension.name === 'blockDirection')
+        .length,
+      1,
+    );
+  });
+
   it('keeps plain items that stand before tasks out of the task list', () => {
     const editor = createEditor('- plain\n\n- [ ] open\n- [x] done');
     assert.deepEqual(

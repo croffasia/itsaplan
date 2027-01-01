@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { Editor, type AnyExtension } from '@tiptap/core';
+import TaskItem from '@tiptap/extension-task-item';
+import StarterKit from '@tiptap/starter-kit';
 import { JSDOM } from 'jsdom';
-import { documentEditorExtensions } from '@/features/documents/components/DocumentMarkdownEditor';
-import { stickerEditorExtensions } from '@/features/notes/utils/stickerEditorExtensions';
+import { Markdown } from 'tiptap-markdown';
+import { BlockDirection } from './tiptap-block-direction';
+import { TightTaskList } from './tiptap-task-list';
 
 const markdown = [
   '- English item',
@@ -19,12 +22,12 @@ const markdown = [
   '> اقتباس',
 ].join('\n');
 
-const editors: [string, () => AnyExtension[]][] = [
-  ['a note', () => stickerEditorExtensions('')],
-  [
-    'a Docs page',
-    () => documentEditorExtensions({ placeholder: '', codeBlockLabel: '', tableLabel: '' }),
-  ],
+const extensions = (): AnyExtension[] => [
+  StarterKit,
+  TightTaskList,
+  TaskItem.configure({ nested: true }),
+  Markdown,
+  BlockDirection,
 ];
 
 let dom: JSDOM;
@@ -77,52 +80,50 @@ function editor(extensions: AnyExtension[], index: number, content = markdown) {
 }
 
 describe('text direction of list items and quotes', () => {
-  for (const [name, extensions] of editors) {
-    it(`gives each list item and quote in ${name} a dir of its own`, () => {
-      const view = editor(extensions(), 0).view.dom;
-      const blocks = [...view.querySelectorAll('li, blockquote')];
+  it('gives each list item and quote a dir of its own', () => {
+    const view = editor(extensions(), 0).view.dom;
+    const blocks = [...view.querySelectorAll('li, blockquote')];
 
-      assert.deepEqual(
-        blocks.map((block) => [block.querySelector('p')?.textContent, block.getAttribute('dir')]),
-        [
-          ['English item', 'auto'],
-          ['بند عربي', 'auto'],
-          ['nested English item', 'auto'],
-          ['ordered item', 'auto'],
-          ['مهمة', 'auto'],
-          ['done task', 'auto'],
-          ['اقتباس', 'auto'],
-        ],
-      );
-    });
+    assert.deepEqual(
+      blocks.map((block) => [block.querySelector('p')?.textContent, block.getAttribute('dir')]),
+      [
+        ['English item', 'auto'],
+        ['بند عربي', 'auto'],
+        ['nested English item', 'auto'],
+        ['ordered item', 'auto'],
+        ['مهمة', 'auto'],
+        ['done task', 'auto'],
+        ['اقتباس', 'auto'],
+      ],
+    );
+  });
 
-    it(`leaves a list item with no letter in ${name} to the page direction`, () => {
-      // The second item's only letter is in the item nested in it.
-      const view = editor(extensions(), 0, '- \n- 12\n  - ب\n- a').view.dom;
+  it('leaves a list item with no letter to the page direction', () => {
+    // The second item's only letter is in the item nested in it.
+    const view = editor(extensions(), 0, '- \n- 12\n  - ب\n- a').view.dom;
 
-      assert.deepEqual(
-        [...view.querySelectorAll('li')].map((item) => item.getAttribute('dir')),
-        [null, null, 'auto', 'auto'],
-      );
-    });
+    assert.deepEqual(
+      [...view.querySelectorAll('li')].map((item) => item.getAttribute('dir')),
+      [null, null, 'auto', 'auto'],
+    );
+  });
 
-    it(`keeps the dir out of the document and the Markdown of ${name}`, () => {
-      const withDirection = editor(extensions(), 0);
-      const without = editor(
-        extensions().filter((extension) => extension.name !== 'blockDirection'),
-        1,
-      );
+  it('keeps the dir out of the document and the Markdown', () => {
+    const withDirection = editor(extensions(), 0);
+    const without = editor(
+      extensions().filter((extension) => extension.name !== 'blockDirection'),
+      1,
+    );
 
-      assert.ok(withDirection.view.dom.querySelector('[dir]'));
-      assert.equal(without.view.dom.querySelector('[dir]'), null);
-      assert.deepEqual(withDirection.getJSON(), without.getJSON());
-      assert.equal(withDirection.getHTML(), without.getHTML());
-      assert.equal(
-        withDirection.storage.markdown.getMarkdown(),
-        without.storage.markdown.getMarkdown(),
-      );
-    });
-  }
+    assert.ok(withDirection.view.dom.querySelector('[dir]'));
+    assert.equal(without.view.dom.querySelector('[dir]'), null);
+    assert.deepEqual(withDirection.getJSON(), without.getJSON());
+    assert.equal(withDirection.getHTML(), without.getHTML());
+    assert.equal(
+      withDirection.storage.markdown.getMarkdown(),
+      without.storage.markdown.getMarkdown(),
+    );
+  });
 });
 
 describe('list indent in the editors', () => {

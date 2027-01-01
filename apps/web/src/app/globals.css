@@ -1602,7 +1602,7 @@ body::after {
    paragraph, and an empty editor gives it nothing to read, which would resolve to
    left-to-right and take the placeholder with it. An empty block is left out for
    that reason — it follows the page instead. */
-.md-content > :is(p, h1, h2, h3, li, blockquote):not(.is-editor-empty) {
+.md-content :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th):not(.is-editor-empty) {
   unicode-bidi: plaintext;
 }
 .md-content p.is-editor-empty:first-child::before {

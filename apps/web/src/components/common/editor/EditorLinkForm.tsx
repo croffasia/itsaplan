@@ -21,8 +21,12 @@ export default function EditorLinkForm({ editor, onDone }: { editor: Editor; onD
       onSubmit={(event) => {
         event.preventDefault();
         const href = url.trim();
-        // An image link is held to the address rule setLink applies to a text link.
-        if (href && !(image ? isSafeLinkHref(href) : editor.can().setLink({ href }))) {
+        // An image link is held to the address rule setLink applies to a text link. Text
+        // that takes no link mark (code) is left as it was, with no message.
+        const accepted = image
+          ? isSafeLinkHref(href)
+          : editor.can().setLink({ href }) || !editor.can().setMark('link');
+        if (href && !accepted) {
           setRefused(true);
           return;
         }

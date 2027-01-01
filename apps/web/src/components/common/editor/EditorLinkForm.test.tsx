@@ -48,42 +48,85 @@ afterEach(async () => {
   }
 });
 
+const pageEditor = (content: string) =>
+  new Editor({ element: document.createElement('div'), extensions: documentExtensions(), content });
+
+async function openForm(editor: Editor) {
+  const form = { closed: 0 };
+  await act(() =>
+    root.render(
+      <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ common }}>
+        <EditorLinkForm editor={editor} onDone={() => form.closed++} />
+      </NextIntlClientProvider>,
+    ),
+  );
+  return form;
+}
+
+async function type(address: string) {
+  const input = document.querySelector('input')!;
+  await act(() => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!.call(
+      input,
+      address,
+    );
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+}
+
+const submit = () => act(() => document.querySelector('form')!.requestSubmit());
+
+async function apply(address: string) {
+  await type(address);
+  await submit();
+}
+
+const refusal = () => document.querySelector('[role="alert"]');
+
 describe('EditorLinkForm', () => {
   it('stays open and says a refused address was refused', async () => {
-    const editor = new Editor({
-      element: document.createElement('div'),
-      extensions: documentExtensions(),
-      content: '<p>Docs</p>',
-    });
+    const editor = pageEditor('<p>Docs</p>');
     editor.commands.selectAll();
-    let closed = 0;
-    await act(() =>
-      root.render(
-        <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ common }}>
-          <EditorLinkForm editor={editor} onDone={() => closed++} />
-        </NextIntlClientProvider>,
-      ),
-    );
-    const apply = async (address: string) => {
-      const input = document.querySelector('input')!;
-      await act(() => {
-        Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!.call(
-          input,
-          address,
-        );
-        input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-      });
-      await act(() => document.querySelector('form')!.requestSubmit());
-    };
+    const form = await openForm(editor);
 
     await apply('example.com');
-    assert.equal(closed, 0);
-    assert.equal(document.querySelector('[role="alert"]')?.textContent, common.editor.linkRefused);
+    assert.equal(form.closed, 0);
+    assert.equal(refusal()?.textContent, common.editor.linkRefused);
     assert.equal(editor.getAttributes('link').href, undefined);
 
-    await apply('https://example.com');
-    assert.equal(closed, 1);
+    await type('https://example.com');
+    assert.equal(refusal(), null);
+    await submit();
+    assert.equal(form.closed, 1);
     assert.equal(editor.getAttributes('link').href, 'https://example.com');
+    editor.destroy();
+  });
+
+  it('stays open on an image link address that is refused', async () => {
+    const editor = pageEditor('<img src="https://example.com/a.png">');
+    editor.commands.setNodeSelection(0);
+    const form = await openForm(editor);
+
+    await apply('example.com');
+    assert.equal(form.closed, 0);
+    assert.equal(refusal()?.textContent, common.editor.linkRefused);
+    assert.equal(editor.state.doc.firstChild?.attrs.href, null);
+
+    await apply('https://example.com');
+    assert.equal(form.closed, 1);
+    assert.equal(editor.state.doc.firstChild?.attrs.href, 'https://example.com');
+    editor.destroy();
+  });
+
+  it('closes with no message over code, which takes no link', async () => {
+    const editor = pageEditor('<pre><code>Docs</code></pre>');
+    editor.commands.selectAll();
+    const form = await openForm(editor);
+
+    await apply('https://example.com');
+    assert.equal(form.closed, 1);
+    assert.equal(refusal(), null);
+    assert.equal(editor.getAttributes('link').href, undefined);
     editor.destroy();
   });
 });

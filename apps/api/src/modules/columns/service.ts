@@ -170,6 +170,21 @@ async function getColumnById(id: number): Promise<ColumnRow | null> {
   return rows[0] ? mapColumn(rows[0]) : null;
 }
 
+// Keep one backlog column per project. The project lock keeps concurrent writes from
+// taking away the last two.
+async function assertAnotherBacklog(
+  tx: DbExecutor,
+  projectId: number,
+  message: string,
+): Promise<void> {
+  await tx.select({ id: project.id }).from(project).where(eq(project.id, projectId)).for('update');
+  const [{ count }] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(projectColumn)
+    .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'backlog')));
+  if (count <= 1) throw new HttpError(400, message);
+}
+
 // Scoped to projectId so a column id from another project resolves to null (the
 // route turns that into a 404), never a cross-project edit.
 export async function updateColumn(
@@ -275,21 +290,6 @@ const issuesChanged = () =>
 
 export type DeleteColumnOptions =
   { mode: 'move'; targetColumnId: number } | { mode: 'delete'; issueCount?: number };
-
-// Keep one backlog column per project. The project lock keeps concurrent writes from
-// taking away the last two.
-async function assertAnotherBacklog(
-  tx: DbExecutor,
-  projectId: number,
-  message: string,
-): Promise<void> {
-  await tx.select({ id: project.id }).from(project).where(eq(project.id, projectId)).for('update');
-  const [{ count }] = await tx
-    .select({ count: sql<number>`count(*)::int` })
-    .from(projectColumn)
-    .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'backlog')));
-  if (count <= 1) throw new HttpError(400, message);
-}
 
 // The column and its issues go in one transaction so neither is left half-deleted.
 export async function deleteColumn(

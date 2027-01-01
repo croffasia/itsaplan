@@ -11,8 +11,7 @@ import { runThreadId } from '../../runtime/thread-ids';
 // Agent conversation threads live in Mastra's tables, which carry no foreign key of
 // ours, so they are deleted explicitly when what they are bound to goes away: the
 // agent, its project, the issue, the page, the initiative, the schedule, or the account
-// that owns them. Archiving an issue is reversible and
-// drops none of them.
+// that owns them. Archiving an issue is reversible and drops none of them.
 //
 // The runtime is not exercised — a live model call would be needed to produce a thread
 // — so threads are seeded through the memory module the same way a run creates them.

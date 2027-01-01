@@ -974,7 +974,7 @@ function createAuth() {
           },
           after: async (user, ctx) => {
             // The account is saved by now, so a failure here must not answer 500 or skip
-            // accountReady. apps/api makes the workspace again on the next request.
+            // accountReady. apps/api makes the workspace on the next planner request.
             const logFailure = (err: unknown) => console.error('[auth] account setup failed:', err);
             await ensurePersonalWorkspace(user).catch(logFailure);
             await startOnRunningRelease(user.id, ctx?.headers).catch(logFailure);

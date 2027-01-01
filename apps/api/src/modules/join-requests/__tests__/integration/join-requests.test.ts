@@ -1,13 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { auth, setAuthSettings, setEmailSettings } from '@repo/auth';
-import {
-  db,
-  notificationDelivery,
-  projectMember,
-  teamMember,
-  user,
-  workspaceManager,
-} from '@repo/db';
+import { db, notificationDelivery, projectMember, teamMember, user } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
@@ -641,11 +634,8 @@ describe('joining on sign-up', () => {
 
     expect((await authedApi(person.cookie).projects.get()).status).toBe(200);
 
-    const owned = await db
-      .select()
-      .from(workspaceManager)
-      .where(eq(workspaceManager.userId, person.userId));
-    expect(owned).toHaveLength(1);
+    const listed = await authedApi(person.cookie).workspaces.get();
+    expect(listed.data).toMatchObject([{ role: 'owner' }]);
   });
 
   it('is off while everyone gets a workspace of their own', async () => {

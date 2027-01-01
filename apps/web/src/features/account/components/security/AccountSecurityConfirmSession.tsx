@@ -14,11 +14,13 @@ import { useConfirmSession } from '../../hooks/useConfirmSession';
 export default function AccountSecurityConfirmSession({
   userId,
   email,
+  emailVerified,
   onClose,
   onConfirmed,
 }: {
   userId: string;
   email: string;
+  emailVerified: boolean;
   onClose: () => void;
   onConfirmed: () => void;
 }) {
@@ -30,7 +32,11 @@ export default function AccountSecurityConfirmSession({
   const accounts = useLinkedAccountsQuery();
   const keys = usePasskeysQuery();
   const confirm = useConfirmSession(userId, email, onConfirmed);
-  const canPassword = config.data?.emailPassword && hasPasswordCredential(accounts.data ?? []);
+  // Password sign-in is refused for an unconfirmed address while confirmation is required.
+  const canPassword =
+    config.data?.emailPassword &&
+    (emailVerified || !config.data.requireEmailVerification) &&
+    hasPasswordCredential(accounts.data ?? []);
   const canMagicLink = config.data?.emailPassword && config.data?.magicLink;
   const providers = (['google', 'oidc'] as const).filter(
     (provider) => config.data?.[provider] && accounts.data?.some((a) => a.providerId === provider),

@@ -70,6 +70,7 @@ export default function AccountSecurityAddPasskey({ onAdded }: { onAdded: () => 
         <AccountSecurityConfirmSession
           userId={session.user.id}
           email={session.user.email}
+          emailVerified={session.user.emailVerified}
           onClose={() => setConfirming(false)}
           onConfirmed={() => {
             setConfirming(false);

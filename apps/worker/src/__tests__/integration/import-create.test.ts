@@ -858,3 +858,18 @@ describe('runCreate', () => {
     ]);
   });
 });
+
+describe('runCreate trashed issues', () => {
+  it('leaves out an issue moved to the trash after Discover, and logs it', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const jobLog = new ImportLogBuffer();
+
+    await runCreate(job, readerForIssues([{ ...ISSUE, trashed: true }]), jobLog);
+
+    expect(await db.select().from(issue).where(eq(issue.projectId, job.projectId))).toEqual([]);
+    expect(jobLog.drain().map((line) => line.message)).toEqual([
+      'An issue was left out: it was moved to the trash in the source during the import',
+    ]);
+  });
+});

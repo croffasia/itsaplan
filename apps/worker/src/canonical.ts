@@ -175,4 +175,6 @@ export interface CanonicalIssue {
   updatedAt: string;
   // Set when the source has the issue archived; the issue is created archived.
   archivedAt: string | null;
+  // Set when the source has the issue in its trash; the issue is not created.
+  trashed?: boolean;
 }

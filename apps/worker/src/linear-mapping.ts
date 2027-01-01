@@ -321,6 +321,7 @@ export function mapLinearIssue(issue: LinearIssueNode, scope: LinearScope): Cano
     createdAt: issue.createdAt,
     updatedAt: issue.updatedAt,
     archivedAt: null,
+    ...(issue.trashed && { trashed: true }),
   };
 }
 

@@ -17,11 +17,11 @@ import {
 } from '@/services/agentSchedules.service';
 import { useAgentDirectory } from '@/hooks/useProjectAgents';
 import { useSettingsCan } from '../../context/settingsPermission';
+import { useHistorySchedule } from '../../hooks/useHistorySchedule';
 import { useScheduleFilters } from '../../hooks/useScheduleFilters';
 import { SettingsScheduleEditor } from './SettingsScheduleEditor';
 import { SettingsScheduleNewButton } from './SettingsScheduleNewButton';
 import { SettingsScheduleRunsSheet } from './SettingsScheduleRunsSheet';
-import { useHistorySchedule } from '../../hooks/useHistorySchedule';
 import SettingsSchedulesEmpty from './SettingsSchedulesEmpty';
 import { SettingsSchedulesList } from './SettingsSchedulesList';
 import SettingsSchedulesToolbar from './SettingsSchedulesToolbar';

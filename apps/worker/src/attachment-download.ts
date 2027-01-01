@@ -1,4 +1,4 @@
-import { pinnedFetch, ResponseTooLargeError } from '@repo/net';
+import { pinnedFetch } from '@repo/net';
 import { safeAttachmentFilename } from '@repo/storage';
 import { SourceRateLimitedError, type AttachmentDownload } from './reader';
 
@@ -13,38 +13,35 @@ const DOWNLOAD_TIMEOUT_MS = 30_000;
 const HOP_TIMEOUT_MS = 15_000;
 const MAX_REDIRECTS = 3;
 
-// A source that reports no size (Linear) is only caught by the byte limit itself.
-async function fetchWithinLimit(
-  download: AttachmentDownload,
-  maxBytes: number,
-  fetch: AttachmentFetch,
-): Promise<Response> {
-  try {
-    return await fetch(download.url, {
-      headers: download.headers,
-      timeoutMs: DOWNLOAD_TIMEOUT_MS,
-      maxBytes,
-    });
-  } catch (error) {
-    if (error instanceof ResponseTooLargeError) {
-      throw new AttachmentRejectedError(`the file is larger than ${maxBytes} bytes`);
-    }
-    throw error;
-  }
-}
-
 // pinnedFetch returns any status as-is, a redirect included, so an error page
-// must be refused here or it would be stored as the file.
+// must be refused here or it would be stored as the file. The body is streamed so
+// the status is read before it, and the byte limit is counted here: a source that
+// reports no size (Linear) is only caught by that limit.
 export async function downloadAttachment(
   download: AttachmentDownload,
   maxBytes: number,
   fetch: AttachmentFetch = pinnedFetch,
 ): Promise<Buffer> {
-  const res = await fetchWithinLimit(download, maxBytes, fetch);
+  const res = await fetch(download.url, {
+    headers: download.headers,
+    timeoutMs: DOWNLOAD_TIMEOUT_MS,
+    streamBody: true,
+  });
   if (!res.ok) {
+    await res.body?.cancel();
     throw new AttachmentRejectedError(`the download answered HTTP ${res.status}`);
   }
-  return Buffer.from(await res.arrayBuffer());
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  // Leaving the loop early cancels the body.
+  for await (const chunk of res.body ?? []) {
+    size += chunk.byteLength;
+    if (size > maxBytes) {
+      throw new AttachmentRejectedError(`the file is larger than ${maxBytes} bytes`);
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 export type DownloadHop =

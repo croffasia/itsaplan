@@ -46,10 +46,27 @@ describe('downloadAttachment', () => {
     ).rejects.toBeInstanceOf(AttachmentRejectedError);
   });
 
-  it('rejects a file over the byte limit, which the source did not report a size for', async () => {
-    const fetch: AttachmentFetch = async () => {
-      throw new ResponseTooLargeError('response exceeds the byte limit');
+  // pinnedFetch throws on a body over maxBytes, and applies no limit to a streamed one.
+  function answering(status: number, body: string): AttachmentFetch {
+    return async (_url, init) => {
+      if (!init?.streamBody && body.length > (init?.maxBytes ?? Infinity)) {
+        throw new ResponseTooLargeError('response exceeds the byte limit');
+      }
+      return new Response(body, { status });
     };
+  }
+
+  it('reports the status of an error page larger than the byte limit', async () => {
+    const error = await downloadAttachment(
+      { url: FILE_URL },
+      1024,
+      answering(500, 'x'.repeat(2048)),
+    ).catch((e: unknown) => e);
+    expect((error as Error).message).toBe('the download answered HTTP 500');
+  });
+
+  it('rejects a file over the byte limit, which the source did not report a size for', async () => {
+    const fetch = answering(200, 'x'.repeat(2048));
     const error = await downloadAttachment({ url: FILE_URL }, 1024, fetch).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AttachmentRejectedError);
     expect((error as Error).message).toContain('1024 bytes');
@@ -64,14 +81,14 @@ describe('downloadAttachment', () => {
     expect((error as Error).message).toBe('request timed out');
   });
 
-  it('downloads with the byte limit and a timeout', async () => {
+  it('streams the body and sets a timeout', async () => {
     let seen: { url: string; init: PinnedRequestInit | undefined } | null = null;
     const fetch: AttachmentFetch = async (url, init) => {
       seen = { url, init };
       return new Response('x');
     };
     await downloadAttachment({ url: FILE_URL }, 2048, fetch);
-    expect(seen!).toEqual({ url: FILE_URL, init: { timeoutMs: 30_000, maxBytes: 2048 } });
+    expect(seen!).toEqual({ url: FILE_URL, init: { timeoutMs: 30_000, streamBody: true } });
   });
 
   it('sends the headers the source asked for', async () => {
@@ -88,7 +105,7 @@ describe('downloadAttachment', () => {
     expect(seen).toEqual({
       headers: { Authorization: 'source-token' },
       timeoutMs: 30_000,
-      maxBytes: 2048,
+      streamBody: true,
     });
   });
 });

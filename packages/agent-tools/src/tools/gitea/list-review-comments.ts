@@ -34,7 +34,7 @@ export const giteaListReviewComments: CustomToolEntry = {
   group: 'Pull requests',
   label: 'Gitea List Review Comments',
   description:
-    'List the comments on lines of a Gitea or Forgejo pull request diff, from every review, with whether their conversation is resolved. A reply belongs to the conversation of the comment it answers; on Gitea before 29, comments on the same path and line form one conversation. Returns each comment with its id, which gitea_reply_review_comment takes, and the conversationId, the id of the first comment of its conversation, which gitea_resolve_review_comment takes.',
+    'List the comments on lines of a Gitea or Forgejo pull request diff, from every review, with whether their conversation is resolved. A reply belongs to the conversation of the comment it answers; the other comments on the same path and line form one conversation. Returns each comment with its id, which gitea_reply_review_comment takes, and the conversationId, the id of the first comment of its conversation, which gitea_resolve_review_comment takes.',
   inputSchema: z.object({ ...repoInput, pull: pullInput }),
   execute: async (credential, input) => {
     const base = `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/reviews`;

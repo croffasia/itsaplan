@@ -227,13 +227,28 @@ describe('columns', () => {
       const columns = asOwner.projects({ projectKey: 'MKT' }).columns;
 
       const alone = await columns({ columnId: backlog.id }).patch({ stateType: 'started' });
-      expect(alone.status as number).toBe(400);
+      expect(alone.status).toBe(400);
       expect((await columnByName(asOwner, 'Backlog')).stateType).toBe('backlog');
 
       await columns.post({ name: 'Icebox', stateType: 'backlog' });
       const spare = await columns({ columnId: backlog.id }).patch({ stateType: 'started' });
       expect(spare.status).toBe(200);
       expect(spare.data).toMatchObject({ stateType: 'started' });
+    });
+
+    it('keeps one backlog when two backlog columns change type together', async () => {
+      const { asOwner } = await setupProject();
+      const backlog = await columnByName(asOwner, 'Backlog');
+      const columns = asOwner.projects({ projectKey: 'MKT' }).columns;
+      const icebox = (await columns.post({ name: 'Icebox', stateType: 'backlog' })).data!;
+
+      const results = await Promise.all(
+        [backlog.id, icebox.id].map((columnId) =>
+          columns({ columnId }).patch({ stateType: 'started' }),
+        ),
+      );
+      expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+      expect((await columnsOf(asOwner)).filter((c) => c.stateType === 'backlog')).toHaveLength(1);
     });
   });
 

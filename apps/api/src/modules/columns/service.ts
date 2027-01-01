@@ -170,19 +170,20 @@ async function getColumnById(id: number): Promise<ColumnRow | null> {
   return rows[0] ? mapColumn(rows[0]) : null;
 }
 
-// Keep one backlog column per project. The project lock keeps concurrent writes from
-// taking away the last two.
-async function assertAnotherBacklog(
+// Keep one backlog column per project. The column is read after the project lock, so
+// concurrent writes cannot take away the last two.
+async function assertNotLastBacklog(
   tx: DbExecutor,
   projectId: number,
+  columnId: number,
   message: string,
 ): Promise<void> {
   await tx.select({ id: project.id }).from(project).where(eq(project.id, projectId)).for('update');
-  const [{ count }] = await tx
-    .select({ count: sql<number>`count(*)::int` })
+  const backlog = await tx
+    .select({ id: projectColumn.id })
     .from(projectColumn)
     .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'backlog')));
-  if (count <= 1) throw new HttpError(400, message);
+  if (backlog.length === 1 && backlog[0].id === columnId) throw new HttpError(400, message);
 }
 
 // Scoped to projectId so a column id from another project resolves to null (the
@@ -227,17 +228,12 @@ export async function updateColumn(
   }
   const [row] = await db.transaction(async (tx) => {
     if (set.stateType !== undefined && set.stateType !== 'backlog') {
-      const [current] = await tx
-        .select({ stateType: projectColumn.stateType })
-        .from(projectColumn)
-        .where(scope);
-      if (current?.stateType === 'backlog') {
-        await assertAnotherBacklog(
-          tx,
-          projectId,
-          'The last backlog column must stay a backlog column',
-        );
-      }
+      await assertNotLastBacklog(
+        tx,
+        projectId,
+        id,
+        'The last backlog column must stay a backlog column',
+      );
     }
     return tx.update(projectColumn).set(set).where(scope).returning();
   });
@@ -333,9 +329,12 @@ export async function deleteColumn(
   }
 
   const columnIssueIds = await db.transaction(async (tx) => {
-    if (column.stateType === 'backlog') {
-      await assertAnotherBacklog(tx, projectId, 'The last backlog column cannot be deleted');
-    }
+    await assertNotLastBacklog(
+      tx,
+      projectId,
+      columnId,
+      'The last backlog column cannot be deleted',
+    );
 
     let rows: { id: number }[];
     if (opts.mode === 'move') {

@@ -85,7 +85,7 @@
     "noAgentsHint": "Um agendamento executa uma tarefa para um dos seus agentes.",
     "empty": "Nenhum agendamento ainda",
     "emptyHint": "Um agendamento inicia um agente sozinho: em um horário definido ou quando uma issue entra em um estado específico. Por exemplo, toda manhã um agente resume o projeto.",
-    "emptyAsk": "Peça ao proprietário ou a um gerente da equipe para criar um agendamento.",
+    "emptyAsk": "Peça a um proprietário do projeto para criar um agendamento.",
     "needsAgent": "Primeiro, crie um agente para o agendamento.",
     "deleteMessage": "O agendamento <v>{name}</v> e seu histórico de sessões serão removidos. Isso não pode ser desfeito.",
     "search": "Buscar por nome ou tarefa",

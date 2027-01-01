@@ -85,7 +85,7 @@
     "noAgentsHint": "Jadwal menjalankan tugas untuk salah satu agen Anda.",
     "empty": "Belum ada jadwal",
     "emptyHint": "Jadwal menjalankan agen dengan sendirinya: pada waktu yang ditentukan atau saat issue masuk ke status tertentu. Misalnya, setiap pagi agen merangkum proyek.",
-    "emptyAsk": "Minta pemilik atau manajer tim untuk membuat jadwal.",
+    "emptyAsk": "Minta pemilik proyek untuk membuat jadwal.",
     "needsAgent": "Buat dulu agen untuk jadwal ini.",
     "deleteMessage": "Jadwal <v>{name}</v> dan riwayat sesinya akan dihapus. Tindakan ini tidak dapat dibatalkan.",
     "search": "Cari menurut nama atau tugas",

@@ -211,7 +211,7 @@ describe('gitlab merge request tools', () => {
     expect(result.nextPage).toBe(2);
   });
 
-  it('says the comments were posted when GitLab then refuses the approval', async () => {
+  it('says the review was posted when GitLab then refuses the approval', async () => {
     route((url, method) => {
       if (url.endsWith('/approve')) {
         return Response.json({ message: '401 Unauthorized' }, { status: 401 });
@@ -220,7 +220,7 @@ describe('gitlab merge request tools', () => {
     });
     await expect(
       gitlabReviewMergeRequest.execute(credential, { ...target, event: 'approve', body: 'LGTM' }),
-    ).rejects.toThrow(/comments were posted.*Do not send them again.*401 Unauthorized/);
+    ).rejects.toThrow(/review was posted.*Do not post it again.*401 Unauthorized/);
     await expect(
       gitlabReviewMergeRequest.execute(credential, { ...target, event: 'approve' }),
     ).rejects.toThrow(/^The GitLab token is invalid/);

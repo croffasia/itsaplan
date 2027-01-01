@@ -148,7 +148,7 @@ export const gitlabReviewMergeRequest: CustomToolEntry = {
       } catch (err) {
         if (!publishes) throw err;
         throw new Error(
-          `The summary and comments were posted, but the approval failed. Do not send them again. ${(err as Error).message}`,
+          `The review was posted, but the approval failed. Do not post it again. ${(err as Error).message}`,
         );
       }
     }

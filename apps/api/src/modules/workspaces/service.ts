@@ -566,12 +566,13 @@ export async function updateWorkspace(
     db.transaction(async (tx) => {
       if (columns.slug !== undefined) {
         // A seat or team limit check locks the workspace row before a team row, and
-        // releasing the slug locks team rows.
+        // releasing the slug locks team rows. This mode lets foreign key checks through:
+        // creating a team releases its slug before it inserts.
         await tx
           .select({ id: workspace.id })
           .from(workspace)
           .where(eq(workspace.id, workspaceId))
-          .for('update');
+          .for('no key update');
         await releaseSlug(tx, columns.slug);
       }
       if (Object.keys(columns).length > 0) {

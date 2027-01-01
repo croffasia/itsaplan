@@ -202,6 +202,32 @@ describe('workspaces', () => {
       const teams = (await authedApi(invitee.cookie).teams.get()).data!;
       expect(teams.map((one) => one.id)).toContain(teamId);
     });
+
+    it('takes the slug a team had while a team is created with that slug', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const renamed = await ownerApi.teams({ teamId }).patch({ slug: 'core' });
+      const teamSlug = renamed.data!.previousSlug!;
+
+      const requests = await db.transaction(async (tx) => {
+        // Both requests end the redirect from the team's old slug, so holding the team row
+        // keeps them waiting until both have been sent.
+        await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
+        const creating = send(() =>
+          ownerApi.teams.post({ name: 'Design', slug: teamSlug, workspaceId }),
+        );
+        const pid = await blockedBy(tx, null, () => creating.done);
+        if (pid === null) throw new Error('Expected the team create to be held');
+        const renaming = send(() => ownerApi.workspaces({ workspaceId }).patch({ slug: teamSlug }));
+        await blockedBy(tx, pid, () => renaming.done);
+        return { creating, renaming };
+      });
+      expect((await requests.creating.response).status).toBe(201);
+      expect((await requests.renaming.response).status).toBe(200);
+
+      expect((await ownerApi.workspaces({ workspaceId }).get()).data).toMatchObject({
+        slug: teamSlug,
+      });
+    });
   });
 
   describe('settings', () => {

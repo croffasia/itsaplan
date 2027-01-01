@@ -943,7 +943,7 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // The people across the workspace's teams, which is what a seat ceiling counts. An
 // agent's bot user sits in a member list but takes no seat.
-export async function listSeatHolderIds(
+async function listSeatHolderIds(
   workspaceId: number,
   executor: DbExecutor = db,
 ): Promise<string[]> {

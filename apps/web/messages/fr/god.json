@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "Fournisseur d'authentification enregistré",
     "google": "Google",
-    "googleConfigured": "Une adresse sans compte en obtient un ; une adresse qui a déjà un compte confirmé s'y connecte.",
+    "googleConfigured": "Une adresse sans compte en obtient un si l'inscription le permet. Un compte existant pas encore lié à ce fournisseur y est lié quand le fournisseur déclare l'adresse vérifiée et que le compte l'a confirmée, ou toujours tant que « Faire confiance aux adresses des fournisseurs de connexion » est activé.",
     "googleMissing": "Ajoutez d'abord l'identifiant et le secret client.",
     "clientId": "Identifiant client",
     "clientSecret": "Secret client",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Enregistrez-la sur le client OAuth dans la console Google Cloud. Google refuse la connexion si elle ne correspond pas exactement.",
     "copyRedirectUri": "Copier l'URI de redirection",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "Une adresse sans compte en obtient un ; une adresse qui a déjà un compte confirmé s'y connecte.",
+    "oidcConfigured": "Une adresse sans compte en obtient un si l'inscription le permet. Un compte existant pas encore lié à ce fournisseur y est lié quand le fournisseur déclare l'adresse vérifiée et que le compte l'a confirmée, ou toujours tant que « Faire confiance aux adresses des fournisseurs de connexion » est activé.",
     "oidcMissing": "Ajoutez d'abord l'URL de découverte, l'identifiant et le secret client.",
     "discoveryUrl": "URL de découverte",
     "discoveryUrlHint": "Le .well-known/openid-configuration de votre fournisseur. Les points d'accès d'autorisation, de token et de userinfo y sont lus.",

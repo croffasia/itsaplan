@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "Penyedia autentikasi disimpan",
     "google": "Google",
-    "googleConfigured": "Alamat tanpa akun akan dibuatkan akun; alamat yang sudah memiliki akun terkonfirmasi akan masuk ke akun tersebut.",
+    "googleConfigured": "Alamat tanpa akun akan dibuatkan akun jika pendaftaran mengizinkannya. Akun yang sudah ada dan belum ditautkan ke penyedia ini akan ditautkan jika penyedia melaporkan alamatnya terverifikasi dan akun sudah mengonfirmasinya, atau selalu selama “Percayai alamat dari penyedia masuk” aktif.",
     "googleMissing": "Tambahkan client ID dan client secret terlebih dahulu.",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Daftarkan ini pada klien OAuth di konsol Google Cloud. Google akan menolak proses masuk jika tidak cocok persis.",
     "copyRedirectUri": "Salin URI pengalihan",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "Alamat tanpa akun akan dibuatkan akun; alamat yang sudah memiliki akun terkonfirmasi akan masuk ke akun tersebut.",
+    "oidcConfigured": "Alamat tanpa akun akan dibuatkan akun jika pendaftaran mengizinkannya. Akun yang sudah ada dan belum ditautkan ke penyedia ini akan ditautkan jika penyedia melaporkan alamatnya terverifikasi dan akun sudah mengonfirmasinya, atau selalu selama “Percayai alamat dari penyedia masuk” aktif.",
     "oidcMissing": "Tambahkan URL penemuan, client ID, dan client secret terlebih dahulu.",
     "discoveryUrl": "URL Penemuan",
     "discoveryUrlHint": "File .well-known/openid-configuration penyedia Anda. Endpoint otorisasi, token, dan userinfo dibaca dari sana.",

@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "Provider di autenticazione salvato",
     "google": "Google",
-    "googleConfigured": "Un indirizzo senza account ne riceve uno; un indirizzo con già un account confermato accede a esso.",
+    "googleConfigured": "Un indirizzo senza account ne riceve uno se la registrazione lo consente. Un account esistente non ancora collegato a questo provider viene collegato quando il provider dichiara l'indirizzo verificato e l'account lo ha confermato, oppure sempre finché «Fida degli indirizzi dei provider di accesso» è attivo.",
     "googleMissing": "Aggiungi prima il client ID e il secret.",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Registralo sul client OAuth nella console Google Cloud. Google rifiuta l'accesso se non corrisponde esattamente.",
     "copyRedirectUri": "Copia redirect URI",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "Un indirizzo senza account ne riceve uno; un indirizzo con già un account confermato accede a esso.",
+    "oidcConfigured": "Un indirizzo senza account ne riceve uno se la registrazione lo consente. Un account esistente non ancora collegato a questo provider viene collegato quando il provider dichiara l'indirizzo verificato e l'account lo ha confermato, oppure sempre finché «Fida degli indirizzi dei provider di accesso» è attivo.",
     "oidcMissing": "Aggiungi prima l'URL di discovery, il client ID e il secret.",
     "discoveryUrl": "Discovery URL",
     "discoveryUrlHint": "Il .well-known/openid-configuration del tuo provider. Da esso vengono letti gli endpoint di autorizzazione, token e userinfo.",

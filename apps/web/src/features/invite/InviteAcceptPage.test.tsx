@@ -24,6 +24,7 @@ let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
 let status: number;
+let reads: number;
 
 beforeEach(() => {
   originals = new Map(
@@ -41,15 +42,21 @@ beforeEach(() => {
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
     fetch: {
       configurable: true,
-      value: async () => Response.json({ error: 'Unavailable' }, { status }),
+      value: async () => {
+        reads++;
+        return Response.json({ error: 'Unavailable' }, { status });
+      },
     },
   });
+  reads = 0;
   client = new QueryClient();
 });
 
-afterEach(() => {
-  act(() => root.unmount());
+afterEach(async () => {
+  act(() => root?.unmount());
   client.clear();
+  // useDocumentTitle still answers the change of the title.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   dom.window.close();
   for (const [name, descriptor] of originals) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
@@ -93,10 +100,25 @@ it('offers a retry when the invite cannot be read, instead of calling the link i
   );
 });
 
-it('calls a link the API does not know invalid', async () => {
-  status = 404;
-
+it('reads the invite again when the retry is clicked', async () => {
+  status = 503;
   await renderPage();
+  assert.equal(reads, 1);
 
-  assert.ok(document.body.textContent?.includes(invite.notFoundSubtitle));
+  const retry = [...document.querySelectorAll('button')].find(
+    (button) => button.textContent === common.loadFailed.retry,
+  );
+  await act(async () => retry!.click());
+
+  assert.equal(reads, 2);
 });
+
+for (const answer of [400, 404]) {
+  it(`calls a link the API answers ${answer} invalid`, async () => {
+    status = answer;
+
+    await renderPage();
+
+    assert.ok(document.body.textContent?.includes(invite.notFoundSubtitle));
+  });
+}

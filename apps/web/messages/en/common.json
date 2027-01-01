@@ -212,6 +212,7 @@
   "copied": "Copied",
   "change": "Change",
   "featureOffHint": "An owner can turn this section back on in General settings.",
+  "featureUnavailableHint": "This section is not available in this workspace.",
   "description": "Description",
   "pickColor": "Pick color",
   "new": "New",

@@ -212,6 +212,7 @@
   "copied": "복사됨",
   "change": "변경",
   "featureOffHint": "소유자는 일반 설정에서 이 기능을 다시 활성화할 수 있습니다.",
+  "featureUnavailableHint": "이 워크스페이스에서는 이 기능을 사용할 수 없습니다.",
   "description": "설명",
   "pickColor": "색상 선택",
   "new": "새로 만들기",

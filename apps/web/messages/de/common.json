@@ -212,6 +212,7 @@
   "copied": "Kopiert",
   "change": "Ändern",
   "featureOffHint": "Ein Inhaber kann diesen Abschnitt in den allgemeinen Einstellungen wieder aktivieren.",
+  "featureUnavailableHint": "Dieser Abschnitt ist in diesem Workspace nicht verfügbar.",
   "description": "Beschreibung",
   "pickColor": "Farbe wählen",
   "new": "Neu",

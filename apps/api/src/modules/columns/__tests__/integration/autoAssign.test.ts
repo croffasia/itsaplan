@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
-import { addProjectMember } from '#tests/helpers/members';
+import { addProjectMember, joinProject } from '#tests/helpers/members';
 import { createAgent, teamOf } from '#tests/helpers/agents';
 import { resetDb } from '#tests/helpers/db';
 
@@ -234,6 +234,39 @@ describe('column auto-assignee', () => {
         .projects({ projectKey: 'MKT' })
         .issues.post({ columnId: progress.id, title: 'Task', assigneeUserId: ownerId });
       expect(created.data).toMatchObject({ assigneeUserId: ownerId });
+    });
+  });
+
+  describe('deleting a column with its issues moved', () => {
+    it('assigns the issues on the way in, and leaves archived ones alone', async () => {
+      const { asOwner, ownerId } = await setupProject();
+      const member = await joinProject(asOwner, 'MKT');
+      const todo = await columnByName(asOwner, 'Todo');
+      const progress = await columnByName(asOwner, 'In Progress');
+      await setAutoAssignee(asOwner, progress.id, member.userId);
+      const open = (await createIssue(asOwner, todo.id, 'Open')).data!.id;
+      const archived = (await createIssue(asOwner, todo.id, 'Archived')).data!.id;
+      await asOwner.issues({ issueId: archived }).patch({ assigneeUserId: ownerId });
+      await asOwner.issues({ issueId: archived }).archive.post();
+
+      const deleted = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: todo.id })
+        .delete({ mode: 'move', targetColumnId: progress.id });
+      expect(deleted.status).toBe(204);
+
+      expect((await asOwner.issues({ issueId: open }).get()).data).toMatchObject({
+        columnId: progress.id,
+        assigneeUserId: member.userId,
+      });
+      expect((await asOwner.issues({ issueId: archived }).get()).data).toMatchObject({
+        columnId: progress.id,
+        assigneeUserId: ownerId,
+      });
+      const feed = (await asOwner.issues({ issueId: open }).feed.get({ query: {} })).data!;
+      expect(feed.items).toContainEqual(expect.objectContaining({ action: 'assignee' }));
+      const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
+      expect(inbox).toContainEqual(expect.objectContaining({ type: 'assigned', issueId: open }));
     });
   });
 

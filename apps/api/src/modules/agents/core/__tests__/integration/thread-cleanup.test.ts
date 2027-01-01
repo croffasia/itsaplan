@@ -3,6 +3,7 @@ import { agentRun, db } from '@repo/db';
 import { eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { joinProject } from '#tests/helpers/members';
 import { resetDb } from '#tests/helpers/db';
 import { ensureThread, buildMemory } from '../../runtime/memory';
 import { createAgent } from '#tests/helpers/agents';
@@ -321,6 +322,27 @@ describe('agent thread cleanup', () => {
     expect(await threadExists(doomed)).toBe(false);
     expect(await messageCount(doomed)).toBe(0);
     expect(await threadExists(kept)).toBe(true);
+  });
+
+  it("deletes the run threads of a person's private pages when their account is deleted", async () => {
+    const { asOwner } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+    const person = await joinProject(asOwner, 'MKT', { name: 'Person' });
+    const pages = person.api.projects({ projectKey: 'MKT' }).documents;
+    const draft = (await pages.post({ title: 'Draft', isPrivate: true })).data!;
+    const handbook = (await pages.post({ title: 'Handbook' })).data!;
+    const threadOf = (documentId: number) =>
+      runThreadId({ agentId: agent.id, projectId: agent.projects[0].id, documentId });
+    await seedRunThread(threadOf(draft.id), agent);
+    await seedRunThread(threadOf(handbook.id), agent);
+
+    const res = await asOwner.god.users({ userId: person.userId }).delete();
+    expect(res.status).toBe(204);
+
+    expect(await threadExists(threadOf(draft.id))).toBe(false);
+    expect(await messageCount(threadOf(draft.id))).toBe(0);
+    // A public page stays without an owner, and so does its thread.
+    expect(await threadExists(threadOf(handbook.id))).toBe(true);
   });
 
   it("keeps an issue's run threads when it is archived", async () => {

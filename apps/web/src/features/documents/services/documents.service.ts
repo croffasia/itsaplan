@@ -391,9 +391,7 @@ export function useDocumentAccessCandidates(spaceKey: DocumentSpaceKey, document
 function listDocumentShares(spaceKey: DocumentSpaceKey) {
   const space = parseSpaceKey(spaceKey);
   if (space.kind === 'team') return listSpaceDocumentShares('teams', space.teamId);
-  if (space.kind === 'workspace') {
-    return listSpaceDocumentShares('workspaces', space.workspaceId);
-  }
+  if (space.kind === 'workspace') return listSpaceDocumentShares('workspaces', space.workspaceId);
   return listProjectShares(spaceKey);
 }
 

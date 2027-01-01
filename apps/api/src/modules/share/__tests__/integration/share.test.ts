@@ -882,8 +882,6 @@ describe('share', () => {
     });
   });
 
-  // A shared page is read without a session, and with includeChildren its subpages too.
-  // Its assets load through the token, and only those of the pages the link opens.
   describe('team and workspace Docs links', () => {
     it('lists the live links of each space and of no other', async () => {
       const { asOwner } = await setup();
@@ -913,6 +911,8 @@ describe('share', () => {
     });
   });
 
+  // A shared page is read without a session, and with includeChildren its subpages too.
+  // Its assets load through the token, and only those of the pages the link opens.
   describe('document sharing', () => {
     type Client = ReturnType<typeof authedApi>;
     const documents = (client: Client) => client.projects({ projectKey: 'MKT' }).documents;

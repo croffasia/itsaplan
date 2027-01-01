@@ -884,6 +884,35 @@ describe('share', () => {
 
   // A shared page is read without a session, and with includeChildren its subpages too.
   // Its assets load through the token, and only those of the pages the link opens.
+  describe('team and workspace Docs links', () => {
+    it('lists the live links of each space and of no other', async () => {
+      const { asOwner } = await setup();
+      const { id: teamId, workspaceId } = (await asOwner.teams.get()).data![0]!;
+      const team = asOwner.teams({ teamId }).documents;
+      const workspace = asOwner.workspaces({ workspaceId }).documents;
+      const teamPage = (await team.post({ title: 'Team page' })).data!;
+      const workspacePage = (await workspace.post({ title: 'Workspace page' })).data!;
+      await team.post({ title: 'Not shared' });
+      const teamLink = (
+        await asOwner.documents({ documentId: teamPage.id }).share.post({ includeChildren: true })
+      ).data!;
+      await asOwner.documents({ documentId: workspacePage.id }).share.post();
+
+      const listed = await team.shares.get();
+      expect(listed.status).toBe(200);
+      expect(listed.data!.documents).toMatchObject([
+        { id: teamPage.id, includeChildren: true, token: teamLink.token },
+      ]);
+      expect((await workspace.shares.get()).data!.documents.map((row) => row.id)).toEqual([
+        workspacePage.id,
+      ]);
+
+      const outsider = authedApi((await signUpTestUser()).cookie);
+      expect((await outsider.teams({ teamId }).documents.shares.get()).status).toBe(404);
+      expect((await outsider.workspaces({ workspaceId }).documents.shares.get()).status).toBe(404);
+    });
+  });
+
   describe('document sharing', () => {
     type Client = ReturnType<typeof authedApi>;
     const documents = (client: Client) => client.projects({ projectKey: 'MKT' }).documents;

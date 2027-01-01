@@ -13,6 +13,7 @@ import { rawAttachmentQuery } from '#modules/attachments/model';
 import { attachmentObjectResponse } from '#modules/attachments/storage';
 import {
   BundleResponse,
+  DocumentSharesResponse,
   IssueDocumentSharesResponse,
   ProjectSharesResponse,
   RevokedSharesResponse,
@@ -29,7 +30,10 @@ import {
   sharedViewIssueParams,
 } from './model';
 import { getSharedViewCalendar } from './calendar';
-import { spaceGuard, type DocumentSpace } from '#modules/documents/space';
+import { spaceGuard, inSpace, type DocumentSpace } from '#modules/documents/space';
+import { documentGuards } from '#modules/documents/guards';
+import { teamParams } from '#modules/teams/model';
+import { workspaceParams } from '#modules/workspaces/model';
 import {
   enableIssueShare,
   disableIssueShare,
@@ -43,6 +47,7 @@ import {
   getSharedDocument,
   getSharedDocumentAsset,
   getSharedDocumentIssue,
+  listDocumentShares,
   listIssueDocumentShares,
   listProjectShares,
   revokeProjectShares,
@@ -85,6 +90,7 @@ async function assertDocumentSharingEnabled(space: DocumentSpace): Promise<void>
 export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share'] } })
   .use(authContext)
   .use(guards)
+  .use(documentGuards)
   // Guards for the enable/revoke routes, which address an issue, a view or a document
   // by its own id. Sharing one is an edit of it. Only a project's view and a page that
   // is not private have a share link: a private one is not found here.
@@ -280,6 +286,28 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       projectMember: true,
       response: { 200: RevokedSharesResponse, ...commonErrors },
       detail: { summary: 'Revoke every public link of a project the caller may revoke' },
+    },
+  )
+
+  .get(
+    '/teams/:teamId/documents/shares',
+    async ({ docs }) => ({ documents: await listDocumentShares(inSpace(docs.space)) }),
+    {
+      teamDocuments: 'read',
+      params: teamParams,
+      response: { 200: DocumentSharesResponse, ...commonErrors },
+      detail: { summary: "List the public links of a team's own Docs" },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/documents/shares',
+    async ({ docs }) => ({ documents: await listDocumentShares(inSpace(docs.space)) }),
+    {
+      workspaceDocuments: 'read',
+      params: workspaceParams,
+      response: { 200: DocumentSharesResponse, ...commonErrors },
+      detail: { summary: "List the public links of a workspace's own Docs" },
     },
   )
 

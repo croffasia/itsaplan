@@ -1,4 +1,5 @@
 import { Node, mergeAttributes } from '@tiptap/core';
+import { Mark, type Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { MENTION_RE, isMentionHandle } from './rules';
 import type { MarkdownState } from './markdown-state';
 
@@ -21,6 +22,12 @@ function mentionFragment(text: Text): DocumentFragment | null {
   }
   if (cursor < text.data.length) fragment.append(text.data.slice(cursor));
   return fragment;
+}
+
+// Text written against a chip would change whose handle it reads as. Differing marks put
+// their delimiter between the two, so only an equal set runs them together.
+function touches(chip: ProseMirrorNode, side: ProseMirrorNode | null, pattern: RegExp) {
+  return !!side?.isText && Mark.sameSet(chip.marks, side.marks) && pattern.test(side.text!);
 }
 
 // Turns every @handle in the markdown-rendered HTML into a mention element, so the
@@ -84,8 +91,18 @@ export const MentionNode = Node.create({
   addStorage() {
     return {
       markdown: {
-        serialize(state: MarkdownState, node: { attrs: { username?: string } }) {
+        serialize(
+          state: MarkdownState,
+          node: ProseMirrorNode,
+          parent: ProseMirrorNode,
+          index: number,
+        ) {
+          const previous = parent.maybeChild(index - 1);
+          const next = parent.maybeChild(index + 1);
+          // The characters the lookbehind of MENTION_RE refuses, and the ones a handle takes.
+          if (previous?.type === node.type || touches(node, previous, /[\w@.-]$/)) state.write(' ');
           state.write(`@${node.attrs.username ?? ''}`);
+          if (touches(node, next, /^[._-]*[a-zA-Z0-9_]/)) state.write(' ');
         },
         parse: { updateDOM: markMentions },
       },

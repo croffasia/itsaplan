@@ -61,3 +61,32 @@ describe('mentions of the viewer', () => {
     editor.destroy();
   });
 });
+
+describe('a mention written against other text', () => {
+  it('is saved apart from it, so it names the same person', () => {
+    const chip = (username: string) => ({ type: 'mention', attrs: { username } });
+    const text = (value: string) => ({ type: 'text', text: value });
+    const editor = new Editor({
+      element: document.querySelector('div')!,
+      extensions: [
+        StarterKit.configure({ link: false }),
+        Mention,
+        Markdown.configure({ html: true, linkify: true, breaks: true }),
+      ],
+    });
+    const saved = (...content: object[]) => {
+      editor.commands.setContent({ type: 'doc', content: [{ type: 'paragraph', content }] });
+      return editor.storage.markdown.getMarkdown();
+    };
+    assert.equal(saved(chip('bob'), text('smith')), '@bob smith');
+    assert.equal(saved(chip('bob'), text('.smith')), '@bob .smith');
+    assert.equal(saved(text('ask'), chip('bob')), 'ask @bob');
+    assert.equal(saved(chip('bob'), chip('ana')), '@bob @ana');
+    assert.equal(saved(text('ask '), chip('bob'), text('.')), 'ask @bob.');
+    assert.equal(
+      saved(chip('bob'), { ...text('smith'), marks: [{ type: 'bold' }] }),
+      '@bob**smith**',
+    );
+    editor.destroy();
+  });
+});

@@ -1,6 +1,5 @@
 import { Node, mergeAttributes } from '@tiptap/core';
-import { Mark } from '@tiptap/pm/model';
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import { Mark, type Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { MENTION_RE, isMentionHandle } from './rules';
 import type { MarkdownState } from './markdown-state';
 
@@ -98,8 +97,8 @@ export const MentionNode = Node.create({
           parent: ProseMirrorNode,
           index: number,
         ) {
-          const previous = index > 0 ? parent.child(index - 1) : null;
-          const next = index + 1 < parent.childCount ? parent.child(index + 1) : null;
+          const previous = parent.maybeChild(index - 1);
+          const next = parent.maybeChild(index + 1);
           // The characters the lookbehind of MENTION_RE refuses, and the ones a handle takes.
           if (previous?.type === node.type || touches(node, previous, /[\w@.-]$/)) state.write(' ');
           state.write(`@${node.attrs.username ?? ''}`);

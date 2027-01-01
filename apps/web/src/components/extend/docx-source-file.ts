@@ -6,7 +6,7 @@ export function ensureDocxExtension(fileName: string) {
 }
 
 // The viewer refuses a file whose name has no Word extension before it reads a byte, and an
-// attachment opens here by its content type too, whatever its name.
+// attachment whose name has no known extension opens here by its content type.
 export async function loadDocxFile(url: string, displayFileName: string): Promise<File> {
   const response = await fetch(url);
   if (!response.ok) {

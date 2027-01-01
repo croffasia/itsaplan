@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { auth, setAuthSettings, setPersonalWorkspaces, setWorkspaceScim } from '@repo/auth';
 import { db, initiative, lockWorkspaceStorage, workspace } from '@repo/db';
 import { getObjectText } from '@repo/storage';
@@ -103,6 +103,8 @@ describe('workspaces', () => {
   });
 
   describe('PATCH /workspaces/:workspaceId', () => {
+    afterEach(clearLimits);
+
     it('renames it for an admin', async () => {
       const { ownerApi, workspaceId, teamId } = await setup();
       const admin = await addPerson(ownerApi, teamId);
@@ -166,6 +168,39 @@ describe('workspaces', () => {
         201,
       );
       expect((await ws.get()).data).toMatchObject({ slug: 'acme-labs', previousSlug: null });
+    });
+
+    it('takes the slug a team had while someone accepts the last seat in that team', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const teamSlug = (await ownerApi.teams.get()).data!.find((one) => one.id === teamId)!.slug;
+      await ownerApi.teams({ teamId }).patch({ slug: 'core' });
+      const invitee = await signUpTestUser({ team: false });
+      const invite = await ownerApi
+        .teams({ teamId })
+        .invites.post({ email: invitee.email, role: 'member' });
+      // The owner holds one of the two seats.
+      setLimits({ maxSeats: 2 });
+
+      const requests = await db.transaction(async (tx) => {
+        // Holding the team row keeps both requests waiting until both have been sent.
+        await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
+        const renaming = send(() => ownerApi.workspaces({ workspaceId }).patch({ slug: teamSlug }));
+        const pid = await blockedBy(tx, null, () => renaming.done);
+        if (pid === null) throw new Error('Expected the slug change to be held');
+        const accepting = send(() =>
+          authedApi(invitee.cookie).invites({ token: invite.data!.token }).accept.post(),
+        );
+        await blockedBy(tx, pid, () => accepting.done);
+        return { renaming, accepting };
+      });
+      expect((await requests.renaming.response).status).toBe(200);
+      expect((await requests.accepting.response).status).toBe(200);
+
+      expect((await ownerApi.workspaces({ workspaceId }).get()).data).toMatchObject({
+        slug: teamSlug,
+      });
+      const teams = (await authedApi(invitee.cookie).teams.get()).data!;
+      expect(teams.map((one) => one.id)).toContain(teamId);
     });
   });
 

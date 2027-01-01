@@ -962,7 +962,7 @@ async function lockWorkspaceRow(executor: DbExecutor, workspaceId: number): Prom
     .select({ id: workspace.id })
     .from(workspace)
     .where(eq(workspace.id, workspaceId))
-    .for('update');
+    .for('no key update');
 }
 
 // The seats the team's workspace allows, 0 for no limit. Read it before the transaction that

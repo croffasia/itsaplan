@@ -12,8 +12,8 @@ or across projects from the home page: see [Chat across projects](#chat-across-p
 
 - An agent is a bot user of its team.
 - An agent's handle for mentions is unique in its team, ignoring letter case. An agent cannot take a
-  handle a person already has. A new handle cannot start or end with `.` or `-`, since no mention
-  could name it. A handle saved with one stays until it is changed.
+  handle a person already has. A handle that is set or changed cannot start or end with `.` or `-`,
+  since no mention could name it. A handle saved with one stays until it is changed.
 - An agent is never a project owner.
 
 ### What an agent may do in a project

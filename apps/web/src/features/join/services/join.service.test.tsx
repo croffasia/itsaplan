@@ -81,3 +81,14 @@ it('asks the ticked workspaces when an invitation fails after another was accept
   );
   assert.equal((failure as Error | undefined)?.message, 'This invite has expired');
 });
+
+it('accepts the invitations after a refused one', async () => {
+  await act(async () => {
+    await proceed!({ tokens: ['expired', 'live'], workspaceIds: [] }).catch(() => {});
+  });
+
+  assert.deepEqual(
+    sent.filter((line) => line.startsWith('POST')),
+    ['POST /invites/expired/accept', 'POST /invites/live/accept'],
+  );
+});

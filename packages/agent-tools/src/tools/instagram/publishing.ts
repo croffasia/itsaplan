@@ -234,7 +234,7 @@ export const instagramPublishPost: CustomToolEntry = {
       if (!published.id) throw new Error('Instagram: publish returned no media id.');
     } catch (err) {
       throw new Error(
-        `Publishing container ${creationId} failed. Read it with instagram_container_status, and publish it with instagram_publish_media only if it is not PUBLISHED. ${(err as Error).message}`,
+        `Publishing container ${creationId} failed. Read it with instagram_container_status, and publish it with instagram_publish_media only if it is FINISHED. ${(err as Error).message}`,
       );
     }
 

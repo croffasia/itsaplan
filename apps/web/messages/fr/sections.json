@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Stockage",
-      "description": "Ce que les utilisateurs peuvent envoyer : la taille maximale d'un fichier, les types de pièces jointes acceptés, et le quota de stockage de chaque projet, des initiatives d'un espace et de chaque espace de documents."
+      "description": "Ce que les utilisateurs peuvent envoyer : la taille maximale d'un fichier, les types de pièces jointes acceptés, et le quota de stockage de chaque projet, des initiatives d'un espace de travail et de chaque espace de documents."
     },
     "jobs": {
       "label": "Tâches en arrière-plan",

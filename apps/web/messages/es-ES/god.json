@@ -320,7 +320,7 @@
     "mimeTypesHint": "Un tipo de contenido por línea. Déjalo vacío para aceptar cualquier fichero.",
     "mimeTypesNote": "Una línea es un tipo completo (application/pdf) o un comodín (image/*). Los ficheros ya guardados se mantienen diga lo que diga la lista.",
     "quota": "Cuota de almacenamiento",
-    "quotaHint": "El almacenamiento total de ficheros de cada proyecto, con sus documentos, de todas las iniciativas de un espacio y de cada área de documentos de un equipo o de un espacio. 0 significa sin límite.",
+    "quotaHint": "El almacenamiento total de ficheros de cada proyecto, con sus documentos, de todas las iniciativas de un espacio de trabajo y de cada área de documentos de un equipo o de un espacio de trabajo. 0 significa sin límite.",
     "quotaMb": "Cuota de almacenamiento (MB)",
     "quotaNote": "Cuando uno de ellos alcanza la cuota, las subidas nuevas a él se rechazan hasta que alguien elimine ficheros."
   },

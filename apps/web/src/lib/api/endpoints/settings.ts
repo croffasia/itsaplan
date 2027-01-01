@@ -60,7 +60,8 @@ export interface StorageSettings {
   // Accepted attachment content types: a full type ('application/pdf') or a
   // wildcard ('image/*'). Empty means any type is accepted.
   attachmentMimeTypes: string[];
-  // Stored attachment bytes allowed per project, in MB. 0 means unlimited.
+  // Total stored file bytes allowed in MB, 0 for unlimited: per project, for the initiatives of
+  // a workspace together, and per team or workspace Docs space.
   projectQuotaMb: number;
 }
 

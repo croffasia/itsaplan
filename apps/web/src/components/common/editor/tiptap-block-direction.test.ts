@@ -87,13 +87,13 @@ describe('text direction of list items and quotes', () => {
     assert.deepEqual(
       blocks.map((block) => [block.querySelector('p')?.textContent, block.getAttribute('dir')]),
       [
-        ['English item', 'auto'],
-        ['بند عربي', 'auto'],
-        ['nested English item', 'auto'],
-        ['ordered item', 'auto'],
-        ['مهمة', 'auto'],
-        ['done task', 'auto'],
-        ['اقتباس', 'auto'],
+        ['English item', 'ltr'],
+        ['بند عربي', 'rtl'],
+        ['nested English item', 'ltr'],
+        ['ordered item', 'ltr'],
+        ['مهمة', 'rtl'],
+        ['done task', 'ltr'],
+        ['اقتباس', 'rtl'],
       ],
     );
   });
@@ -104,7 +104,18 @@ describe('text direction of list items and quotes', () => {
 
     assert.deepEqual(
       [...view.querySelectorAll('li')].map((item) => item.getAttribute('dir')),
-      [null, null, 'auto', 'auto'],
+      [null, null, 'rtl', 'ltr'],
+    );
+  });
+
+  it('gives an Arabic task item right to left in an English interface', () => {
+    document.documentElement.setAttribute('dir', 'ltr');
+    // The checkbox's hidden label, in English, comes before the item's text.
+    const view = editor(extensions(), 0, '- [ ] مهمة\n- [x] done task').view.dom;
+
+    assert.deepEqual(
+      [...view.querySelectorAll('li')].map((item) => item.getAttribute('dir')),
+      ['rtl', 'ltr'],
     );
   });
 

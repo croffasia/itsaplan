@@ -5,28 +5,32 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const BLOCKS = new Set(['listItem', 'taskItem', 'blockquote']);
 const LETTER = /\p{L}/u;
+const RIGHT_TO_LEFT =
+  /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
 const blockDirectionKey = new PluginKey<DecorationSet>('blockDirection');
 
-// The blocks nested in it are left out: they get a `dir` of their own, which the
-// browser skips when it reads this block's direction.
-function hasLetter(block: ProseMirrorNode): boolean {
-  let found = false;
+// From the first letter of the block's own text. The blocks nested in it are left out:
+// each gets a direction of its own.
+function direction(block: ProseMirrorNode): 'rtl' | 'ltr' | undefined {
+  let letter: string | undefined;
   block.descendants((node) => {
-    if (found || BLOCKS.has(node.type.name)) return false;
-    if (node.isText && LETTER.test(node.text ?? '')) found = true;
-    return !found;
+    if (letter || BLOCKS.has(node.type.name)) return false;
+    if (node.isText) letter = LETTER.exec(node.text ?? '')?.[0];
+    return !letter;
   });
-  return found;
+  if (!letter) return undefined;
+  return RIGHT_TO_LEFT.test(letter) ? 'rtl' : 'ltr';
 }
 
-// A list marker and a quote border follow the direction of their block, so each list item
-// and quote takes its direction from its own text. A block with no letter gets no `dir`
-// and follows the page: `auto` would make it left to right.
+// A list marker, a task checkbox and a quote border follow the direction of their block,
+// so each list item and quote takes the direction of its own text. Not `dir="auto"`: a
+// task item's hidden checkbox label, in English, comes before its text. A
+// block with no letter gets no `dir` and follows the page.
 function directions(doc: ProseMirrorNode): DecorationSet {
   const decorations: Decoration[] = [];
   doc.descendants((node, pos) => {
-    if (BLOCKS.has(node.type.name) && hasLetter(node))
-      decorations.push(Decoration.node(pos, pos + node.nodeSize, { dir: 'auto' }));
+    const dir = BLOCKS.has(node.type.name) ? direction(node) : undefined;
+    if (dir) decorations.push(Decoration.node(pos, pos + node.nodeSize, { dir }));
     return !node.isTextblock;
   });
   return DecorationSet.create(doc, decorations);

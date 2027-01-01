@@ -56,7 +56,7 @@ export default function DocumentAccessPanel({
   const tShare = useTranslations('common.share');
   // "Specific people" changes the audience only after the owner adds someone.
   const [draft, setDraft] = useState<DocumentVisibility | null>(null);
-  // A change that revokes the public link, until the owner confirms it.
+  // A change that revokes public links, until the owner confirms it.
   const [pending, setPending] = useState<DocumentVisibility | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const mode = draft ?? document.visibility;
@@ -65,7 +65,8 @@ export default function DocumentAccessPanel({
   const inheritedFrom = parent?.id === document.parentId && parent.isPrivate ? parent : null;
   const editable = canChange && !inheritedFrom && !document.accessFromParent;
   // Closing a page closes its subpages too, which revokes their public links.
-  const sharedIds = useSharedDocumentIds(spaceKey, hasSubpages).data;
+  const shares = useSharedDocumentIds(spaceKey, hasSubpages);
+  const sharedIds = shares.data;
   const pages = useDocumentsQuery(spaceKey).data ?? [];
   const subpageLinks = documentSubpages(document.id, pages).some((page) => sharedIds?.has(page.id));
 
@@ -119,7 +120,7 @@ export default function DocumentAccessPanel({
             pending={pending}
             ownLink={document.shareToken !== null}
             subpageLinks={subpageLinks}
-            disabled={busy}
+            disabled={busy || shares.isLoading}
             pickerOpen={pickerOpen}
             onPickerOpenChange={setPickerOpen}
             onPick={pick}

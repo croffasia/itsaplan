@@ -91,11 +91,11 @@ afterEach(async () => {
   }
 });
 
-// Answers each API path from `routes`, and 404 for any other.
+// Answers each API path from `routes`, and 404 for any other. A route may hold a promise.
 function serve(routes: Record<string, unknown>) {
   globalThis.fetch = (async (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : String(input), 'http://api.test');
-    const body = routes[url.pathname];
+    const body = await routes[url.pathname];
     return new Response(JSON.stringify(body ?? {}), { status: body === undefined ? 404 : 200 });
   }) as typeof fetch;
 }
@@ -128,38 +128,82 @@ const page = {
   accessFromParent: false,
 } as unknown as ProjectDocument;
 
+const pages = [
+  { id: 1, parentId: null },
+  { id: 2, parentId: 1 },
+];
+
+async function renderPanel(target: ProjectDocument) {
+  const { default: DocumentAccessPanel } = await import('./DocumentAccessPanel');
+  const changes: boolean[] = [];
+  await render(
+    <DocumentAccessPanel
+      spaceKey="acme.MKT"
+      document={target}
+      ancestors={[]}
+      hasSubpages
+      canChange
+      canShare={false}
+      sharingEnabled
+      disabled={false}
+      onClose={() => {}}
+      onChange={(isPrivate) => changes.push(isPrivate)}
+    />,
+  );
+  return changes;
+}
+
+function radio(label: string) {
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((option) =>
+    option.textContent!.includes(label),
+  )!;
+}
+
 describe('DocumentAccessPanel', () => {
   it('warns before closing a page whose subpage has a public link', async () => {
     serve({
       '/projects/acme.MKT/shares': { documents: [{ id: 2 }] },
-      '/projects/acme.MKT/documents': [
-        { id: 1, parentId: null },
-        { id: 2, parentId: 1 },
-      ],
+      '/projects/acme.MKT/documents': pages,
     });
-    const { default: DocumentAccessPanel } = await import('./DocumentAccessPanel');
-    const changes: boolean[] = [];
-    await render(
-      <DocumentAccessPanel
-        spaceKey="acme.MKT"
-        document={page}
-        ancestors={[]}
-        hasSubpages
-        canChange
-        canShare={false}
-        sharingEnabled
-        disabled={false}
-        onClose={() => {}}
-        onChange={(isPrivate) => changes.push(isPrivate)}
-      />,
-    );
+    const changes = await renderPanel(page);
 
-    const onlyYou = [...document.querySelectorAll('[role="radio"]')].find((radio) =>
-      radio.textContent!.includes(documents.access.onlyYou),
-    )!;
-    await act(async () => (onlyYou as HTMLElement).click());
+    await act(async () => radio(documents.access.onlyYou).click());
 
     assert.deepEqual(changes, []);
     assert.match(document.body.textContent!, /This turns off the public links of subpages\./);
+  });
+
+  it('names both links when the page and a subpage are shared', async () => {
+    serve({
+      '/projects/acme.MKT/shares': { documents: [{ id: 1 }, { id: 2 }] },
+      '/projects/acme.MKT/documents': pages,
+    });
+    const changes = await renderPanel({ ...page, shareToken: 'token' });
+
+    await act(async () => radio(documents.access.onlyYou).click());
+
+    assert.deepEqual(changes, []);
+    const text = document.body.textContent!;
+    assert.match(
+      text,
+      /This turns off the public link\. This turns off the public links of subpages\./,
+    );
+    const buttons = [...document.querySelectorAll('button')].map((button) => button.textContent);
+    assert.ok(buttons.includes(documents.access.turnOffLinks));
+  });
+
+  it('keeps the options disabled until the links are read', async () => {
+    let answer!: (body: unknown) => void;
+    serve({
+      '/projects/acme.MKT/shares': new Promise((done) => (answer = done)),
+      '/projects/acme.MKT/documents': pages,
+    });
+    await renderPanel(page);
+
+    assert.equal(radio(documents.access.onlyYou).disabled, true);
+
+    answer({ documents: [{ id: 2 }] });
+    await settle();
+    assert.equal(radio(documents.access.onlyYou).disabled, false);
   });
 });

@@ -332,8 +332,8 @@
     "on": "Activo",
     "off": "Inactivo",
     "hint": "Cualquier persona con el enlace puede leerla.",
-    "turnedOff": "Los enlaces públicos están desactivados en estos Docs.",
-    "projectPagesOnly": "Solo para páginas que puede abrir cualquiera que lea estos Docs.",
+    "turnedOff": "Los enlaces públicos están desactivados en estos Documentos.",
+    "projectPagesOnly": "Solo para páginas que puede abrir cualquiera que lea estos Documentos.",
     "publicThrough": "Ya es pública a través de <page>{title}</page>.",
     "subpagesHint": "Las páginas que cuelgan de esta también se abren.",
     "noSubpages": "Esta página no tiene subpáginas.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "Las páginas fijadas aparecen aquí como tarjetas con sus subpáginas. Las fijan quienes pueden editar páginas.",
     "pinPage": "Fijar una página",
     "pinPickerTitle": "Fijar una página en el inicio de Docs",
-    "pinPickerEmpty": "No hay páginas para fijar. Solo se pueden fijar páginas que puede abrir cualquiera que lea estos Docs."
+    "pinPickerEmpty": "No hay páginas para fijar. Solo se pueden fijar páginas que puede abrir cualquiera que lea estos Documentos."
   },
   "collapseSidebar": "Contraer la barra lateral",
   "expandSidebar": "Expandir la barra lateral",
@@ -450,7 +450,7 @@
   "noFilterMatches": "Ninguna página coincide con estos filtros.",
   "sharedWithSome": "Compartida con algunas personas",
   "more": "Más",
-  "pinPrivateHint": "Solo se pueden fijar las páginas que puede abrir cualquiera que lea estos Docs",
+  "pinPrivateHint": "Solo se pueden fijar las páginas que puede abrir cualquiera que lea estos Documentos",
   "unlockToArchive": "Desbloquea la página para archivarla",
   "pinnedToHome": "{title} fijada en el inicio de Documentos",
   "unpinned": "{title} desfijada",

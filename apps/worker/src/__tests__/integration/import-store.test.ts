@@ -212,6 +212,12 @@ describe('holdImportJobLease', () => {
     const jobId = await claimedJob('source returned 503');
     expect(await leaseAfterARenewal(jobId)).toBeLessThan(1000);
   });
+
+  it('leaves a job whose tick has saved its progress', async () => {
+    const jobId = await claimedJob();
+    await db.update(importJob).set({ attempts: 0 }).where(eq(importJob.id, jobId));
+    expect(await leaseAfterARenewal(jobId)).toBeLessThan(1000);
+  });
 });
 
 describe('import_job source', () => {

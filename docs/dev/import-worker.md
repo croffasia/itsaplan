@@ -5,9 +5,9 @@ same claim-with-lease shape as `webhook_delivery`) and advances it by one bounde
 chunk of work per tick — a large import interleaves across many ticks rather than
 running to completion in one. It claims only a job of a source its build registered
 (`importSourceNames`), so a worker of another build with other sources can share the
-database: each job waits for a worker that reads it. A tick renews its claim while
-it runs (`holdImportJobLease`), so a long tick is not run twice; a worker that stops
-leaves the lease to expire.
+database: each job waits for a worker that reads it. While a tick runs, it renews its
+claim every 40 seconds, so a second worker cannot claim the job. The claim of a worker
+that stops expires after 120 seconds.
 
 - `canonical.ts` — the source-independent shape an adapter produces
   (`CanonicalIssue`, `CanonicalState`, ...). Plain types, no logic. Besides the

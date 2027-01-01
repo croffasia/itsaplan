@@ -63,18 +63,19 @@ let opened: string[];
 let picked: number;
 let originals: Map<string, PropertyDescriptor | undefined>;
 
-// `threads` null leaves the history to the request.
+// `threads` null leaves the history and the starred chats to the requests.
 async function renderList(sessions: ChatSession[], threads: AiChatThread[] | null) {
   client.setQueryData(qk.workspaces, []);
-  if (threads)
+  if (threads) {
     client.setQueryData(qk.chatThreads('eng.RUN'), {
       pages: [{ items: threads, nextPage: null }],
       pageParams: [0],
     });
-  client.setQueryData(qk.favoriteChatThreads('eng.RUN'), {
-    items: [thread('starred', { favorite: true, agentId: 2 })],
-    nextPage: null,
-  });
+    client.setQueryData(qk.favoriteChatThreads('eng.RUN'), {
+      items: [thread('starred', { favorite: true, agentId: 2 })],
+      nextPage: null,
+    });
+  }
   const chats = {
     sessions,
     active: sessions[0] ?? null,

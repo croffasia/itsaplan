@@ -161,6 +161,31 @@ export async function claimDueImportJobs(
   return rows as unknown as ClaimedImportJob[];
 }
 
+// Keeps the claim while its tick runs, so a second worker does not run the same step.
+// The match on attempts and lastError leaves the job alone once the tick has written
+// its result. Returns what stops the renewal.
+export function holdImportJobLease(
+  job: Pick<ClaimedImportJob, 'id' | 'attempts'>,
+  everyMs = (LEASE_SECONDS * 1000) / 3,
+): () => void {
+  const renew = async () => {
+    await db
+      .update(importJob)
+      .set({ nextAttemptAt: sql`now() + make_interval(secs => ${LEASE_SECONDS})` })
+      .where(
+        and(
+          eq(importJob.id, job.id),
+          eq(importJob.status, 'pending'),
+          eq(importJob.attempts, job.attempts),
+          isNull(importJob.lastError),
+        ),
+      );
+  };
+  // A renewal that fails is tried again at the next interval.
+  const timer = setInterval(() => void renew().catch(() => {}), everyMs);
+  return () => clearInterval(timer);
+}
+
 export function decryptImportCredential(job: ClaimedImportJob): unknown {
   if (!job.credentialCiphertext || !job.credentialIv || !job.credentialAuthTag) {
     throw new Error(`import job ${job.id} has no stored credential`);

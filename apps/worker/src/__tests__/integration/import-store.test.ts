@@ -41,6 +41,7 @@ import {
   createLocalCycleAndRecord,
   createLocalIssueAndRecord,
   createLocalAttachmentAndRecord,
+  holdImportJobLease,
   importedAttachmentPaths,
   createIssueLink,
   findImportRecord,
@@ -180,6 +181,36 @@ describe('claimDueImportJobs', () => {
 
     const claimed = await claimDueImportJobs(importSourceNames(), 50);
     expect(claimed.some((j) => j.id === jobId)).toBe(false);
+  });
+});
+
+describe('holdImportJobLease', () => {
+  async function claimedJob(lastError: string | null = null) {
+    const { projectId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    await db
+      .update(importJob)
+      .set({ status: 'pending', attempts: 1, lastError, nextAttemptAt: new Date() })
+      .where(eq(importJob.id, jobId));
+    return jobId;
+  }
+
+  async function leaseAfterARenewal(jobId: number): Promise<number> {
+    const release = holdImportJobLease({ id: jobId, attempts: 1 }, 20);
+    await Bun.sleep(200);
+    release();
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, jobId));
+    return row!.nextAttemptAt.getTime() - Date.now();
+  }
+
+  it('pushes the claim of a running tick forward', async () => {
+    const jobId = await claimedJob();
+    expect(await leaseAfterARenewal(jobId)).toBeGreaterThan(60_000);
+  });
+
+  it('leaves a job whose tick has scheduled its retry', async () => {
+    const jobId = await claimedJob('source returned 503');
+    expect(await leaseAfterARenewal(jobId)).toBeLessThan(1000);
   });
 });
 

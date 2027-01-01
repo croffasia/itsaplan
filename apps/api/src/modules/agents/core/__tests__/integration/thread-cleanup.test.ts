@@ -6,10 +6,12 @@ import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { ensureThread, buildMemory } from '../../runtime/memory';
 import { createAgent } from '#tests/helpers/agents';
+import { runThreadId } from '../../runtime/thread-ids';
 
 // Agent conversation threads live in Mastra's tables, which carry no foreign key of
 // ours, so they are deleted explicitly when what they are bound to goes away: the
-// agent, its project, the issue, or the schedule. Archiving an issue is reversible and
+// agent, its project, the issue, the page, the initiative, the schedule, or the account
+// that owns them. Archiving an issue is reversible and
 // drops none of them.
 //
 // The runtime is not exercised — a live model call would be needed to produce a thread
@@ -91,6 +93,16 @@ async function seedScheduleThread(
     'run',
   );
   return threadId;
+}
+
+async function seedRunThread(threadId: string, agent: { id: number; projects: { id: number }[] }) {
+  await ensureThread(
+    threadId,
+    'agent-bot',
+    { agentId: agent.id, projectId: agent.projects[0].id, kind: 'run' },
+    'run',
+  );
+  await seedMessage(threadId, 'agent-bot');
 }
 
 const memory = () => buildMemory(20);
@@ -235,6 +247,81 @@ describe('agent thread cleanup', () => {
     );
     const thread = await memory().getThreadById({ threadId });
     expect(thread?.metadata).toEqual({ agentId, projectId, kind: 'run', issueId: issue.id });
+  });
+
+  it("deletes a page's run threads with their messages when it is deleted", async () => {
+    const { asOwner } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+    const documents = asOwner.projects({ projectKey: 'MKT' }).documents;
+    const page = (await documents.post({ title: 'Plan' })).data!;
+    const other = (await documents.post({ title: 'Keep' })).data!;
+    const doomed = runThreadId({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      documentId: page.id,
+    });
+    const kept = runThreadId({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      documentId: other.id,
+    });
+    await seedRunThread(doomed, agent);
+    await seedRunThread(kept, agent);
+
+    // Only an archived page can be deleted.
+    const api = asOwner.documents({ documentId: page.id });
+    const archived = (await api.archive.post({ version: page.version })).data!;
+    const res = await api.delete({}, { query: { version: archived.version } });
+    expect(res.status).toBe(204);
+
+    expect(await threadExists(doomed)).toBe(false);
+    expect(await messageCount(doomed)).toBe(0);
+    expect(await threadExists(kept)).toBe(true);
+  });
+
+  it("deletes an initiative's run threads with their messages when it is deleted", async () => {
+    const { asOwner } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+    const initiatives = asOwner.projects({ projectKey: 'MKT' }).initiatives;
+    const initiativeId = (await initiatives.post({ title: 'Launch' })).data!.id;
+    const otherId = (await initiatives.post({ title: 'Keep' })).data!.id;
+    const doomed = runThreadId({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      initiativeId,
+    });
+    const kept = runThreadId({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      initiativeId: otherId,
+    });
+    await seedRunThread(doomed, agent);
+    await seedRunThread(kept, agent);
+
+    const res = await asOwner.initiatives({ initiativeId }).delete();
+    expect(res.status).toBe(204);
+
+    expect(await threadExists(doomed)).toBe(false);
+    expect(await messageCount(doomed)).toBe(0);
+    expect(await threadExists(kept)).toBe(true);
+  });
+
+  it("deletes a person's conversations when their account is deleted", async () => {
+    const { owner, asOwner } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
+    const person = await signUpTestUser({ name: 'Person' });
+    const doomed = `chat:${agent.id}:${person.userId}:t1`;
+    const kept = `chat:${agent.id}:${owner.userId}:t1`;
+    await seedChatThread(doomed, person.userId, agent);
+    await seedChatThread(kept, owner.userId, agent);
+    await seedMessage(doomed, person.userId);
+
+    const res = await asOwner.god.users({ userId: person.userId }).delete();
+    expect(res.status).toBe(204);
+
+    expect(await threadExists(doomed)).toBe(false);
+    expect(await messageCount(doomed)).toBe(0);
+    expect(await threadExists(kept)).toBe(true);
   });
 
   it("keeps an issue's run threads when it is archived", async () => {

@@ -1,6 +1,6 @@
 import { Memory } from '@mastra/memory';
 import { agentChatFavorite, agentChatUsage, db } from '@repo/db';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { appendTextPart, toolArgsText, toolText } from '../../chat-parts';
 import { deleteContextUsage } from '../../chat-usage';
 import { deleteFavorite } from '../../chat-favorites';
@@ -109,16 +109,29 @@ export async function deleteChatThread(threadId: string, resourceId: string): Pr
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Deletes every thread bound to the given agents, projects, issues or schedules, with
-// its messages, context size and stars, in the caller's transaction.
+type ThreadBinding =
+  'agentId' | 'projectId' | 'issueId' | 'scheduleId' | 'documentId' | 'initiativeId' | 'userId';
+
+function threadMatch(binding: ThreadBinding, id: number | string): SQL {
+  if (binding === 'userId') return sql`"resourceId" = ${id}`;
+  // Pages and initiatives are named only in the thread id (see thread-ids).
+  if (binding === 'documentId') return sql`starts_with(id, ${`document:${id}:`})`;
+  if (binding === 'initiativeId') return sql`starts_with(id, ${`initiative:${id}:`})`;
+  // Containment, as in Mastra's own filter, so the GIN index on metadata is used.
+  return sql`metadata @> ${JSON.stringify({ [binding]: id })}::jsonb`;
+}
+
+// Deletes every thread bound to the given agents, projects, issues, pages, initiatives or
+// schedules, or owned by the given users, with its messages, context size and stars, in the
+// caller's transaction.
 //
 // The SQL deletes from Mastra's tables directly, without Memory.deleteThread. Keep it
 // compatible with their schema (TABLE_SCHEMAS in @mastra/core) on every Mastra upgrade;
 // thread-cleanup.test.ts checks it.
 export async function deleteThreadsWhere(
   tx: Transaction,
-  binding: 'agentId' | 'projectId' | 'issueId' | 'scheduleId',
-  ids: readonly number[],
+  binding: ThreadBinding,
+  ids: readonly (number | string)[],
 ): Promise<void> {
   if (ids.length === 0) return;
   // Mastra creates its tables on first use, so an instance whose agents never ran has none.
@@ -126,9 +139,8 @@ export async function deleteThreadsWhere(
     sql`SELECT to_regclass('public.mastra_threads') IS NOT NULL AS exists`,
   );
   if (!found?.exists) return;
-  // Containment, as in Mastra's own filter, so the GIN index on metadata is used.
   const matches = sql.join(
-    ids.map((id) => sql`metadata @> ${JSON.stringify({ [binding]: id })}::jsonb`),
+    ids.map((id) => threadMatch(binding, id)),
     sql` OR `,
   );
   // Older issue threads can carry the id of the schedule that started them.

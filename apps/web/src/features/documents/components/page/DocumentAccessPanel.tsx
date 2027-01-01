@@ -16,8 +16,14 @@ import DocumentAccessOptions from './DocumentAccessOptions';
 import DocumentAccessReadOnly from './DocumentAccessReadOnly';
 import DocumentAccessSection from './DocumentAccessSection';
 import DocumentPublicLink from './DocumentPublicLink';
-import { useDisableDocumentShare, useEnableDocumentShare } from '../../services/documents.service';
+import {
+  useDisableDocumentShare,
+  useEnableDocumentShare,
+  useSharedDocumentIds,
+} from '../../services/documents.service';
 import { useDocumentLinks } from '../../context/documentLinks';
+import { useDocumentsQuery } from '@/services/documents.service';
+import { documentSubpages } from '../../utils/documentMove';
 
 export default function DocumentAccessPanel({
   spaceKey,
@@ -58,6 +64,10 @@ export default function DocumentAccessPanel({
   const parent = ancestors.at(-1);
   const inheritedFrom = parent?.id === document.parentId && parent.isPrivate ? parent : null;
   const editable = canChange && !inheritedFrom && !document.accessFromParent;
+  // Closing a page closes its subpages too, which revokes their public links.
+  const sharedIds = useSharedDocumentIds(spaceKey, hasSubpages).data;
+  const pages = useDocumentsQuery(spaceKey).data ?? [];
+  const subpageLinks = documentSubpages(document.id, pages).some((page) => sharedIds?.has(page.id));
 
   function apply(next: DocumentVisibility) {
     setPending(null);
@@ -87,7 +97,7 @@ export default function DocumentAccessPanel({
 
   function pick(next: DocumentVisibility) {
     if (next === mode) return;
-    if (next !== 'public' && document.shareToken !== null) setPending(next);
+    if (next !== 'public' && (document.shareToken !== null || subpageLinks)) setPending(next);
     else apply(next);
   }
 
@@ -107,6 +117,8 @@ export default function DocumentAccessPanel({
             memberIds={document.memberIds}
             mode={mode}
             pending={pending}
+            ownLink={document.shareToken !== null}
+            subpageLinks={subpageLinks}
             disabled={busy}
             pickerOpen={pickerOpen}
             onPickerOpenChange={setPickerOpen}

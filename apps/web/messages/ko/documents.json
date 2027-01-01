@@ -324,7 +324,9 @@
     "fromHiddenParent": "상위 페이지와 같은 접근 권한",
     "subpagesFollow": "하위 페이지도 같은 접근 권한을 받습니다.",
     "turnsOffLink": "공개 링크가 꺼집니다.",
+    "turnsOffSubpageLinks": "하위 페이지의 공개 링크가 꺼집니다.",
     "turnOffLink": "링크 끄기",
+    "turnOffLinks": "링크 끄기",
     "linkCopied": "링크가 복사되었습니다. 접근 권한이 있는 사람만 열 수 있습니다"
   },
   "publicLink": {

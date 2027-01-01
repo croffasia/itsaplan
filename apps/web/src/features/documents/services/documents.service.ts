@@ -388,11 +388,11 @@ export function useDocumentAccessCandidates(spaceKey: DocumentSpaceKey, document
 }
 
 // The ids of the pages with a live public link. The list is read per project.
-export function useSharedDocumentIds(spaceKey: DocumentSpaceKey) {
+export function useSharedDocumentIds(spaceKey: DocumentSpaceKey, enabled = true) {
   return useQuery({
     queryKey: qk.projectShares(spaceKey),
     queryFn: () => listProjectShares(spaceKey),
-    enabled: parseSpaceKey(spaceKey).kind === 'project',
+    enabled: enabled && parseSpaceKey(spaceKey).kind === 'project',
     select: (shares) => new Set(shares.documents.map((d) => d.id)),
   });
 }

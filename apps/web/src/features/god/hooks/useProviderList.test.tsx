@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
-import { LOCALES, type Locale } from '@/i18n/locales';
-import { loadMessages } from '@/i18n/messages';
+import { LOCALES } from '@/i18n/locales';
 import { useProviderList } from './useProviderList';
 
 // god's user list and user panel name each sign-in method, the instance's OIDC provider
@@ -13,25 +13,29 @@ function ProviderList({ ids }: { ids: string[] }) {
   return <>{useProviderList()(ids)}</>;
 }
 
-async function render(locale: Locale, ids: string[]) {
+const messagesDir = new URL('../../../../messages/', import.meta.url);
+
+// Each language's own file, without the English fallback of loadMessages.
+function render(locale: string, ids: string[]) {
+  const god = JSON.parse(readFileSync(new URL(`${locale}/god.json`, messagesDir), 'utf8'));
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} timeZone="UTC" messages={await loadMessages(locale)}>
+    <NextIntlClientProvider locale={locale} timeZone="UTC" messages={{ god }}>
       <ProviderList ids={ids} />
     </NextIntlClientProvider>,
   );
 }
 
 describe('useProviderList', () => {
-  it('names password, OIDC and passkey sign-in', async () => {
+  it('names password, OIDC and passkey sign-in', () => {
     assert.equal(
-      await render('en', ['credential', 'oidc', 'passkey']),
+      render('en', ['credential', 'oidc', 'passkey']),
       'Password, OpenID Connect, Passkey',
     );
   });
 
-  it('has a name for OIDC sign-in in every language', async () => {
+  it('has a name for OIDC sign-in in every language', () => {
     for (const locale of LOCALES) {
-      assert.notEqual(await render(locale, ['oidc']), 'oidc', locale);
+      assert.notEqual(render(locale, ['oidc']), 'oidc', locale);
     }
   });
 });

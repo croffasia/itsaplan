@@ -113,13 +113,13 @@ async function render(node: ReactNode) {
 }
 
 describe('useDocumentEditorActions', () => {
-  it('says why an action did nothing on a draft in conflict or out of sync', async () => {
+  it('says why an action did nothing on a draft in conflict, in error or out of sync', async () => {
     const errors: unknown[] = [];
     const error = toast.error;
     toast.error = ((message: unknown) => errors.push(message)) as typeof toast.error;
     const { useDocumentEditorActions } = await import('./useDocumentEditorActions');
     let lock: () => void = () => {};
-    function Probe({ saveState }: { saveState: 'conflict' | 'saved' }) {
+    function Probe({ saveState }: { saveState: 'conflict' | 'error' | 'saved' }) {
       const actions = useDocumentEditorActions({
         spaceKey: 'acme.MKT',
         document: { id: 1 } as ProjectDocument,
@@ -136,12 +136,14 @@ describe('useDocumentEditorActions', () => {
     try {
       await render(<Probe saveState="conflict" />);
       await act(async () => lock());
+      await render(<Probe saveState="error" />);
+      await act(async () => lock());
       await render(<Probe saveState="saved" />);
       await act(async () => lock());
     } finally {
       toast.error = error;
     }
 
-    assert.deepEqual(errors, [documents.conflict, documents.sync.error]);
+    assert.deepEqual(errors, [documents.conflict, documents.saveFailed, documents.sync.error]);
   });
 });

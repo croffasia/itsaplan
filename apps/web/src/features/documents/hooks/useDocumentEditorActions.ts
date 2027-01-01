@@ -19,8 +19,8 @@ import type { useDocumentCollaboration } from './useDocumentCollaboration';
 import type { useDocumentDraft } from './useDocumentDraft';
 
 // The writes of an open page. A versioned write runs in the action gate: it flushes the
-// editing session and saves the draft, then sends the version that came back. A draft that
-// cannot be saved blocks the write, which is reported.
+// editing session and saves the draft, then sends the version that came back. A draft in
+// conflict, in error or out of sync blocks the write, and a toast says why.
 export function useDocumentEditorActions({
   spaceKey,
   document,

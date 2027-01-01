@@ -1601,8 +1601,10 @@ body::after {
    block rather than on the editor: `auto` on the root reads only the first
    paragraph, and an empty editor gives it nothing to read, which would resolve to
    left-to-right and take the placeholder with it. An empty block is left out for
-   that reason — it follows the page instead. */
-.md-content :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th):not(.is-editor-empty) {
+   that reason — it follows the page instead. So is everything in a list item: its
+   marker follows `direction`, which `plaintext` leaves alone, so the text would sit
+   at the other edge from its marker. */
+.md-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, td, th):not(.is-editor-empty, li *) {
   unicode-bidi: plaintext;
 }
 .md-content p.is-editor-empty:first-child::before {

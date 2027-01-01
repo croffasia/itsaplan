@@ -18,10 +18,7 @@ describe('commentPreview', () => {
   });
 
   it('keeps a handle written right after code or a link', () => {
-    assert.equal(
-      commentPreview('`x`@qa__bot_ [y](https://a.b)@qa__bot_'),
-      'x@qa__bot_ y@qa__bot_',
-    );
+    assert.equal(commentPreview('`x`@qa__bot_ [y](https://a.b)@qa__bot_'), 'x@qa__bot_ y@qa__bot_');
   });
 
   it('drops the markup of bullets, inline code and links', () => {

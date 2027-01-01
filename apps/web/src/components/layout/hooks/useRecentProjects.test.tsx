@@ -95,4 +95,11 @@ describe('useRecentProjects', () => {
     await act(async () => lists.recorder!.record(3));
     assert.deepEqual(lists.list!.ids, [3]);
   });
+
+  it('replaces a stored value that is not JSON when this tab opens a project', async () => {
+    localStorage.setItem(KEY, '{');
+    await mount('tab');
+    await act(async () => lists.tab!.record(1));
+    assert.deepEqual(JSON.parse(localStorage.getItem(KEY)!), [1]);
+  });
 });

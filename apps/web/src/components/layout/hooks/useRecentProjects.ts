@@ -5,11 +5,17 @@ const CHANGE_EVENT = 'recent-projects-change';
 
 // The stored list, or null when browser storage cannot be read.
 function readStored(storageKey: string): number[] | null {
+  let raw: string | null;
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    return Array.isArray(stored) ? stored.filter(Number.isInteger) : [];
+    raw = localStorage.getItem(storageKey);
   } catch {
     return null;
+  }
+  try {
+    const stored: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(stored) ? stored.filter(Number.isInteger) : [];
+  } catch {
+    return [];
   }
 }
 
@@ -51,7 +57,7 @@ export function useRecentProjects(userId?: string) {
         localStorage.setItem(storageKey, JSON.stringify(next));
         window.dispatchEvent(new Event(CHANGE_EVENT));
       } catch {
-        // A full storage refuses the write; this tab still shows the list.
+        // A full storage refuses the write; the list stays in this instance only.
       }
     },
     [storageKey],

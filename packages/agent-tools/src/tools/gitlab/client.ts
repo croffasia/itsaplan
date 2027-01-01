@@ -1,6 +1,7 @@
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { z } from 'zod';
 import { forgeNumber } from '../../forge-number';
+import { redirectedOrigin } from '../../http';
 import type { ToolConfig } from '../../types';
 
 // GitLab REST API v4 client for gitlab.com, GitLab Self-Managed and GitLab Dedicated.
@@ -222,7 +223,15 @@ export async function gitlabRequest<T = Record<string, unknown>>(
   } catch {
     /* non-JSON error page */
   }
-  if (!res.ok) throw new GitlabError(explain(res, parsed), res.status);
+  if (!res.ok) {
+    const origin = redirectedOrigin(res, apiRoot(credential));
+    throw new GitlabError(
+      origin
+        ? `The GitLab address redirects to ${origin}, and redirects are not followed. Set the instance URL of the credential to the address GitLab answers on.`
+        : explain(res, parsed),
+      res.status,
+    );
+  }
   return parsed as T;
 }
 

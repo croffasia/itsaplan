@@ -46,13 +46,13 @@ export function SettingsScheduleRunsSheet({
     when = typeName(addedType);
   }
   const delayMin = Math.round((schedule?.delaySec ?? 0) / 60);
-  let nextRun = t('startsAtOnce');
-  if (schedule?.nextRunAt) nextRun = `${t('nextRun')}: ${formatUtc(schedule.nextRunAt)}`;
-  else if (addedType) nextRun = t('nextRunOnTrigger');
-  else if (delayMin > 0) nextRun = t('startsAfter', { minutes: delayMin });
   const active = schedule?.status === 'active' && schedule.supported;
+  let nextRun = t('startsAtOnce');
   // Nothing fires for an unsupported schedule, and a paused cron keeps a next time that does not.
   if (schedule && (!schedule.supported || (!active && schedule.nextRunAt))) nextRun = '—';
+  else if (schedule?.nextRunAt) nextRun = `${t('nextRun')}: ${formatUtc(schedule.nextRunAt)}`;
+  else if (addedType) nextRun = t('nextRunOnTrigger');
+  else if (delayMin > 0) nextRun = t('startsAfter', { minutes: delayMin });
 
   function cancel(runId?: number) {
     if (schedule) cancelRuns.mutate({ projectKey, scheduleId: schedule.id, runId });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { act, type ReactNode } from 'react';
+import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
@@ -110,11 +110,24 @@ async function settle() {
   }
 }
 
-async function render(node: ReactNode) {
+async function showDialog(moved: Partial<ProjectDocumentSummary>, parentId: number | null) {
+  const { default: DocumentMoveSpaceDialog } = await import('./DocumentMoveSpaceDialog');
   await act(async () =>
     root.render(
       <NextIntlClientProvider locale="en" messages={{ documents, common }} timeZone="UTC">
-        <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          <PathParamsContext.Provider value={{}}>
+            <AppRouterContext.Provider value={{ replace() {} } as never}>
+              <DocumentMoveSpaceDialog
+                spaceKey="acme.MKT"
+                document={moved as ProjectDocumentSummary}
+                target={{ key: 'acme.OPS', kind: 'project', name: 'Ops' } as never}
+                placement={{ parentId, previousSiblingId: null, nextSiblingId: null, position: 0 }}
+                onClose={() => {}}
+              />
+            </AppRouterContext.Provider>
+          </PathParamsContext.Provider>
+        </QueryClientProvider>
       </NextIntlClientProvider>,
     ),
   );
@@ -122,30 +135,33 @@ async function render(node: ReactNode) {
 }
 
 const page = { id: 1, parentId: null, title: 'Plan', isPrivate: true, ownerUserId: 'u1' };
+const board = { id: 2, parentId: null, title: 'Board', isPrivate: true };
 
 describe('DocumentMoveSpaceDialog', () => {
   it('says a page moved under a private parent takes its access', async () => {
-    serve({
-      '/projects/acme.MKT/documents': [page],
-      '/projects/acme.OPS/documents': [{ id: 2, parentId: null, title: 'Board', isPrivate: true }],
-    });
-    const { default: DocumentMoveSpaceDialog } = await import('./DocumentMoveSpaceDialog');
+    serve({ '/projects/acme.MKT/documents': [page], '/projects/acme.OPS/documents': [board] });
 
-    await render(
-      <PathParamsContext.Provider value={{}}>
-        <AppRouterContext.Provider value={{ replace() {} } as never}>
-          <DocumentMoveSpaceDialog
-            spaceKey="acme.MKT"
-            document={page as ProjectDocumentSummary}
-            target={{ key: 'acme.OPS', kind: 'project', name: 'Ops' } as never}
-            placement={{ parentId: 2, previousSiblingId: null, nextSiblingId: null, position: 0 }}
-            onClose={() => {}}
-          />
-        </AppRouterContext.Provider>
-      </PathParamsContext.Provider>,
-    );
+    await showDialog(page, 2);
 
     assert.match(document.body.textContent!, /It takes the access of Board/);
     assert.doesNotMatch(document.body.textContent!, /It stays private/);
+  });
+
+  it('says a public page moved under a private parent takes its access', async () => {
+    const open = { ...page, isPrivate: false };
+    serve({ '/projects/acme.MKT/documents': [open], '/projects/acme.OPS/documents': [board] });
+
+    await showDialog(open, 2);
+
+    assert.match(document.body.textContent!, /It takes the access of Board/);
+  });
+
+  it('says a private page moved to the top level stays private', async () => {
+    serve({ '/projects/acme.MKT/documents': [page], '/projects/acme.OPS/documents': [board] });
+
+    await showDialog(page, null);
+
+    assert.match(document.body.textContent!, /It stays private/);
+    assert.doesNotMatch(document.body.textContent!, /It takes the access/);
   });
 });

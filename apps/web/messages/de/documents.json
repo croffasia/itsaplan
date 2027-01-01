@@ -143,7 +143,7 @@
     "unpinned": "Sie wird von der Dokumente-Startseite gelöst.",
     "unshared": "Ihre öffentlichen Links funktionieren nicht mehr.",
     "private": "Sie bleibt privat. Nur Personen, die Dokumente in {project} lesen können, behalten den Zugriff.",
-    "takesParentAccess": "Sie übernimmt den Zugriff von <b>{title}</b>: Wer diese Seite öffnen kann, kann auch sie öffnen, alle anderen verlieren den Zugriff.",
+    "takesParentAccess": "Sie übernimmt den Zugriff von <b>{title}</b>: Wer <b>{title}</b> öffnen kann, kann auch sie öffnen, alle anderen verlieren den Zugriff.",
     "confirm": "Verschieben",
     "moved": "Nach {project} verschoben"
   },

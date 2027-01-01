@@ -5,18 +5,23 @@ export async function copyText(value: string): Promise<boolean> {
     await navigator.clipboard.writeText(value);
     return true;
   } catch {
+    // A modal dialog pulls focus back inside itself and drops the selection, so the
+    // textarea goes inside the dialog that holds focus.
+    const focused = window.document.activeElement as HTMLElement | null;
+    const host = focused?.closest('[role="dialog"], [role="alertdialog"]') ?? window.document.body;
     const input = window.document.createElement('textarea');
     input.value = value;
     input.style.position = 'fixed';
     input.style.opacity = '0';
     try {
-      window.document.body.append(input);
+      host.append(input);
       input.select();
       return window.document.execCommand('copy');
     } catch {
       return false;
     } finally {
       input.remove();
+      focused?.focus();
     }
   }
 }

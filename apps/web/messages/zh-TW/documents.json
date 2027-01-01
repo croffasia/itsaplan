@@ -336,6 +336,7 @@
     "projectPagesOnly": "僅適用於整個專案都能開啟的頁面。",
     "publicThrough": "已透過 <page>{title}</page> 公開。",
     "subpagesHint": "其下的頁面也會一併開啟。",
+    "privateSubpages": "不會開啟任何子頁面：沒有子頁面對所有人開放。",
     "noSubpages": "此頁面沒有子頁面。",
     "workItems": "顯示連結的工作項目",
     "workItemsHint": "唯讀，不含留言和人員。",

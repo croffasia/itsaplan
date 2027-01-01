@@ -336,6 +336,7 @@
     "projectPagesOnly": "프로젝트 전체가 열 수 있는 페이지에서만 사용할 수 있습니다.",
     "publicThrough": "<page>{title}</page>을(를) 통해 이미 공개되어 있습니다.",
     "subpagesHint": "이 페이지 아래의 페이지도 열립니다.",
+    "privateSubpages": "열리는 하위 페이지가 없습니다. 모두에게 열린 하위 페이지가 없습니다.",
     "noSubpages": "이 페이지에는 하위 페이지가 없습니다.",
     "workItems": "연결된 작업 표시",
     "workItemsHint": "읽기 전용이며 댓글과 사용자는 표시되지 않습니다.",

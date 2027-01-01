@@ -33,7 +33,11 @@ export default function DocumentPublicLinkSettings({
   // Linked work items open through the link, so the switch takes the right to share one.
   const canShareIssues = useDocumentPermissions().can('work_items', 'edit');
   const { data: documents } = useDocumentsQuery(spaceKey);
-  const hasSubpages = documents?.some((d) => d.parentId === document.id) ?? false;
+  const subpages = documents?.filter((d) => d.parentId === document.id) ?? [];
+  // The link walks down through public pages only.
+  let subpagesHint = t('publicLink.noSubpages');
+  if (subpages.some((page) => !page.isPrivate)) subpagesHint = t('publicLink.subpagesHint');
+  else if (document.hasSubpages) subpagesHint = t('publicLink.privateSubpages');
   const url = shareUrl(shareDocumentPath(token));
   const set = (options: ShareOptions) => void onChange(options).catch(() => undefined);
 
@@ -65,7 +69,7 @@ export default function DocumentPublicLinkSettings({
       <div className="mt-2 flex flex-col">
         <DocumentShareToggle
           label={tShare('includeSubpages')}
-          hint={hasSubpages ? t('publicLink.subpagesHint') : t('publicLink.noSubpages')}
+          hint={subpagesHint}
           checked={document.shareIncludeChildren}
           disabled={busy}
           onCheckedChange={(includeChildren) => set({ includeChildren })}

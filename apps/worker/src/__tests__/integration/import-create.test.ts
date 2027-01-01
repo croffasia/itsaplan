@@ -872,4 +872,18 @@ describe('runCreate trashed issues', () => {
       'An issue was left out: it was moved to the trash in the source during the import',
     ]);
   });
+
+  it('completes an issue this job created before the source moved it to the trash', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const localId = await seedMappedIssue(job);
+
+    await runCreate(job, readerForIssues([{ ...ISSUE, trashed: true }]), new ImportLogBuffer());
+
+    const comments = await db
+      .select({ body: issueActivity.body })
+      .from(issueActivity)
+      .where(and(eq(issueActivity.issueId, localId), eq(issueActivity.kind, 'comment')));
+    expect(comments.map((comment) => comment.body).sort()).toEqual(['First', 'Second']);
+  });
 });

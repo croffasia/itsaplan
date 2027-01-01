@@ -1,6 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, spyOn } from 'bun:test';
 import type { z } from 'zod';
 import type { CustomToolEntry } from '../../../types';
+import * as time from '../../time';
 import { instagram } from '..';
 import {
   instagramCreateComment,
@@ -22,7 +23,6 @@ import {
 } from '../media';
 import { instagramGetMentionedComment, instagramGetMentionedMedia } from '../mentions';
 import { instagramContainerStatus, instagramPublishPost } from '../publishing';
-import * as time from '../../time';
 import { verifyInstagram } from '../verify';
 
 const fetchSpy = spyOn(globalThis, 'fetch');

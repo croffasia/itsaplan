@@ -7,11 +7,17 @@ import {
   issueFieldValue,
   issueFieldOption,
 } from '@repo/db';
-import { and, eq, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, or, sql, type SQLWrapper } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { listedOrder } from '#shared/reorder';
 import { assertAssignableMember, getAssignmentEligibility } from '#modules/members/service';
-import { recordActivityForIssues, statusSide } from '#modules/issues/activity';
+import {
+  recordActivity,
+  recordActivityForIssues,
+  statusSide,
+  userSide,
+} from '#modules/issues/activity';
+import { notifyIssueChange } from '#modules/notifications/service';
 import {
   getIssues,
   readBrokenTreeLinks,
@@ -302,6 +308,9 @@ export async function deleteColumn(
       deletedPayloads = await issuePayloads(await getIssues(issueIds));
   }
 
+  const autoAssignee = target ? await columnAutoAssignee(projectId, target.id) : null;
+  let reassigned: { id: number; from: string | null }[] = [];
+
   const columnIssueIds = await db.transaction(async (tx) => {
     if (column.stateType === 'backlog') {
       // Serialize backlog deletions so concurrent requests cannot remove the last two.
@@ -321,6 +330,31 @@ export async function deleteColumn(
     if (opts.mode === 'move') {
       // Neither the WIP limit nor the closed-checklist rule is checked: a column with
       // many issues could then never be deleted.
+      if (autoAssignee) {
+        // Archived issues are off the board and keep who worked on them.
+        reassigned = await tx
+          .select({ id: issue.id, from: issue.assigneeUserId })
+          .from(issue)
+          .where(
+            and(
+              eq(issue.columnId, columnId),
+              isNull(issue.archivedAt),
+              or(isNull(issue.assigneeUserId), ne(issue.assigneeUserId, autoAssignee)),
+            ),
+          )
+          .for('update');
+        if (reassigned.length) {
+          await tx
+            .update(issue)
+            .set({ assigneeUserId: autoAssignee })
+            .where(
+              inArray(
+                issue.id,
+                reassigned.map((r) => r.id),
+              ),
+            );
+        }
+      }
       rows = await tx
         .update(issue)
         .set({ columnId: opts.targetColumnId, updatedAt: sql`now()` })
@@ -347,6 +381,25 @@ export async function deleteColumn(
       { action: 'status', from: statusSide(column), to: statusSide(target) },
       actorUserId,
     );
+    if (reassigned.length) {
+      const to = await userSide(autoAssignee);
+      for (const { id, from } of reassigned) {
+        const [entry] = await recordActivity(
+          id,
+          [{ action: 'assignee', from: await userSide(from), to }],
+          actorUserId,
+        );
+        await notifyIssueChange({
+          projectId,
+          issueId: id,
+          actorUserId: actorUserId ?? null,
+          assignedUserId: autoAssignee,
+          assignedActivityId: entry?.id ?? null,
+        });
+      }
+      const assigned = () => getIssues(reassigned.map((r) => r.id));
+      await emitIssueEvents(projectId, 'issue.assigned', assigned, actorUserId);
+    }
     const moved = () => getIssues(columnIssueIds);
     await emitIssueEvents(projectId, 'issue.updated', moved, actorUserId);
     await emitIssueEvents(projectId, 'issue.state_changed', moved, actorUserId);

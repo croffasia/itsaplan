@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
-import { addProjectMember } from '#tests/helpers/members';
+import { addProjectMember, joinProject } from '#tests/helpers/members';
 import { createAgent, teamOf } from '#tests/helpers/agents';
 import { resetDb } from '#tests/helpers/db';
 
 // A column's auto-assignee: the member every issue entering it is assigned to,
 // replacing whoever held it. Applied by the store, so it covers every move — a
-// board drag, an issue patch, the bulk update the board's multi-select uses, and
-// an issue created in the column.
+// board drag, an issue patch, the bulk update the board's multi-select uses, an
+// issue created in the column, and a column deleted with its issues moved.
 
 async function setupProject() {
   const owner = await signUpTestUser();
@@ -234,6 +234,48 @@ describe('column auto-assignee', () => {
         .projects({ projectKey: 'MKT' })
         .issues.post({ columnId: progress.id, title: 'Task', assigneeUserId: ownerId });
       expect(created.data).toMatchObject({ assigneeUserId: ownerId });
+    });
+  });
+
+  describe('deleting a column with its issues moved', () => {
+    it('assigns the issues on the way in, and leaves archived and already-assigned ones alone', async () => {
+      const { asOwner, ownerId } = await setupProject();
+      const member = await joinProject(asOwner, 'MKT');
+      const todo = await columnByName(asOwner, 'Todo');
+      const progress = await columnByName(asOwner, 'In Progress');
+      await setAutoAssignee(asOwner, progress.id, member.userId);
+      const open = (await createIssue(asOwner, todo.id, 'Open')).data!.id;
+      const kept = (await createIssue(asOwner, todo.id, 'Kept')).data!.id;
+      await asOwner.issues({ issueId: kept }).patch({ assigneeUserId: member.userId });
+      const archived = (await createIssue(asOwner, todo.id, 'Archived')).data!.id;
+      await asOwner.issues({ issueId: archived }).patch({ assigneeUserId: ownerId });
+      await asOwner.issues({ issueId: archived }).archive.post();
+      const hook = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .webhooks.post({ url: 'https://example.com/hook', events: ['issue.assigned'] })
+      ).data!.id;
+
+      const deleted = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: todo.id })
+        .delete({ mode: 'move', targetColumnId: progress.id });
+      expect(deleted.status).toBe(204);
+
+      expect((await asOwner.issues({ issueId: open }).get()).data).toMatchObject({
+        columnId: progress.id,
+        assigneeUserId: member.userId,
+      });
+      expect((await asOwner.issues({ issueId: archived }).get()).data).toMatchObject({
+        columnId: progress.id,
+        assigneeUserId: ownerId,
+      });
+      const feed = (await asOwner.issues({ issueId: open }).feed.get({ query: {} })).data!;
+      expect(feed.items).toContainEqual(expect.objectContaining({ action: 'assignee' }));
+      const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
+      expect(inbox).toContainEqual(expect.objectContaining({ type: 'assigned', issueId: open }));
+      const sent = (await asOwner.webhooks({ webhookId: hook }).deliveries.get()).data!.items;
+      expect(sent.map((d) => (d.payload as { data: { id: number } }).data.id)).toEqual([open]);
     });
   });
 

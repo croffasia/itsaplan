@@ -1,6 +1,7 @@
 import type { Cycle, CycleStatus } from '@/lib/api/endpoints/cycles';
-import { addDays, daysBetween, parseDate } from '@/utils/dates';
+import { addDays, daysBetween, parseDate, toDateStr } from '@/utils/dates';
 import { cycleSpan, cycleToday } from '@/utils/cycleDates';
+import { occupiedUntil } from '@/utils/cycleRanges';
 
 // The cycle's length in days, both ends counted. 0 when a date does not parse.
 export function cycleLength(cycle: Cycle): number {
@@ -31,8 +32,10 @@ export function movableEnds(status: CycleStatus): { move: boolean; start: boolea
 export function dateWindow(cycles: Cycle[], cycle: Cycle): { from: Date | null; to: Date | null } {
   const others = cycles.filter((c) => c.id !== cycle.id);
   const before = others
-    .filter((c) => c.endDate < cycle.startDate)
-    .map((c) => c.endDate)
+    .map(occupiedUntil)
+    .filter((end) => end !== null)
+    .map(toDateStr)
+    .filter((end) => end < cycle.startDate)
     .sort();
   const after = others
     .filter((c) => c.startDate > cycle.endDate)

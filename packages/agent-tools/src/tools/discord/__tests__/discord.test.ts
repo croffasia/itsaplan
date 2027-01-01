@@ -230,6 +230,7 @@ describe('discord', () => {
       }),
     ).rejects.toThrow(/threadId 55.*No access/);
   });
+
   it('turns an error code into what to do about it', async () => {
     respond({ body: { code: 50013, message: 'Missing Permissions' }, status: 403 });
     await expect(discordSendMessage.execute(credential, { text: 'hi' })).rejects.toThrow(

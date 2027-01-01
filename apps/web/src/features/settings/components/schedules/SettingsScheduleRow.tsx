@@ -246,7 +246,9 @@ export function SettingsScheduleRow({
 
 function NextRun({ schedule }: { schedule: AgentSchedule }) {
   const t = useTranslations('settings.schedules');
-  if (!schedule.supported) return <span className="text-xs text-muted-foreground">—</span>;
+  // A paused cron schedule keeps its next time, which does not fire.
+  const idle = schedule.status === 'paused' && schedule.nextRunAt != null;
+  if (!schedule.supported || idle) return <span className="text-xs text-muted-foreground">—</span>;
   if (schedule.nextRunAt) return formatUtc(schedule.nextRunAt);
   return (
     <span className="text-xs whitespace-normal text-muted-foreground">

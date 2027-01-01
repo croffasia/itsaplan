@@ -50,6 +50,9 @@ export function SettingsScheduleRunsSheet({
   if (schedule?.nextRunAt) nextRun = `${t('nextRun')}: ${formatUtc(schedule.nextRunAt)}`;
   else if (addedType) nextRun = t('nextRunOnTrigger');
   else if (delayMin > 0) nextRun = t('startsAfter', { minutes: delayMin });
+  const active = schedule?.status === 'active' && schedule.supported;
+  // Nothing fires for an unsupported schedule, and a paused cron keeps a next time that does not.
+  if (schedule && (!schedule.supported || (!active && schedule.nextRunAt))) nextRun = '—';
 
   function cancel(runId?: number) {
     if (schedule) cancelRuns.mutate({ projectKey, scheduleId: schedule.id, runId });
@@ -65,10 +68,10 @@ export function SettingsScheduleRunsSheet({
               {schedule?.name}
             </span>
             <Badge
-              variant={schedule?.status === 'active' ? 'secondary' : 'outline'}
+              variant={active ? 'secondary' : 'outline'}
               className="shrink-0 px-1.5 py-0 text-[10px] font-medium"
             >
-              {t(schedule?.status === 'active' ? 'statusActive' : 'statusPaused')}
+              {t(active ? 'statusActive' : 'statusPaused')}
             </Badge>
           </div>
           <SheetDescription className="flex flex-wrap items-center gap-x-2 text-xs">

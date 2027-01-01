@@ -54,7 +54,8 @@ export default function DocumentPageProperties({
   const workItemCount = workItems.data?.length ?? 0;
   const AccessIcon = DOCUMENT_ACCESS_ICON[document.visibility];
   const accessLabel = {
-    public: space && space.kind !== 'project' ? space.name : t('projectAccess'),
+    public:
+      space && space.kind !== 'project' ? <span dir="auto">{space.name}</span> : t('projectAccess'),
     private: t('access.state.private'),
     restricted: t('peopleCount', { count: document.memberIds.length + 1 }),
   }[document.visibility];

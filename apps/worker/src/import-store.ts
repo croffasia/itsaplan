@@ -75,6 +75,7 @@ import { AttachmentRejectedError } from './attachment-download';
 import { fitDates } from './cycle-overlap';
 import { SourceNumberTakenError } from './import-retry';
 import { statusStretches, type ImportedStatusChange } from './status-history';
+import { isCalendarDay } from './source-day';
 import type { SourceProject } from './reader';
 
 export { AttachmentRejectedError };
@@ -1391,7 +1392,7 @@ export async function setIssueCustomFieldValue(
       break;
     case 'date': {
       const day = String(value).slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+      if (!isCalendarDay(day)) return;
       column = { valueDate: day };
       break;
     }

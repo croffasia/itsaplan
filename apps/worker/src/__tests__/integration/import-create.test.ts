@@ -453,6 +453,48 @@ describe('runCreate', () => {
     ).toHaveLength(0);
   });
 
+  it('leaves out a time entry on a day that does not exist', async () => {
+    const job = await makeCreateJob();
+    const email = `ada-${job.id}@example.test`;
+    await addProjectMember(job.projectId, email);
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const reader = readerForIssues([ISSUE]);
+    reader.listIssueComments = async () => [];
+    const entry = { authorEmail: email, minutes: 30, note: null };
+    reader.listIssueWorklogs = async () => [
+      { ...entry, sourceId: 'w-feb-30', spentOn: '2026-02-30' },
+      { ...entry, sourceId: 'w-leap-day', spentOn: '2028-02-29' },
+    ];
+
+    await runCreate(job, reader, new ImportLogBuffer());
+
+    const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    const worklogs = await db
+      .select({ spentOn: issueWorklog.spentOn })
+      .from(issueWorklog)
+      .where(eq(issueWorklog.issueId, created!.id));
+    expect(worklogs).toEqual([{ spentOn: '2028-02-29' }]);
+  });
+
+  it('leaves out a date field value on a day that does not exist', async () => {
+    const job = await makeCreateJob();
+    const dated = { ...ISSUE, customFields: [{ fieldSourceId: 'f-review', value: '2026-02-30' }] };
+    await insertDiscoveredIds(job.id, 'issue', [dated.sourceId]);
+    await insertDiscoveredIds(job.id, 'custom_field', ['f-review']);
+    const reader = readerForIssues([dated]);
+    reader.listIssueComments = async () => [];
+    reader.listCustomFields = async () => [
+      { sourceId: 'f-review', name: 'Review on', fieldType: 'date', options: [] },
+    ];
+
+    await runCreate(job, reader, new ImportLogBuffer());
+
+    const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    expect(
+      await db.select().from(issueFieldValue).where(eq(issueFieldValue.issueId, created!.id)),
+    ).toHaveLength(0);
+  });
+
   it('creates issue types, initiatives, estimates, time entries and the other field types', async () => {
     const job = await makeCreateJob();
     const adaEmail = `ada-${job.id}@example.test`;

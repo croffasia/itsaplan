@@ -52,7 +52,7 @@
   "brandSubtitle": "在看板中規劃工作項目。登入後開啟你的專案。",
   "hotkeys": {
     "pressKeys": "請按鍵",
-    "needsModifier": "請包含 ⌘/Ctrl：此快速鍵在輸入時也會生效。",
+    "needsModifier": "請包含 ⌘/Ctrl，不含 ⌥/Alt：此快速鍵在輸入時也會生效。",
     "fixed": "無法更改",
     "changeShortcut": "更改快捷鍵：{command}",
     "resetShortcut": "重設快捷鍵：{command}",

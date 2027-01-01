@@ -52,7 +52,7 @@
   "brandSubtitle": "Organisez vos tickets sur un tableau. Connectez-vous pour ouvrir vos projets.",
   "hotkeys": {
     "pressKeys": "Appuyez sur les touches",
-    "needsModifier": "Incluez ⌘/Ctrl : ce raccourci fonctionne aussi pendant la saisie.",
+    "needsModifier": "Incluez ⌘/Ctrl, sans ⌥/Alt : ce raccourci fonctionne aussi pendant la saisie.",
     "fixed": "Non modifiable",
     "changeShortcut": "Modifier le raccourci : {command}",
     "resetShortcut": "Réinitialiser le raccourci : {command}",

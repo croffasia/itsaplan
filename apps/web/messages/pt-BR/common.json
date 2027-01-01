@@ -52,7 +52,7 @@
   "brandSubtitle": "Planeje issues em um quadro. Entre para abrir seus projetos.",
   "hotkeys": {
     "pressKeys": "Pressione as teclas",
-    "needsModifier": "Inclua ⌘/Ctrl: este atalho também funciona enquanto você digita.",
+    "needsModifier": "Inclua ⌘/Ctrl, sem ⌥/Alt: este atalho também funciona enquanto você digita.",
     "fixed": "Não pode ser alterado",
     "changeShortcut": "Alterar atalho: {command}",
     "resetShortcut": "Redefinir atalho: {command}",

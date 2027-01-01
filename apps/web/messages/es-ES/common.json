@@ -52,7 +52,7 @@
   "brandSubtitle": "Planifica tickets en un tablero. Inicia sesión para abrir tus proyectos.",
   "hotkeys": {
     "pressKeys": "Pulsa las teclas",
-    "needsModifier": "Incluye ⌘/Ctrl: este atajo también funciona mientras escribes.",
+    "needsModifier": "Incluye ⌘/Ctrl, sin ⌥/Alt: este atajo también funciona mientras escribes.",
     "fixed": "No se puede cambiar",
     "changeShortcut": "Cambiar atajo: {command}",
     "resetShortcut": "Restablecer atajo: {command}",

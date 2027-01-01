@@ -441,6 +441,13 @@ export function useDisableDocumentShare(spaceKey: string, documentId: number) {
   return useDocumentShareMutation(spaceKey, documentId, () => disableDocumentShare(documentId));
 }
 
+// One confirmation turns off the links of a page and of its subpages.
+export function useDisableDocumentShares(spaceKey: string, documentId: number) {
+  return useDocumentShareMutation(spaceKey, documentId, (documentIds: number[]) =>
+    Promise.all(documentIds.map((id) => disableDocumentShare(id))),
+  );
+}
+
 export function useSetDocumentLocked(spaceKey: string | null) {
   return useDocumentMutation(
     spaceKey,

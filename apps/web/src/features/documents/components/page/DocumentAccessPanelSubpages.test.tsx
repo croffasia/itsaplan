@@ -92,12 +92,16 @@ afterEach(async () => {
 });
 
 // Answers each API path from `routes`, and 404 for any other. A route may hold a promise.
+// Returns the requests sent, as "METHOD /path".
 function serve(routes: Record<string, unknown>) {
-  globalThis.fetch = (async (input: string | URL | Request) => {
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input), 'http://api.test');
+    requests.push(`${init?.method ?? 'GET'} ${url.pathname}`);
     const body = await routes[url.pathname];
     return new Response(JSON.stringify(body ?? {}), { status: body === undefined ? 404 : 200 });
   }) as typeof fetch;
+  return requests;
 }
 
 async function settle() {
@@ -220,5 +224,24 @@ describe('DocumentAccessPanel', () => {
     answer(pages);
     await settle();
     assert.equal(radio(documents.access.onlyYou).disabled, false);
+  });
+
+  it('turns off the links of subpages before opening the people picker', async () => {
+    const requests = serve({
+      '/projects/acme.MKT/shares': { documents: [{ id: 2 }] },
+      '/projects/acme.MKT/documents': pages,
+      '/documents/2/share': {},
+    });
+    const changes = await renderPanel(page);
+
+    await act(async () => radio(documents.access.specificPeople).click());
+    const turnOff = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === documents.access.turnOffLinks,
+    )!;
+    await act(async () => turnOff.click());
+    await settle();
+
+    assert.ok(requests.includes('DELETE /documents/2/share'));
+    assert.deepEqual(changes, []);
   });
 });

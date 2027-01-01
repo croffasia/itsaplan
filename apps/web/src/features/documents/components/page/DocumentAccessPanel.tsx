@@ -19,6 +19,7 @@ import DocumentAccessSection from './DocumentAccessSection';
 import DocumentPublicLink from './DocumentPublicLink';
 import {
   useDisableDocumentShare,
+  useDisableDocumentShares,
   useEnableDocumentShare,
   useSharedDocumentIds,
 } from '../../services/documents.service';
@@ -52,7 +53,8 @@ export default function DocumentAccessPanel({
   const links = useDocumentLinks();
   const enable = useEnableDocumentShare(spaceKey, document.id);
   const disable = useDisableDocumentShare(spaceKey, document.id);
-  const busy = disabled || enable.isPending || disable.isPending;
+  const disableLinks = useDisableDocumentShares(spaceKey, document.id);
+  const busy = disabled || enable.isPending || disable.isPending || disableLinks.isPending;
   const tShare = useTranslations('common.share');
   // "Specific people" changes the audience only after the owner adds someone.
   const [draft, setDraft] = useState<DocumentVisibility | null>(null);
@@ -69,7 +71,10 @@ export default function DocumentAccessPanel({
   const sharedIds = shares.data;
   const pagesQuery = useDocumentsQuery(spaceKey);
   const pages = pagesQuery.data ?? [];
-  const subpageLinks = documentSubpages(document.id, pages).some((page) => sharedIds?.has(page.id));
+  const linkedSubpages = documentSubpages(document.id, pages).filter((page) =>
+    sharedIds?.has(page.id),
+  );
+  const subpageLinks = linkedSubpages.length > 0;
 
   function apply(next: DocumentVisibility) {
     setPending(null);
@@ -88,10 +93,12 @@ export default function DocumentAccessPanel({
 
   function confirm() {
     if (!pending) return;
-    // Private is saved immediately and revokes the link in the same operation.
+    // Private is saved immediately and revokes the links in the same operation.
     // Picking people is a draft, so honor the confirmed revocation first.
-    if (pending === 'restricted' && document.shareToken !== null) {
-      disable.mutate(undefined, { onSuccess: () => apply('restricted') });
+    if (pending === 'restricted') {
+      const ids = linkedSubpages.map((page) => page.id);
+      if (document.shareToken !== null) ids.unshift(document.id);
+      disableLinks.mutate(ids, { onSuccess: () => apply('restricted') });
       return;
     }
     apply(pending);

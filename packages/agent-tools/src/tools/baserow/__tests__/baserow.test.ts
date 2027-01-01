@@ -72,7 +72,7 @@ describe('baserow client', () => {
     await expect(baserowRequest(credential, 'GET', 'x')).rejects.toThrow('Check the instance URL');
   });
 
-  it('names SSRF_ALLOWED_HOSTS when the address is refused', async () => {
+  it('names SSRF_ALLOWED_HOSTS only when a private address is refused', async () => {
     pinnedFetch.mockImplementation(async () => {
       throw new PrivateAddressError('url must not point to a private or local address');
     });

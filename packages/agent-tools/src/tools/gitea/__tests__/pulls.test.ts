@@ -7,8 +7,8 @@ const pinnedFetch = mock(
 );
 mock.module('@repo/net', () => ({
   pinnedFetch,
-  ResponseTooLargeError,
   PrivateAddressError,
+  ResponseTooLargeError,
   UrlNotAllowedError,
 }));
 

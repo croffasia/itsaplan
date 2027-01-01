@@ -19,7 +19,7 @@
     "mergedHeading": "Mesclado e movido",
     "mergedRoles": "{count, plural, one {# função padrão duplicada virou uma} other {# funções padrão duplicadas viraram uma}}",
     "mergedTools": "{count, plural, one {# ferramenta configurada duplicada virou uma} other {# ferramentas configuradas duplicadas viraram uma}}",
-    "movedInvites": "{count, plural, one {# convite pendente movido para o time} other {# convites pendentes movidos para o time}}",
+    "movedInvites": "{count, plural, one {# convite movido para o time} other {# convites movidos para o time}}",
     "notificationsHeading": "Provedores de notificação",
     "notificationsBody": "Um time mantém uma configuração de provedor de notificação, então a salva por último foi mantida. Reinsira as configurações de: {projects}."
   }

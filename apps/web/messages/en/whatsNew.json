@@ -19,7 +19,7 @@
     "mergedHeading": "Merged and moved",
     "mergedRoles": "{count, plural, one {# duplicate default role became one} other {# duplicate default roles became one}}",
     "mergedTools": "{count, plural, one {# duplicate configured tool became one} other {# duplicate configured tools became one}}",
-    "movedInvites": "{count, plural, one {# pending invite moved to the team} other {# pending invites moved to the team}}",
+    "movedInvites": "{count, plural, one {# invite moved to the team} other {# invites moved to the team}}",
     "notificationsHeading": "Notification providers",
     "notificationsBody": "A team keeps one notification provider configuration, so the one saved last was kept. Re-enter the settings for: {projects}."
   }

@@ -19,7 +19,7 @@
     "mergedHeading": "已合并与迁移",
     "mergedRoles": "{count, plural, other {# 个重复的默认角色合并为一个}}",
     "mergedTools": "{count, plural, other {# 个重复的已配置工具合并为一个}}",
-    "movedInvites": "{count, plural, other {# 个待处理邀请已迁移到团队}}",
+    "movedInvites": "{count, plural, other {# 个邀请已迁移到团队}}",
     "notificationsHeading": "通知服务商",
     "notificationsBody": "团队只保留一份通知服务商配置，因此保留了最后保存的一份。请为以下项目重新填写设置：{projects}。"
   }

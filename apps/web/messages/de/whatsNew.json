@@ -19,7 +19,7 @@
     "mergedHeading": "Zusammengeführt und verschoben",
     "mergedRoles": "{count, plural, one {# doppelte Standardrolle wurde eine} other {# doppelte Standardrollen wurden eine}}",
     "mergedTools": "{count, plural, one {# doppeltes konfiguriertes Werkzeug wurde eines} other {# doppelte konfigurierte Werkzeuge wurden eines}}",
-    "movedInvites": "{count, plural, one {# ausstehende Einladung ins Team verschoben} other {# ausstehende Einladungen ins Team verschoben}}",
+    "movedInvites": "{count, plural, one {# Einladung ins Team verschoben} other {# Einladungen ins Team verschoben}}",
     "notificationsHeading": "Benachrichtigungsanbieter",
     "notificationsBody": "Ein Team verwaltet eine Benachrichtigungsanbieter-Konfiguration, daher wurde die zuletzt gespeicherte beibehalten. Geben Sie die Einstellungen erneut ein für: {projects}."
   }

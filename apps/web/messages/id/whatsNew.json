@@ -19,7 +19,7 @@
     "mergedHeading": "Digabung dan dipindahkan",
     "mergedRoles": "{count, plural, one {# peran bawaan duplikat digabung menjadi satu} other {# peran bawaan duplikat digabung menjadi satu}}",
     "mergedTools": "{count, plural, one {# alat terkonfigurasi duplikat digabung menjadi satu} other {# alat terkonfigurasi duplikat digabung menjadi satu}}",
-    "movedInvites": "{count, plural, one {# undangan tertunda dipindahkan ke tim} other {# undangan tertunda dipindahkan ke tim}}",
+    "movedInvites": "{count, plural, one {# undangan dipindahkan ke tim} other {# undangan dipindahkan ke tim}}",
     "notificationsHeading": "Penyedia notifikasi",
     "notificationsBody": "Sebuah tim menyimpan satu konfigurasi penyedia notifikasi, sehingga konfigurasi yang terakhir disimpan tetap dipertahankan. Masukkan kembali pengaturan untuk: {projects}."
   }

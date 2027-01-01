@@ -19,7 +19,7 @@
     "mergedHeading": "Uniti e spostati",
     "mergedRoles": "{count, plural, one {# ruolo predefinito duplicato è diventato uno} other {# ruoli predefiniti duplicati sono diventati uno}}",
     "mergedTools": "{count, plural, one {# tool configurato duplicato è diventato uno} other {# tool configurati duplicati sono diventati uno}}",
-    "movedInvites": "{count, plural, one {# invito pendente spostato nel team} other {# inviti pendenti spostati nel team}}",
+    "movedInvites": "{count, plural, one {# invito spostato nel team} other {# inviti spostati nel team}}",
     "notificationsHeading": "Provider di notifica",
     "notificationsBody": "Un team conserva una sola configurazione del provider di notifica, quindi è stata mantenuta quella salvata per ultima. Rileva le impostazioni per: {projects}."
   }

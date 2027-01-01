@@ -289,6 +289,7 @@
     "mentionAgents": "AI 에이전트",
     "link": "링크",
     "linkPlaceholder": "링크를 붙여넣거나 입력하세요",
+    "linkRefused": "이 주소는 사용할 수 없습니다. 웹 주소는 https:// 또는 http://로 시작합니다.",
     "applyLink": "적용",
     "open": "열기",
     "heading1": "제목 1",

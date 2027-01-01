@@ -289,6 +289,7 @@
     "mentionAgents": "Agents",
     "link": "Lien",
     "linkPlaceholder": "Collez ou saisissez un lien",
+    "linkRefused": "Impossible d’utiliser cette adresse. Une adresse web commence par https:// ou http://.",
     "applyLink": "Appliquer",
     "open": "Ouvrir",
     "heading1": "Titre 1",

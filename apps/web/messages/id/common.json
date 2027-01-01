@@ -289,6 +289,7 @@
     "mentionAgents": "Agen",
     "link": "Tautan",
     "linkPlaceholder": "Tempel atau ketik tautan",
+    "linkRefused": "Alamat ini tidak dapat digunakan. Alamat web diawali https:// atau http://.",
     "applyLink": "Terapkan",
     "open": "Buka",
     "heading1": "Judul 1",

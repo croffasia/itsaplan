@@ -289,6 +289,7 @@
     "mentionAgents": "代理",
     "link": "連結",
     "linkPlaceholder": "貼上或輸入連結",
+    "linkRefused": "無法使用此網址。網址以 https:// 或 http:// 開頭。",
     "applyLink": "套用",
     "open": "開啟",
     "heading1": "標題 1",

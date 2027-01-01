@@ -289,6 +289,7 @@
     "mentionAgents": "الوكلاء",
     "link": "رابط",
     "linkPlaceholder": "الصق رابطًا أو اكتبه",
+    "linkRefused": "لا يمكن استخدام هذا العنوان. يبدأ عنوان الويب بـ https:// أو http://.",
     "applyLink": "تطبيق",
     "open": "فتح",
     "heading1": "عنوان 1",

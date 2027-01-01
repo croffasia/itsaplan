@@ -13,22 +13,25 @@ export default function EditorLinkForm({ editor, onDone }: { editor: Editor; onD
   const [url, setUrl] = useState(
     () => ((image ? image.attrs.href : editor.getAttributes('link').href) as string | null) ?? '',
   );
+  const [refused, setRefused] = useState(false);
 
   return (
     <form
-      className="flex items-center gap-1"
+      className="flex max-w-96 flex-wrap items-center gap-1"
       onSubmit={(event) => {
         event.preventDefault();
         const href = url.trim();
+        // An image link is held to the address rule setLink applies to a text link.
+        if (href && !(image ? isSafeLinkHref(href) : editor.can().setLink({ href }))) {
+          setRefused(true);
+          return;
+        }
         if (image) {
-          // The address setLink would refuse is refused here too.
-          if (!href || isSafeLinkHref(href)) {
-            editor
-              .chain()
-              .focus()
-              .updateAttributes('image', { href: href || null })
-              .run();
-          }
+          editor
+            .chain()
+            .focus()
+            .updateAttributes('image', { href: href || null })
+            .run();
         } else {
           const chain = editor.chain().focus().extendMarkRange('link');
           if (href) chain.setLink({ href }).run();
@@ -45,7 +48,11 @@ export default function EditorLinkForm({ editor, onDone }: { editor: Editor; onD
         value={url}
         aria-label={t('linkUrl')}
         placeholder={t('linkPlaceholder')}
-        onChange={(event) => setUrl(event.target.value)}
+        aria-invalid={refused}
+        onChange={(event) => {
+          setUrl(event.target.value);
+          setRefused(false);
+        }}
         onKeyDown={(event) => {
           if (event.key !== 'Escape') return;
           event.preventDefault();
@@ -58,6 +65,11 @@ export default function EditorLinkForm({ editor, onDone }: { editor: Editor; onD
       <Button type="submit" size="sm" className="h-7">
         {t('applyLink')}
       </Button>
+      {refused && (
+        <p role="alert" className="w-full px-2 pb-0.5 text-xs text-destructive">
+          {t('linkRefused')}
+        </p>
+      )}
     </form>
   );
 }

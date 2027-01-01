@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Non è stato possibile rimuovere la passkey.",
     "description": "Come accedi a {email}.",
     "empty": "Nessuna passkey. Aggiungine una per accedere senza password.",
-    "thisDevice": "Questo dispositivo",
+    "singleDevice": "Un solo dispositivo",
     "deleteWarning": "Non potrai più accedere con questa passkey. Non è possibile annullare.",
     "passkeyFallback": "Passkey",
     "passkeysLoadFailed": "Non è stato possibile caricare le passkey.",

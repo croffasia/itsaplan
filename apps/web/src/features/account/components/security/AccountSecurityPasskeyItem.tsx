@@ -35,9 +35,10 @@ export default function AccountSecurityPasskeyItem({
       <ItemContent>
         <ItemTitle className="flex items-center gap-2">
           {passkeyLabel(passkey, t('passkeyFallback'))}
+          {/* WebAuthn tells only whether a passkey can be synced, not which device holds it. */}
           {passkey.deviceType === 'singleDevice' && (
             <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-normal">
-              {t('thisDevice')}
+              {t('singleDevice')}
             </Badge>
           )}
         </ItemTitle>

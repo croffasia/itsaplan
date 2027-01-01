@@ -37,7 +37,7 @@
     "removePasskeyFailed": "無法移除通行金鑰。",
     "description": "管理 {email} 的登入方式。",
     "empty": "暫無通行金鑰。新增一個即可免密碼登入。",
-    "thisDevice": "此裝置",
+    "singleDevice": "單一裝置",
     "deleteWarning": "移除後將無法再使用此通行金鑰登入。此操作無法復原。",
     "passkeyFallback": "通行金鑰",
     "passkeysLoadFailed": "無法載入通行金鑰。",

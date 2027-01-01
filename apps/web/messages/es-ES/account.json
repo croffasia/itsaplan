@@ -37,7 +37,7 @@
     "removePasskeyFailed": "No se ha podido quitar el passkey.",
     "description": "Cómo inicias sesión en {email}.",
     "empty": "Todavía no hay passkeys. Añade uno para iniciar sesión sin contraseña.",
-    "thisDevice": "Este dispositivo",
+    "singleDevice": "Un solo dispositivo",
     "deleteWarning": "Ya no podrás iniciar sesión con este passkey. No se puede deshacer.",
     "passkeyFallback": "Passkey",
     "passkeysLoadFailed": "No se han podido cargar los passkeys.",

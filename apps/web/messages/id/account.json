@@ -37,7 +37,7 @@
     "removePasskeyFailed": "Gagal menghapus passkey.",
     "description": "Cara Anda masuk ke {email}.",
     "empty": "Belum ada passkey. Tambahkan passkey untuk masuk tanpa kata sandi.",
-    "thisDevice": "Perangkat ini",
+    "singleDevice": "Satu perangkat",
     "deleteWarning": "Anda tidak akan dapat masuk lagi dengan passkey ini. Tindakan ini tidak dapat dibatalkan.",
     "passkeyFallback": "Passkey",
     "passkeysLoadFailed": "Gagal memuat passkey.",

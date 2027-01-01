@@ -103,8 +103,8 @@ database: each job waits for a worker that reads it.
   redirect) is refused before its body is read, and one that runs past the
   size limit is cut off there (`attachment-download.ts`): Linear reports no
   size, so that is its only size check. A rejected attachment
-  (`AttachmentRejectedError`: size, type, quota, or a refusal from the file
-  host) is skipped with a warning in the job's log. Any other error fails the tick, including an
+  (`AttachmentRejectedError`: size, type, quota, a deleted issue or
+  initiative, or a refusal from the file host) is skipped with a warning in the job's log. Any other error fails the tick, including an
   SSRF refusal (`UrlNotAllowedError`), a network error and a Plane resolve
   failure. The cursor is saved after the whole chunk, so the next tick repeats
   that chunk, and `MAX_ATTEMPTS` failed ticks in a row fail the job.

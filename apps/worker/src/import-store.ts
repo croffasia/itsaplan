@@ -1210,9 +1210,12 @@ async function openIssueHistory(
 
 export async function setIssueLabels(issueId: number, labelIds: number[]): Promise<void> {
   if (labelIds.length === 0) return;
+  // A label the job created may have been deleted since.
+  const held = await db.select({ id: label.id }).from(label).where(inArray(label.id, labelIds));
+  if (held.length === 0) return;
   await db
     .insert(issueLabel)
-    .values(labelIds.map((labelId) => ({ issueId, labelId })))
+    .values(held.map(({ id }) => ({ issueId, labelId: id })))
     .onConflictDoNothing();
 }
 
@@ -1604,7 +1607,6 @@ export async function findProjectMemberUserId(
 export type AttachmentOwner = { issueId: number } | { initiativeId: number };
 
 export type NewLocalAttachment = {
-  projectId: number;
   filename: string;
   contentType: string;
   bytes: Buffer;
@@ -1714,9 +1716,17 @@ export async function createLocalAttachmentAndRecord(
   // An initiative's files belong to no project: those of its workspace share one quota of
   // a project's size, as the api's upload route counts them.
   let workspaceId: number | null = null;
+  // The issue's project now: it may have moved since the job created it.
+  let projectId = 0;
   let key: string;
   if (onIssue) {
-    key = attachmentObjectKey(input.projectId, 'attachments', input.issueId, filename);
+    const [owner] = await db
+      .select({ projectId: issue.projectId })
+      .from(issue)
+      .where(eq(issue.id, input.issueId));
+    if (!owner) throw new AttachmentRejectedError(`the issue of "${filename}" was deleted`);
+    projectId = owner.projectId;
+    key = attachmentObjectKey(projectId, 'attachments', input.issueId, filename);
   } else {
     const [owner] = await db
       .select({ workspaceId: initiative.workspaceId })
@@ -1730,7 +1740,7 @@ export async function createLocalAttachmentAndRecord(
     if (limits.projectQuotaMb === 0) return;
     const used =
       workspaceId == null
-        ? await projectStoredBytes(input.projectId, executor)
+        ? await projectStoredBytes(projectId, executor)
         : await initiativeStoredBytes(workspaceId, executor);
     if (used + input.bytes.length > limits.projectQuotaMb * MB) {
       throw new AttachmentRejectedError(
@@ -1745,7 +1755,7 @@ export async function createLocalAttachmentAndRecord(
 
   try {
     return await db.transaction(async (tx) => {
-      if (workspaceId == null) await lockAttachmentStorage(tx, input.projectId);
+      if (workspaceId == null) await lockAttachmentStorage(tx, projectId);
       else await lockWorkspaceStorage(tx, workspaceId);
       // Re-checked against the lock: the check above ran before the upload, outside any
       // lock, so a concurrent write could have landed since.

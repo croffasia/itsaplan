@@ -16,4 +16,17 @@ describe('commentPreview', () => {
       'bold it it gone foobar @bob, @ana',
     );
   });
+
+  it('keeps a handle written right after code or a link', () => {
+    assert.equal(
+      commentPreview('`x`@qa__bot_ [y](https://a.b)@qa__bot_'),
+      'x@qa__bot_ y@qa__bot_',
+    );
+  });
+
+  it('drops the markup of bullets, inline code and links', () => {
+    assert.equal(commentPreview('* item'), 'item');
+    assert.equal(commentPreview('`__init__`'), 'init');
+    assert.equal(commentPreview('[a_b](https://x.y/_c_)'), 'a_b');
+  });
 });

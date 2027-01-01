@@ -11,12 +11,14 @@ const KEPT_OR_MARKS = new RegExp(
 // Markup that carries no words (fences, bullets, emphasis marks, image tokens) is
 // dropped; link text and mention handles are kept.
 export function commentPreview(body: string): string {
+  // The marks go first, on the body as written, where the API matches handles: a handle
+  // right after inline code or a link still matches there.
   return body
+    .replace(KEPT_OR_MARKS, '$1')
     .replace(/```[^\n]*\n?|`/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*(?:[-*+]|\d+\.|>|#{1,6})\s+/gm, '')
-    .replace(KEPT_OR_MARKS, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 }

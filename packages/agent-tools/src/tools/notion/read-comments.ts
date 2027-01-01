@@ -15,7 +15,7 @@ export const notionReadComments: CustomToolEntry = {
   label: 'Notion Read Comments',
   scopes: ['Read comments'],
   description:
-    'Read the open comments on a Notion page. Each comment carries a discussionId, which notion_add_comment takes to reply in the same thread. Resolved comments are not returned.',
+    'Read the open comments on a Notion page. Each comment carries a discussionId, which notion_add_comment takes to reply in the same thread. Resolved comments and comments left on blocks of the page are not returned. Returns at most the 100 oldest comments; hasMore says there are more.',
   inputSchema: z.object({
     pageId: z.string().min(1).describe('The page id, or the page URL copied from Notion.'),
   }),
@@ -33,6 +33,6 @@ export const notionReadComments: CustomToolEntry = {
       authorId: (comment.created_by as { id?: string } | undefined)?.id ?? null,
       text: fromRichText(comment.rich_text),
     }));
-    return { comments };
+    return { comments, hasMore: body.has_more === true };
   },
 };

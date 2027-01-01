@@ -5,6 +5,7 @@ import { discordGetMessages } from '../get-messages';
 import { discordListChannels } from '../list-channels';
 import { discordFindMember } from '../find-member';
 import { discordCreateThread } from '../create-thread';
+import { discordListServers } from '../list-servers';
 import { discordAddReaction } from '../add-reaction';
 import { verifyDiscord } from '../verify';
 
@@ -219,6 +220,16 @@ describe('discord', () => {
     expect(call(1).url).toBe(`${API}/channels/300/messages`);
   });
 
+  it('pages the servers past the first 200', async () => {
+    const guilds = Array.from({ length: 200 }, (_, i) => ({ id: String(i + 1), name: 'g' }));
+    respond({ body: guilds }, { body: [] });
+    expect(await discordListServers.execute(credential, {})).toMatchObject({ nextCursor: '200' });
+    expect(await discordListServers.execute(credential, { cursor: '200' })).toEqual({
+      servers: [],
+      nextCursor: null,
+    });
+    expect(call(1).url).toBe(`${API}/users/@me/guilds?limit=200&after=200`);
+  });
   it('turns an error code into what to do about it', async () => {
     respond({ body: { code: 50013, message: 'Missing Permissions' }, status: 403 });
     await expect(discordSendMessage.execute(credential, { text: 'hi' })).rejects.toThrow(

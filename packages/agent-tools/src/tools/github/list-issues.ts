@@ -9,7 +9,7 @@ export const githubListIssues: CustomToolEntry = {
   group: 'Issues',
   label: 'GitHub List Issues',
   description:
-    'List issues in a GitHub repository, most recently created first. Returns each issue with its number, which the other GitHub tools take. Pull requests are not included, so a page can hold fewer issues than the limit; ask for the next page to see more.',
+    'List issues in a GitHub repository, most recently created first. Returns each issue with its number, which the other GitHub tools take. Pull requests are not included, so a page can hold fewer issues than the limit, or none; hasMore says there is a next page.',
   inputSchema: z.object({
     ...repoInput,
     state: z.enum(['open', 'closed', 'all']).optional().describe('Filter by state (default open).'),
@@ -34,6 +34,8 @@ export const githubListIssues: CustomToolEntry = {
       `${repoPath(input.owner, input.repo)}/issues?${query}`,
     );
     return {
+      // GitHub counts the pull requests in the page.
+      hasMore: items.length === Number(input.limit ?? 10),
       issues: items
         .filter((issue) => !issue.pull_request)
         .map((issue) => ({

@@ -71,7 +71,7 @@ afterEach(() => {
 
 function editor(extensions: AnyExtension[], index: number, content = markdown) {
   const mounted = new Editor({
-    element: document.querySelectorAll('div')[index] as HTMLElement,
+    element: document.body.children[index] as HTMLElement,
     extensions,
     content,
   });

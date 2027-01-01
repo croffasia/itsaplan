@@ -56,7 +56,13 @@ export const discordCreateThread: CustomToolEntry = {
       });
     }
     if (message) {
-      await discordCall(credential, 'POST', `/channels/${thread.id}/messages`, { json: message });
+      try {
+        await discordCall(credential, 'POST', `/channels/${thread.id}/messages`, { json: message });
+      } catch (err) {
+        throw new Error(
+          `The thread was created (threadId ${thread.id}), but its first message failed. Send it with discord_send_message and that threadId, without creating another thread. ${(err as Error).message}`,
+        );
+      }
     }
     return { threadId: thread.id, name };
   },

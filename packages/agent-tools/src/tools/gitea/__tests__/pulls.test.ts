@@ -308,4 +308,23 @@ describe('gitea pull request tools', () => {
     });
     expect(pinnedFetch.mock.calls).toHaveLength(3);
   });
+
+  it('drops the tab git writes after a path with a space', () => {
+    const diff = [
+      'diff --git a/my file.txt b/my file.txt',
+      '--- a/my file.txt\t',
+      '+++ b/my file.txt\t',
+      '@@ -1 +1 @@',
+      '-a',
+      '+b',
+      'diff --git "a/my \\"file\\".txt" "b/my \\"file\\".txt"',
+      '--- "a/my \\"file\\".txt"\t',
+      '+++ "b/my \\"file\\".txt"\t',
+      '@@ -1 +1 @@',
+      '-a',
+      '+b',
+      '',
+    ].join('\n');
+    expect(splitDiff(diff).map((file) => file.path)).toEqual(['my file.txt', 'my "file".txt']);
+  });
 });

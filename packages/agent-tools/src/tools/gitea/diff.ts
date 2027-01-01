@@ -20,8 +20,9 @@ function unquote(path: string): string {
   }
 }
 
+// git ends a --- or +++ path that has a space with a tab.
 function strip(path: string, prefix: 'a/' | 'b/'): string {
-  const value = unquote(path);
+  const value = unquote(path.replace(/\t$/, ''));
   return value.startsWith(prefix) ? value.slice(2) : value;
 }
 

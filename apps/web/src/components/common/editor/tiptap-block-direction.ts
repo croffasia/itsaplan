@@ -24,8 +24,8 @@ function direction(block: ProseMirrorNode): 'rtl' | 'ltr' | undefined {
 
 // A list marker, a task checkbox and a quote border follow the direction of their block,
 // so each list item and quote takes the direction of its own text. Not `dir="auto"`: a
-// task item's hidden checkbox label, in English, comes before its text. A
-// block with no letter gets no `dir` and follows the page.
+// task item's hidden checkbox label, in English, comes before its text. A block with no
+// letter gets no `dir` and takes the direction of the block it is in.
 function directions(doc: ProseMirrorNode): DecorationSet {
   const decorations: Decoration[] = [];
   doc.descendants((node, pos) => {

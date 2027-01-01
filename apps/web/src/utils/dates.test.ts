@@ -84,6 +84,7 @@ describe('formatDuration', () => {
     assert.equal(formatDuration(5 * 60_000), '5m');
     assert.equal(formatDuration(3 * 3_600_000), '3h');
     assert.equal(formatDuration(11 * 86_400_000), '11d');
+    assert.equal(formatDuration(1000 * 86_400_000), '1000d');
     setDisplayLocale('zh-CN');
     assert.ok(formatDuration(5 * 60_000).includes('分钟'), formatDuration(5 * 60_000));
     assert.ok(formatDuration(3 * 3_600_000).includes('小时'), formatDuration(3 * 3_600_000));

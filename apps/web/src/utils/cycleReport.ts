@@ -19,7 +19,9 @@ export function isOver(value: number, usual: number | null): boolean {
 
 // Days to one decimal; under a day, in hours or minutes.
 export function formatDays(days: number): string {
-  return days < 1 ? formatDuration(days * DAY_MS) : formatDurationUnit(days, 'day', 1);
+  return days < 1
+    ? formatDuration(days * DAY_MS)
+    : formatDurationUnit(Number(days.toFixed(1)), 'day', 1);
 }
 
 // Whole days, as long waits read: "5d", or "3h" under a day.

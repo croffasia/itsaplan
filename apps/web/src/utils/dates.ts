@@ -331,6 +331,7 @@ export function formatDurationUnit(
     unit,
     unitDisplay: 'narrow',
     maximumFractionDigits,
+    useGrouping: false,
   }).format(value);
 }
 

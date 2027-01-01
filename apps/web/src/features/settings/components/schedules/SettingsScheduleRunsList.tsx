@@ -11,8 +11,7 @@ export default function SettingsScheduleRunsList({
   onCancel,
 }: {
   runs: AgentScheduleRun[];
-  // Every run "stop all" cancels, as the schedule list last counted them, while `runs` holds
-  // only the latest the person may see.
+  // The runs "stop all" cancels, as the list last counted; `runs` has only the latest visible.
   pendingRuns: number;
   canCancel: boolean;
   canceling: boolean;

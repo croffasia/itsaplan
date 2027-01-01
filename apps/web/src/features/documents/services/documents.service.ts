@@ -348,9 +348,9 @@ function useDocumentMutation<TInput>(
 }
 
 export function useSetDocumentAccess(spaceKey: string | null) {
-  return useDocumentMutation(
-    spaceKey,
-    ({
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
       documentId,
       version,
       isPrivate,
@@ -361,7 +361,13 @@ export function useSetDocumentAccess(spaceKey: string | null) {
       isPrivate: boolean;
       memberIds?: string[];
     }) => setDocumentAccess(documentId, { version, isPrivate, memberIds }),
-  );
+    onSuccess: (document) => {
+      if (!spaceKey) return;
+      cacheDocument(qc, spaceKey, document);
+      // Closing a page revokes the public links of its subpages.
+      void qc.invalidateQueries({ queryKey: qk.projectShares(spaceKey) });
+    },
+  });
 }
 
 export function useTransferDocumentOwnership(spaceKey: string | null) {

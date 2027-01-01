@@ -67,7 +67,8 @@ export default function DocumentAccessPanel({
   // Closing a page closes its subpages too, which revokes their public links.
   const shares = useSharedDocumentIds(spaceKey, hasSubpages);
   const sharedIds = shares.data;
-  const pages = useDocumentsQuery(spaceKey).data ?? [];
+  const pagesQuery = useDocumentsQuery(spaceKey);
+  const pages = pagesQuery.data ?? [];
   const subpageLinks = documentSubpages(document.id, pages).some((page) => sharedIds?.has(page.id));
 
   function apply(next: DocumentVisibility) {
@@ -120,7 +121,7 @@ export default function DocumentAccessPanel({
             pending={pending}
             ownLink={document.shareToken !== null}
             subpageLinks={subpageLinks}
-            disabled={busy || shares.isLoading}
+            disabled={busy || shares.isLoading || (hasSubpages && pagesQuery.isLoading)}
             pickerOpen={pickerOpen}
             onPickerOpenChange={setPickerOpen}
             onPick={pick}

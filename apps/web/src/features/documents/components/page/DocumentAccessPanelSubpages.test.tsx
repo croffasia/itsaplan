@@ -206,4 +206,19 @@ describe('DocumentAccessPanel', () => {
     await settle();
     assert.equal(radio(documents.access.onlyYou).disabled, false);
   });
+
+  it('keeps the options disabled until the pages are read', async () => {
+    let answer!: (body: unknown) => void;
+    serve({
+      '/projects/acme.MKT/shares': { documents: [{ id: 2 }] },
+      '/projects/acme.MKT/documents': new Promise((done) => (answer = done)),
+    });
+    await renderPanel(page);
+
+    assert.equal(radio(documents.access.onlyYou).disabled, true);
+
+    answer(pages);
+    await settle();
+    assert.equal(radio(documents.access.onlyYou).disabled, false);
+  });
 });

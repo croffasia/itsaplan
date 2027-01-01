@@ -1211,11 +1211,11 @@ async function openIssueHistory(
 export async function setIssueLabels(issueId: number, labelIds: number[]): Promise<void> {
   if (labelIds.length === 0) return;
   // A label the job created may have been deleted since.
-  const held = await db.select({ id: label.id }).from(label).where(inArray(label.id, labelIds));
-  if (held.length === 0) return;
+  const existing = await db.select({ id: label.id }).from(label).where(inArray(label.id, labelIds));
+  if (existing.length === 0) return;
   await db
     .insert(issueLabel)
-    .values(held.map(({ id }) => ({ issueId, labelId: id })))
+    .values(existing.map(({ id }) => ({ issueId, labelId: id })))
     .onConflictDoNothing();
 }
 

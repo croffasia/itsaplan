@@ -144,23 +144,31 @@ export async function createColumn(input: {
   autoAssignUserId?: string | null;
 }): Promise<ColumnRow> {
   await assertAssignableMember(input.projectId, input.autoAssignUserId, undefined, 'Auto-assignee');
-  const [{ pos }] = await db
-    .select({ pos: sql<number>`COALESCE(MAX(${projectColumn.position}), -1) + 1` })
-    .from(projectColumn)
-    .where(eq(projectColumn.projectId, input.projectId));
-  const [row] = await db
-    .insert(projectColumn)
-    .values({
-      projectId: input.projectId,
-      name: input.name,
-      stateType: input.stateType,
-      color: input.color ?? '#6b7280',
-      position: Number(pos),
-      wipLimit: input.wipLimit ?? null,
-      wipMode: input.wipMode ?? 'soft',
-      autoAssignUserId: input.autoAssignUserId ?? null,
-    })
-    .returning();
+  const [row] = await db.transaction(async (tx) => {
+    // The lock keeps two creates from taking the same position.
+    await tx
+      .select({ id: project.id })
+      .from(project)
+      .where(eq(project.id, input.projectId))
+      .for('update');
+    const [{ pos }] = await tx
+      .select({ pos: sql<number>`COALESCE(MAX(${projectColumn.position}), -1) + 1` })
+      .from(projectColumn)
+      .where(eq(projectColumn.projectId, input.projectId));
+    return tx
+      .insert(projectColumn)
+      .values({
+        projectId: input.projectId,
+        name: input.name,
+        stateType: input.stateType,
+        color: input.color ?? '#6b7280',
+        position: Number(pos),
+        wipLimit: input.wipLimit ?? null,
+        wipMode: input.wipMode ?? 'soft',
+        autoAssignUserId: input.autoAssignUserId ?? null,
+      })
+      .returning();
+  });
   return mapColumn(row);
 }
 

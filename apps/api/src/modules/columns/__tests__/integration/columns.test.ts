@@ -56,6 +56,20 @@ describe('columns', () => {
       expect(cols.map((c) => c.name)).toContain('Review');
     });
 
+    it('creates every column of several sent at once', async () => {
+      const { asOwner } = await setupProject();
+      const names = ['A', 'B', 'C', 'D', 'E'];
+
+      const created = await Promise.all(
+        names.map((name) =>
+          asOwner.projects({ projectKey: 'MKT' }).columns.post({ name, stateType: 'started' }),
+        ),
+      );
+
+      expect(created.map((c) => c.status)).toEqual([201, 201, 201, 201, 201]);
+      expect(new Set(created.map((c) => c.data!.position)).size).toBe(5);
+    });
+
     it('stores a provided color', async () => {
       const { asOwner } = await setupProject();
       const created = await asOwner

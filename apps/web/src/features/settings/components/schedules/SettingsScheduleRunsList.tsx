@@ -11,7 +11,8 @@ export default function SettingsScheduleRunsList({
   onCancel,
 }: {
   runs: AgentScheduleRun[];
-  // Every run "stop all" cancels, while `runs` holds only the latest the person may see.
+  // Every run "stop all" cancels, as the schedule list last counted them, while `runs` holds
+  // only the latest the person may see.
   pendingRuns: number;
   canCancel: boolean;
   canceling: boolean;
@@ -58,7 +59,9 @@ export default function SettingsScheduleRunsList({
                 >
                   <span>
                     {t('stopAllPending')}
-                    <sup className="ms-0.5 text-[9px] tabular-nums">{pendingRuns}</sup>
+                    <sup className="ms-0.5 text-[9px] tabular-nums">
+                      {Math.max(pendingRuns, cancelable)}
+                    </sup>
                   </span>
                 </Button>
               )}

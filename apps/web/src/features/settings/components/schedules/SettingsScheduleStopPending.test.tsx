@@ -25,7 +25,7 @@ const fromWindow = [
   'requestAnimationFrame',
   'cancelAnimationFrame',
 ] as const;
-const globals = ['window', ...fromWindow, 'IS_REACT_ACT_ENVIRONMENT'] as const;
+const globals = ['window', ...fromWindow, 'fetch', 'IS_REACT_ACT_ENVIRONMENT'] as const;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let dom: JSDOM;
 let root: Root;
@@ -50,6 +50,7 @@ beforeEach(() => {
   }
   Object.defineProperties(globalThis, {
     window: { configurable: true, value: dom.window },
+    fetch: { configurable: true, value: () => new Promise(() => {}) },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
 });
@@ -95,7 +96,7 @@ async function render(node: ReactNode, client = new QueryClient()) {
   });
 }
 
-it('counts on "Stop all pending" every run it cancels, past the ones listed', async () => {
+async function stopAllCount(pendingRuns: number) {
   const { SettingsScheduleRunsSheet } = await import('./SettingsScheduleRunsSheet');
   const client = new QueryClient();
   const run = {
@@ -113,7 +114,7 @@ it('counts on "Stop all pending" every run it cancels, past the ones listed', as
   await render(
     <SettingsScheduleRunsSheet
       projectKey="MKT"
-      schedule={schedule}
+      schedule={{ ...schedule, pendingRuns }}
       canEdit
       columnName="Doing"
       onClose={() => {}}
@@ -123,7 +124,15 @@ it('counts on "Stop all pending" every run it cancels, past the ones listed', as
   const button = [...document.querySelectorAll('button')].find((b) =>
     b.textContent?.startsWith('Stop all pending'),
   );
-  assert.equal(button?.querySelector('sup')?.textContent, '120');
+  return button?.querySelector('sup')?.textContent;
+}
+
+it('counts on "Stop all pending" every run it cancels, past the ones listed', async () => {
+  assert.equal(await stopAllCount(120), '120');
+});
+
+it('counts the queued runs the sheet lists when the schedule list has not counted them yet', async () => {
+  assert.equal(await stopAllCount(0), '2');
 });
 
 it('follows the list while the runs of a schedule are open', async () => {

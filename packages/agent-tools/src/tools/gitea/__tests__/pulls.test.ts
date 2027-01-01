@@ -308,4 +308,18 @@ describe('gitea pull request tools', () => {
     });
     expect(pinnedFetch.mock.calls).toHaveLength(3);
   });
+
+  it('records a review on the head commit it was given', async () => {
+    route(() => Response.json({ id: 1, state: 'APPROVED' }));
+    await giteaReviewPullRequest.execute(credential, {
+      ...repo,
+      pull: 3,
+      event: 'approve',
+      sha: 'h1',
+    });
+    expect(JSON.parse(pinnedFetch.mock.calls[0]![1]!.body!)).toEqual({
+      event: 'APPROVED',
+      commit_id: 'h1',
+    });
+  });
 });

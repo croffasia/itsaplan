@@ -168,4 +168,15 @@ describe('github pull request tools', () => {
     expect(sent().body.variables).toEqual({ input: { threadId: 'PRRT_1' } });
     expect(result).toEqual({ id: 'PRRT_1', resolved: false });
   });
+
+  it('records a review on the head commit it was given', async () => {
+    respond({ id: 1, state: 'APPROVED' });
+    await githubReviewPullRequest.execute(credential, {
+      ...repo,
+      pull: 7,
+      event: 'approve',
+      sha: 'h1',
+    });
+    expect(sent().body).toEqual({ event: 'APPROVE', commit_id: 'h1' });
+  });
 });

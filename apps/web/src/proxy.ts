@@ -112,8 +112,8 @@ function gate(request: NextRequest): NextResponse {
 
 export const config = {
   // Run on every route except Next internals and static assets.
-  // The routes listed first carry a project ref ("<team>.<KEY>"), whose dot would
-  // otherwise fall through the static-file exclusion and skip the session gate and the policy.
+  // The routes listed first can carry a project ref ("<team>.<KEY>"), whose dot would
+  // otherwise fall through the static-file exclusion and skip the proxy.
   matcher: [
     '/protected-media/:path*',
     '/:workspaceSlug/-/docs/:path*',

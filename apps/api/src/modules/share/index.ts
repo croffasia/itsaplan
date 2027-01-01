@@ -289,6 +289,8 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
     },
   )
 
+  // --- Team and workspace Docs links (session-gated) -----------------------------
+
   .get(
     '/teams/:teamId/documents/shares',
     async ({ docs }) => ({ documents: await listDocumentShares(inSpace(docs.space)) }),

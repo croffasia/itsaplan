@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Depolama",
-      "description": "Yükleme limitleri: tek dosya boyutu, kabul edilen ek türleri ve projelere tanınan depolama alanı."
+      "description": "Yükleme limitleri: tek dosya boyutu, kabul edilen ek türleri ve her projenin, bir çalışma alanındaki girişimlerin ve her belge alanının depolama kotası."
     },
     "jobs": {
       "label": "Arka plan görevleri",

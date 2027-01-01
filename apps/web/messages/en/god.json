@@ -319,10 +319,10 @@
     "mimeTypes": "Accepted attachment types",
     "mimeTypesHint": "One content type per line. Leave empty to accept any file.",
     "mimeTypesNote": "A line is a full type (application/pdf) or a wildcard (image/*). Files already stored are kept whatever the list says.",
-    "quota": "Project quota",
-    "quotaHint": "Total attachment storage one project may use. 0 means no limit.",
-    "quotaMb": "Storage per project (MB)",
-    "quotaNote": "Once a project reaches the quota, new uploads are refused until someone deletes attachments."
+    "quota": "Storage quota",
+    "quotaHint": "The total file storage of each project, its Docs included, of all initiatives of a workspace, and of each team or workspace Docs space. 0 means no limit.",
+    "quotaMb": "Storage quota (MB)",
+    "quotaNote": "Once one of them reaches the quota, new uploads to it are refused until someone deletes files."
   },
   "jobs": {
     "saved": "Background job settings saved",

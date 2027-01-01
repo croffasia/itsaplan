@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Archiviazione",
-      "description": "Quanto possono caricare le persone: la dimensione di un singolo file, i tipi di allegato accettati e lo storage che ogni progetto riceve."
+      "description": "Quanto possono caricare le persone: la dimensione di un singolo file, i tipi di allegato accettati e la quota di archiviazione di ogni progetto, delle iniziative di un workspace e di ogni area documenti."
     },
     "jobs": {
       "label": "Job in background",

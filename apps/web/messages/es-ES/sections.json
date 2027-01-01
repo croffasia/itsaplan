@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Almacenamiento",
-      "description": "Cuánto pueden subir las personas: el tamaño de un fichero solo, los tipos de adjunto aceptados, y el almacenamiento que recibe cada proyecto."
+      "description": "Cuánto pueden subir las personas: el tamaño de un fichero solo, los tipos de adjunto aceptados, y la cuota de almacenamiento de cada proyecto, de las iniciativas de un espacio de trabajo y de cada área de documentos."
     },
     "jobs": {
       "label": "Tareas en segundo plano",

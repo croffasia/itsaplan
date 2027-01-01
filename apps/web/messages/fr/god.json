@@ -319,10 +319,10 @@
     "mimeTypes": "Types de pièces jointes acceptés",
     "mimeTypesHint": "Un type de contenu par ligne. Laissez vide pour accepter tous les fichiers.",
     "mimeTypesNote": "Une ligne est un type complet (application/pdf) ou un joker (image/*). Les fichiers déjà stockés sont conservés, quelle que soit la liste.",
-    "quota": "Quota par projet",
-    "quotaHint": "L'espace total de pièces jointes qu'un projet peut utiliser. 0 signifie aucune limite.",
-    "quotaMb": "Stockage par projet (Mo)",
-    "quotaNote": "Dès qu'un projet atteint le quota, les nouveaux envois sont refusés jusqu'à ce que des pièces jointes soient supprimées."
+    "quota": "Quota de stockage",
+    "quotaHint": "Le stockage total de fichiers de chaque projet, documents compris, de toutes les initiatives d'un espace de travail, et de chaque espace de documents d'une équipe ou d'un espace de travail. 0 signifie aucune limite.",
+    "quotaMb": "Quota de stockage (Mo)",
+    "quotaNote": "Dès que l'un d'eux atteint le quota, les nouveaux envois vers lui sont refusés jusqu'à ce que des fichiers soient supprimés."
   },
   "jobs": {
     "saved": "Paramètres des tâches en arrière-plan enregistrés",

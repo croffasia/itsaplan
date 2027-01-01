@@ -370,8 +370,8 @@ export function useUpdateInstanceEmbedSites() {
   });
 }
 
-// The upload limits: file sizes, accepted attachment types, and the per-project
-// storage quota.
+// The upload limits: file sizes, accepted attachment types, and the storage quota of
+// each project, of a workspace's initiatives and of each Docs space.
 export function useInstanceStorageSettingsQuery() {
   return useQuery({
     queryKey: qk.instanceStorageSettings,

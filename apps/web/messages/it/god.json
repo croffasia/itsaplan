@@ -319,10 +319,10 @@
     "mimeTypes": "Tipi di allegato accettati",
     "mimeTypesHint": "Un tipo di contenuto per riga. Lascia vuoto per accettare qualsiasi file.",
     "mimeTypesNote": "Una riga è un tipo completo (application/pdf) o un wildcard (image/*). I file già salvati restano qualunque cosa dica la lista.",
-    "quota": "Quota progetto",
-    "quotaHint": "Lo spazio di archiviazione totale degli allegati che un progetto può usare. 0 significa nessun limite.",
-    "quotaMb": "Archiviazione per progetto (MB)",
-    "quotaNote": "Quando un progetto raggiunge la quota, i nuovi caricamenti vengono rifiutati finché qualcuno non elimina allegati."
+    "quota": "Quota di archiviazione",
+    "quotaHint": "Lo spazio totale dei file di ogni progetto, documenti inclusi, di tutte le iniziative di un workspace e di ogni area documenti di un team o di un workspace. 0 significa nessun limite.",
+    "quotaMb": "Quota di archiviazione (MB)",
+    "quotaNote": "Quando uno di essi raggiunge la quota, i nuovi caricamenti in esso vengono rifiutati finché qualcuno non elimina file."
   },
   "jobs": {
     "saved": "Impostazioni job di sfondo salvate",

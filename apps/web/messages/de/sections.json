@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Speicher",
-      "description": "Wie viel Personen hochladen dürfen: die Größe einer einzelnen Datei, die akzeptierten Anhangstypen und der Speicher, den jedes Projekt erhält."
+      "description": "Wie viel Personen hochladen dürfen: die Größe einer einzelnen Datei, die akzeptierten Anhangstypen und das Speicherkontingent jedes Projekts, der Initiativen eines Workspace und jedes Dokumentenbereichs."
     },
     "jobs": {
       "label": "Hintergrundaufträge",

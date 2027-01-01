@@ -48,7 +48,7 @@
     },
     "storage": {
       "label": "Storage",
-      "description": "How much people may upload: the size of a single file, the attachment types accepted, and the storage each project gets."
+      "description": "How much people may upload: the size of a single file, the attachment types accepted, and the storage quota of each project, of a workspace's initiatives and of each Docs space."
     },
     "jobs": {
       "label": "Background jobs",

@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
 import type { Initiative, InitiativeGroup } from '@/lib/api/endpoints/initiatives';
+import { qk } from '@/services/queryKeys';
 import { GROUP_PAGE_SIZE } from '../utils/initiativeFilter';
 import { useInitiativeGroupsRows, type InitiativeGroupRows } from './useInitiativeGroupsRows';
 
@@ -93,5 +94,37 @@ it('keeps Show more after a failed page, and reads that page again', async () =>
   await settle();
   assert.deepEqual(pageReads, ['2', '2']);
   assert.equal(rows.items.length, total);
+  assert.equal(rows.hasMore, false);
+});
+
+it('reads the next page after a page it shows fails to refresh', async () => {
+  const bigTotal = 2 * GROUP_PAGE_SIZE + 1;
+  let failPageTwo = false;
+  Object.defineProperty(globalThis, 'fetch', {
+    configurable: true,
+    value: async (input: string | URL | Request) => {
+      const page = Number(new URL(String(input)).searchParams.get('page') ?? '1');
+      pageReads.push(String(page));
+      if (page === 2 && failPageTwo) {
+        return Response.json({ error: 'Unavailable' }, { status: 500 });
+      }
+      const from = (page - 1) * GROUP_PAGE_SIZE + 1;
+      const to = Math.min(page * GROUP_PAGE_SIZE, bigTotal);
+      const items = Array.from({ length: to - from + 1 }, (_, i) => initiative(from + i));
+      return Response.json({ items, total: bigTotal, page, pageSize: GROUP_PAGE_SIZE });
+    },
+  });
+  await act(async () => rows.loadMore());
+  await settle();
+  failPageTwo = true;
+  await act(() => client.invalidateQueries({ queryKey: qk.anyInitiatives }));
+  await settle();
+  assert.deepEqual(pageReads, ['2', '2']);
+  assert.equal(rows.hasMore, true);
+
+  await act(async () => rows.loadMore());
+  await settle();
+  assert.deepEqual(pageReads, ['2', '2', '3']);
+  assert.equal(rows.items.length, bigTotal);
   assert.equal(rows.hasMore, false);
 });

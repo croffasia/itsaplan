@@ -65,8 +65,8 @@ export function useInitiativeGroupsRows(
       items: [...group.items, ...extra],
       hasMore,
       loadingMore: own.some((page) => page.isFetching),
-      // A page that failed keeps the button, which reads that page again.
-      loadMore: last?.isError
+      // A failed page with no rows keeps the button, which reads that page again.
+      loadMore: last?.isError && !last.data
         ? () => void last.refetch()
         : () =>
             setAsked((counts) => ({

@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
 import type { CycleGroup } from '@/lib/api/endpoints/cycles';
+import { qk } from '@/services/queryKeys';
 import { useCycleGroupsRows, type CycleGroupRows } from './useCycleGroupsRows';
 
 const replaced = ['window', 'document', 'navigator', 'fetch', 'IS_REACT_ACT_ENVIRONMENT'];
@@ -82,6 +83,38 @@ it('keeps Show more after a failed page, and reads that page again', async () =>
   assert.deepEqual(
     rows.items.map((one) => one.id),
     [1, 2, 3, 4],
+  );
+  assert.equal(rows.hasMore, false);
+});
+
+it('reads the next page after a page it shows fails to refresh', async () => {
+  let failPageTwo = false;
+  Object.defineProperty(globalThis, 'fetch', {
+    configurable: true,
+    value: async (input: string | URL | Request) => {
+      const page = new URL(String(input)).searchParams.get('page') ?? '1';
+      pageReads.push(page);
+      if (page === '2' && failPageTwo) {
+        return Response.json({ error: 'Unavailable' }, { status: 500 });
+      }
+      const items = page === '2' ? [cycle(3), cycle(4)] : [cycle(5), cycle(6)];
+      return Response.json([{ key: 'completed', items, total: 6 }]);
+    },
+  });
+  await act(async () => rows.loadMore());
+  await settle();
+  failPageTwo = true;
+  await act(() => client.invalidateQueries({ queryKey: qk.anyCycles }));
+  await settle();
+  assert.deepEqual(pageReads, ['2', '2']);
+  assert.equal(rows.hasMore, true);
+
+  await act(async () => rows.loadMore());
+  await settle();
+  assert.deepEqual(pageReads, ['2', '2', '3']);
+  assert.deepEqual(
+    rows.items.map((one) => one.id),
+    [1, 2, 3, 4, 5, 6],
   );
   assert.equal(rows.hasMore, false);
 });

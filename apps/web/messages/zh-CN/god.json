@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "身份验证提供商已保存",
     "google": "Google",
-    "googleConfigured": "邮箱没有对应账户时，如果注册设置允许，会创建账户。已有账户时，提供方报告该邮箱已验证且账户也已验证该邮箱，才会登录该账户；开启“信任登录提供方的邮箱地址”后则总是登录。",
+    "googleConfigured": "邮箱没有对应账户时，如果注册设置允许，会创建账户。尚未关联此提供方的已有账户，在提供方报告该邮箱已验证且账户也已验证该邮箱时才会关联；开启“信任登录提供方的邮箱地址”后则总是关联。",
     "googleMissing": "请先填写客户端 ID 和客户端密钥。",
     "clientId": "客户端 ID",
     "clientSecret": "客户端密钥",
@@ -638,7 +638,7 @@
     "redirectUriHint": "请在 Google Cloud 控制台的 OAuth 客户端中添加此地址。地址不完全匹配时，Google 会拒绝登录。",
     "copyRedirectUri": "复制重定向 URI",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "邮箱没有对应账户时，如果注册设置允许，会创建账户。已有账户时，提供方报告该邮箱已验证且账户也已验证该邮箱，才会登录该账户；开启“信任登录提供方的邮箱地址”后则总是登录。",
+    "oidcConfigured": "邮箱没有对应账户时，如果注册设置允许，会创建账户。尚未关联此提供方的已有账户，在提供方报告该邮箱已验证且账户也已验证该邮箱时才会关联；开启“信任登录提供方的邮箱地址”后则总是关联。",
     "oidcMissing": "请先填写发现地址、客户端 ID 和密钥。",
     "discoveryUrl": "发现地址",
     "discoveryUrlHint": "身份提供方的 .well-known/openid-configuration 地址，授权、令牌和用户信息端点都从中读取。",

@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "Authentifizierungsanbieter gespeichert",
     "google": "Google",
-    "googleConfigured": "Eine Adresse ohne Konto erhält eines, wenn die Registrierung es zulässt. Eine Adresse mit Konto meldet sich darin an, wenn der Anbieter sie als verifiziert meldet und das Konto sie bestätigt hat, oder immer, solange „Adressen von Anmeldeanbietern vertrauen“ an ist.",
+    "googleConfigured": "Eine Adresse ohne Konto erhält eines, wenn die Registrierung es zulässt. Ein bestehendes Konto, das noch nicht mit diesem Anbieter verknüpft ist, wird verknüpft, wenn der Anbieter die Adresse als verifiziert meldet und das Konto sie bestätigt hat, oder immer, solange „Adressen von Anmeldeanbietern vertrauen“ an ist.",
     "googleMissing": "Fügen Sie zuerst die Client-ID und das Secret hinzu.",
     "clientId": "Client-ID",
     "clientSecret": "Client-Secret",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Registrieren Sie diese am OAuth-Client in der Google Cloud Console. Google lehnt die Anmeldung ab, wenn sie nicht exakt übereinstimmt.",
     "copyRedirectUri": "Weiterleitungs-URI kopieren",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "Eine Adresse ohne Konto erhält eines, wenn die Registrierung es zulässt. Eine Adresse mit Konto meldet sich darin an, wenn der Anbieter sie als verifiziert meldet und das Konto sie bestätigt hat, oder immer, solange „Adressen von Anmeldeanbietern vertrauen“ an ist.",
+    "oidcConfigured": "Eine Adresse ohne Konto erhält eines, wenn die Registrierung es zulässt. Ein bestehendes Konto, das noch nicht mit diesem Anbieter verknüpft ist, wird verknüpft, wenn der Anbieter die Adresse als verifiziert meldet und das Konto sie bestätigt hat, oder immer, solange „Adressen von Anmeldeanbietern vertrauen“ an ist.",
     "oidcMissing": "Fügen Sie zuerst die Discovery-URL, Client-ID und das Secret hinzu.",
     "discoveryUrl": "Discovery-URL",
     "discoveryUrlHint": "Die .well-known/openid-configuration Ihres Anbieters. Die Autorisierungs-, Token- und Userinfo-Endpunkte werden daraus gelesen.",

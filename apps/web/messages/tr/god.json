@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "Giriş sağlayıcısı kaydedildi",
     "google": "Google",
-    "googleConfigured": "Hesabı olmayan bir adres için, kayıt ayarları izin veriyorsa yeni hesap açılır. Hesabı olan bir adres, sağlayıcı adresi doğrulanmış olarak bildirdiğinde ve hesap da adresi doğruladığında o hesaba giriş yapar; “Giriş sağlayıcılarından gelen adreslere güven” açıkken her zaman giriş yapar.",
+    "googleConfigured": "Hesabı olmayan bir adres için, kayıt ayarları izin veriyorsa yeni hesap açılır. Henüz bu sağlayıcıya bağlanmamış mevcut bir hesap, sağlayıcı adresi doğrulanmış olarak bildirdiğinde ve hesap da adresi doğruladığında bağlanır; “Giriş sağlayıcılarından gelen adreslere güven” açıkken her zaman bağlanır.",
     "googleMissing": "Önce istemci kimliğini ve parolasını ekleyin.",
     "clientId": "İstemci Kimliği (Client ID)",
     "clientSecret": "İstemci Parolası (Client Secret)",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Bunu Google Cloud konsolundaki OAuth istemcisine kaydedin. Birebir eşleşmezse Google girişi reddeder.",
     "copyRedirectUri": "Yönlendirme URI'sini kopyala",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "Hesabı olmayan bir adres için, kayıt ayarları izin veriyorsa yeni hesap açılır. Hesabı olan bir adres, sağlayıcı adresi doğrulanmış olarak bildirdiğinde ve hesap da adresi doğruladığında o hesaba giriş yapar; “Giriş sağlayıcılarından gelen adreslere güven” açıkken her zaman giriş yapar.",
+    "oidcConfigured": "Hesabı olmayan bir adres için, kayıt ayarları izin veriyorsa yeni hesap açılır. Henüz bu sağlayıcıya bağlanmamış mevcut bir hesap, sağlayıcı adresi doğrulanmış olarak bildirdiğinde ve hesap da adresi doğruladığında bağlanır; “Giriş sağlayıcılarından gelen adreslere güven” açıkken her zaman bağlanır.",
     "oidcMissing": "Önce keşif URL'sini, istemci kimliğini ve parolasını ekleyin.",
     "discoveryUrl": "Keşif URL'si (Discovery URL)",
     "discoveryUrlHint": "Sağlayıcınızın .well-known/openid-configuration adresi. Yetkilendirme, belirteç ve kullanıcı bilgisi uç noktaları buradan okunur.",

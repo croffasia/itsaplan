@@ -630,7 +630,7 @@
   "authProvider": {
     "saved": "Auth provider saved",
     "google": "Google",
-    "googleConfigured": "An address without an account gets one if registration allows it. An address with an account signs into it when the provider reports it verified and the account has confirmed it, or always while “Trust addresses from sign-in providers” is on.",
+    "googleConfigured": "An address without an account gets one if registration allows it. An existing account not yet linked to this provider is joined when the provider reports the address verified and the account has confirmed it, or always while “Trust addresses from sign-in providers” is on.",
     "googleMissing": "Add the client ID and secret first.",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
@@ -638,7 +638,7 @@
     "redirectUriHint": "Register this on the OAuth client in the Google Cloud console. Google refuses the sign-in if it does not match exactly.",
     "copyRedirectUri": "Copy redirect URI",
     "oidc": "OpenID Connect",
-    "oidcConfigured": "An address without an account gets one if registration allows it. An address with an account signs into it when the provider reports it verified and the account has confirmed it, or always while “Trust addresses from sign-in providers” is on.",
+    "oidcConfigured": "An address without an account gets one if registration allows it. An existing account not yet linked to this provider is joined when the provider reports the address verified and the account has confirmed it, or always while “Trust addresses from sign-in providers” is on.",
     "oidcMissing": "Add the discovery URL, client ID and secret first.",
     "discoveryUrl": "Discovery URL",
     "discoveryUrlHint": "Your provider's .well-known/openid-configuration. The authorization, token and userinfo endpoints are read from it.",

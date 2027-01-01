@@ -19,7 +19,8 @@ import type { useDocumentCollaboration } from './useDocumentCollaboration';
 import type { useDocumentDraft } from './useDocumentDraft';
 
 // The writes of an open page. A versioned write runs in the action gate: it flushes the
-// editing session and saves the draft, then sends the version that came back.
+// editing session and saves the draft, then sends the version that came back. A draft that
+// cannot be saved blocks the write, which is reported.
 export function useDocumentEditorActions({
   spaceKey,
   document,
@@ -60,9 +61,16 @@ export function useDocumentEditorActions({
     setDocumentFavorite.isPending;
 
   const prepareVersion = async () => {
-    if (pending || draft.saveState === 'conflict' || draft.saveState === 'error') return null;
+    if (pending) return null;
+    if (draft.saveState === 'conflict' || draft.saveState === 'error') {
+      toast.error(t(draft.saveState === 'conflict' ? 'conflict' : 'saveFailed'));
+      return null;
+    }
     const synchronized = usesSession ? await collaboration.flush() : null;
-    if (usesSession && !synchronized) return null;
+    if (usesSession && !synchronized) {
+      toast.error(t('sync.error'));
+      return null;
+    }
     const updatedDraft = await draft.save();
     if (draft.dirty && !updatedDraft) return null;
     return updatedDraft?.version ?? synchronized?.version ?? draft.version;

@@ -1,5 +1,5 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
-import { UrlNotAllowedError } from '@repo/net';
+import { PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 
 const pinnedFetch = mock(
   async (
@@ -7,7 +7,7 @@ const pinnedFetch = mock(
     _init?: { method?: string; headers?: Record<string, string>; body?: string },
   ) => Response.json({}),
 );
-mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
+mock.module('@repo/net', () => ({ pinnedFetch, PrivateAddressError, UrlNotAllowedError }));
 
 const { baserowListRows } = await import('../list-rows');
 const { baserowListFields } = await import('../list-fields');
@@ -74,11 +74,17 @@ describe('baserow client', () => {
 
   it('names SSRF_ALLOWED_HOSTS when the address is refused', async () => {
     pinnedFetch.mockImplementation(async () => {
-      throw new UrlNotAllowedError('url must not point to a private or local address');
+      throw new PrivateAddressError('url must not point to a private or local address');
     });
     await expect(
       baserowRequest({ ...credential, baseUrl: 'http://baserow.internal' }, 'GET', 'x'),
     ).rejects.toThrow('SSRF_ALLOWED_HOSTS');
+    pinnedFetch.mockImplementation(async () => {
+      throw new UrlNotAllowedError('url must use https');
+    });
+    await expect(
+      baserowRequest({ ...credential, baseUrl: 'http://baserow.internal' }, 'GET', 'x'),
+    ).rejects.toThrow(/\(url must use https\)\.$/);
   });
 });
 

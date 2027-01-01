@@ -1,11 +1,11 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
-import { UrlNotAllowedError } from '@repo/net';
+import { PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 
 const pinnedFetch = mock(
   async (_url: string, _init?: { headers?: Record<string, string>; body?: string }) =>
     Response.json({}),
 );
-mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
+mock.module('@repo/net', () => ({ pinnedFetch, PrivateAddressError, UrlNotAllowedError }));
 
 const { githubUpdateIssue } = await import('../update-issue');
 const { githubCommentIssue } = await import('../comment-issue');
@@ -111,11 +111,17 @@ describe('github client', () => {
 
   it('names SSRF_ALLOWED_HOSTS when the address is refused', async () => {
     pinnedFetch.mockImplementation(async () => {
-      throw new UrlNotAllowedError('url must not point to a private or local address');
+      throw new PrivateAddressError('url must not point to a private or local address');
     });
     await expect(
       githubRequest({ ...credential, baseUrl: 'https://ghe.internal' }, 'GET', 'x'),
     ).rejects.toThrow('SSRF_ALLOWED_HOSTS');
+    pinnedFetch.mockImplementation(async () => {
+      throw new UrlNotAllowedError('url must use https');
+    });
+    await expect(
+      githubRequest({ ...credential, baseUrl: 'https://ghe.internal' }, 'GET', 'x'),
+    ).rejects.toThrow(/\(url must use https\)\.$/);
   });
 
   it('drops pull requests from the issue list and reads either label shape', async () => {

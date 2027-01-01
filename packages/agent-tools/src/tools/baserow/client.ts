@@ -1,4 +1,4 @@
-import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
+import { pinnedFetch, PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 import { z } from 'zod';
 import type { ToolConfig } from '../../types';
 
@@ -109,9 +109,11 @@ export async function baserowRequest<T = BaserowResponse>(
     });
   } catch (err) {
     if (err instanceof UrlNotAllowedError) {
-      throw new Error(
-        `The Baserow address is not allowed (${err.message}). An instance on a private network has to be named in SSRF_ALLOWED_HOSTS on the instance.`,
-      );
+      const hint =
+        err instanceof PrivateAddressError
+          ? ' An instance on a private network has to be named in SSRF_ALLOWED_HOSTS on the instance.'
+          : '';
+      throw new Error(`The Baserow address is not allowed (${err.message}).${hint}`);
     }
     throw err;
   }

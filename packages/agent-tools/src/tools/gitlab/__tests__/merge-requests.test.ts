@@ -1,10 +1,10 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
-import { UrlNotAllowedError } from '@repo/net';
+import { PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 
 const pinnedFetch = mock(async (_url: string, _init?: { method?: string; body?: string }) =>
   Response.json({}),
 );
-mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
+mock.module('@repo/net', () => ({ pinnedFetch, PrivateAddressError, UrlNotAllowedError }));
 
 const { mergeRequestPath, threadRef } = await import('../client');
 const { gitlabReviewMergeRequest } = await import('../review-merge-request');

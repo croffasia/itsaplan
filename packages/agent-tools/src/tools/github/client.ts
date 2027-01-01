@@ -1,4 +1,4 @@
-import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
+import { pinnedFetch, PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 import { z } from 'zod';
 import { forgeNumber } from '../../forge-number';
 import type { ToolConfig } from '../../types';
@@ -200,9 +200,11 @@ async function send(
     });
   } catch (err) {
     if (err instanceof UrlNotAllowedError) {
-      throw new Error(
-        `The GitHub address is not allowed (${err.message}). A GitHub Enterprise Server on a private network has to be named in SSRF_ALLOWED_HOSTS on the instance.`,
-      );
+      const hint =
+        err instanceof PrivateAddressError
+          ? ' A GitHub Enterprise Server on a private network has to be named in SSRF_ALLOWED_HOSTS on the instance.'
+          : '';
+      throw new Error(`The GitHub address is not allowed (${err.message}).${hint}`);
     }
     throw err;
   }

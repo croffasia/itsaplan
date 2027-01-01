@@ -1,11 +1,11 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { UrlNotAllowedError } from '@repo/net';
+import { PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 
 const pinnedFetch = mock(async (url: string, init?: { method?: string; body?: string }) => {
   if (init?.method !== 'GET') return Response.json({ id: 1 });
   return Response.json(url.endsWith('/draft_notes') ? [] : { diff_refs: { head_sha: 'h1' } });
 });
-mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
+mock.module('@repo/net', () => ({ pinnedFetch, PrivateAddressError, UrlNotAllowedError }));
 
 const { escapeQuickActions } = await import('../client');
 const { gitlab } = await import('..');

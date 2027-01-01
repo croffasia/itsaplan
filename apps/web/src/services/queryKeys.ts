@@ -14,7 +14,8 @@ const scimKey = (workspaceId: number | null) =>
 export const qk = {
   receivedInvites: ['receivedInvites'] as const,
   joinableWorkspaces: ['joinableWorkspaces'] as const,
-  joinableWorkspacesSearch: (search: string) => ['joinableWorkspaces', search] as const,
+  joinableWorkspacesSearch: (search: string, verified: boolean) =>
+    ['joinableWorkspaces', search, verified] as const,
   joinRequest: (id: number) => ['joinRequest', id] as const,
   agentApprovals: ['agentApprovals'] as const,
   agentApprovalList: (params: unknown) => ['agentApprovals', 'list', params] as const,

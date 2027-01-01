@@ -49,6 +49,7 @@ beforeEach(async () => {
   dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test/' });
   Object.assign(dom.window, { __ITSAPLAN_ENV__: { apiUrl: 'http://api.test' } });
   asked = [];
+  user.emailVerified = false;
   answer = (path) => Response.json(path === '/sync/rev' ? { revs: {} } : { items: [], total: 0 });
   Object.defineProperties(globalThis, {
     window: { configurable: true, value: dom.window },
@@ -75,10 +76,12 @@ beforeEach(async () => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount());
   restoreSession();
   client.clear();
+  // useDocumentTitle still answers the change of the title.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   dom.window.close();
   for (const [name, descriptor] of originals) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
@@ -87,9 +90,13 @@ afterEach(() => {
 });
 
 async function renderStart() {
-  const { default: JoinStart } = await import('./JoinStart');
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.getElementById('root')!);
+  await render();
+}
+
+async function render() {
+  const { default: JoinStart } = await import('./JoinStart');
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
@@ -135,4 +142,26 @@ it('still offers a retry when the workspaces fail to load', async () => {
 
   assert.ok(document.body.textContent?.includes(invite.start.loadFailed));
   assert.ok(retryButton());
+});
+
+it('lists the workspaces once the address is confirmed', async () => {
+  const reason = 'Confirm your email before asking to join a workspace';
+  answer = (path) =>
+    path === '/join-requests/workspaces'
+      ? Response.json({ error: reason }, { status: 403 })
+      : Response.json({ revs: {} });
+  await renderStart();
+  assert.ok(document.body.textContent?.includes(reason));
+
+  user.emailVerified = true;
+  const workspace = { id: 1, name: 'Acme', color: null, image: null, requested: false };
+  answer = (path) =>
+    path === '/join-requests/workspaces'
+      ? Response.json({ items: [workspace], total: 1 })
+      : Response.json(path === '/sync/rev' ? { revs: {} } : { items: [], total: 0 });
+  await render();
+
+  const text = document.body.textContent ?? '';
+  assert.ok(!text.includes(reason));
+  assert.ok(text.includes('Acme'));
 });

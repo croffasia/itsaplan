@@ -35,7 +35,7 @@ export default function JoinStart() {
   const invites = useReceivedInvitesQuery(user, INVITES);
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search.trim(), 300);
-  const joinable = useJoinableWorkspacesQuery(term);
+  const joinable = useJoinableWorkspacesQuery(term, verified);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [asked, setAsked] = useState<Map<number, JoinableWorkspace>>(new Map());
   const proceed = useJoinStartContinue();
@@ -55,8 +55,8 @@ export default function JoinStart() {
 
   const groups = groupInvites(invites.data?.items ?? []);
   const found = joinable.data ?? { items: [], total: 0 };
-  // A refusal, such as an address that must be confirmed first, answers the same on every retry,
-  // so its reason is shown in place of a retry.
+  // A refusal, such as an address that must be confirmed first, answers the same on every retry
+  // while the account stays as it is, so its reason is shown in place of a retry.
   const refusal =
     joinable.error instanceof ApiError && joinable.error.status === 403
       ? joinable.error.message

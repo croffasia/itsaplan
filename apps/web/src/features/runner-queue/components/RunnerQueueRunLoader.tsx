@@ -18,11 +18,11 @@ export default function RunnerQueueRunLoader({
   const t = useTranslations('issue.agentRuns');
   const query = useRunnerQueueRunQuery(api, runId);
   const { error } = query;
-  const denied = error instanceof ApiError && (error.status === 403 || error.status === 404);
+  const missing = error instanceof ApiError && [400, 403, 404].includes(error.status);
   const run = query.isError ? null : query.data?.items[0];
   if (query.isLoading) return <p className="text-sm text-muted-foreground">{t('loading')}</p>;
-  // Only a refusal reads as missing; another failure may pass on a retry.
-  if (error && !denied) return <LoadFailed onRetry={() => void query.refetch()} />;
+  // A refusal, or a run id the queue rejects, reads as missing; other failures may pass on a retry.
+  if (error && !missing) return <LoadFailed onRetry={() => void query.refetch()} />;
   if (!run) {
     return (
       <p role="alert" className="text-sm text-muted-foreground">

@@ -80,9 +80,9 @@ it('offers a retry when the session cannot be read, instead of calling it missin
   assert.ok(!text.includes(issue.agentRuns.runNotFound));
 });
 
-for (const refused of [403, 404]) {
-  it(`calls a refused session missing (${refused})`, async () => {
-    status = refused;
+for (const answer of [400, 403, 404]) {
+  it(`calls the session missing when the queue answers ${answer}`, async () => {
+    status = answer;
 
     await renderLoader();
 

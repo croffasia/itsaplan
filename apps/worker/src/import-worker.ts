@@ -1,6 +1,6 @@
 import { appendImportJobLog, getStorageSettings, mimeAllowed, MB } from '@repo/db';
 import { startPollLoop, type WorkerHandle } from './poll-loop';
-import { MAX_ATTEMPTS, tickErrorOutcome } from './import-retry';
+import { tickErrorOutcome } from './import-retry';
 import { ImportLogBuffer, describeCounts } from './import-log';
 import {
   importSourceNames,
@@ -138,9 +138,7 @@ async function handleTickError(
 ): Promise<void> {
   const outcome = tickErrorOutcome(error, job.attempts);
   if (outcome.action === 'fail') {
-    if (await failImportJob(job, outcome.lastError)) {
-      log.error(`Stopped after ${MAX_ATTEMPTS} failed tries in a row: ${outcome.lastError}`);
-    }
+    if (await failImportJob(job, outcome.lastError)) log.error(outcome.logLine);
     return;
   }
   const retried = await retryImportJobLater(

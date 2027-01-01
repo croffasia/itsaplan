@@ -35,6 +35,7 @@ describe('tickErrorOutcome', () => {
     expect(tickErrorOutcome(new Error('still broken'), MAX_ATTEMPTS)).toEqual({
       action: 'fail',
       lastError: 'still broken',
+      logLine: 'Stopped after 10 failed tries in a row: still broken',
     });
   });
 
@@ -50,14 +51,18 @@ describe('tickErrorOutcome', () => {
     });
   });
 
-  it('fails the job at once when a kept source number is already taken', () => {
+  it('fails the job at once when a kept source number is already taken, and counts no tries', () => {
     expect(tickErrorOutcome(new SourceNumberTakenError('number 7 is taken'), 1)).toEqual({
       action: 'fail',
       lastError: 'number 7 is taken',
+      logLine: 'Stopped: number 7 is taken',
     });
   });
 
   it('records a thrown non-Error as its string form', () => {
-    expect(tickErrorOutcome('boom', MAX_ATTEMPTS)).toEqual({ action: 'fail', lastError: 'boom' });
+    expect(tickErrorOutcome('boom', MAX_ATTEMPTS)).toMatchObject({
+      action: 'fail',
+      lastError: 'boom',
+    });
   });
 });

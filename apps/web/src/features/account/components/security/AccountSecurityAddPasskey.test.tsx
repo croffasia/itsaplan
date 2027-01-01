@@ -341,6 +341,13 @@ describe('AccountSecurityConfirmSession', () => {
     assert.ok(document.body.textContent?.includes(labels.confirmWithLink));
   });
 
+  it('offers a password to a confirmed address while confirmation is required', async () => {
+    providers({ requireEmailVerification: true });
+    await renderConfirmation();
+
+    assert.ok(document.querySelector('input[type="password"]'));
+  });
+
   it('offers a password to an unconfirmed address when confirmation is not required', async () => {
     providers({ requireEmailVerification: false });
     await renderConfirmation(false);

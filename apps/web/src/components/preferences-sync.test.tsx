@@ -115,7 +115,7 @@ afterEach(() => {
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
 
-it('keeps a UTC the person picks instead of saving the browser zone over it', async () => {
+async function mount() {
   const { default: PreferencesSync } = await import('./preferences-sync');
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.getElementById('root')!);
@@ -131,6 +131,10 @@ it('keeps a UTC the person picks instead of saving the browser zone over it', as
       </AppRouterContext.Provider>,
     );
   });
+}
+
+it('keeps a UTC the person picks instead of saving the browser zone over it', async () => {
+  await mount();
   await settle();
 
   await act(async () => pickTimezone('UTC'));
@@ -138,4 +142,16 @@ it('keeps a UTC the person picks instead of saving the browser zone over it', as
 
   assert.deepEqual(patches, [{ timezone: 'UTC' }]);
   assert.equal(stored.timezone, 'UTC');
+});
+
+it('saves the browser zone over an untouched UTC once per load', async () => {
+  stored = { ...stored, timezone: 'UTC' };
+  client.setQueryData(qk.accountPreferences, stored);
+  await mount();
+  await settle();
+  assert.deepEqual(patches, [{ timezone: BROWSER_ZONE }]);
+
+  await act(async () => pickTimezone('UTC'));
+  await settle();
+  assert.deepEqual(patches, [{ timezone: BROWSER_ZONE }, { timezone: 'UTC' }]);
 });

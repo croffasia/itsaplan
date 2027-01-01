@@ -4,6 +4,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import { copyText } from '@/utils/clipboard';
 import type { IssueActionGroup, IssueActionItem } from './IssueActionsMenu';
 import issue from '../../../../../messages/en/issue.json';
 import common from '../../../../../messages/en/common.json';
@@ -114,6 +115,38 @@ describe('IssueActionsMenu', () => {
 
     await act(async () => list[1].click());
     assert.deepEqual(picked, ['Copy Prompt']);
+  });
+
+  it('copies from an item without the Clipboard API', async () => {
+    let copied = '';
+    let result: Promise<boolean> | undefined;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    // An open menu keeps focus inside itself, so only a selection inside it can be copied.
+    document.execCommand = (command: string) => {
+      const field = document.querySelector<HTMLTextAreaElement>('[role="menu"] textarea');
+      if (command !== 'copy' || !field) return false;
+      copied = field.value;
+      return true;
+    };
+    await render([
+      {
+        items: [
+          {
+            key: 'copy',
+            label: 'Copy short link',
+            icon: null,
+            run: () => {
+              result = copyText('https://example.test/i/ABC-1');
+            },
+          },
+        ],
+      },
+    ]);
+
+    const [copy] = await menuItems();
+    await act(async () => copy.click());
+    assert.equal(await result, true);
+    assert.equal(copied, 'https://example.test/i/ABC-1');
   });
 
   it('leaves out a menu with nothing in it', async () => {

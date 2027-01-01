@@ -6,7 +6,7 @@ import type { Issue } from '@/lib/api/endpoints/issues';
 import { linkDocumentIssue } from '@/lib/api/endpoints/documents';
 import { useShell } from '@/context/shellContext';
 import { qk } from '@/services/queryKeys';
-import { documentPath, issuePath } from '@/utils/paths';
+import { documentPath, issuePath, splitProjectRef } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 // Opens the new work item dialog with the selected text. The created work item is linked
@@ -28,7 +28,7 @@ export function useDocumentIssueFromSelection({
   const { onAddIssue } = useShell();
 
   const linkToSelection = async (issue: Issue, quote: string) => {
-    const key = `${spaceKey}-${issue.sequenceNumber}`;
+    const key = `${splitProjectRef(spaceKey).key}-${issue.sequenceNumber}`;
     if (!editor.isDestroyed && editor.isEditable) {
       const { from, to } = editor.state.selection;
       const unchanged = editor.state.doc.textBetween(from, to, '\n') === quote;

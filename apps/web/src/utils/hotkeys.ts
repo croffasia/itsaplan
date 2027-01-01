@@ -162,11 +162,12 @@ export function pressedKey(e: Pick<KeyEventLike, 'key' | 'code'>): string {
   return key;
 }
 
-// A global binding fires while the user types, so a plain key or Shift with a key would
-// take that character out of every text field. It needs ⌘/Ctrl or Alt.
+// A global binding fires while the user types, so a combination that types a character would
+// take it out of every text field: a plain key, Shift, Option on macOS, or Ctrl+Alt (AltGr) on
+// Windows. It needs ⌘/Ctrl without Alt.
 export function bindable(def: Pick<HotkeyDef, 'scope'>, combo: string): boolean {
   const c = parseCombo(combo);
-  return def.scope !== 'global' || c.mod || c.alt;
+  return def.scope !== 'global' || (c.mod && !c.alt);
 }
 
 export function matchesCombo(e: KeyEventLike, combo: string): boolean {

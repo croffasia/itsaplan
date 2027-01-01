@@ -52,7 +52,7 @@
   "brandSubtitle": "Pianifica issue su una board. Accedi per aprire i tuoi progetti.",
   "hotkeys": {
     "pressKeys": "Premi i tasti",
-    "needsModifier": "Includi ⌘/Ctrl o Alt: questa scorciatoia funziona anche mentre scrivi.",
+    "needsModifier": "Includi ⌘/Ctrl: questa scorciatoia funziona anche mentre scrivi.",
     "fixed": "Non modificabile",
     "changeShortcut": "Cambia scorciatoia: {command}",
     "resetShortcut": "Ripristina scorciatoia: {command}",

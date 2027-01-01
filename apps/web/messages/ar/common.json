@@ -52,7 +52,7 @@
   "brandSubtitle": "خطّط مهامك على لوحة. سجّل الدخول عشان تفتح مشاريعك.",
   "hotkeys": {
     "pressKeys": "اضغط المفاتيح",
-    "needsModifier": "أضف ⌘/Ctrl أو Alt: يعمل هذا الاختصار أيضًا أثناء الكتابة.",
+    "needsModifier": "أضف ⌘/Ctrl: يعمل هذا الاختصار أيضًا أثناء الكتابة.",
     "fixed": "لا يمكن تغييره",
     "changeShortcut": "تغيير الاختصار: {command}",
     "resetShortcut": "إعادة تعيين الاختصار: {command}",

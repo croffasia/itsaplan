@@ -52,7 +52,7 @@
   "brandSubtitle": "보드에서 이슈를 계획하세요. 로그인하여 프로젝트를 확인하세요.",
   "hotkeys": {
     "pressKeys": "키를 입력하세요",
-    "needsModifier": "⌘/Ctrl 또는 Alt를 함께 누르세요. 이 단축키는 입력 중에도 작동합니다.",
+    "needsModifier": "⌘/Ctrl 키를 함께 누르세요. 이 단축키는 입력 중에도 작동합니다.",
     "fixed": "변경할 수 없음",
     "changeShortcut": "단축키 변경: {command}",
     "resetShortcut": "단축키 초기화: {command}",

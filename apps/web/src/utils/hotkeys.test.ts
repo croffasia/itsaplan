@@ -70,11 +70,13 @@ describe('formatCombo', () => {
 });
 
 describe('bindable', () => {
-  it('gives a global shortcut only a combination with ⌘/Ctrl or Alt', () => {
+  it('gives a global shortcut only a combination with ⌘/Ctrl', () => {
     assert.ok(!bindable({ scope: 'global' }, 'p'));
     assert.ok(!bindable({ scope: 'global' }, 'shift+p'));
+    assert.ok(!bindable({ scope: 'global' }, 'alt+p'));
+    assert.ok(!bindable({ scope: 'global' }, 'mod+alt+p'));
     assert.ok(bindable({ scope: 'global' }, 'mod+p'));
-    assert.ok(bindable({ scope: 'global' }, 'alt+p'));
+    assert.ok(bindable({ scope: 'global' }, 'mod+shift+p'));
   });
 
   it('gives an app shortcut a plain key', () => {
@@ -90,7 +92,7 @@ describe('applyOverrides', () => {
   });
 
   it('takes a palette shortcut with a modifier', () => {
-    const combos = applyOverrides(DEFAULT_COMBOS, { 'palette.toggle': 'alt+p' });
-    assert.equal(combos['palette.toggle'], 'alt+p');
+    const combos = applyOverrides(DEFAULT_COMBOS, { 'palette.toggle': 'mod+shift+p' });
+    assert.equal(combos['palette.toggle'], 'mod+shift+p');
   });
 });

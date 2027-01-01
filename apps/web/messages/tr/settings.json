@@ -206,6 +206,7 @@
     "moveAndDelete": "Taşı ve durumu sil",
     "deleteWithIssues": "{count, plural, other {Durumu ve # işi sil}}",
     "deleteNoIssues": "<b>{name}</b> durumunda iş bulunmuyor. Kaldırılacaktır.",
+    "deleteSchedules": "{count, plural, other {Bu durumdaki # ajan zamanlaması, oturum geçmişiyle birlikte silinir.}}",
     "deleteHasIssues": "<b>{name}</b> durumunda {count, plural, one {# iş} other {# iş}} bulunuyor. Bunlara ne yapılacağını seçin.",
     "deleteHasArchived": "{count, plural, =1 {<b>{name}</b> durumunda arşivlenmiş 1 iş bulunuyor. Buna ne yapılacağını seçin.} other {<b>{name}</b> durumunda # iş bulunuyor, {archived} tanesi arşivlendi. Bunlara ne yapılacağını seçin.}}",
     "moveIssues": "İşleri başka bir duruma taşı",

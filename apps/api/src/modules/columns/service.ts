@@ -1,4 +1,5 @@
 import {
+  agentSchedule,
   db,
   project,
   projectColumn,
@@ -240,7 +241,7 @@ export async function reorderColumns(projectId: number, orderedIds: number[]): P
 export async function countColumnIssues(
   columnId: number,
   projectId: number,
-): Promise<{ total: number; archived: number }> {
+): Promise<{ total: number; archived: number; schedules: number }> {
   const column = await getColumnById(columnId);
   if (!column || column.projectId !== projectId)
     throw new HttpError(404, `Column ${columnId} not found`);
@@ -248,6 +249,10 @@ export async function countColumnIssues(
     .select({
       total: sql<number>`count(*)::int`,
       archived: sql<number>`(count(*) filter (where ${issue.archivedAt} is not null))::int`,
+      schedules: sql<number>`(
+        select count(*)::int from ${agentSchedule}
+        where ${agentSchedule.columnId} = ${columnId}
+      )`,
     })
     .from(issue)
     .where(eq(issue.columnId, columnId));

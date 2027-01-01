@@ -65,6 +65,7 @@ export const reorderColumns = (projectKey: string, orderedIds: number[]) =>
 export interface ColumnIssueCount {
   total: number;
   archived: number;
+  schedules: number;
 }
 
 export const getColumnIssueCount = (projectKey: string, columnId: number) =>

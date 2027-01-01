@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { createAgent } from '#tests/helpers/agents';
 
 // Columns (kanban states). There is no GET /columns route — a column is read back
 // through the project view (GET /projects/:projectKey), whose `columns` field is
@@ -502,7 +503,7 @@ describe('columns', () => {
         .columns({ columnId: todo.id })
         ['issue-count'].get();
       expect(res.status).toBe(200);
-      expect(res.data).toEqual({ total: 2, archived: 1 });
+      expect(res.data).toEqual({ total: 2, archived: 1, schedules: 0 });
     });
 
     it('counts zero for an empty column', async () => {
@@ -512,7 +513,28 @@ describe('columns', () => {
         .projects({ projectKey: 'MKT' })
         .columns({ columnId: todo.id })
         ['issue-count'].get();
-      expect(res.data).toEqual({ total: 0, archived: 0 });
+      expect(res.data).toEqual({ total: 0, archived: 0, schedules: 0 });
+    });
+
+    it('counts the agent schedules of the column', async () => {
+      const { asOwner } = await setupProject();
+      const todo = await columnByName(asOwner, 'Todo');
+      const agent = (
+        await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+      ).data!.agent;
+      const created = await asOwner.projects({ projectKey: 'MKT' })['agent-schedules'].post({
+        agentId: agent.id,
+        name: 'Review',
+        type: 'status',
+        columnId: todo.id,
+      });
+      expect(created.status).toBe(201);
+
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: todo.id })
+        ['issue-count'].get();
+      expect(res.data).toEqual({ total: 0, archived: 0, schedules: 1 });
     });
 
     it('returns 404 for a column of another project', async () => {

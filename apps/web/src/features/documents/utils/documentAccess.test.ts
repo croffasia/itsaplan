@@ -57,10 +57,16 @@ describe('sharedThroughAncestor', () => {
 
 describe('managesDocument', () => {
   it('lets the page owner or a project owner manage the page', () => {
-    const owned = { ownerUserId: 'u1' };
+    const owned = { ownerUserId: 'u1', isPrivate: false };
     assert.equal(managesDocument(owned, 'u1', false), true);
     assert.equal(managesDocument(owned, 'u2', true), true);
     assert.equal(managesDocument(owned, 'u2', false), false);
     assert.equal(managesDocument(owned, null, true), false);
+  });
+
+  it('keeps a private page to its owner', () => {
+    const owned = { ownerUserId: 'u1', isPrivate: true };
+    assert.equal(managesDocument(owned, 'u1', false), true);
+    assert.equal(managesDocument(owned, 'u2', true), false);
   });
 });

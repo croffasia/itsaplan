@@ -25,25 +25,27 @@ export function sharedThroughAncestor(
   return null;
 }
 
-// A page is managed (archived, restored, deleted, handed over) by its owner or a project owner.
+// A page is managed (archived, restored, deleted, handed over) by its owner, or by a project
+// owner while it is public.
 export function managesDocument(
-  document: Pick<ProjectDocumentSummary, 'ownerUserId'>,
+  document: Pick<ProjectDocumentSummary, 'ownerUserId' | 'isPrivate'>,
   userId: string | null,
   isProjectOwner: boolean,
 ): boolean {
-  return userId !== null && (isProjectOwner || document.ownerUserId === userId);
+  return (
+    userId !== null && (document.ownerUserId === userId || (isProjectOwner && !document.isPrivate))
+  );
 }
 
 // A page leaves its project for another one with the rights an archive takes, as the API asks:
-// delete in Docs, and its owner or a project owner on a public page.
+// delete in Docs, and managing the page.
 export function movesDocumentAway(
   document: Pick<ProjectDocumentSummary, 'ownerUserId' | 'isPrivate'>,
   userId: string | null,
   access: Pick<ProjectScaffold, 'viewer' | 'permissions'>,
 ): boolean {
-  const projectOwner = access.viewer.role === 'owner';
   return (
     viewerCan(access, 'documents', 'delete') &&
-    managesDocument(document, userId, projectOwner && !document.isPrivate)
+    managesDocument(document, userId, access.viewer.role === 'owner')
   );
 }

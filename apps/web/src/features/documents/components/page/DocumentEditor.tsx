@@ -159,8 +159,7 @@ export default function DocumentEditor({
     save: saveState,
     dirty,
   });
-  // The API lets a project owner hand over a page only when it is not private.
-  const canTransferOwnership = canManage && !archived && (ownsPage || !document.isPrivate);
+  const canTransferOwnership = canManage && !archived;
   const openHistory = (revisionId: number | null) => {
     setHistoryRevisionId(revisionId);
     setHistoryOpen(true);

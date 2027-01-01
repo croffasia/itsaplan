@@ -336,7 +336,7 @@
     "projectPagesOnly": "仅适用于整个项目都能打开的页面。",
     "publicThrough": "已通过 <page>{title}</page> 公开。",
     "subpagesHint": "其下的页面也会一并打开。",
-    "privateSubpages": "不会打开任何子页面：没有子页面对所有人开放。",
+    "privateSubpages": "通过此链接不会打开任何子页面。",
     "noSubpages": "此页面没有子页面。",
     "workItems": "显示关联的工作项",
     "workItemsHint": "只读，不含评论和人员。",

@@ -336,7 +336,7 @@
     "projectPagesOnly": "Solo para páginas que todo el proyecto puede abrir.",
     "publicThrough": "Ya es pública a través de <page>{title}</page>.",
     "subpagesHint": "Las páginas que cuelgan de esta también se abren.",
-    "privateSubpages": "No se abre ninguna subpágina: ninguna está abierta a todos.",
+    "privateSubpages": "No se abre ninguna subpágina con este enlace.",
     "noSubpages": "Esta página no tiene subpáginas.",
     "workItems": "Mostrar elementos de trabajo vinculados",
     "workItemsHint": "Solo lectura, sin comentarios ni personas.",

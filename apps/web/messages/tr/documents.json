@@ -336,7 +336,7 @@
     "projectPagesOnly": "Yalnızca tüm projenin açabildiği sayfalar için.",
     "publicThrough": "<page>{title}</page> üzerinden zaten herkese açık.",
     "subpagesHint": "Bunun altındaki sayfalar da açılır.",
-    "privateSubpages": "Hiçbir alt sayfa açılmaz: hiçbiri herkese açık değil.",
+    "privateSubpages": "Bu bağlantıyla hiçbir alt sayfa açılmaz.",
     "noSubpages": "Bu sayfanın alt sayfası yok.",
     "workItems": "Bağlı iş maddelerini göster",
     "workItemsHint": "Salt okunur; yorumlar ve kişiler olmadan.",

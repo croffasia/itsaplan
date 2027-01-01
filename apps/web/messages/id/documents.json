@@ -336,7 +336,7 @@
     "projectPagesOnly": "Hanya untuk halaman yang dapat dibuka seluruh proyek.",
     "publicThrough": "Sudah publik melalui <page>{title}</page>.",
     "subpagesHint": "Halaman di bawah halaman ini juga terbuka.",
-    "privateSubpages": "Tidak ada subhalaman yang terbuka: tidak satu pun terbuka untuk semua orang.",
+    "privateSubpages": "Tidak ada subhalaman yang terbuka melalui tautan ini.",
     "noSubpages": "Halaman ini tidak memiliki subhalaman.",
     "workItems": "Tampilkan item kerja yang ditautkan",
     "workItemsHint": "Hanya baca, tanpa komentar dan orang.",

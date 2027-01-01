@@ -108,7 +108,7 @@ export default function SettingsDeleteStateDialog({
             onSelect={setAction}
           />
         ))}
-      {!!counts?.schedules && (
+      {counts && counts.schedules > 0 && (
         <p className="text-sm text-muted-foreground">
           {t('deleteSchedules', { count: counts.schedules })}
         </p>

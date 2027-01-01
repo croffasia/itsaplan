@@ -18,15 +18,15 @@ let dom: JSDOM;
 let root: Root;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
-function Message({ error }: { error: string }) {
-  return <p>{useRedirectError()(error)}</p>;
+function Message({ error, viaMagicLink }: { error: string; viaMagicLink: boolean }) {
+  return <p>{useRedirectError()(error, viaMagicLink)}</p>;
 }
 
-function render(error: string, messages = { auth }): string {
+function render(error: string, messages = { auth }, viaMagicLink = false): string {
   act(() =>
     root.render(
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-        <Message error={error} />
+        <Message error={error} viaMagicLink={viaMagicLink} />
       </NextIntlClientProvider>,
     ),
   );
@@ -74,6 +74,14 @@ describe('useRedirectError', () => {
     const text = 'Sign out at your identity provider, then try again.';
     const messages = { auth: { ...auth, errors: { ...auth.errors, codes: { BUILD_CODE: text } } } };
     assert.equal(render('BUILD_CODE', messages), text);
+  });
+
+  it('names an expired or used magic link, not a confirmation link', () => {
+    assert.equal(render('INVALID_TOKEN', { auth }, true), auth.errors.magicLinkInvalid);
+  });
+
+  it('names a confirmation link that is not valid', () => {
+    assert.equal(render('INVALID_TOKEN'), auth.errors.invalidToken);
   });
 
   it('shows the generic text for an unknown error', () => {

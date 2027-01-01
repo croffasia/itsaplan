@@ -37,8 +37,10 @@ const MESSAGE_KEYS = {
 export function useRedirectError() {
   const t = useTranslations('auth.errors');
 
-  return function redirectErrorMessage(error: string | null): string | null {
+  // `viaMagicLink` is set when the sign-in screen was reached by MAGIC_LINK_ERROR_PATH.
+  return function redirectErrorMessage(error: string | null, viaMagicLink = false): string | null {
     if (!error) return null;
+    if (viaMagicLink && error === 'INVALID_TOKEN') return t('magicLinkInvalid');
     if (Object.hasOwn(MESSAGE_KEYS, error)) {
       return t(MESSAGE_KEYS[error as keyof typeof MESSAGE_KEYS]);
     }

@@ -126,6 +126,19 @@ describe('AuthLoginForm', () => {
     assert.deepEqual(pushed, ['/acme/-/inbox?notification=5']);
   });
 
+  it('says a magic link that comes back refused has expired or was used', async () => {
+    await render('via=magic-link&error=INVALID_TOKEN');
+
+    assert.ok(document.body.textContent?.includes(auth.errors.magicLinkInvalid));
+    assert.ok(!document.body.textContent?.includes(auth.errors.invalidToken));
+  });
+
+  it('says a refused confirmation link is not valid', async () => {
+    await render('verified=1&error=INVALID_TOKEN');
+
+    assert.ok(document.body.textContent?.includes(auth.errors.invalidToken));
+  });
+
   it('opens the start page for an address outside the app', async () => {
     await render(`next=${encodeURIComponent('//evil.test')}`);
     await press('Company SSO');

@@ -332,8 +332,8 @@
     "on": "已開啟",
     "off": "已關閉",
     "hint": "任何獲得連結的人都可以閱讀。",
-    "turnedOff": "此專案已關閉公開連結。",
-    "projectPagesOnly": "僅適用於整個專案都能開啟的頁面。",
+    "turnedOff": "這些文件已關閉公開連結。",
+    "projectPagesOnly": "僅適用於所有能閱讀這些文件的人都能開啟的頁面。",
     "publicThrough": "已透過 <page>{title}</page> 公開。",
     "subpagesHint": "其下的頁面也會一併開啟。",
     "noSubpages": "此頁面沒有子頁面。",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "釘選的頁面會以卡片形式連同子頁面顯示在這裡。可編輯頁面的成員可以釘選頁面。",
     "pinPage": "釘選頁面",
     "pinPickerTitle": "將頁面釘選到 Docs 首頁",
-    "pinPickerEmpty": "沒有可釘選的頁面。只有整個專案都能開啟的頁面才能釘選。"
+    "pinPickerEmpty": "沒有可釘選的頁面。只有所有能閱讀這些文件的人都能開啟的頁面才能釘選。"
   },
   "collapseSidebar": "收合側邊欄",
   "expandSidebar": "展開側邊欄",
@@ -450,7 +450,7 @@
   "noFilterMatches": "沒有符合這些篩選條件的頁面。",
   "sharedWithSome": "已與部分人員共用",
   "more": "更多",
-  "pinPrivateHint": "只有整個專案都能開啟的頁面才能置頂",
+  "pinPrivateHint": "只有所有能閱讀這些文件的人都能開啟的頁面才能置頂",
   "unlockToArchive": "解鎖頁面後才能封存",
   "pinnedToHome": "已將 {title} 置頂到文件首頁",
   "unpinned": "已取消置頂 {title}",

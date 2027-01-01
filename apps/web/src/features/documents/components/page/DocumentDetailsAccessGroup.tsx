@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useDocumentLinks, useHomeDocumentSpaces } from '../../context/documentLinks';
 import { useDocumentSpace } from '../../context/documentSpace';
+import { useDocumentAccessLabel } from '../../hooks/useDocumentAccessLabel';
 import { DOCUMENT_ACCESS_ICON } from '../../utils/documentAccess';
 import DocumentDetailsGroup from './DocumentDetailsGroup';
 import DocumentDetailsOwner from './DocumentDetailsOwner';
@@ -31,6 +32,7 @@ export default function DocumentDetailsAccessGroup({
 }) {
   const t = useTranslations('documents');
   const space = useDocumentSpace();
+  const accessLabel = useDocumentAccessLabel();
   const { inHome } = useDocumentLinks();
   const home = useHomeDocumentSpaces().find((one) => one.key === spaceKey);
   const archived = document.archivedAt !== null;
@@ -90,7 +92,7 @@ export default function DocumentDetailsAccessGroup({
             <span className="truncate">
               {document.visibility === 'restricted'
                 ? t('inspector.people', { count: document.memberIds.length + 1 })
-                : t(`access.state.${document.visibility}`)}
+                : accessLabel(document.visibility)}
             </span>
           </DocumentDetailsValue>,
         ],

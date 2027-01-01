@@ -332,8 +332,8 @@
     "on": "Attivo",
     "off": "Disattivo",
     "hint": "Chiunque abbia il link può leggerla.",
-    "turnedOff": "I link pubblici sono disattivati per questo progetto.",
-    "projectPagesOnly": "Solo per le pagine che tutto il progetto può aprire.",
+    "turnedOff": "I link pubblici sono disattivati per questi Docs.",
+    "projectPagesOnly": "Solo per le pagine aperte a tutti i lettori di questi Docs.",
     "publicThrough": "Già pubblica tramite <page>{title}</page>.",
     "subpagesHint": "Si aprono anche le pagine sotto questa.",
     "noSubpages": "Questa pagina non ha sottopagine.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "Le pagine fissate compaiono qui come schede con le loro sottopagine. Le fissa chi può modificare le pagine.",
     "pinPage": "Fissa una pagina",
     "pinPickerTitle": "Fissa una pagina nella home di Docs",
-    "pinPickerEmpty": "Nessuna pagina da fissare. Si possono fissare solo le pagine aperte a tutto il progetto."
+    "pinPickerEmpty": "Nessuna pagina da fissare. Si possono fissare solo le pagine aperte a tutti i lettori di questi Docs."
   },
   "collapseSidebar": "Comprimi la barra laterale",
   "expandSidebar": "Espandi la barra laterale",
@@ -450,7 +450,7 @@
   "noFilterMatches": "Nessuna pagina corrisponde a questi filtri.",
   "sharedWithSome": "Condivisa con alcune persone",
   "more": "Altro",
-  "pinPrivateHint": "Si possono fissare solo le pagine che tutto il progetto può aprire",
+  "pinPrivateHint": "Si possono fissare solo le pagine aperte a tutti i lettori di questi Docs",
   "unlockToArchive": "Sblocca la pagina per archiviarla",
   "pinnedToHome": "{title} fissata nella home dei Documenti",
   "unpinned": "{title} non è più fissata",

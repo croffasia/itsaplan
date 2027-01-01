@@ -332,8 +332,8 @@
     "on": "An",
     "off": "Aus",
     "hint": "Alle Personen mit dem Link können sie lesen.",
-    "turnedOff": "Öffentliche Links sind für dieses Projekt deaktiviert.",
-    "projectPagesOnly": "Nur für Seiten, die das ganze Projekt öffnen kann.",
+    "turnedOff": "Öffentliche Links sind für diese Docs deaktiviert.",
+    "projectPagesOnly": "Nur für Seiten, die alle öffnen können, die diese Docs lesen.",
     "publicThrough": "Bereits öffentlich über <page>{title}</page>.",
     "subpagesHint": "Auch die Seiten unter dieser Seite lassen sich öffnen.",
     "noSubpages": "Diese Seite hat keine Unterseiten.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "Angeheftete Seiten erscheinen hier als Karten mit ihren Unterseiten. Anheften können sie Personen, die Seiten bearbeiten dürfen.",
     "pinPage": "Seite anheften",
     "pinPickerTitle": "Seite an die Dokumente-Startseite anheften",
-    "pinPickerEmpty": "Keine Seiten zum Anheften. Nur Seiten, die das ganze Projekt öffnen kann, lassen sich anheften."
+    "pinPickerEmpty": "Keine Seiten zum Anheften. Nur Seiten, die alle öffnen können, die diese Docs lesen, lassen sich anheften."
   },
   "collapseSidebar": "Seitenleiste einklappen",
   "expandSidebar": "Seitenleiste ausklappen",
@@ -450,7 +450,7 @@
   "noFilterMatches": "Keine Seiten entsprechen diesen Filtern.",
   "sharedWithSome": "Mit einigen Personen geteilt",
   "more": "Mehr",
-  "pinPrivateHint": "Nur Seiten, die das ganze Projekt öffnen kann, lassen sich anheften",
+  "pinPrivateHint": "Nur Seiten, die alle öffnen können, die diese Docs lesen, lassen sich anheften",
   "unlockToArchive": "Entsperren Sie die Seite, um sie zu archivieren",
   "pinnedToHome": "{title} an die Dokumente-Startseite angeheftet",
   "unpinned": "{title} losgelöst",

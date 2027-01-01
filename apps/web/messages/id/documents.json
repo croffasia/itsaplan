@@ -332,8 +332,8 @@
     "on": "Aktif",
     "off": "Nonaktif",
     "hint": "Siapa saja yang memiliki tautan dapat membacanya.",
-    "turnedOff": "Tautan publik dinonaktifkan untuk proyek ini.",
-    "projectPagesOnly": "Hanya untuk halaman yang dapat dibuka seluruh proyek.",
+    "turnedOff": "Tautan publik dinonaktifkan untuk Docs ini.",
+    "projectPagesOnly": "Hanya untuk halaman yang terbuka bagi semua pembaca Docs ini.",
     "publicThrough": "Sudah publik melalui <page>{title}</page>.",
     "subpagesHint": "Halaman di bawah halaman ini juga terbuka.",
     "noSubpages": "Halaman ini tidak memiliki subhalaman.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "Halaman yang disematkan tampil di sini sebagai kartu beserta subhalamannya. Orang yang dapat mengedit halaman yang menyematkannya.",
     "pinPage": "Sematkan halaman",
     "pinPickerTitle": "Sematkan halaman ke beranda Docs",
-    "pinPickerEmpty": "Tidak ada halaman untuk disematkan. Hanya halaman yang dapat dibuka seluruh proyek yang bisa disematkan."
+    "pinPickerEmpty": "Tidak ada halaman untuk disematkan. Hanya halaman yang terbuka bagi semua pembaca Docs ini yang dapat disematkan."
   },
   "collapseSidebar": "Ciutkan bilah sisi",
   "expandSidebar": "Bentangkan bilah sisi",
@@ -450,7 +450,7 @@
   "noFilterMatches": "Tidak ada halaman yang cocok dengan filter ini.",
   "sharedWithSome": "Dibagikan dengan beberapa orang",
   "more": "Lainnya",
-  "pinPrivateHint": "Hanya halaman yang bisa dibuka seluruh proyek yang dapat disematkan",
+  "pinPrivateHint": "Hanya halaman yang terbuka bagi semua pembaca Docs ini yang dapat disematkan",
   "unlockToArchive": "Buka kunci halaman untuk mengarsipkannya",
   "pinnedToHome": "{title} disematkan ke beranda Dokumen",
   "unpinned": "{title} tidak lagi disematkan",

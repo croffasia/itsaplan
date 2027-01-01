@@ -26,7 +26,7 @@ beforeEach(async () => {
     const path = new URL(String(input)).pathname;
     sent.push(`${init?.method ?? 'GET'} ${path}`);
     if (path === '/invites/expired/accept') {
-      return Response.json({ error: 'This invite has expired' }, { status: 410 });
+      return Response.json({ error: 'This invite has expired' }, { status: 409 });
     }
     if (path === '/join-requests') return Response.json([{ id: 1, workspaceId: 7 }]);
     return Response.json({});

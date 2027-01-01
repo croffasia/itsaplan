@@ -5,9 +5,12 @@ import type { DocumentIssueLink } from '@/lib/api/endpoints/documents';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { Button } from '@/components/ui/button';
 import { issuePath } from '@/utils/paths';
+import { viewerCan } from '@/utils/permissions';
+import { useProjectQuery } from '@/services/projects.service';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
-// A work item linked to the page, with the unlink button where the user may change links.
+// A work item linked to the page, with the unlink button where the user may change links and
+// edit work items in the item's project.
 export default function DocumentWorkItemRow({
   projectRef,
   item,
@@ -24,6 +27,8 @@ export default function DocumentWorkItemRow({
   const t = useTranslations('documents');
   const tCommon = useTranslations('common');
   const ws = useWorkspaceSlug();
+  const project = useProjectQuery(onRemove && projectRef ? projectRef : null).data;
+  const removable = project !== undefined && viewerCan(project, 'work_items', 'edit');
 
   return (
     <li className="group -mx-2 flex min-h-9 items-center gap-2.5 rounded-md ps-2 pe-1 text-[13px] transition-colors hover:bg-accent">
@@ -44,7 +49,7 @@ export default function DocumentWorkItemRow({
           </span>
         )}
       </Link>
-      {onRemove && (
+      {onRemove && removable && (
         <Button
           type="button"
           variant="ghost"

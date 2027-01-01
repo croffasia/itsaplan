@@ -1602,9 +1602,14 @@ body::after {
    paragraph, and an empty editor gives it nothing to read, which would resolve to
    left-to-right and take the placeholder with it. An empty block is left out for
    that reason — it follows the page instead. So is everything in a list item or a
-   quote: the marker and the quote border follow `direction`, which `plaintext` leaves
-   alone, so the text would sit at the other edge from them. */
-.md-content :is(p, h1, h2, h3, h4, h5, h6, td, th):not(.is-editor-empty, li *, blockquote *) {
+   quote of the content: the marker and the quote border follow `direction`, which
+   `plaintext` leaves alone, so the text would sit at the other edge from them. */
+.md-content
+  :is(p, h1, h2, h3, h4, h5, h6, td, th):not(
+    .is-editor-empty,
+    .md-content li *,
+    .md-content blockquote *
+  ) {
   unicode-bidi: plaintext;
 }
 .md-content p.is-editor-empty:first-child::before {

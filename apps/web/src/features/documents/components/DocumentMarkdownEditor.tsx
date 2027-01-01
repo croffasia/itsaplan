@@ -20,6 +20,7 @@ import { useIssueRefs } from '@/context/issueRefs';
 import { createLinkKeyboardHandlers } from '@/components/common/editor/linkKeyboardHandlers';
 import { openLinkOnModifierClick } from '@/components/common/editor/modifierClickLink';
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
+import { BlockDirection } from '@/components/common/editor/tiptap-block-direction';
 import { useDocumentAnchor } from '../hooks/useDocumentAnchor';
 import { DocumentBlockId } from '../extensions/documentBlockId';
 import { DocumentBlockNode } from '../extensions/documentBlockNode';
@@ -83,6 +84,7 @@ export function documentEditorExtensions(
       },
     }),
     DocumentImageUpload.configure({ label: labels.uploadingImage ?? '' }),
+    BlockDirection,
     SlashCommand.configure({
       codeBlockLabel: labels.codeBlockLabel,
       diagramLabel: labels.diagramLabel,

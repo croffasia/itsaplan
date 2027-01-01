@@ -4,6 +4,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import TaskItem from '@tiptap/extension-task-item';
 import { Markdown } from 'tiptap-markdown';
 import { TightTaskList } from '@/components/common/editor/tiptap-task-list';
+import { BlockDirection } from '@/components/common/editor/tiptap-block-direction';
 
 export function stickerEditorExtensions(placeholder: string) {
   return [
@@ -15,6 +16,7 @@ export function stickerEditorExtensions(placeholder: string) {
     Placeholder.configure({ placeholder }),
     TightTaskList,
     TaskItem.configure({ nested: true }),
+    BlockDirection,
     Markdown.configure({ html: false, linkify: true, breaks: true }),
   ];
 }

@@ -1840,9 +1840,10 @@ span.issue-ref {
   padding-inline-start: 0.75em;
   color: var(--muted-foreground);
 }
-.md-content ul,
-.md-content ol {
-  padding-inline-start: 1.25em;
+/* The indent is on the item rather than the list: an item the editor lays out by its own
+   script (tiptap-block-direction) has its marker on its own start side. */
+.md-content li {
+  margin-inline-start: 1.25em;
 }
 .md-content ul {
   list-style: disc;
@@ -1854,7 +1855,9 @@ span.issue-ref {
    lay each item out as [checkbox] [text]. */
 .md-content ul[data-type='taskList'] {
   list-style: none;
-  padding-inline-start: 0;
+}
+.md-content ul[data-type='taskList'] > li {
+  margin-inline-start: 0;
 }
 .md-content ul[data-type='taskList'] li {
   display: flex;
@@ -2397,8 +2400,8 @@ span.issue-ref {
   color: inherit;
   background: var(--muted);
 }
-.document-prose .md-content :is(ul, ol) {
-  padding-inline-start: 1.5rem;
+.document-prose .md-content li {
+  margin-inline-start: 1.5rem;
 }
 .document-prose .md-content li + li {
   margin-top: 0.25rem;
@@ -2413,9 +2416,6 @@ span.issue-ref {
   background: var(--muted);
   border-radius: 4px;
   padding: 1px 5px;
-}
-.document-prose .md-content ul[data-type='taskList'] {
-  padding-inline-start: 0;
 }
 .document-prose .md-content ul[data-type='taskList'] li {
   gap: 0.625rem;
@@ -2577,6 +2577,7 @@ span.issue-ref {
   padding-inline-start: 1.5rem;
 }
 .markdown-prose .md-content li {
+  margin-inline-start: 0;
   padding-inline-start: 2px;
 }
 .markdown-prose .md-content li::marker {

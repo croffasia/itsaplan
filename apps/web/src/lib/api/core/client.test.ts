@@ -9,7 +9,15 @@ import { markSignedIn, request } from './client';
 // the expired screen. On the way it drops its push subscription, so the ended session's
 // notifications stop reaching it, and the stored chats and shares, which the next user would see.
 
-const replacedGlobals = ['window', 'document', 'navigator', 'localStorage', 'Event', 'fetch'];
+const replacedGlobals = [
+  'window',
+  'document',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'Event',
+  'fetch',
+];
 
 let dom: JSDOM;
 let originals: Map<string, PropertyDescriptor | undefined>;
@@ -43,6 +51,7 @@ beforeEach(() => {
   setGlobal('document', dom.window.document);
   setGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ pushManager }) } });
   setGlobal('localStorage', dom.window.localStorage);
+  setGlobal('sessionStorage', dom.window.sessionStorage);
   setGlobal('Event', dom.window.Event);
   setGlobal('fetch', async (input: string) => {
     const path = new URL(input).pathname;
@@ -94,6 +103,7 @@ describe('an ended session', () => {
       JSON.stringify({ body: 'half a reply', savedAt: Date.now() }),
     );
     localStorage.setItem('itsaplan:document-draft:u-ana:MKT:1', '{}');
+    sessionStorage.setItem('document-steps:u-ana:MKT:1', '{}');
 
     await assert.rejects(request('/projects'));
     for (let i = 0; i < 20 && navigations === 0; i++) {
@@ -102,6 +112,7 @@ describe('an ended session', () => {
 
     assert.equal(localStorage.getItem('itsaplan:comment-draft:u-ana:1:new'), null);
     assert.equal(localStorage.getItem('itsaplan:document-draft:u-ana:MKT:1'), '{}');
+    assert.equal(sessionStorage.getItem('document-steps:u-ana:MKT:1'), '{}');
     assert.equal(badgeCleared, true);
   });
 

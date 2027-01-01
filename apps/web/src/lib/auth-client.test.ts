@@ -28,6 +28,7 @@ const replacedGlobals = [
   'document',
   'navigator',
   'localStorage',
+  'sessionStorage',
   'Event',
   'fetch',
 ] as const;
@@ -184,16 +185,18 @@ describe('signOut', () => {
   });
 
   it('drops the unsaved Docs pages kept in this browser', async () => {
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      value: dom.window.localStorage,
-    });
+    for (const name of ['localStorage', 'sessionStorage'] as const) {
+      Object.defineProperty(globalThis, name, { configurable: true, value: dom.window[name] });
+    }
     const draftKey = 'itsaplan:document-draft:u-ana:MKT:1';
+    const stepsKey = 'document-steps:u-ana:MKT:1';
     dom.window.localStorage.setItem(draftKey, '{}');
+    dom.window.sessionStorage.setItem(stepsKey, '{}');
 
     await signOut();
 
     assert.equal(dom.window.localStorage.getItem(draftKey), null);
+    assert.equal(dom.window.sessionStorage.getItem(stepsKey), null);
   });
 
   it('takes the unread count off the app icon', async () => {

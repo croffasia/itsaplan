@@ -78,8 +78,9 @@ function endSession(): void {
     clearSharedDrafts(),
   ]).then(() => {
     // The titles of the chats, like the shares from the phone and the unsent comments, must not
-    // show to whoever signs in next. Last, because an open chat stores itself again when its
-    // turn ends. Unsaved pages stay: the refused save may be the only copy of that work.
+    // show to whoever signs in next. The chats go after the sign-out above, because an open chat
+    // stores itself again when its turn ends. Unsaved pages stay: the refused save may be the
+    // only copy of that work.
     clearStoredChats();
     clearCommentDrafts();
     clearAppBadge();

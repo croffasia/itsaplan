@@ -14,6 +14,7 @@ import {
   openDocumentSession,
 } from '@/lib/api/endpoints/documents';
 import { qk } from '@/services/queryKeys';
+import { DOCUMENT_STEPS_PREFIX } from '@/utils/documentDrafts';
 import { uuid } from '@/utils/uuid';
 import {
   persistDocumentRecovery,
@@ -46,7 +47,7 @@ export function useDocumentCollaboration({
   const saving = useRef<Promise<ProjectDocument | null> | null>(null);
   const latest = useRef({ document, onSaved });
   latest.current = { document, onSaved };
-  const storageKey = `document-steps:${userId}:${spaceKey}:${document.id}`;
+  const storageKey = `${DOCUMENT_STEPS_PREFIX}${userId}:${spaceKey}:${document.id}`;
   const [attempt, setAttempt] = useState(0);
   const [recoveryConflict, setRecoveryConflict] = useState(false);
   const confirmedVersion = useRef(document.version);

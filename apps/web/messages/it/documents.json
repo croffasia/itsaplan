@@ -143,6 +143,7 @@
     "unpinned": "Non sarà più fissata nella home dei Documenti.",
     "unshared": "I suoi link pubblici smettono di funzionare.",
     "private": "Resta privata. Mantiene l’accesso solo chi può leggere i Documenti in {project}.",
+    "takesParentAccess": "Prende l’accesso di <b>{title}</b>: chi può aprire quella pagina può aprire anche questa, gli altri perdono l’accesso.",
     "confirm": "Sposta",
     "moved": "Spostata in {project}"
   },

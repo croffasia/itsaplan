@@ -143,6 +143,7 @@
     "unpinned": "Belgeler ana sayfasındaki sabitlemesi kalkar.",
     "unshared": "Herkese açık bağlantıları çalışmayı bırakır.",
     "private": "Sayfa özel kalır. Yalnızca {project} içinde belgeleri okuyabilenler erişimini korur.",
+    "takesParentAccess": "<b>{title}</b> sayfasının erişimini alır: o sayfayı açabilenler bunu da açabilir, diğerleri erişimini kaybeder.",
     "confirm": "Taşı",
     "moved": "{project} projesine taşındı"
   },

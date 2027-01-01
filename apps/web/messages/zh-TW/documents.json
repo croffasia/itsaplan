@@ -158,6 +158,7 @@
     "unpinned": "它將從文件首頁取消置頂。",
     "unshared": "它的公開連結將失效。",
     "private": "它仍為私人頁面。只有能在 {project} 中閱讀文件的人保留存取權限。",
+    "takesParentAccess": "它將沿用 <b>{title}</b> 的存取權限：能開啟該頁面的人可以開啟它，其他人將失去存取權限。",
     "confirm": "移動",
     "moved": "已移至 {project}"
   },

@@ -143,6 +143,7 @@
     "unpinned": "Sematannya di beranda Dokumen dilepas.",
     "unshared": "Tautan publiknya berhenti berfungsi.",
     "private": "Halaman tetap pribadi. Hanya orang yang dapat membaca Dokumen di {project} yang tetap punya akses.",
+    "takesParentAccess": "Halaman ini mengambil akses <b>{title}</b>: orang yang dapat membuka halaman itu dapat membukanya, dan yang lain kehilangan akses.",
     "confirm": "Pindahkan",
     "moved": "Dipindahkan ke {project}"
   },

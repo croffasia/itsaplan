@@ -52,6 +52,11 @@ export default function DocumentMoveSpaceDialog({
   const moved = [document, ...subpages];
   const sharedIds = useSharedDocumentIds(spaceKey).data;
   const shared = moved.some((page) => sharedIds?.has(page.id));
+  // A page moved under a private parent takes the parent's access.
+  const targetPages = useDocumentsQuery(target.key).data;
+  const privateParent = targetPages?.find(
+    (page) => page.id === placement.parentId && page.isPrivate,
+  );
   const move = useMoveDocumentToSpace(spaceKey);
   const title = document.title.trim() || t('untitled');
 
@@ -87,7 +92,17 @@ export default function DocumentMoveSpaceDialog({
         })}
         {moved.some((page) => page.isPinned) && ` ${t('moveToProject.unpinned')}`}
         {shared && ` ${t('moveToProject.unshared')}`}
-        {document.isPrivate && ` ${t('moveToProject.private', { project: target.name })}`}
+        {privateParent ? (
+          <>
+            {' '}
+            {t.rich('moveToProject.takesParentAccess', {
+              title: privateParent.title.trim() || t('untitled'),
+              ...emphasis,
+            })}
+          </>
+        ) : (
+          document.isPrivate && ` ${t('moveToProject.private', { project: target.name })}`
+        )}
       </p>
     </ConfirmDialog>
   );

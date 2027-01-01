@@ -554,7 +554,7 @@
     "namePlaceholder": "예: 분류 봇",
     "username": "사용자 이름",
     "usernamePlaceholder": "예: triage-bot",
-    "usernameHint": "영문자, 숫자, 마침표, 하이픈 및 밑줄을 사용할 수 있으며 최대 64자까지 입력할 수 있습니다.",
+    "usernameHint": "영문자, 숫자, 마침표, 하이픈 및 밑줄을 사용할 수 있으며 최대 64자까지 입력할 수 있습니다. 마침표나 하이픈으로 시작하거나 끝날 수 없습니다.",
     "chat": "채팅에서 응답",
     "chatHint": "누군가 채팅에서 메시지를 보내면 시작됩니다.",
     "access": "사용 범위",

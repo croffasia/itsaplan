@@ -554,7 +554,7 @@
     "namePlaceholder": "ex. Bot de triagem",
     "username": "Nome de usuário",
     "usernamePlaceholder": "ex. bot-triagem",
-    "usernameHint": "Letras, dígitos, pontos, hífens e sublinhados. Até 64 caracteres.",
+    "usernameHint": "Letras, dígitos, pontos, hífens e sublinhados. Até 64 caracteres. Sem ponto nem hífen no início ou no fim.",
     "chat": "Responder no chat",
     "chatHint": "Inicia quando alguém escreve para ele no chat.",
     "access": "Disponibilidade",

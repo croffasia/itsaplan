@@ -9,7 +9,7 @@
     "detailsDescription": "姓名会显示在整个应用中。登录时可用用户名或邮箱。",
     "name": "姓名",
     "username": "用户名",
-    "usernameHint": "字母、数字、点和下划线，3 到 30 个字符。",
+    "usernameHint": "字母、数字、点和下划线，3 到 30 个字符。不能以点开头或结尾。",
     "detailsUpdated": "资料已更新",
     "detailsUpdateFailed": "无法更新资料。"
   },

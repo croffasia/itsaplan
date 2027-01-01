@@ -1,3 +1,4 @@
+import { isMentionHandle } from '@repo/editor';
 import type {
   AgentTool,
   AiAgent,
@@ -51,7 +52,6 @@ export interface FormFieldTrigger {
   delayMin: string;
 }
 
-const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
 // Only the shape is checked here; the server refuses an address it will not send to.
 const URL_PATTERN = /^https?:\/\/\S+$/;
 
@@ -63,19 +63,21 @@ export function suggestUsername(name: string): string {
   return transliterate(name)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 64);
+    .replace(/^-+/, '')
+    .slice(0, 64)
+    .replace(/-+$/, '');
 }
 
 // Whether the form holds a submittable value: a non-empty name, a username matching
-// the server rules (1-64 chars, [a-zA-Z0-9._-]), and a URL when the tasks are sent to one.
-export function isAgentFormValid(v: AgentFormValue): boolean {
+// the server rules (1-64 chars, a mention handle or the one already saved), and a URL when the
+// tasks are sent to one.
+export function isAgentFormValid(v: AgentFormValue, savedUsername?: string): boolean {
   const username = v.username.trim();
   const sendsToUrl = v.kind === 'external' && v.delivery === 'url';
   return (
     v.name.trim().length > 0 &&
     username.length <= 64 &&
-    USERNAME_PATTERN.test(username) &&
+    (username === savedUsername || isMentionHandle(username)) &&
     (!sendsToUrl || URL_PATTERN.test(v.invocationUrl.trim()))
   );
 }

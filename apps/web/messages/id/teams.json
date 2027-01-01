@@ -554,7 +554,7 @@
     "namePlaceholder": "cth. Bot Triage",
     "username": "Nama pengguna",
     "usernamePlaceholder": "cth. triage-bot",
-    "usernameHint": "Huruf, angka, titik, tanda hubung, dan garis bawah. Hingga 64 karakter.",
+    "usernameHint": "Huruf, angka, titik, tanda hubung, dan garis bawah. Hingga 64 karakter. Tidak boleh diawali atau diakhiri titik atau tanda hubung.",
     "chat": "Membalas di obrolan",
     "chatHint": "Berjalan saat seseorang menulis kepadanya di obrolan.",
     "access": "Ketersediaan",

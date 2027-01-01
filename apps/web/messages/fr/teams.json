@@ -554,7 +554,7 @@
     "namePlaceholder": "ex. Bot de triage",
     "username": "Nom d'utilisateur",
     "usernamePlaceholder": "ex. bot-triage",
-    "usernameHint": "Lettres, chiffres, points, tirets et tirets bas. Jusqu'à 64 caractères.",
+    "usernameHint": "Lettres, chiffres, points, tirets et tirets bas. Jusqu'à 64 caractères. Pas de point ni de tiret au début ou à la fin.",
     "chat": "Répondre dans le chat",
     "chatHint": "Se lance quand quelqu'un lui écrit dans le chat.",
     "access": "Disponibilité",

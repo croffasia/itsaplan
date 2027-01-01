@@ -554,7 +554,7 @@
     "namePlaceholder": "例如：分诊机器人",
     "username": "用户名",
     "usernamePlaceholder": "例如：triage-bot",
-    "usernameHint": "可使用字母、数字、点、连字符和下划线，最多 64 个字符。",
+    "usernameHint": "可使用字母、数字、点、连字符和下划线，最多 64 个字符。不能以点或连字符开头或结尾。",
     "chat": "在聊天中回复",
     "chatHint": "有人在聊天中给它发消息时启动。",
     "access": "可用范围",

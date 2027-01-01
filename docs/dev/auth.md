@@ -146,13 +146,15 @@ session is resolved in-process, not through the auth handler.
 The `username()` plugin adds `username` / `display_username` to the user table and the
 `/sign-in/username` endpoint. Nobody is asked for a name: `databaseHooks.user.create.before` calls
 `generateUsername`, which takes the local part of the address in lower case, removes everything
-the plugin's validator rejects, cuts it to 27 characters and uses `user` when nothing is left. It
+the plugin's validator rejects, cuts it to 27 characters, drops the dots at either end and uses
+`user` when nothing is left. It
 appends three random digits when that name is taken or is shorter than the 3-character minimum.
 SCIM calls `generateUsername` too, since its direct insert passes no hook. An agent's bot user is
 a direct insert that sets no username, so its username stays NULL.
 
 The owner changes the name afterwards through `updateUser`. The plugin checks it against other
-accounts on `/update-user` and `/sign-up/email`.
+accounts on `/update-user` and `/sign-up/email`. Both paths also refuse a name that starts or ends
+with `.`, since no mention could name it. Sign-in by username still accepts one saved before.
 
 A username also addresses an agent in a mention, and a mention is resolved against the project's
 members and its agents at once, so the two share one namespace. A member's name must differ from

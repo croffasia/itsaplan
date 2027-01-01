@@ -126,6 +126,30 @@ describe('usernames', () => {
     expect(await usernameOf(created.cookie)).toMatch(/^jane\.doe\d{3}$/);
   });
 
+  it('derives a username without a dot at either end', async () => {
+    const created = await signUpTestUser({ email: '+.jane.+@example.com' });
+
+    expect(await usernameOf(created.cookie)).toBe('jane');
+  });
+
+  // No mention starts or ends on a dot.
+  it('refuses a username with a dot at either end', async () => {
+    const created = await signUpTestUser({ email: 'jane.doe@example.com' });
+
+    for (const username of ['.jane', 'jane.']) {
+      const attempt = auth.api.updateUser({
+        body: { username },
+        headers: { cookie: created.cookie },
+      });
+      await expect(attempt).rejects.toThrow('A username cannot start or end with a dot');
+    }
+    const signUp = auth.api.signUpEmail({
+      body: { email: 'other@example.com', password: PASSWORD, name: 'Other', username: 'other.' },
+    });
+    await expect(signUp).rejects.toThrow('A username cannot start or end with a dot');
+    expect(await usernameOf(created.cookie)).toBe('jane.doe');
+  });
+
   it('does not answer whether a username is taken', async () => {
     await signUpTestUser({ email: 'jane.doe@example.com' });
 

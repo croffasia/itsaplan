@@ -620,6 +620,12 @@ async function isAgentHandle(handle: string): Promise<boolean> {
   return taken > 0;
 }
 
+// A mention never starts or ends on a dot, so such a name would reach nobody.
+function assertMentionable(handle: string): void {
+  if (/^\.|\.$/.test(handle))
+    throw new APIError('BAD_REQUEST', { message: 'A username cannot start or end with a dot' });
+}
+
 // Nobody is asked for a username at sign-up: it is derived from the address — the
 // local part, with everything the plugin's validator rejects removed — and the owner
 // changes it later in the profile. A name already in use gets a random suffix, and
@@ -630,7 +636,9 @@ export async function generateUsername(email: string): Promise<string> {
       .split('@')[0]
       .toLowerCase()
       .replace(/[^a-z0-9_.]/g, '')
-      .slice(0, USERNAME_MAX_LENGTH - SUFFIX_LENGTH) || 'user';
+      .replace(/^\.+/, '')
+      .slice(0, USERNAME_MAX_LENGTH - SUFFIX_LENGTH)
+      .replace(/\.+$/, '') || 'user';
   let candidate = stem.length >= USERNAME_MIN_LENGTH ? stem : stem + randomSuffix();
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const taken =
@@ -916,6 +924,7 @@ function createAuth() {
         // the other accounts, so the agents are checked on this side.
         if (ctx.path === '/update-user') {
           const handle = (ctx.body as { username?: string } | undefined)?.username;
+          if (handle) assertMentionable(handle);
           if (handle && (await isAgentHandle(handle))) {
             throw new APIError('BAD_REQUEST', {
               message: 'Username is already taken. Please try another.',
@@ -956,6 +965,7 @@ function createAuth() {
             // check against the other accounts by now, but not the one against the
             // agents; only an account without one gets a derived name.
             const carried = typeof user.username === 'string' ? user.username : null;
+            if (carried) assertMentionable(carried);
             if (carried && (await isAgentHandle(carried))) {
               throw new APIError('BAD_REQUEST', {
                 code: 'USERNAME_IS_ALREADY_TAKEN',

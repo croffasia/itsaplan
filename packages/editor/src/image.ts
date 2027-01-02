@@ -1,7 +1,7 @@
 import Image, { type ImageOptions } from '@tiptap/extension-image';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { allowedImageStyle, imageWidth, isSafeLinkHref } from './rules';
-import { extractElement } from './extract-element';
+import { allowedImageStyle, imageWidth, isSafeLinkHref, titleText } from './rules';
+import { extractElements } from './extract-element';
 import type { MarkdownState } from './markdown-state';
 
 // Safe inside a double-quoted HTML attribute: a filename may hold any of these.
@@ -21,10 +21,8 @@ function markdownImage(src: string, alt: string, title: string | null): string {
 // A linked image is moved out of its paragraph with its link, as a bare image is:
 // otherwise the paragraph is left behind, empty when the image started it.
 export function extractLinkedImages(root: Element) {
-  for (const image of root.querySelectorAll('p > a > img')) {
-    const link = image.parentElement!;
-    if (link.childNodes.length === 1) extractElement(link);
-  }
+  const links = [...root.querySelectorAll('p > a > img')].map((image) => image.parentElement!);
+  extractElements(links.filter((link) => link.childNodes.length === 1));
 }
 
 export type MarkdownImageOptions = ImageOptions & {
@@ -56,6 +54,8 @@ export const MarkdownImage = Image.extend<MarkdownImageOptions>({
     const { height: _height, ...parent }: Record<string, unknown> = this.parent?.() ?? {};
     return {
       ...parent,
+      alt: { default: null, parseHTML: (element) => titleText(element.getAttribute('alt')) },
+      title: { default: null, parseHTML: (element) => titleText(element.getAttribute('title')) },
       // Kept so a raw <img style="max-width:50%"> keeps its sizing.
       style: {
         default: null,

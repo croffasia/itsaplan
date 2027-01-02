@@ -18,7 +18,7 @@ export const githubCommentIssue: CustomToolEntry = {
     const comment = await githubRequest<{ id?: number; html_url?: string }>(
       credential,
       'POST',
-      `${repoPath(input.owner, input.repo)}/issues/${numberRef(input.issue, 'issue')}/comments`,
+      `${repoPath(input.owner, input.repo)}/issues/${numberRef(credential, input, 'issue')}/comments`,
       { body: String(input.body) },
     );
     return { id: comment.id ?? null, url: comment.html_url ?? null };

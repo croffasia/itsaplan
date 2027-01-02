@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { isValidKey, normalizeKey } from '@/utils/projectKey';
+import { PROJECT_NAME_MAX } from '@/utils/projectName';
 
 // Renames a project the team owns and edits what it is for. The key is a field only while it is
 // not a valid key (see isValidKey).
@@ -38,7 +39,8 @@ export default function TeamProjectEditModal({
         projectId: project.id,
         projectKey: project.ref,
         patch: {
-          name: name.trim(),
+          // A name from before the length limit can be too long to send back.
+          ...(name !== project.name && { name: name.trim() }),
           description: description.trim(),
           ...(keyEditable && { key }),
         },
@@ -71,6 +73,7 @@ export default function TeamProjectEditModal({
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
+            maxLength={PROJECT_NAME_MAX}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.nativeEvent.isComposing) submit();
             }}

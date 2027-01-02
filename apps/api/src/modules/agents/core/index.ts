@@ -2,7 +2,12 @@ import { Elysia, t } from 'elysia';
 import { noContent, sseFrame, sseResponse } from '#shared/http';
 import { guards, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
-import { projectsWithPermission, requireUser, type TeamMembership } from '#shared/access';
+import {
+  projectAccesses,
+  projectsWithPermission,
+  requireUser,
+  type TeamMembership,
+} from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
@@ -169,7 +174,9 @@ async function requireVisibleAgent(agentId: number, membership: TeamMembership) 
 // The projects the caller may put the agent in: an owner or a manager of the team
 // reaches every project it owns, anyone else only the projects they are a member of
 // themselves. A project outside that set is refused. One the agent already works in
-// and the caller cannot see is kept, so a partial view never detaches it.
+// and the caller is not a member of is kept, so a partial view never detaches it. The
+// agent as the caller reads it lists such a project when they reach it without being a
+// member, so sending that list back is accepted.
 async function resolveAgentProjects(
   membership: TeamMembership,
   next: number[] | undefined,
@@ -177,11 +184,19 @@ async function resolveAgentProjects(
 ): Promise<number[] | undefined> {
   if (next == null || runsTeam(membership.role)) return next;
   const mine = new Set(await memberProjectIds(membership.teamId, membership.userId));
-  if (next.some((id) => !mine.has(id))) {
-    throw new HttpError(403, 'You can only attach an agent to a project you are a member of');
+  const kept = current.filter((p) => !mine.has(p.id)).map((p) => p.id);
+  const others = next.filter((id) => !mine.has(id));
+  const refused = () =>
+    new HttpError(403, 'You can only attach an agent to a project you are a member of');
+  if (others.some((id) => !kept.includes(id))) throw refused();
+  if (others.length > 0) {
+    const reached = await projectAccesses(membership.userId, {
+      projectIds: others,
+      includeArchived: true,
+    });
+    if (others.some((id) => !reached.has(id))) throw refused();
   }
-  const hidden = current.filter((p) => !mine.has(p.id)).map((p) => p.id);
-  return [...next, ...hidden];
+  return [...next, ...kept];
 }
 
 // An agent belongs to a team, so managing it — creating, editing, attaching it to a
@@ -321,15 +336,17 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         summary: "Set an AI agent's projects",
         description:
           'Set the team projects an agent works in. A project of another team is refused. A ' +
-          'project you are not a member of is refused, unless you are a team owner or manager. ' +
-          'One the agent already works in stays attached.',
+          'project you are not a member of is refused, unless you are a team owner or manager, ' +
+          'or the agent already works in it and you reach it. A team owner or manager replaces ' +
+          'the whole set. Anyone else replaces only the projects they are a member of: one left ' +
+          'out is detached, and one they are not a member of stays attached.',
         ...mcpTool('set_ai_agent_projects'),
       },
     },
   )
 
-  // Rotates the agent's API key (delete + create) and returns the new secret once.
-  // Only external agents have a key; regenerating on an internal agent is a 400.
+  // Rotates the agent's API key and returns the new secret once. Only external agents
+  // have a key; regenerating on an internal agent is a 400.
   .post(
     '/teams/:teamId/ai-agents/:agentId/regenerate-key',
     async ({ params, membership }) => {
@@ -344,10 +361,12 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     {
       params: agentParams,
       teamPermission: ['ai_agents', 'edit'],
-      response: { 200: RegenerateKeyResponse, ...commonErrors },
+      response: { 200: RegenerateKeyResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Regenerate the API key',
-        description: "Rotate an external agent's API key. Returns the new key only once.",
+        description:
+          "Rotate an external agent's API key. Returns the new key only once. Two rotations " +
+          'at the same time keep one key: the other answers 409.',
         // Rotating invalidates the previous key, which cannot be recovered.
         ...mcpTool('regenerate_ai_agent_key', { destructiveHint: true }),
       },

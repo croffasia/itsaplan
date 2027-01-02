@@ -20,6 +20,7 @@ import { threads } from './tools/threads';
 import { x } from './tools/x';
 import { instagram } from './tools/instagram';
 import { facebook } from './tools/facebook';
+import { linkedin } from './tools/linkedin';
 import { youtube } from './tools/youtube';
 import { notion } from './tools/notion';
 import { baserow } from './tools/baserow';
@@ -45,6 +46,7 @@ export const INTEGRATIONS: Integration[] = [
   x,
   instagram,
   facebook,
+  linkedin,
   youtube,
   notion,
   baserow,

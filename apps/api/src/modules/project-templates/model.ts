@@ -10,6 +10,7 @@ import {
   updateAutoArchiveBody,
   updateSubtaskAutomationBody,
 } from '#modules/projects/model';
+import { PG_INT_MAX } from '#shared/lib';
 
 export const workspaceTemplateParams = t.Object({
   workspaceId: t.Numeric(),
@@ -189,6 +190,9 @@ const strict = <T extends Parameters<typeof t.Object>[0]>(properties: T) =>
 
 const entityId = t.Integer();
 const entityName = t.String({ minLength: 1 });
+// Stored in an integer column. A value out of its range would be accepted here and then
+// fail every project created from the template.
+const position = t.Integer({ minimum: -PG_INT_MAX - 1, maximum: PG_INT_MAX });
 
 // The settings a shared template carries, each checked as its own route checks it.
 const sharedSetting = t.Union([
@@ -222,8 +226,8 @@ const sharedSnapshot = strict({
       name: entityName,
       stateType,
       color: t.String(),
-      position: t.Integer(),
-      wipLimit: t.Nullable(t.Integer({ minimum: 1 })),
+      position,
+      wipLimit: t.Nullable(t.Integer({ minimum: 1, maximum: PG_INT_MAX })),
       wipMode: t.Union([t.Literal('soft'), t.Literal('hard')]),
     }),
   ),
@@ -234,7 +238,7 @@ const sharedSnapshot = strict({
       icon: t.String(),
       color: t.String(),
       isDefault: t.Boolean(),
-      position: t.Integer(),
+      position,
     }),
   ),
   labelGroups: t.Array(strict({ id: entityId, name: entityName, color: t.String() })),
@@ -249,10 +253,8 @@ const sharedSnapshot = strict({
       fieldType,
       memberScope: t.Nullable(memberScope),
       showInBody: t.Boolean(),
-      position: t.Integer(),
-      options: t.Array(
-        strict({ id: entityId, value: entityName, color: t.String(), position: t.Integer() }),
-      ),
+      position,
+      options: t.Array(strict({ id: entityId, value: entityName, color: t.String(), position })),
     }),
   ),
   issueTemplates: t.Array(

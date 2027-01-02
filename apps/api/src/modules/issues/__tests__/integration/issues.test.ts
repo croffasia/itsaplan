@@ -232,6 +232,13 @@ describe('issues', () => {
       expect(res.status).toBe(400);
     });
 
+    it('accepts a title of 500 characters and rejects a longer one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      expect((await createIssue(asOwner, columnId, { title: 'x'.repeat(500) })).status).toBe(201);
+      expect((await createIssue(asOwner, columnId, { title: 'x'.repeat(501) })).status).toBe(400);
+      expect(await issuesOf(asOwner)).toHaveLength(1);
+    });
+
     it('rejects a missing columnId', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner
@@ -510,6 +517,22 @@ describe('issues', () => {
       expect(list.find((i) => i.id === issue.id)?.labelIds).toEqual([own.id]);
     });
 
+    it('rejects a label of another project and stores none of the other changes', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const foreign = await foreignLabel(asOwner);
+      const issue = (await createIssue(asOwner, columnId, { title: 'Original' })).data!;
+
+      const patched = await asOwner.issues({ issueId: issue.id }).patch({
+        title: 'Changed',
+        labelIds: [foreign.id],
+      });
+      expect(patched.status).toBe(400);
+      expect(patched.error?.value).toMatchObject({ error: 'Labels must belong to this project' });
+
+      const read = await asOwner.issues({ issueId: issue.id }).get();
+      expect(read.data).toMatchObject({ title: 'Original', labelIds: [] });
+    });
+
     it('rejects a column of another project and keeps the current one', async () => {
       const { asOwner, columnId } = await setupProject();
       const foreign = await foreignProject(asOwner);
@@ -559,6 +582,17 @@ describe('issues', () => {
       const issue = (await createIssue(asOwner, columnId)).data!;
       const res = await asOwner.issues({ issueId: issue.id }).patch({ title: '' });
       expect(res.status).toBe(400);
+    });
+
+    it('renames to a title of 500 characters and rejects a longer one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const rename = (title: string) => asOwner.issues({ issueId: issue.id }).patch({ title });
+
+      expect((await rename('x'.repeat(500))).status).toBe(200);
+      expect((await rename('y'.repeat(501))).status).toBe(400);
+      const res = await asOwner.issues({ issueId: issue.id }).get();
+      expect(res.data?.title).toBe('x'.repeat(500));
     });
 
     it('rejects an invalid priority and accepts the four canonical values', async () => {
@@ -910,6 +944,31 @@ describe('issues', () => {
       expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([optionId]);
     });
 
+    it('stores a repeated option id once and logs the change', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Areas',
+          fieldType: 'multi_select',
+          options: ['Web', 'Api'],
+        })
+      ).data!;
+      const [web, api] = field.options;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+      await value.put({ optionIds: [web.id] });
+
+      const put = await value.put({ optionIds: [api.id, api.id] });
+      expect(put.status).toBe(200);
+
+      expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([api.id]);
+      const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: { limit: 100 } });
+      const logged = feed.data!.items.filter(
+        (item) => item.kind === 'activity' && item.action === 'field',
+      );
+      expect(logged).toHaveLength(2);
+    });
+
     it('stores and reads back a number field value', async () => {
       const { asOwner, columnId } = await setupProject();
       const field = (
@@ -945,6 +1004,39 @@ describe('issues', () => {
       expect(put.status).toBe(200);
 
       expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(true);
+    });
+
+    it('rejects a boolean field value that is not a boolean and keeps the stored one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          ['custom-fields'].post({ name: 'Done', fieldType: 'boolean' })
+      ).data!;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+      await value.put({ value: false });
+
+      for (const sent of ['0', '1', 'yes', '', 1]) {
+        expect((await value.put({ value: sent })).status).toBe(400);
+      }
+      expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(false);
+    });
+
+    it('reads "true" and "false" sent as strings', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          ['custom-fields'].post({ name: 'Done', fieldType: 'boolean' })
+      ).data!;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+
+      for (const stored of [true, false]) {
+        expect((await value.put({ value: String(stored) })).status).toBe(200);
+        expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(stored);
+      }
     });
 
     // Treaty revives an ISO datetime into a Date, so the moment is compared, not

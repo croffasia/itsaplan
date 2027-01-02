@@ -1,14 +1,24 @@
 import { db } from '@repo/db';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { lockedProjectIds, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { recordActivityForIssues } from './activity';
 import { getIssues } from './service';
 import { emitIssueEvents } from './webhook-payload';
 
-// Archives active issues that have sat inactive in a completed/canceled column past
-// their project's threshold. Inactivity is measured by issue.updated_at: moving to a
-// terminal column bumps it, and any later edit resets the clock, so an issue is
-// archived only after the full period with no activity.
+// Whether the issue has had no activity for `days`: no field edit (issue.updated_at, which
+// moving to a terminal column bumps) and no feed entry, so a comment, a reply, a comment
+// edit or a work log also resets the clock. Editing or reordering checklist items writes no
+// entry and does not.
+function quietFor(days: SQL): SQL {
+  const since = sql`now() - make_interval(days => ${days})`;
+  return sql`i.updated_at < ${since}
+    AND NOT EXISTS (
+      SELECT 1 FROM issue_activity a
+      WHERE a.issue_id = i.id AND a.created_at >= ${since})`;
+}
+
+// Archives active issues that have sat in a completed/canceled column with no activity
+// (quietFor) for their project's threshold.
 export async function sweepStaleIssues(): Promise<number> {
   // A locked workspace changes nothing by itself.
   const locked = await lockedWorkspaceIds();
@@ -32,11 +42,11 @@ export async function sweepStaleIssues(): Promise<number> {
       AND (
         (c.state_type = 'completed'
           AND (s.value->>'completedDays') ~ '^[0-9]{1,4}$'
-          AND i.updated_at < now() - make_interval(days => (s.value->>'completedDays')::int))
+          AND ${quietFor(sql`(s.value->>'completedDays')::int`)})
         OR
         (c.state_type = 'canceled'
           AND (s.value->>'canceledDays') ~ '^[0-9]{1,4}$'
-          AND i.updated_at < now() - make_interval(days => (s.value->>'canceledDays')::int))
+          AND ${quietFor(sql`(s.value->>'canceledDays')::int`)})
       )
     RETURNING i.id, i.project_id
   `);

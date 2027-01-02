@@ -856,6 +856,48 @@ describe('subtasks', () => {
       expect((await read(asOwner, top.id)).columnId).toBe(doneColumnId);
     });
 
+    it('leaves a subtask in another project alone when the parent closes', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      const foreign = await foreignIssue(asOwner);
+      // The API refuses a parent in another project, so the old data is written directly.
+      await db.update(issue).set({ parentId: parent.id }).where(eq(issue.id, foreign.id));
+      await setAutomations(asOwner, { completeParent: false, closeSubtasks: true });
+
+      const res = await move(asOwner, parent.id, doneColumnId);
+      expect(res.status).toBe(200);
+      expect((await read(asOwner, subtask.id)).columnId).toBe(doneColumnId);
+      expect((await read(asOwner, foreign.id)).columnId).toBe(foreign.columnId);
+    });
+
+    it('leaves a parent in another project alone when its subtask closes', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const subtask = (await createIssue(asOwner, columnId, 'Subtask')).data!;
+      const foreign = await foreignIssue(asOwner);
+      // The API refuses a parent in another project, so the old data is written directly.
+      await db.update(issue).set({ parentId: foreign.id }).where(eq(issue.id, subtask.id));
+      await setAutomations(asOwner, { completeParent: true, closeSubtasks: false });
+
+      const res = await move(asOwner, subtask.id, doneColumnId);
+      expect(res.status).toBe(200);
+      expect((await read(asOwner, subtask.id)).columnId).toBe(doneColumnId);
+      expect((await read(asOwner, foreign.id)).columnId).toBe(foreign.columnId);
+    });
+
+    it('closes the parent when only a subtask in another project is still open', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      const foreign = await foreignIssue(asOwner);
+      // The API refuses a parent in another project, so the old data is written directly.
+      await db.update(issue).set({ parentId: parent.id }).where(eq(issue.id, foreign.id));
+      await setAutomations(asOwner, { completeParent: true, closeSubtasks: false });
+
+      const res = await move(asOwner, subtask.id, doneColumnId);
+      expect(res.status).toBe(200);
+      expect((await read(asOwner, parent.id)).columnId).toBe(doneColumnId);
+      expect((await read(asOwner, foreign.id)).columnId).toBe(foreign.columnId);
+    });
+
     it('settles with both automations on', async () => {
       const { asOwner, columnId, doneColumnId } = await setupProject();
       const { parent, subtask } = await parentWithSubtask(asOwner, columnId);

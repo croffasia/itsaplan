@@ -118,6 +118,7 @@
     "toolOutput": "Salida",
     "thinking": "Pensando…",
     "waitingForRunner": "Esperando al ejecutor…",
+    "waitingForAgent": "Esperando al agente…",
     "waitingToSend": "Esperando para enviar",
     "removePending": "Quitar el mensaje",
     "title": "Chatea con {agent}",

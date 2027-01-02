@@ -118,6 +118,7 @@
     "toolOutput": "Output",
     "thinking": "Thinking…",
     "waitingForRunner": "Waiting for the runner…",
+    "waitingForAgent": "Waiting for the agent…",
     "waitingToSend": "Waiting to send",
     "removePending": "Remove message",
     "title": "Chat with {agent}",

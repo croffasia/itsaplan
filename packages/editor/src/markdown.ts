@@ -1,16 +1,17 @@
 import { getSchema } from '@tiptap/core';
-import { DOMParser } from '@tiptap/pm/model';
+import { DOMParser, type Attrs } from '@tiptap/pm/model';
 import MarkdownIt from 'markdown-it';
 import { documentExtensions, TightLists } from './document';
-import { extractElement } from './extract-element';
+import { extractElements } from './extract-element';
+import { TooLarge, limitWork, readFragment, readPage, writeHtml } from './html-tree';
 import { extractLinkedImages } from './image';
 import { markMentions } from './mention';
+import { MAX_CODE_LANGUAGE } from './rules';
 import { splitTaskLists, useTaskLists } from './task-list';
 
 // The editor JSON of a page written as Markdown, read the way the web editor reads it:
 // tiptap-markdown with html:true, linkify and breaks, and the parse hooks of
-// documentExtensions in their order. The caller passes the DOM to parse with: the api
-// has no DOM of its own.
+// documentExtensions in their order.
 
 const schema = getSchema([...documentExtensions(), TightLists]);
 
@@ -34,6 +35,12 @@ markdown.renderer.renderToken = withoutNewLine(
   markdown.renderer.renderToken.bind(markdown.renderer),
 );
 
+// The JSON repeats the marks around a text with each text inside them, a link with its address and
+// title. Every reader of the page loads it, and this is several times that of an ordinary page of
+// the largest size.
+const MAX_JSON_CHARS = 8_000_000;
+const PART_CHARS = 100;
+
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
 
@@ -54,16 +61,40 @@ function removeWhitespaces(node: HTMLElement): HTMLElement {
   return node;
 }
 
+// ProseMirror moves a list that sits in a list into the item before it while it reads the page.
+// Done before that, it leaves the tree unchanged during the read, and the lists it keeps valid.
+function nestLists(root: HTMLElement) {
+  for (const list of root.querySelectorAll('ul, ol')) {
+    let item: Element | null = null;
+    for (const child of [...list.children])
+      if (item && child.matches('ul, ol')) item.append(child);
+      else item = child.matches('li') ? child : null;
+  }
+}
+
+// Null for a page whose HTML is too large or nested too deep to read (html-tree.ts). A save passes
+// a smaller cap of HTML nodes, so a page too large for it is refused before ProseMirror reads it.
 export function markdownToDocumentJson(
   content: string,
-  window: { DOMParser: typeof globalThis.DOMParser },
-): Record<string, unknown> {
-  const parseBody = (html: string) =>
-    new window.DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body;
-  const body = parseBody(markdown.render(content));
-  body.innerHTML = body.innerHTML.replace(/\n<\/code><\/pre>/g, '</code></pre>');
-  splitTaskLists(body);
-  for (const item of body.querySelectorAll('.task-list-item')) {
+  maxNodes?: number,
+): Record<string, unknown> | null {
+  try {
+    return readDocument(content, maxNodes);
+  } catch (error) {
+    if (error instanceof TooLarge) return null;
+    throw error;
+  }
+}
+
+// The shared steps are written for a DOM; the light tree holds the part of it they use.
+const asElement = (node: unknown) => node as HTMLElement;
+
+function readDocument(content: string, maxNodes?: number): Record<string, unknown> {
+  const html = writeHtml(readPage(markdown.render(content), maxNodes));
+  const page = readFragment(html.replace(/\n<\/code><\/pre>/g, '</code></pre>'), maxNodes);
+  const root = asElement(page);
+  splitTaskLists(root);
+  for (const item of root.querySelectorAll('.task-list-item')) {
     const input = item.querySelector('input');
     item.setAttribute('data-type', 'taskItem');
     if (input) {
@@ -71,16 +102,28 @@ export function markdownToDocumentJson(
       input.remove();
     }
   }
-  markMentions(body);
-  extractLinkedImages(body);
-  for (const element of body.querySelectorAll(blockSelector))
-    if (element.parentElement?.matches('p')) extractElement(element);
-  for (const element of body.querySelectorAll('*')) {
+  markMentions(root);
+  extractLinkedImages(root);
+  extractElements(root.querySelectorAll(blockSelector));
+  for (const element of root.querySelectorAll('*')) {
     const next = element.nextSibling;
     if (next?.nodeType === TEXT_NODE && !element.closest('pre'))
       next.textContent = next.textContent!.replace(/^\n/, '');
   }
-  return DOMParser.fromSchema(schema)
-    .parse(removeWhitespaces(parseBody(body.innerHTML)))
-    .toJSON();
+  for (const code of root.querySelectorAll('pre > *'))
+    if ((code.getAttribute('class') ?? '').length > MAX_CODE_LANGUAGE)
+      code.setAttribute('class', '');
+  const tree = readPage(writeHtml(page), maxNodes);
+  const body = removeWhitespaces(asElement(tree));
+  nestLists(body);
+  limitWork(tree);
+  const document = DOMParser.fromSchema(schema).parse(body);
+  const linkChars = ({ href, title }: Attrs) => JSON.stringify([href, title]).length;
+  let chars = 0;
+  document.descendants(({ attrs, marks, text }) => {
+    chars += PART_CHARS + linkChars(attrs) + (text?.length ?? 0);
+    for (const mark of marks) chars += PART_CHARS + linkChars(mark.attrs);
+    if (chars > MAX_JSON_CHARS) throw new TooLarge();
+  });
+  return document.toJSON();
 }

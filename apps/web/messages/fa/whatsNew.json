@@ -19,7 +19,7 @@
     "mergedHeading": "ادغام و جابه‌جایی",
     "mergedRoles": "{count, plural, one {# نقش پیش‌فرض تکراری یکی شد} other {# نقش پیش‌فرض تکراری یکی شدند}}",
     "mergedTools": "{count, plural, one {# ابزار پیکربندی‌شده تکراری یکی شد} other {# ابزار پیکربندی‌شده تکراری یکی شدند}}",
-    "movedInvites": "{count, plural, one {# دعوت در انتظار به تیم منتقل شد} other {# دعوت در انتظار به تیم منتقل شدند}}",
+    "movedInvites": "{count, plural, one {# دعوت به تیم منتقل شد} other {# دعوت به تیم منتقل شدند}}",
     "notificationsHeading": "سرویس‌های اعلان",
     "notificationsBody": "هر تیم یک پیکربندی سرویس اعلان دارد، بنابراین آخرین ذخیره‌شده نگه داشته شد. تنظیمات را برای این‌ها دوباره وارد کنید: {projects}."
   }

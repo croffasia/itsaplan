@@ -19,7 +19,7 @@
     "mergedHeading": "병합 및 이동",
     "mergedRoles": "{count, plural, one {중복된 기본 역할 #개가 하나로 병합됨} other {중복된 기본 역할 #개가 하나로 병합됨}}",
     "mergedTools": "{count, plural, one {중복된 설정 도구 #개가 하나로 병합됨} other {중복된 설정 도구 #개가 하나로 병합됨}}",
-    "movedInvites": "{count, plural, one {대기 중인 초대 #개가 팀으로 이동됨} other {대기 중인 초대 #개가 팀으로 이동됨}}",
+    "movedInvites": "{count, plural, one {초대 #개가 팀으로 이동됨} other {초대 #개가 팀으로 이동됨}}",
     "notificationsHeading": "알림 서비스",
     "notificationsBody": "팀은 하나의 알림 서비스 설정을 공유합니다. 따라서 가장 마지막에 저장된 설정이 유지됩니다. 다음 프로젝트의 설정을 다시 입력하세요: {projects}."
   }

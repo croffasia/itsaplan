@@ -19,7 +19,7 @@
     "mergedHeading": "Birleştirilen ve taşınanlar",
     "mergedRoles": "{count, plural, one {# yinelenen varsayılan rol birleştirildi} other {# yinelenen varsayılan rol birleştirildi}}",
     "mergedTools": "{count, plural, one {# yinelenen yapılandırılmış araç birleştirildi} other {# yinelenen yapılandırılmış araç birleştirildi}}",
-    "movedInvites": "{count, plural, one {# bekleyen davet takıma taşındı} other {# bekleyen davet takıma taşındı}}",
+    "movedInvites": "{count, plural, one {# davet takıma taşındı} other {# davet takıma taşındı}}",
     "notificationsHeading": "Bildirim sağlayıcıları",
     "notificationsBody": "Takımlar tek bir bildirim sağlayıcı yapılandırması tutar, bu nedenle son kaydedilen ayar korundu. Şu projeler için ayarları tekrar girin: {projects}."
   }

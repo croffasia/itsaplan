@@ -50,6 +50,11 @@ import {
 } from '@/components/extend/docx-annotation-card';
 import { FileThumbnail } from '@/components/extend/file-thumbnail';
 import {
+  DOCX_MIME_TYPE,
+  ensureDocxExtension,
+  loadDocxFile,
+} from '@/components/extend/docx-source-file';
+import {
   Ellipsis,
   Moon,
   MessageSquare,
@@ -62,7 +67,6 @@ import {
   LoaderCircle,
 } from 'lucide-react';
 
-const DOCX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const DOCX_LOADING_INDICATOR_DELAY_MS = 300;
 const DOCX_THUMBNAIL_WIDTH = 92;
 const DOCX_THUMBNAIL_LIST_PADDING = 16;
@@ -120,16 +124,6 @@ function useDocxActivePage(activePageStore: DocxActivePageStore) {
 function areNumberArraysEqual(left: number[], right: number[]) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
-async function loadDocxFile(url: string, displayFileName: string): Promise<File> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch DOCX (${response.status})`);
-  }
-  const blob = await response.blob();
-  return new File([blob], displayFileName, {
-    type: blob.type || DOCX_MIME_TYPE,
-  });
-}
 function formatDocumentName(fileName: string | undefined, url: string) {
   if (fileName?.trim()) return fileName;
   const pathname = url.split('?')[0] ?? '';
@@ -139,9 +133,6 @@ function formatDocumentName(fileName: string | undefined, url: string) {
   } catch {
     return rawName;
   }
-}
-function ensureDocxExtension(fileName: string) {
-  return /\.docx?$/i.test(fileName) ? fileName : `${fileName}.docx`;
 }
 function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);

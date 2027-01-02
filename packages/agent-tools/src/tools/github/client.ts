@@ -98,6 +98,27 @@ export const pullInput = z
   .union([z.number(), z.string()])
   .describe('Pull request number, #number, or the pull request URL.');
 
+// GitHub redirects an organization discussion to /orgs/<owner>/discussions/<n>, which names no
+// repository. No account can be called "orgs", so the path cannot be a repository URL.
+function isOrgDiscussionUrl(input: Record<string, unknown>): boolean {
+  return !!URL.parse(String(input.discussion ?? '').trim())?.pathname.startsWith('/orgs/');
+}
+
+// numberRef checks only the owner of an organization discussion URL. GitHub gives that URL to a
+// discussion of the organization's source repository alone, so the discussion found in the
+// destination has to carry it.
+export function checkOrgDiscussion(input: Record<string, unknown>, number: number, url: string) {
+  if (!isOrgDiscussionUrl(input)) return;
+  const given = new URL(String(input.discussion).trim());
+  const found = URL.parse(url);
+  const path = `/orgs/${String(input.owner)}/discussions/${number}`.toLowerCase();
+  if (found?.origin !== given.origin || found.pathname.toLowerCase() !== path) {
+    throw new Error(
+      `Discussion #${number} of ${input.owner}/${input.repo} is not the organization discussion in the URL. Use the repository that holds the organization's discussions.`,
+    );
+  }
+}
+
 const REF_PATHS = { issue: ['issues', 'pull'], discussion: ['discussions'], pull: ['pull'] };
 
 export function numberRef(
@@ -113,7 +134,10 @@ export function numberRef(
   return forgeNumber(input[kind], {
     label: kind === 'pull' ? 'GitHub pull request' : `GitHub ${kind}`,
     baseUrl,
-    path: [String(input.owner), String(input.repo)],
+    path:
+      kind === 'discussion' && isOrgDiscussionUrl(input)
+        ? ['orgs', String(input.owner)]
+        : [String(input.owner), String(input.repo)],
     kinds: REF_PATHS[kind],
   });
 }
@@ -267,14 +291,17 @@ export async function discussionId(
 ): Promise<string> {
   const { owner, repo } = input;
   const number = numberRef(credential, input, 'discussion');
-  const data = await githubGraphql<{ repository: { discussion: { id: string } | null } | null }>(
+  const data = await githubGraphql<{
+    repository: { discussion: { id: string; url: string } | null } | null;
+  }>(
     credential,
     `query($owner: String!, $repo: String!, $number: Int!) {
-      repository(owner: $owner, name: $repo) { discussion(number: $number) { id } }
+      repository(owner: $owner, name: $repo) { discussion(number: $number) { id url } }
     }`,
     { owner: String(owner), repo: String(repo), number },
   );
-  const id = data.repository?.discussion?.id;
-  if (!id) throw new Error(`Discussion #${number} not found in ${owner}/${repo}.`);
-  return id;
+  const discussion = data.repository?.discussion;
+  if (!discussion) throw new Error(`Discussion #${number} not found in ${owner}/${repo}.`);
+  checkOrgDiscussion(input, number, discussion.url);
+  return discussion.id;
 }

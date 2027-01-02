@@ -20,6 +20,26 @@ describe('github helpers', () => {
     expect(() => discussionNumber('a discussion')).toThrow('not a GitHub discussion number or URL');
   });
 
+  it('takes the organization URL of a discussion of the destination owner', () => {
+    const discussionNumber = (owner: string, discussion: string) =>
+      numberRef({}, { owner, repo: 'widgets', discussion }, 'discussion');
+    expect(discussionNumber('acme', 'https://github.com/orgs/acme/discussions/7')).toBe(7);
+    expect(discussionNumber('Acme', 'https://github.com/orgs/acme/discussions/7')).toBe(7);
+    expect(() => discussionNumber('other', 'https://github.com/orgs/acme/discussions/7')).toThrow(
+      'does not match the configured instance or repository',
+    );
+    expect(() => discussionNumber('acme', 'https://evil.example/orgs/acme/discussions/7')).toThrow(
+      'does not match the configured instance or repository',
+    );
+    expect(() =>
+      numberRef(
+        {},
+        { owner: 'acme', repo: 'widgets', issue: 'https://github.com/orgs/acme/discussions/7' },
+        'issue',
+      ),
+    ).toThrow('does not match the configured instance or repository');
+  });
+
   it('builds the repository path with each segment encoded', () => {
     expect(repoPath('acme', 'widgets')).toBe('repos/acme/widgets');
     expect(repoPath('a cme', 'wi/dgets')).toBe('repos/a%20cme/wi%2Fdgets');

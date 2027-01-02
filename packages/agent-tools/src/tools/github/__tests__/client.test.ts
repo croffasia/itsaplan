@@ -61,6 +61,41 @@ describe('github client', () => {
     expect(pinnedFetch.mock.calls).toHaveLength(0);
   });
 
+  it('comments on an organization discussion found in the destination', async () => {
+    const url = 'https://github.com/orgs/acme/discussions/7';
+    respond(200, {
+      data: {
+        repository: { discussion: { id: 'D_7', url } },
+        addDiscussionComment: { comment: { id: 'DC_1', url: `${url}#discussioncomment-1` } },
+      },
+    });
+    const result = await githubCommentDiscussion.execute(credential, {
+      ...repo,
+      discussion: 'https://github.com/orgs/Acme/discussions/7',
+      body: 'Done',
+    });
+    expect(result).toEqual({ id: 'DC_1', url: `${url}#discussioncomment-1` });
+    expect(pinnedFetch.mock.calls).toHaveLength(2);
+  });
+
+  it('rejects an organization discussion URL when the destination does not hold it', async () => {
+    respond(200, {
+      data: {
+        repository: {
+          discussion: { id: 'D_7', url: 'https://github.com/acme/widgets/discussions/7' },
+        },
+      },
+    });
+    const discussion = 'https://github.com/orgs/acme/discussions/7';
+    for (const tool of [githubGetDiscussion, githubUpdateDiscussion, githubCommentDiscussion]) {
+      pinnedFetch.mockClear();
+      await expect(tool.execute(credential, { ...repo, discussion, body: 'Done' })).rejects.toThrow(
+        'Discussion #7 of acme/widgets is not the organization discussion in the URL.',
+      );
+      expect(pinnedFetch.mock.calls).toHaveLength(1);
+    }
+  });
+
   for (const [baseUrl, web, api] of [
     ['https://api.github.com', 'https://github.com', 'https://api.github.com'],
     ['https://api.acme.ghe.com', 'https://acme.ghe.com', 'https://api.acme.ghe.com'],

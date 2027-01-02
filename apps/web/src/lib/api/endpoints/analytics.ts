@@ -177,3 +177,24 @@ export const getWebhookStats = (source: AnalyticsSource, days = 30) =>
 
 export const getAgentWorkload = (source: AnalyticsSource) =>
   metric<AgentWorkloadItem[]>(source, 'agent-workload');
+
+export type ManagementFilters = { from?: string; to?: string; initiativeId?: number | null };
+
+export interface ManagementPerson {
+  userId: string | null;
+  name: string | null;
+  assigned: number;
+  completed: number;
+  overdue: number;
+  blocked: number;
+  withDueDate: number;
+  onTime: number;
+  estimateMinutes: number;
+  completedMinutes: number;
+  points: number;
+  completedPoints: number;
+  loggedMinutes: number;
+}
+
+export const getManagement = (projectKey: string, filters: ManagementFilters) =>
+  metric<{ people: ManagementPerson[] }>({ projectKey }, 'management', filters);

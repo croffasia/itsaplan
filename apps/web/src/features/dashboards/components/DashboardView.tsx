@@ -5,6 +5,7 @@ import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import { useWidgetKinds } from '../hooks/useWidgetKinds';
 import AddWidgetPanel from './AddWidgetPanel';
 import DashboardLayoutActions from './DashboardLayoutActions';
+import ManagementDialog from './management/ManagementDialog';
 import WidgetGrid from './WidgetGrid';
 
 // A dashboard: its tab row, drawn by `tabs` around the layout buttons, over the grid of
@@ -46,21 +47,26 @@ export default function DashboardView({
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {tabs(
-        canEdit && (
-          <DashboardLayoutActions
-            editor={editor}
-            unsaved={unsaved}
-            editing={editing}
-            panelOpen={panelOpen}
-            onEdit={() => setEditing(true)}
-            onTogglePanel={() => showPanel(!panelOpen)}
-            onDone={() => {
-              setEditing(false);
-              showPanel(false);
-              setLastAdded(null);
-            }}
-          />
-        ),
+        <>
+          {!project.merged && !editing && (
+            <ManagementDialog key={project.project.ref} project={project} />
+          )}
+          {canEdit && (
+            <DashboardLayoutActions
+              editor={editor}
+              unsaved={unsaved}
+              editing={editing}
+              panelOpen={panelOpen}
+              onEdit={() => setEditing(true)}
+              onTogglePanel={() => showPanel(!panelOpen)}
+              onDone={() => {
+                setEditing(false);
+                showPanel(false);
+                setLastAdded(null);
+              }}
+            />
+          )}
+        </>,
       )}
 
       {/* Saving Overview opens a new page that cannot carry edits made during creation. */}

@@ -7,6 +7,7 @@ export { createWorkspace, projectWorkspaceId, teamWorkspaceId } from './workspac
 export { databaseKnowsTimezone, insertOwnedTeam } from './team';
 export {
   SLUG_PATTERN,
+  claimSlug,
   freeSlug,
   isReservedSlug,
   previousSlugAfter,

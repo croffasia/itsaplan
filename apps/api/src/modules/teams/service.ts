@@ -8,7 +8,7 @@ import {
   lockWorkspaceStorage,
   isReservedSlug,
   previousSlugAfter,
-  releaseSlug,
+  claimSlug,
   slugTaken,
   teamWorkspaceId,
   integrationCredential,
@@ -977,7 +977,9 @@ export async function createTeam(
   await assertSlugFree(slug);
   return withSlugConflict(() =>
     db.transaction(async (tx) => {
-      await releaseSlug(tx, slug);
+      if (!(await claimSlug(tx, slug))) {
+        throw new HttpError(409, 'Another team or workspace already uses this slug');
+      }
       const { team: row, membership } = await insertOwnedTeam(
         tx,
         workspaceId,
@@ -1049,7 +1051,9 @@ export async function updateTeam(
   if (changes.name !== undefined || changes.slug !== undefined) {
     await withSlugConflict(() =>
       db.transaction(async (tx) => {
-        if (changes.slug !== undefined) await releaseSlug(tx, changes.slug);
+        if (changes.slug !== undefined && !(await claimSlug(tx, changes.slug, { teamId }))) {
+          throw new HttpError(409, 'Another team or workspace already uses this slug');
+        }
         await tx
           .update(team)
           .set({

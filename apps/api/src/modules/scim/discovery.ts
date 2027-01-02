@@ -59,6 +59,7 @@ function attribute(options: {
   type?: string;
   multiValued?: boolean;
   required?: boolean;
+  caseExact?: boolean;
   uniqueness?: string;
   mutability?: string;
   subAttributes?: unknown[];
@@ -68,7 +69,7 @@ function attribute(options: {
     type: options.type ?? 'string',
     multiValued: options.multiValued ?? false,
     required: options.required ?? false,
-    caseExact: false,
+    caseExact: options.caseExact ?? false,
     mutability: options.mutability ?? 'readWrite',
     returned: 'default',
     uniqueness: options.uniqueness ?? 'none',
@@ -115,7 +116,8 @@ export const SCHEMAS = [
     name: 'Group',
     description: 'A group of accounts. What it grants is configured in the workspace settings.',
     attributes: [
-      attribute({ name: 'displayName', required: true, uniqueness: 'server' }),
+      // A filter, the unique name and a groups claim all compare the name as written.
+      attribute({ name: 'displayName', required: true, caseExact: true, uniqueness: 'server' }),
       attribute({
         name: 'members',
         type: 'complex',

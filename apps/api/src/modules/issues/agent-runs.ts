@@ -2,10 +2,12 @@ import { db, agentRun, aiAgent, issue } from '@repo/db';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import { iso } from '#shared/lib';
 import { contextTokensOf, executionState } from '#modules/agents/core/run-queue';
+import { runVisibleTo } from '#modules/agents/core/run-visibility';
 
 export async function listIssueAgentRuns(
   projectId: number,
   issueId: number,
+  viewerId: string,
   before?: number,
   limit = 25,
 ) {
@@ -39,6 +41,7 @@ export async function listIssueAgentRuns(
         // A moved issue does not grant access to prompts from its former project.
         eq(agentRun.projectId, projectId),
         eq(issue.projectId, projectId),
+        await runVisibleTo(viewerId),
         before == null ? undefined : lt(agentRun.id, before),
       ),
     )

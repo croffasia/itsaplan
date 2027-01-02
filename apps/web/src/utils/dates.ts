@@ -195,6 +195,16 @@ export function toZonedParts(value: string): { day: string; time: string } | nul
   return { day: shifted.slice(0, 10), time: shifted.slice(11, 16) };
 }
 
+// The day of a moment, now by default, in a time zone, "YYYY-MM-DD"; the reader's own when the
+// browser does not know the zone.
+export function dayIn(timeZone: string, at = new Date()): string {
+  try {
+    return at.toLocaleDateString('en-CA', { timeZone });
+  } catch {
+    return toZonedParts(at.toISOString())!.day;
+  }
+}
+
 export function displayDay(): string {
   return toZonedParts(new Date().toISOString())!.day;
 }

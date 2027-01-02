@@ -19,6 +19,13 @@ describe('runThreadId', () => {
     );
   });
 
+  it('keeps a run for who reads no internal comments apart', () => {
+    expect(runThreadId({ ...base, issueId: 42, openOnly: true })).toBe('issue:42:7:3:open');
+    expect(runThreadId({ ...base, documentId: 12, openOnly: true })).toBe('document:12:7:3:open');
+    expect(runThreadId({ ...base, initiativeId: 5, openOnly: true })).toBe('initiative:5:7:3:open');
+    expect(runThreadId({ ...base, scheduleId: 9, openOnly: true })).toBe('schedule:9:3:open');
+  });
+
   it('scopes a document run to the (document, project, agent) triple', () => {
     expect(runThreadId({ ...base, documentId: 12 })).toBe('document:12:7:3');
   });

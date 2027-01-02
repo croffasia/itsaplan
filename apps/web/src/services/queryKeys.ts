@@ -20,6 +20,7 @@ export const qk = {
   agentApprovalList: (params: unknown) => ['agentApprovals', 'list', params] as const,
   agentApprovalCounts: (scope: unknown, channel: unknown) =>
     ['agentApprovals', 'counts', scope, channel] as const,
+  agentApprovalPageCounts: (page: unknown) => ['agentApprovals', 'pageCounts', page] as const,
   agentApproval: (id: number) => ['agentApprovals', 'one', id] as const,
   agentApprovalAssignees: (id: number) => ['agentApprovals', 'one', id, 'assignees'] as const,
   approvalActions: (teamId: number) => ['approvalActions', teamId] as const,
@@ -209,7 +210,7 @@ export const qk = {
       ] as const;
     if (source.on === 'initiative')
       return ['mentionCandidates', 'initiative', source.initiativeId] as const;
-    return ['mentionCandidates', source.projectKey, source.place] as const;
+    return ['mentionCandidates', source.projectKey, source.place, !!source.internal] as const;
   },
   issueDocumentLinks: (projectKey: string, issueId: number) =>
     ['documents', projectKey, 'issue', issueId] as const,

@@ -184,19 +184,27 @@ interface NewSkillInput {
   refs: ImportedRef[];
 }
 
-// Keeps a relative reference path safe as an object key: rejects traversal and
-// unusual characters, and drops disallowed (executable) file types. Returns null
-// when the path cannot be used.
+// Transliterated so a name in another script does not turn into underscores only.
+function safeRefName(name: string): string {
+  return transliterate(name).replace(/[^A-Za-z0-9._-]/g, '_');
+}
+
+// Keeps a relative reference path safe as an object key: rejects traversal, makes each
+// name safe, and drops disallowed (executable) file types. Returns null when the path
+// cannot be used.
 function sanitizeRefPath(path: string): string | null {
-  const segs = path.split('/').filter((s) => s && s !== '.');
+  const segs = path
+    .split('/')
+    .map(safeRefName)
+    .filter((s) => s && s !== '.');
   if (segs.length === 0) return null;
-  if (segs.some((s) => s === '..' || !/^[A-Za-z0-9._-]+$/.test(s))) return null;
+  if (segs.includes('..')) return null;
   const rel = segs.join('/');
   return isDisallowedRef(segs[segs.length - 1]) ? null : rel;
 }
 
 // Creates a skill together with its reference files in one operation. SKILL.md and each
-// reference are written to the object store with their relative paths preserved, then the
+// reference are written to the object store under their sanitized relative paths, then the
 // row is inserted. On any failure the written objects are removed so no orphans remain.
 export async function createSkillFromFiles(
   library: SkillLibrary,
@@ -221,7 +229,8 @@ export async function createSkillFromFiles(
 
     for (const ref of input.refs) {
       const rel = sanitizeRefPath(ref.path);
-      if (!rel) continue;
+      // The first of two names that share a safe path keeps it; SKILL.md is already taken.
+      if (!rel || rel === 'SKILL.md' || files.some((f) => f.path === rel)) continue;
       const s3Key = `${prefix}/${rel}`;
       await putObject(s3Key, ref.bytes, ref.contentType);
       written.push(s3Key);
@@ -288,8 +297,7 @@ export async function updateSkill(
 }
 
 // Adds a reference file to a skill. Rejects executable files (no scripts in a
-// skill). The path is the file name under refs/, transliterated so a name in another
-// script does not turn into underscores only.
+// skill). The path is the file name under refs/.
 export async function addReference(
   id: number,
   library: SkillLibrary,
@@ -297,8 +305,7 @@ export async function addReference(
   bytes: Buffer,
   contentType: string,
 ) {
-  const safeName = transliterate(filename).replace(/[^A-Za-z0-9._-]/g, '_');
-  const path = sanitizeRefPath(`refs/${safeName}`);
+  const path = sanitizeRefPath(`refs/${safeRefName(filename)}`);
   if (!path) throw new HttpError(400, 'This file type is not allowed as a skill reference');
   return changeReferences(id, library, async (prefix, files) => {
     const s3Key = `${prefix}/${path}`;

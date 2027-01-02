@@ -28,11 +28,14 @@ import { eq, inArray } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { getObject } from '@repo/storage';
 import { importSourceNames, readerForJob, sourceProjectKeyForJob } from '../../import-sources';
-import { tickErrorOutcome } from '../../import-retry';
+import { MAX_ATTEMPTS, tickErrorOutcome } from '../../import-retry';
 import { SourceRateLimitedError } from '../../reader';
 import { PlaneReader } from '../../plane-adapter';
 import {
   claimDueImportJobs,
+  completeImportJob,
+  failImportJob,
+  saveImportJobCursor,
   decryptImportCredential,
   createLocalStateAndRecord,
   createLocalCycleAndRecord,
@@ -250,6 +253,86 @@ describe('saveImportJobSourceProject', () => {
   });
 });
 
+describe('an import tick finishing after a user action', () => {
+  for (const outcome of ['success', 'failure'] as const) {
+    it(`keeps a paused job resumable after a late ${outcome}`, async () => {
+      const { projectId, userId } = await makeProject();
+      const id = await makeImportJob(projectId, userId);
+      const attempts = await claimJob(id);
+      const paused = {
+        status: 'paused',
+        credentialCiphertext: 'ciphertext',
+        credentialIv: 'iv',
+        credentialAuthTag: 'tag',
+      };
+      await db.update(importJob).set(paused).where(eq(importJob.id, id));
+
+      if (outcome === 'success') await completeImportJob(id);
+      else await failImportJob({ id, attempts }, 'Out of retries');
+
+      const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+      expect(row).toMatchObject({ ...paused, lastError: null });
+    });
+  }
+
+  it('clears the credential on a failure of the current attempt', async () => {
+    const { projectId, userId } = await makeProject();
+    const id = await makeImportJob(projectId, userId);
+    await db
+      .update(importJob)
+      .set({ credentialCiphertext: 'ciphertext' })
+      .where(eq(importJob.id, id));
+    const attempts = await claimJob(id);
+    expect(await failImportJob({ id, attempts }, 'Fatal error')).toBe(true);
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+    expect(row).toMatchObject({
+      status: 'failed',
+      lastError: 'Fatal error',
+      credentialCiphertext: null,
+    });
+  });
+
+  it('rejects a final failure from before pause and resume reset the retry count', async () => {
+    const { projectId, userId } = await makeProject();
+    const id = await makeImportJob(projectId, userId);
+    await db
+      .update(importJob)
+      .set({ attempts: MAX_ATTEMPTS - 1, credentialCiphertext: 'ciphertext' })
+      .where(eq(importJob.id, id));
+    const attempts = await claimJob(id);
+    expect(attempts).toBe(MAX_ATTEMPTS);
+    await db.update(importJob).set({ status: 'paused' }).where(eq(importJob.id, id));
+    await db.update(importJob).set({ status: 'pending', attempts: 0 }).where(eq(importJob.id, id));
+
+    expect(await failImportJob({ id, attempts }, 'Out of retries')).toBe(false);
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+    expect(row).toMatchObject({
+      status: 'pending',
+      attempts: 0,
+      credentialCiphertext: 'ciphertext',
+    });
+  });
+
+  it('keeps cancellation intact when a late tick saves progress, retries or fails', async () => {
+    const { projectId, userId } = await makeProject();
+    const id = await makeImportJob(projectId, userId);
+    const job = (await claimDueImportJobs(importSourceNames(), 1000)).find((j) => j.id === id)!;
+    const [canceled] = await db
+      .update(importJob)
+      .set({ status: 'failed', lastError: 'Canceled' })
+      .where(eq(importJob.id, id))
+      .returning();
+
+    expect(await saveImportJobCursor(job, { page: 2 })).toBe(false);
+    expect(await retryImportJobLater(id, 1000, 'rate limited', false)).toBe(false);
+    expect(await failImportJob(job, 'Out of retries')).toBe(false);
+    expect(await completeImportJob(id)).toBe(false);
+
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, id));
+    expect(row).toEqual(canceled);
+  });
+});
+
 describe('retryImportJobLater', () => {
   it('undoes the claim bump when the tick does not count as an attempt', async () => {
     const { projectId, userId } = await makeProject();
@@ -381,6 +464,33 @@ describe('createLocalCycleAndRecord', () => {
     expect(again).toEqual(made);
     const [row] = await db.select().from(cycle).where(eq(cycle.id, made!.id));
     expect(row).toMatchObject({ projectId, teamId: null, name: 'S1' });
+  });
+
+  it("runs in the team's time zone, which its issues join it in", async () => {
+    const { projectId, userId, columnId } = await makeProject();
+    const teamId = await projectTeamId(projectId);
+    await db.update(team).set({ timezone: 'America/New_York' }).where(eq(team.id, teamId!));
+    const jobId = await makeImportJob(projectId, userId);
+    const made = await createLocalCycleAndRecord(jobId, 'c1', projectId, sprint('S1'));
+    const [row] = await db.select().from(cycle).where(eq(cycle.id, made!.id));
+    expect(row!.timezone).toBe('America/New_York');
+
+    const issueId = await createLocalIssueAndRecord(jobId, 'i1', 'ROOMS-1', {
+      ...newIssue(projectId, columnId, 'Made before the start'),
+      cycleId: made!.id,
+      createdAt: '2024-03-01T09:30:00.000Z',
+    });
+    const [joined] = await db.select().from(issueCycle).where(eq(issueCycle.issueId, issueId));
+    expect(joined!.enteredAt).toEqual(new Date('2024-03-04T05:00:00.000Z'));
+
+    const before = Date.now() - 60_000;
+    const lateId = await createLocalIssueAndRecord(jobId, 'i2', 'ROOMS-2', {
+      ...newIssue(projectId, columnId, 'Made after the end'),
+      cycleId: made!.id,
+      createdAt: '2024-06-01T09:30:00.000Z',
+    });
+    const [late] = await db.select().from(issueCycle).where(eq(issueCycle.issueId, lateId));
+    expect(late!.enteredAt.getTime()).toBeGreaterThan(before);
   });
 
   it('joins a cycle the project already runs in those days, up to the day it was finished', async () => {
@@ -622,6 +732,7 @@ describe('createLocalAttachmentAndRecord', () => {
       filename: 'notes.txt',
       contentType: 'text/plain',
       bytes: Buffer.from('hello from plane'),
+      internal: true,
     });
 
     const [row] = await db
@@ -629,6 +740,7 @@ describe('createLocalAttachmentAndRecord', () => {
       .from(issueAttachment)
       .where(eq(issueAttachment.id, attachmentId));
     expect(row?.filename).toBe('notes.txt');
+    expect(row?.internal).toBe(true);
     expect(row?.sizeBytes).toBe(Buffer.byteLength('hello from plane'));
     expect(await findImportRecord(jobId, 'attachment', 'plane-attachment-1')).toEqual({
       localId: attachmentId,

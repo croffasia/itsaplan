@@ -209,6 +209,14 @@ describe('agent schedule extension', () => {
 
     await queueScheduleRunsOnNone([event.id], agent.userId, 'Again.');
     expect(await runsOf(asOwner, event.id)).toHaveLength(1);
+
+    // A run someone outside the team steers recalls nothing of the others.
+    await queueScheduleRunsOnNone([event.id], owner.userId, 'A client wrote.', { openOnly: true });
+    const threads = await db
+      .select({ threadId: agentRun.threadId })
+      .from(agentRun)
+      .where(eq(agentRun.scheduleId, event.id));
+    expect(new Set(threads.map(({ threadId }) => threadId)).size).toBe(2);
   });
 
   it('names the page of a run on no issue, and hides the run with the page', async () => {
@@ -226,7 +234,9 @@ describe('agent schedule extension', () => {
       .data!;
     const member = await addProjectMember(asOwner, 'MKT');
 
-    await queueScheduleRunsOnNone([event.id], owner.userId, 'A comment came in.', page.id);
+    await queueScheduleRunsOnNone([event.id], owner.userId, 'A comment came in.', {
+      documentId: page.id,
+    });
     const [run] = await db
       .select({ documentId: agentRun.documentId })
       .from(agentRun)

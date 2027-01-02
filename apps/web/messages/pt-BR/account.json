@@ -142,20 +142,6 @@
     "whatsNewDescription": "Mostrar as notas da versão uma vez, na primeira vez que você abrir o app após uma atualização.",
     "timezone": "Fuso horário",
     "timezoneDescription": "Todas as datas e horas do app aparecem neste fuso.",
-    "timezonePlaceholder": "Selecione um fuso horário",
-    "timezoneEmpty": "Nenhum fuso horário encontrado.",
-    "timezoneGroups": {
-      "America": "Américas",
-      "Europe": "Europa",
-      "Africa": "África",
-      "Asia": "Ásia",
-      "Australia": "Austrália",
-      "Pacific": "Pacífico",
-      "Atlantic": "Atlântico",
-      "Indian": "Oceano Índico",
-      "Antarctica": "Antártica",
-      "Other": "Outro"
-    },
     "timeFormat": "Formato de hora",
     "timeFormatDescription": "Seguir sistema acompanha o idioma e a região do seu navegador.",
     "timeFormatOptions": {

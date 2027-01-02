@@ -4,6 +4,7 @@ import { getProjectAccess, requireUser } from '#shared/access';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
+import { adoptOwnerTimezone } from '#modules/cycles/timezone';
 import { seesWorkspace } from '#modules/workspaces/service';
 import { PreferencePatch, PreferenceResponse } from './model';
 import { getPreferences, isValidTimezone, updatePreferences } from './service';
@@ -54,11 +55,13 @@ export const userPreferenceRoutes = new Elysia({
       ) {
         throw new HttpError(403, 'You do not have access to this workspace');
       }
-      return updatePreferences(
+      const saved = await updatePreferences(
         current.id,
         body,
         localeFromAcceptLanguage(request.headers.get('accept-language')),
       );
+      if (body.timezone !== undefined) await adoptOwnerTimezone(current.id, body.timezone);
+      return saved;
     },
     {
       body: PreferencePatch,

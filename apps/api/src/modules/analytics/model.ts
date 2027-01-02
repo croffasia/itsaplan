@@ -66,6 +66,7 @@ const ActivityItem = t.Object({
   body: t.Nullable(t.String()),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
+  internal: t.Boolean(),
   createdAt: t.String(),
 });
 

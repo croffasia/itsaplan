@@ -460,11 +460,15 @@ describe('team cycles', () => {
     await switchOn(api, teamId, 0, 13);
     const past = (await api.teams({ teamId }).cycles.post(sprint('Past', -20, -14))).data!;
     expect(past.status).toBe('completed');
-    expect((await issue(api, 'MKT', mkt.todo, past.id)).status).toBe(400);
+    expect((await issue(api, 'MKT', mkt.todo, past.id)).status).toBe(201);
 
     const velocity = await api.projects({ projectKey: 'MKT' }).cycles.velocity.get();
     expect(velocity.data!.cycles.map((c) => c.id)).toEqual([past.id]);
-    expect(velocity.data!.cycles[0]!.completedAt).toBeNull();
+    expect(velocity.data!.cycles[0]).toMatchObject({
+      completedAt: null,
+      planned: { issues: 1 },
+      completed: { issues: 0 },
+    });
   });
 
   it("counts a team's velocity over the team's projects the reader counts", async () => {
@@ -481,12 +485,17 @@ describe('team cycles', () => {
       id: sprint1.id,
       planned: { issues: 2 },
       completed: { issues: 1 },
+      completedPlanned: { issues: 1 },
     });
     expect(velocity.data!.cycles[0]!.completedAt).toBeInstanceOf(Date);
 
     const member = await addProjectMember(api, 'OPS');
     const own = await member.teams({ teamId }).cycles.velocity.get({ query: {} });
-    expect(own.data!.cycles[0]).toMatchObject({ planned: { issues: 1 }, completed: { issues: 0 } });
+    expect(own.data!.cycles[0]).toMatchObject({
+      planned: { issues: 1 },
+      completed: { issues: 0 },
+      completedPlanned: { issues: 0 },
+    });
 
     const stranger = authedApi((await signUpTestUser()).cookie);
     expect((await stranger.teams({ teamId }).cycles.velocity.get({ query: {} })).status).toBe(404);
@@ -530,6 +539,7 @@ describe('team cycles', () => {
     expect(res.data!.owners.find((o) => o.teamId === teamId)!.cycles[0]).toMatchObject({
       planned: { issues: 2 },
       completed: { issues: 1 },
+      completedPlanned: { issues: 1 },
     });
     expect(
       res.data!.owners.find((o) => o.teamId === teamId)!.cycles[0]!.completedAt,

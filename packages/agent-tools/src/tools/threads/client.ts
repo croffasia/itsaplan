@@ -70,7 +70,8 @@ export async function threadsRequest(
     if (v != null) url.searchParams.set(k, String(v));
   }
   const res = await fetch(url, { method });
-  const raw = await res.text();
+  // A paging link in the answer carries the token, and the answer goes to the model.
+  const raw = (await res.text()).replace(/access_token=[^&"\\]*/g, 'access_token=hidden');
   let body: GraphApiResponse = {};
   try {
     body = raw ? JSON.parse(raw) : {};

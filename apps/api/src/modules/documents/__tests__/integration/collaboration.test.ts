@@ -3,7 +3,9 @@ import { db, projectDocument } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { countConversions } from '#tests/helpers/conversions';
 import { resetDb } from '#tests/helpers/db';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 const contentJson = {
   type: 'doc',
@@ -244,7 +246,9 @@ describe('collaborative documents', () => {
       200,
     );
     const replaced = (await doc.get()).data!;
-    expect(replaced.contentJson).toBeNull();
+    expect(replaced.contentJson).toMatchObject({
+      content: [{ type: 'paragraph', content: [{ text: 'Replacement' }] }],
+    });
     expect((await doc.steps.get({ query: { epoch: session.epoch, version: 0 } })).status).toBe(409);
     const reopened = await doc.session.post();
     expect(reopened.data!.epoch).not.toBe(session.epoch);
@@ -320,6 +324,115 @@ describe('collaborative documents', () => {
       [owner.userId, owner.userId],
     );
   });
+  // Written to the database: the API refuses a page this size.
+  it('does not open a page too large to convert, and stores nothing for it', async () => {
+    const owner = await signUpTestUser();
+    const client = authedApi(owner.cookie);
+    await createProject(client, { key: 'DOC', name: 'Documents' });
+    const created = (
+      await client.projects({ projectKey: 'DOC' }).documents.post({ title: 'Huge', content: 'Old' })
+    ).data!;
+    const content = 'x\n\n'.repeat(30_000);
+    await db
+      .update(projectDocument)
+      .set({ content, contentJson: null })
+      .where(eq(projectDocument.id, created.id));
+    const doc = client.documents({ documentId: created.id });
+
+    expect((await doc.session.post()).status).toBe(400);
+    expect((await doc.get()).data!).toMatchObject({
+      version: created.version,
+      content,
+      contentJson: null,
+    });
+  });
+  // Written to the database: the API stores the editor JSON of a page this size.
+  it('opens a page stored without editor JSON and keeps the JSON it is read as', async () => {
+    const owner = await signUpTestUser();
+    const client = authedApi(owner.cookie);
+    await createProject(client, { key: 'DOC', name: 'Documents' });
+    const created = (
+      await client.projects({ projectKey: 'DOC' }).documents.post({ title: 'Old', content: 'Old' })
+    ).data!;
+    await db
+      .update(projectDocument)
+      .set({ content: 'Line\n\n'.repeat(3_000), contentJson: null })
+      .where(eq(projectDocument.id, created.id));
+    const doc = client.documents({ documentId: created.id });
+
+    const opened = await doc.session.post();
+    expect(opened.status).toBe(200);
+    expect(opened.data!.contentJson.content).toHaveLength(3_000);
+    expect((await doc.get()).data!.contentJson).toEqual(opened.data!.contentJson);
+  });
+  // Written to the database: the API stores editor JSON with every page it writes. Each text is
+  // new to the api, which keeps the ones it converted last.
+  async function oldPage(client: ReturnType<typeof authedApi>, rest = '') {
+    const created = (
+      await client.projects({ projectKey: 'DOC' }).documents.post({ title: 'Old', content: 'Old' })
+    ).data!;
+    const content = `# Guide ${crypto.randomUUID()}${rest}`;
+    await db
+      .update(projectDocument)
+      .set({ content, contentJson: null })
+      .where(eq(projectDocument.id, created.id));
+    return {
+      id: created.id,
+      version: created.version,
+      content,
+      doc: client.documents({ documentId: created.id }),
+    };
+  }
+
+  it('converts a page too large to open only the first time it is opened', async () => {
+    const owner = await signUpTestUser();
+    const client = authedApi(owner.cookie);
+    await createProject(client, { key: 'DOC', name: 'Documents' });
+    const { doc, content } = await oldPage(client, '\n\n' + 'x\n\n'.repeat(30_000));
+    using conversions = countConversions();
+
+    expect((await doc.session.post()).status).toBe(400);
+    expect((await doc.session.post()).status).toBe(400);
+
+    expect(conversions.of(content)).toBe(1);
+  });
+
+  it('converts a page before it locks it to open it', async () => {
+    const owner = await signUpTestUser();
+    const client = authedApi(owner.cookie);
+    await createProject(client, { key: 'DOC', name: 'Documents' });
+    const { id, doc, content } = await oldPage(client);
+    using conversions = countConversions();
+
+    const opening = await db.transaction(async (tx) => {
+      await tx.select().from(projectDocument).where(eq(projectDocument.id, id)).for('update');
+      const sent = send(() => doc.session.post());
+      expect(await blockedBy(tx, null, () => sent.done)).not.toBeNull();
+      expect(conversions.of(content)).toBe(1);
+      return sent;
+    });
+
+    expect((await opening.response).status).toBe(200);
+    expect(conversions.of(content)).toBe(1);
+  });
+
+  it('refuses a locked or archived page before it converts it', async () => {
+    const owner = await signUpTestUser();
+    const client = authedApi(owner.cookie);
+    await createProject(client, { key: 'DOC', name: 'Documents' });
+    const locked = await oldPage(client);
+    const archived = await oldPage(client);
+    expect((await locked.doc.lock.post({ version: locked.version })).status).toBe(200);
+    expect((await archived.doc.archive.post({ version: archived.version })).status).toBe(200);
+    using conversions = countConversions();
+
+    expect((await locked.doc.session.post()).status).toBe(409);
+    expect((await archived.doc.session.post()).status).toBe(409);
+
+    expect(conversions.of(locked.content)).toBe(0);
+    expect(conversions.of(archived.content)).toBe(0);
+  });
+
   it('opens a page whose Markdown holds values the editor drops', async () => {
     const owner = await signUpTestUser();
     const client = authedApi(owner.cookie);

@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { cycle, db } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -31,9 +33,14 @@ function createCycle(api: Api, body: Record<string, unknown>) {
 }
 
 // Moving a running cycle's end date into the past finishes it — the status follows
-// from the dates, so this is what "the cycle ended" means.
-function endCycle(api: Api, cycleId: number) {
-  return api.cycles({ cycleId }).patch({ endDate: day(-1) });
+// from the dates, so this is what "the cycle ended" means. It was created before that end: one
+// created after it is a record of a past cycle.
+async function endCycle(api: Api, cycleId: number) {
+  await api.cycles({ cycleId }).patch({ endDate: day(-1) });
+  await db
+    .update(cycle)
+    .set({ createdAt: new Date(day(-5)) })
+    .where(eq(cycle.id, cycleId));
 }
 
 function createIssue(api: Api, columnId: number, body: Record<string, unknown> = {}) {

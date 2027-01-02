@@ -28,6 +28,7 @@ function document(id: number, parentId: number | null, title: string): ProjectDo
     pinPosition: null,
     isFavorite: false,
     archivedAt: null,
+    archivedByUserId: null,
     position: id,
     version: 1,
     ownerUserId: null,

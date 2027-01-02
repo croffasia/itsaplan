@@ -3,6 +3,9 @@
   "canView": "يمكنه العرض",
   "resources": {
     "work_items": "عناصر العمل (work items)",
+    "comments": "التعليقات",
+    "internal_comments": "التعليقات الداخلية",
+    "attachments": "المرفقات",
     "initiatives": "المبادرات (initiatives)",
     "global_initiatives": "المبادرات العامة",
     "cycles": "الدورات (cycles)",
@@ -54,7 +57,7 @@
     "dangerZone": "منطقة الخطر",
     "other": "أخرى"
   },
-  "accessHeading": "الوصول للمشروع ده",
+  "accessHeading": "الوصول إلى هذا المشروع",
   "joined": "انضم في {date}",
   "editor": {
     "titleEdit": "تعديل الدور",

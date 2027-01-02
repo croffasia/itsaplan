@@ -3,6 +3,7 @@ import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
+import { PG_INT_MAX } from '#shared/lib';
 
 async function signUpClient() {
   const user = await signUpTestUser();
@@ -844,6 +845,63 @@ describe('project templates', () => {
         });
       }
       expect((await templates.get()).data?.map((t) => t.name)).toEqual(['Kanban', 'Shared']);
+    });
+
+    it('refuses a position or WIP limit an integer column cannot hold', async () => {
+      const { api, teamId, doc, templates } = await exported();
+      const { snapshot } = doc;
+      const [first, ...rest] = snapshot.columns;
+      const field = (position: number, optionPosition: number) => ({
+        id: 1,
+        issueTypeId: null,
+        name: 'Size',
+        fieldType: 'select' as const,
+        memberScope: null,
+        showInBody: false,
+        position,
+        options: [{ id: 1, value: 'S', color: '#000000', position: optionPosition }],
+      });
+      const withColumn = (column: Partial<typeof first>) => ({
+        ...doc,
+        snapshot: { ...snapshot, columns: [{ ...first, ...column }, ...rest] },
+      });
+      const tooLarge = PG_INT_MAX + 1;
+      const damaged: (typeof doc)[] = [
+        withColumn({ position: tooLarge }),
+        withColumn({ wipLimit: tooLarge }),
+        {
+          ...doc,
+          snapshot: {
+            ...snapshot,
+            issueTypes: snapshot.issueTypes.map((type, i) =>
+              i === 0 ? { ...type, position: tooLarge } : type,
+            ),
+          },
+        },
+        { ...doc, snapshot: { ...snapshot, customFields: [field(tooLarge, 0)] } },
+        { ...doc, snapshot: { ...snapshot, customFields: [field(0, tooLarge)] } },
+      ];
+      for (const [index, template] of damaged.entries()) {
+        const preview = await templates.import.preview.post({ template });
+        const imported = await templates.import.post({ template, name: 'Damaged' });
+        expect({ index, preview: preview.status, imported: imported.status }).toEqual({
+          index,
+          preview: 400,
+          imported: 400,
+        });
+      }
+
+      const largestColumn = withColumn({ position: PG_INT_MAX, wipLimit: PG_INT_MAX });
+      const largest = {
+        ...largestColumn,
+        snapshot: { ...largestColumn.snapshot, customFields: [field(PG_INT_MAX, PG_INT_MAX)] },
+      };
+      const imported = await templates.import.post({ template: largest, name: 'Largest' });
+      expect(imported.status).toBe(201);
+      const created = await api
+        .teams({ teamId })
+        .projects.post({ key: 'BIG', name: 'Big', templateId: imported.data!.id });
+      expect(created.status).toBe(201);
     });
 
     it('drops a key the template does not list', async () => {

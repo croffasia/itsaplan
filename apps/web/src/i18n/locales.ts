@@ -41,7 +41,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   tr: 'Türkçe',
   ru: 'Русский',
   uk: 'Українська',
-  ar: 'العربية (المصرية)',
+  ar: 'العربية',
   fa: 'فارسی',
   'zh-CN': '简体中文',
   'zh-TW': '繁體中文（台灣）',

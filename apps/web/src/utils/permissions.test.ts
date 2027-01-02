@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { PermissionCatalog, PermissionResource, Permissions } from '@/lib/api/endpoints/roles';
+import type {
+  PermissionCatalog,
+  PermissionResource,
+  Permissions,
+  ResourcePermissions,
+} from '@/lib/api/endpoints/roles';
 import {
   accessLevel,
   accessSummary,
@@ -63,6 +68,20 @@ describe('matrixFromCatalog', () => {
     assert.equal(matrix[added].edit, false);
     assert.equal(matrix[before].read, true);
     assert.equal(matrix[before].edit, false);
+  });
+
+  it('reads comments and files of a role saved before they had rights from work items', () => {
+    const split = {
+      resources: [
+        { key: 'work_items', actions: ['read', 'edit'] },
+        { key: 'attachments', actions: ['create'], fromWorkItems: { create: 'edit' } },
+      ],
+      actions: ['read', 'create', 'edit'],
+    } as PermissionCatalog;
+    const create = (source: unknown) => matrixFromCatalog(split, source).attachments.create;
+    assert.equal(create({ work_items: { read: true, edit: true } }), true);
+    assert.equal(create({ work_items: { read: true } }), false);
+    assert.equal(create({ work_items: { edit: true }, attachments: {} }), false);
   });
 
   it('keeps what the role saved of the resource', () => {
@@ -136,6 +155,18 @@ describe('access levels', () => {
   const catalog = {
     resources: [
       { key: 'work_items', actions },
+      {
+        key: 'internal_comments',
+        actions: ['read', 'create'],
+        needsWorkItems: true,
+        fromWorkItems: { read: 'edit', create: 'edit' },
+      },
+      {
+        key: 'attachments',
+        actions: ['create', 'edit', 'delete'],
+        needsWorkItems: true,
+        fromWorkItems: { create: 'edit', edit: 'edit', delete: 'delete' },
+      },
       { key: 'initiatives', actions },
       { key: 'global_initiatives', actions: ['create', 'edit', 'delete'] },
       { key: 'views', actions, needsWorkItems: true },
@@ -149,7 +180,13 @@ describe('access levels', () => {
     actions,
   } as PermissionCatalog;
   const none = matrixFromCatalog(catalog, {});
-  const workItems: PermissionResource[] = ['work_items', 'initiatives', 'global_initiatives'];
+  const workItems: PermissionResource[] = [
+    'work_items',
+    'internal_comments',
+    'attachments',
+    'initiatives',
+    'global_initiatives',
+  ];
 
   it('grants a level with every action before it and takes away the ones after', () => {
     const edit = withLevel(catalog, none, ['work_items'], 'edit');
@@ -158,6 +195,58 @@ describe('access levels', () => {
     const view = withLevel(catalog, edit, ['work_items'], 'read');
     assert.deepEqual(view.work_items, { read: true, create: false, edit: false, delete: false });
     assert.deepEqual(withLevel(catalog, edit, ['work_items'], 'none'), none);
+  });
+
+  it('gives internal comments and files with editing work items, not with reading them', () => {
+    const held = (role: Permissions) =>
+      (['internal_comments', 'attachments'] as const).map((key) =>
+        actions.filter((action) => role[key][action as keyof ResourcePermissions]),
+      );
+    const levels = [
+      ['none', [[], []]],
+      ['read', [[], []]],
+      ['create', [[], []]],
+      [
+        'edit',
+        [
+          ['read', 'create'],
+          ['create', 'edit'],
+        ],
+      ],
+      [
+        'delete',
+        [
+          ['read', 'create'],
+          ['create', 'edit', 'delete'],
+        ],
+      ],
+    ] as const;
+    for (const [level, expected] of levels) {
+      assert.deepEqual(held(withLevel(catalog, none, workItems, level)), expected);
+      assert.deepEqual(held(withLevel(catalog, none, ['work_items'], level)), expected);
+    }
+    const editor = withLevel(catalog, none, ['work_items'], 'edit');
+    assert.deepEqual(held(withLevel(catalog, editor, ['work_items'], 'read')), [[], []]);
+  });
+
+  it('keeps what a role was given besides while editing work items does not change', () => {
+    const client = withLevel(
+      catalog,
+      withLevel(catalog, none, ['work_items'], 'read'),
+      ['attachments'],
+      'create',
+    );
+    assert.deepEqual(
+      withLevel(catalog, client, ['work_items'], 'create').attachments,
+      client.attachments,
+    );
+    assert.equal(accessLevel(catalog, client, workItems), null);
+    assert.deepEqual(withLevel(catalog, client, workItems, 'read').attachments, none.attachments);
+    const editor = withLevel(catalog, none, ['work_items'], 'edit');
+    const closed = withLevel(catalog, editor, ['internal_comments', 'attachments'], 'none');
+    const deleting = withLevel(catalog, closed, ['work_items'], 'delete');
+    assert.deepEqual(deleting.internal_comments, none.internal_comments);
+    assert.deepEqual(deleting.attachments, none.attachments);
   });
 
   it('takes the sections of work items away with the work items', () => {
@@ -188,6 +277,10 @@ describe('access levels', () => {
       linkedChanges(catalog, role, resources, level);
     assert.deepEqual(change(none, ['views'], 'read'), { opens: ['work_items'], closes: [] });
     assert.deepEqual(change(none, workItems, 'read'), { opens: [], closes: [] });
+    assert.deepEqual(change(none, ['work_items'], 'edit'), {
+      opens: ['internal_comments'],
+      closes: [],
+    });
     const role = withLevel(catalog, none, ['views', 'cycles', 'agent_usage'], 'read');
     assert.deepEqual(change(role, ['views'], 'edit'), { opens: [], closes: [] });
     assert.deepEqual(change(role, ['work_items', 'views'], 'none'), {

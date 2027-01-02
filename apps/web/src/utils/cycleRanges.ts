@@ -1,4 +1,5 @@
 import type { Cycle } from '@/lib/api/endpoints/cycles';
+import { finishedDay } from '@/utils/cycleDates';
 import { addDays, parseDate } from '@/utils/dates';
 
 // The date-picker limits that mirror the API's rule: cycles of one project may not
@@ -14,10 +15,9 @@ function others(cycles: Cycle[], editedId: number | undefined): Cycle[] {
 
 // The last day a cycle keeps another one out of, mirroring the API: one finished
 // early gave up the rest of its planned range, and shares the day it was finished
-// with whatever starts next. completedAt is a timestamp, and the API reads its day
-// in UTC, the zone the cycle dates themselves are compared in.
+// with whatever starts next.
 export function occupiedUntil(cycle: Cycle): Date | null {
-  const finished = parseDate(cycle.completedAt?.slice(0, 10) ?? null);
+  const finished = parseDate(finishedDay(cycle));
   return finished ? addDays(finished, -1) : parseDate(cycle.endDate);
 }
 

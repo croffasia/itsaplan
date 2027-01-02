@@ -63,9 +63,9 @@ function issueIds(scope: Scope): Promise<{ issue_id: number }[]> {
 // Issues in columns of several projects read neither the time per column nor the issues
 // waiting in one.
 async function timeParts(projectId: number | null, scope: Scope): Promise<CycleTimes> {
-  const at = new Date();
+  const at = new Date().toISOString();
   const ids = (await issueIds(scope)).map((r) => r.issue_id);
-  const range = { at, start: new Date(0), end: at, issueIds: ids };
+  const range = { at, start: new Date(0).toISOString(), timezone: 'UTC', issueIds: ids };
   return cycleTimes(projectId, range, new Map(), projectId != null);
 }
 

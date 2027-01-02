@@ -130,13 +130,14 @@ export async function emitIssueEvent(
 }
 
 // A comment payload links to the comment and names the issue it is on, so a receiver can
-// link to either.
+// link to either. A receiver is outside the project, so it gets no internal comment.
 export async function emitCommentEvent(
   projectId: number,
   eventType: WebhookEventType,
   comment: FeedItemRow,
   actor: ActivityActor,
 ): Promise<void> {
+  if (comment.internal) return;
   await emitWebhookEvents(
     projectId,
     eventType,

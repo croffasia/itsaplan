@@ -111,6 +111,12 @@ describe('projects', () => {
       expect(res.status).toBe(400);
     });
 
+    it('accepts a name of 60 characters and rejects a longer one', async () => {
+      const { api } = await signUpClient();
+      expect((await createProject(api, { key: 'MKT', name: 'x'.repeat(61) })).status).toBe(400);
+      expect((await createProject(api, { key: 'MKT', name: 'x'.repeat(60) })).status).toBe(201);
+    });
+
     it('rejects a missing name', async () => {
       const { api } = await signUpClient();
       const res = await createProject(api, { key: 'MKT' } as unknown as {
@@ -191,6 +197,16 @@ describe('projects', () => {
         name: 'Growth',
         description: 'Growth work',
       });
+    });
+
+    it('renames to a name of 60 characters and rejects a longer one', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const project = api.projects({ projectKey: 'MKT' });
+
+      expect((await project.patch({ name: 'x'.repeat(60) })).status).toBe(200);
+      expect((await project.patch({ name: 'y'.repeat(61) })).status).toBe(400);
+      expect((await viewOf(api, 'MKT')).data?.project.name).toBe('x'.repeat(60));
     });
 
     it('rejects a description over the limit', async () => {

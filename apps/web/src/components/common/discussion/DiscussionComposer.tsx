@@ -6,16 +6,22 @@ import { ArrowUp, Paperclip, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import type { DiscussionMessage } from '@/lib/api/endpoints/discussions';
+import CommentVisibilityMenu from '@/components/common/comments/CommentVisibilityMenu';
+import InternalCommentMark from '@/components/common/comments/InternalCommentMark';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import { insertUploads, type Embeddable } from '@/components/common/editor/attachmentEmbed';
 import { Button } from '@/components/ui/button';
+import { commentVisibility, type CommentRights } from '@/utils/commentVisibility';
 
-// The message box: markdown with the "@" menu, sent on the button or Cmd/Ctrl+Enter. It also
-// edits a message in place, with `initialBody` and `onCloseEdit`. With `uploadFile` it takes files
-// from its button, a drop or a paste, and embeds each one where the caret is.
+// The message box: markdown with the "@" menu, sent on the button or Cmd/Ctrl+Enter. A person
+// with both `rights` chooses who sees the message. It also edits a message in place, with
+// `initialBody` and `onCloseEdit`. With `uploadFile` it takes files from its button, a drop or a
+// paste, and embeds each one where the caret is.
 export default function DiscussionComposer({
   placeholder,
-  mentions,
+  mentionsFor,
+  rights = { everyone: true, internal: false },
+  onInternal = false,
   replyTo,
   onCancelReply,
   initialBody = '',
@@ -24,16 +30,24 @@ export default function DiscussionComposer({
   onSend,
 }: {
   placeholder: string;
-  mentions: MentionSource | null;
+  // Whom the "@" menu offers, by whether the message is internal.
+  mentionsFor: (internal: boolean) => MentionSource | null;
+  rights?: CommentRights;
+  // Whether the message being answered or edited is internal: what is written then is too.
+  onInternal?: boolean;
   replyTo?: DiscussionMessage | null;
   onCancelReply?: () => void;
   initialBody?: string;
   onCloseEdit?: () => void;
   uploadFile?: (file: File) => Promise<Embeddable>;
-  onSend: (body: string) => Promise<void>;
+  onSend: (message: { body: string; internal: boolean }) => Promise<void>;
 }) {
   const t = useTranslations('discussions.composer');
+  const tComments = useTranslations('issue.comments');
   const [body, setBody] = useState(initialBody);
+  const [chosen, setChosen] = useState(false);
+  const visibility = commentVisibility(rights, onInternal);
+  const internal = visibility.internal || chosen;
   const [editor, setEditor] = useState<Editor | null>(null);
   const [sending, setSending] = useState(false);
   const [uploads, setUploads] = useState(0);
@@ -54,6 +68,14 @@ export default function DiscussionComposer({
       }
     : undefined;
 
+  // Text written as an answer to an internal message stays internal once the answer is dropped.
+  // Its author can then change that in the menu.
+  const hasText = useRef(false);
+  hasText.current = body.trim() !== '';
+  useEffect(() => {
+    if (onInternal && rights.internal) return () => setChosen(hasText.current);
+  }, [onInternal, rights.internal]);
+
   // A reply or an edit is opened by a click, so it takes the caret.
   useEffect(() => {
     if (editor && (replyTo || editing)) editor.commands.focus('end');
@@ -65,11 +87,12 @@ export default function DiscussionComposer({
     const submitted = editor.state.doc;
     setSending(true);
     try {
-      await onSend(next);
+      await onSend({ body: next, internal });
       if (editor.isDestroyed || editor.state.doc !== submitted) return;
       if (onCloseEdit) return onCloseEdit();
       editor.commands.clearContent();
       setBody('');
+      setChosen(false);
       onCancelReply?.();
     } finally {
       setSending(false);
@@ -100,12 +123,22 @@ export default function DiscussionComposer({
           defaultValue={initialBody}
           onChange={setBody}
           onReady={setEditor}
-          placeholder={placeholder}
-          mentions={mentions ?? undefined}
+          placeholder={internal && !editing ? tComments('internalPlaceholder') : placeholder}
+          mentions={mentionsFor(internal) ?? undefined}
           uploadFile={upload}
           onSubmit={() => void send()}
           onEscape={onCloseEdit ?? onCancelReply}
         />
+        {visibility.choosable ? (
+          <CommentVisibilityMenu
+            internal={internal}
+            onChange={setChosen}
+            onClosed={() => editor?.commands.focus()}
+          />
+        ) : (
+          // An edited message is already in the internal block.
+          internal && !editing && <InternalCommentMark className="h-8 px-2" />
+        )}
         {upload && (
           <>
             <input

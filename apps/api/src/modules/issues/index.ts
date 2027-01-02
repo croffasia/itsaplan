@@ -52,6 +52,7 @@ import {
   issueIdInProject,
   issueSelection,
   issuesInProject,
+  assertIssueLabels,
   setIssueLabels,
   setIssueFieldValue,
   getIssueFieldValues,
@@ -1017,6 +1018,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       ) {
         throw new HttpError(400, 'onlyIfDescription requires a description-only update');
       }
+      // Checked before any write, so a bad label stores none of the other changes.
+      await assertIssueLabels(projectId, labelIds);
       const movedByAutomation: AutomationMove[] = [];
       const issue = await updateIssue(issueId, patch, actorUserId, {
         onlyIfDescription,

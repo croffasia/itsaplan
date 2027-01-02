@@ -104,6 +104,50 @@ describe('cross-project issue list', () => {
     expect(await ids({ sort: 'dueDate', dir: 'desc' })).toEqual([late.id, early.id, unset.id]);
   });
 
+  it('continues from the last issue across projects, including tied and missing dates', async () => {
+    const { api, user } = await setup();
+    const mine = { assigneeUserId: user.userId };
+    const dated = { ...mine, dueDate: '2026-03-05' };
+    const first = await createIssue(api, 'MKT', 'First', dated);
+    const second = await createIssue(api, 'OPS', 'Second', dated);
+    const third = await createIssue(api, 'OPS', 'Third', mine);
+    const fourth = await createIssue(api, 'MKT', 'Fourth', mine);
+    const open = { ...mine, stateTypes: 'backlog,unstarted,started' };
+    const ids = async (query: Query) =>
+      (await list(api, { ...open, ...query })).data!.map((hit) => hit.id);
+    expect(await ids({ limit: 2, startingAfter: 0 })).toEqual([fourth.id, third.id]);
+    expect(await ids({ limit: 2, startingAfter: third.id })).toEqual([second.id, first.id]);
+    expect(await ids({ startingAfter: first.id })).toEqual([]);
+    expect(await ids({ sort: 'dueDate', startingAfter: first.id, limit: 2 })).toEqual([
+      second.id,
+      third.id,
+    ]);
+    expect(await ids({ sort: 'dueDate', startingAfter: third.id })).toEqual([fourth.id]);
+    expect(await ids({ sort: 'dueDate', dir: 'desc', startingAfter: second.id })).toEqual([
+      first.id,
+      fourth.id,
+      third.id,
+    ]);
+  });
+
+  it('requires a cursor from the same readable projects and filters', async () => {
+    const { api } = await setup();
+    const issue = await createIssue(api, 'MKT', 'Task');
+    const ops = (await api.projects({ projectKey: 'OPS' }).get()).data!.project.id;
+    const other = authedApi((await signUpTestUser()).cookie);
+    await createProject(other, { key: 'SEC', name: 'Private' });
+    const hidden = await createIssue(other, 'SEC', 'Private task');
+    const startingAfter = issue.id;
+
+    expect((await list(api, { startingAfter, projectIds: String(ops) })).status).toBe(400);
+    expect((await list(api, { startingAfter, projectIds: '' })).status).toBe(400);
+    expect((await list(api, { startingAfter, stateTypes: 'completed' })).status).toBe(400);
+    expect((await list(api, { startingAfter: hidden.id })).status).toBe(400);
+    expect((await list(api, { startingAfter: -1 })).status).toBe(400);
+    await api.issues({ issueId: issue.id }).delete();
+    expect((await list(api, { startingAfter })).status).toBe(400);
+  });
+
   it('rejects an unknown state type', async () => {
     const { api } = await setup();
     const res = await list(api, { stateTypes: 'started,done' });

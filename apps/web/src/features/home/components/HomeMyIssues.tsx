@@ -10,6 +10,7 @@ import { useRunningCycles } from '../hooks/useRunningCycles';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import HomeEmpty from './HomeEmpty';
 import HomeIssueRow from './HomeIssueRow';
+import HomeIssuePager from './HomeIssuePager';
 import HomeListGroup from './HomeListGroup';
 import { useShell } from '@/context/shellContext';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
@@ -35,7 +36,7 @@ export default function HomeMyIssues({ user, projectIds, dates }: HomeTabProps) 
   const issues = (query.data ?? [])
     .map((issue) => ({ issue, due: homeDue(issue.dueDate, today, weekEnd) }))
     .sort((a, b) => (a.issue.dueDate ?? '').localeCompare(b.issue.dueDate ?? ''));
-  if (!issues.length) return <HomeEmpty text={t('empty')} />;
+  if (!issues.length && !query.isError) return <HomeEmpty text={t('empty')} />;
 
   const cycleOf = (one: (typeof issues)[number]) =>
     one.issue.cycleId == null ? undefined : running.cycles.get(one.issue.cycleId);
@@ -72,6 +73,7 @@ export default function HomeMyIssues({ user, projectIds, dates }: HomeTabProps) 
       {groups.map((group) => (
         <HomeListGroup key={group.key} title={group.title} rows={group.rows} />
       ))}
+      <HomeIssuePager queries={[query]} />
     </div>
   );
 }

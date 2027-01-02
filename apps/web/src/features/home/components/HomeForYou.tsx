@@ -18,6 +18,7 @@ import { homeIssueRow } from '../utils/homeIssueRow';
 import { homeMentions } from '../utils/homeMentions';
 import HomeEmpty from './HomeEmpty';
 import HomeIssueRow from './HomeIssueRow';
+import HomeIssuePager from './HomeIssuePager';
 import HomeListGroup from './HomeListGroup';
 
 const MENTIONS = { types: ['mentioned' as const], includeRead: false };
@@ -39,10 +40,11 @@ export default function HomeForYou({ user, projectIds, refs, dates }: HomeTabPro
   const running = useRunningCycles();
   const unread = useNotificationsQuery(projectIds && { projectIds }, MENTIONS);
   // The tab's count covers every unread mention, so the list reads them all.
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = unread;
+  const { isFetching, isError, fetchNextPage } = unread;
+  const nextCursor = unread.data?.pages.at(-1)?.nextCursor;
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+    if (nextCursor && !isFetching && !isError) void fetchNextPage();
+  }, [nextCursor, isFetching, isError, fetchNextPage]);
 
   if (due.isPending || ending.isPending || unread.isPending || running.isLoading) {
     if (!coversProjects(projectIds)) return <HomeEmpty text={t('empty')} />;
@@ -135,7 +137,13 @@ export default function HomeForYou({ user, projectIds, refs, dates }: HomeTabPro
     { key: 'thisWeek', rows: dueRows('thisWeek') },
   ] as const;
 
-  if (groups.every((group) => group.rows.length === 0)) return <HomeEmpty text={t('empty')} />;
+  if (
+    !due.isError &&
+    !ending.isError &&
+    !unread.isError &&
+    groups.every((group) => group.rows.length === 0)
+  )
+    return <HomeEmpty text={t('empty')} />;
   return (
     <div className="flex flex-col">
       {groups
@@ -143,6 +151,7 @@ export default function HomeForYou({ user, projectIds, refs, dates }: HomeTabPro
         .map((group) => (
           <HomeListGroup key={group.key} title={t(group.key)} rows={group.rows} />
         ))}
+      <HomeIssuePager queries={[due, ending]} mentions={unread} />
     </div>
   );
 }

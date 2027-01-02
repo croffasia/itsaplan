@@ -86,5 +86,6 @@
     "today": "Сегодня",
     "overdueSince": "Просрочено с {date}"
   },
+  "loadMoreIssues": "Загрузить ещё задачи",
   "showMore": "Показать ещё {count}"
 }

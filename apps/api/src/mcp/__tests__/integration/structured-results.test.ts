@@ -385,13 +385,16 @@ describe('MCP structured results through the SDK client', () => {
 
     it('rejects malformed startingAfter values before query serialization', async () => {
       const { client, issue } = await setup();
-      for (const startingAfter of [false, [issue.id], String(issue.id)]) {
-        const result = await callTool(client, {
-          name: 'list_issues',
-          arguments: { projectKey: 'MKT', startingAfter },
-        });
-        expect(result.isError).toBe(true);
-        expect(result.structuredContent).toMatchObject({ ok: false, status: 400 });
+      for (const name of ['list_issues', 'list_issues_all_projects']) {
+        for (const startingAfter of [false, [issue.id], String(issue.id)]) {
+          const result = await callTool(client, {
+            name,
+            arguments:
+              name === 'list_issues' ? { projectKey: 'MKT', startingAfter } : { startingAfter },
+          });
+          expect(result.isError).toBe(true);
+          expect(result.structuredContent).toMatchObject({ ok: false, status: 400 });
+        }
       }
     });
 

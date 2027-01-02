@@ -86,5 +86,6 @@
     "today": "Today",
     "overdueSince": "Overdue since {date}"
   },
+  "loadMoreIssues": "Load more issues",
   "showMore": "Show {count} more"
 }

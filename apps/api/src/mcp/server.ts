@@ -119,7 +119,7 @@ export async function buildMcpServer(
   const callRouteTool = async (tool: McpRouteTool, input: Record<string, unknown>) => {
     const args = { ...input };
     if (
-      tool.name === 'list_issues' &&
+      (tool.name === 'list_issues' || tool.name === 'list_issues_all_projects') &&
       args.startingAfter != null &&
       args.startingAfter !== '' &&
       typeof args.startingAfter !== 'number'

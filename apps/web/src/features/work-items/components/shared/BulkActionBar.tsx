@@ -33,6 +33,12 @@ import { BarMenu } from './BarMenu';
 import { BulkRemovalDialog } from './BulkRemovalDialog';
 import IssueInitiativePicker from '@/components/common/fields/IssueInitiativePicker';
 
+type BulkDialog = {
+  action: 'delete' | 'archive' | 'initiative';
+  selected: ReadonlySet<number>;
+  projectId: number;
+};
+
 // Floating bar shown while a board layout has a selection. Each control
 // applies one field to every selected issue at once; archive and delete run their
 // respective bulk mutations. Selection is kept after a field edit (the applied
@@ -46,10 +52,19 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
   const selected = useSelected((ids) => ids);
   const { can } = usePermissions();
   const bulk = useBulkActions(project);
-  const [confirming, setConfirming] = useState<'delete' | 'archive' | null>(null);
-  const [pickingInitiative, setPickingInitiative] = useState(false);
+  const [dialog, setDialog] = useState<BulkDialog | null>(null);
+
+  // A filter or live update can change the selection while a dialog is open.
+  if (dialog && (dialog.selected !== selected || dialog.projectId !== project.project.id)) {
+    setDialog(null);
+    return null;
+  }
 
   if (selected.size === 0) return null;
+
+  function openDialog(action: BulkDialog['action']) {
+    setDialog({ action, selected, projectId: project.project.id });
+  }
 
   const ids = [...selected];
   const subtasks = subtaskCount(project.issues, ids);
@@ -155,7 +170,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                   size="sm"
                   className="h-8 gap-1.5 px-2"
                   disabled={disabled}
-                  onClick={() => setPickingInitiative(true)}
+                  onClick={() => openDialog('initiative')}
                 >
                   <Navigation2 className="size-4" />
                   {t('initiative')}
@@ -209,7 +224,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                 disabled={disabled}
                 onClick={() => {
                   // Only an archive that has subtasks to ask about is confirmed.
-                  if (subtasks > 0) setConfirming('archive');
+                  if (subtasks > 0) openDialog('archive');
                   else void bulk.archiveAll(ids);
                 }}
               >
@@ -225,7 +240,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
               size="sm"
               className="h-8 gap-1.5 px-2 text-destructive hover:text-destructive"
               disabled={disabled}
-              onClick={() => setConfirming('delete')}
+              onClick={() => openDialog('delete')}
             >
               <Trash className="size-4" />
               {tCommon('delete')}
@@ -251,26 +266,26 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
         </div>
       </div>
 
-      {pickingInitiative && (
+      {dialog?.action === 'initiative' && (
         <IssueInitiativePicker
           project={project}
           value={undefined}
           onPick={(picked) => void bulk.patch(ids, { initiativeId: picked?.id ?? null })}
-          onClose={() => setPickingInitiative(false)}
+          onClose={() => setDialog(null)}
         />
       )}
-      {confirming && (
+      {dialog && dialog.action !== 'initiative' && (
         <BulkRemovalDialog
           projectKey={project.project.ref}
-          action={confirming}
+          action={dialog.action}
           ids={ids}
           subtaskCount={subtasks}
           onConfirm={(disposition) =>
-            confirming === 'delete'
+            dialog.action === 'delete'
               ? bulk.deleteAll(ids, disposition)
               : bulk.archiveAll(ids, disposition)
           }
-          onClose={() => setConfirming(null)}
+          onClose={() => setDialog(null)}
         />
       )}
     </>

@@ -151,10 +151,14 @@ it('shows the previous and the updated server address when it changed', async ()
     () => {},
   );
 
-  const text = document.body.textContent ?? '';
-  assert.match(text, /https:\/\/orders\.example\.com/);
-  assert.match(text, /Server addressChangedhttps:\/\/other\.example\.net/);
-  assert.doesNotMatch(text, /Path or query changed/);
+  const addresses = [...document.querySelectorAll('section p[dir="ltr"]')].map(
+    (address) => address.parentElement?.textContent,
+  );
+  assert.deepEqual(addresses, [
+    'Server addresshttps://orders.example.com',
+    'Server addressChangedhttps://other.example.net',
+  ]);
+  assert.doesNotMatch(document.body.textContent ?? '', /Path or query changed/);
 });
 
 it('says so when only the path or the query of the address changed', async () => {

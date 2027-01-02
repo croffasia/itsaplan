@@ -9,6 +9,8 @@ export const AUTH_REFUSAL_KEYS = {
   EMAIL_DOMAIN_NOT_ALLOWED: 'emailDomainNotAllowed',
   ACCOUNT_DEACTIVATED: 'accountDeactivated',
   PASSWORD_AUTH_DISABLED: 'passwordDisabled',
+  OIDC_DISABLED: 'ssoDisabled',
+  GOOGLE_DISABLED: 'googleDisabled',
   EMAIL_NOT_VERIFIED: 'emailNotVerified',
   // The sign-in form has one field for an address or a username; whatever is wrong
   // with it, the visitor's next step is the same.

@@ -19,7 +19,6 @@ const MESSAGE_KEYS = {
   account_not_linked: 'linkRefused',
   signup_disabled: 'signupDisabled',
   INVITE_EXPIRED: 'inviteExpired',
-  OIDC_DISABLED: 'ssoDisabled',
   email_not_found: 'emailNotFound',
   // The confirmation link failed. better-auth redirects with these uppercase codes.
   TOKEN_EXPIRED: 'tokenExpired',

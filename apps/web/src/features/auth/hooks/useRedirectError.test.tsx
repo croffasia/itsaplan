@@ -70,6 +70,12 @@ describe('useRedirectError', () => {
     assert.equal(render('INVITE_ONLY'), auth.errors.inviteOnly);
   });
 
+  // The callback of a round trip whose provider was turned off after it started.
+  it('names a sign-in provider that is turned off', () => {
+    assert.equal(render('OIDC_DISABLED'), auth.errors.ssoDisabled);
+    assert.equal(render('GOOGLE_DISABLED'), auth.errors.googleDisabled);
+  });
+
   it("names a build's own code by the text the build gives it", () => {
     const text = 'Sign out at your identity provider, then try again.';
     const messages = { auth: { ...auth, errors: { ...auth.errors, codes: { BUILD_CODE: text } } } };

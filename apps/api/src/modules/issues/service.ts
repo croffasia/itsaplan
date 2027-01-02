@@ -2189,7 +2189,8 @@ export async function setIssueFieldValue(
     loggedValue = names.length ? names.join(', ') : null;
     loggedId = next.length === 1 ? next[0] : null;
   } else if (field.fieldType === 'select' || field.fieldType === 'multi_select') {
-    const optionIds = input.optionIds ?? [];
+    // A repeated id would fail the insert after the delete has dropped the selection.
+    const optionIds = [...new Set(input.optionIds ?? [])];
     // An option must be one of this field's own: the issue_field_option foreign key
     // only requires it to exist somewhere. Resolved before the delete so a rejected
     // request leaves the current selection untouched.

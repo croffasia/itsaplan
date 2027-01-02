@@ -181,6 +181,24 @@ describe('past cycles', () => {
     expect(await inScope()).toEqual(count(2));
   });
 
+  it('keeps an issue that moved on to the next cycle on a cycle cut to end before it was created', async () => {
+    const { api, todo } = await setup();
+    const running = await pastCycle(api, 'Sprint 1', -14, 5);
+    const next = await pastCycle(api, 'Sprint 2', 6, 12);
+    const stays = await issue(api, todo, running.id);
+    const takenOff = await issue(api, todo, running.id);
+    await patch(api, stays.id, { cycleId: next.id });
+    await patch(api, takenOff.id, { cycleId: next.id });
+    await patch(api, takenOff.id, { cycleId: null });
+    await api.cycles({ cycleId: running.id }).patch({ endDate: day(-8) });
+
+    expect((await report(api, running.id)).summary.scope).toEqual(count(2));
+    const cycles = async (issueId: number) =>
+      (await api.issues({ issueId }).cycles.get()).data!.map((c) => c.name);
+    expect(await cycles(stays.id)).toEqual(['Sprint 1', 'Sprint 2']);
+    expect(await cycles(takenOff.id)).toEqual(['Sprint 1']);
+  });
+
   it('keeps an issue taken off a cycle after the day it is then cut to', async () => {
     const { api, todo } = await setup();
     const running = await pastCycle(api, 'Sprint 1', -14, 5);

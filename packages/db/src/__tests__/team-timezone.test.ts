@@ -11,8 +11,9 @@ const EARLY = new Date('2026-10-05T10:00:00Z');
 const LATE = new Date('2026-10-20T10:00:00Z');
 const IMPORTED = new Date('2026-11-01T10:00:00Z');
 const AGAIN = new Date('2026-11-06T10:00:00Z');
+const MOVED = new Date('2026-11-03T10:00:00Z');
 
-it('0270 keeps teams on UTC and leaves one stretch per late issue of an imported cycle', async () => {
+it('0270 keeps teams on UTC and leaves one stretch per late issue of an imported cycle, also one that moved on', async () => {
   const file = new URL('../../drizzle/0270_team_timezone.sql', import.meta.url);
   const steps = (await Bun.file(file).text())
     .split('--> statement-breakpoint')
@@ -64,6 +65,29 @@ it('0270 keeps teams on UTC and leaves one stretch per late issue of an imported
             { ...late, enteredAt: AGAIN },
           ],
         },
+        {
+          title: 'moved on',
+          cycleId: planned!.id,
+          stretches: [
+            { ...late, leftAt: MOVED },
+            { cycleId: planned!.id, enteredAt: MOVED },
+          ],
+        },
+        {
+          title: 'moved on, taken off',
+          stretches: [
+            { ...late, leftAt: MOVED },
+            { cycleId: planned!.id, enteredAt: MOVED, leftAt },
+          ],
+        },
+        {
+          title: 'back, taken off',
+          stretches: [
+            { ...early, leftAt: LATE },
+            { cycleId: planned!.id, enteredAt: LATE, leftAt: MOVED },
+            { ...late, enteredAt: MOVED, leftAt },
+          ],
+        },
       ];
       for (const [index, { stretches, ...values }] of issues.entries()) {
         const [row] = await tx
@@ -98,5 +122,11 @@ it('0270 keeps teams on UTC and leaves one stretch per late issue of an imported
     { title: 'planned', enteredAt: LATE },
     { title: 'early, taken off', enteredAt: EARLY },
     { title: 'added again', enteredAt: AGAIN },
+    { title: 'moved on', enteredAt: IMPORTED },
+    { title: 'moved on', enteredAt: MOVED },
+    { title: 'moved on, taken off', enteredAt: IMPORTED },
+    { title: 'moved on, taken off', enteredAt: MOVED },
+    { title: 'back, taken off', enteredAt: EARLY },
+    { title: 'back, taken off', enteredAt: LATE },
   ]);
 });

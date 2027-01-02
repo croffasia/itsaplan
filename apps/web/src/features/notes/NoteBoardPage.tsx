@@ -13,6 +13,7 @@ import { useShellRoute } from '@/hooks/useShellRoute';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { homeNotesPath, notesPath } from '@/utils/paths';
 import { Skeleton } from '@/components/ui/skeleton';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import { useNoteBoardQuery } from '@/services/noteBoards.service';
 import { useProjectsQuery } from '@/services/projects.service';
 import { qk } from '@/services/queryKeys';
@@ -39,7 +40,12 @@ export default function NoteBoardPage() {
     (projects.data?.some((one) => one.ref === projectRef && one.workspaceSlug === ws) ?? false);
   const moving = useRenamedTeamRedirect(home ? projectRef : null);
   const { project, focusProject } = useShell();
-  const { data: board, isError, error } = useNoteBoardQuery(known ? projectRef : null, boardId);
+  const {
+    data: board,
+    isError,
+    error,
+    refetch,
+  } = useNoteBoardQuery(known ? projectRef : null, boardId);
   const gone =
     boardId === null ||
     (home && projects.isSuccess && !known && !moving) ||
@@ -61,6 +67,10 @@ export default function NoteBoardPage() {
   }, [gone, qc, router, listPath]);
 
   if (isError && !gone) {
+    // Only a refusal means no access; any other failure may pass on a retry.
+    if (!(error instanceof ApiError && error.status === 403)) {
+      return <LoadFailed onRetry={() => void refetch()} />;
+    }
     return (
       <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
         {t('noAccess')}

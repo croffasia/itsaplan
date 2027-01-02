@@ -75,6 +75,16 @@ describe('gitlab client', () => {
     ).rejects.toThrow('SSRF_ALLOWED_HOSTS');
   });
 
+  it('names the instance URL, not a moved project, when the address redirects', async () => {
+    respond(301, {}, { location: 'https://gitlab.example.org/api/v4/projects/42' });
+    const moved = { ...credential, baseUrl: 'https://git.example.com' };
+    await expect(gitlabRequest(moved, 'GET', 'projects/42')).rejects.toThrow(
+      'redirects to https://gitlab.example.org',
+    );
+    respond(301, {}, { location: 'https://git.example.com/api/v4/projects/43' });
+    await expect(gitlabRequest(moved, 'GET', 'projects/42')).rejects.toThrow('renamed or moved');
+  });
+
   it('lists issues by their number and in the shared state words', async () => {
     respond(200, [{ id: 900, iid: 3, title: 'Bug', state: 'opened', labels: ['bug'] }]);
     const result = (await gitlabListIssues.execute(credential, { project: 'acme/widgets' })) as {

@@ -1,6 +1,7 @@
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { z } from 'zod';
 import { forgeNumber } from '../../forge-number';
+import { redirectedOrigin } from '../../http';
 import type { ToolConfig } from '../../types';
 
 // GitHub API client for github.com, GitHub Enterprise Cloud with data residency
@@ -148,7 +149,11 @@ function rateLimit(res: Response, body: GithubResponse): string | null {
   return `GitHub rate limit reached${detail ? `: ${detail}` : ''}. ${when}`;
 }
 
-function explain(res: Response, body: GithubResponse): string {
+function explain(credential: ToolConfig, res: Response, body: GithubResponse): string {
+  const origin = redirectedOrigin(res, apiRoot(credential));
+  if (origin) {
+    return `The GitHub address redirects to ${origin}, and redirects are not followed. Set the Instance URL of the credential to the address GitHub answers on.`;
+  }
   const limited = rateLimit(res, body);
   if (limited) return limited;
   const message = causes(body);
@@ -231,7 +236,7 @@ export async function githubRequest<T = Record<string, unknown>>(
     { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': API_VERSION },
     body,
   );
-  if (!res.ok) throw new Error(explain(res, parsed));
+  if (!res.ok) throw new Error(explain(credential, res, parsed));
   return parsed as T;
 }
 
@@ -252,7 +257,7 @@ export async function githubGraphql<T>(
       variables,
     },
   );
-  if (!res.ok) throw new Error(explain(res, parsed));
+  if (!res.ok) throw new Error(explain(credential, res, parsed));
   if (parsed.errors?.length) {
     throw new Error(rateLimit(res, parsed) ?? `GitHub rejected the request: ${causes(parsed)}`);
   }

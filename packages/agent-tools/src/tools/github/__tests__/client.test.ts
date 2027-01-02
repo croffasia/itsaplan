@@ -118,6 +118,18 @@ describe('github client', () => {
     ).rejects.toThrow('SSRF_ALLOWED_HOSTS');
   });
 
+  it('names the instance URL, not a moved repository, when the address redirects', async () => {
+    const ghe = { ...credential, baseUrl: 'https://ghe.example.com' };
+    respond(307, {}, { location: 'https://github.example.org/api/v3/repos/acme/widgets' });
+    await expect(githubRequest(ghe, 'GET', 'repos/acme/widgets')).rejects.toThrow(
+      'redirects to https://github.example.org',
+    );
+    respond(301, {}, { location: 'https://ghe.example.com/api/v3/repositories/7' });
+    await expect(githubRequest(ghe, 'GET', 'repos/acme/widgets')).rejects.toThrow(
+      'renamed or transferred',
+    );
+  });
+
   it('drops pull requests from the issue list and reads either label shape', async () => {
     respond(200, [
       { number: 1, title: 'Bug', state: 'open', labels: [{ name: 'bug' }, 'p1'] },

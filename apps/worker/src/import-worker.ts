@@ -463,13 +463,18 @@ async function createOneIssue(
   log: ImportLog,
 ): Promise<void> {
   const canonical = await reader.getIssue(sourceId);
+  const existing = await findImportRecord(job.id, 'issue', sourceId);
+  // Trashed after Discover listed it. One this job already created is completed.
+  if (canonical.trashed && existing?.localId == null) {
+    log.warn('An issue was left out: it was moved to the trash in the source during the import');
+    return;
+  }
   // Fetch source data before writing local rows; a failed read leaves no partial writes.
   const comments = await reader.listIssueComments(sourceId);
   const attachments = await reader.listIssueAttachments(sourceId);
   const checklists = await reader.listIssueChecklists(sourceId);
   const worklogs = (await reader.listIssueWorklogs?.(sourceId)) ?? [];
 
-  const existing = await findImportRecord(job.id, 'issue', sourceId);
   let localId = existing?.localId;
   if (localId == null) {
     const statusHistory = (await reader.listIssueStatusHistory?.(sourceId)) ?? [];
@@ -678,7 +683,7 @@ async function createComments(
 // dependencies" in the notes file). Also gives every issue's parent link a
 // second chance to resolve: Create only knew what import_record held at the
 // moment it ran, so a sub-issue processed before its parent existed was left
-// with no parent — by Link, every issue in the job has been created.
+// with no parent — by Link, Create has processed every issue in the job.
 
 export async function runLink(
   job: ClaimedImportJob,

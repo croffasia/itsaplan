@@ -272,6 +272,15 @@ describe('LinearReader requests', () => {
     expect(graphqlCall(sent[0]!).query).toContain('trashed');
   });
 
+  it('marks an issue read on its own as trashed', async () => {
+    const reader = readerAnswering(
+      [Response.json({ data: { issue: issueNode({ trashed: true }) } })],
+      [],
+    );
+
+    expect((await reader.getIssue('issue-505')).trashed).toBe(true);
+  });
+
   it('logs an issue whose parent is not in the import', async () => {
     const log = new ImportLogBuffer();
     const inProject = {

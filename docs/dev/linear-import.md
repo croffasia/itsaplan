@@ -35,7 +35,7 @@ with the personal API key as `Authorization: <key>` (no `Bearer`; an invalid key
 | `listCycles` | `team(id).cycles`, archived included |
 | `listInitiatives` | `team(id).projects`, archived included: every project for `'all'`, the job's project for `'project'`; no request for `'none'`. Reading through the team leaves out the projects of other teams; a project shared with another team is listed under both. |
 | `listIssues` | `issues(filter: { team, project: { id: { eq } } \| { null: true } }, includeArchived: true, orderBy: createdAt)`, with no `project` filter for `'all'`; an issue with `trashed` set (in Linear's trash) is dropped |
-| `getIssue` | `issue(id)` |
+| `getIssue` | `issue(id)`; Create leaves out an issue with `trashed` set, unless this job already created it |
 | `listIssueRelations` | `issue(id).relations` — never `inverseRelations`, so each relation is read once, from the issue that owns it |
 | `listIssueComments` | `issue(id).comments`, archived included, sorted oldest first |
 | `listIssueStatusHistory` | `issue(id).history`, every entry (Linear cannot filter them); the ones that changed the state become the issue's status timeline, so the Stats bar, lead time, cycle time and completed time match Linear. The last stretch is always the issue's current column |

@@ -858,3 +858,32 @@ describe('runCreate', () => {
     ]);
   });
 });
+
+describe('runCreate trashed issues', () => {
+  it('leaves out an issue moved to the trash after Discover, and logs it', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const jobLog = new ImportLogBuffer();
+
+    await runCreate(job, readerForIssues([{ ...ISSUE, trashed: true }]), jobLog);
+
+    expect(await db.select().from(issue).where(eq(issue.projectId, job.projectId))).toEqual([]);
+    expect(jobLog.drain().map((line) => line.message)).toEqual([
+      'An issue was left out: it was moved to the trash in the source during the import',
+    ]);
+  });
+
+  it('completes an issue this job created before the source moved it to the trash', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const localId = await seedMappedIssue(job);
+
+    await runCreate(job, readerForIssues([{ ...ISSUE, trashed: true }]), new ImportLogBuffer());
+
+    const comments = await db
+      .select({ body: issueActivity.body })
+      .from(issueActivity)
+      .where(and(eq(issueActivity.issueId, localId), eq(issueActivity.kind, 'comment')));
+    expect(comments.map((comment) => comment.body).sort()).toEqual(['First', 'Second']);
+  });
+});

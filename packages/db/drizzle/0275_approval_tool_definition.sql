@@ -1,1 +1,0 @@
-ALTER TABLE "agent_approval" ADD COLUMN "tool_definition_hash" text;

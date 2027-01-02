@@ -1,1 +1,0 @@
-ALTER TABLE "mcp_server_tool" DROP COLUMN "definition_hash";

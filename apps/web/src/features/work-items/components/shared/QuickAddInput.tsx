@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ISSUE_TITLE_MAX } from '@/utils/issueTitle';
 import type { NewIssueDefaults } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -52,6 +53,7 @@ export function QuickAddInput({
       dir="auto"
       value={title}
       placeholder={tIssue('titlePlaceholder')}
+      maxLength={ISSUE_TITLE_MAX}
       aria-label={t('addWorkItem')}
       aria-busy={saving}
       className={cn(pickable && 'min-w-0 flex-1', className)}

@@ -79,7 +79,7 @@
     "workflow": "سير العمل",
     "automation": "الأتمتة"
   },
-  "godModeOwnerOnly": "وضع المشرف متاح لمالك النسخة بس.",
+  "godModeOwnerOnly": "وضع المشرف متاح لمالك النسخة فقط.",
   "project": "المشروع",
   "projectPicker": {
     "noResults": "لا توجد مشاريع مطابقة",

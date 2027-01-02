@@ -67,9 +67,10 @@ export async function listSubtasks(issueId: number): Promise<IssueRef[]> {
   return refsWhere(eq(issue.parentId, issueId));
 }
 
-// The subtasks a delete, an archive or a restore acts on: the ones in the issue's
-// project. A subtask an old import left in another project is not touched.
-function subtasksInProject(projectId: number, issueId: number): Promise<IssueRef[]> {
+// The subtasks a delete, an archive, a restore or a close automation acts on: the
+// ones in the issue's project. A subtask an old import left in another project is
+// not touched.
+export function subtasksInProject(projectId: number, issueId: number): Promise<IssueRef[]> {
   return refsWhere(and(eq(issue.parentId, issueId), eq(issue.projectId, projectId))!);
 }
 

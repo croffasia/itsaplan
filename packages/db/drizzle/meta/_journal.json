@@ -1923,22 +1923,22 @@
     {
       "idx": 274,
       "version": "7",
-      "when": 1798731880496,
-      "tag": "0274_custom_mcp_servers",
+      "when": 1798887836461,
+      "tag": "0274_one_default_issue_type",
       "breakpoints": true
     },
     {
       "idx": 275,
       "version": "7",
-      "when": 1798741321216,
-      "tag": "0275_approval_tool_definition",
+      "when": 1798888918656,
+      "tag": "0275_options_need_select",
       "breakpoints": true
     },
     {
       "idx": 276,
       "version": "7",
-      "when": 1798744048421,
-      "tag": "0276_mcp_tool_hash_from_address",
+      "when": 1798900776544,
+      "tag": "0276_custom_mcp_servers",
       "breakpoints": true
     }
   ]

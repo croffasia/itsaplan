@@ -37,6 +37,7 @@ import { projectPath, issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
+import { newProjectTeamId } from '@/utils/newProjectTeam';
 import { ClosedWorkItemsCtx } from '@/context/closedWorkItems';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import { IssueOrderCtx } from '@/context/issueOrderContext';
@@ -192,7 +193,8 @@ export default function Shell({
   const { can } = usePermissions(routedProject);
   const agentAccess = useAgentAccessQuery(route.home).data;
   // A locked workspace shows only that it is locked, on its project pages and under its Home.
-  const workspaceLocked = !!useCurrentWorkspace()?.locked;
+  const workspace = useCurrentWorkspace();
+  const workspaceLocked = !!workspace?.locked;
   const hasAgents =
     !workspaceLocked &&
     (route.home ? !!agentAccess?.chat : !!routeProjectKey && can('ai_agents', 'read'));
@@ -214,11 +216,8 @@ export default function Shell({
   const canCreateInitiative =
     !!routedProject?.project.initiativesEnabled && can('initiatives', 'create');
   const issueQuery = useIssueBySeqQuery(routeProjectKey, routeIssueSeq);
-  // A project is created in a team by its owner or manager: the current project's team
-  // when the user ranks so there, otherwise the first team they do.
-  const managedTeams = (useTeamsQuery().data ?? []).filter((one) => one.role !== 'member');
-  const newProjectTeamId = (managedTeams.find((one) => one.id === teamId) ?? managedTeams[0])?.id;
-  const openNewProject = newProjectTeamId != null ? () => overlays.setShowNewProject(true) : null;
+  const newProjectTeam = newProjectTeamId(useTeamsQuery().data ?? [], workspace?.id, teamId);
+  const openNewProject = newProjectTeam != null ? () => overlays.setShowNewProject(true) : null;
 
   useProjectRouteSync({
     home: route.home,
@@ -453,7 +452,7 @@ export default function Shell({
                 project={project}
                 projectKey={projectKey}
                 home={route.home}
-                newProjectTeamId={newProjectTeamId}
+                newProjectTeamId={newProjectTeam}
                 overlays={overlays}
                 issueOrder={issueOrder}
                 namedProjectKey={namedProjectKey}

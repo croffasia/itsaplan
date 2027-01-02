@@ -6,6 +6,7 @@ import {
   oauthRefreshToken,
   teamInvite,
   account,
+  passkey,
   agentSkill,
   agentTool,
   aiAgent,
@@ -63,7 +64,8 @@ export interface InstanceUserRow {
   // True when this user is an AI agent's bot user. Agents are created on a
   // project's AI Agents screen, not by signing up.
   isAgent: boolean;
-  // The sign-in methods linked to the account ("credential", "google", …).
+  // The sign-in methods linked to the account: its account rows ("credential", "google",
+  // "oidc") and "passkey" when it has a passkey.
   providers: string[];
   projectCount: number;
   // False when the account is deactivated (user.active), by god or the instance's SCIM
@@ -113,12 +115,16 @@ async function loadUserFacts(userIds: string[]): Promise<UserFacts> {
       projectCounts: new Map(),
     };
   }
-  const [agentRows, accountRows, memberRows] = await Promise.all([
+  const [agentRows, accountRows, passkeyRows, memberRows] = await Promise.all([
     db.select({ userId: aiAgent.userId }).from(aiAgent).where(inArray(aiAgent.userId, userIds)),
     db
       .select({ userId: account.userId, providerId: account.providerId })
       .from(account)
       .where(inArray(account.userId, userIds)),
+    db
+      .selectDistinct({ userId: passkey.userId })
+      .from(passkey)
+      .where(inArray(passkey.userId, userIds)),
     db
       .select({ userId: projectMember.userId, count: sql<number>`count(*)::int` })
       .from(projectMember)
@@ -127,7 +133,8 @@ async function loadUserFacts(userIds: string[]): Promise<UserFacts> {
   ]);
 
   const providers = new Map<string, string[]>();
-  for (const r of accountRows) {
+  const passkeyOwners = passkeyRows.map((r) => ({ userId: r.userId, providerId: 'passkey' }));
+  for (const r of [...accountRows, ...passkeyOwners]) {
     const list = providers.get(r.userId) ?? [];
     if (!list.includes(r.providerId)) list.push(r.providerId);
     providers.set(r.userId, list);

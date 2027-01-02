@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { auth } from '@repo/auth';
-import { db, team } from '@repo/db';
+import { db, passkey, team } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { apiKeyApi, authedApi, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -83,6 +83,32 @@ describe('god users', () => {
         projectCount: 1,
       });
       expect(res.data?.items[0].lastSeenAt).not.toBeNull();
+    });
+
+    it('lists a passkey among the sign-in methods, once however many there are', async () => {
+      const { god } = await setup();
+      const person = await addUser({ name: 'Ann', email: 'ann@example.com' });
+      // A passkey is enrolled through a WebAuthn ceremony, which no route can complete here.
+      for (const id of ['pk-1', 'pk-2']) {
+        await db.insert(passkey).values({
+          id,
+          publicKey: 'key',
+          userId: person.id,
+          credentialID: id,
+          counter: 0,
+          deviceType: 'singleDevice',
+          backedUp: false,
+        });
+      }
+
+      const list = await god.api.god.users.get({ query: ALL });
+      const detail = await god.api.god.users({ userId: person.id }).get();
+
+      expect(list.data?.items.find((u) => u.id === person.id)?.providers).toEqual([
+        'credential',
+        'passkey',
+      ]);
+      expect(detail.data?.providers).toEqual(['credential', 'passkey']);
     });
 
     it('keeps when a person was last seen after they sign out', async () => {

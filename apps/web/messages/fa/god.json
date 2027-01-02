@@ -2,6 +2,7 @@
   "providers": {
     "credential": "گذرواژه",
     "google": "Google",
+    "oidc": "OpenID Connect",
     "passkey": "پس‌کی"
   },
   "users": {

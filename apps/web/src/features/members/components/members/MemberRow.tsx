@@ -12,6 +12,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSession } from '@/lib/auth-client';
+import { mayChangeMember } from '@/utils/memberActions';
 import MemberAgentBadge from './MemberAgentBadge';
 import MemberProvisionedBadge from '@/components/common/MemberProvisionedBadge';
 import MemberDescription from './MemberDescription';
@@ -20,9 +21,10 @@ import MemberDescriptionDialog from './MemberDescriptionDialog';
 // One member's row in the members list: identity, role control, and the actions
 // (edit description, leave or revoke access). Acting on someone else's membership
 // needs the member permission or the standing of an owner or manager of the team
-// that runs the project; anyone can leave and describe what they do themselves. The
-// last owner cannot be removed, and neither is a membership a provisioned group
-// granted — that one changes in the identity provider, and the API refuses it here.
+// that runs the project, and an owner's role and access only that standing; anyone can
+// leave and describe what they do themselves. The last owner cannot be removed, and
+// neither is a membership a provisioned group granted — that one changes in the identity
+// provider, and the API refuses it here.
 export default function MemberRow({
   projectKey,
   member,
@@ -44,10 +46,11 @@ export default function MemberRow({
   // Removing or re-roling a provisioned membership would be undone at the next sync.
   const provisioned = member.source === 'scim';
   const canEdit = can('members_manage', 'edit') || isAdmin;
+  const mayChange = (action: 'edit' | 'delete') =>
+    mayChangeMember(member, { runsProject: isAdmin, permitted: can('members_manage', action) });
   // An agent joins and leaves with its AI Agent config, so it cannot be revoked here;
   // its role is set here like a person's.
-  const canRemove =
-    !member.isAgent && !provisioned && (self || can('members_manage', 'delete') || isAdmin);
+  const canRemove = !member.isAgent && !provisioned && (self || mayChange('delete'));
   const canEditDescription = !member.isAgent && (self || canEdit);
   const removeLabel = self ? t('leaveProject') : t('revokeAccess');
   const displayName = member.name || member.email;
@@ -95,7 +98,7 @@ export default function MemberRow({
           projectKey={projectKey}
           member={member}
           roles={roles}
-          canManage={canEdit && !self && !provisioned}
+          canManage={mayChange('edit') && !self && !provisioned}
           canGrantOwner={isAdmin}
           isLastOwner={isLastOwner}
         />

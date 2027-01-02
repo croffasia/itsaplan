@@ -28,8 +28,8 @@ import { isDarkColor } from '@/utils/customTheme';
 // and the interface language. Renders nothing.
 //
 // The timezone starts as 'UTC' for an account that never set one, which is rarely
-// what the person means, so the first load detects the browser zone and saves it.
-// From then on the stored value wins, including when they pick UTC on purpose.
+// what the person means, so when a load first reads 'UTC' it detects the browser zone
+// and saves it. A UTC the person picks later in the same load is kept.
 export default function PreferencesSync() {
   const { data: prefs } = useAccountPreferencesQuery();
   const { setTheme } = useTheme();
@@ -91,13 +91,17 @@ export default function PreferencesSync() {
     router.refresh();
   }, [locale, renderedLocale, router]);
 
+  // Only the first stored zone of a load can be the untouched default: a later change
+  // to 'UTC' is the person picking it.
+  const timezoneChecked = useRef(false);
   useEffect(() => {
+    if (!timezone || timezoneChecked.current) return;
+    timezoneChecked.current = true;
     if (timezone !== 'UTC') return;
     const detected = canonicalTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     if (!detected || detected === 'UTC') return;
     update.mutate({ timezone: detected });
-    // The mutation identity changes on every render, so it stays out of the deps:
-    // this runs once per load while the stored zone is still the untouched default.
+    // The mutation identity changes on every render, so it stays out of the deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timezone]);
 

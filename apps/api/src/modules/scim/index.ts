@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { verifyScimToken } from '@repo/auth';
-import { HttpError } from '#shared/lib';
+import { errorAnswer } from '#shared/lib';
 import { noContent } from '#shared/http';
 import {
   SCIM_CONTENT_TYPE,
@@ -455,20 +455,21 @@ const scimHandlers = new Elysia({
 //     answers only for its own paths and hands everything else back for the planner's
 //     handler to answer.
 export const scimRoutes = new Elysia({ name: 'scim' })
-  .onError({ as: 'global' }, ({ error, path, set }) => {
+  .onError({ as: 'global' }, ({ code, error, path, set }) => {
     if (!path.startsWith(SCIM_PREFIX)) return;
     set.headers['content-type'] = SCIM_CONTENT_TYPE;
     if (error instanceof ScimError) {
       set.status = error.status;
       return scimErrorBody(error.status, error.message, error.scimType);
     }
-    if (error instanceof HttpError) {
-      set.status = error.status;
-      return scimErrorBody(error.status, error.message);
+    if (code === 'PARSE') {
+      set.status = 400;
+      return scimErrorBody(400, 'The body is not valid JSON', 'invalidSyntax');
     }
-    console.error('[scim]', error);
-    set.status = 500;
-    return scimErrorBody(500, 'Internal error');
+    const answer = errorAnswer(code, error);
+    if (answer.status === 500) console.error('[scim]', error);
+    set.status = answer.status;
+    return scimErrorBody(answer.status, answer.body.error);
   })
   .use(scimHandlers);
 

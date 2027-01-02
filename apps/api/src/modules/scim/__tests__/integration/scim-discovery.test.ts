@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'bun:test';
 import { setWorkspaceScim } from '@repo/auth';
-import { api, ownWorkspaceId, scimApi } from '#tests/helpers/app';
+import { api, app, ownWorkspaceId, scimApi } from '#tests/helpers/app';
 import { writeSecret } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { addUser } from '#modules/god/__tests__/helpers';
@@ -167,6 +167,58 @@ describe('SCIM discovery and authentication', () => {
       expect(one.data).toMatchObject({ name: 'User' });
 
       expect((await scim.scim.v2.Schemas({ id: 'urn:nope' }).get()).status).toBe(404);
+    });
+  });
+
+  describe('errors', () => {
+    const errorDocument = (status: string) => ({
+      schemas: ['urn:ietf:params:scim:api:messages:2.0:Error'],
+      status,
+    });
+
+    it('answers a SCIM 400 for a page outside the limits', async () => {
+      const { scim } = await setupScim();
+
+      const tooMany = await scim.scim.v2.Users.get({ query: { count: 500 } });
+      expect(tooMany.status).toBe(400);
+      expect(tooMany.error!.value).toMatchObject(errorDocument('400'));
+
+      const beforeFirst = await scim.scim.v2.Groups.get({ query: { startIndex: 0 } });
+      expect(beforeFirst.status).toBe(400);
+      expect(beforeFirst.error!.value).toMatchObject(errorDocument('400'));
+    });
+
+    // Treaty sends only valid JSON, so the malformed body and the unknown path go
+    // through the app directly.
+    it('answers a SCIM 400 for a body that is not JSON', async () => {
+      const { token } = await setupScim();
+
+      const res = await app.handle(
+        new Request('http://localhost/scim/v2/Users', {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/scim+json' },
+          body: '{"userName":',
+        }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        ...errorDocument('400'),
+        scimType: 'invalidSyntax',
+      });
+    });
+
+    it('answers a SCIM 404 for a path it does not serve', async () => {
+      const { token } = await setupScim();
+
+      const res = await app.handle(
+        new Request('http://localhost/scim/v2/Nothing', {
+          headers: { authorization: `Bearer ${token}` },
+        }),
+      );
+
+      expect(res.status).toBe(404);
+      expect(await res.json()).toMatchObject(errorDocument('404'));
     });
   });
 });

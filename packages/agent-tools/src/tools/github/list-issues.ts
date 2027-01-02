@@ -9,7 +9,7 @@ export const githubListIssues: CustomToolEntry = {
   group: 'Issues',
   label: 'GitHub List Issues',
   description:
-    'List issues in a GitHub repository, most recently created first. Returns each issue with its number, which the other GitHub tools take. Pull requests are not included, so a page can hold fewer issues than the limit; ask for the next page to see more.',
+    'List issues in a GitHub repository, most recently created first. Returns each issue with its number, which the other GitHub tools take. Pull requests are not included, so a page can hold fewer issues than the limit, or none; hasMore says the page was full, so there may be a next page.',
   inputSchema: z.object({
     ...repoInput,
     state: z.enum(['open', 'closed', 'all']).optional().describe('Filter by state (default open).'),
@@ -23,9 +23,10 @@ export const githubListIssues: CustomToolEntry = {
     page: z.number().int().min(1).optional().describe('Page number (default 1).'),
   }),
   execute: async (credential, input) => {
+    const limit = Number(input.limit ?? 10);
     const query = new URLSearchParams({
       state: input.state ? String(input.state) : 'open',
-      per_page: String(input.limit ?? 10),
+      per_page: String(limit),
       page: String(input.page ?? 1),
     });
     const items = await githubRequest<GithubIssue[]>(
@@ -34,6 +35,8 @@ export const githubListIssues: CustomToolEntry = {
       `${repoPath(input.owner, input.repo)}/issues?${query}`,
     );
     return {
+      // GitHub counts the pull requests in the page.
+      hasMore: items.length === limit,
       issues: items
         .filter((issue) => !issue.pull_request)
         .map((issue) => ({

@@ -158,6 +158,7 @@
     "unpinned": "它将从文档主页取消置顶。",
     "unshared": "它的公开链接将失效。",
     "private": "它仍为私人页面。只有能在 {project} 中阅读文档的人保留访问权限。",
+    "takesParentAccess": "它将沿用 <b>{title}</b> 的访问权限：能打开该页面的人可以打开它，其他人将失去访问权限。",
     "confirm": "移动",
     "moved": "已移至 {project}"
   },

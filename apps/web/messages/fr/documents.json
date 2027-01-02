@@ -143,6 +143,7 @@
     "unpinned": "Elle n’est plus épinglée sur l’accueil des documents.",
     "unshared": "Ses liens publics cessent de fonctionner.",
     "private": "Elle reste privée. Seules les personnes qui peuvent lire les documents de {project} gardent l’accès.",
+    "takesParentAccess": "Elle aura le même accès que <b>{title}</b> : les personnes qui peuvent ouvrir cette page-là peuvent l’ouvrir, les autres perdent l’accès.",
     "confirm": "Déplacer",
     "moved": "Déplacée vers {project}"
   },

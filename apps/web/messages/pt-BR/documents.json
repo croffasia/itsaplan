@@ -143,6 +143,7 @@
     "unpinned": "Ela deixa de estar fixada no início dos documentos.",
     "unshared": "Os links públicos dela deixam de funcionar.",
     "private": "Ela continua privada. Só mantém o acesso quem pode ler os documentos em {project}.",
+    "takesParentAccess": "Ela assume o acesso de <b>{title}</b>: quem pode abrir aquela página pode abrir esta, e os demais perdem o acesso.",
     "confirm": "Mover",
     "moved": "Movida para {project}"
   },

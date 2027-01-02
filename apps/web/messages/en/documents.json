@@ -143,6 +143,7 @@
     "unpinned": "It is unpinned from Docs home.",
     "unshared": "Its public links stop working.",
     "private": "It stays private. Only people who can read Docs in {project} keep access.",
+    "takesParentAccess": "It takes the access of <b>{title}</b>: people who can open that page can open it, and others lose access.",
     "confirm": "Move",
     "moved": "Moved to {project}"
   },

@@ -21,6 +21,7 @@ import { endBeforeNextStarts } from './cycle-overlap';
 import { resolveAttachmentLinks } from './inline-attachments';
 import { extractCrossReferences, applyCrossReferenceReplacements } from './cross-reference';
 import { downloadAttachment } from './attachment-download';
+import { isCalendarDay } from './source-day';
 import {
   claimDueImportJobs,
   decryptImportCredential,
@@ -603,7 +604,7 @@ async function createWorklogs(
   let logged = false;
   for (const worklog of worklogs) {
     if (worklog.minutes < 1 || worklog.minutes > MAX_AMOUNT) continue;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(worklog.spentOn)) continue;
+    if (!isCalendarDay(worklog.spentOn)) continue;
     if ((await findImportRecord(job.id, 'worklog', worklog.sourceId))?.localId != null) {
       logged = true;
       continue;

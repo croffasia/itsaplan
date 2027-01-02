@@ -1205,7 +1205,7 @@ async function setInitiativeLabels(
       .select({ id: initiative.id })
       .from(initiative)
       .where(eq(initiative.id, initiativeId))
-      .for('update');
+      .for('no key update');
     const beforeRows = await tx
       .select({ labelId: initiativeLabel.labelId })
       .from(initiativeLabel)

@@ -2293,7 +2293,7 @@ describe('issues', () => {
   });
 
   // Each test holds a label write on a row lock of a test transaction (a label it locks or
-  // deletes, or the issue it locks), then sends the next write where there is one.
+  // deletes, or an issue it locks or changes), then sends the next write where there is one.
   describe('label writes at once', () => {
     async function threeLabels(client: Api) {
       const labels = client.projects({ projectKey: 'MKT' }).labels;
@@ -2367,6 +2367,26 @@ describe('issues', () => {
       expect((await editing).status).toBe(200);
 
       expect((await edit.get()).data!.labelIds.sort()).toEqual([kept.id, held.id].sort());
+    });
+
+    it('does not deadlock with a write that changed the board before it adds to the issue', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { other } = await threeLabels(asOwner);
+      const first = (await createIssue(asOwner, columnId)).data!;
+      const second = (await createIssue(asOwner, columnId)).data!;
+
+      const { editing } = await db.transaction(async (tx) => {
+        await tx.execute(sql`UPDATE issue SET updated_at = now() WHERE id = ${first.id}`);
+        const editing = send(() =>
+          asOwner.issues({ issueId: second.id }).patch({ labelIds: [other.id] }),
+        );
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // The lock the foreign key takes when a row is added to the issue.
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${second.id} FOR KEY SHARE`);
+        return { editing: editing.response };
+      });
+      expect((await editing).status).toBe(200);
     });
 
     it('keeps a label edit made while a bulk add waits', async () => {

@@ -1612,7 +1612,8 @@ export async function setIssueLabels(
 
 // Writes the set nextOf picks from the current one. The read and the write hold a lock on
 // the issue row, so two label writes on one issue run one after the other, and a failed
-// insert (a label deleted meanwhile) keeps the old set.
+// insert (a label deleted meanwhile) keeps the old set. NO KEY UPDATE lets another write add
+// rows to the issue: one that already holds the board's revision would deadlock with this.
 async function replaceIssueLabels(
   projectId: number,
   issueId: number,
@@ -1621,7 +1622,7 @@ async function replaceIssueLabels(
   emitEvent = true,
 ): Promise<{ added: number[] }> {
   const { before, next } = await db.transaction(async (tx) => {
-    await tx.select({ id: issue.id }).from(issue).where(eq(issue.id, issueId)).for('update');
+    await tx.select({ id: issue.id }).from(issue).where(eq(issue.id, issueId)).for('no key update');
     const beforeRows = await tx
       .select({ labelId: issueLabel.labelId })
       .from(issueLabel)

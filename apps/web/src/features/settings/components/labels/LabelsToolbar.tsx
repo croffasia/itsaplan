@@ -18,6 +18,7 @@ import {
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
 import { formatCombo, pressedKey } from '@/utils/hotkeys';
+import { copyText } from '@/utils/clipboard';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import LabelsImportDialog from './LabelsImportDialog';
 import {
@@ -55,12 +56,9 @@ export default function LabelsToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeLabels(groups, labels));
+    if (await copyText(serializeLabels(groups, labels)))
       toast.success(t('copied', { count: labels.length }));
-    } catch {
-      toast.error(tTransfer('copyFailed'));
-    }
+    else toast.error(tTransfer('copyFailed'));
   }, [groups, labels, total, t, tTransfer]);
 
   const pasteLabels = useCallback(async () => {

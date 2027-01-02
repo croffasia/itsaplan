@@ -5,6 +5,7 @@ import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/ap
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Issues live under a project. Create is /projects/:projectKey/issues (permission
 // guard on :projectKey); the other routes address the issue by its own id
@@ -230,6 +231,13 @@ describe('issues', () => {
       const { asOwner, columnId } = await setupProject();
       const res = await createIssue(asOwner, columnId, { title: '' });
       expect(res.status).toBe(400);
+    });
+
+    it('accepts a title of 500 characters and rejects a longer one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      expect((await createIssue(asOwner, columnId, { title: 'x'.repeat(500) })).status).toBe(201);
+      expect((await createIssue(asOwner, columnId, { title: 'x'.repeat(501) })).status).toBe(400);
+      expect(await issuesOf(asOwner)).toHaveLength(1);
     });
 
     it('rejects a missing columnId', async () => {
@@ -510,6 +518,22 @@ describe('issues', () => {
       expect(list.find((i) => i.id === issue.id)?.labelIds).toEqual([own.id]);
     });
 
+    it('rejects a label of another project and stores none of the other changes', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const foreign = await foreignLabel(asOwner);
+      const issue = (await createIssue(asOwner, columnId, { title: 'Original' })).data!;
+
+      const patched = await asOwner.issues({ issueId: issue.id }).patch({
+        title: 'Changed',
+        labelIds: [foreign.id],
+      });
+      expect(patched.status).toBe(400);
+      expect(patched.error?.value).toMatchObject({ error: 'Labels must belong to this project' });
+
+      const read = await asOwner.issues({ issueId: issue.id }).get();
+      expect(read.data).toMatchObject({ title: 'Original', labelIds: [] });
+    });
+
     it('rejects a column of another project and keeps the current one', async () => {
       const { asOwner, columnId } = await setupProject();
       const foreign = await foreignProject(asOwner);
@@ -559,6 +583,17 @@ describe('issues', () => {
       const issue = (await createIssue(asOwner, columnId)).data!;
       const res = await asOwner.issues({ issueId: issue.id }).patch({ title: '' });
       expect(res.status).toBe(400);
+    });
+
+    it('renames to a title of 500 characters and rejects a longer one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const rename = (title: string) => asOwner.issues({ issueId: issue.id }).patch({ title });
+
+      expect((await rename('x'.repeat(500))).status).toBe(200);
+      expect((await rename('y'.repeat(501))).status).toBe(400);
+      const res = await asOwner.issues({ issueId: issue.id }).get();
+      expect(res.data?.title).toBe('x'.repeat(500));
     });
 
     it('rejects an invalid priority and accepts the four canonical values', async () => {
@@ -910,6 +945,31 @@ describe('issues', () => {
       expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([optionId]);
     });
 
+    it('stores a repeated option id once and logs the change', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner.projects({ projectKey: 'MKT' })['custom-fields'].post({
+          name: 'Areas',
+          fieldType: 'multi_select',
+          options: ['Web', 'Api'],
+        })
+      ).data!;
+      const [web, api] = field.options;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+      await value.put({ optionIds: [web.id] });
+
+      const put = await value.put({ optionIds: [api.id, api.id] });
+      expect(put.status).toBe(200);
+
+      expect((await fieldValue(asOwner, issue.id, field.id))?.optionIds).toEqual([api.id]);
+      const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: { limit: 100 } });
+      const logged = feed.data!.items.filter(
+        (item) => item.kind === 'activity' && item.action === 'field',
+      );
+      expect(logged).toHaveLength(2);
+    });
+
     it('stores and reads back a number field value', async () => {
       const { asOwner, columnId } = await setupProject();
       const field = (
@@ -945,6 +1005,39 @@ describe('issues', () => {
       expect(put.status).toBe(200);
 
       expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(true);
+    });
+
+    it('rejects a boolean field value that is not a boolean and keeps the stored one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          ['custom-fields'].post({ name: 'Done', fieldType: 'boolean' })
+      ).data!;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+      await value.put({ value: false });
+
+      for (const sent of ['0', '1', 'yes', '', 1]) {
+        expect((await value.put({ value: sent })).status).toBe(400);
+      }
+      expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(false);
+    });
+
+    it('reads "true" and "false" sent as strings', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          ['custom-fields'].post({ name: 'Done', fieldType: 'boolean' })
+      ).data!;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+
+      for (const stored of [true, false]) {
+        expect((await value.put({ value: String(stored) })).status).toBe(200);
+        expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(stored);
+      }
     });
 
     // Treaty revives an ISO datetime into a Date, so the moment is compared, not
@@ -2288,6 +2381,156 @@ describe('issues', () => {
             .issues.bulk.delete.post({ ids: [issue.id] })
         ).status,
       ).toBe(403);
+    });
+  });
+
+  // Each test holds a label write on a row lock of a test transaction (a label it locks or
+  // deletes, or an issue it locks or changes), then sends the next write where there is one.
+  describe('label writes at once', () => {
+    async function threeLabels(client: Api) {
+      const labels = client.projects({ projectKey: 'MKT' }).labels;
+      const held = (await labels.post({ name: 'held' })).data!;
+      const kept = (await labels.post({ name: 'kept' })).data!;
+      const other = (await labels.post({ name: 'other' })).data!;
+      return { held, kept, other };
+    }
+
+    it('runs two label edits of one issue one after the other', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, other } = await threeLabels(asOwner);
+      const edit = asOwner.issues({ issueId: (await createIssue(asOwner, columnId)).data!.id });
+
+      const requests = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const first = edit.patch({ labelIds: [held.id] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the first edit to be held');
+        const second = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => second.done);
+        return { first, second: second.response };
+      });
+      const [first, second] = await Promise.all([requests.first, requests.second]);
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds).toEqual([other.id]);
+    });
+
+    it('keeps the labels when a label is deleted during the edit', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const { editing } = await db.transaction(async (tx) => {
+        await tx.execute(sql`DELETE FROM label WHERE id = ${held.id}`);
+        const editing = send(() => edit.patch({ labelIds: [kept.id, held.id] }));
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // Wrapped: a returned promise would keep the transaction open until the edit it
+        // holds answers.
+        return { editing: editing.response };
+      });
+      // The deleted label fails the insert after the label check passed; no status of its
+      // own is mapped for that race.
+      expect((await editing).status).toBe(500);
+
+      expect((await edit.get()).data!.labelIds).toEqual([kept.id]);
+    });
+
+    it('waits for a label before it deletes the old set', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const { editing, unlocked } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const editing = send(() => edit.patch({ labelIds: [kept.id, held.id] }));
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // A label delete cascades into these rows: the held edit must not have them yet.
+        const rows = await tx.execute(
+          sql`SELECT 1 FROM issue_label WHERE issue_id = ${created.id} FOR UPDATE SKIP LOCKED`,
+        );
+        return { editing: editing.response, unlocked: rows.length };
+      });
+      expect(unlocked).toBe(1);
+      expect((await editing).status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds.sort()).toEqual([kept.id, held.id].sort());
+    });
+
+    it('does not deadlock with a write that changed the board before it adds to the issue', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { other } = await threeLabels(asOwner);
+      const first = (await createIssue(asOwner, columnId)).data!;
+      const second = (await createIssue(asOwner, columnId)).data!;
+
+      const { editing } = await db.transaction(async (tx) => {
+        await tx.execute(sql`UPDATE issue SET updated_at = now() WHERE id = ${first.id}`);
+        const editing = send(() =>
+          asOwner.issues({ issueId: second.id }).patch({ labelIds: [other.id] }),
+        );
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // The lock the foreign key takes when a row is added to the issue.
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${second.id} FOR KEY SHARE`);
+        return { editing: editing.response };
+      });
+      expect((await editing).status).toBe(200);
+    });
+
+    it('keeps a label edit made while a bulk add waits', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept, other } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const requests = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const adding = asOwner
+          .projects({ projectKey: 'MKT' })
+          .issues.bulk.labels.post({ ids: [created.id], add: [held.id] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the bulk add to be held');
+        const editing = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => editing.done);
+        return { adding, editing: editing.response };
+      });
+      const [added, edited] = await Promise.all([requests.adding, requests.editing]);
+      expect(added.status).toBe(200);
+      expect(edited.status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds).toEqual([other.id]);
+    });
+
+    it('adds to the labels an edit changed while a bulk add waited', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept, other } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+
+      // The labels change in the test transaction: a request sent now would wait for the
+      // issue lock as well.
+      const { adding } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${created.id} FOR UPDATE`);
+        await tx.execute(sql`DELETE FROM issue_label WHERE issue_id = ${created.id}`);
+        await tx.execute(
+          sql`INSERT INTO issue_label (issue_id, label_id) VALUES (${created.id}, ${other.id})`,
+        );
+        const adding = asOwner
+          .projects({ projectKey: 'MKT' })
+          .issues.bulk.labels.post({ ids: [created.id], add: [held.id] });
+        if ((await blockedBy(tx, null)) === null)
+          throw new Error('Expected the bulk add to be held');
+        return { adding };
+      });
+      const added = await adding;
+      expect(added.status).toBe(200);
+      expect(added.data).toMatchObject({ updated: 1 });
+
+      const labelIds = (await asOwner.issues({ issueId: created.id }).get()).data!.labelIds;
+      expect(labelIds.sort()).toEqual([held.id, other.id].sort());
     });
   });
 

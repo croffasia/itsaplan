@@ -404,6 +404,7 @@
     "checklistRenamed": "چک‌لیست <v>«{from}»</v> را به <v>«{to}»</v> تغییر نام داد",
     "checklistRemoved": "چک‌لیست <v>«{checklist}»</v> را حذف کرد",
     "checklistItemAdded": "<v>«{item}»</v> را به <v>{checklist}</v> اضافه کرد",
+    "checklistItemRenamed": "<v>«{from}»</v> را در <v>{checklist}</v> به <v>«{to}»</v> تغییر نام داد",
     "checklistItemRemoved": "<v>«{item}»</v> را از <v>{checklist}</v> حذف کرد",
     "fieldUpdated": "<v>{field}</v> را به‌روزرسانی کرد",
     "fieldSet": "<v>{field}</v> را روی <v>{value}</v> تنظیم کرد",

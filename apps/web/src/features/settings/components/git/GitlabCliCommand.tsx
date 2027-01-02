@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { copyText } from '@/utils/clipboard';
 import { gitlabWebhookCommand } from './gitlabCommand';
 
 export default function GitlabCliCommand({
@@ -16,8 +17,7 @@ export default function GitlabCliCommand({
   const preview = gitlabWebhookCommand(payloadUrl, '•'.repeat(24) + secret.slice(-4));
 
   async function copy() {
-    await navigator.clipboard.writeText(command);
-    toast.success(t('gitlabCommandCopied'));
+    if (await copyText(command)) toast.success(t('gitlabCommandCopied'));
   }
 
   return (

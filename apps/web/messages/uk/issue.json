@@ -404,6 +404,7 @@
     "checklistRenamed": "перейменував(-ла) чекліст <v>«{from}»</v> на <v>«{to}»</v>",
     "checklistRemoved": "видалив(-ла) чекліст <v>«{checklist}»</v>",
     "checklistItemAdded": "додав(-ла) <v>«{item}»</v> до <v>{checklist}</v>",
+    "checklistItemRenamed": "перейменував(-ла) <v>«{from}»</v> на <v>«{to}»</v> у <v>{checklist}</v>",
     "checklistItemRemoved": "прибрав(-ла) <v>«{item}»</v> з <v>{checklist}</v>",
     "fieldUpdated": "оновив(-ла) <v>{field}</v>",
     "fieldSet": "встановив(-ла) <v>{field}</v> у <v>{value}</v>",

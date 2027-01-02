@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { formatCustomTheme, parseCustomTheme } from '@/utils/colorThemes';
 import type { CustomTheme } from '@/utils/customTheme';
+import { copyText } from '@/utils/clipboard';
 import AccountCustomThemeColor from './AccountCustomThemeColor';
 import AccountPreferenceRow from '../AccountPreferenceRow';
 
@@ -35,12 +36,8 @@ export default function AccountCustomTheme({
   }, [settled]);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatCustomTheme(draft));
-      toast.success(t('paletteCopied'));
-    } catch {
-      toast.error(tTransfer('copyFailed'));
-    }
+    if (await copyText(formatCustomTheme(draft))) toast.success(t('paletteCopied'));
+    else toast.error(tTransfer('copyFailed'));
   };
 
   const paste = async () => {

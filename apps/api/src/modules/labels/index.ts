@@ -76,7 +76,8 @@ export const labelRoutes = new Elysia({ name: 'labels', detail: { tags: ['Labels
   .delete(
     '/projects/:projectKey/labels/:labelId',
     async ({ params, project }) => {
-      await deleteLabel(params.labelId, project.id);
+      const deleted = await deleteLabel(params.labelId, project.id);
+      if (!deleted) throw new HttpError(404, 'Label not found');
       return noContent();
     },
     {
@@ -141,7 +142,8 @@ export const labelRoutes = new Elysia({ name: 'labels', detail: { tags: ['Labels
   .delete(
     '/projects/:projectKey/label-groups/:groupId',
     async ({ params, project }) => {
-      await deleteLabelGroup(params.groupId, project.id);
+      const deleted = await deleteLabelGroup(params.groupId, project.id);
+      if (!deleted) throw new HttpError(404, 'Label group not found');
       return noContent();
     },
     {

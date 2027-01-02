@@ -17,7 +17,7 @@ import IssueSection from './IssueSection';
 import IssueSectionAddButton from './IssueSectionAddButton';
 import IssueSectionHeading from './IssueSectionHeading';
 import { useStorageSettingsQuery } from '@/services/storage.service';
-import { attachmentAccept, attachmentError, attachmentLimitHint } from '@/utils/uploadLimits';
+import { attachmentAccept, attachmentLimitHint, uploadEach } from '@/utils/uploadLimits';
 import { useTranslations } from 'next-intl';
 import { emphasis } from '@/utils/emphasis';
 
@@ -59,18 +59,14 @@ export default function IssueAttachmentsPanel({
     if (!files || files.length === 0) return;
     setError(null);
     try {
-      for (const file of Array.from(files)) {
-        // The api enforces the same limits; checking here avoids sending a file
-        // that is going to be refused.
-        const reason = attachmentError(file, limits);
-        if (reason) {
-          setError(reason);
-          continue;
-        }
-        await uploadAttachment.mutateAsync({ issueId, file });
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('uploadFailed'));
+      setError(
+        await uploadEach(
+          files,
+          limits,
+          (file) => uploadAttachment.mutateAsync({ issueId, file }),
+          t('uploadFailed'),
+        ),
+      );
     } finally {
       if (fileInput.current) fileInput.current.value = '';
     }

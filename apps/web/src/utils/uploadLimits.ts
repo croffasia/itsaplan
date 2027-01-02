@@ -69,3 +69,29 @@ export function attachmentError(file: File, limits: StorageSettings | undefined)
   }
   return null;
 }
+
+// Sends the files one at a time and returns why the last refused one failed, or null when
+// all went. A refused file does not stop the ones after it.
+export async function uploadEach(
+  files: FileList,
+  limits: StorageSettings | undefined,
+  send: (file: File) => Promise<unknown>,
+  fallback: string,
+): Promise<string | null> {
+  let error: string | null = null;
+  for (const file of Array.from(files)) {
+    // The api enforces the same limits; checking here avoids sending a file that is going
+    // to be refused.
+    const reason = attachmentError(file, limits);
+    if (reason) {
+      error = reason;
+      continue;
+    }
+    try {
+      await send(file);
+    } catch (err) {
+      error = err instanceof Error ? err.message : fallback;
+    }
+  }
+  return error;
+}

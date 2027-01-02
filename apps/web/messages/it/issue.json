@@ -404,6 +404,7 @@
     "checklistRenamed": "checklist rinominata da <v>“{from}”</v> a <v>“{to}”</v>",
     "checklistRemoved": "checklist rimossa <v>“{checklist}”</v>",
     "checklistItemAdded": "aggiunto <v>“{item}”</v> a <v>{checklist}</v>",
+    "checklistItemRenamed": "rinominato <v>“{from}”</v> in <v>“{to}”</v> in <v>{checklist}</v>",
     "checklistItemRemoved": "rimosso <v>“{item}”</v> da <v>{checklist}</v>",
     "fieldUpdated": "aggiornato <v>{field}</v>",
     "fieldSet": "impostato <v>{field}</v> su <v>{value}</v>",

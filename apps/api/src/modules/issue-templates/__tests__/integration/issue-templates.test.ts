@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db } from '@repo/db';
+import { sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { addProjectMember } from '#tests/helpers/members';
 import { resetDb } from '#tests/helpers/db';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Issue templates are the presets a new issue can be created from. They belong to
 // a project, and every property they preset is optional. Routes live under
@@ -142,7 +145,13 @@ describe('issue-templates', () => {
     it('rejects a name the project already uses', async () => {
       const { asOwner } = await setupProject();
       await templates(asOwner).post({ name: 'Bug report' });
-      expect((await templates(asOwner).post({ name: 'Bug report' })).status).toBe(409);
+
+      const res = await templates(asOwner).post({ name: 'Bug report' });
+
+      expect(res.status).toBe(409);
+      expect(res.error?.value).toMatchObject({
+        error: 'An issue template with this name already exists.',
+      });
     });
 
     it('rejects a preset that belongs to another project', async () => {
@@ -220,6 +229,31 @@ describe('issue-templates', () => {
       expect(updated.data).toMatchObject({ labelIds: [other.id] });
     });
 
+    it('runs two label edits one after the other', async () => {
+      const { asOwner, labelId } = await setupProject();
+      const other = (await asOwner.projects({ projectKey: 'MKT' }).labels.post({ name: 'chore' }))
+        .data!;
+      const created = (await templates(asOwner).post({ name: 'Bug report' })).data!;
+      const edit = templates(asOwner)({ templateId: created.id });
+
+      const requests = await db.transaction(async (tx) => {
+        // Hold the first edit at the insert of the label this transaction locks.
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${labelId} FOR UPDATE`);
+        const first = edit.patch({ labelIds: [labelId] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the first edit to be held');
+        const second = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => second.done);
+        return { first, second: second.response };
+      });
+      const [first, second] = await Promise.all([requests.first, requests.second]);
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+
+      const [template] = await listTemplates(asOwner);
+      expect(template).toMatchObject({ labelIds: [other.id] });
+    });
+
     it('answers 404 for a template of another project', async () => {
       const { asOwner } = await setupProject();
       await createProject(asOwner, { key: 'OPS', name: 'Ops' });
@@ -232,6 +266,19 @@ describe('issue-templates', () => {
         name: 'Moved',
       });
       expect(updated.status).toBe(404);
+    });
+
+    it('rejects a rename onto a name the project already uses', async () => {
+      const { asOwner } = await setupProject();
+      await templates(asOwner).post({ name: 'Bug report' });
+      const other = (await templates(asOwner).post({ name: 'Feature request' })).data!;
+
+      const res = await templates(asOwner)({ templateId: other.id }).patch({ name: 'Bug report' });
+
+      expect(res.status).toBe(409);
+      expect(res.error?.value).toMatchObject({
+        error: 'An issue template with this name already exists.',
+      });
     });
   });
 

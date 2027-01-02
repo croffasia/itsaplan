@@ -1,5 +1,5 @@
 import { db, issue, issueChecklist, issueChecklistItem, project, projectColumn } from '@repo/db';
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { listedOrder } from '#shared/reorder';
 import { getProjectById } from '#modules/projects/service';
@@ -299,6 +299,13 @@ export async function deleteChecklist(
   return true;
 }
 
+// The position of each listed row: in the order given, 1000 apart like the rows appended
+// after them, and below the lowest row in scope. A row the caller left out keeps its
+// position, so it still sorts after the listed ones after an earlier reorder.
+function sparseOrder(index: SQL, lowest: SQL, count: number): SQL {
+  return sql`${lowest} - (${count} - (${index})) * 1000`;
+}
+
 // Sets the order of an issue's checklists to orderedIds. Ids that belong to another
 // issue are not matched by the update, so they cannot be moved through it; ids the
 // caller left out keep their position and sort after the ones it listed.
@@ -306,11 +313,14 @@ export async function reorderChecklists(
   issueId: number,
   orderedIds: number[],
 ): Promise<ChecklistRow[]> {
-  const { position, listed } = listedOrder(issueChecklist.id, orderedIds);
+  const { position: index, listed } = listedOrder(issueChecklist.id, orderedIds);
+  const scope = eq(issueChecklist.issueId, issueId);
+  const lowest = sql`(
+    select coalesce(min(${issueChecklist.position}), 0) from ${issueChecklist} where ${scope})`;
   await db
     .update(issueChecklist)
-    .set({ position })
-    .where(and(listed, eq(issueChecklist.issueId, issueId)));
+    .set({ position: sparseOrder(index, lowest, orderedIds.length) })
+    .where(and(listed, scope));
   return listChecklists(issueId);
 }
 
@@ -380,6 +390,7 @@ export async function createChecklistItems(
 export async function updateChecklistItem(
   itemId: number,
   patch: { content?: string; done?: boolean },
+  actorUserId?: string | null,
 ): Promise<ChecklistItemRow> {
   // Both fields are optional, so a patch can carry neither. Drizzle rejects an
   // empty `set`, so read the item back instead of writing nothing.
@@ -392,12 +403,39 @@ export async function updateChecklistItem(
     return current;
   }
 
+  // Only a new text is logged, so a toggle skips the read of the old one.
+  const [previous] =
+    patch.content === undefined
+      ? []
+      : await db
+          .select({
+            content: issueChecklistItem.content,
+            checklistId: issueChecklistItem.checklistId,
+          })
+          .from(issueChecklistItem)
+          .where(eq(issueChecklistItem.id, itemId));
   const [row] = await db
     .update(issueChecklistItem)
     .set(patch)
     .where(eq(issueChecklistItem.id, itemId))
     .returning(itemColumns);
   if (!row) throw new HttpError(404, 'Checklist item not found');
+
+  if (previous && previous.content !== row.content) {
+    const checklist = await checklistContext(previous.checklistId);
+    await recordActivity(
+      checklist.issueId,
+      [
+        {
+          action: 'checklist_item_rename',
+          subject: rowSide(checklist.title, previous.checklistId),
+          from: rowSide(previous.content, itemId),
+          to: rowSide(row.content, itemId),
+        },
+      ],
+      actorUserId,
+    );
+  }
   return row;
 }
 
@@ -435,10 +473,14 @@ export async function reorderChecklistItems(
   checklistId: number,
   orderedIds: number[],
 ): Promise<ChecklistItemRow[]> {
-  const { position, listed } = listedOrder(issueChecklistItem.id, orderedIds);
+  const { position: index, listed } = listedOrder(issueChecklistItem.id, orderedIds);
+  const scope = eq(issueChecklistItem.checklistId, checklistId);
+  const lowest = sql`(
+    select coalesce(min(${issueChecklistItem.position}), 0) from ${issueChecklistItem}
+    where ${scope})`;
   await db
     .update(issueChecklistItem)
-    .set({ position })
-    .where(and(listed, eq(issueChecklistItem.checklistId, checklistId)));
+    .set({ position: sparseOrder(index, lowest, orderedIds.length) })
+    .where(and(listed, scope));
   return listItems(checklistId);
 }

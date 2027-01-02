@@ -1,12 +1,12 @@
 import type { EmailLocaleTexts } from '../types';
 
 const INVITE_NEXT =
-  'افتح الدعوة علشان تسجّل الدخول أو تعمل حساب. لو ماكنتش مستني الدعوة دي، تجاهل الرسالة.';
+  'افتح الدعوة لتسجيل الدخول أو إنشاء حساب. إذا لم تكن تتوقع هذه الدعوة فتجاهل الرسالة.';
 
 const DONE = 'لم يعد عليك اتخاذ قرار.';
 
 export const ar: EmailLocaleTexts = {
-  linkHint: 'أو افتح الرابط ده:',
+  linkHint: 'أو افتح هذا الرابط:',
   words: {
     someone: 'أحدهم',
     untitled: 'بلا عنوان',
@@ -95,27 +95,27 @@ export const ar: EmailLocaleTexts = {
   templates: {
     reset: {
       subject: 'إعادة تعيين كلمة المرور',
-      body: 'استخدم الرابط اللي تحت علشان تعيّن كلمة مرور جديدة. لو ماطلبتش ده، تجاهل الرسالة.',
+      body: 'استخدم الرابط أدناه لتعيين كلمة مرور جديدة. إذا لم تطلب ذلك فتجاهل الرسالة.',
       button: 'تعيين كلمة مرور جديدة',
     },
     verify: {
       subject: 'أكّد عنوان بريدك',
-      body: 'استخدم الرابط اللي تحت علشان تأكد العنوان ده وتكمّل التسجيل.',
+      body: 'استخدم الرابط أدناه لتأكيد هذا العنوان وإكمال التسجيل.',
       button: 'تأكيد العنوان',
     },
     magic: {
-      subject: 'رابط تسجيل الدخول بتاعك',
-      body: 'استخدم الرابط اللي تحت علشان تسجّل الدخول. الرابط بيشتغل مرة واحدة وهينتهي قريب.',
+      subject: 'رابط تسجيل دخولك',
+      body: 'استخدم الرابط أدناه لتسجيل الدخول. يعمل الرابط مرة واحدة وتنتهي صلاحيته قريبًا.',
       button: 'تسجيل الدخول',
     },
     inviteProject: {
-      subject: 'عندك دعوة لـ {project} على {site_name}',
-      body: `{inviter} دعاك تنضم لـ {project} بدور {role}.\n\n${INVITE_NEXT}`,
+      subject: 'دعوة إلى {project} على {site_name}',
+      body: `دعاك {inviter} إلى الانضمام إلى {project} بدور {role}.\n\n${INVITE_NEXT}`,
       button: 'افتح الدعوة',
     },
     inviteTeam: {
-      subject: 'عندك دعوة لـ {team} على {site_name}',
-      body: `{inviter} دعاك تنضم للفريق {team} بدور {role}.\n\n${INVITE_NEXT}`,
+      subject: 'دعوة إلى {team} على {site_name}',
+      body: `دعاك {inviter} إلى الانضمام إلى فريق {team} بدور {role}.\n\n${INVITE_NEXT}`,
       button: 'افتح الدعوة',
     },
     joinRequested: {
@@ -130,7 +130,7 @@ export const ar: EmailLocaleTexts = {
     },
     test: {
       subject: 'اختبار بريد {site_name}',
-      body: 'لو قريت الرسالة دي، يبقى البريد من {site_name} شغّال.',
+      body: 'إذا وصلتك هذه الرسالة فالبريد من {site_name} يعمل.',
       button: '',
     },
   },

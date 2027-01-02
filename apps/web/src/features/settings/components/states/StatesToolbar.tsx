@@ -17,6 +17,7 @@ import {
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
 import { formatCombo, pressedKey } from '@/utils/hotkeys';
+import { copyText } from '@/utils/clipboard';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import StatesImportDialog from './StatesImportDialog';
 import {
@@ -48,12 +49,9 @@ export default function StatesToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeStates(columns));
+    if (await copyText(serializeStates(columns)))
       toast.success(t('copied', { count: columns.length }));
-    } catch {
-      toast.error(tTransfer('copyFailed'));
-    }
+    else toast.error(tTransfer('copyFailed'));
   }, [columns, t, tTransfer]);
 
   const pasteStates = useCallback(async () => {

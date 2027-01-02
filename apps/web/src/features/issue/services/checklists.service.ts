@@ -48,11 +48,12 @@ function useChecklistMutation<TVars extends { issueId: number }>(
 
 // The mutations that show their result before the server confirms it: the change
 // is written into the cached issue, rolled back if the request fails, and settled
-// by a refetch either way. None of them are logged to the feed, so it is not
-// refreshed.
+// by a refetch either way. The feed is refreshed only for the changes that are
+// logged to it: of these, an item's new text.
 function useOptimisticChecklistMutation<TVars extends { issueId: number }>(
   run: (vars: TVars) => Promise<unknown>,
   change: (checklists: Checklist[], vars: TVars) => Checklist[],
+  logged?: (vars: TVars) => boolean,
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -72,9 +73,10 @@ function useOptimisticChecklistMutation<TVars extends { issueId: number }>(
     onError: (_err, { issueId }, context) => {
       if (context?.previous) qc.setQueryData(qk.issue(issueId), context.previous);
     },
-    onSettled: (_data, _err, { issueId }) => {
-      void qc.invalidateQueries({ queryKey: qk.issue(issueId) });
+    onSettled: (_data, _err, vars) => {
+      void qc.invalidateQueries({ queryKey: qk.issue(vars.issueId) });
       void qc.invalidateQueries({ queryKey: qk.anyBoardIssues });
+      if (logged?.(vars)) void qc.invalidateQueries({ queryKey: qk.feed(vars.issueId) });
     },
   });
 }
@@ -128,6 +130,7 @@ export function useUpdateChecklistItem() {
             }
           : checklist,
       ),
+    ({ patch }) => patch.content !== undefined,
   );
 }
 

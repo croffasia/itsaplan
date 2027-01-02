@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db } from '@repo/db';
+import { sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
+import { blockedBy, send } from '#tests/helpers/locks';
 import { createRole } from '#tests/helpers/roles';
 
 // An initiative groups issues of the projects of its workspace and is led by a team: one
@@ -303,6 +306,31 @@ describe('initiatives', () => {
         status: 'active',
         labelIds: [label.id],
       });
+    });
+
+    it('runs two label edits one after the other', async () => {
+      const { asOwner } = await setup();
+      const labels = asOwner.projects({ projectKey: 'MKT' }).labels;
+      const held = (await labels.post({ name: 'held' })).data!;
+      const other = (await labels.post({ name: 'other' })).data!;
+      const created = (await createInitiative(asOwner, { title: 'Q3' })).data!;
+      const edit = asOwner.initiatives({ initiativeId: created.id });
+
+      const requests = await db.transaction(async (tx) => {
+        // Hold the first edit at the insert of the label this transaction locks.
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const first = edit.patch({ labelIds: [held.id] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the first edit to be held');
+        const second = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => second.done);
+        return { first, second: second.response };
+      });
+      const [first, second] = await Promise.all([requests.first, requests.second]);
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds).toEqual([other.id]);
     });
 
     it('returns 404 for a missing initiative', async () => {

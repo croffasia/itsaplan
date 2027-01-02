@@ -208,37 +208,39 @@ function toDto(row: {
   };
 }
 
+const preferenceColumns = {
+  timezone: userPreference.timezone,
+  timeFormat: userPreference.timeFormat,
+  locale: userPreference.locale,
+  theme: userPreference.theme,
+  palette: userPreference.palette,
+  customTheme: userPreference.customTheme,
+  issueOpenMode: userPreference.issueOpenMode,
+  startPage: userPreference.startPage,
+  showChatByDefault: userPreference.showChatByDefault,
+  agentRunsView: userPreference.agentRunsView,
+  issueStatsOpen: userPreference.issueStatsOpen,
+  issueStatsView: userPreference.issueStatsView,
+  issueActivityView: userPreference.issueActivityView,
+  documentCommentsSort: userPreference.documentCommentsSort,
+  discussionPreviewOpen: userPreference.discussionPreviewOpen,
+  autoWatch: userPreference.autoWatch,
+  onboardingSeen: userPreference.onboardingSeen,
+  showcaseSeen: userPreference.showcaseSeen,
+  unsentCommentNoticeHidden: userPreference.unsentCommentNoticeHidden,
+  whatsNewHidden: userPreference.whatsNewHidden,
+  lastProjectId: userPreference.lastProjectId,
+  lastWorkspaceId: userPreference.lastWorkspaceId,
+  hotkeys: userPreference.hotkeys,
+};
+
 // A user's preferences, or the defaults when they have no row yet.
 export async function getPreferences(
   userId: string,
   defaultLocale: Locale = DEFAULT_LOCALE,
 ): Promise<UserPreferenceDto> {
   const rows = await db
-    .select({
-      timezone: userPreference.timezone,
-      timeFormat: userPreference.timeFormat,
-      locale: userPreference.locale,
-      theme: userPreference.theme,
-      palette: userPreference.palette,
-      customTheme: userPreference.customTheme,
-      issueOpenMode: userPreference.issueOpenMode,
-      startPage: userPreference.startPage,
-      showChatByDefault: userPreference.showChatByDefault,
-      agentRunsView: userPreference.agentRunsView,
-      issueStatsOpen: userPreference.issueStatsOpen,
-      issueStatsView: userPreference.issueStatsView,
-      issueActivityView: userPreference.issueActivityView,
-      documentCommentsSort: userPreference.documentCommentsSort,
-      discussionPreviewOpen: userPreference.discussionPreviewOpen,
-      autoWatch: userPreference.autoWatch,
-      onboardingSeen: userPreference.onboardingSeen,
-      showcaseSeen: userPreference.showcaseSeen,
-      unsentCommentNoticeHidden: userPreference.unsentCommentNoticeHidden,
-      whatsNewHidden: userPreference.whatsNewHidden,
-      lastProjectId: userPreference.lastProjectId,
-      lastWorkspaceId: userPreference.lastWorkspaceId,
-      hotkeys: userPreference.hotkeys,
-    })
+    .select(preferenceColumns)
     .from(userPreference)
     .where(eq(userPreference.userId, userId));
   return rows[0] ? toDto(rows[0]) : defaults(defaultLocale);
@@ -251,16 +253,26 @@ export async function updatePreferences(
   patch: UserPreferencePatch,
   defaultLocale: Locale = DEFAULT_LOCALE,
 ): Promise<UserPreferenceDto> {
-  const next = { ...(await getPreferences(userId, defaultLocale)), ...patch };
-  if (next.palette === 'custom' && !next.customTheme) {
-    throw new HttpError(400, 'A custom palette needs its colors');
-  }
-  await db
-    .insert(userPreference)
-    .values({ userId, ...next })
-    .onConflictDoUpdate({
-      target: userPreference.userId,
-      set: { ...next, updatedAt: sql`now()` },
-    });
-  return next;
+  return db.transaction(async (tx) => {
+    // The row is read under a lock so a patch made at the same moment from another tab or
+    // device is merged, not overwritten with the values read before it.
+    await tx
+      .insert(userPreference)
+      .values({ userId, ...defaults(defaultLocale) })
+      .onConflictDoNothing();
+    const [row] = await tx
+      .select(preferenceColumns)
+      .from(userPreference)
+      .where(eq(userPreference.userId, userId))
+      .for('update');
+    const next = { ...toDto(row), ...patch };
+    if (next.palette === 'custom' && !next.customTheme) {
+      throw new HttpError(400, 'A custom palette needs its colors');
+    }
+    await tx
+      .update(userPreference)
+      .set({ ...next, updatedAt: sql`now()` })
+      .where(eq(userPreference.userId, userId));
+    return next;
+  });
 }

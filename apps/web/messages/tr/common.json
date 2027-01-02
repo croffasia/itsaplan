@@ -289,6 +289,7 @@
     "mentionAgents": "Ajanlar",
     "link": "Bağlantı",
     "linkPlaceholder": "Bir bağlantı yapıştırın veya yazın",
+    "linkRefused": "Bu adres kullanılamaz. Web adresi https:// veya http:// ile başlar.",
     "applyLink": "Uygula",
     "open": "Aç",
     "heading1": "Başlık 1",

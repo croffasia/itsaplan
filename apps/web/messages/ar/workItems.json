@@ -13,7 +13,7 @@
   "deselectAll": "إلغاء تحديد الكل",
   "resizeColumn": "تغيير عرض العمود",
   "viewNamePlaceholder": "كل المهام",
-  "sortedOrder": "المهام مرتّبة حسب {field}. حوّل الترتيب لـ يدوي عشان تقدر تنقلها.",
+  "sortedOrder": "المهام مرتّبة حسب {field}. حوّل الترتيب إلى «يدوي» لنقلها.",
   "statusSince": "في الحالة الحالية منذ {date}",
   "createdOn": "أُنشئت {date}",
   "updatedOn": "حُدّثت {date}",
@@ -80,7 +80,7 @@
     "expandGroup": "توسيع المجموعة",
     "collapseGroup": "طيّ المجموعة",
     "inferredStart": "البدء مُستنتج من تاريخ الإنشاء",
-    "inferredStartDraggable": "البدء متحسب من تاريخ الإنشاء — اسحب عشان تحدّده بنفسك"
+    "inferredStartDraggable": "البدء محسوب من تاريخ الإنشاء. اسحب لتحديده"
   },
   "bulk": {
     "selected": "{count} محدّدة",
@@ -111,7 +111,7 @@
   "share": {
     "issueTitle": "المهمة",
     "issueUnavailable": "هذه المهمة غير متاحة.",
-    "boardUnavailable": "اللوحة المشاركة دي مش متاحة. يمكن الرابط اتلغى أو انتهت صلاحيته."
+    "boardUnavailable": "هذه اللوحة المشتركة غير متاحة. ربما أُلغي الرابط أو انتهت صلاحيته."
   },
   "groups": {
     "noAssignee": "بلا مسؤول",
@@ -129,7 +129,7 @@
     "tooltip": "حدّ العمل الجاري: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} من {total} / {max}",
-    "filteredTooltip": "{shown} ظاهرة بالفلاتر الحالية. الحدّ {max} بيتحسب على كل المهام اللي في العمود وعددها {total}، مش الظاهر بس."
+    "filteredTooltip": "المعروض حسب التصفية الحالية: {shown}. يشمل الحد {max} كل مهام العمود، وعددها {total}."
   },
   "boardDrop": {
     "otherProject": "هذا العنصر في {project} ولا يمكن نقله إلى {name}.",

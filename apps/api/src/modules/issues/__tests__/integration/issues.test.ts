@@ -232,6 +232,13 @@ describe('issues', () => {
       expect(res.status).toBe(400);
     });
 
+    it('accepts a title of 500 characters and rejects a longer one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      expect((await createIssue(asOwner, columnId, { title: 'x'.repeat(500) })).status).toBe(201);
+      expect((await createIssue(asOwner, columnId, { title: 'x'.repeat(501) })).status).toBe(400);
+      expect(await issuesOf(asOwner)).toHaveLength(1);
+    });
+
     it('rejects a missing columnId', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner
@@ -575,6 +582,17 @@ describe('issues', () => {
       const issue = (await createIssue(asOwner, columnId)).data!;
       const res = await asOwner.issues({ issueId: issue.id }).patch({ title: '' });
       expect(res.status).toBe(400);
+    });
+
+    it('renames to a title of 500 characters and rejects a longer one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const rename = (title: string) => asOwner.issues({ issueId: issue.id }).patch({ title });
+
+      expect((await rename('x'.repeat(500))).status).toBe(200);
+      expect((await rename('y'.repeat(501))).status).toBe(400);
+      const res = await asOwner.issues({ issueId: issue.id }).get();
+      expect(res.data?.title).toBe('x'.repeat(500));
     });
 
     it('rejects an invalid priority and accepts the four canonical values', async () => {

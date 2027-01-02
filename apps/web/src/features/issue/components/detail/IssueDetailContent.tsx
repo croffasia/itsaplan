@@ -11,6 +11,7 @@ import { useIssueDetail } from '../../hooks/useIssueDetail';
 import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOpen';
 import { useFilePaste } from '../../hooks/useFilePaste';
 import { fieldSaveKey } from '@/utils/fieldValues';
+import { ISSUE_TITLE_MAX } from '@/utils/issueTitle';
 import { useIssueImages } from '../../hooks/useIssueImages';
 import IssueAddBar, { type IssueAddTarget } from './IssueAddBar';
 import IssueDetailSections from './IssueDetailSections';
@@ -146,6 +147,7 @@ export default function IssueDetailContent({
             className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-muted-foreground"
             rows={1}
             placeholder={t('titlePlaceholder')}
+            maxLength={ISSUE_TITLE_MAX}
             defaultValue={issue.title}
             key={`title-${issue.title}`}
             onKeyDown={(e) => {

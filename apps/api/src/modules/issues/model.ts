@@ -17,6 +17,10 @@ import { orderedIdsField } from '#shared/reorder';
 // and a custom field value. Each of them is scanned for mentions.
 export const ISSUE_TEXT_LIMIT = 50_000;
 
+// The title is a btree index key, and an entry over 2704 bytes fails the write. 500
+// is also the longest title the web app keeps from a share.
+const ISSUE_TITLE_LIMIT = 500;
+
 // t.Numeric validates a numeric path param and coerces the string to a number. A
 // non-numeric id gets a 400 before it reaches the service.
 export const issueParams = t.Object({ issueId: t.Numeric() });
@@ -586,7 +590,7 @@ export const createIssueBody = t.Object({
       }),
     ),
   ),
-  title: t.String({ minLength: 1 }),
+  title: t.String({ minLength: 1, maxLength: ISSUE_TITLE_LIMIT }),
   description: t.Optional(
     t.String({
       maxLength: ISSUE_TEXT_LIMIT,
@@ -867,7 +871,7 @@ export const updateIssueBody = t.Object({
   delegateUserId: t.Optional(
     t.Nullable(t.String({ description: 'AI agent user id, or null to remove.' })),
   ),
-  title: t.Optional(t.String({ minLength: 1 })),
+  title: t.Optional(t.String({ minLength: 1, maxLength: ISSUE_TITLE_LIMIT })),
   description: t.Optional(t.String({ maxLength: ISSUE_TEXT_LIMIT })),
   onlyIfDescription: t.Optional(
     t.String({

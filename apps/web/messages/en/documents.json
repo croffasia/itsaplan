@@ -332,8 +332,8 @@
     "on": "On",
     "off": "Off",
     "hint": "Anyone with the link can read it.",
-    "turnedOff": "Public links are turned off for this project.",
-    "projectPagesOnly": "Only for pages the whole project can open.",
+    "turnedOff": "Public links are turned off for these Docs.",
+    "projectPagesOnly": "Only for pages open to everyone who reads these Docs.",
     "publicThrough": "Already public through <page>{title}</page>.",
     "subpagesHint": "Pages below this one open too.",
     "noSubpages": "This page has no subpages.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "Pinned pages show here as cards with their subpages. People who can edit pages pin them.",
     "pinPage": "Pin a page",
     "pinPickerTitle": "Pin a page to Docs home",
-    "pinPickerEmpty": "No pages to pin. Only pages the whole project can open can be pinned."
+    "pinPickerEmpty": "No pages to pin. Only pages open to everyone who reads these Docs can be pinned."
   },
   "collapseSidebar": "Collapse sidebar",
   "expandSidebar": "Expand sidebar",
@@ -450,7 +450,7 @@
   "noFilterMatches": "No pages match these filters.",
   "sharedWithSome": "Shared with some people",
   "more": "More",
-  "pinPrivateHint": "Only pages the whole project can open can be pinned",
+  "pinPrivateHint": "Only pages open to everyone who reads these Docs can be pinned",
   "unlockToArchive": "Unlock the page to archive it",
   "pinnedToHome": "Pinned {title} to Docs home",
   "unpinned": "Unpinned {title}",

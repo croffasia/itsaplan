@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DOCUMENT_ACCESS_ICON } from '../../utils/documentAccess';
+import { useDocumentAccessLabel } from '../../hooks/useDocumentAccessLabel';
 import DocumentAccessPanel from './DocumentAccessPanel';
 import DocumentIconButton from '../DocumentIconButton';
 
@@ -36,10 +37,11 @@ export default function DocumentAccessButton({
   onChange: (isPrivate: boolean, memberIds?: string[]) => void;
 }) {
   const t = useTranslations('documents');
+  const accessLabel = useDocumentAccessLabel();
   if (document.archivedAt !== null) return null;
 
   const linkOn = document.shareToken !== null && sharingEnabled;
-  const state = linkOn ? t('access.state.link') : t(`access.state.${document.visibility}`);
+  const state = linkOn ? t('access.state.link') : accessLabel(document.visibility);
   const Icon = linkOn ? Globe : DOCUMENT_ACCESS_ICON[document.visibility];
 
   return (

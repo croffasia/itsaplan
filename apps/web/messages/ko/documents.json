@@ -332,8 +332,8 @@
     "on": "켜짐",
     "off": "꺼짐",
     "hint": "링크가 있는 사람은 누구나 읽을 수 있습니다.",
-    "turnedOff": "이 프로젝트에서는 공개 링크가 꺼져 있습니다.",
-    "projectPagesOnly": "프로젝트 전체가 열 수 있는 페이지에서만 사용할 수 있습니다.",
+    "turnedOff": "이곳의 문서에서는 공개 링크가 꺼져 있습니다.",
+    "projectPagesOnly": "이곳의 문서를 읽는 모든 사람이 열 수 있는 페이지에서만 사용할 수 있습니다.",
     "publicThrough": "<page>{title}</page>을(를) 통해 이미 공개되어 있습니다.",
     "subpagesHint": "이 페이지 아래의 페이지도 열립니다.",
     "noSubpages": "이 페이지에는 하위 페이지가 없습니다.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "고정한 페이지는 하위 페이지와 함께 여기에 카드로 표시됩니다. 페이지를 편집할 수 있는 사람이 고정합니다.",
     "pinPage": "페이지 고정",
     "pinPickerTitle": "Docs 홈에 페이지 고정",
-    "pinPickerEmpty": "고정할 페이지가 없습니다. 프로젝트 전체가 열 수 있는 페이지만 고정할 수 있습니다."
+    "pinPickerEmpty": "고정할 페이지가 없습니다. 이곳의 문서를 읽는 모든 사람이 열 수 있는 페이지만 고정할 수 있습니다."
   },
   "collapseSidebar": "사이드바 접기",
   "expandSidebar": "사이드바 펼치기",
@@ -450,7 +450,7 @@
   "noFilterMatches": "이 필터와 일치하는 페이지가 없습니다.",
   "sharedWithSome": "일부 사람과 공유됨",
   "more": "더 보기",
-  "pinPrivateHint": "프로젝트 전체가 열 수 있는 페이지만 고정할 수 있습니다",
+  "pinPrivateHint": "이곳의 문서를 읽는 모든 사람이 열 수 있는 페이지만 고정할 수 있습니다",
   "unlockToArchive": "페이지를 보관하려면 잠금을 해제하세요",
   "pinnedToHome": "{title}을(를) 문서 홈에 고정했습니다",
   "unpinned": "{title} 고정을 해제했습니다",

@@ -332,8 +332,8 @@
     "on": "Actif",
     "off": "Inactif",
     "hint": "Toute personne disposant du lien peut la lire.",
-    "turnedOff": "Les liens publics sont désactivés pour ce projet.",
-    "projectPagesOnly": "Uniquement pour les pages que tout le projet peut ouvrir.",
+    "turnedOff": "Les liens publics sont désactivés pour ces documents.",
+    "projectPagesOnly": "Uniquement pour les pages ouvertes à tous les lecteurs de ces documents.",
     "publicThrough": "Déjà publique via <page>{title}</page>.",
     "subpagesHint": "Les pages situées sous celle-ci s’ouvrent aussi.",
     "noSubpages": "Cette page n’a pas de sous-pages.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "Les pages épinglées s'affichent ici sous forme de cartes avec leurs sous-pages. Les personnes qui peuvent modifier les pages les épinglent.",
     "pinPage": "Épingler une page",
     "pinPickerTitle": "Épingler une page sur l'accueil de Docs",
-    "pinPickerEmpty": "Aucune page à épingler. Seules les pages ouvertes à tout le projet peuvent être épinglées."
+    "pinPickerEmpty": "Aucune page à épingler. Seules les pages ouvertes à tous les lecteurs de ces documents peuvent être épinglées."
   },
   "collapseSidebar": "Réduire la barre latérale",
   "expandSidebar": "Développer la barre latérale",
@@ -450,7 +450,7 @@
   "noFilterMatches": "Aucune page ne correspond à ces filtres.",
   "sharedWithSome": "Partagée avec certaines personnes",
   "more": "Plus",
-  "pinPrivateHint": "Seules les pages que tout le projet peut ouvrir peuvent être épinglées",
+  "pinPrivateHint": "Seules les pages ouvertes à tous les lecteurs de ces documents peuvent être épinglées",
   "unlockToArchive": "Déverrouillez la page pour l’archiver",
   "pinnedToHome": "{title} épinglée sur l’accueil des documents",
   "unpinned": "{title} désépinglée",

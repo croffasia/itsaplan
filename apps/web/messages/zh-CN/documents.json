@@ -332,8 +332,8 @@
     "on": "已开启",
     "off": "已关闭",
     "hint": "任何获得链接的人都可以阅读。",
-    "turnedOff": "此项目已关闭公开链接。",
-    "projectPagesOnly": "仅适用于整个项目都能打开的页面。",
+    "turnedOff": "这些文档已关闭公开链接。",
+    "projectPagesOnly": "仅适用于所有能阅读这些文档的人都能打开的页面。",
     "publicThrough": "已通过 <page>{title}</page> 公开。",
     "subpagesHint": "其下的页面也会一并打开。",
     "noSubpages": "此页面没有子页面。",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "置顶的页面会以卡片形式连同子页面显示在这里。可编辑页面的成员可以置顶页面。",
     "pinPage": "置顶页面",
     "pinPickerTitle": "将页面置顶到 Docs 首页",
-    "pinPickerEmpty": "没有可置顶的页面。只有整个项目都能打开的页面才能置顶。"
+    "pinPickerEmpty": "没有可置顶的页面。只有所有能阅读这些文档的人都能打开的页面才能置顶。"
   },
   "collapseSidebar": "收起侧边栏",
   "expandSidebar": "展开侧边栏",
@@ -450,7 +450,7 @@
   "noFilterMatches": "没有符合这些筛选条件的页面。",
   "sharedWithSome": "已与部分人员共享",
   "more": "更多",
-  "pinPrivateHint": "只有整个项目都能打开的页面才能置顶",
+  "pinPrivateHint": "只有所有能阅读这些文档的人都能打开的页面才能置顶",
   "unlockToArchive": "解锁页面后才能归档",
   "pinnedToHome": "已将 {title} 置顶到文档主页",
   "unpinned": "已取消置顶 {title}",

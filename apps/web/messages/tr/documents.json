@@ -332,8 +332,8 @@
     "on": "Açık",
     "off": "Kapalı",
     "hint": "Bağlantıya sahip olan herkes okuyabilir.",
-    "turnedOff": "Bu projede herkese açık bağlantılar kapalı.",
-    "projectPagesOnly": "Yalnızca tüm projenin açabildiği sayfalar için.",
+    "turnedOff": "Bu belgelerde herkese açık bağlantılar kapalı.",
+    "projectPagesOnly": "Yalnızca bu belgeleri okuyan herkesin açabildiği sayfalar için.",
     "publicThrough": "<page>{title}</page> üzerinden zaten herkese açık.",
     "subpagesHint": "Bunun altındaki sayfalar da açılır.",
     "noSubpages": "Bu sayfanın alt sayfası yok.",
@@ -375,7 +375,7 @@
     "pinnedEmptyReader": "Sabitlenen sayfalar burada alt sayfalarıyla birlikte kart olarak görünür. Sayfaları düzenleyebilenler sabitler.",
     "pinPage": "Sayfa sabitle",
     "pinPickerTitle": "Docs ana sayfasına sayfa sabitle",
-    "pinPickerEmpty": "Sabitlenecek sayfa yok. Yalnızca tüm projenin açabildiği sayfalar sabitlenebilir."
+    "pinPickerEmpty": "Sabitlenecek sayfa yok. Yalnızca bu belgeleri okuyan herkesin açabildiği sayfalar sabitlenebilir."
   },
   "collapseSidebar": "Kenar çubuğunu daralt",
   "expandSidebar": "Kenar çubuğunu genişlet",
@@ -450,7 +450,7 @@
   "noFilterMatches": "Bu filtrelere uyan sayfa yok.",
   "sharedWithSome": "Bazı kişilerle paylaşıldı",
   "more": "Diğer",
-  "pinPrivateHint": "Yalnızca tüm projenin açabildiği sayfalar sabitlenebilir",
+  "pinPrivateHint": "Yalnızca bu belgeleri okuyan herkesin açabildiği sayfalar sabitlenebilir",
   "unlockToArchive": "Arşivlemek için sayfanın kilidini açın",
   "pinnedToHome": "{title} Belgeler ana sayfasına sabitlendi",
   "unpinned": "{title} sabitlemesi kaldırıldı",

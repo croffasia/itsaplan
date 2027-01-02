@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 import Avatar from '@/components/common/Avatar';
 import { useRelativeTime } from '@/context/relativeTimeContext';
+import { useDocumentSpace } from '../../context/documentSpace';
 import { useDocumentIssueLinksQuery } from '../../services/documents.service';
 import { DOCUMENT_ACCESS_ICON } from '../../utils/documentAccess';
 
@@ -48,11 +49,13 @@ export default function DocumentPageProperties({
 }) {
   const t = useTranslations('documents');
   const relativeTime = useRelativeTime();
+  const space = useDocumentSpace();
   const workItems = useDocumentIssueLinksQuery(spaceKey, document.id, canReadWorkItems);
   const workItemCount = workItems.data?.length ?? 0;
   const AccessIcon = DOCUMENT_ACCESS_ICON[document.visibility];
   const accessLabel = {
-    public: t('projectAccess'),
+    public:
+      space && space.kind !== 'project' ? <span dir="auto">{space.name}</span> : t('projectAccess'),
     private: t('access.state.private'),
     restricted: t('peopleCount', { count: document.memberIds.length + 1 }),
   }[document.visibility];

@@ -31,6 +31,7 @@ import {
   type TargetTeam,
 } from './service';
 import { GIT_SETTING_KEY } from '#modules/git/service';
+import { assertSeatFree } from '#modules/teams/service';
 import { getProjectDefaults } from '#modules/settings/service';
 import { listAgents, updateAgent } from '#modules/agents/core/service';
 import { listAllAgentSchedules, createAgentSchedule } from '#modules/agents/schedules/service';
@@ -612,6 +613,7 @@ export async function insertSnapshotProject(
   },
 ): Promise<{ project: ProjectRow; maps: CopyIdMaps }> {
   const { team, input, ownerId } = options;
+  await assertSeatFree(tx, team.id, ownerId, team.maxSeats);
   const [row] = await tx
     .insert(project)
     .values({
@@ -665,7 +667,7 @@ export async function copyProject(
   const inc = normalizeInclude(rawInclude, false);
   const source = await getProjectById(sourceProjectId);
   if (!source) throw new HttpError(404, 'Project not found');
-  const ownerTeam = await targetTeam(ownerId, teamId);
+  const ownerTeam = await targetTeam(teamId);
   // Agents, integration credentials and roles belong to the team, so what references
   // them survives the copy only when it stays in the same team.
   const sameTeam = ownerTeam.id === source.teamId;

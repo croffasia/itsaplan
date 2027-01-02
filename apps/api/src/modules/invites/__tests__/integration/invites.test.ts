@@ -591,6 +591,42 @@ describe('invites', () => {
       );
     });
 
+    it('gives the last seat to only one of two invitees who accept at once', async () => {
+      const owner = await setupOwner();
+      const teamId = await ownTeamId(owner.api);
+      const one = await signUpTestUser({ team: false });
+      const invitees = [one, await signUpTestUser({ team: false })];
+      const tokens: string[] = [];
+      for (const invitee of invitees) {
+        const created = await owner.api
+          .projects({ projectKey: 'MKT' })
+          .invites.post({ email: invitee.email, role: 'member' });
+        tokens.push(created.data!.token);
+      }
+      // The owner holds one of the two seats.
+      setLimits({ maxSeats: 2 });
+
+      const requests = await db.transaction(async (tx) => {
+        // Holding the team row keeps both accepts waiting until both have been sent.
+        await tx.execute(sql`SELECT 1 FROM team WHERE id = ${teamId} FOR UPDATE`);
+        const first = send(() =>
+          authedApi(invitees[0].cookie).invites({ token: tokens[0] }).accept.post(),
+        );
+        const pid = await blockedBy(tx, null, () => first.done);
+        if (pid === null) throw new Error('Expected the first accept to be held');
+        const second = send(() =>
+          authedApi(invitees[1].cookie).invites({ token: tokens[1] }).accept.post(),
+        );
+        await blockedBy(tx, pid, () => second.done);
+        return [first.response, second.response] as const;
+      });
+      const statuses = (await Promise.all(requests)).map((res) => res.status);
+      expect(statuses.sort()).toEqual([200, 409]);
+
+      const members = await owner.api.projects({ projectKey: 'MKT' }).members.get();
+      expect(members.data?.items).toHaveLength(2);
+    });
+
     it('takes no new seat for somebody already in another team of the workspace', async () => {
       const owner = await setupOwner();
       const invitee = await signUpTestUser();

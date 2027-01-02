@@ -285,7 +285,7 @@ export async function createProjectFromTemplate(
   userId: string,
 ): Promise<ProjectRow> {
   const row = await requireTemplate(await teamTemplatesWhere(teamId), templateId);
-  const ownerTeam = await targetTeam(userId, teamId);
+  const ownerTeam = await targetTeam(teamId);
   const defaults = await getProjectDefaults();
   const agentMembers = await defaultAgentMembers(ownerTeam);
   const { project } = await db.transaction((tx) =>

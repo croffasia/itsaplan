@@ -5,7 +5,7 @@ import { HttpError } from '#shared/lib';
 import { assertTeamOpen } from '#shared/workspace-locks';
 import { countReceivedInvites } from '#modules/invites/service';
 import { getMemberRole } from '#modules/roles/service';
-import { assertSeatFree } from '#modules/teams/service';
+import { assertSeatFree, teamSeatLimit } from '#modules/teams/service';
 import { joinTeamAndProject } from './service';
 
 // Where god may send new accounts: every team with its workspace, its open projects and the roles
@@ -117,15 +117,16 @@ export async function joinNewAccount(account: { id: string; email: string }): Pr
   if (inTeam) return;
   const resolved = await resolveJoinTarget(target);
   await assertTeamOpen(resolved.teamId);
-  await assertSeatFree(resolved.teamId, account.id);
-  await db.transaction((tx) =>
-    joinTeamAndProject(tx, {
+  const maxSeats = await teamSeatLimit(resolved.teamId);
+  await db.transaction(async (tx) => {
+    await assertSeatFree(tx, resolved.teamId, account.id, maxSeats);
+    await joinTeamAndProject(tx, {
       userId: account.id,
       teamId: resolved.teamId,
       teamRole: target.teamRole,
       project: resolved.project,
-    }),
-  );
+    });
+  });
   const joined: AutoJoined = {
     userId: account.id,
     workspaceId: resolved.workspaceId,

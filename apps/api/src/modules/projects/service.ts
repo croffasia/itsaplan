@@ -44,7 +44,7 @@ import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { projectAccess, workspaceRoleGrant, type AccessVia } from '#shared/workspace-roles';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { projectGrants } from '#modules/workspaces/service';
-import { assertSeatFree } from '#modules/teams/service';
+import { assertSeatFree, teamSeatLimit } from '#modules/teams/service';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { getProjectDefaults } from '#modules/settings/service';
 import { getDefaultRoleId } from '#modules/roles/service';
@@ -500,7 +500,7 @@ export async function getProjectTeamId(projectId: number): Promise<number> {
 }
 
 // The team a new project belongs to. The caller's rank in it is checked by the route.
-export async function targetTeam(userId: string, teamId: number): Promise<TargetTeam> {
+export async function targetTeam(teamId: number): Promise<TargetTeam> {
   const [row] = await db
     .select({
       id: team.id,
@@ -517,9 +517,7 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(team.id, teamId));
   if (!row) throw new HttpError(404, 'Team not found');
-  // The creator joins the team with the project (joinTeamAsCreator).
-  await assertSeatFree(row.id, userId);
-  return row;
+  return { ...row, maxSeats: await teamSeatLimit(row.id) };
 }
 
 // A project membership stands on a team one. The workspace owner runs every team of the
@@ -543,6 +541,8 @@ export interface TargetTeam {
   defaultAgentIds: number[];
   workspaceId: number;
   workspaceSlug: string;
+  // The creator joins the team with the project, which can take a seat.
+  maxSeats: number;
 }
 
 // Every new project starts with one column per state type, so it's usable (has
@@ -650,12 +650,13 @@ export async function createProject(
   ownerId: string,
   teamId: number,
 ): Promise<ProjectRow> {
-  const ownerTeam = await targetTeam(ownerId, teamId);
+  const ownerTeam = await targetTeam(teamId);
   // What a new project starts with, set instance-wide in god mode. Read before the
   // transaction opens so the settings lookup is not part of it.
   const defaults = await getProjectDefaults();
   const agentMembers = await defaultAgentMembers(ownerTeam);
   return db.transaction(async (tx) => {
+    await assertSeatFree(tx, ownerTeam.id, ownerId, ownerTeam.maxSeats);
     const [row] = await tx
       .insert(project)
       .values({

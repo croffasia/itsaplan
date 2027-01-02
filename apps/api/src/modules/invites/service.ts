@@ -32,7 +32,13 @@ import { getProjectAccess, getTeamAccess } from '#shared/access';
 import { teamRef } from '#modules/teams/ref';
 import { getMembership, type MemberRole } from '#modules/members/service';
 import { getDefaultRoleId } from '#modules/roles/service';
-import { assertSeatFree, getTeamMembership, runsTeam, type TeamRole } from '#modules/teams/service';
+import {
+  assertSeatFree,
+  getTeamMembership,
+  runsTeam,
+  teamSeatLimit,
+  type TeamRole,
+} from '#modules/teams/service';
 import { isInviteEmailAllowed } from './email-policy';
 
 // Data access for invites. An invite is a token-addressed grant of membership in a
@@ -556,7 +562,7 @@ export async function acceptInvite(
   }
 
   await assertTeamOpen(invite.teamId);
-  await assertSeatFree(invite.teamId, userId);
+  const maxSeats = await teamSeatLimit(invite.teamId);
 
   // A project owner bypasses roles. Read before the transaction: inside it, a pool query can
   // wait forever for a connection.
@@ -564,6 +570,7 @@ export async function acceptInvite(
     invite.projectRole === 'member' ? (invite.roleId ?? (await getDefaultRoleId())) : null;
 
   return db.transaction(async (tx) => {
+    await assertSeatFree(tx, invite.teamId, userId, maxSeats);
     // Ending a team membership drops the project memberships under this lock. Without it,
     // the project row this accept writes can land after that drop and outlive the team row.
     await tx.select({ id: team.id }).from(team).where(eq(team.id, invite.teamId)).for('update');

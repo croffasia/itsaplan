@@ -15,7 +15,7 @@ import { and, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { workspacesWithOwnScim } from '@repo/auth';
 import { removeMember, setMembership, type MemberRole } from '#modules/members/service';
 import { getDefaultRoleId } from '#modules/roles/service';
-import { listSeatHolderIds } from '#modules/teams/service';
+import { hasFreeSeat } from '#modules/teams/service';
 import { getLimits } from '#shared/limits';
 
 // Turns provisioned group membership into project membership, and into the team
@@ -115,20 +115,16 @@ async function reconcileProject(projectId: number): Promise<void> {
   // A seat ceiling stops the provider from adding people the workspace has no room for.
   // Those already in it keep their membership and still join the project.
   const { maxSeats } = await getLimits(workspaceId);
-  const seats = maxSeats > 0 ? new Set(await listSeatHolderIds(workspaceId)) : new Set<string>();
 
   // Grant replacement owners before demoting anyone, without reordering seat claims.
   const demotions = new Map<string, number | null>();
   for (const [userId, want] of desired) {
     const have = byUser.get(userId);
     if (!have) {
-      if (maxSeats > 0 && !seats.has(userId)) {
-        if (seats.size >= maxSeats) continue;
-        seats.add(userId);
-      }
       // A project membership only exists on top of one in the team that owns the
       // project, so the group grants that first. It never raises an existing rank.
       await db.transaction(async (tx) => {
+        if (!(await hasFreeSeat(tx, owner.teamId, userId, maxSeats))) return;
         // Ending a team membership holds this lock from its check to its delete. Without
         // it, the team row this insert finds can be deleted before the project row lands.
         await tx.select({ id: team.id }).from(team).where(eq(team.id, owner.teamId)).for('update');

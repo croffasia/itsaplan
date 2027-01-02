@@ -1,4 +1,12 @@
-import { db, teamRole, projectMember, aiAgent, teamInvite, scimGroupMapping } from '@repo/db';
+import {
+  db,
+  teamRole,
+  projectMember,
+  aiAgent,
+  teamInvite,
+  scimGroupMapping,
+  type DbExecutor,
+} from '@repo/db';
 import { and, asc, count, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { memberRoles } from '#shared/member-roles';
@@ -216,25 +224,28 @@ export interface RoleUsage {
   groups: number;
 }
 
-export async function getRoleUsage(roleId: number): Promise<RoleUsage> {
+export async function getRoleUsage(roleId: number, executor: DbExecutor = db): Promise<RoleUsage> {
   const [members, agents, invites, groups, beside] = await Promise.all([
-    db
+    executor
       .select({ n: count() })
       .from(projectMember)
       // An agent's bot user holds a project_member row like a person does; it is
       // counted as an agent instead. Same agent test as listMembers.
       .leftJoin(aiAgent, eq(aiAgent.userId, projectMember.userId))
       .where(and(eq(projectMember.roleId, roleId), isNull(aiAgent.id))),
-    db
+    executor
       .select({ n: count() })
       .from(projectMember)
       .innerJoin(aiAgent, eq(aiAgent.userId, projectMember.userId))
       .where(eq(projectMember.roleId, roleId)),
-    db
+    executor
       .select({ n: count() })
       .from(teamInvite)
       .where(and(eq(teamInvite.roleId, roleId), eq(teamInvite.status, 'pending'))),
-    db.select({ n: count() }).from(scimGroupMapping).where(eq(scimGroupMapping.roleId, roleId)),
+    executor
+      .select({ n: count() })
+      .from(scimGroupMapping)
+      .where(eq(scimGroupMapping.roleId, roleId)),
     memberRoles().holders(roleId),
   ]);
   return {
@@ -254,13 +265,22 @@ export function isRoleInUse(usage: RoleUsage): boolean {
 // one transaction, so nothing is left with a dangling role. A mapping left behind
 // would be nulled by its foreign key, and the next SCIM sync would silently move the
 // members it provisions onto the default role. The caller guards against deleting
-// the default role and supplies the target whenever the role is in use.
+// the default role and supplies the target whenever the role is in use. False, with
+// nothing deleted, when the role gained a holder after the caller found it unused.
 export async function deleteRole(
   teamId: number | null,
   roleId: number,
   targetRoleId: number | null,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    // A write that puts someone on the role holds a key-share lock on it until it commits,
+    // so this waits for it, and a later one waits for the delete.
+    await tx
+      .select({ id: teamRole.id })
+      .from(teamRole)
+      .where(eq(teamRole.id, roleId))
+      .for('update');
+    if (targetRoleId === null && isRoleInUse(await getRoleUsage(roleId, tx))) return false;
     await memberRoles().move(tx, roleId, targetRoleId);
     await tx
       .update(projectMember)
@@ -275,5 +295,6 @@ export async function deleteRole(
       .set({ roleId: targetRoleId })
       .where(eq(scimGroupMapping.roleId, roleId));
     await tx.delete(teamRole).where(and(ownedBy(teamId), eq(teamRole.id, roleId)));
+    return true;
   });
 }

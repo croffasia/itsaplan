@@ -195,14 +195,13 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
       const role = await getRole(membership.teamId, params.roleId);
       if (!role) throw new HttpError(404, 'Role not found');
 
+      const inUse = new HttpError(
+        400,
+        'This role is in use. Pass targetRoleId to move its members, agents, pending invites and group mappings to another role.',
+      );
       let targetRoleId: number | null = null;
       if (isRoleInUse(await getRoleUsage(params.roleId))) {
-        if (query.targetRoleId === undefined) {
-          throw new HttpError(
-            400,
-            'This role is in use. Pass targetRoleId to move its members, agents, pending invites and group mappings to another role.',
-          );
-        }
+        if (query.targetRoleId === undefined) throw inUse;
         if (query.targetRoleId === params.roleId) {
           throw new HttpError(400, 'Move to a role other than the one being deleted');
         }
@@ -211,7 +210,7 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
         targetRoleId = target.id;
       }
 
-      await deleteRole(membership.teamId, params.roleId, targetRoleId);
+      if (!(await deleteRole(membership.teamId, params.roleId, targetRoleId))) throw inUse;
       return noContent();
     },
     {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, teamRole } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { db, projectMember, teamRole } from '@repo/db';
+import { and, eq } from 'drizzle-orm';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -12,6 +12,7 @@ import {
   resourceActions,
 } from '#shared/permissions';
 import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Integration coverage for the roles feature: the static permission catalog, the
 // two ways to list roles (a team's own list, and the list a project draws on), and
@@ -633,6 +634,41 @@ describe('roles', () => {
 
       const after = await owner.api.teams({ teamId: owner.teamId }).roles.get();
       expect(after.data?.items.map((r) => r.id)).toContain(roleId);
+    });
+
+    it('keeps a role that gains a member while it is being deleted', async () => {
+      const owner = await setupOwner();
+      const roleId = await makeRole(owner);
+      const member = await addMember(owner);
+      const project = (await owner.api.projects.get()).data!.find((p) => p.key === 'MKT')!;
+
+      const deleting = await db.transaction(async (tx) => {
+        // An assignment that has not committed yet: the delete reads the role as unused.
+        await tx
+          .update(projectMember)
+          .set({ roleId })
+          .where(
+            and(
+              eq(projectMember.projectId, project.id),
+              eq(projectMember.userId, member.user.userId),
+            ),
+          );
+        const sent = send(() =>
+          owner.api.teams({ teamId: owner.teamId }).roles({ roleId }).delete(),
+        );
+        if ((await blockedBy(tx, null, () => sent.done)) === null) {
+          throw new Error('Expected the delete to wait for the assignment');
+        }
+        // In an array, so the transaction commits without waiting for the answer.
+        return [sent.response];
+      });
+      expect((await deleting[0]).status).toBe(400);
+
+      const list = await owner.api.projects({ projectKey: 'MKT' }).members.get();
+      expect(list.data?.items.find((m) => m.userId === member.user.userId)).toMatchObject({
+        roleId,
+        roleName: 'Editor',
+      });
     });
 
     it('moves the members on the role to the target role and deletes it', async () => {

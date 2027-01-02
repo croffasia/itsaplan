@@ -7,6 +7,7 @@ import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCreateWorkspaceScimToken } from '@/services/workspaces.service';
+import { copyText } from '@/utils/clipboard';
 
 // The generated token is kept in this dialog only, never lifted into page state: it
 // is shown once, right after it is generated, and cannot be retrieved later.
@@ -26,13 +27,9 @@ export default function WorkspaceScimTokenDialog({
 
   async function copy() {
     if (!token) return;
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard can be blocked (no permission / insecure origin); ignore.
-    }
+    if (!(await copyText(token))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   if (token !== null) {

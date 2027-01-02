@@ -20,6 +20,7 @@ import IssueAttachmentViewer from './IssueAttachmentViewer';
 import LastCommentBubble from './LastCommentBubble';
 import IssueDetailSkeleton from './IssueDetailSkeleton';
 import IssueStatusTimeline from './IssueStatusTimeline';
+import IssueTitleField from './IssueTitleField';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import IssueCustomFieldBody from '@/components/common/fields/IssueCustomFieldBody';
 import IssueProperties from './IssueProperties';
@@ -136,33 +137,7 @@ export default function IssueDetailContent({
           </span>
         )}
         {canEdit ? (
-          // A textarea, not an input, so a long title wraps and is shown in full.
-          // Its value stays single-line: Enter commits instead of inserting a
-          // newline, and pasted line breaks are collapsed on blur.
-          <textarea
-            // Laid out by the script the title is written in, not the interface
-            // language, so an Arabic title reads correctly in an English session.
-            dir="auto"
-            className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-muted-foreground"
-            rows={1}
-            placeholder={t('titlePlaceholder')}
-            defaultValue={issue.title}
-            key={`title-${issue.title}`}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                e.currentTarget.blur();
-              }
-              // The Escape that leaves the field also blurs it, which saves what it holds.
-              if (e.key === 'Escape') e.currentTarget.value = issue.title;
-            }}
-            onBlur={(e) => {
-              const next = e.target.value.replace(/\s+/g, ' ').trim();
-              e.target.value = next;
-              if (next && next !== issue.title) patch({ title: next });
-            }}
-          />
+          <IssueTitleField title={issue.title} onSave={(title) => patch({ title })} />
         ) : (
           <h1 dir="auto" className="min-w-0 flex-1 text-lg leading-snug font-semibold">
             {issue.title}

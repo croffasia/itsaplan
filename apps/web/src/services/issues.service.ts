@@ -257,9 +257,10 @@ export const issueUpdateMutationKey = ['issue-update'] as const;
 
 // Updating an issue (drag/drop move, or an inline field edit). When `projectKey` is
 // given the project detail is patched optimistically so the change shows before the
-// request resolves, then reconciled on settle. Issue detail, comments and
-// activity are invalidated too, since an edit produces new activity events. A call
-// passes its own `projectKey` where the issues come from several projects (a board).
+// request resolves, then reconciled on settle. Comments and activity are invalidated
+// too, since an edit produces new activity events, and the issue detail after the last
+// pending write to it. A call passes its own `projectKey` where the issues come from
+// several projects (a board).
 export function useUpdateIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -302,7 +303,13 @@ export function useUpdateIssue(projectKey: string | null) {
     },
     onSettled: (_data, _err, { id, projectKey: own = projectKey }) => {
       if (own) void qc.invalidateQueries({ queryKey: qk.boardIssues(own) });
-      void qc.invalidateQueries({ queryKey: qk.issue(id) });
+      // A read-back while a later write to the same issue is pending would replace what that
+      // write put in the cache, so only the last write in flight reads the issue back.
+      const pending = qc.isMutating({
+        mutationKey: issueUpdateMutationKey,
+        predicate: (m) => (m.state.variables as { id?: number } | undefined)?.id === id,
+      });
+      if (pending === 1) void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
       invalidateGroupings(qc, own);
     },

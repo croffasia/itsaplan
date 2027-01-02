@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { copyText } from '@/utils/clipboard';
 
 // Lifetimes offered at creation, in days. The server caps a key at a year, and 90
 // days is the default it applies when none is sent.
@@ -57,13 +58,9 @@ export default function ApiKeysCreateDialog({
 
   async function copy() {
     if (!createdKey) return;
-    try {
-      await navigator.clipboard.writeText(createdKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard can be blocked (no permission / insecure origin); ignore.
-    }
+    if (!(await copyText(createdKey))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   if (createdKey !== null) {

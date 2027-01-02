@@ -18,6 +18,7 @@ import {
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
 import { formatCombo, pressedKey } from '@/utils/hotkeys';
+import { copyText } from '@/utils/clipboard';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import { SettingsHeaderAddButton } from '../crud/SettingsHeaderAddButton';
 import IssueTypesImportDialog from './IssueTypesImportDialog';
@@ -53,12 +54,9 @@ export default function IssueTypesToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeIssueTypes(types));
+    if (await copyText(serializeIssueTypes(types)))
       toast.success(t('copied', { count: types.length }));
-    } catch {
-      toast.error(tTransfer('copyFailed'));
-    }
+    else toast.error(tTransfer('copyFailed'));
   }, [types, t, tTransfer]);
 
   const pasteTypes = useCallback(async () => {

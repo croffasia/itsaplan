@@ -271,6 +271,40 @@ describe('checklists', () => {
       ]);
     });
 
+    it('sorts a partial reorder before the checklists it left out, 1000 apart', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { issue, checklist: a } = await issueWithChecklist(asOwner, columnId, 'A');
+      const lists = asOwner.issues({ issueId: issue.id }).checklists;
+      const b = (await lists.post({ title: 'B' })).data!;
+      const c = (await lists.post({ title: 'C' })).data!;
+      const d = (await lists.post({ title: 'D' })).data!;
+      const full = await lists.reorder.put({ orderedIds: [d.id, c.id, b.id, a.id] });
+      const positions = full.data!.map((list) => list.position);
+      expect(positions.slice(1).map((p, i) => p - positions[i])).toEqual([1000, 1000, 1000]);
+
+      const res = await lists.reorder.put({ orderedIds: [a.id, b.id] });
+      expect(res.data!.map((list) => list.id)).toEqual([a.id, b.id, d.id, c.id]);
+      expect((await read(asOwner, issue.id)).checklists.map((list) => list.id)).toEqual([
+        a.id,
+        b.id,
+        d.id,
+        c.id,
+      ]);
+    });
+
+    it('sorts a partial reorder before the items it left out', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { checklist } = await issueWithChecklist(asOwner, columnId);
+      const [a, b, c, d] = (await addItems(asOwner, checklist.id, ['A', 'B', 'C', 'D'])).data!;
+      const items = asOwner.checklists({ checklistId: checklist.id }).items;
+      await items.reorder.put({ orderedIds: [d.id, c.id, b.id, a.id] });
+
+      const res = await items.reorder.put({ orderedIds: [a.id, b.id] });
+      expect(res.data!.map((item) => item.id)).toEqual([a.id, b.id, d.id, c.id]);
+      const added = (await addItem(asOwner, checklist.id, 'E')).data!;
+      expect(added.position).toBe(res.data![3].position + 1000);
+    });
+
     it('ignores an id belonging to another checklist', async () => {
       const { asOwner, columnId } = await setupProject();
       const { issue, checklist } = await issueWithChecklist(asOwner, columnId);

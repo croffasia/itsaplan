@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { copyText } from '@/utils/clipboard';
 import { linkPreviewDestination } from './linkPreviewDestination';
 import styles from './LinkPreviewDialog.module.css';
 
@@ -21,18 +22,11 @@ export default function LinkPreviewActions({ url, onEdit }: { url: string; onEdi
   }, []);
 
   async function copyLink() {
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable');
-      await navigator.clipboard.writeText(url);
-      if (!mounted.current) return;
-      clearTimeout(timer.current);
-      setCopyState('copied');
-      timer.current = setTimeout(() => setCopyState('idle'), 2000);
-    } catch {
-      if (!mounted.current) return;
-      clearTimeout(timer.current);
-      setCopyState('failed');
-    }
+    const copied = await copyText(url);
+    if (!mounted.current) return;
+    clearTimeout(timer.current);
+    setCopyState(copied ? 'copied' : 'failed');
+    if (copied) timer.current = setTimeout(() => setCopyState('idle'), 2000);
   }
 
   let copyMessage = '';

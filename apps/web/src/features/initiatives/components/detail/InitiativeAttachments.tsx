@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { formatSize } from '@/utils/fileSize';
-import { attachmentAccept, attachmentError, attachmentLimitHint } from '@/utils/uploadLimits';
+import { attachmentAccept, attachmentLimitHint, uploadEach } from '@/utils/uploadLimits';
 import { emphasis } from '@/utils/emphasis';
 import {
   useDeleteInitiativeAttachment,
@@ -45,18 +45,9 @@ export default function InitiativeAttachments({
     if (!files || files.length === 0 || !canEdit) return;
     setError(null);
     try {
-      for (const file of Array.from(files)) {
-        // The api enforces the same limits; checking here avoids sending a file
-        // that is going to be refused.
-        const reason = attachmentError(file, limits);
-        if (reason) {
-          setError(reason);
-          continue;
-        }
-        await upload.mutateAsync(file);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('uploadFailed'));
+      setError(
+        await uploadEach(files, limits, (file) => upload.mutateAsync(file), t('uploadFailed')),
+      );
     } finally {
       if (fileInput.current) fileInput.current.value = '';
     }

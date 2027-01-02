@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { PermissionCatalog, Role } from '@/lib/api/endpoints/roles';
 import { useIsMac } from '@/context/useHotkeys';
 import { formatCombo, pressedKey } from '@/utils/hotkeys';
+import { copyText } from '@/utils/clipboard';
 import RolesImportDialog from './RolesImportDialog';
 import { useClipboardHasRoles } from '../../hooks/useClipboardHasRoles';
 import {
@@ -51,11 +52,10 @@ export default function TeamRolesToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeRoles(roles));
+    if (await copyText(serializeRoles(roles))) {
       toast.success(t('copiedRoles', { count: customRoleCount }));
       recheck();
-    } catch {
+    } else {
       toast.error(t('copyFailed'));
     }
   }, [roles, customRoleCount, t, recheck]);

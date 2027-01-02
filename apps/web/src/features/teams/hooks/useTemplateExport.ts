@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { copyText } from '@/utils/clipboard';
 import { saveTextFile } from '@/utils/download';
 import { exportProjectTemplate, type ProjectTemplate } from '@/lib/api/endpoints/project-templates';
 
@@ -14,12 +15,11 @@ export function useTemplateExport(workspaceId: number) {
   }
 
   async function copy(template: ProjectTemplate) {
-    try {
-      await navigator.clipboard.writeText(await read(template));
-      toast.success(t('copied', { name: template.name }));
-    } catch {
-      toast.error(tTransfer('copyFailed'));
-    }
+    const copied = await read(template)
+      .then(copyText)
+      .catch(() => false);
+    if (copied) toast.success(t('copied', { name: template.name }));
+    else toast.error(tTransfer('copyFailed'));
   }
 
   async function download(template: ProjectTemplate) {

@@ -34,6 +34,8 @@ export interface PlaneCredential {
 }
 
 const PER_PAGE = 100;
+// Bound ancillary lists even if the server keeps sending fresh cursors.
+const MAX_LIST_PAGES = 1_000;
 
 // A 404 confirmed live to mean "this Plane version doesn't have this
 // endpoint" (custom properties, work item types, ...) rather than a broken
@@ -436,11 +438,27 @@ export class PlaneReader implements SourceReader {
     return (await res.json()) as T;
   }
 
-  // states/, labels/ and cycles/ are the same paginated envelope as work-items,
-  // confirmed live — not the bare array members/ returns. Small enough lists
-  // that the default per_page covers them in one page.
+  // Work items have a resumable cursor. For these smaller lists the importer
+  // expects all pages in one call, so a broken cursor must fail the whole read.
   private async getResults<T>(path: string): Promise<T[]> {
-    return (await this.getJson<PlaneListEnvelope<T>>(path)).results;
+    const rows: T[] = [];
+    const seen = new Set<string>();
+    let pagePath = path;
+    while (seen.size < MAX_LIST_PAGES) {
+      const page = await this.getJson<PlaneListEnvelope<T>>(pagePath);
+      if (!Array.isArray(page?.results) || typeof page.next_page_results !== 'boolean') {
+        throw new Error(`Plane returned an invalid list page for ${path}`);
+      }
+      rows.push(...page.results);
+      if (!page.next_page_results) return rows;
+      const cursor = page.next_cursor;
+      if (typeof cursor !== 'string' || !cursor.trim() || seen.has(cursor)) {
+        throw new Error(`Plane returned a missing or repeated page cursor for ${path}`);
+      }
+      seen.add(cursor);
+      pagePath = `${path}?cursor=${encodeURIComponent(cursor)}`;
+    }
+    throw new Error(`Plane returned too many list pages for ${path}`);
   }
 
   private async request(path: string): Promise<Response> {

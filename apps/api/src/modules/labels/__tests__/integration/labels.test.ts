@@ -216,15 +216,13 @@ describe('labels', () => {
       expect(labels.map((l) => l.id)).not.toContain(label.id);
     });
 
-    // The store deletes by (id, projectId) with no existence check, so a missing
-    // id is a no-op that still returns 204.
-    it('returns 204 for a missing label', async () => {
+    it('returns 404 for a missing label', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner
         .projects({ projectKey: 'MKT' })
         .labels({ labelId: 999999 })
         .delete();
-      expect(res.status).toBe(204);
+      expect(res.status).toBe(404);
     });
   });
 
@@ -344,13 +342,13 @@ describe('labels', () => {
       expect(survivor?.groupId).toBeNull();
     });
 
-    it('returns 204 for a missing group', async () => {
+    it('returns 404 for a missing group', async () => {
       const { asOwner } = await setupProject();
       const res = await asOwner
         .projects({ projectKey: 'MKT' })
         ['label-groups']({ groupId: 999999 })
         .delete();
-      expect(res.status).toBe(204);
+      expect(res.status).toBe(404);
     });
   });
 
@@ -358,8 +356,7 @@ describe('labels', () => {
   // /projects/:projectKey/label-groups/:groupId. The permission guard runs on
   // :projectKey, so the store must scope the entity to that project — otherwise a
   // request under one project could edit or delete another project's label or
-  // group by passing its id. delete has no existence check (always 204), so the
-  // isolation is asserted by the foreign entity surviving, not by the status.
+  // group by passing its id.
   describe('cross-project isolation', () => {
     async function twoProjects() {
       const { asOwner: api } = await setupProject();
@@ -386,7 +383,8 @@ describe('labels', () => {
 
     it('does not delete a label from another project', async () => {
       const { api, label } = await twoProjects();
-      await api.projects({ projectKey: 'MKT' }).labels({ labelId: label.id }).delete();
+      const res = await api.projects({ projectKey: 'MKT' }).labels({ labelId: label.id }).delete();
+      expect(res.status).toBe(404);
 
       const ops = await labelsOf(api, 'OPS');
       expect(ops.some((l) => l.id === label.id)).toBe(true);
@@ -406,7 +404,11 @@ describe('labels', () => {
 
     it('does not delete a label group from another project', async () => {
       const { api, group } = await twoProjects();
-      await api.projects({ projectKey: 'MKT' })['label-groups']({ groupId: group.id }).delete();
+      const res = await api
+        .projects({ projectKey: 'MKT' })
+        ['label-groups']({ groupId: group.id })
+        .delete();
+      expect(res.status).toBe(404);
 
       const ops = await groupsOf(api, 'OPS');
       expect(ops.some((g) => g.id === group.id)).toBe(true);

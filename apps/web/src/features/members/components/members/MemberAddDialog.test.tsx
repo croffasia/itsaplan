@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { toast, type ToastT } from 'sonner';
 import type { MemberCandidate } from '@/lib/api/endpoints/members';
+import type { Permissions } from '@/lib/api/endpoints/roles';
 import { LOCALES } from '@/i18n/locales';
 import common from '../../../../../messages/en/common.json';
 import members from '../../../../../messages/en/members.json';
@@ -46,6 +47,12 @@ const candidates: MemberCandidate[] = ['ann', 'bob', 'eve', 'bot'].map((name) =>
   isAgent: name === 'bot',
 }));
 
+const memberMatrix = { work_items: { create: true, edit: true, read: true, delete: false } };
+const adminMatrix = {
+  ...memberMatrix,
+  members_manage: { create: true, edit: true, read: true, delete: true },
+};
+
 let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
@@ -73,7 +80,10 @@ async function api(input: RequestInfo | URL, init?: RequestInit) {
   }
   if (path.endsWith('/candidates')) return Response.json(candidates);
   if (path.endsWith('/invites')) return Response.json([]);
-  return Response.json([{ id: 7, name: 'Member', isDefault: true }]);
+  return Response.json([
+    { id: 7, name: 'Member', isDefault: true, permissions: memberMatrix },
+    { id: 9, name: 'Lead', isDefault: false, permissions: adminMatrix },
+  ]);
 }
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
@@ -114,6 +124,31 @@ const activeToasts = () =>
     .filter((one): one is ToastT => !('dismiss' in one))
     .map((one) => ({ type: one.type, title: one.title, description: one.description }));
 
+let MemberAddDialog: typeof import('./MemberAddDialog').default;
+
+async function render(grantLimit: Permissions | null) {
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ common, members }}>
+          <MemberAddDialog
+            projectKey="eng.RUN"
+            teamId={5}
+            teamName="Engineering"
+            canAdd
+            canInvite
+            canGrantOwner={grantLimit === null}
+            grantLimit={grantLimit}
+            canReadInvites
+            onClose={() => closed++}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    ),
+  );
+  await settle();
+}
+
 beforeEach(async () => {
   descriptors = new Map(
     replaced.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
@@ -146,27 +181,9 @@ beforeEach(async () => {
 
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { createRoot } = await import('react-dom/client');
-  const { default: MemberAddDialog } = await import('./MemberAddDialog');
+  ({ default: MemberAddDialog } = await import('./MemberAddDialog'));
   root = createRoot(document.getElementById('root')!);
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={client}>
-        <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ common, members }}>
-          <MemberAddDialog
-            projectKey="eng.RUN"
-            teamId={5}
-            teamName="Engineering"
-            canAdd
-            canInvite
-            canGrantOwner
-            canReadInvites
-            onClose={() => closed++}
-          />
-        </NextIntlClientProvider>
-      </QueryClientProvider>,
-    ),
-  );
-  await settle();
+  await render(null);
   await click('[role="combobox"]', 'Select people');
 });
 
@@ -233,6 +250,19 @@ it('drops an old refusal when the role changes', async () => {
   await press('[role="combobox"]', 'Member', 'ArrowDown');
   await press('[role="option"]', 'Owner', 'Enter');
   assert.doesNotMatch(rows()[0]!, /already in this project/);
+});
+
+it('offers only the roles the viewer may hand out', async () => {
+  const options = async () => {
+    await press('[role="combobox"]', 'Member', 'ArrowDown');
+    const names = [...document.querySelectorAll('[role="option"]')].map((one) => one.textContent);
+    await press('[role="option"]', 'Member', 'Enter');
+    return names;
+  };
+  assert.deepEqual(await options(), ['Member', 'Lead', 'Owner']);
+
+  await render(memberMatrix as Permissions);
+  assert.deepEqual(await options(), ['Member']);
 });
 
 it('does not offer an agent while Owner is the role', async () => {

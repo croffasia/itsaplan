@@ -125,6 +125,7 @@ export default function TeamProjectPanel({
                   canAdd={canAdd}
                   canInvite={canInvite}
                   canGrantOwner={runsProject}
+                  grantLimit={runsProject ? null : (viewer?.permissions ?? null)}
                   canReadInvites={canReadInvites}
                 />
               </>

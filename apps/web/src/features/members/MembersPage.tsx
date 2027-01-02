@@ -57,6 +57,7 @@ export default function MembersPage() {
           canAdd={canAdd}
           canInvite={canInvite}
           canGrantOwner={isAdmin}
+          grantLimit={isAdmin ? null : project.permissions}
           canReadInvites={canReadInvites}
           onClose={() => setAdding(false)}
         />

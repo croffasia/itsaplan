@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { MemberKind } from '@/lib/api/endpoints/members';
+import type { Permissions } from '@/lib/api/endpoints/roles';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
 import { useTeamProjectMembersQuery } from '@/services/teams.service';
 import { usePermissionCatalogQuery, useTeamRoleOptionsQuery } from '@/services/roles.service';
@@ -36,6 +37,7 @@ export default function TeamProjectMembers({
   canAdd,
   canInvite,
   canGrantOwner,
+  grantLimit,
   canReadInvites,
 }: {
   teamId: number;
@@ -49,6 +51,7 @@ export default function TeamProjectMembers({
   canAdd: boolean;
   canInvite: boolean;
   canGrantOwner: boolean;
+  grantLimit: Permissions | null;
   canReadInvites: boolean;
 }) {
   const t = useTranslations('teams.panel');
@@ -144,6 +147,7 @@ export default function TeamProjectMembers({
           canAdd={canAdd}
           canInvite={canInvite}
           canGrantOwner={canGrantOwner}
+          grantLimit={grantLimit}
           canReadInvites={canReadInvites}
           onClose={() => setAdding(false)}
         />

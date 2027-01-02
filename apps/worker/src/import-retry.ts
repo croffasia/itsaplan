@@ -15,7 +15,7 @@ export class SourceNumberTakenError extends Error {}
 
 export type TickErrorOutcome =
   | { action: 'retry'; delayMs: number; lastError: string; countsAsAttempt: boolean }
-  | { action: 'fail'; lastError: string };
+  | { action: 'fail'; lastError: string; logLine: string };
 
 export function tickErrorOutcome(error: unknown, attempts: number): TickErrorOutcome {
   if (error instanceof SourceRateLimitedError) {
@@ -27,8 +27,12 @@ export function tickErrorOutcome(error: unknown, attempts: number): TickErrorOut
     };
   }
   const message = errorText(error);
-  if (attempts >= MAX_ATTEMPTS || error instanceof SourceNumberTakenError)
-    return { action: 'fail', lastError: message };
+  if (error instanceof SourceNumberTakenError)
+    return { action: 'fail', lastError: message, logLine: `Stopped: ${message}` };
+  if (attempts >= MAX_ATTEMPTS) {
+    const logLine = `Stopped after ${MAX_ATTEMPTS} failed tries in a row: ${message}`;
+    return { action: 'fail', lastError: message, logLine };
+  }
   return {
     action: 'retry',
     delayMs: equalJitterBackoffMs(attempts),

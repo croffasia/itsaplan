@@ -260,6 +260,7 @@
     "insertImage": "Insérer une image",
     "insertNamed": "Insérer {name}",
     "noImages": "Aucune image jointe pour l'instant. Envoyez-en une depuis le panneau Pièces jointes, ou déposez-la directement dans l'éditeur.",
+    "filesNotAllowed": "Impossible d'ajouter des fichiers ici.",
     "image": "Image",
     "linkPreview": "Aperçu du lien",
     "personCard": "Fiche de la personne",

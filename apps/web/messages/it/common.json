@@ -260,6 +260,7 @@
     "insertImage": "Inserisci immagine",
     "insertNamed": "Inserisci {name}",
     "noImages": "Nessuna immagine allegata ancora. Caricala dal pannello Allegati, oppure trascinala direttamente nell'editor.",
+    "filesNotAllowed": "Qui non è possibile aggiungere file.",
     "image": "Immagine",
     "linkPreview": "Anteprima del link",
     "personCard": "Scheda della persona",

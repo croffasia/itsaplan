@@ -260,6 +260,7 @@
     "insertImage": "Sisipkan gambar",
     "insertNamed": "Sisipkan {name}",
     "noImages": "Belum ada gambar yang dilampirkan. Unggah gambar dari panel Lampiran, atau seret langsung ke editor.",
+    "filesNotAllowed": "File tidak dapat ditambahkan di sini.",
     "image": "Gambar",
     "linkPreview": "Pratinjau tautan",
     "personCard": "Kartu orang",

@@ -260,6 +260,7 @@
     "insertImage": "이미지 삽입",
     "insertNamed": "{name} 삽입",
     "noImages": "아직 첨부된 이미지가 없습니다. 첨부 파일 패널에서 이미지를 업로드하거나 에디터에 직접 끌어다 놓으세요.",
+    "filesNotAllowed": "여기에는 파일을 추가할 수 없습니다.",
     "image": "이미지",
     "linkPreview": "링크 미리보기",
     "personCard": "사용자 카드",

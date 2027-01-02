@@ -260,6 +260,7 @@
     "insertImage": "Insert image",
     "insertNamed": "Insert {name}",
     "noImages": "No images attached yet. Upload one from the Attachments panel, or drop it straight onto the editor.",
+    "filesNotAllowed": "Files can't be added here.",
     "image": "Image",
     "linkPreview": "Link preview",
     "personCard": "Person card",

@@ -32,6 +32,7 @@ import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandida
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 export const editorStarterKitOptions = {
   codeBlock: false,
@@ -247,10 +248,15 @@ export default function MarkdownEditor({
       // position. Internal moves and attachment-card drags (which carry
       // text/html, not files) fall through to tiptap's default handling.
       handleDrop(view, event, _slice, moved) {
-        if (moved || !uploadFile) return false;
+        if (moved) return false;
         const files = event.dataTransfer?.files;
         if (!files || files.length === 0) return false;
+        // Refused here without an upload: left to the browser, the file opens in the tab.
         event.preventDefault();
+        if (!uploadFile) {
+          toast.error(t('filesNotAllowed'));
+          return true;
+        }
         const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
         insertFiles(files, coords?.pos ?? view.state.selection.to);
         return true;

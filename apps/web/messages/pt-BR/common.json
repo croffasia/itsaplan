@@ -260,6 +260,7 @@
     "insertImage": "Inserir imagem",
     "insertNamed": "Inserir {name}",
     "noImages": "Nenhuma imagem anexada ainda. Envie uma pelo painel de Anexos, ou solte-a direto no editor.",
+    "filesNotAllowed": "Não é possível adicionar arquivos aqui.",
     "image": "Imagem",
     "linkPreview": "Prévia do link",
     "personCard": "Cartão da pessoa",

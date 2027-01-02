@@ -260,6 +260,7 @@
     "insertImage": "插入圖片",
     "insertNamed": "插入 {name}",
     "noImages": "暫無已附加圖片。請從附件面板上傳，或直接拖入編輯器。",
+    "filesNotAllowed": "此處無法新增檔案。",
     "image": "圖片",
     "linkPreview": "連結預覽",
     "personCard": "人員卡片",

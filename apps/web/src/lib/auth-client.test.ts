@@ -28,6 +28,7 @@ const replacedGlobals = [
   'document',
   'navigator',
   'localStorage',
+  'sessionStorage',
   'Event',
   'fetch',
 ] as const;
@@ -181,6 +182,33 @@ describe('signOut', () => {
 
     assert.equal(dom.window.localStorage.getItem(draftKey), null);
     assert.equal(dom.window.localStorage.getItem('theme'), 'dark');
+  });
+
+  it('drops the unsaved Docs pages kept in this browser', async () => {
+    for (const name of ['localStorage', 'sessionStorage'] as const) {
+      Object.defineProperty(globalThis, name, { configurable: true, value: dom.window[name] });
+    }
+    const draftKey = 'itsaplan:document-draft:u-ana:MKT:1';
+    const stepsKey = 'document-steps:u-ana:MKT:1';
+    dom.window.localStorage.setItem(draftKey, '{}');
+    dom.window.sessionStorage.setItem(stepsKey, '{}');
+
+    await signOut();
+
+    assert.equal(dom.window.localStorage.getItem(draftKey), null);
+    assert.equal(dom.window.sessionStorage.getItem(stepsKey), null);
+  });
+
+  it('takes the unread count off the app icon', async () => {
+    let cleared = false;
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { clearAppBadge: async () => (cleared = true) },
+    });
+
+    await signOut();
+
+    assert.equal(cleared, true);
   });
 
   it('drops the push subscription of this browser even when the api cannot be reached', async () => {

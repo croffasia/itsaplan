@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 import { ApiError } from '@/lib/api/core/client';
+import { DOCUMENT_DRAFT_PREFIX } from '@/utils/documentDrafts';
 import { uuid } from '@/utils/uuid';
 import { useUpdateDocument } from '../services/documents.service';
 
@@ -18,7 +19,7 @@ interface StoredDocumentDraft {
 }
 
 function draftStorageKey(spaceKey: string, documentId: number, userId: string) {
-  return `itsaplan:document-draft:${userId}:${spaceKey}:${documentId}`;
+  return `${DOCUMENT_DRAFT_PREFIX}${userId}:${spaceKey}:${documentId}`;
 }
 
 function storedDraft(value: string | null): StoredDocumentDraft | null {

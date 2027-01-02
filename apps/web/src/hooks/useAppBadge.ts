@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSyncSubscribe } from '@/context/syncContext';
 import { getUnreadCount } from '@/lib/api/endpoints/notifications';
 import { qk } from '@/services/queryKeys';
+import { clearAppBadge } from '@/utils/appBadge';
 import { revScope } from '@/utils/revScopes';
 
 // Shows the signed-in user's unread notifications, across every workspace, on the app
@@ -27,8 +28,8 @@ export function useAppBadge() {
 
   useEffect(() => {
     if (!supported || unread == null) return;
-    const update = unread > 0 ? navigator.setAppBadge(unread) : navigator.clearAppBadge();
+    if (unread === 0) return clearAppBadge();
     // A browser may refuse the badge (no permission, not installed); the app works on.
-    update.catch(() => {});
+    navigator.setAppBadge(unread).catch(() => {});
   }, [supported, unread]);
 }

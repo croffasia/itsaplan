@@ -32,6 +32,7 @@ let replaced: string[];
 // LegacyRedirect may replace the path again on a later render, always with the same one.
 const targets = () => [...new Set(replaced)];
 let lists: Record<string, unknown>;
+let failing: Set<string>;
 
 beforeEach(() => {
   originals = new Map(
@@ -42,6 +43,7 @@ beforeEach(() => {
   replaced = [];
   // The workspace is stored as the last one opened already, so the route saves nothing.
   lists = { '/workspaces': [workspace], '/account/preferences': { lastWorkspaceId: 1 } };
+  failing = new Set();
   Object.defineProperties(globalThis, {
     window: { configurable: true, value: dom.window },
     document: { configurable: true, value: dom.window.document },
@@ -50,8 +52,11 @@ beforeEach(() => {
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
     fetch: {
       configurable: true,
-      value: async (input: string | URL | Request) =>
-        Response.json(lists[new URL(String(input)).pathname] ?? []),
+      value: async (input: string | URL | Request) => {
+        const { pathname } = new URL(String(input));
+        if (failing.has(pathname)) return Response.json({ error: 'Unavailable' }, { status: 500 });
+        return Response.json(lists[pathname] ?? []);
+      },
     },
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -119,4 +124,13 @@ it('leaves a path under the current slug in place', async () => {
 
   assert.deepEqual(replaced, []);
   assert.equal(document.body.textContent, 'page');
+});
+
+it('says a list a legacy path needs could not be loaded instead of loading forever', async () => {
+  failing.add('/projects');
+
+  await renderAt('/MKT-42');
+
+  assert.deepEqual(replaced, []);
+  assert.ok(document.body.textContent?.includes(common.loadFailed.title));
 });

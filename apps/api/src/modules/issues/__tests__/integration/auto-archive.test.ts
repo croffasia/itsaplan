@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, issue } from '@repo/db';
+import { db, issue, issueActivity } from '@repo/db';
 import { eq, sql } from 'drizzle-orm';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -7,8 +7,8 @@ import { resetDb } from '#tests/helpers/db';
 import { sweepStaleIssues } from '../../auto-archive';
 
 // The sweep the api runs in the background. Inactivity is the whole point of it, and
-// no route can move an issue's updated_at into the past, so that one field is set
-// directly; everything else goes through the API.
+// no route can move an issue's updated_at or its feed entries into the past, so those
+// are set directly; everything else goes through the API.
 
 async function setup() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -30,11 +30,11 @@ async function addIssue(api: ReturnType<typeof authedApi>, columnId: number, tit
   return created.id;
 }
 
-function backdate(issueId: number, days: number) {
-  return db
-    .update(issue)
-    .set({ updatedAt: sql`now() - make_interval(days => ${days})` })
-    .where(eq(issue.id, issueId));
+// The issue as if nothing had happened to it for `days`: no edit and no feed entry.
+async function backdate(issueId: number, days: number) {
+  const past = sql`now() - make_interval(days => ${days})`;
+  await db.update(issue).set({ updatedAt: past }).where(eq(issue.id, issueId));
+  await db.update(issueActivity).set({ createdAt: past }).where(eq(issueActivity.issueId, issueId));
 }
 
 describe('auto-archive sweep', () => {
@@ -83,6 +83,35 @@ describe('auto-archive sweep', () => {
 
     expect((await api.issues({ issueId: recent }).get()).data!.archivedAt).toBeNull();
     expect((await api.issues({ issueId: open }).get()).data!.archivedAt).toBeNull();
+  });
+
+  it('counts a comment as activity until it is older than the threshold', async () => {
+    const { api, doneId } = await setup();
+    const issueId = await addIssue(api, doneId, 'Shipped');
+    await backdate(issueId, 20);
+    await api.issues({ issueId }).comments.post({ body: 'Still checking the rollout' });
+
+    expect(await sweepStaleIssues()).toBe(0);
+    expect((await api.issues({ issueId }).get()).data!.archivedAt).toBeNull();
+
+    await backdate(issueId, 20);
+    expect(await sweepStaleIssues()).toBe(1);
+  });
+
+  it('counts an edited comment and a work log as activity', async () => {
+    const { api, doneId } = await setup();
+    const commented = await addIssue(api, doneId, 'Commented');
+    const comment = (await api.issues({ issueId: commented }).comments.post({ body: 'Draft' }))
+      .data!;
+    await backdate(commented, 20);
+    await api.comments({ commentId: comment.id }).patch({ body: 'Final' });
+    const logged = await addIssue(api, doneId, 'Logged');
+    await backdate(logged, 20);
+    await api
+      .issues({ issueId: logged })
+      .worklogs.post({ minutes: 30, spentOn: new Date().toISOString().slice(0, 10) });
+
+    expect(await sweepStaleIssues()).toBe(0);
   });
 
   it('leaves the issues of an archived project', async () => {

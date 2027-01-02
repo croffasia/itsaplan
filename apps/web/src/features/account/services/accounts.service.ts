@@ -4,7 +4,13 @@ import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/services/queryKeys';
 import { useAuthConfigQuery } from '@/services/authConfig.service';
-import { accountInfo, linkSocial, listAccounts, unlinkAccount } from '@/lib/auth-client';
+import {
+  accountInfo,
+  linkSocial,
+  listAccounts,
+  requestPasswordReset,
+  unlinkAccount,
+} from '@/lib/auth-client';
 
 // Data for the Accounts page: the sign-in providers connected to the account, read
 // and changed through better-auth (so its baseURL and the session cookie are reused).
@@ -65,6 +71,22 @@ export function useDisconnectProvider() {
   });
 }
 
+// Mails the account a link to set its password. better-auth's reset creates the password
+// when the account has none. The reset screen signs back in with it, since the reset ends
+// every session of the account.
+export function useSendSetPasswordLink() {
+  const t = useTranslations('account.accounts');
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const { error } = await requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/reset-password?email=${encodeURIComponent(email)}`,
+      });
+      if (error) throw new Error(error.message ?? t('setPasswordLinkFailed'));
+    },
+  });
+}
+
 // Whether this instance offers Google at all. The page hides the provider entirely
 // when an administrator has not configured it, rather than showing a button that
 // fails at Google.
@@ -72,9 +94,8 @@ export function useGoogleAvailable(): boolean {
   return useAuthConfigQuery().data?.google ?? false;
 }
 
-// The password credential counts as a sign-in method, so disconnecting the last
-// social provider is only safe when one exists. better-auth reports it as an account
-// with providerId 'credential'.
+// Whether the account has a password. better-auth reports it as an account with
+// providerId 'credential'. It is a way to sign in only while the instance accepts passwords.
 export function hasPasswordCredential(accounts: LinkedAccount[]): boolean {
   return accounts.some((a) => a.providerId === 'credential');
 }

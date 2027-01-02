@@ -12,6 +12,9 @@ The rules are in `packages/auth/AGENTS.md`.
   account, since a reset is how a stolen password is dealt with. The signed-in change-password
   form in the web app sends `revokeOtherSessions` for the same reason. Neither touches personal
   API keys or an MCP client's refresh tokens.
+- A reset also gives an account without a password its first one. The Accounts page mails this
+  reset link to an account whose only way in is Google. The page offers the link only while
+  password sign-in is on and a mail provider is set.
 
 ## User role
 

@@ -87,6 +87,7 @@ import {
   ChevronLeft,
   ArrowRight,
   PanelLeft,
+  RotateCcw,
   RotateCw,
   CircleMinus,
   CirclePlusIcon,
@@ -955,7 +956,7 @@ function PDFViewerToolbar({
                     disabled={controlsDisabled}
                     onClick={() => onRotate(-1)}
                   >
-                    <RotateCw className="size-4" />
+                    <RotateCcw className="size-4" />
                   </Button>
                 </ToolbarTooltip>
                 <ToolbarTooltip label={t('rotateClockwise')}>
@@ -967,7 +968,7 @@ function PDFViewerToolbar({
                     disabled={controlsDisabled}
                     onClick={() => onRotate(1)}
                   >
-                    <RotateCw className="size-4 -scale-x-100" />
+                    <RotateCw className="size-4" />
                   </Button>
                 </ToolbarTooltip>
               </div>

@@ -22,10 +22,15 @@ const MULTIPART_OPERATIONS = new Set([
 const PUBLIC_GET_PATHS = [
   /^\/$/,
   /^\/auth-config$/,
-  /^\/attachments\/\{publicId\}\/raw$/,
   /^\/avatars\/\{id\}\/raw$/,
   /^\/invites\/\{token\}$/,
   /^\/share\//,
+];
+
+const OPTIONAL_AUTH_GET_PATHS = [
+  /^\/me$/,
+  /^\/attachments\/\{publicId\}\/raw$/,
+  /^\/initiative-attachments\/\{publicId\}\/raw$/,
 ];
 
 const GIT_WEBHOOK_SECURITY: NonNullable<Operation['security']> = [
@@ -132,7 +137,7 @@ function normalizeOperationSecurity(operation: Operation, path: string, method: 
     operation.security = [];
     return;
   }
-  if (path === '/me' && method === 'get') {
+  if (method === 'get' && OPTIONAL_AUTH_GET_PATHS.some((pattern) => pattern.test(path))) {
     operation.security = [{}, { apiKey: [] }];
     return;
   }

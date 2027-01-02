@@ -5,10 +5,12 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { StorageSettings } from '@/lib/api/endpoints/settings';
 import SettingsCard from '@/components/common/page/SettingsCard';
+import SettingsRow from '@/components/common/page/SettingsRow';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import GodSectionPage from './components/GodSectionPage';
 import GodSettingsGate from './components/GodSettingsGate';
@@ -32,6 +34,7 @@ interface FormState {
   maxAvatarMb: string;
   attachmentMimeTypes: string;
   projectQuotaMb: string;
+  requireAttachmentAuth: boolean;
 }
 
 function settingsToForm(settings: StorageSettings): FormState {
@@ -42,6 +45,7 @@ function settingsToForm(settings: StorageSettings): FormState {
     // line is easier to read and edit than a comma-separated string.
     attachmentMimeTypes: settings.attachmentMimeTypes.join('\n'),
     projectQuotaMb: String(settings.projectQuotaMb),
+    requireAttachmentAuth: settings.requireAttachmentAuth,
   };
 }
 
@@ -72,6 +76,7 @@ function StorageForm({ settings }: { settings: FormState }) {
         maxAttachmentMb,
         maxAvatarMb,
         projectQuotaMb,
+        requireAttachmentAuth: form.requireAttachmentAuth,
         attachmentMimeTypes: form.attachmentMimeTypes
           .split('\n')
           .map((line) => line.trim())
@@ -97,6 +102,22 @@ function StorageForm({ settings }: { settings: FormState }) {
       }
     >
       <div className="space-y-8">
+        <SettingsSection title={t('access')}>
+          <SettingsCard>
+            <SettingsRow
+              title={t('requireAttachmentAuth')}
+              description={t('requireAttachmentAuthHint')}
+              control={
+                <Switch
+                  id="storage-require-attachment-auth"
+                  checked={form.requireAttachmentAuth}
+                  onCheckedChange={(checked) => set({ requireAttachmentAuth: checked })}
+                />
+              }
+            />
+          </SettingsCard>
+        </SettingsSection>
+
         <SettingsSection title={t('fileSize')} description={t('fileSizeHint')}>
           <SettingsCard className="grid gap-6 p-4 sm:grid-cols-2">
             <div className="space-y-1.5">

@@ -62,6 +62,8 @@ export interface StorageSettings {
   attachmentMimeTypes: string[];
   // Stored attachment bytes allowed per project, in MB. 0 means unlimited.
   projectQuotaMb: number;
+  // Require project or initiative read access to download issue and initiative attachments.
+  requireAttachmentAuth: boolean;
 }
 
 export type StorageSettingsPatch = Partial<StorageSettings>;

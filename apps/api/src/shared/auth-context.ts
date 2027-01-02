@@ -13,12 +13,10 @@ import { HttpError } from './lib';
 import { countKeyRequests } from './key-rate-limit';
 import { getActingUser, getMcpClientRequest, getMcpOAuthToken } from './mcp-request';
 
-// GET routes that need no session. The raw attachment and avatar bytes routes
-// must work in <img>/<video> and external fetches. The invite lookup
-// (`GET /invites/:token`) renders the accept screen for a logged-out invitee, who
-// signs up from there; only accept/reject (POST) require a session. Every `/share/`
-// GET renders a public read-only shared issue or view, keyed by an unguessable
-// token. All ids are unguessable.
+// GET routes that may run without a session. Raw issue and initiative attachment
+// routes still enforce access in their handlers when storage.requireAttachmentAuth is on.
+// Avatars stay public, `/invites/:token` renders the accept screen for a logged-out
+// invitee, and `/share/*` routes authorize by an unguessable share token.
 const PUBLIC_GET =
   /^\/attachments\/[^/]+\/raw$|^\/initiative-attachments\/[^/]+\/raw$|^\/avatars\/[^/]+\/raw$|^\/invites\/[^/]+$|^\/share\//;
 

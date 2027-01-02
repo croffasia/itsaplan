@@ -3,6 +3,7 @@ import {
   db,
   documentAsset,
   issue,
+  issueAttachment,
   projectColumn,
   projectDocument,
   projectView,
@@ -50,6 +51,12 @@ import {
   type DocumentSpace,
 } from '#modules/documents/space';
 import { getLimits } from '#shared/limits';
+import {
+  embedsIssueAttachment,
+  issueAttachmentIdsByIssue,
+  rewriteIssueAttachmentUrls,
+  sharedAttachmentPrefix,
+} from './attachments';
 
 // Public read-only sharing: an issue, a saved view or a document carries an unguessable
 // share_token that, when set, makes it readable without a session through the
@@ -159,6 +166,55 @@ function redactIssue<T extends IssueRow>(row: T): T {
   };
 }
 
+const REWRITTEN_ACTIVITY_ACTIONS = new Set(['description', 'field']);
+
+function rewriteSide(
+  side: FeedItemRow['payload']['to'],
+  rewrite: (text: string) => string,
+): FeedItemRow['payload']['to'] {
+  if (!side || typeof side.value !== 'string') return side;
+  const next = rewrite(side.value);
+  return next === side.value ? side : { ...side, value: next };
+}
+
+function rewriteFeedItem(item: FeedItemRow, rewrite: (text: string) => string): FeedItemRow {
+  if (item.body) return { ...item, body: rewrite(item.body) };
+  if (!item.action || !REWRITTEN_ACTIVITY_ACTIONS.has(item.action)) return item;
+  const from = rewriteSide(item.payload.from, rewrite);
+  const to = rewriteSide(item.payload.to, rewrite);
+  if (from === item.payload.from && to === item.payload.to) return item;
+  const payload = { ...item.payload };
+  if (from !== item.payload.from) payload.from = from;
+  if (to !== item.payload.to) payload.to = to;
+  return { ...item, payload };
+}
+
+function feedItemEmbedsAttachment(item: FeedItemRow, publicId: string): boolean {
+  if (item.body && embedsIssueAttachment(item.body, publicId)) return true;
+  if (!item.action || !REWRITTEN_ACTIVITY_ACTIONS.has(item.action)) return false;
+  return (
+    (typeof item.payload.from?.value === 'string' &&
+      embedsIssueAttachment(item.payload.from.value, publicId)) ||
+    (typeof item.payload.to?.value === 'string' &&
+      embedsIssueAttachment(item.payload.to.value, publicId))
+  );
+}
+
+async function issueAttachmentShownInShare(
+  issueId: number,
+  description: string,
+  extended: boolean,
+  publicId: string,
+): Promise<boolean> {
+  if (embedsIssueAttachment(description, publicId)) return true;
+  if (!extended) return false;
+  const [fields, feed] = await Promise.all([getIssueFieldValues(issueId), issueFeed(issueId)]);
+  if (fields.some((f) => typeof f.value === 'string' && embedsIssueAttachment(f.value, publicId))) {
+    return true;
+  }
+  return feed.some((item) => feedItemEmbedsAttachment(item, publicId));
+}
+
 // The read-only feed shows the newest activity; a public share never paginates,
 // so it is capped at listFeed's max page (100). An issue with more than that
 // shows its latest 100 entries. Reactions are left out: they name members who wrote
@@ -182,35 +238,54 @@ async function issueBundle(
     keepShareToken,
     extended,
     onlyIssueIds,
-  }: { keepShareToken: boolean; extended: boolean; onlyIssueIds?: Set<number> },
+    shareAttachmentsPrefix,
+  }: {
+    keepShareToken: boolean;
+    extended: boolean;
+    onlyIssueIds?: Set<number>;
+    shareAttachmentsPrefix: string;
+  },
 ): Promise<SharedIssueBundle> {
   const project = await getProjectById(issueRow.projectId);
   if (!project) throw new Error('project missing for shared issue');
   const withParent = onlyIssueIds !== undefined;
-  const [scaffold, fields, feed, links, parent, subtasks] = await Promise.all([
+  const [scaffold, fields, feed, links, parent, subtasks, attachmentsByIssue] = await Promise.all([
     buildScaffold(project, extended),
     extended ? getIssueFieldValues(issueRow.id) : [],
     extended ? issueFeed(issueRow.id) : [],
     listIssueLinks(issueRow.id),
     withParent ? getParentRef(issueRow.parentId) : null,
     listSubtasks(issueRow.id),
+    issueAttachmentIdsByIssue([issueRow.id]),
   ]);
+  const attachmentIds = attachmentsByIssue.get(issueRow.id) ?? new Set<string>();
+  const rewrite = (text: string) =>
+    rewriteIssueAttachmentUrls(text, shareAttachmentsPrefix, attachmentIds);
   const shown = (id: number) => !onlyIssueIds || onlyIssueIds.has(id);
   // The issues it names keep their assignee private too, as redactIssue does.
   const visibleRef = (ref: IssueRef): IssueRef =>
     extended ? ref : { ...ref, assigneeUserId: null };
   const shownParent = parent && shown(parent.id) ? visibleRef(parent) : null;
   const visible = extended ? issueRow : redactIssue(issueRow);
+  const rewrittenFeed = (withParent ? feed : feed.filter((item) => item.action !== 'parent')).map(
+    (item) => rewriteFeedItem(item, rewrite),
+  );
   return {
     project: scaffold,
     issue: {
       ...visible,
+      description: rewrite(visible.description),
+      fieldValues: visible.fieldValues.map((f) =>
+        typeof f.value === 'string' ? { ...f, value: rewrite(f.value) } : f,
+      ),
       parentId: withParent ? visible.parentId : null,
       shareToken: keepShareToken ? issueRow.shareToken : null,
       shareExtended: keepShareToken && issueRow.shareExtended,
       // The repository may be private.
       source: null,
-      fields,
+      fields: fields.map((f) =>
+        typeof f.value === 'string' ? { ...f, value: rewrite(f.value) } : f,
+      ),
       links: links
         .filter((link) => shown(link.issue.id))
         .map((link) => ({ ...link, issue: visibleRef(link.issue) })),
@@ -219,7 +294,7 @@ async function issueBundle(
       // A public page names the direct parent only, not the issues above it.
       ancestors: shownParent ? [shownParent] : [],
     },
-    feed: withParent ? feed : feed.filter((item) => item.action !== 'parent'),
+    feed: rewrittenFeed,
   };
 }
 
@@ -375,6 +450,7 @@ export async function getSharedIssue(token: string): Promise<SharedIssueBundle |
   return issueBundle(issueRow, {
     keepShareToken: true,
     extended: issueRow.shareExtended,
+    shareAttachmentsPrefix: sharedAttachmentPrefix('issue', token),
   });
 }
 
@@ -410,7 +486,11 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
   for (const row of visible)
     if (row.parentId !== null)
       subtaskCounts.set(row.parentId, (subtaskCounts.get(row.parentId) ?? 0) + 1);
-  const cards = await attachBoardLinks(visible, [project.id]);
+  const [cards, attachmentsByIssue] = await Promise.all([
+    attachBoardLinks(visible, [project.id]),
+    issueAttachmentIdsByIssue(visible.map((i) => i.id)),
+  ]);
+  const prefix = sharedAttachmentPrefix('view', token);
   return {
     project: scaffold,
     // The filters stay on the server: they can name assignees, labels and custom
@@ -423,16 +503,26 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
       extended: view.shareExtended,
     },
     // A shared board never leaks its issues' own individual share tokens.
-    issues: cards.map((i) => ({
-      ...(view.shareExtended ? i : redactIssue(i)),
-      shareToken: null,
-      // The repository may be private.
-      source: null,
-      links: i.links.filter((link) => shown.has(link.issueId)),
-      subtaskCount: subtaskCounts.get(i.id) ?? 0,
-      // Checklists stay private on a public board.
-      checklists: [],
-    })),
+    issues: cards.map((i) => {
+      const base = view.shareExtended ? i : redactIssue(i);
+      const ids = attachmentsByIssue.get(i.id);
+      const rewrite = (text: string) =>
+        ids ? rewriteIssueAttachmentUrls(text, prefix, ids) : text;
+      return {
+        ...base,
+        description: rewrite(base.description),
+        fieldValues: base.fieldValues.map((f) =>
+          typeof f.value === 'string' ? { ...f, value: rewrite(f.value) } : f,
+        ),
+        shareToken: null,
+        // The repository may be private.
+        source: null,
+        links: i.links.filter((link) => shown.has(link.issueId)),
+        subtaskCount: subtaskCounts.get(i.id) ?? 0,
+        // Checklists stay private on a public board.
+        checklists: [],
+      };
+    }),
   };
 }
 
@@ -464,6 +554,7 @@ export async function getSharedViewIssue(
     keepShareToken: false,
     extended: rows[0].extended,
     onlyIssueIds: new Set(shown.map((i) => i.id)),
+    shareAttachmentsPrefix: sharedAttachmentPrefix('view', token),
   });
 }
 
@@ -792,6 +883,7 @@ export async function getSharedDocumentIssue(
     keepShareToken: false,
     extended: false,
     onlyIssueIds: new Set(named.map((row) => row.id)),
+    shareAttachmentsPrefix: sharedAttachmentPrefix('document', token),
   });
 }
 
@@ -870,6 +962,126 @@ export async function getSharedDocumentAsset(
       ),
     );
   return rows[0] ?? null;
+}
+
+export interface SharedFileObject {
+  s3Key: string;
+  contentType: string;
+  filename: string;
+}
+
+// An attachment shown on a shared issue, or null. Without `extended` only files embedded
+// in the description are served; with `extended`, custom fields and the returned feed count too.
+export async function getSharedIssueAttachment(
+  token: string,
+  publicId: string,
+): Promise<SharedFileObject | null> {
+  const [row] = await db
+    .select({
+      issueId: issue.id,
+      projectId: issue.projectId,
+      extended: issue.shareExtended,
+      description: issue.description,
+      s3Key: issueAttachment.s3Key,
+      contentType: issueAttachment.contentType,
+      filename: issueAttachment.filename,
+    })
+    .from(issueAttachment)
+    .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
+    .where(
+      and(
+        eq(issueAttachment.publicId, publicId),
+        eq(issueAttachment.internal, false),
+        eq(issue.shareToken, token),
+        activeShare(issue.shareExpiresAt),
+      ),
+    );
+  if (!row || !(await projectSharingEnabled(row.projectId))) return null;
+  if (!(await issueAttachmentShownInShare(row.issueId, row.description, row.extended, publicId))) {
+    return null;
+  }
+  return { s3Key: row.s3Key, contentType: row.contentType, filename: row.filename };
+}
+
+// An attachment shown on an issue in a shared view, or null.
+export async function getSharedViewAttachment(
+  token: string,
+  publicId: string,
+): Promise<SharedFileObject | null> {
+  const [view] = await db
+    .select({
+      projectId: projectView.projectId,
+      filters: projectView.filters,
+      extended: projectView.shareExtended,
+    })
+    .from(projectView)
+    .where(sharedViewByToken(token));
+  if (!view || !(await projectSharingEnabled(view.projectId))) return null;
+  const [row] = await db
+    .select({
+      issueId: issue.id,
+      description: issue.description,
+      s3Key: issueAttachment.s3Key,
+      contentType: issueAttachment.contentType,
+      filename: issueAttachment.filename,
+    })
+    .from(issueAttachment)
+    .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
+    .where(
+      and(
+        eq(issueAttachment.publicId, publicId),
+        eq(issueAttachment.internal, false),
+        eq(issue.projectId, view.projectId),
+      ),
+    );
+  if (!row) return null;
+  if (!view.extended && !embedsIssueAttachment(row.description, publicId)) return null;
+  const project = await getProjectById(view.projectId);
+  if (!project) return null;
+  const [columns, issues] = await Promise.all([listColumns(project.id), listIssues(project)]);
+  const shown = applyFilters(issues, view.filters, columns);
+  if (!shown.some((item) => item.id === row.issueId)) return null;
+  if (
+    view.extended &&
+    !(await issueAttachmentShownInShare(row.issueId, row.description, true, publicId))
+  ) {
+    return null;
+  }
+  return { s3Key: row.s3Key, contentType: row.contentType, filename: row.filename };
+}
+
+// An attachment of an issue that a shared document opens (includeIssues on), or null.
+export async function getSharedDocumentAttachment(
+  token: string,
+  publicId: string,
+): Promise<SharedFileObject | null> {
+  const shared = await sharedDocumentPages(token);
+  const project = shared?.project;
+  if (!shared?.includeIssues || !project) return null;
+  const [row] = await db
+    .select({
+      sequenceNumber: issue.sequenceNumber,
+      description: issue.description,
+      s3Key: issueAttachment.s3Key,
+      contentType: issueAttachment.contentType,
+      filename: issueAttachment.filename,
+    })
+    .from(issueAttachment)
+    .innerJoin(issue, eq(issue.id, issueAttachment.issueId))
+    .where(
+      and(
+        eq(issueAttachment.publicId, publicId),
+        eq(issueAttachment.internal, false),
+        eq(issue.projectId, project.id),
+      ),
+    );
+  if (!row || !embedsIssueAttachment(row.description, publicId)) return null;
+  const sequences = await sequencesOfShare(
+    project.key,
+    shared.pages.map((page) => page.id),
+  );
+  if (!sequences.includes(row.sequenceNumber)) return null;
+  return { s3Key: row.s3Key, contentType: row.contentType, filename: row.filename };
 }
 
 // --- Project overview ------------------------------------------------------------

@@ -50,40 +50,121 @@ describe('public media proxy', () => {
     );
   });
 
-  it('serves an asset of a shared document through its token', async () => {
+  it('serves shared document assets and shared issue attachments without forwarding cookies', async () => {
     process.env.SERVICE_URL_API = 'http://api:3000';
-    let target = '';
-    globalThis.fetch = (async (input: string | URL | Request) => {
-      target = String(input);
+    const calls: { url: string; headers: HeadersInit | undefined }[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(input), headers: init?.headers });
       return new Response('asset');
     }) as typeof fetch;
     const TOKEN = '0f8b8c1e-2d3a-4b5c-9d6e-7f8091a2b3c4';
-    const response = await get(['share', 'document', TOKEN, 'assets', PUBLIC_ID, 'raw']);
-    assert.equal(response.status, 200);
-    assert.equal(target, `http://api:3000/share/document/${TOKEN}/assets/${PUBLIC_ID}/raw`);
+    const paths = [
+      ['share', 'document', TOKEN, 'assets', PUBLIC_ID, 'raw'],
+      ['share', 'issue', TOKEN, 'attachments', PUBLIC_ID, 'raw'],
+      ['share', 'view', TOKEN, 'attachments', PUBLIC_ID, 'raw'],
+      ['share', 'document', TOKEN, 'attachments', PUBLIC_ID, 'raw'],
+    ];
+    for (const path of paths) {
+      const response = await GET(
+        new Request('https://plan.test/media/example', {
+          headers: { cookie: 'session=secret', 'if-none-match': 'v0' },
+        }),
+        { params: Promise.resolve({ path }) },
+      );
+      assert.equal(response.status, 200, path.join('/'));
+    }
+    assert.deepEqual(
+      calls.map((c) => c.url),
+      paths.map((p) => `http://api:3000/${p.join('/')}`),
+    );
+    for (const call of calls) assert.deepEqual(call.headers, { 'if-none-match': 'v0' });
   });
 
-  it('streams the exact media endpoint with the query and the cache validator', async () => {
+  it('does not forward cookies for avatars', async () => {
     process.env.SERVICE_URL_API = 'http://api:3000';
-    let capturedInput = '';
     let capturedInit: RequestInit | undefined;
-    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-      capturedInput = String(input);
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
       capturedInit = init;
-      return new Response('image', {
-        headers: { 'content-type': 'image/png', 'x-private': 'drop-me' },
-      });
+      return new Response('avatar', { headers: { 'content-type': 'image/png' } });
     }) as typeof fetch;
-    const response = await GET(
-      new Request('https://plan.test/media/example?download=1', {
-        headers: { cookie: 'session=value', 'if-none-match': 'v0' },
+    await GET(
+      new Request('https://plan.test/media/example', {
+        headers: { cookie: 'session=secret', 'if-none-match': 'v0' },
       }),
-      { params: Promise.resolve({ path: ['attachments', PUBLIC_ID, 'raw'] }) },
+      { params: Promise.resolve({ path: ['avatars', PUBLIC_ID, 'raw'] }) },
     );
-    assert.equal(capturedInput, `http://api:3000/attachments/${PUBLIC_ID}/raw?download=1`);
     assert.deepEqual(capturedInit?.headers, { 'if-none-match': 'v0' });
-    assert.equal(capturedInit?.redirect, 'error');
-    assert.equal(response.headers.get('content-type'), 'image/png');
-    assert.equal(response.headers.get('x-private'), null);
+  });
+
+  it('forwards cookies for issue and initiative attachments and keeps error responses private', async () => {
+    process.env.SERVICE_URL_API = 'http://api:3000';
+    for (const root of ['attachments', 'initiative-attachments']) {
+      let capturedInput = '';
+      let capturedInit: RequestInit | undefined;
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        capturedInput = String(input);
+        capturedInit = init;
+        return new Response('image', {
+          headers: {
+            'content-type': 'image/png',
+            'cache-control': 'private, no-cache',
+            vary: 'Cookie, X-Api-Key, Authorization',
+            'x-private': 'drop-me',
+          },
+        });
+      }) as typeof fetch;
+      const response = await GET(
+        new Request('https://plan.test/media/example?download=1', {
+          headers: { cookie: 'session=value', 'if-none-match': 'v0', authorization: 'Bearer x' },
+        }),
+        { params: Promise.resolve({ path: [root, PUBLIC_ID, 'raw'] }) },
+      );
+      assert.equal(capturedInput, `http://api:3000/${root}/${PUBLIC_ID}/raw?download=1`);
+      assert.deepEqual(capturedInit?.headers, { cookie: 'session=value', 'if-none-match': 'v0' });
+      assert.equal(capturedInit?.redirect, 'error');
+      assert.equal(response.headers.get('content-type'), 'image/png');
+      assert.equal(response.headers.get('cache-control'), 'private, no-cache');
+      assert.equal(response.headers.get('vary'), 'Cookie, X-Api-Key, Authorization');
+      assert.equal(response.headers.get('x-private'), null);
+    }
+
+    globalThis.fetch = (async () => new Response(null, { status: 401 })) as typeof fetch;
+    const denied = await GET(new Request('https://plan.test/media/example'), {
+      params: Promise.resolve({ path: ['attachments', PUBLIC_ID, 'raw'] }),
+    });
+    assert.equal(denied.status, 401);
+    assert.equal(denied.headers.get('cache-control'), 'private, no-store');
+    assert.equal(denied.headers.get('vary'), 'Cookie');
+
+    // Upstream CORS responses already set Vary: Origin; Cookie must still be merged in.
+    globalThis.fetch = (async () =>
+      new Response(null, { status: 401, headers: { vary: 'Origin' } })) as typeof fetch;
+    const deniedWithCors = await GET(new Request('https://plan.test/media/example'), {
+      params: Promise.resolve({ path: ['attachments', PUBLIC_ID, 'raw'] }),
+    });
+    assert.equal(deniedWithCors.status, 401);
+    assert.equal(deniedWithCors.headers.get('cache-control'), 'private, no-store');
+    assert.equal(deniedWithCors.headers.get('vary'), 'Origin, Cookie');
+
+    globalThis.fetch = (async () =>
+      new Response(null, {
+        status: 403,
+        headers: { vary: 'Origin, Accept-Encoding' },
+      })) as typeof fetch;
+    const forbiddenWithVary = await GET(new Request('https://plan.test/media/example'), {
+      params: Promise.resolve({ path: ['initiative-attachments', PUBLIC_ID, 'raw'] }),
+    });
+    assert.equal(forbiddenWithVary.status, 403);
+    assert.equal(forbiddenWithVary.headers.get('vary'), 'Origin, Accept-Encoding, Cookie');
+
+    globalThis.fetch = (async () =>
+      new Response('image', {
+        status: 200,
+        headers: { 'content-type': 'image/png', vary: 'origin, cookie' },
+      })) as typeof fetch;
+    const alreadyVaried = await GET(new Request('https://plan.test/media/example'), {
+      params: Promise.resolve({ path: ['attachments', PUBLIC_ID, 'raw'] }),
+    });
+    assert.equal(alreadyVaried.headers.get('vary'), 'origin, cookie');
   });
 });

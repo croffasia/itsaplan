@@ -289,6 +289,37 @@ export function attachmentEtag(s3Key: string): string {
   return `"${createHash('sha256').update(s3Key).digest('base64url').slice(0, 22)}"`;
 }
 
+const PRIVATE_VARY_TOKENS = ['Cookie', 'X-Api-Key', 'Authorization'] as const;
+const PRIVATE_VARY = PRIVATE_VARY_TOKENS.join(', ');
+const PRIVATE_RAW_ATTACHMENT_PATH =
+  /^\/(?:attachments|initiative-attachments|chat-attachments)\/[^/]+\/raw\/?$|^\/documents\/[^/]+\/assets\/[^/]+\/raw\/?$/;
+
+export function isPrivateRawAttachmentPath(path: string): boolean {
+  return PRIVATE_RAW_ATTACHMENT_PATH.test(path);
+}
+
+// Preserves any Vary tokens already set by CORS so error responses stay uncacheable per caller.
+export function applyPrivateErrorHeaders(
+  headers: Record<string, string | number | undefined>,
+): void {
+  headers['cache-control'] = 'private, no-store';
+  const current = String(headers.vary ?? headers.Vary ?? '');
+  delete headers.Vary;
+  const existing = current
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const seen = new Set(existing.map((part) => part.toLowerCase()));
+  if (seen.has('*')) {
+    headers.vary = '*';
+    return;
+  }
+  for (const token of PRIVATE_VARY_TOKENS) {
+    if (!seen.has(token.toLowerCase())) existing.push(token);
+  }
+  headers.vary = existing.join(', ');
+}
+
 export const INLINE_IMAGE = /^image\/(png|jpe?g|gif|webp|avif|bmp)$/i;
 const INLINE_MEDIA = /^(video|audio)\/[\w.+-]+$/i;
 
@@ -298,6 +329,7 @@ export function attachmentResponseHeaders(input: {
   contentLength?: number;
   etag: string;
   download: boolean;
+  private?: boolean;
 }): Record<string, string> {
   // An inline file is sent with its bare media type: a browser reads the last type of
   // a comma-separated value, so a stored `image/png, text/html` would render as HTML.
@@ -310,6 +342,7 @@ export function attachmentResponseHeaders(input: {
     'Cache-Control': 'private, no-cache',
     ETag: input.etag,
   };
+  if (input.private) headers.Vary = PRIVATE_VARY;
   if (input.contentLength !== undefined) headers['Content-Length'] = String(input.contentLength);
   if (!inline) headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
   return headers;
@@ -363,25 +396,30 @@ function stripMarkdownLinks(text: string, publicId: string): string {
   return kept + text.slice(copied);
 }
 
-// The body of a public raw-download route. The bytes behind a publicId can be
-// replaced, so the response is revalidated instead of cached for good: every write
-// stores the file under a key with a fresh uuid, so a digest of the key changes
-// with the bytes. It is the digest, not the key, because these routes are public
-// and the key carries the project id, the owner id and the stored filename.
+// The body of a raw-download route. The bytes behind a publicId can be replaced, so
+// the response is revalidated instead of cached for good: every write stores the file
+// under a key with a fresh uuid, so a digest of the key changes with the bytes. It is
+// the digest, not the key, so the object key's ids and filename are never exposed.
 //
-// The bytes and their content type are attacker-controlled, and the routes are
-// public and same-origin as the planner UI, so serving an HTML or SVG file inline
-// would be stored XSS. attachmentResponseHeaders is what keeps them inert.
+// The bytes and their content type are attacker-controlled and same-origin as the UI,
+// so serving an HTML or SVG file inline would be stored XSS. attachmentResponseHeaders
+// is what keeps them inert.
 export async function attachmentObjectResponse(input: {
   s3Key: string;
   contentType: string;
   filename: string;
   request: Request;
   download: boolean;
+  private?: boolean;
 }): Promise<Response> {
   const etag = attachmentEtag(input.s3Key);
   if (input.request.headers.get('if-none-match') === etag) {
-    return new Response(null, { status: 304, headers: { ETag: etag } });
+    const headers: Record<string, string> = {
+      ETag: etag,
+      'Cache-Control': 'private, no-cache',
+    };
+    if (input.private) headers.Vary = PRIVATE_VARY;
+    return new Response(null, { status: 304, headers });
   }
 
   let obj;
@@ -398,6 +436,7 @@ export async function attachmentObjectResponse(input: {
       contentLength: obj.contentLength,
       etag,
       download: input.download,
+      private: input.private,
     }),
   });
 }

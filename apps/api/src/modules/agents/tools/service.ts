@@ -9,11 +9,13 @@ import {
   type ToolEffect,
   type ToolFile,
 } from '@repo/agent-tools';
+import { withOwnFiles } from '@repo/net';
 import { iso, HttpError, rethrowDuplicate } from '#shared/lib';
 import { decryptSecret } from '@repo/crypto';
 import { viewFileBytes } from '#modules/chat-attachments/service';
 import { holdToolCall } from '../approvals/gate';
 import { getCredentialById } from '../integrations/service';
+import { openOwnFile } from './own-files';
 import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './extension';
 
 // Data access for configured tools, shared by every project the team owns. A
@@ -297,7 +299,10 @@ export async function agentToolSet(
         inputSchema: tool.inputSchema,
         images: tool.returnsFile,
         runApproved: async (input) => {
-          const result = await tool.execute(row.credential, input);
+          const result = await withOwnFiles(
+            (path, as) => openOwnFile(agent.id, path, as),
+            () => tool.execute(row.credential, input),
+          );
           return tool.returnsFile ? viewFileBytes(result as ToolFile) : result;
         },
       });

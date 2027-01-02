@@ -120,9 +120,23 @@ page works in several projects at once.
 - The web dialog also stops a save when the service did not answer.
 - An internal agent gets its configured tools in runs and chat. An external agent gets them over
   MCP.
+- A configured tool opens an issue or initiative attachment as its agent, so the attachment rules in
+  [Access model](access-model.md) apply.
+- While `requireAttachmentAuth` is on, the access comes from these projects of the agent:
+  - Internal agent: the projects its run or chat reaches.
+  - External agent: the projects [MCP](#mcp) is on for.
+- An issue attachment opens when the issue's project is one of them. An initiative attachment opens
+  when the agent reads the initiative through one of them, such as any project of its lead team.
+- When a URL redirects to an attachment, the tool opens only what the link opens without sign-in.
+- For an approved call of a configured tool, the api checks the agent's role and the MCP switches at
+  the moment of the approval.
 
 ### Limitations
 
+- Facebook downloads a video itself. While `requireAttachmentAuth` is on, the tools that publish a
+  Facebook video or reel refuse an attachment url.
+- Kie downloads the input files of a task itself. While `requireAttachmentAuth` is on, Kie cannot
+  download an attachment.
 - A tool the instance cannot run, such as a tool of a removed integration, stays listed as
   unsupported. No agent gets it.
 

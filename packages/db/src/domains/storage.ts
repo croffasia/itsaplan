@@ -38,6 +38,9 @@ export interface StorageSettings {
   attachmentMimeTypes: string[];
   // Total stored attachment bytes allowed per project, in MB. 0 means unlimited.
   projectQuotaMb: number;
+  // Whether downloading issue and initiative attachments requires read access to the
+  // owning project or initiative. Off by default to keep raw attachment URLs public.
+  requireAttachmentAuth: boolean;
 }
 
 // Images, video, PDF, office documents and plain text formats. Executables,
@@ -66,6 +69,7 @@ export function defaultStorageSettings(): StorageSettings {
     maxAvatarMb: 5,
     attachmentMimeTypes: DEFAULT_ATTACHMENT_MIME_TYPES,
     projectQuotaMb: 50 * 1024,
+    requireAttachmentAuth: false,
   };
 }
 

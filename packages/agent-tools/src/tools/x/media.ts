@@ -16,7 +16,7 @@ async function download(url: string): Promise<Blob> {
     try {
       res = await pinnedFetch(current, {
         publicOnly: true,
-        ownFiles: true,
+        ownFiles: hop === 0 ? 'caller' : 'anyone',
         timeoutMs: 30_000,
         maxBytes: MAX_IMAGE_MB * 1024 * 1024,
       });

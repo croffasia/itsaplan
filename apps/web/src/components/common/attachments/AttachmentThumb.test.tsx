@@ -11,16 +11,11 @@ const imgSrc = (contentType: string) =>
   ).match(/<img[^>]* src="([^"]+)"/)?.[1];
 
 describe('AttachmentThumb', () => {
-  // The optimizer refuses SVG, so routing it there showed a broken thumbnail (#659).
-  it('shows an SVG from its own URL, not through the image optimizer', () => {
+  // Attachments can require the browser's session cookie, which the image optimizer
+  // does not forward (and the optimizer refuses SVG too).
+  it('loads attachment thumbnails directly from their URL rather than through the image optimizer', () => {
     assert.equal(imgSrc('image/svg+xml'), '/media/attachments/abc/raw');
     assert.equal(imgSrc('image/svg+xml; charset=utf-8'), '/media/attachments/abc/raw');
-  });
-
-  it('still sends other images through the optimizer', () => {
-    assert.match(
-      imgSrc('image/png') ?? '',
-      /^\/_next\/image\?url=%2Fmedia%2Fattachments%2Fabc%2Fraw/,
-    );
+    assert.equal(imgSrc('image/png'), '/media/attachments/abc/raw');
   });
 });

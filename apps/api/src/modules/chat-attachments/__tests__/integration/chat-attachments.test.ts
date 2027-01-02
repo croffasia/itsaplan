@@ -182,15 +182,27 @@ describe('chat attachments', () => {
     expect(String(raw.data)).toBe('Task\nOnly');
     expect(raw.response.headers.get('content-disposition')).toContain('attachment');
     expect(raw.response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(raw.response.headers.get('cache-control')).toBe('private, no-cache');
+    expect(raw.response.headers.get('vary')).toContain('Cookie');
 
-    expect((await api['chat-attachments'](file).raw.get()).status).toBe(401);
+    // Chat attachments stay restricted even while requireAttachmentAuth is off.
+    expect((await asOwner.god['storage-settings'].get()).data!.requireAttachmentAuth).toBe(false);
+    const anon = await api['chat-attachments'](file).raw.get();
+    expect(anon.status).toBe(401);
+    expect(anon.response.headers.get('cache-control')).toBe('private, no-store');
+    expect(anon.response.headers.get('vary')).toContain('Cookie');
     const outsider = authedApi((await signUpTestUser()).cookie);
-    expect((await outsider['chat-attachments'](file).raw.get()).status).toBe(403);
+    const forbidden = await outsider['chat-attachments'](file).raw.get();
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.response.headers.get('cache-control')).toBe('private, no-store');
+    expect(forbidden.response.headers.get('vary')).toContain('Cookie');
 
     const gone = await asOwner['chat-attachments']({
       publicId: '00000000-0000-0000-0000-000000000000',
     }).raw.get();
     expect(gone.status).toBe(404);
+    expect(gone.response.headers.get('cache-control')).toBe('private, no-store');
+    expect(gone.response.headers.get('vary')).toContain('Cookie');
   });
 
   // A malformed id reaching Postgres would answer 500 with the driver's message.

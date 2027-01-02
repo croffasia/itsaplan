@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { lookup } from 'node:dns/promises';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { isIP, type LookupFunction } from 'node:net';
@@ -99,18 +100,111 @@ interface UrlPolicy {
   // Public content never uses development or configured private-host exceptions.
   publicOnly?: boolean;
   // With publicOnly: also takes a file attached in this instance, whose address may be private.
-  ownFiles?: boolean;
+  ownFiles?: OwnFileAccess;
   signal?: AbortSignal;
 }
 
 const OWN_FILE = /^\/(?:initiative-)?attachments\/[0-9a-f-]{36}\/raw$/i;
 
-// The operator sets API_URL, and these paths answer anyone who has the link, so a fetch of
-// one reaches nothing that is not public already.
-function isOwnFile(url: URL): boolean {
+// The api path of a file attached in this instance, or null for any other URL. The operator sets
+// API_URL, and a fetch of one of these paths sends no credentials.
+function ownFilePath(url: URL): string | null {
   const api = (process.env.API_URL ?? '').replace(/\/+$/, '');
   const address = url.origin + url.pathname;
-  return api !== '' && address.startsWith(api) && OWN_FILE.test(address.slice(api.length));
+  if (api === '' || !address.startsWith(api)) return null;
+  const path = address.slice(api.length);
+  return OWN_FILE.test(path) ? path : null;
+}
+
+// Who a file of this instance is opened as: whoever the call works for, or anyone who has the link.
+export type OwnFileAccess = 'caller' | 'anyone';
+
+type OwnFileReader = (path: string, as: OwnFileAccess) => Promise<Response>;
+
+const ownFileReader = new AsyncLocalStorage<OwnFileReader>();
+
+// Runs `call` with `read` opening the files a fetch with ownFiles names, in place of a request
+// to API_URL: the api gives the access of whoever the call works for, which the URL cannot carry,
+// and may not reach its own public address.
+export function withOwnFiles<T>(read: OwnFileReader, call: () => Promise<T>): Promise<T> {
+  return ownFileReader.run(read, call);
+}
+
+// Whether the URL is a file of this instance that asks for sign-in, so that a service that
+// downloads the URL itself cannot open it. Throws when that cannot be told.
+export async function isClosedOwnFile(raw: string): Promise<boolean> {
+  const url = URL.parse(raw);
+  if (!url || ownFilePath(url) === null) return false;
+  const res = await pinnedFetch(raw, {
+    publicOnly: true,
+    ownFiles: 'anyone',
+    streamBody: true,
+    timeoutMs: 30_000,
+  });
+  await res.body?.cancel();
+  if (res.status >= 500) {
+    throw new Error(`Could not check if ${raw} opens without sign-in (status ${res.status}).`);
+  }
+  return res.status === 401;
+}
+
+function abortError(signal?: AbortSignal): Error {
+  const { name } = signal?.reason ?? {};
+  const error = new Error(name === 'TimeoutError' ? 'request timed out' : 'request aborted');
+  if (name) error.name = name;
+  return error;
+}
+
+// Waits for one step of an own file's read as long as a request waits for data.
+async function inTime<T>(step: Promise<T>, init: PinnedRequestInit): Promise<T> {
+  const { promise: stopped, reject } = Promise.withResolvers<never>();
+  const abort = () => reject(abortError(init.signal));
+  const timer =
+    init.timeoutMs && setTimeout(() => reject(new Error('request timed out')), init.timeoutMs);
+  init.signal?.addEventListener('abort', abort, { once: true });
+  if (init.signal?.aborted) abort();
+  try {
+    return await Promise.race([stopped, step]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    init.signal?.removeEventListener('abort', abort);
+  }
+}
+
+async function openOwnFile(answer: Promise<Response>, init: PinnedRequestInit): Promise<Response> {
+  const res = await inTime(answer, init).catch((error) => {
+    // An answer that comes too late would hold its connection to the object store.
+    answer.then((late) => late.body?.cancel()).catch(() => {});
+    throw error;
+  });
+  if (!res.body) return res;
+  const reader = res.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    pull: async (controller) => {
+      try {
+        const { done, value } = await inTime(reader.read(), init);
+        if (done) controller.close();
+        else controller.enqueue(value);
+      } catch (error) {
+        reader.cancel(error).catch(() => {});
+        throw error;
+      }
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+  const file = new Response(body, res);
+  return init.streamBody ? file : withinLimit(file, init.maxBytes);
+}
+
+async function withinLimit(res: Response, maxBytes = Infinity): Promise<Response> {
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for await (const chunk of res.body ?? []) {
+    bytes += chunk.length;
+    if (bytes > maxBytes) throw new ResponseTooLargeError('response exceeds the byte limit');
+    chunks.push(chunk);
+  }
+  return new Response(Buffer.concat(chunks), res);
 }
 
 function isNonPublicIp(ip: string): boolean {
@@ -162,7 +256,7 @@ async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin
   if (policy.publicOnly && (url.username || url.password)) {
     throw new UrlNotAllowedError('url must not include credentials');
   }
-  if (policy.publicOnly && policy.ownFiles && isOwnFile(url)) return { url };
+  if (policy.publicOnly && policy.ownFiles && ownFilePath(url) !== null) return { url };
 
   return { url, pin: await vetHost(url.hostname, policy) };
 }
@@ -262,6 +356,10 @@ export interface PinnedRequestInit extends UrlPolicy {
 export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Promise<Response> {
   const { url, pin } = await vet(raw, init);
   init.signal?.throwIfAborted();
+  const access = init.publicOnly && init.ownFiles;
+  const readOwnFile = access && ownFileReader.getStore();
+  const ownPath = ownFilePath(url);
+  if (readOwnFile && ownPath !== null) return openOwnFile(readOwnFile(ownPath, access), init);
   const send = url.protocol === 'https:' ? httpsRequest : httpRequest;
   const headers =
     init.headers instanceof Headers
@@ -346,12 +444,7 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
       if (!error.message) error.message = error.errors?.[0]?.message ?? 'connection failed';
       reject(error);
     });
-    const abort = () => {
-      const { name } = init.signal?.reason ?? {};
-      const error = new Error(name === 'TimeoutError' ? 'request timed out' : 'request aborted');
-      if (name) error.name = name;
-      stop(error);
-    };
+    const abort = () => stop(abortError(init.signal));
     init.signal?.addEventListener('abort', abort, { once: true });
     req.on('close', () => init.signal?.removeEventListener('abort', abort));
     if (init.signal?.aborted) abort();

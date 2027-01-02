@@ -10,11 +10,6 @@ export const isImage = (a: Embeddable) => a.contentType.startsWith('image/');
 // browser plays.
 export const isVideo = (a: Embeddable) =>
   a.contentType.startsWith('video/') && !a.filename.toLowerCase().endsWith('.ts');
-// next/image's optimizer refuses SVG (dangerouslyAllowSVG is off), and an
-// attachment URL (/media/.../raw) has no .svg extension for it to skip the
-// optimizer by, so an SVG has to be shown unoptimized. Shown in an <img>, it
-// runs no script.
-export const isSvg = (a: Embeddable) => a.contentType.split(';')[0].trim() === 'image/svg+xml';
 
 // The editor refuses a link to a blob: URL and would show its tag as text, so a file that waits
 // for its issue is only listed among the attachments, unless it is an image or a video.

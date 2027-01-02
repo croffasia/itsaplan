@@ -9,6 +9,7 @@ const PASSTHROUGH_HEADERS = [
   'content-disposition',
   'cache-control',
   'etag',
+  'vary',
   'x-content-type-options',
   'content-security-policy',
 ];

@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Impostazioni di archiviazione salvate",
+    "access": "Accesso",
+    "requireAttachmentAuth": "Richiedi l’accesso al progetto per gli allegati",
+    "requireAttachmentAuthHint": "Aprire un allegato di una segnalazione o iniziativa richiede un utente autenticato o una chiave API con accesso in lettura. I link pubblici continuano a mostrare gli allegati delle segnalazioni che aprono fino alla revoca o scadenza. Le immagini copiate su host Git esterni smettono di caricarsi lì.",
     "fileSize": "Dimensione file",
     "fileSizeHint": "Il singolo file più grande che un caricamento può contenere. Un file più grande viene rifiutato prima di essere salvato.",
     "attachmentMb": "Dimensione allegati (MB)",

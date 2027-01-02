@@ -1,34 +1,36 @@
 import { serverRuntimeEnv } from '@/utils/runtimeEnv';
 
 // Avatars and attachments live on the api, on another origin. Serving them through
-// the web origin makes them local images for next/image: `images.remotePatterns` is
-// frozen into the build, so an absolute api url cannot be optimized by an image that
-// has to serve any instance.
+// the web origin keeps stored URLs same-origin and lets next/image optimize avatars
+// without baking an instance-specific API origin into the build.
 //
-// Only the api's public, unauthenticated media routes are reachable here, and no
-// request header is forwarded — this must never become a way to reach the rest of the
-// api through the web server.
+// Only exact allowlisted media routes are reachable here. Session cookies are forwarded
+// only for issue and initiative attachments (which require project access when
+// storage.requireAttachmentAuth is on), never for avatars or public share routes.
 const MEDIA_ROOTS = ['avatars', 'attachments', 'initiative-attachments'];
+const COOKIE_ROOTS = ['attachments', 'initiative-attachments'];
+const SHARE_ATTACHMENT_KINDS = ['issue', 'view', 'document'];
 const PUBLIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-// The api path a media path names, or null for any other shape: `<root>/<id>/raw`, or
-// the asset of a shared document, `share/document/<token>/assets/<id>/raw`, which the
-// share token alone opens.
-function upstreamPath(path: string[]): string | null {
+type UpstreamTarget = { path: string; forwardCookie: boolean };
+
+// The api path a media path names, or null for any other shape: `<root>/<id>/raw`,
+// `share/document/<token>/assets/<id>/raw`, or `share/<kind>/<token>/attachments/<id>/raw`.
+function upstreamPath(path: string[]): UpstreamTarget | null {
   const [root, publicId, raw] = path;
   if (path.length === 3 && MEDIA_ROOTS.includes(root) && PUBLIC_ID.test(publicId) && raw === 'raw')
-    return path.join('/');
-  const [share, kind, token, assets, assetId, last] = path;
+    return { path: path.join('/'), forwardCookie: COOKIE_ROOTS.includes(root) };
+  const [share, kind, token, collection, fileId, last] = path;
   if (
     path.length === 6 &&
     share === 'share' &&
-    kind === 'document' &&
     PUBLIC_ID.test(token) &&
-    assets === 'assets' &&
-    PUBLIC_ID.test(assetId) &&
-    last === 'raw'
+    PUBLIC_ID.test(fileId) &&
+    last === 'raw' &&
+    ((kind === 'document' && collection === 'assets') ||
+      (SHARE_ATTACHMENT_KINDS.includes(kind) && collection === 'attachments'))
   )
-    return path.join('/');
+    return { path: path.join('/'), forwardCookie: false };
   return null;
 }
 
@@ -40,6 +42,7 @@ const PASSTHROUGH_HEADERS = [
   'content-disposition',
   'cache-control',
   'etag',
+  'vary',
   'x-content-type-options',
   'content-security-policy',
 ];
@@ -59,9 +62,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   // reached by service name, which is what SERVICE_URL_API carries (as for the worker).
   const origin = process.env.SERVICE_URL_API || serverRuntimeEnv().apiUrl;
   const { search } = new URL(request.url);
-  const response = await fetch(`${origin}/${upstream}${search}`, {
+  const response = await fetch(`${origin}/${upstream.path}${search}`, {
     // The api answers 304 to it, and passing it on keeps a cached avatar cached.
-    headers: forwardedHeaders(request),
+    headers: forwardedHeaders(request, upstream.forwardCookie),
     cache: 'no-store',
     redirect: 'error',
   });
@@ -71,10 +74,32 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
     const value = response.headers.get(name);
     if (value) headers.set(name, value);
   }
+  if (upstream.forwardCookie) {
+    if (!headers.has('cache-control')) headers.set('cache-control', 'private, no-store');
+    ensureVaryCookie(headers);
+  }
   return new Response(response.body, { status: response.status, headers });
 }
 
-function forwardedHeaders(request: Request): HeadersInit {
+function ensureVaryCookie(headers: Headers): void {
+  const current = headers.get('vary');
+  const existing = current
+    ? current
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)
+    : [];
+  if (existing.some((part) => part === '*' || part.toLowerCase() === 'cookie')) return;
+  headers.set('vary', existing.length > 0 ? `${existing.join(', ')}, Cookie` : 'Cookie');
+}
+
+function forwardedHeaders(request: Request, forwardCookie: boolean): HeadersInit {
+  const headers: Record<string, string> = {};
+  if (forwardCookie) {
+    const cookie = request.headers.get('cookie');
+    if (cookie) headers.cookie = cookie;
+  }
   const ifNoneMatch = request.headers.get('if-none-match');
-  return ifNoneMatch ? { 'if-none-match': ifNoneMatch } : {};
+  if (ifNoneMatch) headers['if-none-match'] = ifNoneMatch;
+  return headers;
 }

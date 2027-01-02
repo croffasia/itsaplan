@@ -213,6 +213,7 @@ export const chatAttachmentRoutes = new Elysia({
         filename: row.filename,
         request,
         download: query.download != null,
+        private: true,
       });
     },
     {

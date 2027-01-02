@@ -31,15 +31,16 @@ export function IssueImagePreview({
               height={32}
               src={src}
               alt=""
+              unoptimized
               draggable={false}
               className="absolute inset-0 size-full scale-125 object-cover blur-lg"
             />
           )}
           <Image
             fill
-            sizes={thumbnail ? '24px' : '320px'}
             src={src}
             alt=""
+            unoptimized
             draggable={false}
             onError={() => setFailed(true)}
             className={thumbnail ? 'object-cover' : 'object-contain'}

@@ -255,6 +255,7 @@ export const StorageSettingsBody = t.Object({
   maxAvatarMb: t.Optional(t.Integer({ minimum: 1, maximum: 1024 })),
   attachmentMimeTypes: t.Optional(t.Array(t.String({ minLength: 1 }))),
   projectQuotaMb: t.Optional(t.Integer({ minimum: 0 })),
+  requireAttachmentAuth: t.Optional(t.Boolean()),
 });
 
 export const TelegramSettingsResponse = t.Object({

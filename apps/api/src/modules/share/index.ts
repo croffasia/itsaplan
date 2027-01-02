@@ -36,12 +36,15 @@ import {
   enableViewShare,
   disableViewShare,
   getSharedIssue,
+  getSharedIssueAttachment,
   getSharedView,
+  getSharedViewAttachment,
   getSharedViewIssue,
   enableDocumentShare,
   disableDocumentShare,
   getSharedDocument,
   getSharedDocumentAsset,
+  getSharedDocumentAttachment,
   getSharedDocumentIssue,
   listIssueDocumentShares,
   listProjectShares,
@@ -397,6 +400,51 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       // Returns a raw Response (bytes), so no typed 200 body.
       response: { ...errors(400, 404) },
       detail: { summary: 'Download an asset of a shared document' },
+    },
+  )
+
+  .get(
+    '/share/issue/:token/attachments/:publicId/raw',
+    async ({ params, query, request }) => {
+      const file = await getSharedIssueAttachment(params.token, params.publicId);
+      if (!file) throw new HttpError(404, 'Not found');
+      return attachmentObjectResponse({ ...file, request, download: query.download != null });
+    },
+    {
+      params: sharedDocumentAssetParams,
+      query: rawAttachmentQuery,
+      response: { ...errors(400, 404) },
+      detail: { summary: 'Download an attachment of a shared issue' },
+    },
+  )
+
+  .get(
+    '/share/view/:token/attachments/:publicId/raw',
+    async ({ params, query, request }) => {
+      const file = await getSharedViewAttachment(params.token, params.publicId);
+      if (!file) throw new HttpError(404, 'Not found');
+      return attachmentObjectResponse({ ...file, request, download: query.download != null });
+    },
+    {
+      params: sharedDocumentAssetParams,
+      query: rawAttachmentQuery,
+      response: { ...errors(400, 404) },
+      detail: { summary: 'Download an attachment of an issue in a shared view' },
+    },
+  )
+
+  .get(
+    '/share/document/:token/attachments/:publicId/raw',
+    async ({ params, query, request }) => {
+      const file = await getSharedDocumentAttachment(params.token, params.publicId);
+      if (!file) throw new HttpError(404, 'Not found');
+      return attachmentObjectResponse({ ...file, request, download: query.download != null });
+    },
+    {
+      params: sharedDocumentAssetParams,
+      query: rawAttachmentQuery,
+      response: { ...errors(400, 404) },
+      detail: { summary: 'Download an attachment of an issue in a shared document' },
     },
   );
 

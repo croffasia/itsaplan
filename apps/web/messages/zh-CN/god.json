@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "存储设置已保存",
+    "access": "访问权限",
+    "requireAttachmentAuth": "下载附件需要项目访问权限",
+    "requireAttachmentAuthHint": "打开事项或计划附件需要已登录用户或具有读取权限的 API 密钥。公开分享链接在撤销或过期前仍会显示其打开事项的附件。同步到外部 Git 托管平台的图片将不再在那边加载。",
     "fileSize": "文件大小",
     "fileSizeHint": "设置允许上传的最大文件大小。超过限制的文件不会保存。",
     "attachmentMb": "附件大小（MB）",

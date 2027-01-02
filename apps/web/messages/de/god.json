@@ -310,6 +310,9 @@
   },
   "storage": {
     "saved": "Speichereinstellungen gespeichert",
+    "access": "Zugriff",
+    "requireAttachmentAuth": "Projektzugriff für Anhänge verlangen",
+    "requireAttachmentAuthHint": "Zum Öffnen eines Aufgaben- oder Initiativenanhangs ist eine angemeldete Person oder ein API-Schlüssel mit Leserecht nötig. Öffentliche Freigabelinks zeigen Anhänge der geöffneten Aufgaben weiter an, bis sie widerrufen werden oder ablaufen. Zu externen Git-Hosts gespiegelte Bilder laden dort nicht mehr.",
     "fileSize": "Dateigröße",
     "fileSizeHint": "Die größte einzelne Datei, die ein Upload tragen darf. Eine größere Datei wird abgelehnt, bevor sie gespeichert wird.",
     "attachmentMb": "Anhanggröße (MB)",

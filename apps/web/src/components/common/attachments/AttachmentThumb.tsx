@@ -1,11 +1,6 @@
 import Image from 'next/image';
 import { FileIcon } from 'lucide-react';
-import {
-  isImage,
-  isSvg,
-  isVideo,
-  type Embeddable,
-} from '@/components/common/editor/attachmentEmbed';
+import { isImage, isVideo, type Embeddable } from '@/components/common/editor/attachmentEmbed';
 
 // An attachment's leading thumbnail: images and videos preview themselves,
 // every other type falls back to a generic file glyph.
@@ -14,8 +9,8 @@ export default function AttachmentThumb({
   sizes = '40px',
 }: {
   attachment: Embeddable;
-  // The rendered width, for the image optimizer. The default is the w-10 (40px)
-  // thumbnail every card uses; a larger preview passes its own.
+  // Kept for callers that size the slot; attachment images load unoptimized directly
+  // from /media so the browser sends its session cookie.
   sizes?: string;
 }) {
   if (isImage(attachment))
@@ -25,9 +20,7 @@ export default function AttachmentThumb({
         alt={attachment.filename}
         fill
         sizes={sizes}
-        // A file picked in the new issue modal is previewed from a local blob:
-        // URL, which the image optimizer cannot fetch; it refuses SVG.
-        unoptimized={attachment.url.startsWith('blob:') || isSvg(attachment)}
+        unoptimized
         draggable={false}
         className="object-cover"
       />

@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { getMcpApp } from '#mcp/app-ref';
 import { dispatchTool } from '#mcp/dispatch';
 import { routeTools } from '#mcp/generate';
+import { teamMcpEnabled } from '#modules/teams/service';
 import { HttpError } from '#shared/lib';
 import { toolText } from '../chat-parts';
 import { errorMessage } from '../core/helpers/errors';
@@ -131,7 +132,12 @@ async function carryOut(row: ApprovalRow): Promise<{ text: string; failed: boole
     })
     .from(aiAgent)
     .where(eq(aiAgent.id, row.agentId));
-  const work = { initiator: row.requestedByUserId, runId: row.runId, threadId: row.threadId };
+  const work = {
+    initiator: row.requestedByUserId,
+    runId: row.runId,
+    threadId: row.threadId,
+    projectIds: row.boundProjectIds ?? undefined,
+  };
   try {
     const { value, failed } = await actFor(work, () => call(agent, row));
     // Postgres stores no NUL character in a text.
@@ -160,6 +166,10 @@ async function call(
       { viaMcpEndpoint: false, projectIds: row.boundProjectIds ?? undefined },
     );
     return { value: text || undefined, failed: isError };
+  }
+  // An external agent has its configured tools over MCP alone (mcp/configured-tools.ts).
+  if (agent.kind === 'external' && !(await teamMcpEnabled(agent.teamId))) {
+    throw new HttpError(403, 'MCP is disabled for this team');
   }
   const tools = await agentToolSet(agent, { runId: row.runId ?? undefined });
   const tool = tools.find(({ id }) => id === row.agentToolId);

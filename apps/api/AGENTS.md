@@ -109,11 +109,10 @@ Enforced through macros in the route options.
   next sync would undo the change.
 - A `team_member` row is refused for removal or leaving only while its `source` is `'scim'` and its
   role is `member`. Its rank can be changed, and the sync then leaves the row alone.
-- `GET /attachments/:publicId/raw` is public. Keep `X-Content-Type-Options: nosniff`, forced
-  download outside a strict media allowlist, and the locked-down CSP.
-- `GET /share/document/:token/assets/:publicId/raw` serves a Docs asset without a session, only
-  while the token is a live link to the page that holds it or to an ancestor that shares its
-  subpages. It sends the same response as the route above.
+- Raw issue/initiative attachment routes are public unless `storage.requireAttachmentAuth` is on.
+  Keep `nosniff`, forced download outside the media allowlist, the sandbox CSP, and private caching.
+- `/share/.../raw` asset and attachment routes serve files only while the token is a live link to
+  their page, issue or view, with the same response headers.
 
 ## Tests
 

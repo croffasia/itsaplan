@@ -1393,6 +1393,27 @@ describe('teams', () => {
     });
   });
 
+  describe('own rank', () => {
+    it('reports the rank leaving checks beside the one the workspace raises', async () => {
+      // `owner` also owns the workspace, which keeps their standing at owner once the
+      // second owner demotes their team row to member.
+      const owner = await signUpClient();
+      const teamId = (await owner.api.teams.get()).data![0].id;
+      const second = await addTeamMember(owner, teamId);
+      const team = owner.api.teams({ teamId });
+      await team.members({ userId: second.user.userId }).patch({ role: 'owner' });
+      await second.api.teams({ teamId }).members({ userId: owner.user.userId }).patch({
+        role: 'member',
+      });
+
+      const detail = await team.get();
+      expect(detail.data).toMatchObject({ role: 'owner', memberRole: 'member', ownerCount: 1 });
+      expect((await team.leave.post()).status).toBe(204);
+      const after = (await owner.api.teams.get()).data!.find((row) => row.id === teamId);
+      expect(after).toMatchObject({ role: 'owner', memberRole: null, via: 'workspace' });
+    });
+  });
+
   describe('concurrent ownership changes', () => {
     // `owner` owns the workspace and keeps the owner standing without the team owner row,
     // so when the other request lands first the last-owner check refuses it with 409.

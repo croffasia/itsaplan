@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import type { Team } from '@/lib/api/endpoints/teams';
 import { formatDate } from '@/utils/dates';
 import { teamPath } from '@/utils/paths';
 import { useTeamAvatar, useUpdateTeam, useTeam } from '@/services/teams.service';
@@ -23,15 +22,7 @@ import TeamCyclesSection from './TeamCyclesSection';
 import TeamDeleteSection from './TeamDeleteSection';
 import TeamLeadsSection from './TeamLeadsSection';
 import TeamLeaveDialog from './TeamLeaveDialog';
-
-// Leaving is offered only where the API allows it: the last owner has nobody to hand
-// the team over to, and a membership a provisioned group granted ends at the identity
-// provider.
-function canLeave(team: Team): boolean {
-  if (team.via === 'workspace') return false;
-  if (team.role === 'owner' && team.ownerCount === 1) return false;
-  return !(team.source === 'scim' && team.role === 'member');
-}
+import { canLeaveTeam } from '../../utils/teamLeave';
 
 // The team itself: the name and the URL slug its owner edits here, the caller's rank
 // in it, how its projects plan in cycles, and leaving or deleting it. Everything it shows
@@ -130,7 +121,7 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
 
         <TeamCyclesSection team={team} />
 
-        {canLeave(team) && (
+        {canLeaveTeam(team) && (
           <SettingsSection
             title={tManage('leaveAction')}
             description={t('leaveHint')}

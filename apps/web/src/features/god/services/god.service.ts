@@ -83,8 +83,9 @@ import type { Permissions } from '@/lib/api/endpoints/roles';
 import { qk } from '@/services/queryKeys';
 
 // Data hooks for god mode. Every write returns the new state, which replaces the
-// cache entry directly — these are single-row settings, so there is nothing else to
-// invalidate. The invite list is a list, so its writes refetch it.
+// cache entry directly. A setting that another screen reads through a query of its own,
+// such as the sign-in config or the API docs entry, also marks that query stale: those
+// are kept for minutes, and god's own session would show the old value meanwhile.
 
 // Configuring a sign-in provider decides whether password sign-in may be turned off,
 // and changes what the sign-in screen offers.
@@ -112,6 +113,7 @@ export function useUpdateInstanceAuthSettings() {
     onSuccess: (data) => {
       qc.setQueryData(qk.instanceAuthSettings, data);
       qc.setQueryData(qk.inviteSearch, { enabled: data.inviteSearch });
+      void qc.invalidateQueries({ queryKey: qk.authConfig });
     },
   });
 }
@@ -131,7 +133,7 @@ export function useUpdateInstanceEmailSettings() {
       qc.setQueryData(qk.instanceEmailSettings, data);
       // Turning a provider on unlocks the auth options that need outbound mail, and
       // turning it off clears them.
-      void qc.invalidateQueries({ queryKey: qk.instanceAuthSettings });
+      invalidateSignInMethods(qc);
     },
   });
 }
@@ -283,7 +285,10 @@ export function useUpdateInstanceApiDocsSettings() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: ApiDocsSettings) => updateInstanceApiDocsSettings(body),
-    onSuccess: (data) => qc.setQueryData(qk.instanceApiDocsSettings, data),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.instanceApiDocsSettings, data);
+      void qc.invalidateQueries({ queryKey: qk.apiDocsVisibility });
+    },
   });
 }
 

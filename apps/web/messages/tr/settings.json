@@ -85,7 +85,7 @@
     "noAgentsHint": "Bir zamanlama, ajanlarınızdan biri için görev çalıştırır.",
     "empty": "Henüz zamanlama yok",
     "emptyHint": "Zamanlama, ajanı kendiliğinden başlatır: belirlenen saatte veya bir iş belirli bir duruma girdiğinde. Örneğin ajan her sabah projeyi özetler.",
-    "emptyAsk": "Bir zamanlama oluşturması için takım sahibine veya yöneticisine danışın.",
+    "emptyAsk": "Bir zamanlama oluşturması için proje sahibine danışın.",
     "needsAgent": "Önce zamanlama için bir ajan oluşturun.",
     "deleteMessage": "<v>{name}</v> zamanlaması ve oturum geçmişi kaldırılacaktır. Bu işlem geri alınamaz.",
     "search": "Ada veya göreve göre bul",

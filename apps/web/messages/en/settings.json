@@ -85,7 +85,7 @@
     "noAgentsHint": "A schedule runs a task for one of your agents.",
     "empty": "No schedules yet",
     "emptyHint": "A schedule starts an agent on its own: at a set time or when an issue enters a given state. For example, an agent sums up the project every morning.",
-    "emptyAsk": "Ask a team owner or manager to create a schedule.",
+    "emptyAsk": "Ask a project owner to create a schedule.",
     "needsAgent": "Create an agent for the schedule first.",
     "deleteMessage": "The schedule <v>{name}</v> and its session history will be removed. This cannot be undone.",
     "search": "Find by name or task",

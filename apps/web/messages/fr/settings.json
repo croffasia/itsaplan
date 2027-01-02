@@ -85,7 +85,7 @@
     "noAgentsHint": "Une planification exécute une tâche pour l'un de vos agents.",
     "empty": "Aucune planification pour l'instant",
     "emptyHint": "Une planification lance un agent toute seule : à une heure fixe ou quand un ticket entre dans un état donné. Par exemple, chaque matin, un agent résume le projet.",
-    "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe de créer une planification.",
+    "emptyAsk": "Demandez à un propriétaire du projet de créer une planification.",
     "needsAgent": "Créez d'abord un agent pour la planification.",
     "deleteMessage": "La planification <v>{name}</v> et son historique de sessions seront supprimés. Cette action est irréversible.",
     "search": "Rechercher par nom ou tâche",

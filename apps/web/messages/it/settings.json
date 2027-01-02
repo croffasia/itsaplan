@@ -85,7 +85,7 @@
     "noAgentsHint": "Una pianificazione esegue un task per uno dei tuoi agenti.",
     "empty": "Nessuna pianificazione",
     "emptyHint": "Una pianificazione avvia un agente da sola: a un'ora stabilita o quando un'issue entra in un certo stato. Per esempio, ogni mattina un agente riassume il progetto.",
-    "emptyAsk": "Chiedi a un proprietario o a un manager del team di creare una pianificazione.",
+    "emptyAsk": "Chiedi a un proprietario del progetto di creare una pianificazione.",
     "needsAgent": "Crea prima un agente per la pianificazione.",
     "deleteMessage": "La pianificazione <v>{name}</v> e il suo storico sessioni verranno rimossi. Non è possibile annullare.",
     "search": "Cerca per nome o attività",

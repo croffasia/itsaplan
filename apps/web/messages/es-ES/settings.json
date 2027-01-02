@@ -85,7 +85,7 @@
     "noAgentsHint": "Una programación ejecuta una tarea para uno de tus agentes.",
     "empty": "Todavía no hay programaciones",
     "emptyHint": "Una programación inicia un agente por sí sola: a una hora fija o cuando un ticket entra en un estado concreto. Por ejemplo, cada mañana un agente resume el proyecto.",
-    "emptyAsk": "Pide al propietario o a un administrador del equipo que cree una programación.",
+    "emptyAsk": "Pide a un propietario del proyecto que cree una programación.",
     "needsAgent": "Primero crea un agente para la programación.",
     "deleteMessage": "La programación <v>{name}</v> y su historial de sesiones se quitarán. No se puede deshacer.",
     "search": "Buscar por nombre o tarea",

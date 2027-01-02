@@ -18,15 +18,19 @@ import TeamMemberRoleControl from './TeamMemberRoleControl';
 // Opened by an owner or a manager of the team, who set the roles in every project it owns.
 export default function TeamMemberPanel({
   teamId,
+  teamName,
   member,
   viewerRole,
   self,
+  isLastOwner,
   onClose,
 }: {
   teamId: number;
+  teamName?: string;
   member: TeamMember;
   viewerRole: TeamMember['role'];
   self: boolean;
+  isLastOwner?: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('teams');
@@ -71,12 +75,18 @@ export default function TeamMemberPanel({
   return (
     <RolePanel title={<TeamMemberPanelTitle member={member} />} onClose={onClose}>
       <div>
+        {teamName && (
+          <h3 className="mb-2 truncate text-sm font-semibold" dir="auto">
+            {teamName}
+          </h3>
+        )}
         <TeamMemberPanelFact label={t('invite.roleLabel')}>
           <TeamMemberRoleControl
             teamId={teamId}
             member={member}
             viewerRole={viewerRole}
             self={self}
+            isLastOwner={isLastOwner}
             borderless
           />
         </TeamMemberPanelFact>

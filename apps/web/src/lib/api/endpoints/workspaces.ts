@@ -1,4 +1,6 @@
 import { request, uploadFile } from '@/lib/api/core/client';
+import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
+import type { TeamRole } from '@/lib/api/endpoints/teams';
 import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
 import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
 import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
@@ -77,6 +79,26 @@ export interface WorkspacePerson {
   image: string | null;
 }
 
+export interface WorkspaceMember extends WorkspacePerson {
+  teams: {
+    teamId: number;
+    role: TeamRole;
+    source: 'invite' | 'scim';
+    scimProtected: boolean;
+    joinedAt: string;
+  }[];
+}
+
+export interface WorkspaceMemberParams extends PageParams {
+  search?: string;
+}
+
+export interface WorkspaceMemberTeamInput {
+  userId: string;
+  teamId: number;
+  fromTeamId?: number;
+}
+
 export interface WorkspaceManager extends WorkspacePerson {
   role: WorkspaceRole;
   answersJoinRequests: boolean;
@@ -101,6 +123,20 @@ export const uploadWorkspaceAvatar = (workspaceId: number, file: File) =>
 
 export const removeWorkspaceAvatar = (workspaceId: number) =>
   request<void>(`/workspaces/${workspaceId}/avatar`, { method: 'DELETE' });
+
+export const listWorkspaceMembers = (workspaceId: number, params: WorkspaceMemberParams) =>
+  request<Page<WorkspaceMember>>(
+    `/workspaces/${workspaceId}/members${pageQuery(params, { search: params.search })}`,
+  );
+
+export const addWorkspaceMemberTeam = (
+  workspaceId: number,
+  { userId, ...team }: WorkspaceMemberTeamInput,
+) =>
+  request<void>(`/workspaces/${workspaceId}/members/${encodeURIComponent(userId)}/teams`, {
+    method: 'POST',
+    body: JSON.stringify(team),
+  });
 
 export const listWorkspaceManagers = (workspaceId: number) =>
   request<WorkspaceManager[]>(`/workspaces/${workspaceId}/managers`);

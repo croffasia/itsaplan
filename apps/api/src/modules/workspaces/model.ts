@@ -2,6 +2,7 @@ import { t } from 'elysia';
 import { SLUG_PATTERN } from '@repo/db';
 import { MAX_CONCURRENT_RUNS } from '#modules/settings/service';
 import { JOIN_REQUEST_RESPONDERS } from '#shared/join-request-responders';
+import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { TEAM_CREATION } from './service';
 
 export const workspaceParams = t.Object({ workspaceId: t.Numeric() });
@@ -144,6 +145,31 @@ const person = {
   email: t.String(),
   image: t.Nullable(t.String()),
 };
+
+export const workspaceMemberQuery = t.Object({ ...searchQuery.properties, ...pageQueryFields });
+
+export const WorkspaceMemberPageResponse = pageResponse(
+  t.Object({
+    ...person,
+    teams: t.Array(
+      t.Object({
+        teamId: t.Number(),
+        role: t.UnionEnum(['owner', 'manager', 'member']),
+        source: t.UnionEnum(['invite', 'scim']),
+        scimProtected: t.Boolean({
+          description:
+            'True for team owners when SCIM prevents removal or a move. False for other viewers.',
+        }),
+        joinedAt: t.String(),
+      }),
+    ),
+  }),
+);
+
+export const addWorkspaceMemberToTeamBody = t.Object({
+  teamId: t.Integer({ minimum: 1 }),
+  fromTeamId: t.Optional(t.Integer({ minimum: 1 })),
+});
 
 export const WorkspaceManagerListResponse = t.Array(
   t.Object({

@@ -30,7 +30,8 @@ export default function InviteActions({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'accept' | 'reject' | null>(null);
   // The invitee joined the project before opening the link, so the API refuses to
-  // rewrite the membership they already hold. Nothing is left to accept.
+  // rewrite the membership they already hold. Nothing is left to accept, but the invite
+  // stays pending and keeps being offered until it is declined.
   const [alreadyMember, setAlreadyMember] = useState(false);
 
   async function accept() {
@@ -72,12 +73,20 @@ export default function InviteActions({
     }
   }
 
+  const declineButton = (
+    <Button variant="outline" onClick={reject} disabled={busy !== null}>
+      {busy === 'reject' ? t('declining') : t('decline')}
+    </Button>
+  );
+
   if (alreadyMember) {
     return (
       <InviteNotice message={t('alreadyMember')}>
+        {error && <FieldError>{error}</FieldError>}
         <Button asChild variant="outline">
           <Link href={projectHref ?? '/'}>{t('goToProject')}</Link>
         </Button>
+        {declineButton}
       </InviteNotice>
     );
   }
@@ -88,9 +97,7 @@ export default function InviteActions({
       <Button onClick={accept} disabled={busy !== null}>
         {busy === 'accept' ? t('accepting') : t('accept')}
       </Button>
-      <Button variant="outline" onClick={reject} disabled={busy !== null}>
-        {busy === 'reject' ? t('declining') : t('decline')}
-      </Button>
+      {declineButton}
     </div>
   );
 }

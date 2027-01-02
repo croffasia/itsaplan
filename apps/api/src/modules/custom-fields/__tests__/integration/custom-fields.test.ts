@@ -353,6 +353,96 @@ describe('custom-fields', () => {
       expect(patched.data).toMatchObject({ fieldType: 'text', options: [] });
     });
 
+    it('rejects a stale option list without losing new selections, but allows a reviewed removal', async () => {
+      const { asOwner, issueId } = await setupWithIssue();
+      const original = (
+        await fields(asOwner).post({
+          name: 'Severity',
+          fieldType: 'select',
+          options: ['Low'],
+        })
+      ).data!;
+      const field = fields(asOwner)({ fieldId: original.id });
+      const [low] = original.options;
+      const current = (
+        await field.patch({
+          onlyIfUnchanged: original,
+          options: [low, { value: 'High' }],
+        })
+      ).data!;
+      const high = current.options[1];
+      const selected = await asOwner
+        .issues({ issueId })
+        .fields({ fieldId: original.id })
+        .put({ optionIds: [high.id] });
+      expect(selected.status).toBe(200);
+
+      const stale = await field.patch({
+        onlyIfUnchanged: original,
+        name: 'Level',
+        options: [low],
+      });
+      expect(stale.status).toBe(409);
+      expect(await listFields(asOwner)).toEqual([current]);
+      expect((await issueValue(asOwner, issueId, original.id))?.optionIds).toEqual([high.id]);
+
+      const reviewed = await field.patch({ onlyIfUnchanged: current, options: [low] });
+      expect(reviewed.status).toBe(200);
+      expect(reviewed.data?.options).toEqual([low]);
+      expect((await issueValue(asOwner, issueId, original.id))?.optionIds ?? []).toEqual([]);
+    });
+
+    it('accepts only one concurrent save from the same field snapshot', async () => {
+      const { asOwner } = await setupProject();
+      const original = (
+        await fields(asOwner).post({
+          name: 'Priority',
+          fieldType: 'select',
+          options: ['Low'],
+        })
+      ).data!;
+      const field = fields(asOwner)({ fieldId: original.id });
+      const saves = await Promise.all(
+        ['Minor', 'Normal'].map((value) =>
+          field.patch({
+            onlyIfUnchanged: original,
+            options: [{ id: original.options[0].id, value }],
+          }),
+        ),
+      );
+      expect(saves.map((res) => res.status).sort()).toEqual([200, 409]);
+      expect(await listFields(asOwner)).toEqual([saves.find((res) => res.status === 200)!.data!]);
+    });
+
+    it('keeps concurrent partial changes when a caller omits the snapshot', async () => {
+      const { asOwner } = await setupProject();
+      const original = (await fields(asOwner).post({ name: 'Notes', fieldType: 'text' })).data!;
+      const field = fields(asOwner)({ fieldId: original.id });
+      const saves = await Promise.all([
+        field.patch({ fieldType: 'markdown' }),
+        field.patch({ name: 'Details' }),
+      ]);
+      expect(saves.map((res) => res.status)).toEqual([200, 200]);
+      expect(await listFields(asOwner)).toEqual([
+        { ...original, fieldType: 'markdown', name: 'Details' },
+      ]);
+    });
+
+    it('prevents a stale form from restoring the previous field type', async () => {
+      const { asOwner } = await setupProject();
+      const original = (await fields(asOwner).post({ name: 'Notes', fieldType: 'text' })).data!;
+      const field = fields(asOwner)({ fieldId: original.id });
+      const changed = await field.patch({ fieldType: 'markdown' });
+      expect(changed.status).toBe(200);
+      const stale = await field.patch({
+        onlyIfUnchanged: original,
+        fieldType: 'text',
+        name: 'Details',
+      });
+      expect(stale.status).toBe(409);
+      expect(await listFields(asOwner)).toEqual([changed.data!]);
+    });
+
     it('renames an option in place and keeps the issues holding it', async () => {
       const { asOwner, issueId } = await setupWithIssue();
       const field = (

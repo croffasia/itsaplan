@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   db,
   agentFieldTrigger,
@@ -75,10 +76,13 @@ export function mapOption(row: typeof customFieldOption.$inferSelect): CustomFie
 
 // Loads the options for the given field ids, grouped by field, each list ordered
 // by position. Returns an empty map for no ids.
-async function optionsByField(fieldIds: number[]): Promise<Map<number, CustomFieldOptionRow[]>> {
+async function optionsByField(
+  fieldIds: number[],
+  executor: typeof db | Transaction = db,
+): Promise<Map<number, CustomFieldOptionRow[]>> {
   const byField = new Map<number, CustomFieldOptionRow[]>();
   if (fieldIds.length === 0) return byField;
-  const rows = await db
+  const rows = await executor
     .select()
     .from(customFieldOption)
     .where(inArray(customFieldOption.fieldId, fieldIds))
@@ -140,14 +144,18 @@ export async function listAgentMemberFieldIds(projectIds: number[]): Promise<num
 export async function getCustomFieldById(
   projectId: number,
   id: number,
+  tx?: Transaction,
 ): Promise<CustomFieldRow | null> {
-  const rows = await db
+  const query = (tx ?? db)
     .select()
     .from(customField)
     .where(and(eq(customField.id, id), eq(customField.projectId, projectId)));
-  if (!rows[0]) return null;
-  const options = await optionsByField([id]);
-  return mapField(rows[0], options.get(id) ?? []);
+  // Serialize edits before reading the options. A waiting editor must compare
+  // against the previous save, including any options it added or removed.
+  const [row] = await (tx ? query.for('update') : query);
+  if (!row) return null;
+  const options = await optionsByField([id], tx);
+  return mapField(row, options.get(id) ?? []);
 }
 
 export async function createCustomField(input: {
@@ -316,6 +324,7 @@ export async function updateCustomField(
   projectId: number,
   id: number,
   patch: {
+    onlyIfUnchanged?: CustomFieldRow;
     name?: string;
     showInBody?: boolean;
     fieldType?: CustomFieldType;
@@ -323,21 +332,27 @@ export async function updateCustomField(
     options?: { id?: number; value: string }[];
   },
 ): Promise<CustomFieldRow | null> {
-  const current = await getCustomFieldById(projectId, id);
-  if (!current) return null;
+  return db.transaction(async (tx) => {
+    const current = await getCustomFieldById(projectId, id, tx);
+    if (!current) return null;
+    if (patch.onlyIfUnchanged && !isDeepStrictEqual(current, patch.onlyIfUnchanged)) {
+      throw new HttpError(
+        409,
+        'This custom field changed. Reopen it to review the latest settings before saving.',
+      );
+    }
 
-  const fieldType = patch.fieldType ?? current.fieldType;
-  const typeChanged = fieldType !== current.fieldType;
-  // A field that has just become a member field carries no scope yet, so it starts
-  // at the same default a new one gets; one that held people already keeps its scope.
-  let memberScope: MemberScope | null = null;
-  if (holdsMembers(fieldType)) {
-    memberScope = patch.memberScope ?? current.memberScope ?? 'all';
-  }
-  const scopeChanged = memberScope !== null && memberScope !== current.memberScope;
+    const fieldType = patch.fieldType ?? current.fieldType;
+    const typeChanged = fieldType !== current.fieldType;
+    // A field that has just become a member field carries no scope yet, so it starts
+    // at the same default a new one gets; one that held people already keeps its scope.
+    let memberScope: MemberScope | null = null;
+    if (holdsMembers(fieldType)) {
+      memberScope = patch.memberScope ?? current.memberScope ?? 'all';
+    }
+    const scopeChanged = memberScope !== null && memberScope !== current.memberScope;
 
-  await db.transaction(async (tx) => {
-    await tx
+    const [updated] = await tx
       .update(customField)
       .set({
         name: patch.name ?? current.name,
@@ -345,7 +360,8 @@ export async function updateCustomField(
         fieldType,
         memberScope,
       })
-      .where(and(eq(customField.id, id), eq(customField.projectId, projectId)));
+      .where(and(eq(customField.id, id), eq(customField.projectId, projectId)))
+      .returning();
 
     if (typeChanged) {
       const kept =
@@ -381,9 +397,10 @@ export async function updateCustomField(
     if (patch.options && holdsOptions(fieldType)) {
       await syncOptions(tx, id, current.options, patch.options);
     }
-  });
 
-  return getCustomFieldById(projectId, id);
+    const options = await optionsByField([id], tx);
+    return mapField(updated, options.get(id) ?? []);
+  });
 }
 
 // Deletes a field, scoped to its project. Returns true when a row was removed.

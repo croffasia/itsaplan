@@ -70,7 +70,11 @@ export default function SettingsCustomFieldDialog({
     isMember &&
     memberScope !== 'all' &&
     memberScope !== initial.memberScope;
-  const optionsRemoved = (initial?.options ?? []).some((o) => !options.some((d) => d.id === o.id));
+  const keptOptions = options
+    .map((o) => ({ id: o.id, value: o.value.trim() }))
+    .filter((o) => o.value);
+  const keptIds = new Set(keptOptions.map((o) => o.id));
+  const optionsRemoved = initial?.options.some((o) => !keptIds.has(o.id));
 
   // Picking a type presets the placement to its default (body for markdown,
   // properties otherwise); the user can still flip it before saving.
@@ -87,12 +91,7 @@ export default function SettingsCustomFieldDialog({
       fieldType,
       memberScope: isMember ? memberScope : undefined,
       showInBody,
-      options: holdsOptions(fieldType)
-        ? [
-            ...options.map((o) => ({ id: o.id, value: o.value.trim() })).filter((o) => o.value),
-            ...typed,
-          ]
-        : [],
+      options: holdsOptions(fieldType) ? [...keptOptions, ...typed] : [],
     });
   }
 

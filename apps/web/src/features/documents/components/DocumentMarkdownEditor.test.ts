@@ -136,6 +136,7 @@ describe('DocumentMarkdownEditor JSON persistence', () => {
       'textAlign',
       'slashCommand',
       'markdown',
+      'blockDirection',
     ]) {
       assert.equal(names.filter((extensionName) => extensionName === name).length, 1, name);
     }

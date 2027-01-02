@@ -18,6 +18,7 @@ import { useOpenIssueRef } from './useOpenIssueRef';
 import { refreshDecorations } from './refreshDecorations';
 import { SlashCommand } from '@/lib/tiptap-slash-command';
 import { TightTaskList } from './tiptap-task-list';
+import { BlockDirection } from './tiptap-block-direction';
 import { Video } from './tiptap-video';
 import { insertEmbed, insertUploads, type Embeddable } from './attachmentEmbed';
 import { ImageActionsContext, type ImageActions } from './imageActionsContext';
@@ -206,6 +207,7 @@ export default function MarkdownEditor({
       MarkdownTable.configure({ resizable: false }),
       TightTaskList,
       TaskItem.configure({ nested: true }),
+      BlockDirection,
       SlashCommand.configure({
         codeBlockLabel: t('codeBlock'),
         diagramLabel: t('diagram'),

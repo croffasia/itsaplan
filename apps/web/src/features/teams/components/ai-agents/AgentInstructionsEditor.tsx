@@ -9,6 +9,7 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Markdown } from 'tiptap-markdown';
 import { useTranslations } from 'next-intl';
 import EditorSelectionMenu from '@/components/common/editor/EditorSelectionMenu';
+import { BlockDirection } from '@/components/common/editor/tiptap-block-direction';
 import { SlashCommand } from '@/lib/tiptap-slash-command';
 
 // The two nodes below replace the serializers tiptap-markdown installs for them,
@@ -84,6 +85,7 @@ export default function AgentInstructionsEditor({
       PromptHardBreak,
       Placeholder.configure({ placeholder }),
       Link.configure({ openOnClick: false, autolink: true }),
+      BlockDirection,
       SlashCommand.configure({ container: slashContainer, codeBlockLabel: t('codeBlock') }),
       Markdown.configure({ html: false, linkify: true, breaks: true }),
     ],

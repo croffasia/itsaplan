@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { copyText } from '@/utils/clipboard';
 import { MCP_URL } from '../utils/clients';
 
 export default function McpCopyUrlLink({ href, label }: { href: string; label: string }) {
@@ -11,12 +12,8 @@ export default function McpCopyUrlLink({ href, label }: { href: string; label: s
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(MCP_URL);
-      setCopied(true);
-    } catch {
-      // The clipboard can be blocked. The server URL below the steps has its own copy button.
-    }
+    // A refused copy is not reported: the server URL below the steps has its own copy button.
+    if (await copyText(MCP_URL)) setCopied(true);
   }
 
   return (

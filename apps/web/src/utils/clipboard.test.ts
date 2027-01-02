@@ -55,6 +55,18 @@ describe('copyText without the clipboard API', () => {
     assert.equal(dom.window.document.querySelector('textarea'), null);
   });
 
+  it('does not tell an open popover that the focus left it', async () => {
+    let left = false;
+    dom.window.document.addEventListener('focusin', () => (left = true));
+    // In a browser select() also focuses the textarea; in jsdom it does not.
+    dom.window.document.execCommand = () => {
+      dom.window.document.querySelector('textarea')!.focus();
+      return true;
+    };
+    await copyText('https://plan.example.com/IAP-42');
+    assert.equal(left, false);
+  });
+
   it('says no when the command ran without a copy event', async () => {
     dom.window.document.execCommand = () => true;
     assert.equal(await copyText('https://plan.example.com/IAP-42'), false);

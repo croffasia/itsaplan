@@ -19,6 +19,7 @@ import {
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMac } from '@/context/useHotkeys';
 import { formatCombo, pressedKey } from '@/utils/hotkeys';
+import { copyText } from '@/utils/clipboard';
 import { useTransferErrorMessage } from '../../hooks/useTransferErrorMessage';
 import CustomFieldsCopyDialog from './CustomFieldsCopyDialog';
 import CustomFieldsImportDialog from './CustomFieldsImportDialog';
@@ -56,14 +57,9 @@ export default function CustomFieldsToolbar({
 
   const doCopy = useCallback(
     async (includeTypeScoped: boolean) => {
-      try {
-        await navigator.clipboard.writeText(
-          serializeCustomFields(fields, typeNameById, includeTypeScoped),
-        );
+      if (await copyText(serializeCustomFields(fields, typeNameById, includeTypeScoped)))
         toast.success(t('copied', { count: includeTypeScoped ? fields.length : globalCount }));
-      } catch {
-        toast.error(tTransfer('copyFailed'));
-      }
+      else toast.error(tTransfer('copyFailed'));
       setCopyChoice(false);
     },
     [fields, typeNameById, globalCount, t, tTransfer],

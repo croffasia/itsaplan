@@ -10,6 +10,7 @@ import {
   issueDay,
   rescheduleFieldValue,
 } from '@/utils/calendarFields';
+import type { QuickAddDraft } from '../utils/quickAddProject';
 import { useQuickCreate } from './useQuickCreate';
 
 // Reads and writes the date the calendar places issues by: the built-in column, or
@@ -50,10 +51,10 @@ export function useCalendarSchedule({
 
   // A built-in date is part of the create request. A custom field is set once the
   // issue exists.
-  async function create(day: string, title: string) {
+  async function create(day: string, draft: QuickAddDraft) {
     const created = await quickCreate({
       ...newIssueDefaults,
-      title,
+      ...draft,
       ...(custom ? {} : { [builtin]: day }),
     });
     if (custom && created) reschedule(created, day);

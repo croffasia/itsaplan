@@ -8,6 +8,7 @@ import { ADD_H } from '../../utils/timeline';
 import { QuickAddInput } from '../shared/QuickAddInput';
 import { TimelineRowShell } from '@/components/common/timeline/TimelineRowShell';
 import type { TimelineTrack } from '@/components/common/timeline/TimelineBoard';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 // The last row of a section: the add control in the sticky label column, and an
 // empty day track so the gridlines run on.
@@ -21,7 +22,7 @@ export function TimelineQuickAdd({
   track: TimelineTrack;
   // What the section puts on a new issue.
   defaults: NewIssueDefaults;
-  onAdd: (title: string) => Promise<void>;
+  onAdd: (draft: QuickAddDraft) => Promise<void>;
 }) {
   const t = useTranslations('workItems');
   const { ref, triggerProps } = useIconHover();

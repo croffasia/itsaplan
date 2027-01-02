@@ -1,3 +1,5 @@
+export type QuickAddDraft = { title: string; projectId?: number };
+
 const storageKey = (boardId: number) => `quickAddProject:${boardId}`;
 
 // This tab's picks, read first: the quick add creates in the project its row shows even when

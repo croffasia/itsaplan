@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import ToolbarIconButton from '@/components/layout/ToolbarIconButton';
 import { QuickAddInput } from '../shared/QuickAddInput';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 const REVEAL = 'opacity-0 group-hover/add:opacity-100 focus-visible:opacity-100';
 
@@ -16,7 +17,7 @@ export function CalendarQuickAdd({
   onAdd,
   compact = false,
 }: {
-  onAdd: (title: string) => Promise<void>;
+  onAdd: (draft: QuickAddDraft) => Promise<void>;
   // An icon instead of a full-width button, for a month cell.
   compact?: boolean;
 }) {

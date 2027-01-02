@@ -3,6 +3,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { dayOfMonth, toDateStr } from '@/utils/dates';
 import { CalendarDayColumn } from './CalendarDayColumn';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 export function CalendarDayGrid({
   project,
@@ -22,7 +23,7 @@ export function CalendarDayGrid({
   byDay: Map<string, Issue[]>;
   dot: (issue: Issue) => string;
   onOpen: (id: number) => void;
-  onQuickAdd?: (day: string, title: string) => Promise<void>;
+  onQuickAdd?: (day: string, draft: QuickAddDraft) => Promise<void>;
 }) {
   return (
     <div

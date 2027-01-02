@@ -3,6 +3,7 @@ import type { Issue } from '@/lib/api/endpoints/issues';
 import { toDateStr } from '@/utils/dates';
 import type { WeekStart } from '@/utils/viewSettings';
 import { CalendarWeekColumn } from './CalendarWeekColumn';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 export function CalendarWeekGrid({
   project,
@@ -24,7 +25,7 @@ export function CalendarWeekGrid({
   byDay: Map<string, Issue[]>;
   dot: (issue: Issue) => string;
   onOpen: (id: number) => void;
-  onQuickAdd?: (day: string, title: string) => Promise<void>;
+  onQuickAdd?: (day: string, draft: QuickAddDraft) => Promise<void>;
 }) {
   const weeks = Array.from({ length: days.length / 7 }, (_, w) => days.slice(w * 7, w * 7 + 7));
   return (

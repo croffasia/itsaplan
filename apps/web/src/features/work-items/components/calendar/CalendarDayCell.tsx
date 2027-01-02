@@ -6,6 +6,7 @@ import { CalendarDropZone } from './CalendarDropZone';
 import { CalendarDayChip } from './CalendarDayChip';
 import { CalendarDayOverflow } from './CalendarDayOverflow';
 import { CalendarQuickAdd } from './CalendarQuickAdd';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 // How many chips a day cell shows before collapsing the rest into "+N".
 const MAX_CHIPS = 3;
@@ -30,7 +31,7 @@ export function CalendarDayCell({
   issues: Issue[];
   dot: (issue: Issue) => string;
   onOpen: (id: number) => void;
-  onQuickAdd?: (day: string, title: string) => Promise<void>;
+  onQuickAdd?: (day: string, draft: QuickAddDraft) => Promise<void>;
 }) {
   let dayNumberClass = 'text-faint-foreground';
   if (isToday)
@@ -45,7 +46,7 @@ export function CalendarDayCell({
     >
       <div className="flex h-5 shrink-0 items-center gap-1 px-1">
         <span className={cn('text-xs', dayNumberClass)}>{dayNumber}</span>
-        {onQuickAdd && <CalendarQuickAdd compact onAdd={(title) => onQuickAdd(dateKey, title)} />}
+        {onQuickAdd && <CalendarQuickAdd compact onAdd={(draft) => onQuickAdd(dateKey, draft)} />}
       </div>
       <div className="flex flex-col gap-0.5 overflow-y-auto">
         {issues.slice(0, MAX_CHIPS).map((issue) => (

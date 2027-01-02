@@ -10,6 +10,7 @@ import { useDayRangeFormat } from '../../hooks/useDayRangeFormat';
 import { CalendarWeekDay } from './CalendarWeekDay';
 import { CalendarWeekList } from './CalendarWeekList';
 import { CalendarQuickAdd } from './CalendarQuickAdd';
+import type { QuickAddDraft } from '../../utils/quickAddProject';
 
 export function CalendarWeekColumn({
   project,
@@ -30,7 +31,7 @@ export function CalendarWeekColumn({
   byDay: Map<string, Issue[]>;
   dot: (issue: Issue) => string;
   onOpen: (id: number) => void;
-  onQuickAdd?: (day: string, title: string) => Promise<void>;
+  onQuickAdd?: (day: string, draft: QuickAddDraft) => Promise<void>;
 }) {
   const t = useTranslations('workItems.calendar');
   const format = useFormatter();
@@ -89,7 +90,7 @@ export function CalendarWeekColumn({
           {onQuickAdd && (
             <div className="px-1.5 pb-1.5">
               <CalendarQuickAdd
-                onAdd={(title) => onQuickAdd(toDateStr(todayInWeek ?? days[0]), title)}
+                onAdd={(draft) => onQuickAdd(toDateStr(todayInWeek ?? days[0]), draft)}
               />
             </div>
           )}

@@ -10,9 +10,8 @@ import {
 } from '../utils/quickAddProject';
 
 // On a board, the projects a quick add can create in and the one it creates in, for the
-// group whose `defaults` it stands in. useQuickCreate resolves the same project from the
-// same store. Outside a board there are none.
-export function useQuickAddProject(defaults?: NewIssueDefaults) {
+// group whose `defaults` it stands in. Outside a board there are none.
+export function useQuickAddProject(defaults?: NewIssueDefaults, draftProjectId?: number) {
   const shell = useContext(ShellCtx);
   const reachable = useMoveToProject()?.projects;
   const board = shell?.project?.merged ? shell.project : null;
@@ -26,7 +25,11 @@ export function useQuickAddProject(defaults?: NewIssueDefaults) {
 
   return {
     targets,
-    picked: quickAddTarget(targets, pickedId),
+    // Keep an in-progress draft on its original project across live board updates.
+    picked:
+      draftProjectId == null
+        ? quickAddTarget(targets, pickedId)
+        : (targets.find((target) => target.project.id === draftProjectId) ?? null),
     pick(projectId: number) {
       if (board) writeQuickAddProject(board.project.id, projectId);
       setPickedId(projectId);

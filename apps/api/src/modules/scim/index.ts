@@ -49,6 +49,7 @@ import {
   syncEmbeddedGroups,
   updateScimGroup,
   updateScimUser,
+  type MemberOp,
 } from './service';
 
 // SCIM 2.0 provisioning (RFC 7643 / 7644). An identity provider pushes users and
@@ -376,7 +377,7 @@ const scimHandlers = new Elysia({
       const updated = await updateScimGroup(workspaceId, params.id, {
         displayName: asString(doc.displayName, 'displayName'),
         externalId: typeof doc.externalId === 'string' ? doc.externalId : null,
-        members: doc.members === undefined ? [] : memberIds(doc.members),
+        members: [{ op: 'replace', ids: doc.members === undefined ? [] : memberIds(doc.members) }],
       });
       return toScimGroup(requireUpdated(updated, 'Group', params.id));
     },
@@ -391,10 +392,9 @@ const scimHandlers = new Elysia({
   .patch(
     '/Groups/:id',
     async ({ workspaceId, removalsOnly, params, body }) => {
-      const current = await requireGroup(workspaceId, params.id);
-      const patch: { displayName?: string; externalId?: string | null; members?: string[] } = {};
-      let members = new Set(current.members.map((member) => member.userId));
-      let membersChanged = false;
+      await requireGroup(workspaceId, params.id);
+      const patch: { displayName?: string; externalId?: string | null; members?: MemberOp[] } = {};
+      const memberOps: MemberOp[] = [];
       for (const op of parsePatch(body)) {
         const path = op.path!.toLowerCase();
         if (removalsOnly && !(op.op === 'remove' && path.startsWith('members'))) {
@@ -405,10 +405,7 @@ const scimHandlers = new Elysia({
           // the id in the path itself, not in `value`.
           const ids =
             memberFilterIds(op.path!) ?? (op.value === undefined ? [] : memberIds(op.value));
-          if (op.op === 'remove') ids.forEach((id) => members.delete(id));
-          else if (op.op === 'add') ids.forEach((id) => members.add(id));
-          else members = new Set(ids);
-          membersChanged = true;
+          memberOps.push({ op: op.op, ids });
           continue;
         }
         if (op.op === 'remove') {
@@ -418,7 +415,7 @@ const scimHandlers = new Elysia({
         else if (path === 'externalid') patch.externalId = asString(op.value, 'externalId');
         else throw new ScimError(400, `Attribute '${op.path}' is not writable`, 'invalidPath');
       }
-      if (membersChanged) patch.members = [...members];
+      if (memberOps.length > 0) patch.members = memberOps;
       const updated = await updateScimGroup(workspaceId, params.id, patch);
       return toScimGroup(requireUpdated(updated, 'Group', params.id));
     },

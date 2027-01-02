@@ -594,13 +594,21 @@ export async function createScimGroup(
   return (await getScimGroup(workspaceId, created.id))!;
 }
 
+// One change to a group's members, as a PATCH operation or a PUT sends it.
+export interface MemberOp {
+  op: 'add' | 'remove' | 'replace';
+  ids: string[];
+}
+
 export async function updateScimGroup(
   workspaceId: number | null,
   id: string,
-  patch: { displayName?: string; externalId?: string | null; members?: string[] },
+  patch: { displayName?: string; externalId?: string | null; members?: MemberOp[] },
 ): Promise<ScimGroupRecord | null> {
-  const members = patch.members ? [...new Set(patch.members)] : undefined;
-  if (members) {
+  if (patch.members) {
+    const named = new Set(
+      patch.members.filter((change) => change.op !== 'remove').flatMap((change) => change.ids),
+    );
     // A member the group already holds can have left the workspace's teams since it
     // was added; refusing it would block every later change to the group.
     const held = await db
@@ -610,14 +618,17 @@ export async function updateScimGroup(
     const heldIds = new Set(held.map((row) => row.userId));
     await assertKnownMembers(
       workspaceId,
-      members.filter((userId) => !heldIds.has(userId)),
+      [...named].filter((userId) => !heldIds.has(userId)),
     );
   }
   const updated = await db.transaction(async (tx) => {
+    // Locked, so a concurrent change to the same group applies its operations to the
+    // members this one leaves rather than to the ones both read.
     const found = await tx
       .select({ id: scimGroup.id })
       .from(scimGroup)
-      .where(and(eq(scimGroup.id, id), ofProvider(scimGroup.workspaceId, workspaceId)));
+      .where(and(eq(scimGroup.id, id), ofProvider(scimGroup.workspaceId, workspaceId)))
+      .for('update');
     if (!found[0]) return false;
     if (patch.displayName) {
       const clash = await tx
@@ -640,10 +651,32 @@ export async function updateScimGroup(
         updatedAt: new Date(),
       })
       .where(eq(scimGroup.id, id));
-    if (members) {
-      await tx.delete(scimGroupMember).where(eq(scimGroupMember.groupId, id));
-      if (members.length > 0) {
-        await tx.insert(scimGroupMember).values(members.map((userId) => ({ groupId: id, userId })));
+    if (patch.members) {
+      const held = await tx
+        .select({ userId: scimGroupMember.userId })
+        .from(scimGroupMember)
+        .where(eq(scimGroupMember.groupId, id));
+      const before = new Set(held.map((row) => row.userId));
+      let after = new Set(before);
+      for (const change of patch.members) {
+        if (change.op === 'replace') after = new Set(change.ids);
+        else if (change.op === 'add') change.ids.forEach((userId) => after.add(userId));
+        else change.ids.forEach((userId) => after.delete(userId));
+      }
+      // Only the difference is written: a member a deprovisioning takes out meanwhile,
+      // without this lock, stays out.
+      const removed = [...before].filter((userId) => !after.has(userId));
+      const added = [...after].filter((userId) => !before.has(userId));
+      if (removed.length > 0) {
+        await tx
+          .delete(scimGroupMember)
+          .where(and(eq(scimGroupMember.groupId, id), inArray(scimGroupMember.userId, removed)));
+      }
+      if (added.length > 0) {
+        await tx
+          .insert(scimGroupMember)
+          .values(added.map((userId) => ({ groupId: id, userId })))
+          .onConflictDoNothing();
       }
     }
     return true;

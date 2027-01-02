@@ -110,10 +110,15 @@ export function numberRef(
   const baseUrl = root.endsWith('/api/v3')
     ? new URL(root).origin
     : root.replace('https://api.', 'https://');
+  // GitHub redirects an organization discussion to /orgs/<owner>/discussions/<n>, which names
+  // no repository. No account can be called "orgs", so the path cannot be a repository URL.
+  const orgDiscussion =
+    kind === 'discussion' &&
+    URL.parse(String(input[kind] ?? '').trim())?.pathname.startsWith('/orgs/');
   return forgeNumber(input[kind], {
     label: kind === 'pull' ? 'GitHub pull request' : `GitHub ${kind}`,
     baseUrl,
-    path: [String(input.owner), String(input.repo)],
+    path: orgDiscussion ? ['orgs', String(input.owner)] : [String(input.owner), String(input.repo)],
     kinds: REF_PATHS[kind],
   });
 }

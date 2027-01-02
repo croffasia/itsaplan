@@ -14,6 +14,7 @@ import {
   team,
   workspace,
 } from '@repo/db';
+import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import {
   getTableColumns,
   and,
@@ -2732,7 +2733,10 @@ export async function deleteDocument(
         ),
       )
       .returning({ id: projectDocument.id });
-    if (rows.length > 0) return assets.map((asset) => asset.s3Key);
-    throw new HttpError(409, 'This document changed elsewhere. Reload it before deleting.');
+    if (rows.length === 0) {
+      throw new HttpError(409, 'This document changed elsewhere. Reload it before deleting.');
+    }
+    await deleteThreadsWhere(tx, 'documentId', [documentId]);
+    return assets.map((asset) => asset.s3Key);
   });
 }

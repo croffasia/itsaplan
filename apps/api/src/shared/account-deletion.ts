@@ -104,6 +104,7 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     await tx
       .delete(projectDocument)
       .where(and(eq(projectDocument.ownerUserId, userId), eq(projectDocument.isPrivate, true)));
+    await deleteThreadsWhere(tx, 'documentId', privateDocumentIds);
     // The agent of a bot account goes by the cascade on its user; its threads do not.
     const agents = await tx
       .select({ id: aiAgent.id })
@@ -114,6 +115,8 @@ export async function deleteAccount(userId: string): Promise<boolean> {
       'agentId',
       agents.map((agent) => agent.id),
     );
+    // Conversations with internal agents carry no foreign key to the account.
+    await deleteThreadsWhere(tx, 'userId', [userId]);
     await tx.delete(user).where(eq(user.id, userId));
     return { deleted: true, assetKeys: assets.map((asset) => asset.s3Key), image: account.image };
   });

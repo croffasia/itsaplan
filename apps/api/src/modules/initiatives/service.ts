@@ -11,6 +11,7 @@ import {
   team,
   user,
 } from '@repo/db';
+import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import {
   and,
   asc,
@@ -1187,7 +1188,10 @@ export async function updateInitiative(
 // Linked issues keep existing (issue.initiative_id is set null by the FK); the
 // initiative's own activity rows and label links cascade.
 export async function deleteInitiative(id: number): Promise<void> {
-  await db.delete(initiative).where(eq(initiative.id, id));
+  await db.transaction(async (tx) => {
+    await tx.delete(initiative).where(eq(initiative.id, id));
+    await deleteThreadsWhere(tx, 'initiativeId', [id]);
+  });
 }
 
 // Replaces the initiative's full label set (not an add/remove diff) and logs the

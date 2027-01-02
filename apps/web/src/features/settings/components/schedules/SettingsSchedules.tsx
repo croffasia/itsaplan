@@ -17,6 +17,7 @@ import {
 } from '@/services/agentSchedules.service';
 import { useAgentDirectory } from '@/hooks/useProjectAgents';
 import { useSettingsCan } from '../../context/settingsPermission';
+import { useHistorySchedule } from '../../hooks/useHistorySchedule';
 import { useScheduleFilters } from '../../hooks/useScheduleFilters';
 import { SettingsScheduleEditor } from './SettingsScheduleEditor';
 import { SettingsScheduleNewButton } from './SettingsScheduleNewButton';
@@ -42,7 +43,7 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
   const agentsQuery = useAgentDirectory();
   const agents = agentsQuery.data ?? [];
   const [editing, setEditing] = useState<AgentSchedule | 'new' | null>(null);
-  const [history, setHistory] = useState<AgentSchedule | null>(null);
+  const [history, setHistory] = useHistorySchedule(schedulesQuery.data?.items);
 
   const empty =
     schedulesQuery.data?.total === 0 && !filters.filtered && !schedulesQuery.isPlaceholderData;

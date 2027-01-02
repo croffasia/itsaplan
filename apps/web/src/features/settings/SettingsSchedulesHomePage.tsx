@@ -22,6 +22,7 @@ import {
 import AgentCreateFirst from '@/components/common/agent-chat/AgentCreateFirst';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import { useHistorySchedule } from './hooks/useHistorySchedule';
 import { useScheduleFilters } from './hooks/useScheduleFilters';
 import { useScheduleHomePlaces } from './hooks/useScheduleHomePlaces';
 import SettingsScheduleHomeEditor from './components/schedules/SettingsScheduleHomeEditor';
@@ -56,7 +57,7 @@ export default function SettingsSchedulesHomePage() {
   const places = useScheduleHomePlaces(projects, listed);
   const hasAgents = useHasAgents(true);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [history, setHistory] = useState<AgentSchedule | null>(null);
+  const [history, setHistory] = useHistorySchedule(query.data?.items);
 
   const historyProject = history ? places.projectOf(history) : undefined;
   const empty = query.data?.total === 0 && !filters.filtered && !query.isPlaceholderData;

@@ -319,14 +319,30 @@ export function daysBetween(a: Date, b: Date): number {
   return Math.round((ub - ua) / day);
 }
 
+// Intl holds the short unit names of every language, so a duration needs no message of
+// its own; English keeps "5m".
+export function formatDurationUnit(
+  value: number,
+  unit: 'minute' | 'hour' | 'day',
+  maximumFractionDigits = 0,
+): string {
+  return new Intl.NumberFormat(getIntlLocale(), {
+    style: 'unit',
+    unit,
+    unitDisplay: 'narrow',
+    maximumFractionDigits,
+    useGrouping: false,
+  }).format(value);
+}
+
 // A compact duration, e.g. "5m", "3h", "11d". Largest whole unit among
 // minutes/hours/days; under a minute reads as "0m".
 export function formatDuration(ms: number): string {
   const mins = Math.max(0, Math.floor(ms / 60000));
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return formatDurationUnit(mins, 'minute');
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
+  if (hours < 24) return formatDurationUnit(hours, 'hour');
+  return formatDurationUnit(Math.floor(hours / 24), 'day');
 }
 
 // The same compact duration, counted from an ISO datetime to now. Empty string for an

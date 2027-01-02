@@ -140,10 +140,18 @@ export const gitlabReviewMergeRequest: CustomToolEntry = {
         throw new Error(`Give newLine or oldLine for the comment on ${c.path}.`);
       }
     }
-    if (event !== 'approve' || body || comments.length > 0) {
-      await publishReview(credential, mr, event, body, comments);
+    const publishes = event !== 'approve' || Boolean(body) || comments.length > 0;
+    if (publishes) await publishReview(credential, mr, event, body, comments);
+    if (event === 'approve') {
+      try {
+        await gitlabRequest(credential, 'POST', `${mr}/approve`);
+      } catch (err) {
+        if (!publishes) throw err;
+        throw new Error(
+          `The review was posted, but the approval failed. Do not post it again. ${(err as Error).message}`,
+        );
+      }
     }
-    if (event === 'approve') await gitlabRequest(credential, 'POST', `${mr}/approve`);
     return { event, comments: comments.length };
   },
 };

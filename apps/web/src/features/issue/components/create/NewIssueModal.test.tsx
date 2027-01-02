@@ -362,3 +362,183 @@ it('stays where the person went when they close the form while it saves', async 
     assert.deepEqual(share.created, ['/']);
   });
 });
+
+it('keeps the images and videos of the description when the project changes', async () => {
+  const dom = new JSDOM('<div id="root"></div>', {
+    url: 'https://example.test/',
+    pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperties(win, {
+    innerWidth: { value: 390 },
+    matchMedia: {
+      value: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
+    },
+    __ITSAPLAN_ENV__: { value: { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' } },
+  });
+  win.Element.prototype.scrollIntoView = () => {};
+  win.Range.prototype.getClientRects = () => [] as never;
+  win.Range.prototype.getBoundingClientRect = () => new win.DOMRect();
+  const writes: { path: string; description?: string }[] = [];
+  let stored = 0;
+  const saved = Object.getOwnPropertyDescriptors(globalThis);
+  const globals: Record<string, unknown> = {
+    window: win,
+    IS_REACT_ACT_ENVIRONMENT: true,
+    ResizeObserver: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input)).pathname;
+      if (!init?.method || init.method === 'GET') return Response.json(null);
+      if (init.body instanceof FormData) {
+        writes.push({ path });
+        return Response.json({ url: `/attachments/${++stored}/raw` });
+      }
+      const body = JSON.parse(String(init.body));
+      writes.push({ path, description: body.description ?? body.patch?.description });
+      return Response.json({ id: 27, sequenceNumber: 42, ...body });
+    },
+  };
+  for (const key of [
+    'document',
+    'navigator',
+    'localStorage',
+    'HTMLElement',
+    'HTMLInputElement',
+    'Element',
+    'Node',
+    'NodeFilter',
+    'DocumentFragment',
+    'Event',
+    'CustomEvent',
+    'MutationObserver',
+    'getComputedStyle',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+  ])
+    globals[key] = win[key as keyof typeof win];
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+  }
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(document.querySelector('#root')!);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(qk.storageSettings, {
+    maxAttachmentMb: 2,
+    attachmentMimeTypes: ['image/*', 'video/*'],
+  });
+  const project = {
+    project: { id: 1, ref: 'team.MKT', name: 'Market', teamName: 'Design', workspaceSlug: 'acme' },
+    viewer: { role: 'owner' },
+    columns: [{ id: 1, name: 'Todo', color: '#888888' }],
+    issueTemplates: [],
+    customFields: [],
+    plannedCycles: [],
+    issueTypes: [],
+    assignees: [],
+    labels: [],
+  } as unknown as ProjectDetail;
+  const other = { ...project.project, id: 2, ref: 'ops.OPS', name: 'Operations' };
+  client.setQueryData(qk.projects, [project.project, other]);
+  client.setQueryData(qk.project(other.ref), { ...project, project: other });
+  client.setQueryData(qk.project(project.project.ref), project);
+  const form = new FormData();
+  form.set('title', 'Broken checkout');
+  form.set('text', 'Steps to reproduce');
+  const cache = {
+    match: async () => ({
+      formData: async () => form,
+      headers: new Headers({ expires: new Date(Date.now() + 60_000).toUTCString() }),
+    }),
+    delete: async () => true,
+  };
+  Object.defineProperty(win, 'caches', { value: { open: async () => cache } });
+  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  const embeds = () => {
+    const editor = document.querySelector('.ProseMirror[contenteditable="true"]')!;
+    return {
+      text: editor.textContent,
+      images: editor.querySelectorAll('img[src^="blob:"]').length,
+      videos: editor.querySelectorAll('video[src^="blob:"]').length,
+    };
+  };
+  try {
+    const { default: ShareTargetPage } = await import('../../ShareTargetPage');
+    await act(async () =>
+      root.render(
+        <StrictMode>
+          <AppRouterContext.Provider value={{ push() {}, prefetch() {}, replace() {} } as never}>
+            <QueryClientProvider client={client}>
+              <NextIntlClientProvider
+                locale="en"
+                timeZone="UTC"
+                messages={{ common, issue }}
+                onError={() => {}}
+              >
+                <ShareTargetPage id={crypto.randomUUID()} />
+              </NextIntlClientProvider>
+            </QueryClientProvider>
+          </AppRouterContext.Provider>
+        </StrictMode>,
+      ),
+    );
+    await settle();
+    // Pasted outside the editor, the files go in at the caret of the description.
+    const paste = new win.Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', {
+      value: {
+        files: [
+          new File(['png'], 'screen.png', { type: 'image/png' }),
+          new File(['mp4'], 'recording.mp4', { type: 'video/mp4' }),
+        ],
+      },
+    });
+    await act(async () => document.body.dispatchEvent(paste));
+    await settle();
+    const shown = { text: 'Steps to reproduce', images: 1, videos: 1 };
+    assert.deepEqual(embeds(), shown);
+
+    await act(async () =>
+      [...document.querySelectorAll('button')]
+        .find((button) => button.textContent?.startsWith(issue.create.pickProject))!
+        .click(),
+    );
+    const row = [...document.querySelectorAll<HTMLElement>('[cmdk-item]')].find(
+      (item) => item.textContent === 'Operations',
+    );
+    assert.ok(row);
+    await act(async () => row.click());
+    await settle();
+    assert.deepEqual(embeds(), shown);
+
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('header > button:last-child')!.click(),
+    );
+    await settle();
+    assert.deepEqual(writes, [
+      { path: '/projects/ops.OPS/issues', description: 'Steps to reproduce' },
+      { path: '/issues/27/attachments' },
+      { path: '/issues/27/attachments' },
+      {
+        path: '/issues/27',
+        description:
+          '![screen.png](/media/attachments/1/raw)\n\n<video src="/media/attachments/2/raw" controls></video>\n\nSteps to reproduce',
+      },
+    ]);
+  } finally {
+    act(() => root.unmount());
+    client.clear();
+    // Better Auth detaches its window listeners a second after unmount.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    win.close();
+    for (const key of Object.keys(globals)) {
+      if (saved[key]) Object.defineProperty(globalThis, key, saved[key]);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});

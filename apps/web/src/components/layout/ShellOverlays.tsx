@@ -187,6 +187,7 @@ export default function ShellOverlays({
             }
             heading={parent && t('subtaskTitle', { issue: parent.identifier })}
             initialFiles={picked?.written.files}
+            initialFileUrls={picked?.written.fileUrls}
             projectChoices={project.merged ? choices.map((p) => p.project) : undefined}
             onProjectChange={(projectId, written) => setPicked({ projectId, written })}
             onClose={closeNewIssue}

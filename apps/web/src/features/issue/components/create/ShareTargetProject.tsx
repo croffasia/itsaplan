@@ -71,6 +71,7 @@ export default function ShareTargetProject({ draft }: { draft: SharedDraft }) {
           project={{ ...project, issues: [], plannedCycles: [] }}
           defaults={{ title: content.title, description: content.description }}
           initialFiles={content.files}
+          initialFileUrls={content.fileUrls}
           refusal={canCreate ? null : t('denied')}
           beforeCreate={async () => {
             // The form stays open on an expired share or a storage failure.

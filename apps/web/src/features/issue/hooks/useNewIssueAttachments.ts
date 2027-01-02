@@ -131,6 +131,7 @@ export function useNewIssueAttachments(initialFiles?: File[]) {
 
   return {
     pending,
+    preparing,
     blocked,
     error: refused ?? error,
     attach,

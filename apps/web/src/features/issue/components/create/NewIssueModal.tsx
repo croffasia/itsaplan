@@ -66,12 +66,16 @@ export interface NewIssueDraft {
   title: string;
   description: string;
   files: File[];
+  // The local address each file had in that form, in the same order. The description embeds the
+  // files at these addresses, which end with that form.
+  fileUrls?: string[];
 }
 
 export default function NewIssueModal({
   project,
   defaults,
   initialFiles,
+  initialFileUrls,
   refusal,
   beforeCreate,
   createOnEnter = true,
@@ -85,6 +89,8 @@ export default function NewIssueModal({
   project: ProjectDetail;
   defaults: NewIssueDefaults;
   initialFiles?: File[];
+  // Where the description embeds each of `initialFiles`, when it comes from another form.
+  initialFileUrls?: string[];
   // Why this issue cannot be created in this project. Shown in the form and blocks it.
   refusal?: string | null;
   beforeCreate?: () => Promise<void>;
@@ -159,16 +165,33 @@ export default function NewIssueModal({
   // The custom fields that hold text they cannot save, such as a broken link.
   const [invalidFieldIds, setInvalidFieldIds] = useState<number[]>([]);
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
-  // The template applied last, named on its pill, and how many times one has been
-  // applied. Every apply remounts the body: its editors read their markdown once,
-  // when they are created, so applying the same template twice has to remount too.
+  // The template applied last, named on its pill.
   const [template, setTemplate] = useState<IssueTemplate | null>(null);
-  const [applyCount, setApplyCount] = useState(0);
+  // Bumped to remount the body, whose editors read their markdown once, when they are created:
+  // on every template apply, the same template twice too, and when moved files get their
+  // addresses in this form.
+  const [bodyKey, setBodyKey] = useState(0);
 
   const createIssue = useCreateIssue();
   const updateIssue = useUpdateIssue(project.project.ref);
   const setFieldValueMutation = useSetFieldValue(project.project.ref);
   const attachments = useNewIssueAttachments(initialFiles);
+
+  // The files of a draft from another form get new local addresses here, and its embeds
+  // follow them. Until then the form cannot be sent.
+  const [movedFrom, setMovedFrom] = useState(initialFileUrls?.length ? initialFileUrls : null);
+  const { preparing, pending } = attachments;
+  useEffect(() => {
+    if (!movedFrom || preparing) return;
+    setMovedFrom(null);
+    setDescription((text) =>
+      movedFrom.reduce(
+        (moved, url, i) => (pending[i] ? moved.replaceAll(url, pending[i].url) : moved),
+        text,
+      ),
+    );
+    setBodyKey((n) => n + 1);
+  }, [movedFrom, preparing, pending]);
 
   // The description editor instance, so a file dropped or pasted anywhere on the
   // modal (not just onto the editor box) can be inserted at the cursor.
@@ -254,6 +277,7 @@ export default function NewIssueModal({
     !busy &&
     !refused &&
     !attachments.blocked &&
+    !movedFrom &&
     title.trim() !== '' &&
     !pointsInvalid &&
     !minutesInvalid &&
@@ -278,7 +302,7 @@ export default function NewIssueModal({
   // presets nothing, so what the dialog already holds stays.
   function applyTemplate(next: IssueTemplate) {
     setTemplate(next);
-    setApplyCount((n) => n + 1);
+    setBodyKey((n) => n + 1);
     if (next.titleTemplate) setTitle(next.titleTemplate);
     if (next.descriptionTemplate) setDescription(next.descriptionTemplate);
     if (next.columnId != null) setColumnId(next.columnId);
@@ -298,10 +322,16 @@ export default function NewIssueModal({
     setMovingTo(picked);
     setError(null);
     try {
+      const moving = attachments.pending;
       await onProjectChange?.(picked.id, {
         title,
-        description: attachments.resolveEmbeds(description),
-        files: attachments.pending.map((item) => item.file),
+        // Keeps the embeds of the files that go along, and drops those of removed ones.
+        description: attachments.resolveEmbeds(
+          description,
+          new Map(moving.map((item) => [item.url, item.url])),
+        ),
+        files: moving.map((item) => item.file),
+        fileUrls: moving.map((item) => item.url),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -514,7 +544,7 @@ export default function NewIssueModal({
           />
           <div className={cn('flex min-h-0 flex-col overflow-hidden', fullscreen && 'flex-1')}>
             <NewIssueBody
-              key={applyCount}
+              key={bodyKey}
               section={bodySection}
               onSectionChange={setBodySection}
               fullscreen={fullscreen}

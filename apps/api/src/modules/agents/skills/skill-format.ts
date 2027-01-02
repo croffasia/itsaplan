@@ -97,12 +97,15 @@ export const MAX_SKILL_BYTES = 1024 * 1024; // 1 MiB
 const MAX_SKILL_REFS = 25;
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MiB total across SKILL.md + references
 const MAX_DISCOVER_SKILLS = 50;
+// Branch names rarely have more than a few slashes (user/topic/x). The cap bounds the
+// github.com requests one URL can cause; a ref with more segments is not found.
+const MAX_REF_SEGMENTS = 5;
 
 // Repository content is read through jsDelivr, not the GitHub API: the flat listing
 // endpoint returns the whole file tree in one request, and the CDN serves file
 // content. This avoids the GitHub unauthenticated rate limit (60/hour per IP)
 // entirely, with no token. The ref is pinned to a commit sha first (see
-// resolveCommitSha) so both the listing and the content are fresh. Only public
+// resolveCommit) so both the listing and the content are fresh. Only public
 // repositories are served; a repository too large for jsDelivr to index returns 403.
 const JSDELIVR_DATA = 'https://data.jsdelivr.com/v1/packages/gh';
 const JSDELIVR_CDN = 'https://cdn.jsdelivr.net/gh';
@@ -111,7 +114,7 @@ const JSDELIVR_CDN = 'https://cdn.jsdelivr.net/gh';
 export interface GithubSkillLocation {
   owner: string;
   repo: string;
-  ref: string; // branch/tag/sha; "" means the repository default branch
+  ref: string; // branch/tag/sha, or its first segment if it has slashes; "" is the default branch
   subpath: string; // folder holding SKILL.md; "" is the repository root
 }
 
@@ -169,6 +172,7 @@ interface RepoFile {
 // The flat file tree of a repository at a resolved ref.
 interface RepoTree {
   ref: string; // the ref that resolved (the URL's ref, or a probed default branch)
+  subpath: string; // the location's subpath without the segments that belong to the ref
   files: RepoFile[];
 }
 
@@ -178,11 +182,20 @@ interface RepoTree {
 // git binary. Pinning to a sha is what keeps jsDelivr fresh: its listing endpoint
 // caches a moving branch aggressively and can return a stale tree (e.g. old folder
 // names after a rename), while an immutable commit is fetched exactly.
-async function resolveCommitSha(loc: GithubSkillLocation): Promise<string> {
-  if (/^[0-9a-f]{40}$/i.test(loc.ref)) return loc.ref;
-  const refs = loc.ref ? [loc.ref] : ['main', 'master'];
+// A ref may contain slashes (feature/x), so the URL does not say where the ref ends and
+// the folder starts. Candidates are tried shortest first: a ref without a slash needs
+// one request, and a longer one costs a request per shorter candidate that does not exist.
+async function resolveCommit(loc: GithubSkillLocation): Promise<{ sha: string; subpath: string }> {
+  if (/^[0-9a-f]{40}$/i.test(loc.ref)) return { sha: loc.ref, subpath: loc.subpath };
+  const segments = loc.subpath ? loc.subpath.split('/') : [];
+  const candidates = loc.ref
+    ? Array.from({ length: Math.min(segments.length, MAX_REF_SEGMENTS - 1) + 1 }, (_, i) => ({
+        ref: [loc.ref, ...segments.slice(0, i)].join('/'),
+        subpath: segments.slice(i).join('/'),
+      }))
+    : ['main', 'master'].map((ref) => ({ ref, subpath: loc.subpath }));
   let notFound = false;
-  for (const ref of refs) {
+  for (const { ref, subpath } of candidates) {
     const url = `https://github.com/${loc.owner}/${loc.repo}/commits/${encodePath(ref)}.atom`;
     let res: Response;
     try {
@@ -196,7 +209,7 @@ async function resolveCommitSha(loc: GithubSkillLocation): Promise<string> {
     }
     if (!res.ok) throw new HttpError(502, `GitHub returned ${res.status}`);
     const match = /\/commit\/([0-9a-f]{40})/i.exec(await res.text());
-    if (match) return match[1];
+    if (match) return { sha: match[1], subpath };
     notFound = true;
   }
   if (notFound) throw new HttpError(404, 'GitHub repository or branch not found');
@@ -207,7 +220,7 @@ async function resolveCommitSha(loc: GithubSkillLocation): Promise<string> {
 // commit sha so the listing is fresh; then jsDelivr's flat listing is read at that
 // sha. A repository too large for jsDelivr to index returns 403.
 async function fetchTree(loc: GithubSkillLocation): Promise<RepoTree> {
-  const sha = await resolveCommitSha(loc);
+  const { sha, subpath } = await resolveCommit(loc);
   const url = `${JSDELIVR_DATA}/${loc.owner}/${loc.repo}@${sha}?structure=flat`;
   let res: Response;
   try {
@@ -223,7 +236,7 @@ async function fetchTree(loc: GithubSkillLocation): Promise<RepoTree> {
     path: f.name.replace(/^\//, ''),
     size: f.size ?? 0,
   }));
-  return { ref: sha, files };
+  return { ref: sha, subpath, files };
 }
 
 // Fetches one file's bytes from the jsDelivr CDN.
@@ -258,7 +271,7 @@ export interface ImportedSkill {
 export async function importGithubSkill(url: string): Promise<ImportedSkill> {
   const loc = parseGithubSkillUrl(url);
   const tree = await fetchTree(loc);
-  const base = loc.subpath;
+  const base = tree.subpath;
   const prefix = base ? `${base}/` : '';
   const skillPath = `${prefix}SKILL.md`;
 
@@ -304,7 +317,7 @@ export interface DiscoveredSkill {
 export async function discoverGithubSkills(url: string): Promise<DiscoveredSkill[]> {
   const loc = parseGithubSkillUrl(url);
   const tree = await fetchTree(loc);
-  const base = loc.subpath;
+  const base = tree.subpath;
   const prefix = base ? `${base}/` : '';
 
   let skillDirs: string[];

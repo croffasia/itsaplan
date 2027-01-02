@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { ISSUE_TITLE_MAX } from '@/utils/issueTitle';
 
 // A textarea, not an input, so a long title wraps and is shown in full. Its value stays
 // single-line: Enter commits instead of inserting a newline, and pasted line breaks are
@@ -19,6 +20,7 @@ export default function IssueTitleField({
       className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-muted-foreground"
       rows={1}
       placeholder={t('titlePlaceholder')}
+      maxLength={ISSUE_TITLE_MAX}
       defaultValue={title}
       key={`title-${title}`}
       onKeyDown={(e) => {

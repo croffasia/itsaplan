@@ -1,7 +1,7 @@
 import { db, issue, projectColumn } from '@repo/db';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { getProjectById, getSubtaskAutomationSettings } from '#modules/projects/service';
-import { listSubtasks } from './subtasks';
+import { subtasksInProject } from './subtasks';
 import { updateIssue, type IssueRow } from './service';
 import type { ActivityActor } from './activity';
 import type { AutomationMoveResponse } from './model';
@@ -58,6 +58,8 @@ async function moveByAutomation(
 // Moves the issue's parent into the column the issue was just closed in, once every
 // other subtask is closed too. Archived subtasks are off the board and do not hold
 // the parent open; an archived parent is left where it is rather than brought back.
+// An old import can leave a parent or a sibling in another project, whose columns
+// differ: that parent is left alone, and that sibling does not hold the parent open.
 // A parent already closed keeps its own column: the rule has nothing left to do.
 async function completeParent(
   parentId: number,
@@ -65,10 +67,10 @@ async function completeParent(
   actorUserId: ActivityActor | undefined,
   moved: AutomationMove[],
 ): Promise<void> {
-  const siblingColumnIds = (await listSubtasks(parentId))
+  const siblingColumnIds = (await subtasksInProject(subtask.projectId, parentId))
     .filter((s) => !s.archived && s.id !== subtask.id)
     .map((s) => s.columnId);
-  const parentColumnId = await activeColumn(parentId);
+  const parentColumnId = await activeColumn(parentId, subtask.projectId);
   if (parentColumnId === null) return;
   const closed = await closedColumnIds([...siblingColumnIds, parentColumnId]);
   if (closed.has(parentColumnId)) return;
@@ -76,13 +78,16 @@ async function completeParent(
   await moveByAutomation(parentId, subtask.columnId, actorUserId, moved);
 }
 
-// Moves the issue's still-open subtasks into the column it was just closed in.
+// Moves the issue's still-open subtasks of its own project into the column it was
+// just closed in.
 async function closeSubtasks(
   parent: IssueRow,
   actorUserId: ActivityActor | undefined,
   moved: AutomationMove[],
 ): Promise<void> {
-  const subtasks = (await listSubtasks(parent.id)).filter((s) => !s.archived);
+  const subtasks = (await subtasksInProject(parent.projectId, parent.id)).filter(
+    (s) => !s.archived,
+  );
   const closed = await closedColumnIds(subtasks.map((s) => s.columnId));
   for (const subtask of subtasks)
     if (!closed.has(subtask.columnId))
@@ -106,11 +111,11 @@ async function closedColumnIds(columnIds: number[]): Promise<Set<number>> {
   return new Set(rows.map((r) => r.id));
 }
 
-// The issue's column, or null when it is gone or archived.
-async function activeColumn(issueId: number): Promise<number | null> {
+// The issue's column, or null when it is gone, archived or outside the project.
+async function activeColumn(issueId: number, projectId: number): Promise<number | null> {
   const [row] = await db
     .select({ columnId: issue.columnId })
     .from(issue)
-    .where(and(eq(issue.id, issueId), isNull(issue.archivedAt)));
+    .where(and(eq(issue.id, issueId), eq(issue.projectId, projectId), isNull(issue.archivedAt)));
   return row?.columnId ?? null;
 }

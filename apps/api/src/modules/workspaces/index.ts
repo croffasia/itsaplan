@@ -41,6 +41,7 @@ import {
   workspaceManagerParams,
   workspaceParams,
 } from './model';
+import { assertWorkspaceDeletionOn } from './deletion';
 import {
   addAdmin,
   clearWorkspaceAvatar,
@@ -140,6 +141,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
   .delete(
     '/workspaces/:workspaceId',
     async ({ standing }) => {
+      assertWorkspaceDeletionOn();
       await deleteWorkspace(standing.workspaceId, standing.userId);
       return noContent();
     },

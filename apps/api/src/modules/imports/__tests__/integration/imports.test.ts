@@ -100,6 +100,48 @@ describe('imports', () => {
     expect(new Date(first!.dueDate as string).toISOString().slice(0, 10)).toBe('2026-09-01');
   });
 
+  it('skips a row whose date is a day the calendar does not have', async () => {
+    const { asOwner } = await setup();
+    const uploaded = await asOwner.projects({ projectKey: 'MKT' })['chat-attachments'].post({
+      filename: 'tasks.csv',
+      contentBase64: Buffer.from(
+        [
+          'Task,Deadline',
+          'First,2026-09-01',
+          'Leap day,2028-02-29',
+          'February,2026-02-30',
+          'Day first,30/02/2026',
+          'Month first,12/31/2026',
+          'Far future,+010000-01-01',
+        ].join('\n'),
+      ).toString('base64'),
+      contentType: 'text/csv',
+    });
+    expect(uploaded.status).toBe(201);
+    const draft = await mapImport(uploaded.data!.id, { title: 'Task', dueDate: 'Deadline' });
+
+    // Codes only: treaty revives a date-shaped `value` such as 2026-02-30 into a Date.
+    const read = await asOwner.imports({ importId: draft.id }).get();
+    expect(read.data!.preview!.rows.map((row) => row.skip?.code ?? null)).toEqual([
+      null,
+      null,
+      'invalidDate',
+      'invalidDate',
+      'invalidDate',
+      'invalidDate',
+    ]);
+
+    const confirm = await asOwner.imports({ importId: draft.id }).confirm.post();
+    expect(confirm.status).toBe(200);
+    expect(confirm.data!.imported.map((i) => i.title)).toEqual(['First', 'Leap day']);
+    expect(confirm.data!.skipped.map((s) => [s.row, s.reason.code])).toEqual([
+      [4, 'invalidDate'],
+      [5, 'invalidDate'],
+      [6, 'invalidDate'],
+      [7, 'invalidDate'],
+    ]);
+  });
+
   it('keeps unresolved named CSV assignees empty in an auto-assigning column', async () => {
     const { asOwner, owner } = await setup();
     await addProjectMember(asOwner, 'MKT');

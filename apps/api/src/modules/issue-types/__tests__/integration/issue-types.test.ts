@@ -66,6 +66,17 @@ describe('issue-types', () => {
       });
     });
 
+    it('takes the default from the old default type', async () => {
+      const { asOwner } = await setupProject();
+      await asOwner.projects({ projectKey: 'MKT' })['issue-types'].post({
+        name: 'Story',
+        isDefault: true,
+      });
+
+      const types = await typesOf(asOwner);
+      expect(types.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Story']);
+    });
+
     it('assigns increasing positions in creation order', async () => {
       const { asOwner } = await setupProject();
       const scope = asOwner.projects({ projectKey: 'MKT' })['issue-types'];
@@ -134,6 +145,24 @@ describe('issue-types', () => {
         .patch({ color: '#abcdef', isDefault: true });
       expect(patched.status).toBe(200);
       expect(patched.data).toMatchObject({ color: '#abcdef', isDefault: true });
+    });
+
+    it('marking a type as default clears the old default in that project only', async () => {
+      const { asOwner } = await setupProject();
+      await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+      const type = (
+        await asOwner.projects({ projectKey: 'MKT' })['issue-types'].post({ name: 'Story' })
+      ).data!;
+
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        ['issue-types']({ typeId: type.id })
+        .patch({ isDefault: true });
+
+      const mkt = await typesOf(asOwner);
+      expect(mkt.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Story']);
+      const ops = await typesOf(asOwner, 'OPS');
+      expect(ops.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Task']);
     });
 
     it('returns the current type for an empty patch', async () => {
@@ -239,6 +268,18 @@ describe('issue-types', () => {
 
       const ops = await typesOf(api, 'OPS');
       expect(ops.find((t) => t.id === foreign.id)?.name).toBe('Bug');
+    });
+
+    it('keeps the default when a type from another project is marked default', async () => {
+      const { api, foreign } = await twoProjects();
+      const res = await api
+        .projects({ projectKey: 'MKT' })
+        ['issue-types']({ typeId: foreign.id })
+        .patch({ isDefault: true });
+      expect(res.status).toBe(404);
+
+      const mkt = await typesOf(api);
+      expect(mkt.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Task']);
     });
 
     it('does not delete a type from another project', async () => {

@@ -52,6 +52,7 @@ import {
   issueIdInProject,
   issueSelection,
   issuesInProject,
+  assertIssueLabels,
   setIssueLabels,
   setIssueFieldValue,
   getIssueFieldValues,
@@ -1017,6 +1018,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       ) {
         throw new HttpError(400, 'onlyIfDescription requires a description-only update');
       }
+      // Checked before any write, so a bad label stores none of the other changes.
+      await assertIssueLabels(projectId, labelIds);
       const movedByAutomation: AutomationMove[] = [];
       const issue = await updateIssue(issueId, patch, actorUserId, {
         onlyIfDescription,
@@ -1354,9 +1357,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Set a custom field value',
         description:
-          'Set a custom field value on an issue. A member field takes the user id of a project ' +
-          "member that the field's scope allows; a multi_member field takes userIds, which " +
-          'replaces everyone it holds.',
+          "Set a custom field value on an issue. value goes by the field's type: a string for " +
+          'text, markdown and url, a number for number, true or false for boolean, "YYYY-MM-DD" ' +
+          'for date, an ISO datetime such as "2026-01-31T14:00:00Z" for datetime and ' +
+          'datetime_range. null clears it. A select or multi_select field takes optionIds. A ' +
+          "member field takes the user id of a project member that the field's scope allows; a " +
+          'multi_member field takes userIds, which replaces everyone it holds.',
         ...mcpTool('set_issue_field_value'),
       },
     },
@@ -1975,7 +1981,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Deletes a comment, together with its replies (they cascade on reply_to_id).
+  // Deletes a comment. Its replies cascade on reply_to_id, except on a repository issue.
   .delete(
     '/comments/:commentId',
     async ({ params, user, projectId }) => {
@@ -1990,8 +1996,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Delete a comment',
         description:
-          'Delete a comment and its replies. Your own comment needs comments create, an internal ' +
-          "one internal_comments create. Only a project owner can delete another member's comment.",
+          'Delete a comment and its replies. On an issue linked to a repository issue the replies ' +
+          'stay, one level up. Your own comment needs comments create, an internal one ' +
+          "internal_comments create. Only a project owner can delete another member's comment.",
         ...mcpTool('delete_comment'),
       },
     },

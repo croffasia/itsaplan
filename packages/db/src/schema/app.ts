@@ -3156,6 +3156,9 @@ export const projectDocument = pgTable(
       (): AnyPgColumn => projectDocument.id,
       { onDelete: 'set null' },
     ),
+    archivedByUserId: text('archived_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
     position: doublePrecision('position').notNull().default(0),
     version: integer('version').notNull().default(1),
     ownerUserId: text('owner_user_id').references(() => user.id, {

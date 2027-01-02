@@ -16,6 +16,7 @@ import DocumentAccessOptions from './DocumentAccessOptions';
 import DocumentAccessReadOnly from './DocumentAccessReadOnly';
 import DocumentAccessSection from './DocumentAccessSection';
 import DocumentPublicLink from './DocumentPublicLink';
+import { useDisableDocumentShare, useEnableDocumentShare } from '../../services/documents.service';
 import { useDocumentLinks } from '../../context/documentLinks';
 
 export default function DocumentAccessPanel({
@@ -43,9 +44,11 @@ export default function DocumentAccessPanel({
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
+  const enable = useEnableDocumentShare(spaceKey, document.id);
+  const disable = useDisableDocumentShare(spaceKey, document.id);
+  const busy = disabled || enable.isPending || disable.isPending;
   const tShare = useTranslations('common.share');
-  // What the options show, which is not always the saved state: "Specific people" only
-  // opens the picker, and nothing is saved until someone is added.
+  // "Specific people" changes the audience only after the owner adds someone.
   const [draft, setDraft] = useState<DocumentVisibility | null>(null);
   // A change that revokes the public link, until the owner confirms it.
   const [pending, setPending] = useState<DocumentVisibility | null>(null);
@@ -71,6 +74,17 @@ export default function DocumentAccessPanel({
     else onChange(true, []);
   }
 
+  function confirm() {
+    if (!pending) return;
+    // Private is saved immediately and revokes the link in the same operation.
+    // Picking people is a draft, so honor the confirmed revocation first.
+    if (pending === 'restricted' && document.shareToken !== null) {
+      disable.mutate(undefined, { onSuccess: () => apply('restricted') });
+      return;
+    }
+    apply(pending);
+  }
+
   function pick(next: DocumentVisibility) {
     if (next === mode) return;
     if (next !== 'public' && document.shareToken !== null) setPending(next);
@@ -93,11 +107,11 @@ export default function DocumentAccessPanel({
             memberIds={document.memberIds}
             mode={mode}
             pending={pending}
-            disabled={disabled}
+            disabled={busy}
             pickerOpen={pickerOpen}
             onPickerOpenChange={setPickerOpen}
             onPick={pick}
-            onConfirm={() => pending && apply(pending)}
+            onConfirm={confirm}
             onCancel={() => setPending(null)}
             onMembersChange={(memberIds) => {
               // Removing the last person makes the page private; the picker stays open.
@@ -126,7 +140,10 @@ export default function DocumentAccessPanel({
           document={document}
           ancestors={ancestors}
           sharingEnabled={sharingEnabled}
-          projectPagesOnly={mode !== 'public' || pending !== null}
+          projectPagesOnly={mode !== 'public'}
+          enable={enable}
+          disable={disable}
+          busy={busy || pending !== null}
           onClose={onClose}
         />
       )}

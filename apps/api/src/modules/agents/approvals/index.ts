@@ -108,17 +108,28 @@ export const agentApprovalRoutes = new Elysia({
 
   .get(
     '/agent-approvals/count',
-    ({ query, user }) =>
-      countApprovals(requireUser(user).id, {
+    async ({ query, user, request }) => {
+      const { issueId, documentId } = query;
+      if (issueId != null) await resolveDiscussion('issue', issueId, user, request);
+      if (documentId != null) await resolveDiscussion('document', documentId, user, request);
+      return countApprovals(requireUser(user).id, {
         workspaceId: query.workspaceId,
         projectIds: idList(query.projectIds),
         teamIds: idList(query.teamIds),
+        issueId,
+        documentId,
         channelId: channelOf(query.channel),
-      }),
+      });
+    },
     {
       query: countApprovalsQuery,
-      response: { 200: ApprovalCountResponse, ...errors(400, 401) },
-      detail: { summary: 'Count approval requests' },
+      response: { 200: ApprovalCountResponse, ...commonErrors },
+      detail: {
+        summary: 'Count approval requests',
+        description:
+          'Count the requests you can open. By an issue or a page it counts those about it and ' +
+          'those its comments tell of.',
+      },
     },
   )
 

@@ -1,12 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import {
-  gitlabRequest,
-  mergeRequestInput,
-  mergeRequestRef,
-  projectInput,
-  projectPath,
-} from './client';
+import { gitlabRequest, mergeRequestInput, mergeRequestPath, projectInput } from './client';
 
 interface Note {
   id: number;
@@ -52,7 +46,7 @@ export const gitlabListMergeRequestThreads: CustomToolEntry = {
     const discussions = await gitlabRequest<{ id: string; notes?: Note[] }[]>(
       credential,
       'GET',
-      `${projectPath(input.project)}/merge_requests/${mergeRequestRef(input.mergeRequest)}/discussions?${query}`,
+      `${mergeRequestPath(credential, input)}/discussions?${query}`,
     );
     return {
       threads: discussions

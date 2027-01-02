@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { appendImportJobLog, db, importJob, user } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { decryptSecret } from '@repo/crypto';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -199,6 +199,45 @@ describe('import jobs', () => {
   });
 
   describe('pause, resume, cancel', () => {
+    for (const action of ['pause', 'cancel', 'resume'] as const) {
+      it(`rejects a late ${action} after a terminal write without logging it`, async () => {
+        const { api } = await setupOwnerProject();
+        const { id } = (await jobs(api).post(validBody)).data!;
+        const job = entity(api, id);
+        if (action === 'resume') await job.pause.post();
+        const terminal =
+          action === 'resume'
+            ? { status: 'failed', lastError: 'Canceled' }
+            : { status: 'completed', phase: 'done' };
+        const { request } = await db.transaction(async (tx) => {
+          // Hold the terminal write until the API has read the old state and tried to update it.
+          await tx
+            .update(importJob)
+            .set({
+              ...terminal,
+              credentialCiphertext: null,
+              credentialIv: null,
+              credentialAuthTag: null,
+            })
+            .where(eq(importJob.id, id));
+          const request = job[action].post();
+          for (let n = 0; n < 200; n++) {
+            const [waiting] = await tx.execute(sql`
+              SELECT pid FROM pg_locks WHERE NOT granted
+                AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+            `);
+            if (waiting) return { request };
+            await Bun.sleep(10);
+          }
+          throw new Error('Expected a blocked import job update');
+        });
+
+        expect((await request).status).toBe(409);
+        expect((await job.get()).data).toMatchObject(terminal);
+        expect((await job.log.get()).data!.lines).toHaveLength(action === 'resume' ? 2 : 1);
+      });
+    }
+
     it('pauses a pending job and resumes it', async () => {
       const { api } = await setupOwnerProject();
       const created = (await jobs(api).post(validBody)).data!;

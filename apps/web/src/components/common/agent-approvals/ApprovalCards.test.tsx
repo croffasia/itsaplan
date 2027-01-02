@@ -41,6 +41,7 @@ const request = (id: number, over: Partial<AgentApproval> = {}) =>
     comment: null,
     result: null,
     failed: false,
+    isCutOff: false,
     canDecide: true,
     canOpen: false,
     createdAt: '2026-12-24T10:00:00.000Z',
@@ -157,6 +158,19 @@ it('offers to go on, and does not by itself, when someone decided elsewhere', as
   client.setQueryData(qk.agentApproval(1), request(1, done));
   await settle();
   assert.deepEqual(sent, []);
+  await act(async () => buttons(approvals.chat.continue)[0].click());
+  assert.equal(sent.length, 1);
+});
+
+it('offers to go on after an approved call that was cut off', async () => {
+  const sent: string[] = [];
+  await render([1], (text) => sent.push(text));
+  client.setQueryData(qk.agentApproval(1), request(1, { ...done, result: null }));
+  await settle();
+  assert.equal(buttons(approvals.chat.continue).length, 0);
+
+  client.setQueryData(qk.agentApproval(1), request(1, { ...done, result: null, isCutOff: true }));
+  await settle();
   await act(async () => buttons(approvals.chat.continue)[0].click());
   assert.equal(sent.length, 1);
 });

@@ -20,6 +20,7 @@ export const qk = {
   agentApprovalList: (params: unknown) => ['agentApprovals', 'list', params] as const,
   agentApprovalCounts: (scope: unknown, channel: unknown) =>
     ['agentApprovals', 'counts', scope, channel] as const,
+  agentApprovalPageCounts: (page: unknown) => ['agentApprovals', 'pageCounts', page] as const,
   agentApproval: (id: number) => ['agentApprovals', 'one', id] as const,
   agentApprovalAssignees: (id: number) => ['agentApprovals', 'one', id, 'assignees'] as const,
   approvalActions: (teamId: number) => ['approvalActions', teamId] as const,

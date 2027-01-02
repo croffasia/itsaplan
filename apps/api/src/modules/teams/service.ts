@@ -68,8 +68,7 @@ import {
   workspaceGrant,
   workspaceGrants,
   getWorkspaceRole,
-  deleteWorkspace,
-  workspaceHoldsWork,
+  deleteWorkspaceIfEmpty,
   withSlugConflict,
 } from '#modules/workspaces/service';
 import {
@@ -1380,7 +1379,7 @@ export async function leaveTeam(teamId: number, userId: string): Promise<void> {
 }
 
 // What an account leaves in the workspaces, as it is deleted. A workspace it owns that holds
-// none of people's work (workspaceHoldsWork) goes with the account, teams and all; any other
+// none of people's work goes with the account, teams and all; any other
 // passes to the instance owner, so its people keep a workspace somebody manages. In every workspace, the
 // teams and projects it owned alone pass to the workspace's owner.
 export async function releaseWorkspaces(userId: string): Promise<void> {
@@ -1396,10 +1395,7 @@ export async function releaseWorkspaces(userId: string): Promise<void> {
     .limit(1);
   const successor = instanceOwner?.id;
   for (const { workspaceId } of owned) {
-    if (!(await workspaceHoldsWork(workspaceId))) {
-      await deleteWorkspace(workspaceId, userId);
-      continue;
-    }
+    if (await deleteWorkspaceIfEmpty(workspaceId, userId, 'account')) continue;
     if (!successor || successor === userId) continue;
     await db.transaction(async (tx) => {
       await tx

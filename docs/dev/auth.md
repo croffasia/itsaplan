@@ -22,8 +22,9 @@ hook sets it: the first user to register gets `"god"`, everyone after gets `"use
 `databaseHooks.user.create.after` calls `ensurePersonalWorkspace`, which gives an account that
 owns no workspace one named after the person: the `"god"` account always, every other account
 while the build allows personal workspaces (`setPersonalWorkspaces`) and `personalWorkspaces` is on
-in the auth settings. `authContext` in apps/api calls the same function on every authenticated
-planner request, and an MCP tool call reaches a planner route.
+in the auth settings. A failure there is logged and does not fail the sign-up. `authContext` in
+apps/api calls the same function on every authenticated planner request, and an MCP tool call
+reaches a planner route.
 So an account made by SCIM (a direct insert, which passes no hook), made while the setting was
 off, or left with no workspace after deleting or handing over its own gets one on its next such
 request, while the build allows them and the setting is on. `/me` does not pass through

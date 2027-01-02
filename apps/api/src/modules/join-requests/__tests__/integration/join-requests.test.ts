@@ -11,6 +11,23 @@ import { joinNewAccount, onAutoJoin, type AutoJoined } from '../../auto-join';
 import { sendJoinRequestEmails } from '../../email';
 import { getJoinRequest } from '../../service';
 
+// Makes every insert into `table` fail while `action` runs.
+async function refusingInserts<T>(table: string, action: () => Promise<T>): Promise<T> {
+  await db.execute(
+    sql.raw(`CREATE OR REPLACE FUNCTION test_refuse_insert() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'refused by the test'; END $$`),
+  );
+  await db.execute(
+    sql.raw(`CREATE TRIGGER test_refuse_insert BEFORE INSERT ON "${table}"
+      FOR EACH ROW EXECUTE FUNCTION test_refuse_insert()`),
+  );
+  try {
+    return await action();
+  } finally {
+    await db.execute(sql.raw(`DROP TRIGGER test_refuse_insert ON "${table}"`));
+  }
+}
+
 // The owner's workspace with a project in it, and a person outside it on an instance that gives
 // nobody a workspace of their own.
 async function setup() {
@@ -596,6 +613,29 @@ describe('joining on sign-up', () => {
     });
     await joinNewAccount({ id: person.userId, email: person.email });
     expect((await membership(person.userId, project.teamId, project.id)).team).toBeUndefined();
+  });
+
+  it('joins a new account even when a step before it fails', async () => {
+    const { project } = await godSetup();
+    await setAuthSettings({
+      autoJoin: { teamId: project.teamId, teamRole: 'member', projectId: null, roleId: null },
+    });
+
+    const person = await refusingInserts('user_preference', () => signUpTestUser({ team: false }));
+
+    expect((await membership(person.userId, project.teamId, project.id)).team).toBe('member');
+  });
+
+  it('makes the workspace on the next request when the sign-up could not', async () => {
+    await godSetup();
+    await setAuthSettings({ personalWorkspaces: true });
+    const person = await refusingInserts('workspace', () => signUpTestUser({ team: false }));
+    expect(person.workspaceId).toBeNull();
+
+    expect((await authedApi(person.cookie).projects.get()).status).toBe(200);
+
+    const listed = await authedApi(person.cookie).workspaces.get();
+    expect(listed.data).toMatchObject([{ role: 'owner' }]);
   });
 
   it('is off while everyone gets a workspace of their own', async () => {

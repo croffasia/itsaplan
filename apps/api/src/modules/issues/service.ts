@@ -1607,20 +1607,46 @@ export async function setIssueLabels(
   emitEvent = true,
 ): Promise<void> {
   await assertIssueLabels(projectId, labelIds);
-  const beforeRows = await db
-    .select({ labelId: issueLabel.labelId })
-    .from(issueLabel)
-    .where(eq(issueLabel.issueId, issueId));
-  const before = beforeRows.map((r) => r.labelId);
-  const next = [...new Set(labelIds)];
+  await replaceIssueLabels(projectId, issueId, () => labelIds, actor, emitEvent);
+}
 
-  await db.delete(issueLabel).where(eq(issueLabel.issueId, issueId));
-  if (next.length) {
-    await db
-      .insert(issueLabel)
-      .values(next.map((labelId) => ({ issueId, labelId })))
-      .onConflictDoNothing();
-  }
+// Writes the set nextOf picks from the current one. The read and the write hold a lock on
+// the issue row, so two label writes on one issue run one after the other, and a failed
+// insert (a label deleted meanwhile) keeps the old set. NO KEY UPDATE lets another write add
+// rows to the issue: one that already holds the board's revision would deadlock with this.
+async function replaceIssueLabels(
+  projectId: number,
+  issueId: number,
+  nextOf: (before: number[]) => number[],
+  actor?: ActivityActor,
+  emitEvent = true,
+): Promise<{ added: number[] }> {
+  const { before, next } = await db.transaction(async (tx) => {
+    await tx.select({ id: issue.id }).from(issue).where(eq(issue.id, issueId)).for('no key update');
+    const beforeRows = await tx
+      .select({ labelId: issueLabel.labelId })
+      .from(issueLabel)
+      .where(eq(issueLabel.issueId, issueId));
+    const before = beforeRows.map((r) => r.labelId);
+    const next = [...new Set(nextOf(before))];
+    // Locked before the old rows, in the order a label delete takes them, so a delete of one
+    // of these labels that started first is waited for here instead of deadlocking.
+    if (next.length)
+      await tx
+        .select({ id: label.id })
+        .from(label)
+        .where(inArray(label.id, next))
+        .orderBy(label.id)
+        .for('key share');
+    await tx.delete(issueLabel).where(eq(issueLabel.issueId, issueId));
+    if (next.length) {
+      await tx
+        .insert(issueLabel)
+        .values(next.map((labelId) => ({ issueId, labelId })))
+        .onConflictDoNothing();
+    }
+    return { before, next };
+  });
 
   const added = next.filter((x) => !before.includes(x));
   const removed = before.filter((x) => !next.includes(x));
@@ -1651,6 +1677,7 @@ export async function setIssueLabels(
       });
     }
   }
+  return { added };
 }
 
 // --- Bulk actions ----------------------------------------------------------------
@@ -1854,10 +1881,16 @@ export async function bulkAddLabels(
   let changed = 0;
   for (const id of valid) {
     const have = current.get(id) ?? [];
-    const missing = add.filter((l) => !have.includes(l));
-    if (missing.length === 0) continue;
-    await setIssueLabels(projectId, id, [...have, ...missing], actorUserId);
-    changed++;
+    if (add.every((l) => have.includes(l))) continue;
+    // Added to the set as it is under the lock, so a label change made since the read
+    // above is kept.
+    const { added } = await replaceIssueLabels(
+      projectId,
+      id,
+      (before) => [...before, ...add],
+      actorUserId,
+    );
+    if (added.length > 0) changed++;
   }
   return changed;
 }

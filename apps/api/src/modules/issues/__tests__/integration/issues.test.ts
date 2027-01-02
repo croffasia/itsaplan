@@ -5,6 +5,7 @@ import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/ap
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // Issues live under a project. Create is /projects/:projectKey/issues (permission
 // guard on :projectKey); the other routes address the issue by its own id
@@ -2380,6 +2381,156 @@ describe('issues', () => {
             .issues.bulk.delete.post({ ids: [issue.id] })
         ).status,
       ).toBe(403);
+    });
+  });
+
+  // Each test holds a label write on a row lock of a test transaction (a label it locks or
+  // deletes, or an issue it locks or changes), then sends the next write where there is one.
+  describe('label writes at once', () => {
+    async function threeLabels(client: Api) {
+      const labels = client.projects({ projectKey: 'MKT' }).labels;
+      const held = (await labels.post({ name: 'held' })).data!;
+      const kept = (await labels.post({ name: 'kept' })).data!;
+      const other = (await labels.post({ name: 'other' })).data!;
+      return { held, kept, other };
+    }
+
+    it('runs two label edits of one issue one after the other', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, other } = await threeLabels(asOwner);
+      const edit = asOwner.issues({ issueId: (await createIssue(asOwner, columnId)).data!.id });
+
+      const requests = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const first = edit.patch({ labelIds: [held.id] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the first edit to be held');
+        const second = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => second.done);
+        return { first, second: second.response };
+      });
+      const [first, second] = await Promise.all([requests.first, requests.second]);
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds).toEqual([other.id]);
+    });
+
+    it('keeps the labels when a label is deleted during the edit', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const { editing } = await db.transaction(async (tx) => {
+        await tx.execute(sql`DELETE FROM label WHERE id = ${held.id}`);
+        const editing = send(() => edit.patch({ labelIds: [kept.id, held.id] }));
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // Wrapped: a returned promise would keep the transaction open until the edit it
+        // holds answers.
+        return { editing: editing.response };
+      });
+      // The deleted label fails the insert after the label check passed; no status of its
+      // own is mapped for that race.
+      expect((await editing).status).toBe(500);
+
+      expect((await edit.get()).data!.labelIds).toEqual([kept.id]);
+    });
+
+    it('waits for a label before it deletes the old set', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const { editing, unlocked } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const editing = send(() => edit.patch({ labelIds: [kept.id, held.id] }));
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // A label delete cascades into these rows: the held edit must not have them yet.
+        const rows = await tx.execute(
+          sql`SELECT 1 FROM issue_label WHERE issue_id = ${created.id} FOR UPDATE SKIP LOCKED`,
+        );
+        return { editing: editing.response, unlocked: rows.length };
+      });
+      expect(unlocked).toBe(1);
+      expect((await editing).status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds.sort()).toEqual([kept.id, held.id].sort());
+    });
+
+    it('does not deadlock with a write that changed the board before it adds to the issue', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { other } = await threeLabels(asOwner);
+      const first = (await createIssue(asOwner, columnId)).data!;
+      const second = (await createIssue(asOwner, columnId)).data!;
+
+      const { editing } = await db.transaction(async (tx) => {
+        await tx.execute(sql`UPDATE issue SET updated_at = now() WHERE id = ${first.id}`);
+        const editing = send(() =>
+          asOwner.issues({ issueId: second.id }).patch({ labelIds: [other.id] }),
+        );
+        if ((await blockedBy(tx, null, () => editing.done)) === null)
+          throw new Error('Expected the edit to be held');
+        // The lock the foreign key takes when a row is added to the issue.
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${second.id} FOR KEY SHARE`);
+        return { editing: editing.response };
+      });
+      expect((await editing).status).toBe(200);
+    });
+
+    it('keeps a label edit made while a bulk add waits', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept, other } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+      const edit = asOwner.issues({ issueId: created.id });
+
+      const requests = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM label WHERE id = ${held.id} FOR UPDATE`);
+        const adding = asOwner
+          .projects({ projectKey: 'MKT' })
+          .issues.bulk.labels.post({ ids: [created.id], add: [held.id] });
+        const pid = await blockedBy(tx, null);
+        if (pid === null) throw new Error('Expected the bulk add to be held');
+        const editing = send(() => edit.patch({ labelIds: [other.id] }));
+        await blockedBy(tx, pid, () => editing.done);
+        return { adding, editing: editing.response };
+      });
+      const [added, edited] = await Promise.all([requests.adding, requests.editing]);
+      expect(added.status).toBe(200);
+      expect(edited.status).toBe(200);
+
+      expect((await edit.get()).data!.labelIds).toEqual([other.id]);
+    });
+
+    it('adds to the labels an edit changed while a bulk add waited', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { held, kept, other } = await threeLabels(asOwner);
+      const created = (await createIssue(asOwner, columnId, { labelIds: [kept.id] })).data!;
+
+      // The labels change in the test transaction: a request sent now would wait for the
+      // issue lock as well.
+      const { adding } = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM issue WHERE id = ${created.id} FOR UPDATE`);
+        await tx.execute(sql`DELETE FROM issue_label WHERE issue_id = ${created.id}`);
+        await tx.execute(
+          sql`INSERT INTO issue_label (issue_id, label_id) VALUES (${created.id}, ${other.id})`,
+        );
+        const adding = asOwner
+          .projects({ projectKey: 'MKT' })
+          .issues.bulk.labels.post({ ids: [created.id], add: [held.id] });
+        if ((await blockedBy(tx, null)) === null)
+          throw new Error('Expected the bulk add to be held');
+        return { adding };
+      });
+      const added = await adding;
+      expect(added.status).toBe(200);
+      expect(added.data).toMatchObject({ updated: 1 });
+
+      const labelIds = (await asOwner.issues({ issueId: created.id }).get()).data!.labelIds;
+      expect(labelIds.sort()).toEqual([held.id, other.id].sort());
     });
   });
 

@@ -129,13 +129,30 @@ async function assertPresets(
   }
 }
 
-// Writes the label set a template should end up with.
+// Writes the label set a template should end up with. The lock on the template row makes
+// two label writes run one after the other, and a failed insert keeps the old set.
 async function setTemplateLabels(templateId: number, labelIds: number[]): Promise<void> {
   const next = [...new Set(labelIds)];
-  await db.delete(issueTemplateLabel).where(eq(issueTemplateLabel.templateId, templateId));
-  if (next.length > 0) {
-    await db.insert(issueTemplateLabel).values(next.map((labelId) => ({ templateId, labelId })));
-  }
+  await db.transaction(async (tx) => {
+    await tx
+      .select({ id: issueTemplate.id })
+      .from(issueTemplate)
+      .where(eq(issueTemplate.id, templateId))
+      .for('no key update');
+    // Locked before the old rows, in the order a label delete takes them, so a delete of one
+    // of these labels that started first is waited for here instead of deadlocking.
+    if (next.length > 0)
+      await tx
+        .select({ id: label.id })
+        .from(label)
+        .where(inArray(label.id, next))
+        .orderBy(label.id)
+        .for('key share');
+    await tx.delete(issueTemplateLabel).where(eq(issueTemplateLabel.templateId, templateId));
+    if (next.length > 0) {
+      await tx.insert(issueTemplateLabel).values(next.map((labelId) => ({ templateId, labelId })));
+    }
+  });
 }
 
 export async function createIssueTemplate(

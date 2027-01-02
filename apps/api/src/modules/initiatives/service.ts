@@ -1191,26 +1191,43 @@ export async function deleteInitiative(id: number): Promise<void> {
 }
 
 // Replaces the initiative's full label set (not an add/remove diff) and logs the
-// added/removed labels to the activity feed.
+// added/removed labels to the activity feed. The read and the write hold a lock on the
+// initiative row, so two label writes run one after the other, and a failed insert keeps
+// the old set.
 async function setInitiativeLabels(
   initiativeId: number,
   labelIds: number[],
   actorUserId?: string | null,
 ): Promise<void> {
-  const beforeRows = await db
-    .select({ labelId: initiativeLabel.labelId })
-    .from(initiativeLabel)
-    .where(eq(initiativeLabel.initiativeId, initiativeId));
-  const before = beforeRows.map((r) => r.labelId);
   const next = [...new Set(labelIds)];
-
-  await db.delete(initiativeLabel).where(eq(initiativeLabel.initiativeId, initiativeId));
-  if (next.length) {
-    await db
-      .insert(initiativeLabel)
-      .values(next.map((labelId) => ({ initiativeId, labelId })))
-      .onConflictDoNothing();
-  }
+  const before = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: initiative.id })
+      .from(initiative)
+      .where(eq(initiative.id, initiativeId))
+      .for('no key update');
+    const beforeRows = await tx
+      .select({ labelId: initiativeLabel.labelId })
+      .from(initiativeLabel)
+      .where(eq(initiativeLabel.initiativeId, initiativeId));
+    // Locked before the old rows, in the order a label delete takes them, so a delete of one
+    // of these labels that started first is waited for here instead of deadlocking.
+    if (next.length)
+      await tx
+        .select({ id: label.id })
+        .from(label)
+        .where(inArray(label.id, next))
+        .orderBy(label.id)
+        .for('key share');
+    await tx.delete(initiativeLabel).where(eq(initiativeLabel.initiativeId, initiativeId));
+    if (next.length) {
+      await tx
+        .insert(initiativeLabel)
+        .values(next.map((labelId) => ({ initiativeId, labelId })))
+        .onConflictDoNothing();
+    }
+    return beforeRows.map((r) => r.labelId);
+  });
 
   const added = next.filter((x) => !before.includes(x));
   const removed = before.filter((x) => !next.includes(x));

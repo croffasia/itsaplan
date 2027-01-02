@@ -71,7 +71,13 @@ const labels = account.security;
 const succeeded = (): AuthResult => ({ data: { user: { id: userId } }, error: null });
 
 function providers(
-  config: { emailPassword?: boolean; google?: boolean; oidc?: boolean; magicLink?: boolean },
+  config: {
+    emailPassword?: boolean;
+    google?: boolean;
+    oidc?: boolean;
+    magicLink?: boolean;
+    requireEmailVerification?: boolean;
+  },
   accounts = [{ providerId: 'credential' }],
 ) {
   client.setQueryData(qk.authConfig, { emailPassword: true, magicLink: false, ...config });
@@ -96,12 +102,13 @@ async function renderAdd() {
   await render(<AddPasskey onAdded={() => added++} />);
 }
 
-async function renderConfirmation() {
+async function renderConfirmation(emailVerified = true) {
   const { default: ConfirmSession } = await import('./AccountSecurityConfirmSession');
   await render(
     <ConfirmSession
       userId={userId}
       email={email}
+      emailVerified={emailVerified}
       onClose={() => {}}
       onConfirmed={() => confirmed++}
     />,
@@ -175,7 +182,7 @@ beforeEach(async () => {
   const sdk = await import('@/lib/auth-client');
   spies.push(
     spyOn(sdk, 'useSession').mockImplementation(() => ({
-      data: { user: { id: userId, email } },
+      data: { user: { id: userId, email, emailVerified: true } },
       isPending: false,
       error: null,
     })),
@@ -324,6 +331,28 @@ describe('AccountSecurityConfirmSession', () => {
     assert.ok(document.querySelector('[role="dialog"]'));
     assert.equal(confirmed, 0);
     assert.equal(addCalls, 0);
+  });
+
+  it('does not offer a password to an unconfirmed address while confirmation is required', async () => {
+    providers({ requireEmailVerification: true, magicLink: true });
+    await renderConfirmation(false);
+
+    assert.equal(document.querySelector('input[type="password"]'), null);
+    assert.ok(document.body.textContent?.includes(labels.confirmWithLink));
+  });
+
+  it('offers a password to a confirmed address while confirmation is required', async () => {
+    providers({ requireEmailVerification: true });
+    await renderConfirmation();
+
+    assert.ok(document.querySelector('input[type="password"]'));
+  });
+
+  it('offers a password to an unconfirmed address when confirmation is not required', async () => {
+    providers({ requireEmailVerification: false });
+    await renderConfirmation(false);
+
+    assert.ok(document.querySelector('input[type="password"]'));
   });
 
   it('does not offer a password to an account with only a provider credential', async () => {

@@ -87,9 +87,13 @@ export async function updateLabel(
   return row ? mapLabel(row) : null;
 }
 
-// Scoped to projectId: an id outside the project deletes nothing.
-export async function deleteLabel(id: number, projectId: number): Promise<void> {
-  await db.delete(label).where(and(eq(label.id, id), eq(label.projectId, projectId)));
+// Scoped to projectId: an id outside the project deletes nothing and returns false.
+export async function deleteLabel(id: number, projectId: number): Promise<boolean> {
+  const deleted = await db
+    .delete(label)
+    .where(and(eq(label.id, id), eq(label.projectId, projectId)))
+    .returning({ id: label.id });
+  return deleted.length > 0;
 }
 
 // --- Label groups --------------------------------------------------------------
@@ -145,9 +149,11 @@ export async function updateLabelGroup(
   return row ? mapLabelGroup(row) : null;
 }
 
-// Scoped to projectId: an id outside the project deletes nothing.
-export async function deleteLabelGroup(id: number, projectId: number): Promise<void> {
-  await db
+// Scoped to projectId: an id outside the project deletes nothing and returns false.
+export async function deleteLabelGroup(id: number, projectId: number): Promise<boolean> {
+  const deleted = await db
     .delete(labelGroup)
-    .where(and(eq(labelGroup.id, id), eq(labelGroup.projectId, projectId)));
+    .where(and(eq(labelGroup.id, id), eq(labelGroup.projectId, projectId)))
+    .returning({ id: labelGroup.id });
+  return deleted.length > 0;
 }

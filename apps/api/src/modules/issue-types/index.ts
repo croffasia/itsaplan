@@ -69,7 +69,8 @@ export const issueTypeRoutes = new Elysia({
   .delete(
     '/projects/:projectKey/issue-types/:typeId',
     async ({ params, project }) => {
-      await deleteIssueType(params.typeId, project.id);
+      const deleted = await deleteIssueType(params.typeId, project.id);
+      if (!deleted) throw new HttpError(404, 'Issue type not found');
       return noContent();
     },
     {

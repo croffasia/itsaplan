@@ -227,6 +227,23 @@ describe('teams', () => {
       expect(list.data?.map((t) => t.name)).toContain('Design');
     });
 
+    it('answers the same role count on create as every read of the team', async () => {
+      const { api } = await signUpClient();
+
+      const created = await api.teams.post({
+        name: 'Design',
+        slug: 'design',
+        workspaceId: await ownWorkspaceId(api),
+      });
+      const teamId = created.data!.id;
+      const read = await api.teams({ teamId }).get();
+      const listed = (await api.teams.get()).data!.find((one) => one.id === teamId);
+
+      expect(created.data?.roleCount).toBe(0);
+      expect(read.data?.roleCount).toBe(0);
+      expect(listed?.roleCount).toBe(0);
+    });
+
     it('requires the workspace', async () => {
       const { api } = await signUpClient();
 

@@ -103,4 +103,20 @@ describe('IssueChecklistEditableText', () => {
     await act(async () => field()!.blur());
     assert.deepEqual(saved, ['Write the post twice']);
   });
+
+  it('lays out the text by its own script when read, clicked and edited', async () => {
+    await typeInDialog('اكتب المنشور');
+    assert.equal(field()!.getAttribute('dir'), 'auto');
+    await press('Escape');
+    const button = document.querySelector('button')!;
+    assert.equal(button.getAttribute('dir'), 'auto');
+    assert.ok(button.classList.contains('text-start'), button.className);
+    const { default: IssueChecklistEditableText } = await import('./IssueChecklistEditableText');
+    await act(async () =>
+      root.render(
+        <IssueChecklistEditableText value="اكتب" maxLength={100} readOnly onCommit={() => {}} />,
+      ),
+    );
+    assert.equal(document.querySelector('span')!.getAttribute('dir'), 'auto');
+  });
 });

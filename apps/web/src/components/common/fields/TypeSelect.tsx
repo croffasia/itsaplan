@@ -29,7 +29,9 @@ export default function TypeSelect({
         trigger ?? (
           <Pill active={!!type}>
             {type ? colorDot(type.color) : <CircleDashed />}
-            <span className="truncate">{type?.name ?? t('type')}</span>
+            <span dir="auto" className="truncate">
+              {type?.name ?? t('type')}
+            </span>
           </Pill>
         )
       }

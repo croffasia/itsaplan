@@ -16,11 +16,13 @@ export function ClampedDescription({ text, className }: { text: string; classNam
       }}
     >
       <TooltipTrigger asChild>
-        <p ref={ref} className={cn('line-clamp-2 text-muted-foreground', className)}>
+        <p ref={ref} dir="auto" className={cn('line-clamp-2 text-muted-foreground', className)}>
           {text}
         </p>
       </TooltipTrigger>
-      <TooltipContent className="max-w-sm">{text}</TooltipContent>
+      <TooltipContent dir="auto" className="max-w-sm">
+        {text}
+      </TooltipContent>
     </Tooltip>
   );
 }

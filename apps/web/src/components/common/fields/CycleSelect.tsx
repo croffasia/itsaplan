@@ -56,7 +56,9 @@ export default function CycleSelect({
         {trigger ?? (
           <Pill active={value != null}>
             {value != null ? <CirclePlay /> : <CircleDashed />}
-            <span className="truncate">{value?.name ?? t('label')}</span>
+            <span dir="auto" className="truncate">
+              {value?.name ?? t('label')}
+            </span>
           </Pill>
         )}
       </PopoverTrigger>
@@ -74,7 +76,9 @@ export default function CycleSelect({
               {cycles.map((cycle) => (
                 <CommandItem key={cycle.id} value={cycle.name} onSelect={() => select(cycle)}>
                   {colorDot(CYCLE_STATUS_META[cycle.status].color)}
-                  <span className="flex-1 truncate">{cycle.name}</span>
+                  <span dir="auto" className="flex-1 truncate">
+                    {cycle.name}
+                  </span>
                   {cycle.id === value?.id && <Check className="ml-auto" />}
                 </CommandItem>
               ))}

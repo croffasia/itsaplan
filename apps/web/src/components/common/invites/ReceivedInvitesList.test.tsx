@@ -47,3 +47,26 @@ it('distinguishes invitations for different projects of the same team', () => {
     dom.window.close();
   }
 });
+
+it('lays out the team and project names by their own script', () => {
+  const html = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={{ invite }} timeZone="UTC">
+      <ReceivedInvitesList
+        items={[{ ...base, token: 'sales-token', teamName: 'فريق المبيعات', projectName: 'عملاء' }]}
+      />
+    </NextIntlClientProvider>,
+  );
+  const dom = new JSDOM(html);
+  try {
+    const names = [...dom.window.document.querySelectorAll('li p')];
+    assert.deepEqual(
+      names.map((name) => [name.textContent, name.getAttribute('dir')]),
+      [
+        ['فريق المبيعات', 'auto'],
+        ['عملاء', 'auto'],
+      ],
+    );
+  } finally {
+    dom.window.close();
+  }
+});

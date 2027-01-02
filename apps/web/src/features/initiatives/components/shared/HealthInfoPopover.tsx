@@ -63,11 +63,15 @@ export default function HealthInfoPopover() {
             <div className="space-y-2 px-3.5 pb-3 text-xs">
               <div>
                 <p className="text-muted-foreground">{t('workDone')}</p>
-                <p className="font-mono">completed / (total - canceled)</p>
+                <p dir="ltr" className="font-mono">
+                  completed / (total - canceled)
+                </p>
               </div>
               <div>
                 <p className="text-muted-foreground">{t('timeElapsed')}</p>
-                <p className="font-mono">(now - start) / (target - start)</p>
+                <p dir="ltr" className="font-mono">
+                  (now - start) / (target - start)
+                </p>
               </div>
               <div>
                 <p className="text-muted-foreground">{t('trail')}</p>

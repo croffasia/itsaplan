@@ -34,7 +34,9 @@ export default function CopyableValue({
     <div className="flex items-start justify-between gap-4 border-t border-border/60 pt-4">
       <div className="min-w-0 space-y-1">
         <div className="text-sm font-medium">{title}</div>
-        <p className="truncate font-mono text-xs">{value}</p>
+        <p dir="ltr" className="truncate font-mono text-xs">
+          {value}
+        </p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
       <Button

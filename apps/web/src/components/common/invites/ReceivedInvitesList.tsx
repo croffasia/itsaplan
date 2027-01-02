@@ -16,9 +16,13 @@ export default function ReceivedInvitesList({ items }: { items: ReceivedInvite[]
           className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="min-w-0 break-words">
-            <p className="font-medium">{invite.teamName}</p>
+            <p dir="auto" className="font-medium">
+              {invite.teamName}
+            </p>
             {invite.projectName && (
-              <p className="mt-1 text-sm text-muted-foreground">{invite.projectName}</p>
+              <p dir="auto" className="mt-1 text-sm text-muted-foreground">
+                {invite.projectName}
+              </p>
             )}
           </div>
           <Button asChild variant="outline" className="shrink-0">

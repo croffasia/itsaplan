@@ -144,7 +144,9 @@ export default function PopoverPick({
         }}
       >
         {it.icon}
-        <span className="flex-1 truncate">{it.label}</span>
+        <span dir="auto" className="flex-1 truncate">
+          {it.label}
+        </span>
         {it.trailing}
         {it.selected && <Check />}
       </CommandItem>

@@ -22,7 +22,9 @@ export default function LabelPickerItem({
       }}
     >
       {colorDot(label.color)}
-      <span className="flex-1 truncate">{label.name}</span>
+      <span dir="auto" className="flex-1 truncate">
+        {label.name}
+      </span>
     </DropdownMenuCheckboxItem>
   );
 }

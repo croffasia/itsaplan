@@ -35,7 +35,9 @@ export default function LabelPickerSection({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         {colorDot(group.color)}
-        <span className="flex-1 truncate">{group.name}</span>
+        <span dir="auto" className="flex-1 truncate">
+          {group.name}
+        </span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-52">{items}</DropdownMenuSubContent>
     </DropdownMenuSub>

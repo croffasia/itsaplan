@@ -24,7 +24,7 @@ export default function FilterChips({
           className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-md bg-muted ps-2.5 pe-0.5 text-sm"
         >
           <span className="shrink-0 text-muted-foreground">{section.label}</span>
-          <span className="truncate">
+          <span dir="auto" className="truncate">
             {section.selected
               .map((value) => section.options.find((o) => o.value === value)?.label ?? value)
               .join(', ')}

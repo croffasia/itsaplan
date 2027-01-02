@@ -42,7 +42,9 @@ export default function DelegateSelect({
             ) : (
               <CircleDashed />
             )}
-            <span className="truncate">{delegate?.name ?? placeholder ?? none}</span>
+            <span dir="auto" className="truncate">
+              {delegate?.name ?? placeholder ?? none}
+            </span>
           </Pill>
         )
       }

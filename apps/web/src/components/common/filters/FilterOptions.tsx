@@ -78,9 +78,13 @@ export default function FilterOptions({
                   className="size-4 text-[8px]"
                 />
               )}
-              <span className="shrink-0 truncate">{option.label}</span>
+              <span dir="auto" className="shrink-0 truncate">
+                {option.label}
+              </span>
               {option.detail && (
-                <span className="min-w-0 truncate text-muted-foreground">{option.detail}</span>
+                <span dir="auto" className="min-w-0 truncate text-muted-foreground">
+                  {option.detail}
+                </span>
               )}
               {option.count !== undefined && (
                 <span className="ms-auto text-xs text-muted-foreground tabular-nums">

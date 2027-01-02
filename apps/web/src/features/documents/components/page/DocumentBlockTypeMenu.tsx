@@ -47,7 +47,7 @@ export default function DocumentBlockTypeMenu({ editor }: { editor: Editor }) {
   const select = (block: Block) => {
     const chain = editor.chain().focus();
     if (block.level === null) chain.setParagraph().run();
-    else chain.toggleHeading({ level: block.level }).run();
+    else chain.setHeading({ level: block.level }).run();
   };
 
   return (

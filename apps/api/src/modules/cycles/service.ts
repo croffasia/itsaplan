@@ -622,8 +622,8 @@ export async function updateCycle(
 
 // A cycle cut to end before it was created becomes a record made after its end, and its report
 // counts a stretch begun after the end from the start. An issue keeps one such stretch and
-// nothing before it, and none when it was taken off. One that was in another cycle after the
-// stretch ended moved on, as recordCycleChange keeps it, even if it has no cycle now.
+// nothing before it, and none when it was taken off. One that was in another cycle after its
+// last stretch here ended moved on, as recordCycleChange keeps it, even if it has no cycle now.
 async function settleStretches(exec: DbExecutor, cycleId: number): Promise<void> {
   await exec.execute(sql`
     DELETE FROM issue_cycle ic USING cycle, issue i
@@ -632,7 +632,9 @@ async function settleStretches(exec: DbExecutor, cycleId: number): Promise<void>
        AND CASE WHEN i.cycle_id IS NULL AND NOT EXISTS (
              SELECT 1 FROM issue_cycle other
               WHERE other.issue_id = ic.issue_id AND other.cycle_id <> ic.cycle_id
-                AND (other.left_at IS NULL OR other.left_at > ic.left_at))
+                AND (other.left_at IS NULL OR other.left_at > (
+                  SELECT max(last.left_at) FROM issue_cycle last
+                   WHERE last.issue_id = ic.issue_id AND last.cycle_id = ic.cycle_id)))
            THEN ic.entered_at >= ${ENDS_AT}
            ELSE EXISTS (
              SELECT 1 FROM issue_cycle later

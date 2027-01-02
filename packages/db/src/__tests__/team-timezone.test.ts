@@ -80,6 +80,14 @@ it('0270 keeps teams on UTC and leaves one stretch per late issue of an imported
             { cycleId: planned!.id, enteredAt: MOVED, leftAt },
           ],
         },
+        {
+          title: 'back, taken off',
+          stretches: [
+            { ...early, leftAt: LATE },
+            { cycleId: planned!.id, enteredAt: LATE, leftAt: MOVED },
+            { ...late, enteredAt: MOVED, leftAt },
+          ],
+        },
       ];
       for (const [index, { stretches, ...values }] of issues.entries()) {
         const [row] = await tx
@@ -118,5 +126,7 @@ it('0270 keeps teams on UTC and leaves one stretch per late issue of an imported
     { title: 'moved on', enteredAt: MOVED },
     { title: 'moved on, taken off', enteredAt: IMPORTED },
     { title: 'moved on, taken off', enteredAt: MOVED },
+    { title: 'back, taken off', enteredAt: EARLY },
+    { title: 'back, taken off', enteredAt: LATE },
   ]);
 });

@@ -364,23 +364,35 @@ describe('CommentComposer visibility', () => {
     // jsdom lays nothing out, so ProseMirror cannot map the pointer to a position.
     box().view.posAtCoords = () => ({ pos: 1, inside: -1 });
     const file = new File(['png'], 'shot.png', { type: 'image/png' });
-    // A file dragged from the OS carries the file and no text, html or uri-list.
-    const drop = new dom.window.MouseEvent('drop', { bubbles: true, cancelable: true });
-    Object.defineProperty(drop, 'dataTransfer', {
-      value: { files: [file], types: ['Files'], getData: () => '' },
-    });
-    await act(async () => {
-      document.querySelector('.ProseMirror')!.dispatchEvent(drop);
-    });
-
-    assert.equal(drop.defaultPrevented, true);
-    assert.deepEqual(
+    const dropFile = async (html: string) => {
+      const drop = new dom.window.MouseEvent('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, 'dataTransfer', {
+        value: {
+          files: [file],
+          types: html ? ['text/html', 'Files'] : ['Files'],
+          getData: (type: string) => (type === 'text/html' ? html : ''),
+        },
+      });
+      await act(async () => {
+        document.querySelector('.ProseMirror')!.dispatchEvent(drop);
+      });
+      return drop.defaultPrevented;
+    };
+    const toasts = () =>
       toast
         .getToasts()
         .filter((one): one is ToastT => !('dismiss' in one))
-        .map((one) => ({ type: one.type, title: one.title })),
-      [{ type: 'error', title: common.editor.filesNotAllowed }],
-    );
+        .map((one) => ({ type: one.type, title: one.title }));
+
+    // A file dragged from the OS carries the file and no text, html or uri-list.
+    assert.equal(await dropFile(''), true);
+    assert.deepEqual(toasts(), [{ type: 'error', title: common.editor.filesNotAllowed }]);
+    assert.equal(boxText(), '');
+    // An image dragged from a page also carries its html, which is inserted.
+    toast.dismiss();
+    assert.equal(await dropFile('<img src="https://example.test/photo.png" alt="photo">'), true);
+    assert.deepEqual(toasts(), []);
+    assert.equal(boxText(), '![photo](https://example.test/photo.png)');
     assert.ok(!requested.includes('POST https://api.test/issues/1/attachments'));
     toast.dismiss();
   });

@@ -60,6 +60,7 @@ import CycleSelect from '@/components/common/fields/CycleSelect';
 import ProjectTitlePick from '@/components/common/fields/ProjectTitlePick';
 import NewIssuePhoneBar from './NewIssuePhoneBar';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 // What the person has written so far, for the form of another project.
 export interface NewIssueDraft {
@@ -103,6 +104,7 @@ export default function NewIssueModal({
 }) {
   const t = useTranslations('issue.create');
   const tFields = useTranslations('issue.fields');
+  const tEditor = useTranslations('common.editor');
   const { data: session } = useSession();
   const [initial] = useState(() => newIssueInput(project, defaults, session?.user.id ?? null));
   const [title, setTitle] = useState(initial.title);
@@ -221,9 +223,12 @@ export default function NewIssueModal({
     void insertUploads(editor, files, editor.state.selection.to, attachments.uploadFile);
   }
 
-  const { draggedFiles, dragHandlers } = useFileDragZone(insertFilesIntoBody);
-
   const canAttach = viewerCan(project, 'attachments', 'create');
+  // Without the permission the dialog still takes a dropped file, to refuse it: left to the
+  // browser, the file opens in the tab and the form is lost.
+  const { draggedFiles, dragHandlers } = useFileDragZone(
+    canAttach ? insertFilesIntoBody : () => toast.error(tEditor('filesNotAllowed')),
+  );
   useFilePaste(canAttach ? insertFilesIntoBody : null);
 
   const [addFieldOpen, setAddFieldOpen] = useState(false);
@@ -446,7 +451,7 @@ export default function NewIssueModal({
   return (
     // React sends the dialog's events here through its portal, so files may be dropped anywhere
     // on it, the header and the footer included.
-    <div className="contents" {...(canAttach ? dragHandlers : {})}>
+    <div className="contents" {...dragHandlers}>
       <Modal
         title={heading ?? t('title')}
         description={relation}
@@ -499,7 +504,7 @@ export default function NewIssueModal({
         }
       >
         <div inert={busy} className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1')}>
-          {draggedFiles !== null && <NewIssueDropOverlay count={draggedFiles} />}
+          {canAttach && draggedFiles !== null && <NewIssueDropOverlay count={draggedFiles} />}
           <input
             ref={titleRef}
             // `auto` once there is something to read, so a title keeps the script it

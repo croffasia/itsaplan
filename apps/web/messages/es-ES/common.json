@@ -260,6 +260,7 @@
     "insertImage": "Insertar imagen",
     "insertNamed": "Insertar {name}",
     "noImages": "Todavía no hay imágenes adjuntas. Sube una desde el panel de Adjuntos, o suéltala directamente en el editor.",
+    "filesNotAllowed": "Aquí no se pueden añadir archivos.",
     "image": "Imagen",
     "linkPreview": "Vista previa del enlace",
     "personCard": "Ficha de la persona",

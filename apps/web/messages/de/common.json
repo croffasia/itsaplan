@@ -260,6 +260,7 @@
     "insertImage": "Bild einfügen",
     "insertNamed": "{name} einfügen",
     "noImages": "Noch keine Bilder angehängt. Laden Sie ein Bild über den Bereich „Anhänge“ hoch oder ziehen Sie es direkt in den Editor.",
+    "filesNotAllowed": "Hier können keine Dateien hinzugefügt werden.",
     "image": "Bild",
     "linkPreview": "Linkvorschau",
     "personCard": "Personenkarte",

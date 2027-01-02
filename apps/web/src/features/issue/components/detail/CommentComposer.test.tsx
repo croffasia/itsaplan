@@ -4,6 +4,7 @@ import { act, type ComponentProps, type ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
+import { toast, type ToastT } from 'sonner';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import type { Editor } from '@tiptap/core';
 import type { PermissionResource } from '@/lib/api/endpoints/roles';
@@ -355,6 +356,45 @@ describe('CommentComposer visibility', () => {
     assert.equal(document.querySelector('input[type="file"]'), null);
     await show({}, ['comments', 'attachments']);
     assert.ok(document.querySelector('input[type="file"]'));
+  });
+
+  it('refuses a file dropped without the right to add files, so the browser does not open it', async () => {
+    await show({}, ['comments']);
+    toast.dismiss();
+    // jsdom lays nothing out, so ProseMirror cannot map the pointer to a position.
+    box().view.posAtCoords = () => ({ pos: 1, inside: -1 });
+    const file = new File(['png'], 'shot.png', { type: 'image/png' });
+    const dropFile = async (html: string) => {
+      const drop = new dom.window.MouseEvent('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, 'dataTransfer', {
+        value: {
+          files: [file],
+          types: html ? ['text/html', 'Files'] : ['Files'],
+          getData: (type: string) => (type === 'text/html' ? html : ''),
+        },
+      });
+      await act(async () => {
+        document.querySelector('.ProseMirror')!.dispatchEvent(drop);
+      });
+      return drop.defaultPrevented;
+    };
+    const toasts = () =>
+      toast
+        .getToasts()
+        .filter((one): one is ToastT => !('dismiss' in one))
+        .map((one) => ({ type: one.type, title: one.title }));
+
+    // A file dragged from the OS carries the file and no text, html or uri-list.
+    assert.equal(await dropFile(''), true);
+    assert.deepEqual(toasts(), [{ type: 'error', title: common.editor.filesNotAllowed }]);
+    assert.equal(boxText(), '');
+    // An image dragged from a page also carries its html, which is inserted.
+    toast.dismiss();
+    assert.equal(await dropFile('<img src="https://example.test/photo.png" alt="photo">'), true);
+    assert.deepEqual(toasts(), []);
+    assert.equal(boxText(), '![photo](https://example.test/photo.png)');
+    assert.ok(!requested.includes('POST https://api.test/issues/1/attachments'));
+    toast.dismiss();
   });
 });
 

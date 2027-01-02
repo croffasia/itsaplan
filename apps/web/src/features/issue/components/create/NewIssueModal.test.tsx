@@ -5,6 +5,8 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
+import { toast, type ToastT } from 'sonner';
+import type { Editor } from '@tiptap/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { qk } from '@/services/queryKeys';
 import common from '../../../../../messages/en/common.json';
@@ -360,5 +362,157 @@ it('stays where the person went when they close the form while it saves', async 
       '/issues/27/attachments',
     ]);
     assert.deepEqual(share.created, ['/']);
+  });
+});
+
+// A file dragged from the OS carries the file and no text, html or uri-list.
+async function dropFileWithoutAttach() {
+  const dom = new JSDOM('<div id="root"></div>', {
+    url: 'https://example.test/',
+    pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperties(win, {
+    matchMedia: {
+      value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    },
+    __ITSAPLAN_ENV__: { value: { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' } },
+  });
+  win.Element.prototype.scrollIntoView = () => {};
+  win.Range.prototype.getClientRects = () => [] as never;
+  win.Range.prototype.getBoundingClientRect = () => new win.DOMRect();
+  const writes: string[] = [];
+  const saved = Object.getOwnPropertyDescriptors(globalThis);
+  const globals: Record<string, unknown> = {
+    window: win,
+    IS_REACT_ACT_ENVIRONMENT: true,
+    ResizeObserver: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') writes.push(new URL(String(input)).pathname);
+      return Response.json(null);
+    },
+  };
+  for (const key of [
+    'document',
+    'navigator',
+    'localStorage',
+    'HTMLElement',
+    'HTMLInputElement',
+    'Element',
+    'Node',
+    'NodeFilter',
+    'DocumentFragment',
+    'Event',
+    'CustomEvent',
+    'MutationObserver',
+    'getComputedStyle',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+  ])
+    globals[key] = win[key as keyof typeof win];
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+  }
+  toast.dismiss();
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(document.querySelector('#root')!);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(qk.storageSettings, { maxAttachmentMb: 2, attachmentMimeTypes: [] });
+  const project = {
+    project: { id: 1, ref: 'team.MKT', name: 'Market', teamName: 'Design', workspaceSlug: 'acme' },
+    viewer: { role: 'member' },
+    permissions: {
+      work_items: { read: true, create: true, edit: true },
+      attachments: { read: true },
+    },
+    columns: [{ id: 1, name: 'Todo', color: '#888888' }],
+    issueTemplates: [],
+    customFields: [],
+    plannedCycles: [],
+    issueTypes: [],
+    assignees: [],
+    labels: [],
+  } as unknown as ProjectDetail;
+  const file = new win.File(['%PDF-1.4'], 'plan.pdf', { type: 'application/pdf' });
+  const drop = async (target: Element) => {
+    const event = new win.MouseEvent('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', {
+      value: {
+        files: Object.assign([file], { item: (i: number) => [file][i] ?? null }),
+        items: [{ kind: 'file', type: file.type, getAsFile: () => file }],
+        types: ['Files'],
+        getData: () => '',
+      },
+    });
+    await act(async () => {
+      target.dispatchEvent(event);
+    });
+    return event.defaultPrevented;
+  };
+  try {
+    const { default: NewIssueModal } = await import('./NewIssueModal');
+    await act(async () =>
+      root.render(
+        <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
+          <QueryClientProvider client={client}>
+            <NextIntlClientProvider
+              locale="en"
+              timeZone="UTC"
+              messages={{ common, issue }}
+              onError={() => {}}
+            >
+              <NewIssueModal
+                project={project}
+                defaults={{}}
+                onClose={() => {}}
+                onCreated={() => {}}
+              />
+            </NextIntlClientProvider>
+          </QueryClientProvider>
+        </AppRouterContext.Provider>,
+      ),
+    );
+    const editor = document.querySelector<HTMLElement & { editor?: Editor }>('.ProseMirror')!;
+    // jsdom lays nothing out, so ProseMirror cannot map the pointer to a position.
+    editor.editor!.view.posAtCoords = () => ({ pos: 1, inside: -1 });
+    const title = document.querySelector(
+      'input[placeholder="' + issue.create.titlePlaceholder + '"]',
+    )!;
+    return {
+      editorDropPrevented: await drop(editor),
+      titleDropPrevented: await drop(title),
+      toasts: toast
+        .getToasts()
+        .filter((one): one is ToastT => !('dismiss' in one))
+        .map((one) => ({ type: one.type, title: one.title })),
+      writes,
+    };
+  } finally {
+    act(() => root.unmount());
+    client.clear();
+    toast.dismiss();
+    // Better Auth detaches its window listeners a second after unmount.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    win.close();
+    for (const key of Object.keys(globals)) {
+      if (saved[key]) Object.defineProperty(globalThis, key, saved[key]);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+}
+
+it('refuses a file dropped by a person who may not attach, so the browser does not open it', async () => {
+  const refused = { type: 'error', title: common.editor.filesNotAllowed };
+  assert.deepEqual(await dropFileWithoutAttach(), {
+    editorDropPrevented: true,
+    titleDropPrevented: true,
+    toasts: [refused, refused],
+    writes: [],
   });
 });

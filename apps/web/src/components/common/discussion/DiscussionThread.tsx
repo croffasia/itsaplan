@@ -15,6 +15,7 @@ import DiscussionComposer from './DiscussionComposer';
 import DiscussionEventRun from './DiscussionEventRun';
 import DiscussionMessages from './DiscussionMessages';
 import { discussionMentions } from './discussionMentions';
+import { mayReact, mayReply } from './discussionRights';
 import { useDiscussionThread } from './useDiscussionThread';
 
 const commentOf = ({ commentId, documentCommentId }: DiscussionMessage) =>
@@ -54,10 +55,6 @@ export default function DiscussionThread({
 
   const { canComment, canCommentInternally } = discussion;
   const canWrite = canComment || canCommentInternally;
-  // Only an issue's discussion tells the two rights apart: an initiative's holds the internal
-  // comments of its issues under one right.
-  const writesLike = ({ internal }: DiscussionMessage) =>
-    internal && discussion.kind === 'issue' ? canCommentInternally : canComment;
 
   // The same handlers for every message, so a message that did not change is not drawn again.
   const toggleReaction = react.mutate;
@@ -89,8 +86,8 @@ export default function DiscussionThread({
         message={message}
         approvals={byComment.get(commentOf(message) ?? '')}
         viewerId={viewerId}
-        canReact={writesLike(message)}
-        canReply={message.internal ? writesLike(message) : canWrite}
+        canReact={mayReact(discussion, message)}
+        canReply={mayReply(discussion, message)}
         editor={
           editing ? (
             <DiscussionComposer
@@ -146,11 +143,15 @@ export default function DiscussionThread({
             flush ? 'pb-0' : 'px-4 pb-4 sm:px-6',
           )}
         >
-          {canWrite ? (
+          {(replyTo?.issue ? mayReply(discussion, replyTo) : canWrite) ? (
             <DiscussionComposer
               placeholder={t('composer.placeholder', { name })}
               mentionsFor={mentionsFor(replyTo)}
-              rights={{ everyone: canComment, internal: canCommentInternally }}
+              rights={
+                replyTo?.issue
+                  ? undefined
+                  : { everyone: canComment, internal: canCommentInternally }
+              }
               onInternal={replyTo?.internal}
               replyTo={replyTo}
               onCancelReply={() => setReplyTo((current) => (current === replyTo ? null : current))}

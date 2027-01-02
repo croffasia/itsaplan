@@ -97,8 +97,14 @@ export interface DiscussionMessage {
   // When the page's thread on `quote` was resolved, and by whom.
   resolved: { at: string; byName: string | null } | null;
   reactions: CommentReaction[];
-  // In an initiative's discussion, the issue a message comes from.
-  issue: { id: number; identifier: string; projectRef: string } | null;
+  // In an initiative's discussion, the issue a message comes from, with the viewer's rights on it.
+  issue: {
+    id: number;
+    identifier: string;
+    projectRef: string;
+    canComment: boolean;
+    canAttach: boolean;
+  } | null;
   action: string | null;
   payload: ActivityPayload | null;
   // On a page edit: the version before it, its last version and how many blocks it changed.

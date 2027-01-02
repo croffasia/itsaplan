@@ -16,6 +16,7 @@ import {
   useToggleDiscussionReaction,
 } from '@/services/discussions.service';
 import { attachmentError } from '@/utils/uploadLimits';
+import { mayAttach } from './discussionRights';
 import { discussionScope } from './discussionScope';
 
 // The messages of a discussion, oldest first, and the writes on them. Showing them reads the
@@ -60,7 +61,7 @@ export function useDiscussionThread(discussion: Discussion, workspaceId: number)
   // A file goes with the message it is in: `to` is the message it answers or edits. The api
   // enforces the same limits; checking here avoids sending a file it would refuse.
   const uploadTo = (to: DiscussionMessage | null) =>
-    discussion.canAttach
+    mayAttach(discussion, to)
       ? (file: File) => {
           const reason = attachmentError(file, limits);
           if (reason) {

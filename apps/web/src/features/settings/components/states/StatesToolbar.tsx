@@ -25,6 +25,7 @@ import {
   serializeStates,
   type PlannedState,
 } from '../../utils/statesTransfer';
+import { copyText } from '@/utils/clipboard';
 
 // The States page header actions: copy the project's states to the clipboard and
 // paste states from it (with Cmd/Ctrl+C/V shortcuts). Shown to users who can create
@@ -48,10 +49,9 @@ export default function StatesToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeStates(columns));
+    if (await copyText(serializeStates(columns))) {
       toast.success(t('copied', { count: columns.length }));
-    } catch {
+    } else {
       toast.error(tTransfer('copyFailed'));
     }
   }, [columns, t, tTransfer]);

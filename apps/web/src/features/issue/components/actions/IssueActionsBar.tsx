@@ -42,6 +42,7 @@ import IssueFavoriteButton from './IssueFavoriteButton';
 import IssueActionButton from './IssueActionButton';
 import IssueActionsMenu, { type IssueActionGroup, type IssueActionItem } from './IssueActionsMenu';
 import { useTranslations } from 'next-intl';
+import { copyText } from '@/utils/clipboard';
 
 const present = <T,>(items: (T | null)[]) => items.filter((item): item is T => item !== null);
 
@@ -113,7 +114,7 @@ export default function IssueActionsBar({
 
   // The issue's short identifier link (/IAP-62) redirects to the canonical page URL.
   async function copyLink() {
-    await navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`);
+    if (!(await copyText(`${window.location.origin}/${issue.identifier}`))) return;
     toast.success(t('shortLinkCopied'));
   }
 

@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { saveTextFile } from '@/utils/download';
+import { copyText } from '@/utils/clipboard';
 import { exportProjectTemplate, type ProjectTemplate } from '@/lib/api/endpoints/project-templates';
 
 // Copies a template of the workspace to the clipboard, or saves it as a file, for another
@@ -14,10 +15,9 @@ export function useTemplateExport(workspaceId: number) {
   }
 
   async function copy(template: ProjectTemplate) {
-    try {
-      await navigator.clipboard.writeText(await read(template));
+    if (await read(template).then(copyText, () => false)) {
       toast.success(t('copied', { name: template.name }));
-    } catch {
+    } else {
       toast.error(tTransfer('copyFailed'));
     }
   }

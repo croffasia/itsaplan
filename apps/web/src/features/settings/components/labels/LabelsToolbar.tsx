@@ -26,6 +26,7 @@ import {
   serializeLabels,
   type LabelsImportPlan,
 } from '../../utils/labelsTransfer';
+import { copyText } from '@/utils/clipboard';
 
 // The Labels page header actions: copy the project's labels and groups to the
 // clipboard and paste them from it (with Cmd/Ctrl+C/V shortcuts). Adding labels is
@@ -55,10 +56,9 @@ export default function LabelsToolbar({
       toast.info(t('nothingToCopy'));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(serializeLabels(groups, labels));
+    if (await copyText(serializeLabels(groups, labels))) {
       toast.success(t('copied', { count: labels.length }));
-    } catch {
+    } else {
       toast.error(tTransfer('copyFailed'));
     }
   }, [groups, labels, total, t, tTransfer]);

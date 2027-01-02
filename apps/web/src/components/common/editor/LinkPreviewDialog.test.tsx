@@ -274,6 +274,7 @@ describe('explicit link preview dialog', () => {
     await wait(2020);
     assert.ok(button('Copy link'));
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    document.execCommand = () => false;
     await click(button('Copy link'));
     assert.match(document.querySelector('[role="status"]')!.textContent!, /Could not copy/);
     assert.ok(button('Copy link'));
@@ -282,6 +283,23 @@ describe('explicit link preview dialog', () => {
         (element) => element.textContent === url && element.dir === 'ltr',
       ),
     );
+  });
+
+  it('copies from inside the dialog without the Clipboard API', async () => {
+    const url = 'https://example.test/page';
+    let copied = '';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    // A modal dialog keeps focus inside itself, so only a selection inside it can be copied.
+    document.execCommand = (command: string) => {
+      const field = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea');
+      if (command !== 'copy' || !field) return false;
+      copied = field.value;
+      return true;
+    };
+    await render([{ url, label: 'Page' }]);
+    await click(button('Copy link'));
+    assert.equal(copied, url);
+    assert.ok(button('Copied'));
   });
 
   it('dismisses on Escape, aborts the pending query and restores focus without scrolling', async () => {

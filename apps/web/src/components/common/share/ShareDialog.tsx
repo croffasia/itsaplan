@@ -13,6 +13,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useTranslations } from 'next-intl';
 import { formatDateTime } from '@/utils/dates';
+import { copyText } from '@/utils/clipboard';
 
 const EXPIRY_PRESETS = [1, 3, 7] as const;
 
@@ -124,14 +125,13 @@ export default function ShareDialog({
       })
     : t('neverExpires');
 
-  async function copyText(value: string, mark: (copied: boolean) => void) {
-    try {
-      await navigator.clipboard.writeText(value);
-      mark(true);
-      setTimeout(() => mark(false), 1500);
-    } catch {
+  async function copy(value: string, mark: (copied: boolean) => void) {
+    if (!(await copyText(value))) {
       toast.error(t('copyFailed'));
+      return;
     }
+    mark(true);
+    setTimeout(() => mark(false), 1500);
   }
 
   if (!open) return null;
@@ -156,7 +156,7 @@ export default function ShareDialog({
                 variant="secondary"
                 size="sm"
                 className="h-9"
-                onClick={() => copyText(url, setCopied)}
+                onClick={() => copy(url, setCopied)}
               >
                 {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
                 {copied ? t('copied') : t('copy')}
@@ -179,7 +179,7 @@ export default function ShareDialog({
                     variant="secondary"
                     size="sm"
                     className="h-9"
-                    onClick={() => copyText(calendarUrl, setCopiedCalendar)}
+                    onClick={() => copy(calendarUrl, setCopiedCalendar)}
                   >
                     {copiedCalendar ? <Check className="size-4" /> : <Copy className="size-4" />}
                     {copiedCalendar ? t('copied') : t('copy')}

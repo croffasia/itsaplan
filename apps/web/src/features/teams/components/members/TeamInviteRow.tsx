@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatShortDate } from '@/utils/dates';
+import { copyText } from '@/utils/clipboard';
 
 // An expired invite's link no longer works, so it offers a renewal in place of copying
 // or mailing that link.
@@ -37,13 +38,9 @@ export default function TeamInviteRow({
   async function copy() {
     if (!invite.token) return;
     const origin = typeof window === 'undefined' ? '' : window.location.origin;
-    try {
-      await navigator.clipboard.writeText(inviteLink(origin, invite.token));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard can be blocked (no permission / insecure origin); ignore.
-    }
+    if (!(await copyText(inviteLink(origin, invite.token)))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   return (

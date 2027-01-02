@@ -107,4 +107,8 @@ initContainers:
           name: {{ include "itsaplan.fullname" . }}
       - secretRef:
           name: {{ include "itsaplan.secretName" . }}
+    {{- with .Values.extraEnv }}
+    env:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
 {{- end }}

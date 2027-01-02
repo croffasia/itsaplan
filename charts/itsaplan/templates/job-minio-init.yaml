@@ -17,9 +17,21 @@ spec:
         {{- include "itsaplan.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: minio-init
     spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       restartPolicy: OnFailure
       {{- with (.Values.minio.nodeSelector | default .Values.nodeSelector) }}
       nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (.Values.minio.tolerations | default .Values.tolerations) }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (.Values.minio.affinity | default .Values.affinity) }}
+      affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:

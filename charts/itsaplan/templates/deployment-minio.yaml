@@ -17,6 +17,11 @@ spec:
       app.kubernetes.io/component: minio
   template:
     metadata:
+      {{- if not .Values.existingSecret }}
+      annotations:
+        # Of the values: the rendered Secret has a label that changes with every chart version.
+        checksum/secret: {{ list .Values.secrets.s3AccessKeyId .Values.secrets.s3SecretAccessKey | toJson | sha256sum }}
+      {{- end }}
       labels:
         {{- include "itsaplan.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: minio

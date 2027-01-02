@@ -142,7 +142,10 @@ const writeSecrets = async (env: EnvFile, volume: string) => {
     p.log.warn(`${kept.join(', ')} keep their example value: the database exists.`);
 };
 
-/** Whether the running database accepts the credentials .env holds now, over TCP as the api does. */
+/**
+ * Whether the running database accepts the credentials .env holds now. Asked by service name,
+ * as the api does: the postgres image trusts every login over loopback, whatever the password.
+ */
 const databaseAccepts = async (compose: string[], env: EnvFile) =>
   (
     await exec(
@@ -154,7 +157,7 @@ const databaseAccepts = async (compose: string[], env: EnvFile) =>
       'postgres',
       'psql',
       '-h',
-      '127.0.0.1',
+      'postgres',
       '-U',
       env.get('POSTGRES_USER'),
       '-d',

@@ -109,6 +109,22 @@ services:
     volumes:
       - db-backups:/backups
 
+  # One-shot: fails when COMPOSE_PROFILES turns the tools profile on without a token. The api
+  # depends on it, because with an empty token it would run the tools itself.
+  tools-check:
+    image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
+    restart: 'no'
+    command:
+      - sh
+      - -c
+      - |
+        case ",$$COMPOSE_PROFILES," in
+          *,tools,*) [ -n "$$CUSTOM_TOOLS_TOKEN" ] || { echo "COMPOSE_PROFILES=tools needs CUSTOM_TOOLS_TOKEN in .env" >&2; exit 1; } ;;
+        esac
+    environment:
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
+
   api:
     image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
     restart: unless-stopped
@@ -120,6 +136,8 @@ services:
       migrate:
         condition: service_completed_successfully
       minio-init:
+        condition: service_completed_successfully
+      tools-check:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
@@ -136,6 +154,11 @@ services:
       # Set COOKIE_DOMAIN only to override the parent domain derived from
       # APP_URL (multi-label TLDs, deep subdomains).
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      # Passkey (WebAuthn) relying party; empty defaults to the APP_URL hostname / "It's a Plan".
+      PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
+      PASSKEY_RP_NAME: ${PASSKEY_RP_NAME:-}
+      # Fallback From address for outbound mail when god mode leaves it unset.
+      EMAIL_FROM: ${EMAIL_FROM:-}
       # Where the client IP for the rate limit is read; empty reads X-Forwarded-For.
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
@@ -190,6 +213,9 @@ services:
     volumes:
       - ${CUSTOM_TOOLS_PATH:-./tools}:/tools:ro
     networks: [tools]
+    depends_on:
+      tools-check:
+        condition: service_completed_successfully
     mem_limit: ${CUSTOM_TOOLS_MEMORY:-1g}
     cpus: ${CUSTOM_TOOLS_CPUS:-1}
     healthcheck:
@@ -230,6 +256,8 @@ services:
       WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      # Fallback From address for outbound mail when god mode leaves it unset.
+      EMAIL_FROM: ${EMAIL_FROM:-}
       # A downloaded Plane import attachment is stored here, the same bucket the
       # api's own uploads use.
       S3_ENDPOINT: ${S3_EXTERNAL_ENDPOINT:-http://minio:9000}

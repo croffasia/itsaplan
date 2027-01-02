@@ -133,6 +133,11 @@ services:
       # Set COOKIE_DOMAIN only to override the parent domain derived from
       # APP_URL (multi-label TLDs, deep subdomains).
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      # Passkey (WebAuthn) relying party; empty defaults to the APP_URL hostname / "It's a Plan".
+      PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
+      PASSKEY_RP_NAME: ${PASSKEY_RP_NAME:-}
+      # Fallback From address for outbound mail when god mode leaves it unset.
+      EMAIL_FROM: ${EMAIL_FROM:-}
       # Where the client IP for the rate limit is read; empty reads X-Forwarded-For.
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
@@ -194,6 +199,8 @@ services:
       WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      # Fallback From address for outbound mail when god mode leaves it unset.
+      EMAIL_FROM: ${EMAIL_FROM:-}
       # A downloaded Plane import attachment is stored here, the same bucket the
       # api's own uploads use.
       S3_ENDPOINT: ${S3_EXTERNAL_ENDPOINT:-http://minio:9000}

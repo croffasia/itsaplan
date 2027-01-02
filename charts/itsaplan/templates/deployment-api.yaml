@@ -24,7 +24,7 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if .Values.serviceAccount.create }}
+      {{- if or .Values.serviceAccount.create .Values.serviceAccount.name }}
       serviceAccountName: {{ .Values.serviceAccount.name | default (include "itsaplan.fullname" .) }}
       {{- end }}
       {{- if .Values.pro }}
@@ -64,6 +64,10 @@ spec:
                 name: {{ include "itsaplan.fullname" . }}
             - secretRef:
                 name: {{ include "itsaplan.secretName" . }}
+          {{- with .Values.extraEnv }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - name: backups
               mountPath: /backups
@@ -88,6 +92,10 @@ spec:
                 name: {{ include "itsaplan.fullname" . }}
             - secretRef:
                 name: {{ include "itsaplan.secretName" . }}
+          {{- with .Values.extraEnv }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           readinessProbe:
             httpGet:
               path: {{ .Values.api.healthcheck.path }}

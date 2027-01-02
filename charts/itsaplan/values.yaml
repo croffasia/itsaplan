@@ -14,18 +14,25 @@ pro: false
 # -- Image pull secrets for private registries
 imagePullSecrets: []
 
-# -- Pod security context (applied to all pods)
+# -- Pod security context of the api, web, worker, bot and custom tools pods
 podSecurityContext: {}
   # fsGroup: 1000
 
-# -- Container security context (applied to all containers)
+# -- Container security context of the api, web, worker and bot pods
 securityContext: {}
   # runAsNonRoot: true
   # runAsUser: 1000
 
+# -- Extra environment variables of the api, web, worker and bot pods. One set here wins over
+# the chart's own value.
+extraEnv: []
+  # - name: EXAMPLE_VARIABLE
+  #   value: "example"
+
 # -- Service account
 serviceAccount:
   create: false
+  # With create false, an account that already exists, for the api, web, worker and bot pods.
   name: ""
   annotations: {}
 
@@ -44,6 +51,13 @@ api:
     API_URL: ""
     APP_URL: ""
     # COOKIE_DOMAIN: ""
+    # Passkey (WebAuthn) relying party; unset defaults to the APP_URL hostname / "It's a Plan".
+    # PASSKEY_RP_ID: ""
+    # PASSKEY_RP_NAME: ""
+    # Fallback From address for outbound mail when god mode leaves it unset.
+    # EMAIL_FROM: ""
+    # Days to keep pre-migration database dumps (default 30).
+    # BACKUP_RETENTION_DAYS: "30"
     # Where the client IP for the rate limit is read; unset reads X-Forwarded-For.
     # CLIENT_IP_HEADER: ""
     # TRUSTED_PROXIES: ""
@@ -120,6 +134,7 @@ worker:
   env:
     TELEMETRY_DISABLED: "1"
     DO_NOT_TRACK: "1"
+    # TELEMETRY_DEBUG: "1"
   resources: {}
   nodeSelector: {}
   tolerations: []

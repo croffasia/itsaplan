@@ -28,7 +28,7 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if .Values.serviceAccount.create }}
+      {{- if or .Values.serviceAccount.create .Values.serviceAccount.name }}
       serviceAccountName: {{ .Values.serviceAccount.name | default (include "itsaplan.fullname" .) }}
       {{- end }}
       {{- with .Values.podSecurityContext }}
@@ -61,6 +61,10 @@ spec:
                 name: {{ include "itsaplan.fullname" . }}
             - secretRef:
                 name: {{ include "itsaplan.secretName" . }}
+          {{- with .Values.extraEnv }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- with .Values.bot.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

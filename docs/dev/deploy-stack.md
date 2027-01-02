@@ -16,7 +16,8 @@
     temporary folder of its container.
   - The api reaches it at `CUSTOM_TOOLS_URL` with the same token.
   - `docker-compose.pro.yml` runs it under the `tools` profile, on a network it shares with the
-    api only.
+    api only. The one-shot `tools-check` service fails when `COMPOSE_PROFILES` has `tools` and
+    the token is empty, and the api depends on it. It does not see `--profile tools`.
   - `docker-compose.coolify-pro.yml` always runs it, with a token Coolify generates.
   - The chart runs it when `pro` and `customTools.enabled` are set.
 - Migrations run as a separate step before the apps start:

@@ -223,10 +223,9 @@ sign-in then fails.
 
 `passkey({ rpID, rpName, origin })` adds WebAuthn. `rpID` is the hostname the credential binds to:
 the host of the first `APP_URL` entry, or `PASSKEY_RP_ID` when it is set. `rpName` is
-`PASSKEY_RP_NAME`, "It's a Plan" by default. The compose files and the Helm chart pass neither
-variable to the api. `origin` is the whole `APP_URL` list, because the WebAuthn ceremony runs in
-the frontend JS. The plugin adds the `passkey` table, which is mapped in the drizzle adapter's
-`schema`. localhost is a secure context, so passkeys work over http in dev.
+`PASSKEY_RP_NAME`, "It's a Plan" by default. `origin` is the whole `APP_URL` list, because the
+WebAuthn ceremony runs in the frontend JS. The plugin adds the `passkey` table, which is mapped in
+the drizzle adapter's `schema`. localhost is a secure context, so passkeys work over http in dev.
 
 ## Google sign-in
 

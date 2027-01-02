@@ -1,4 +1,4 @@
-import { ISSUE_TITLE_MAX } from '@/utils/issueTitle';
+import { ISSUE_TITLE_MAX, shortIssueTitle } from '@/utils/issueTitle';
 
 // The longest issue description the api accepts.
 export const DESCRIPTION_LIMIT = 50_000;
@@ -59,10 +59,7 @@ export function draftFromForm(form: FormData) {
   const subject =
     heading || (webLink(body) ? new URL(body).hostname : body.split('\n')[0]) || files[0]?.name;
   if (!subject) return null;
-  const summary =
-    heading && heading.length <= ISSUE_TITLE_MAX
-      ? heading
-      : Array.from(subject).slice(0, 120).join('');
+  const summary = heading && heading.length <= ISSUE_TITLE_MAX ? heading : shortIssueTitle(subject);
   return { title: summary.replace(/\s+/g, ' '), description: literalText(body), files };
 }
 

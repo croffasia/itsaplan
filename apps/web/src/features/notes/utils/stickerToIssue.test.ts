@@ -21,4 +21,28 @@ describe('stickerToIssue', () => {
       description: '- [ ] Write the post',
     });
   });
+
+  it('shortens a first line too long for a title and keeps all of it in the description', () => {
+    const line = '📎'.repeat(251);
+    assert.deepEqual(stickerToIssue(sticker('', `- ${line}\nNext`)), {
+      title: '📎'.repeat(120),
+      description: `- ${line}\nNext`,
+    });
+  });
+
+  it('shortens a note title too long for an issue and keeps all of it in the description', () => {
+    const title = 'a'.repeat(501);
+    assert.deepEqual(stickerToIssue(sticker(title, 'Body')), {
+      title: 'a'.repeat(120),
+      description: `${title}\n\nBody`,
+    });
+  });
+
+  it('keeps a title of exactly the longest length', () => {
+    const line = 'a'.repeat(500);
+    assert.deepEqual(stickerToIssue(sticker('', `${line}\nNext`)), {
+      title: line,
+      description: 'Next',
+    });
+  });
 });

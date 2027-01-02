@@ -18,11 +18,12 @@ import SourceMark from '@/components/common/git/SourceMark';
 import { useTranslations } from 'next-intl';
 
 // Picks one of the project's issues, searched server-side (archived included). With no
-// `projectKey` it searches every project of the current workspace. `exclude` drops the issues
-// this particular pick cannot accept, so only the choices the caller can act on are offered.
-// `onPick` also gets the ref of the picked issue's project.
+// `projectKey` it searches every project of the current workspace, or of its team `teamId`.
+// `exclude` drops the issues this particular pick cannot accept, so only the choices the caller
+// can act on are offered. `onPick` also gets the ref of the picked issue's project.
 export default function IssuePickerDialog({
   projectKey,
+  teamId,
   title,
   prompt,
   exclude,
@@ -30,9 +31,10 @@ export default function IssuePickerDialog({
   onClose,
 }: {
   projectKey: string | null;
+  teamId?: number;
   title: string;
   prompt: string;
-  exclude?: (hit: IssueSearchHit, projectRef: string) => boolean;
+  exclude?: (hit: IssueSearchHit) => boolean;
   onPick: (hit: IssueSearchHit, projectRef: string) => void;
   onClose: () => void;
 }) {
@@ -44,23 +46,25 @@ export default function IssuePickerDialog({
   const ws = useWorkspaceSlug();
   const inProject = useIssueSearchQuery(projectKey, debounced, { enabled: true });
   // The server caps the hits of each project and of the search, so it is told which
-  // projects are this workspace's instead of having the others filtered out after.
-  const workspaceProjectIds = useProjectsQuery()
-    .data?.filter((one) => one.workspaceSlug === ws)
+  // projects to search instead of having the others filtered out after.
+  const projectIds = useProjectsQuery()
+    .data?.filter(
+      (one) => one.workspaceSlug === ws && (teamId === undefined || one.teamId === teamId),
+    )
     .map((one) => one.id);
-  const inWorkspace = useOtherProjectIssueSearch(
+  const acrossProjects = useOtherProjectIssueSearch(
     debounced,
     { key: null, id: null },
     {
-      enabled: projectKey == null && workspaceProjectIds !== undefined,
-      projectIds: workspaceProjectIds,
+      enabled: projectKey == null && projectIds !== undefined,
+      projectIds,
     },
   );
   const found: (IssueSearchHit & { projectRef: string })[] =
     projectKey == null
-      ? inWorkspace.hits
+      ? acrossProjects.hits
       : (inProject.data ?? []).map((hit) => ({ ...hit, projectRef: projectKey }));
-  const hits = found.filter((hit) => !exclude?.(hit, hit.projectRef));
+  const hits = found.filter((hit) => !exclude?.(hit));
 
   return (
     // The results are already filtered and ordered by the server, so cmdk must not

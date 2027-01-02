@@ -477,11 +477,13 @@ export const searchAllIssues = (params: {
   limit?: number;
   perProjectLimit?: number;
   excludeProjectId?: number;
+  projectIds?: number[];
 }) => {
   const qs = new URLSearchParams({ q: params.q });
   if (params.limit != null) qs.set('limit', String(params.limit));
   if (params.perProjectLimit != null) qs.set('perProjectLimit', String(params.perProjectLimit));
   if (params.excludeProjectId != null) qs.set('excludeProjectId', String(params.excludeProjectId));
+  if (params.projectIds) qs.set('projectIds', params.projectIds.join(','));
   return request<CrossProjectIssueHit[]>(`/issues/search?${qs.toString()}`);
 };
 

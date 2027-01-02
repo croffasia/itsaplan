@@ -823,13 +823,15 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     async ({ user, query, request }) => {
       const userId = requireUser(user).id;
       const scope = await crossProjectScope(userId, request);
-      const searched = scope.filter((id) => id !== query.excludeProjectId);
+      const picked = idList(query.projectIds);
+      const listed = picked ? scope.filter((id) => picked.includes(id)) : scope;
+      const searched = listed.filter((id) => id !== query.excludeProjectId);
       noteWorkedProjects(request.headers, searched);
       return searchIssuesInProjects(searched, query.q, {
         limit: pageLimit(query.limit, 20, 50),
         perProjectLimit: pageLimit(query.perProjectLimit, 5, 50),
-        scope,
-        internalProjects: await internalCommentProjects(userId, scope),
+        scope: listed,
+        internalProjects: await internalCommentProjects(userId, listed),
       });
     },
     {

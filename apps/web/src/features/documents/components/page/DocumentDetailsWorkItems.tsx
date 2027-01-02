@@ -8,8 +8,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import IssuePickerDialog from '@/components/common/overlay/IssuePickerDialog';
 import { parseSpaceKey } from '@/lib/api/endpoints/documents';
 import { useProjectsQuery } from '@/services/projects.service';
-import { useTeamsQuery } from '@/services/teams.service';
-import { splitProjectRef } from '@/utils/paths';
 import {
   useDocumentIssueLinksQuery,
   useLinkDocumentIssue,
@@ -37,16 +35,10 @@ export default function DocumentDetailsWorkItems({
   const linkedIds = new Set((links.data ?? []).map((item) => item.issueId));
   const space = parseSpaceKey(spaceKey);
   const projects = useProjectsQuery().data;
-  const teamRef = useTeamsQuery().data?.find(
-    (team) => space.kind === 'team' && team.id === space.teamId,
-  )?.ref;
   const projectRefOf = (projectId: number) =>
     space.kind === 'project'
       ? space.ref
       : (projects?.find((project) => project.id === projectId)?.ref ?? '');
-  // A team's page takes the work items of the team's projects, the workspace's those of any.
-  const reachable = (projectRef: string) =>
-    space.kind !== 'team' || splitProjectRef(projectRef).teamRef === teamRef;
 
   return (
     <DocumentDetailsSection
@@ -113,9 +105,11 @@ export default function DocumentDetailsWorkItems({
       {pickerOpen && (
         <IssuePickerDialog
           projectKey={space.kind === 'project' ? spaceKey : null}
+          // A team's page links only the work items of the team's projects.
+          teamId={space.kind === 'team' ? space.teamId : undefined}
           title={t('linkWorkItem.selectIssue')}
           prompt={t('linkWorkItem.searchIssues')}
-          exclude={(hit, projectRef) => linkedIds.has(hit.id) || !reachable(projectRef)}
+          exclude={(hit) => linkedIds.has(hit.id)}
           onClose={() => setPickerOpen(false)}
           onPick={(hit, projectRef) => {
             void link

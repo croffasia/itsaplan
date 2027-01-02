@@ -699,8 +699,11 @@ export const searchAllIssuesQuery = t.Object({
     t.Numeric({
       description:
         "Leave out this project's issues. Its issues with every word still keep out the " +
-        'hits that hold only some.',
+        'hits that hold only some, unless projectIds leaves it out.',
     }),
+  ),
+  projectIds: idListQuery(
+    'Comma-separated project ids. Searches only those of them you can read; none when empty.',
   ),
 });
 

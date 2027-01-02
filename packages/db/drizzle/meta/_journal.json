@@ -1919,6 +1919,13 @@
       "when": 1798704959438,
       "tag": "0273_document_space_rev",
       "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1798887836461,
+      "tag": "0274_one_default_issue_type",
+      "breakpoints": true
     }
   ]
 }

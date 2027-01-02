@@ -8,6 +8,7 @@ import type { Project, ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { CycleRef, Issue, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
 import { assignableMembers, newIssueInput, type NewIssueDefaults } from '@/utils/project';
 import { parseDate } from '@/utils/dates';
+import { ISSUE_TITLE_MAX } from '@/utils/issueTitle';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/auth-client';
 import { useCreateIssue, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
@@ -502,6 +503,7 @@ export default function NewIssueModal({
             dir={title ? 'auto' : undefined}
             className="w-full bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground"
             placeholder={t('titlePlaceholder')}
+            maxLength={ISSUE_TITLE_MAX}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />

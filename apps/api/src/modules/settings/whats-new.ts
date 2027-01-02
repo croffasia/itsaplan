@@ -68,7 +68,9 @@ export async function getWhatsNew(user: AuthUser): Promise<WhatsNew> {
   const [backup, applied] = admin
     ? await Promise.all([
         readSetting<BackupInfo>(BACKUP_KEY),
-        readSetting<{ migrations: string[] }>(MIGRATION_RUN_KEY),
+        readSetting<{ migrations: string[]; version?: string; backupPath?: string | null }>(
+          MIGRATION_RUN_KEY,
+        ),
       ])
     : [null, null];
   // The report belongs to the upgrade that applied its migration. A later release,
@@ -83,7 +85,13 @@ export async function getWhatsNew(user: AuthUser): Promise<WhatsNew> {
     // the migration report, which are shown nowhere else.
     pending: (admin || !preference?.hidden) && preference?.seenVersion !== version,
     releases,
-    backup,
+    backup:
+      backup &&
+      applied?.version === version &&
+      applied.backupPath === backup.path &&
+      Date.parse(backup.expiresAt) > Date.now()
+        ? backup
+        : null,
     migration,
   };
 }

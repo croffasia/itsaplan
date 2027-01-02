@@ -11,14 +11,20 @@ function formatSize(bytes: number): string {
 }
 
 // Where the dump taken before this release's migrations is, and how to restore it.
-// The file lives in the api container's volume, so the command copies it out first.
 export default function WhatsNewBackup({ backup }: { backup: BackupInfo }) {
   const t = useTranslations('whatsNew');
-  const restore = [
-    `docker compose cp api:${backup.path} ./itsaplan-backup.dump`,
-    'docker compose exec -T postgres pg_restore -U <user> -d <database> \\',
-    '  --clean --if-exists < ./itsaplan-backup.dump',
-  ].join('\n');
+  // The one-shot migrate service owns the Compose volume. Read it without rerunning migrations.
+  const path = `'${backup.path.replaceAll("'", "'\\''")}'`;
+  const copy = (command: string) =>
+    [
+      'tmp=$(mktemp ./itsaplan-backup.XXXXXX) &&',
+      `${command} ${path} > "$tmp" &&`,
+      'mv "$tmp" ./itsaplan-backup.dump',
+    ].join('\n');
+  const compose = copy('docker compose run --rm --no-deps -T --entrypoint cat migrate');
+  const helm = copy('kubectl exec "${API_POD:?}" -c api -- cat');
+  // Copy and restore are separate actions. Read the database settings inside Postgres.
+  const restore = `sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --single-transaction --clean --if-exists' < ./itsaplan-backup.dump`;
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
@@ -35,8 +41,13 @@ export default function WhatsNewBackup({ backup }: { backup: BackupInfo }) {
       </div>
 
       <div className="min-w-0 space-y-3">
-        <CodeBlock code={restore} />
+        <p className="text-sm font-medium">Docker Compose</p>
+        <CodeBlock code={compose} />
+        <CodeBlock code={`docker compose exec -T postgres ${restore}`} />
         <p className="text-xs text-muted-foreground">{t('backup.credentialsHint')}</p>
+        <p className="text-sm font-medium">Helm</p>
+        <CodeBlock code={helm} />
+        <CodeBlock code={'kubectl exec -i "${POSTGRES_POD:?}" -c postgresql -- ' + restore} />
       </div>
     </div>
   );

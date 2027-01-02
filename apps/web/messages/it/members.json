@@ -73,12 +73,14 @@
     "invitedBy": "Invitato da {name} · ",
     "createdAt": "creato {date}",
     "expiredAt": "scaduto {date}",
+    "cannotBeAcceptedHint": "Chi l'ha inviato non può più concedere questo ruolo. Revocalo e invia un nuovo invito.",
     "respondedAt": "{status, select, accepted {accettato} rejected {rifiutato} other {aggiornato}} {date}",
     "status": {
       "pending": "In attesa",
       "accepted": "Accettato",
       "rejected": "Rifiutato",
-      "expired": "Scaduto"
+      "expired": "Scaduto",
+      "cannotBeAccepted": "Non può essere accettato"
     },
     "revokeConfirm": "Revoca invito",
     "revokeDescription": "Il link di invito per <b>{email}</b> smetterà di funzionare. Potrai invitare di nuovo questa email in seguito."

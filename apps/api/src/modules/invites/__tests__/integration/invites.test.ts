@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll, afterEach, beforeAll, beforeEach } from
 import { db, notificationDelivery } from '@repo/db';
 import { sql } from 'drizzle-orm';
 import { authedApi, createProject } from '#tests/helpers/app';
-import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
+import { signUpTestUser, verifyTestEmail, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createRole } from '#tests/helpers/roles';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
@@ -1125,6 +1125,55 @@ describe('invites', () => {
         .invites({ token: created.data!.token })
         .accept.post();
       expect(accept.status).toBe(409);
+    });
+
+    it('lists an owner invite whose sender lost the standing as one that cannot be accepted and does not mail it', async () => {
+      const owner = await setupOwner();
+      const teamId = await ownTeamId(owner.api);
+      const manager = await addTeamMember(owner, teamId, 'manager');
+      const invitee = await signUpTestUser({ team: false });
+      await verifyTestEmail(invitee.email);
+      const asInvitee = authedApi(invitee.cookie);
+      const created = await manager.api
+        .projects({ projectKey: 'MKT' })
+        .invites.post({ email: invitee.email, role: 'owner' });
+      expect(created.status).toBe(201);
+
+      const listed = async () => ({
+        project: (await owner.api.projects({ projectKey: 'MKT' }).invites.get()).data,
+        team: (await owner.api.teams({ teamId }).invites.get()).data,
+        received: (await asInvitee.me.invites.get()).data,
+        count: (await asInvitee.me.home.counts.get({ query: { dueTo: '2026-01-01' } })).data,
+      });
+      const before = await listed();
+      expect(before.project).toMatchObject([{ email: invitee.email, cannotBeAccepted: false }]);
+      expect(before.project![0].token).not.toBeNull();
+      expect(before.received?.total).toBe(1);
+      expect(before.count?.invites).toBe(1);
+
+      await owner.api.teams({ teamId }).members({ userId: manager.user.userId }).patch({
+        role: 'member',
+      });
+
+      const after = await listed();
+      expect(after.project).toMatchObject([
+        { email: invitee.email, status: 'pending', token: null, cannotBeAccepted: true },
+      ]);
+      expect(after.team?.find((i) => i.email === invitee.email)).toMatchObject({
+        token: null,
+        cannotBeAccepted: true,
+      });
+      expect(after.received).toMatchObject({ items: [], total: 0 });
+      expect(after.count?.invites).toBe(0);
+
+      const inviteId = created.data!.id;
+      const projectEmail = await owner.api
+        .projects({ projectKey: 'MKT' })
+        .invites({ inviteId })
+        .email.post();
+      expect(projectEmail.status).toBe(409);
+      const teamEmail = await owner.api.teams({ teamId }).invites({ inviteId }).email.post();
+      expect(teamEmail.status).toBe(409);
     });
   });
 });

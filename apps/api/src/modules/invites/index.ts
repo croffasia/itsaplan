@@ -148,7 +148,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
       detail: {
         summary: 'List invitations received by your verified email',
         description:
-          'Pending, unexpired invitations for the signed-in account. Open an invitation to review its role and explicitly accept or decline it.',
+          'Pending, unexpired invitations for the signed-in account that can still be accepted. Open an invitation to review its role and explicitly accept or decline it.',
       },
     },
   )
@@ -232,6 +232,14 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
       if (invite.expiresAt && new Date(invite.expiresAt) < new Date()) {
         throw new HttpError(409, 'This invite has expired. Renew it to send a new link.');
       }
+      // Accept refuses it too, so the email would also lead only to an error.
+      const grant = await getInviteGrant(params.inviteId);
+      if (grant && !(await mayGrantInviteRanks(grant, grant.invitedByUserId))) {
+        throw new HttpError(
+          409,
+          'Whoever sent this invite can no longer grant the rank it carries. Revoke it and send a new one.',
+        );
+      }
       return { emailQueued: await enqueueInviteEmail(project, invite) };
     },
     {
@@ -242,7 +250,8 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         summary: 'Send an invite email',
         description:
           'Queue an email for a pending project invite. Returns false if the instance has no ' +
-          'email provider. An expired invite is refused: use renew_invite.',
+          'email provider. An expired invite is refused: use renew_invite. An invite whose ' +
+          'sender can no longer grant its rank is refused (409).',
         ...mcpTool('send_invite_email', { openWorldHint: true }),
       },
     },
@@ -300,7 +309,9 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         summary: "List a project's invites",
         description:
           "List a project's invites. token is null on an invite you could not send: you cannot " +
-          'create invites, or it is an owner invite you cannot grant.',
+          'create invites, or it is an owner invite you cannot grant. cannotBeAccepted marks ' +
+          'an invite whose sender can no longer grant what it carries: accepting it answers 409, ' +
+          'and its token is null.',
         ...mcpTool('list_invites'),
       },
     },
@@ -381,7 +392,9 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         summary: "List a team's invites",
         description:
           'Every invite into the team, including the ones that also name one of its projects. ' +
-          'The token is null on an invite granting a rank only a team owner may grant.',
+          'The token is null on an invite granting a rank only a team owner may grant. ' +
+          'cannotBeAccepted marks an invite whose sender can no longer grant what it carries: ' +
+          'accepting it answers 409, and its token is null.',
       },
     },
   )
@@ -421,6 +434,12 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
       if (invite.expiresAt && new Date(invite.expiresAt) < new Date()) {
         throw new HttpError(409, 'This invite has expired. Renew it to send a new link.');
       }
+      if (!(await mayGrantInviteRanks(grant, grant.invitedByUserId))) {
+        throw new HttpError(
+          409,
+          'Whoever sent this invite can no longer grant the rank it carries. Revoke it and send a new one.',
+        );
+      }
       // Without a provider there is nothing to send, and the caller is told to share the
       // link; a provider that fails is an error, not that.
       if (!(await hasConfiguredEmailProvider())) return { emailQueued: false };
@@ -448,7 +467,8 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
           'Email a pending invite into the team, or into one of its projects, again: the same ' +
           'link. Returns false when the instance email provider is not configured, and 502 when ' +
           'it is configured but the email to the team alone could not be sent. An expired ' +
-          'invite is refused: renew it instead.',
+          'invite is refused: renew it instead. An invite whose sender can no longer grant its ' +
+          'rank is refused (409).',
       },
     },
   )

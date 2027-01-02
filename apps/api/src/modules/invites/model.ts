@@ -71,7 +71,17 @@ export const InviteCreateResponse = t.Composite([
 
 export const InviteEmailResponse = t.Object({ emailQueued: t.Boolean() });
 
-export const InviteRowListResponse = t.Array(InviteRowResponse);
+export const InviteRowListResponse = t.Array(
+  t.Composite([
+    InviteRowResponse,
+    t.Object({
+      cannotBeAccepted: t.Boolean({
+        description:
+          'A pending invite whose sender can no longer grant the team rank or project ownership it carries. Accepting it answers 409, and its token is null.',
+      }),
+    }),
+  ]),
+);
 
 // The invitee-facing invite view (InviteView from the service).
 export const InviteViewResponse = t.Object({

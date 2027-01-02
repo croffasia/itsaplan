@@ -133,6 +133,8 @@
     "revokeDescription": "Tautan untuk <b>{email}</b> tidak akan berfungsi lagi. Anda dapat mengundangnya lagi nanti.",
     "pending": "Diundang",
     "expiredAt": "kedaluwarsa {date}",
+    "cannotBeAccepted": "Tidak dapat diterima",
+    "cannotBeAcceptedHint": "Pengirimnya tidak lagi dapat memberikan peringkat ini. Cabut undangan ini dan kirim undangan baru.",
     "renew": "Perbarui",
     "renewing": "Memperbarui…"
   },

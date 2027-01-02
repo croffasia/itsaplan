@@ -73,12 +73,14 @@
     "invitedBy": "Invited by {name} · ",
     "createdAt": "created {date}",
     "expiredAt": "expired {date}",
+    "cannotBeAcceptedHint": "Whoever sent it can no longer grant this rank. Revoke it and send a new invite.",
     "respondedAt": "{status, select, accepted {accepted} rejected {rejected} other {updated}} {date}",
     "status": {
       "pending": "Pending",
       "accepted": "Accepted",
       "rejected": "Rejected",
-      "expired": "Expired"
+      "expired": "Expired",
+      "cannotBeAccepted": "Cannot be accepted"
     },
     "revokeConfirm": "Revoke invite",
     "revokeDescription": "The invite link for <b>{email}</b> will stop working. You can invite them again later."

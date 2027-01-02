@@ -73,12 +73,14 @@
     "invitedBy": "Запросив {name} · ",
     "createdAt": "створено {date}",
     "expiredAt": "термін минув {date}",
+    "cannotBeAcceptedHint": "Відправник більше не може надати цей рівень. Відкличте запрошення й надішліть нове.",
     "respondedAt": "{status, select, accepted {прийнято} rejected {відхилено} other {оновлено}} {date}",
     "status": {
       "pending": "В очікуванні",
       "accepted": "Прийнято",
       "rejected": "Відхилено",
-      "expired": "Термін минув"
+      "expired": "Термін минув",
+      "cannotBeAccepted": "Не можна прийняти"
     },
     "revokeConfirm": "Відкликати запрошення",
     "revokeDescription": "Посилання-запрошення для <b>{email}</b> перестане працювати. Ви зможете запросити цю адресу знову."

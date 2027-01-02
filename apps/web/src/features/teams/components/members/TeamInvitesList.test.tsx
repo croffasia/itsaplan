@@ -49,6 +49,7 @@ const invite = (
   respondedAt: null,
   invitedByName: null,
   invitedByEmail: null,
+  cannotBeAccepted: false,
 });
 
 async function render(rows: InviteRow[]) {

@@ -196,7 +196,7 @@ request in the inbox.
 - The account asks a workspace that is not locked and has an owner. The account is in none of the
   workspace's teams and holds no role in it. Any other workspace answers 409.
 - A workspace that the confirmed address holds an invite to answers 409 too: the invite is the way
-  in.
+  in. An invite it cannot accept does not count.
 - When the person asks again, a pending or declined request stays as it is. An accepted request
   becomes pending again, because the person has left since.
 
@@ -238,7 +238,7 @@ answers 400.
 - A new account joins the target once, when the account is set up (see
   [Account set-up](auth.md#account-set-up)).
 - The account does not join while personal workspaces are on, while its address holds an invite,
-  or when it is in a team already.
+  or when it is in a team already. An invite it cannot accept does not count.
 - A target deleted or archived since, a locked workspace or no free seat leaves the account
   outside. The person then asks to join. Set-up does not run again.
 
@@ -265,8 +265,11 @@ answers 400.
   member. Nobody changes their own rank.
 - **Invite sender:** `mayGrantInviteRanks` runs when the invite is made and again when it is
   accepted, so a sender who was demoted or deleted leaves the link refused (409). It covers project
-  `owner` and a team rank above `member`. A plain or custom-role link stays valid. Removing the
-  sender from the team deletes their pending invites there (404).
+  `owner` and a team rank above `member`. A plain or custom-role link stays valid. The project and
+  team invite lists mark a refused invite (`cannotBeAccepted`) and give no link for it. The
+  invitee's received list, its count, auto-join and the join request checks leave it out. The
+  project and team invite email routes refuse to send it (409). Removing the sender from the team
+  deletes their pending invites there (404).
 - **Member roles:** adding, re-roling, inviting or renewing goes through
   `assertGrantablePermissions` on the role it grants: the `roleId`, or the default role when there
   is none. It refuses a role that grants more than the granter holds. A project owner, or an owner

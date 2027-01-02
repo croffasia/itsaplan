@@ -133,6 +133,8 @@
     "revokeDescription": "The link for <b>{email}</b> stops working. You can invite them again later.",
     "pending": "Invited",
     "expiredAt": "expired {date}",
+    "cannotBeAccepted": "Cannot be accepted",
+    "cannotBeAcceptedHint": "Whoever sent it can no longer grant this rank. Revoke it and send a new invite.",
     "renew": "Renew",
     "renewing": "Renewing…"
   },

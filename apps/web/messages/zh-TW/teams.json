@@ -133,6 +133,8 @@
     "revokeDescription": "<b>{email}</b> 的連結將失效。之後可以重新邀請。",
     "pending": "已邀請",
     "expiredAt": "已於 {date} 過期",
+    "cannotBeAccepted": "無法接受",
+    "cannotBeAcceptedHint": "傳送者已無法授予此層級。請撤銷並重新傳送邀請。",
     "renew": "續期",
     "renewing": "正在續期…"
   },

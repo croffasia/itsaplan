@@ -73,12 +73,14 @@
     "invitedBy": "Diundang oleh {name} · ",
     "createdAt": "dibuat {date}",
     "expiredAt": "kedaluwarsa {date}",
+    "cannotBeAcceptedHint": "Pengirimnya tidak lagi dapat memberikan peringkat ini. Cabut undangan ini dan kirim undangan baru.",
     "respondedAt": "{status, select, accepted {diterima} rejected {ditolak} other {diperbarui}} {date}",
     "status": {
       "pending": "Tertunda",
       "accepted": "Diterima",
       "rejected": "Ditolak",
-      "expired": "Kedaluwarsa"
+      "expired": "Kedaluwarsa",
+      "cannotBeAccepted": "Tidak dapat diterima"
     },
     "revokeConfirm": "Cabut undangan",
     "revokeDescription": "Tautan undangan untuk <b>{email}</b> tidak akan berfungsi lagi. Anda dapat mengundang email ini lagi nanti."

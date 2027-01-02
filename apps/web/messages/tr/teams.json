@@ -133,6 +133,8 @@
     "revokeDescription": "<b>{email}</b> için bağlantı çalışmayı durdurur. Daha sonra tekrar davet edebilirsiniz.",
     "pending": "Davet edildi",
     "expiredAt": "süresi {date} tarihinde doldu",
+    "cannotBeAccepted": "Kabul edilemez",
+    "cannotBeAcceptedHint": "Gönderen kişi artık bu rütbeyi veremez. Daveti iptal edip yeni bir davet gönderin.",
     "renew": "Yenile",
     "renewing": "Yenileniyor…"
   },

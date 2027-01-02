@@ -133,6 +133,8 @@
     "revokeDescription": "Le lien de <b>{email}</b> cesse de fonctionner. Vous pourrez réinviter cette personne plus tard.",
     "pending": "Invité",
     "expiredAt": "expirée le {date}",
+    "cannotBeAccepted": "Ne peut pas être acceptée",
+    "cannotBeAcceptedHint": "La personne qui l'a envoyée ne peut plus accorder ce rang. Révoquez-la et envoyez une nouvelle invitation.",
     "renew": "Renouveler",
     "renewing": "Renouvellement…"
   },

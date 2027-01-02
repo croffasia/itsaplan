@@ -1090,6 +1090,10 @@
       "badge": "Locked",
       "named": "{name} (locked)"
     },
+    "ownerOnly": {
+      "title": "Only the workspace owner opens this page",
+      "description": "It holds the secrets of the services notifications are sent through. Ask the owner to change it."
+    },
     "ownSettings": {
       "title": "Teams with their own settings",
       "hint": "These teams don't use the settings above. Team settings will be removed in a future version.",

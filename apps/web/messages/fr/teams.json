@@ -1090,6 +1090,10 @@
       "badge": "Verrouillé",
       "named": "{name} (verrouillé)"
     },
+    "ownerOnly": {
+      "title": "Seul le propriétaire de l'espace de travail ouvre cette page",
+      "description": "Elle contient les secrets des services par lesquels les notifications sont envoyées. Demandez au propriétaire de la modifier."
+    },
     "ownSettings": {
       "title": "Équipes avec leurs propres paramètres",
       "hint": "Ces équipes n'utilisent pas les paramètres ci-dessus. Les paramètres d'équipe seront supprimés dans une prochaine version.",

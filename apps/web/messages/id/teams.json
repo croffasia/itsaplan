@@ -1090,6 +1090,10 @@
       "badge": "Terkunci",
       "named": "{name} (terkunci)"
     },
+    "ownerOnly": {
+      "title": "Hanya pemilik ruang kerja yang membuka halaman ini",
+      "description": "Halaman ini menyimpan rahasia layanan yang dipakai untuk mengirim notifikasi. Minta pemilik untuk mengubahnya."
+    },
     "ownSettings": {
       "title": "Tim dengan pengaturan sendiri",
       "hint": "Tim ini tidak memakai pengaturan di atas. Pengaturan tim akan dihapus di versi mendatang.",

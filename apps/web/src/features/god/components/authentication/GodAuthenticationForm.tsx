@@ -30,7 +30,9 @@ export default function GodAuthenticationForm({
   // without one.
   const needsProvider = !authSettings.hasEmailProvider;
   // Turning the password form off needs another way in, or nobody could sign in at
-  // all. The API rejects it, and the switch says why before anyone tries.
+  // all. The API rejects it, and the switch says why before anyone tries. Trusting
+  // provider addresses has no use without a provider, but it stays on for the next one
+  // set up, so it can always be turned off.
   const needsSso = !authSettings.hasSsoProvider;
 
   async function save() {
@@ -167,7 +169,7 @@ export default function GodAuthenticationForm({
               control={
                 <Switch
                   checked={policy.trustProviderEmails}
-                  disabled={policy.saving || needsSso}
+                  disabled={policy.saving || (needsSso && !policy.trustProviderEmails)}
                   onCheckedChange={policy.setTrustProviderEmails}
                 />
               }

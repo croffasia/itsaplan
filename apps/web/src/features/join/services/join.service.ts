@@ -3,9 +3,10 @@ import { acceptInvite } from '@/lib/api/endpoints/invites';
 import { createJoinRequests, listJoinableWorkspaces } from '@/lib/api/endpoints/joinRequests';
 import { qk } from '@/services/queryKeys';
 
-export function useJoinableWorkspacesQuery(search: string) {
+// verified is in the key so the list is asked again once the address is confirmed.
+export function useJoinableWorkspacesQuery(search: string, verified: boolean) {
   return useQuery({
-    queryKey: qk.joinableWorkspacesSearch(search),
+    queryKey: qk.joinableWorkspacesSearch(search, verified),
     queryFn: () => listJoinableWorkspaces(search),
     placeholderData: keepPreviousData,
     retry: false,

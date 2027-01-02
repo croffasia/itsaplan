@@ -13,7 +13,9 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/u
 
 // The page with no team in the URL. It opens the first team of the list; an account
 // with none has the rail's create action, or its own below `lg`, where the rails are hidden.
-// With no workspace to create one in, it is told who adds people to teams.
+// The rail shows the first workspace only, so where that one does not allow it the page
+// offers its own action at every width. With no workspace to create one in, it is told who
+// adds people to teams.
 export default function ManageTeamsIndex() {
   const t = useTranslations('teams.manage');
   const tShell = useTranslations('shell');
@@ -22,6 +24,7 @@ export default function ManageTeamsIndex() {
   const workspaces = useWorkspacesQuery().data;
   const first = data?.[0];
   const creatable = workspaces?.find((workspace) => workspace.canCreateTeam);
+  const railCreates = workspaces?.[0]?.canCreateTeam === true;
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -35,7 +38,10 @@ export default function ManageTeamsIndex() {
         (creatable ? (
           <div className="flex flex-col items-center gap-4 text-center">
             <p className="text-sm text-muted-foreground">{t('empty')}</p>
-            <Button className="lg:hidden" onClick={() => setCreating(true)}>
+            <Button
+              className={railCreates ? 'lg:hidden' : undefined}
+              onClick={() => setCreating(true)}
+            >
               <Plus />
               {t('newTeam')}
             </Button>

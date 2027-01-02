@@ -19,6 +19,20 @@ export const projectSharesParams = t.Object({ projectKey: t.String() });
 
 const shareExpiry = t.Nullable(t.String({ format: 'date-time' }));
 
+const sharedDocuments = t.Array(
+  t.Object({
+    id: t.Number(),
+    title: t.String(),
+    includeChildren: t.Boolean(),
+    includeIssues: t.Boolean(),
+    token: t.String(),
+    expiresAt: shareExpiry,
+  }),
+);
+
+// The live public links of a team's own Docs or a workspace's.
+export const DocumentSharesResponse = t.Object({ documents: sharedDocuments });
+
 // The live public links of a project, and which kinds the reader may revoke.
 export const ProjectSharesResponse = t.Object({
   issues: t.Array(
@@ -40,16 +54,7 @@ export const ProjectSharesResponse = t.Object({
       expiresAt: shareExpiry,
     }),
   ),
-  documents: t.Array(
-    t.Object({
-      id: t.Number(),
-      title: t.String(),
-      includeChildren: t.Boolean(),
-      includeIssues: t.Boolean(),
-      token: t.String(),
-      expiresAt: shareExpiry,
-    }),
-  ),
+  documents: sharedDocuments,
   canRevoke: t.Object({ issues: t.Boolean(), views: t.Boolean(), documents: t.Boolean() }),
 });
 

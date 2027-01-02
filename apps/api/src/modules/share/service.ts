@@ -905,6 +905,30 @@ const linkOf = (row: { token: string | null; expiresAt: Date | null }) => ({
   expiresAt: row.expiresAt ? iso(row.expiresAt) : null,
 });
 
+// The live public links of the pages `where` names.
+export async function listDocumentShares(where: SQL): Promise<ProjectShares['documents']> {
+  const rows = await db
+    .select({
+      id: projectDocument.id,
+      title: projectDocument.title,
+      includeChildren: projectDocument.shareIncludeChildren,
+      includeIssues: projectDocument.shareIncludeIssues,
+      token: projectDocument.shareToken,
+      expiresAt: projectDocument.shareExpiresAt,
+    })
+    .from(projectDocument)
+    .where(
+      and(
+        where,
+        isNotNull(projectDocument.shareToken),
+        activeShare(projectDocument.shareExpiresAt),
+        readablePage,
+      ),
+    )
+    .orderBy(asc(projectDocument.title));
+  return rows.map((row) => ({ ...row, ...linkOf(row) }));
+}
+
 // The live public links of a project, for the kinds the reader may see.
 export async function listProjectShares(
   projectId: number,
@@ -950,32 +974,12 @@ export async function listProjectShares(
           )
           .orderBy(asc(projectView.name))
       : [],
-    readable.documents
-      ? db
-          .select({
-            id: projectDocument.id,
-            title: projectDocument.title,
-            includeChildren: projectDocument.shareIncludeChildren,
-            includeIssues: projectDocument.shareIncludeIssues,
-            token: projectDocument.shareToken,
-            expiresAt: projectDocument.shareExpiresAt,
-          })
-          .from(projectDocument)
-          .where(
-            and(
-              eq(projectDocument.projectId, projectId),
-              isNotNull(projectDocument.shareToken),
-              activeShare(projectDocument.shareExpiresAt),
-              readablePage,
-            ),
-          )
-          .orderBy(asc(projectDocument.title))
-      : [],
+    readable.documents ? listDocumentShares(eq(projectDocument.projectId, projectId)) : [],
   ]);
   return {
     issues: issues.map((row) => ({ ...row, ...linkOf(row) })),
     views: views.map((row) => ({ ...row, ...linkOf(row) })),
-    documents: documents.map((row) => ({ ...row, ...linkOf(row) })),
+    documents,
   };
 }
 

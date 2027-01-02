@@ -62,6 +62,7 @@ import {
   disableDocumentShare,
   enableDocumentShare,
   listProjectShares,
+  listSpaceDocumentShares,
 } from '@/lib/api/endpoints/share';
 import { qk } from '@/services/queryKeys';
 import { applyDocumentPinOrder, documentPinPlacement } from '../utils/documentHome';
@@ -387,12 +388,18 @@ export function useDocumentAccessCandidates(spaceKey: DocumentSpaceKey, document
   });
 }
 
-// The ids of the pages with a live public link. The list is read per project.
+function listDocumentShares(spaceKey: DocumentSpaceKey) {
+  const space = parseSpaceKey(spaceKey);
+  if (space.kind === 'team') return listSpaceDocumentShares('teams', space.teamId);
+  if (space.kind === 'workspace') return listSpaceDocumentShares('workspaces', space.workspaceId);
+  return listProjectShares(spaceKey);
+}
+
+// The ids of the pages with a live public link.
 export function useSharedDocumentIds(spaceKey: DocumentSpaceKey) {
   return useQuery({
     queryKey: qk.projectShares(spaceKey),
-    queryFn: () => listProjectShares(spaceKey),
-    enabled: parseSpaceKey(spaceKey).kind === 'project',
+    queryFn: () => listDocumentShares(spaceKey),
     select: (shares) => new Set(shares.documents.map((d) => d.id)),
   });
 }
@@ -401,8 +408,8 @@ export function useSharedDocumentIds(spaceKey: DocumentSpaceKey) {
 export function useDocumentsSharedWithSubpages(spaceKey: DocumentSpaceKey, enabled: boolean) {
   return useQuery({
     queryKey: qk.projectShares(spaceKey),
-    queryFn: () => listProjectShares(spaceKey),
-    enabled: enabled && parseSpaceKey(spaceKey).kind === 'project',
+    queryFn: () => listDocumentShares(spaceKey),
+    enabled,
     select: (shares) => new Set(shares.documents.filter((d) => d.includeChildren).map((d) => d.id)),
   });
 }

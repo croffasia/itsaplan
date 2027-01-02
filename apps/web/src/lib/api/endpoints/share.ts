@@ -167,6 +167,10 @@ export interface ProjectShares {
   canRevoke: { issues: boolean; views: boolean; documents: boolean };
 }
 
+// The public links of a team's own Docs (`teams`) or a workspace's.
+export const listSpaceDocumentShares = (kind: 'teams' | 'workspaces', id: number) =>
+  request<Pick<ProjectShares, 'documents'>>(`/${kind}/${id}/documents/shares`);
+
 export const listProjectShares = (projectKey: string) =>
   request<ProjectShares>(`/projects/${projectKey}/shares`);
 

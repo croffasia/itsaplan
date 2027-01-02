@@ -13,13 +13,22 @@ export function useJoinableWorkspacesQuery(search: string) {
 }
 
 // Accepts the ticked invitations, then asks the ticked workspaces, in one go: refreshing the
-// lists after the first accepted invitation would open the app and drop the rest.
+// lists after the first accepted invitation would open the app and drop the rest. A refused
+// invitation does not stop the rest either: once another one is accepted, this screen is gone.
 export function useJoinStartContinue() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { tokens: string[]; workspaceIds: number[] }) => {
-      for (const token of input.tokens) await acceptInvite(token);
+      let refused: unknown = null;
+      for (const token of input.tokens) {
+        try {
+          await acceptInvite(token);
+        } catch (error) {
+          refused ??= error;
+        }
+      }
       if (input.workspaceIds.length > 0) await createJoinRequests(input.workspaceIds);
+      if (refused) throw refused;
     },
     onSettled: () =>
       Promise.all(

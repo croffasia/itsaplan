@@ -118,9 +118,11 @@ a count.
 - The api writes who created, paused, resumed or canceled the job.
 - The worker writes each phase as it starts, what Discover found and what the job
   created at the end.
-- The worker writes a warning for each piece of data the job leaves out: a file it
-  rejected, a time entry whose author is not a project member, a cycle that no team
-  cycle matches.
+- The worker writes a warning for each piece of data the job leaves out:
+  - a file it rejected
+  - a time entry whose author is not a project member
+  - a time entry under one minute, too large, or with a date not in YYYY-MM-DD form
+  - a cycle that no team cycle matches
 - A reader writes what its source did not let it read, and what it read but leaves out:
   a Plane cycle with no dates, a Plane relation kind with no match, a Linear sub-issue
   whose parent is outside the import, a Trello card a link points to that the token may

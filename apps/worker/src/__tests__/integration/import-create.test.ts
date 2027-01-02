@@ -858,3 +858,26 @@ describe('runCreate', () => {
     ]);
   });
 });
+
+describe('runCreate time entries', () => {
+  it('logs each time entry it cannot store', async () => {
+    const job = await makeCreateJob();
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const reader = readerForIssues([ISSUE]);
+    const entry = { authorEmail: null, note: null, spentOn: '2026-01-02' };
+    reader.listIssueWorklogs = async () => [
+      { ...entry, sourceId: 'short', minutes: 0.5 },
+      { ...entry, sourceId: 'huge', minutes: 3_000_000_000 },
+      { ...entry, sourceId: 'undated', minutes: 30, spentOn: 'yesterday' },
+    ];
+    const jobLog = new ImportLogBuffer();
+
+    await runCreate(job, reader, jobLog);
+
+    const lines = jobLog.drain().filter((line) => line.message.includes('time entry'));
+    expect(lines.map((line) => [line.message, line.count])).toEqual([
+      ['A time entry was left out: it is under one minute or too large', 2],
+      ['A time entry was left out: its date is not in YYYY-MM-DD form', 1],
+    ]);
+  });
+});

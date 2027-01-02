@@ -602,8 +602,14 @@ async function createWorklogs(
 ): Promise<boolean> {
   let logged = false;
   for (const worklog of worklogs) {
-    if (worklog.minutes < 1 || worklog.minutes > MAX_AMOUNT) continue;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(worklog.spentOn)) continue;
+    if (worklog.minutes < 1 || worklog.minutes > MAX_AMOUNT) {
+      log.warn('A time entry was left out: it is under one minute or too large');
+      continue;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(worklog.spentOn)) {
+      log.warn('A time entry was left out: its date is not in YYYY-MM-DD form');
+      continue;
+    }
     if ((await findImportRecord(job.id, 'worklog', worklog.sourceId))?.localId != null) {
       logged = true;
       continue;

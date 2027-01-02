@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.3.1](https://github.com/croffasia/itsaplan/compare/v2.3.0...v2.3.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **api:** a boolean custom field no longer stores "false" as true ([#1459](https://github.com/croffasia/itsaplan/issues/1459)) ([293f3e2](https://github.com/croffasia/itsaplan/commit/293f3e2bacc428d8579d995369a209468225777c))
+* **api:** a custom field that is not a select no longer stores options ([#1460](https://github.com/croffasia/itsaplan/issues/1460)) ([0225963](https://github.com/croffasia/itsaplan/commit/022596381522a31229bdb8b3c069cb72d9042db7))
+* **api:** a label of another project stores no issue change ([#1447](https://github.com/croffasia/itsaplan/issues/1447)) ([88910e9](https://github.com/croffasia/itsaplan/commit/88910e9f17caa01e4b42d60ab54da639cb9b322c))
+* **api:** a long issue title no longer fails with a 500 ([#1461](https://github.com/croffasia/itsaplan/issues/1461)) ([130e48e](https://github.com/croffasia/itsaplan/commit/130e48ea1df88405605796a30d3ac6de32e9a1e7))
+* **api:** a partial checklist reorder keeps the rows it left out last ([#1563](https://github.com/croffasia/itsaplan/issues/1563)) ([271e384](https://github.com/croffasia/itsaplan/commit/271e3841ff8dd7df8ec989c6c4374e50eda7f332))
+* **api:** a project keeps a single default issue type ([#1448](https://github.com/croffasia/itsaplan/issues/1448)) ([99eebfe](https://github.com/croffasia/itsaplan/commit/99eebfe48f3d587b873649097c90e89e5fe76032))
+* **api:** a repeated select option no longer loses the selection ([#1462](https://github.com/croffasia/itsaplan/issues/1462)) ([b5c8535](https://github.com/croffasia/itsaplan/commit/b5c85352e2b3fa6f4d32bfcd3a11f20607df89f4))
+* **api:** auto-archive counts comments and work logs as activity ([#1453](https://github.com/croffasia/itsaplan/issues/1453)) ([21ce744](https://github.com/croffasia/itsaplan/commit/21ce744deac384e2c02cb3f76110131f7ac71434))
+* **api:** deleting an issue type, label or label group the project does not have answers 404 ([#1566](https://github.com/croffasia/itsaplan/issues/1566)) ([449bfc9](https://github.com/croffasia/itsaplan/commit/449bfc9dbe2b9c64fd06d7dee9ad9d3f91a11045))
+* **api:** issue template routes declare and name their duplicate 409 ([#1565](https://github.com/croffasia/itsaplan/issues/1565)) ([d42e173](https://github.com/croffasia/itsaplan/commit/d42e173f154f715cfb6739631e58f5c99b79b702))
+* **api:** label edits made at once no longer merge or drop the label set ([#1564](https://github.com/croffasia/itsaplan/issues/1564)) ([a111d26](https://github.com/croffasia/itsaplan/commit/a111d26cfc358df3845084bc9bad7179dcb4c932))
+* **api:** subtask close rules skip an issue in another project ([#1454](https://github.com/croffasia/itsaplan/issues/1454)) ([2186ea0](https://github.com/croffasia/itsaplan/commit/2186ea0f1e413882ac8860ee01219ed24781abcf))
+* renaming a checklist item is recorded in the activity feed ([#1608](https://github.com/croffasia/itsaplan/issues/1608)) ([cd00a40](https://github.com/croffasia/itsaplan/commit/cd00a40c489bd293aa2ef883131aa80143ca752f))
+* replace the Egyptian dialect with Modern Standard Arabic ([#1763](https://github.com/croffasia/itsaplan/issues/1763)) ([9d76aef](https://github.com/croffasia/itsaplan/commit/9d76aef65793e5ed0177dc52b59b000a65cf9a95))
+* the issue picker applies its search caps within the workspace ([#1622](https://github.com/croffasia/itsaplan/issues/1622)) ([cc596b8](https://github.com/croffasia/itsaplan/commit/cc596b83b1dec7d3c4f059b8c3effe6e2bd9f433))
+* **web:** a refused file no longer stops the rest of an upload ([#1540](https://github.com/croffasia/itsaplan/issues/1540)) ([bb73465](https://github.com/croffasia/itsaplan/commit/bb734652af1c3c8c5e1876961d26a692c5ab9955))
+* **web:** a sticky note keeps its checklist when it becomes an issue ([#1538](https://github.com/croffasia/itsaplan/issues/1538)) ([702b6ea](https://github.com/croffasia/itsaplan/commit/702b6ea28b34fa512ad13d3479fe35a5c4fd622b))
+* **web:** a sticky note with a long first line becomes an issue again ([#1770](https://github.com/croffasia/itsaplan/issues/1770)) ([27b950b](https://github.com/croffasia/itsaplan/commit/27b950b9058fe5544b35fe04605a93547d2a1171))
+* **web:** an emptied issue title shows the saved title again ([#1536](https://github.com/croffasia/itsaplan/issues/1536)) ([44ae51a](https://github.com/croffasia/itsaplan/commit/44ae51a3f010e9fc10f208d1772bdcfd38f44c97))
+* **web:** copy actions on an issue say when the copy fails ([#1539](https://github.com/croffasia/itsaplan/issues/1539)) ([0512310](https://github.com/croffasia/itsaplan/commit/0512310167ace1fa734fb1b6d7dbcbaa68738c9a))
+* **web:** every copy button works over plain http ([#1771](https://github.com/croffasia/itsaplan/issues/1771)) ([3a92331](https://github.com/croffasia/itsaplan/commit/3a923313911b255587878bf15519c1286d763b79))
+* **web:** live refresh updates the time log of an issue ([#1541](https://github.com/croffasia/itsaplan/issues/1541)) ([930aac8](https://github.com/croffasia/itsaplan/commit/930aac8ee4b410d2279d6ef13654f0210b2bfaa7))
+* **web:** picking labels quickly keeps every pick ([#1537](https://github.com/croffasia/itsaplan/issues/1537)) ([800ffc8](https://github.com/croffasia/itsaplan/commit/800ffc8d319aa49784cc9d343bc6bf63063d2a53))
+
 ## [2.3.0](https://github.com/croffasia/itsaplan/compare/v2.2.0...v2.3.0) (2026-12-31)
 
 

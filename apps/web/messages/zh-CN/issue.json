@@ -404,6 +404,7 @@
     "checklistRenamed": "将检查清单从 <v>“{from}”</v> 重命名为 <v>“{to}”</v>",
     "checklistRemoved": "移除了检查清单 <v>“{checklist}”</v>",
     "checklistItemAdded": "将 <v>“{item}”</v> 添加到 <v>{checklist}</v>",
+    "checklistItemRenamed": "将 <v>{checklist}</v> 中的 <v>“{from}”</v> 重命名为 <v>“{to}”</v>",
     "checklistItemRemoved": "从 <v>{checklist}</v> 移除了 <v>“{item}”</v>",
     "fieldUpdated": "更新了 <v>{field}</v>",
     "fieldSet": "将 <v>{field}</v> 设为 <v>{value}</v>",

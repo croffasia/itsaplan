@@ -404,6 +404,7 @@
     "checklistRenamed": "님이 체크리스트 <v>“{from}”</v>의 이름을 <v>“{to}”</v>(으)로 변경하였습니다",
     "checklistRemoved": "님이 체크리스트 <v>“{checklist}”</v>을(를) 제거하였습니다",
     "checklistItemAdded": "님이 <v>{checklist}</v>에 <v>“{item}”</v>을(를) 추가하였습니다",
+    "checklistItemRenamed": "님이 <v>{checklist}</v>에서 <v>“{from}”</v>의 이름을 <v>“{to}”</v>(으)로 변경하였습니다",
     "checklistItemRemoved": "님이 <v>{checklist}</v>에서 <v>“{item}”</v>을(를) 제거하였습니다",
     "fieldUpdated": "님이 <v>{field}</v>을(를) 업데이트하였습니다",
     "fieldSet": "님이 <v>{field}</v>을(를) <v>{value}</v>(으)로 설정하였습니다",

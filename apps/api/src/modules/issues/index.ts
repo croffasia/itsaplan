@@ -1556,11 +1556,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Edits the text, the checked state, or both. Checking a box is the most
-  // frequent write here, so it deliberately does not reach the activity feed.
+  // Edits the text, the checked state, or both. A new text is logged as a rename;
+  // checking a box, the most frequent write here, deliberately is not.
   .patch(
     '/checklists/items/:itemId',
-    async ({ params, body }) => updateChecklistItem(params.itemId, body),
+    async ({ params, body, user }) =>
+      updateChecklistItem(params.itemId, body, requireUser(user).id),
     {
       body: updateChecklistItemBody,
       params: checklistItemParams,

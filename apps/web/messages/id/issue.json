@@ -404,6 +404,7 @@
     "checklistRenamed": "mengubah nama daftar periksa <v>“{from}”</v> menjadi <v>“{to}”</v>",
     "checklistRemoved": "menghapus daftar periksa <v>“{checklist}”</v>",
     "checklistItemAdded": "menambahkan <v>“{item}”</v> ke <v>{checklist}</v>",
+    "checklistItemRenamed": "mengubah nama <v>“{from}”</v> menjadi <v>“{to}”</v> di <v>{checklist}</v>",
     "checklistItemRemoved": "menghapus <v>“{item}”</v> dari <v>{checklist}</v>",
     "fieldUpdated": "memperbarui <v>{field}</v>",
     "fieldSet": "mengatur <v>{field}</v> ke <v>{value}</v>",

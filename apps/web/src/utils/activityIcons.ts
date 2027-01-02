@@ -59,6 +59,7 @@ export const ACTION_ICON: Record<ActivityAction, LucideIcon> = {
   checklist_rename: ListChecks,
   checklist_remove: ListChecks,
   checklist_item_add: ListChecks,
+  checklist_item_rename: ListChecks,
   checklist_item_remove: ListChecks,
   worklog: Timer,
   field: Pencil,

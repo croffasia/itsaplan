@@ -404,6 +404,7 @@
     "checklistRenamed": "ha renombrado la lista de verificación <v>«{from}»</v> a <v>«{to}»</v>",
     "checklistRemoved": "ha quitado la lista de verificación <v>«{checklist}»</v>",
     "checklistItemAdded": "ha añadido <v>«{item}»</v> a <v>{checklist}</v>",
+    "checklistItemRenamed": "ha renombrado <v>«{from}»</v> a <v>«{to}»</v> en <v>{checklist}</v>",
     "checklistItemRemoved": "ha quitado <v>«{item}»</v> de <v>{checklist}</v>",
     "fieldUpdated": "ha actualizado <v>{field}</v>",
     "fieldSet": "ha definido <v>{field}</v> a <v>{value}</v>",

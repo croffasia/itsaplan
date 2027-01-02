@@ -76,6 +76,7 @@ export type ActivityAction =
   | 'checklist_rename'
   | 'checklist_remove'
   | 'checklist_item_add'
+  | 'checklist_item_rename'
   | 'checklist_item_remove'
   | 'worklog'
   | 'field'

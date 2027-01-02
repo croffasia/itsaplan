@@ -143,6 +143,14 @@ export function useActivityText() {
         return {
           line: rich('checklistItemAdded', { item: to ?? '', checklist: subject ?? '' }),
         };
+      case 'checklist_item_rename':
+        return {
+          line: rich('checklistItemRenamed', {
+            from: from ?? '',
+            to: to ?? '',
+            checklist: subject ?? '',
+          }),
+        };
       case 'checklist_item_remove':
         return {
           line: rich('checklistItemRemoved', {

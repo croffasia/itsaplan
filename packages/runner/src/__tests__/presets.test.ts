@@ -16,9 +16,10 @@ describe('preset arguments', () => {
     expect(resumed).toContain('--append-system-prompt');
   });
 
-  it('puts the context in front of the task only in a session it starts', () => {
-    expect(presetPrompt(PRESETS.codex, 'context', 'do it')).toBe('context\n\ndo it');
-    expect(presetPrompt(PRESETS.codex, 'context', 'do it', true)).toBe('do it');
+  it('puts the context in front of the task in a resumed session too', () => {
+    const resumed = presetArgv(PRESETS.opencode, 'ses_1', 'context', [], 'do it');
+    expect(resumed).toContain('ses_1');
+    expect(resumed.at(-1)).toBe('context\n\ndo it');
   });
 
   it("puts Codex's resume in front, as the subcommand it is, and keeps the stdin marker last", () => {
@@ -138,7 +139,7 @@ describe('preset arguments', () => {
     );
   });
 
-  it('leaves the task alone on a resumed session, where the context is already held', () => {
+  it('leaves the task alone and adds no flag for an empty context, as a resumed chat sends', () => {
     expect(presetPrompt(PRESETS.codex, '', 'do it')).toBe('do it');
     expect(presetArgv(PRESETS.claude, 'abc', '', [], 'do it')).not.toContain(
       '--append-system-prompt',

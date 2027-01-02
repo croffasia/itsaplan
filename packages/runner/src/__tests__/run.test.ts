@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { AnswerStream, type AgUiEvent } from '../agui';
 import { Client, type Run } from '../client';
 import type { RunnerConfig } from '../config';
+import { PRESETS } from '../presets';
 import { runTask } from '../run';
 import { handleChat, handleRun } from '../tasks';
 
@@ -657,6 +658,46 @@ it('reports a Codex session as the trace session, not as the run session', async
   const bodies = await eventBodies(config, shortRun);
   expect(bodies[0]).toMatchObject({ sessionId });
   expect(bodies.every((body) => !('cliSessionId' in body))).toBe(true);
+});
+
+it('gives a resumed session the context of this run, for every preset without a flag for it', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'itsaplan-resumed-context-'));
+  const original = globalThis.fetch;
+  const reported: string[] = [];
+  globalThis.fetch = (async (input) => {
+    reported.push(new URL(String(input)).pathname);
+    return Response.json({ nextOffset: 0, truncated: false });
+  }) as typeof fetch;
+  const context = '## Who asked\nCarol (@carol) asked you.\n\n## Instructions\nAnswer in French.';
+  try {
+    for (const agent of ['codex', 'opencode', 'antigravity', 'copilot', 'mastracode'] as const) {
+      const log = join(dir, `${agent}.log`);
+      await writeFile(
+        join(dir, PRESETS[agent].bin),
+        `#!/bin/sh\nprintf '%s\\n' "$@" > "${log}"\n[ -t 0 ] || cat >> "${log}"\n`,
+      );
+      await chmod(join(dir, PRESETS[agent].bin), 0o755);
+      const config: RunnerConfig = {
+        ...shortTaskConfig,
+        command: undefined,
+        agent,
+        env: { PATH: `${dir}:${process.env.PATH ?? ''}` },
+      };
+      await runTask(
+        config,
+        new Client(config),
+        { ...shortRun, sessionId, prompt: 'Take another look.', systemPrompt: context },
+        new AbortController(),
+      );
+      const seen = await readFile(log, 'utf8');
+      expect(seen).toContain(sessionId);
+      expect(seen).toContain(`${context}\n\nTake another look.`);
+    }
+    expect(reported.filter((path) => path.endsWith('/result'))).toHaveLength(5);
+  } finally {
+    globalThis.fetch = original;
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 async function withPresetStub(

@@ -176,15 +176,11 @@ export function isPresetName(value: string): value is PresetName {
   return value in PRESETS;
 }
 
-// Without a flag for it, the run's context goes in front of the task, unless the session is
-// resumed: it already holds the context then. A flag passes the context on every run.
-export function presetPrompt(
-  preset: Preset,
-  systemPrompt: string,
-  prompt: string,
-  resumed = false,
-): string {
-  if (preset.systemPromptFlag || !systemPrompt || resumed) return prompt;
+// Without a flag for it, the run's context goes in front of the task on every run. A resumed
+// session holds the context of an earlier run, and who asks, the mode or the instructions
+// may have changed since.
+export function presetPrompt(preset: Preset, systemPrompt: string, prompt: string): string {
+  if (preset.systemPromptFlag || !systemPrompt) return prompt;
   return `${systemPrompt}\n\n${prompt}`;
 }
 
@@ -210,8 +206,6 @@ export function presetArgv(
     ...(preset.systemPromptFlag && systemPrompt ? [preset.systemPromptFlag, systemPrompt] : []),
     ...extraArgs,
     ...preset.tail,
-    ...(preset.promptVia === 'arg'
-      ? [presetPrompt(preset, systemPrompt, prompt, sessionId != null)]
-      : []),
+    ...(preset.promptVia === 'arg' ? [presetPrompt(preset, systemPrompt, prompt)] : []),
   ];
 }

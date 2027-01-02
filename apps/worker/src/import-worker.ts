@@ -23,6 +23,7 @@ import { extractCrossReferences, applyCrossReferenceReplacements } from './cross
 import { downloadAttachment } from './attachment-download';
 import {
   claimDueImportJobs,
+  holdImportJobLease,
   decryptImportCredential,
   saveImportJobCursor,
   saveImportJobSourceProject,
@@ -91,6 +92,7 @@ async function tick(): Promise<void> {
   const [job] = await claimDueImportJobs(importSourceNames());
   if (!job) return;
   const log = new ImportLogBuffer();
+  const releaseLease = holdImportJobLease(job);
   try {
     const reader = readerForJob(job, decryptImportCredential(job), log);
     switch (job.phase) {
@@ -115,6 +117,7 @@ async function tick(): Promise<void> {
   } catch (error) {
     await handleTickError(job, error, log);
   } finally {
+    releaseLease();
     await writeLog(job.id, log);
   }
 }

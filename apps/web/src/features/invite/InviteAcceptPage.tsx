@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { ApiError } from '@/lib/api/core/client';
 import BrandCardPage from '@/components/common/page/BrandCardPage';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
@@ -16,10 +17,15 @@ import InviteStep from './components/InviteStep';
 // logged-in one accepts or rejects directly. Styled like the auth screens.
 export default function InviteAcceptPage({ token }: { token: string }) {
   const t = useTranslations('invite');
+  const tLoad = useTranslations('common.loadFailed');
   const inviteQuery = useInviteQuery(token);
   const tScreens = useTranslations('meta.screens');
   useDocumentTitle(tScreens('invitation'));
   const invite = inviteQuery.data;
+  // A bad or unknown token is answered 400 or 404; any other failure may pass on a retry.
+  const { error } = inviteQuery;
+  const unreadable =
+    error != null && !(error instanceof ApiError && (error.status === 400 || error.status === 404));
 
   // The heading reflects the invite state so the copy never contradicts the body
   // (e.g. an invalid link must not read "Accept your invitation").
@@ -27,7 +33,17 @@ export default function InviteAcceptPage({ token }: { token: string }) {
   let subtitle = t('subtitle');
   let body = <ListSkeleton rows={3} rowClassName="h-12" />;
 
-  if (!inviteQuery.isPending && !invite) {
+  if (unreadable && !invite) {
+    title = tLoad('title');
+    subtitle = tLoad('hint');
+    body = (
+      <InviteNotice>
+        <Button variant="outline" onClick={() => void inviteQuery.refetch()}>
+          {tLoad('retry')}
+        </Button>
+      </InviteNotice>
+    );
+  } else if (!inviteQuery.isPending && !invite) {
     title = t('notFoundTitle');
     subtitle = t('notFoundSubtitle');
     body = (

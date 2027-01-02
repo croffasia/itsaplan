@@ -83,7 +83,7 @@
     "connect": "Verbinden",
     "disconnect": "Trennen",
     "disconnectTitle": "{service} trennen?",
-    "googleDisconnectWarning": "Sie können sich dann nicht mehr mit Google anmelden.",
+    "googleDisconnectWarning": "Damit wird die Verbindung entfernt. Eine spätere Anmeldung mit Google über die E-Mail-Adresse Ihres Kontos kann sie wiederherstellen.",
     "repositoryDisconnectWarning": "Ihre Kommentare zu synchronisierten Vorgängen bleiben hier und werden nicht mehr an {provider} gesendet.",
     "telegramDisconnectWarning": "Benachrichtigungen werden nicht mehr an Telegram gesendet.",
     "telegramBotDisconnectWarning": "{bot} sendet Ihnen keine Benachrichtigungen mehr.",

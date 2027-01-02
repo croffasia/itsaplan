@@ -83,7 +83,7 @@
     "connect": "Conectar",
     "disconnect": "Desconectar",
     "disconnectTitle": "Desconectar {service}?",
-    "googleDisconnectWarning": "Você não poderá mais entrar com o Google.",
+    "googleDisconnectWarning": "Isso remove a conexão. Entrar depois com o Google usando o e-mail da sua conta pode conectá-lo de novo.",
     "repositoryDisconnectWarning": "Seus comentários nas issues sincronizadas ficarão aqui e não irão mais para o {provider}.",
     "telegramDisconnectWarning": "As notificações não serão mais enviadas ao Telegram.",
     "telegramBotDisconnectWarning": "{bot} não enviará mais notificações a você.",

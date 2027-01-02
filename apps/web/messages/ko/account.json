@@ -83,7 +83,7 @@
     "connect": "연결",
     "disconnect": "연결 해제",
     "disconnectTitle": "{service} 연결을 해제할까요?",
-    "googleDisconnectWarning": "더 이상 Google로 로그인할 수 없습니다.",
+    "googleDisconnectWarning": "연결만 해제됩니다. 나중에 계정 이메일 주소로 Google에 로그인하면 다시 연결될 수 있습니다.",
     "repositoryDisconnectWarning": "동기화된 이슈의 내 댓글은 여기에만 남고 더 이상 {provider}에 게시되지 않습니다.",
     "telegramDisconnectWarning": "더 이상 Telegram으로 알림이 전송되지 않습니다.",
     "telegramBotDisconnectWarning": "{bot}에서 더 이상 알림을 보내지 않습니다.",

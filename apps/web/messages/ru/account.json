@@ -83,7 +83,7 @@
     "connect": "Подключить",
     "disconnect": "Отключить",
     "disconnectTitle": "Отключить {service}?",
-    "googleDisconnectWarning": "Вы больше не сможете входить через Google.",
+    "googleDisconnectWarning": "Связь будет удалена. Если потом войти через Google с адресом почты вашего аккаунта, она может восстановиться.",
     "repositoryDisconnectWarning": "Ваши комментарии к синхронизированным задачам останутся здесь и не будут отправляться в {provider}.",
     "telegramDisconnectWarning": "Уведомления перестанут приходить в Telegram.",
     "telegramBotDisconnectWarning": "{bot} перестанет присылать вам уведомления.",

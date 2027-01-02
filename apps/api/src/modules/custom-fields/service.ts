@@ -175,7 +175,7 @@ export async function createCustomField(input: {
         sql`${customField.issueTypeId} IS NOT DISTINCT FROM ${issueTypeId}`,
       ),
     );
-  const options = input.options ?? [];
+  const options = holdsOptions(input.fieldType) ? (input.options ?? []) : [];
   // One transaction, so a rejected option list leaves no field behind.
   const id = await db.transaction(async (tx) => {
     const [row] = await tx

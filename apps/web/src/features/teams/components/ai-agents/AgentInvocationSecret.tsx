@@ -14,8 +14,10 @@ import AgentKeyValue from './AgentKeyValue';
 // readable, because the server signs each request with it.
 export default function AgentInvocationSecret({ agent }: { agent: AiAgent }) {
   const t = useTranslations('teams.agents');
+  const tLoad = useTranslations('common.loadFailed');
   const { teamId } = useAgentSection();
-  const secret = useInvocationSecretQuery(teamId, agent.id).data?.secret ?? null;
+  const secretQuery = useInvocationSecretQuery(teamId, agent.id);
+  const secret = secretQuery.data?.secret ?? null;
   const rotate = useRotateInvocationSecret(teamId);
   const [confirming, setConfirming] = useState(false);
 
@@ -39,7 +41,21 @@ export default function AgentInvocationSecret({ agent }: { agent: AiAgent }) {
         </Button>
       </div>
       <div className="rounded-md bg-muted/50 p-1.5">
-        {secret ? <AgentKeyValue apiKey={secret} /> : <Skeleton className="h-8 w-full" />}
+        {secret && <AgentKeyValue apiKey={secret} />}
+        {!secret && secretQuery.isLoadingError && (
+          <div className="flex h-8 items-center justify-between gap-2 ps-1.5 text-sm text-muted-foreground">
+            {tLoad('title')}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void secretQuery.refetch()}
+            >
+              {tLoad('retry')}
+            </Button>
+          </div>
+        )}
+        {!secret && !secretQuery.isLoadingError && <Skeleton className="h-8 w-full" />}
       </div>
 
       {confirming && (

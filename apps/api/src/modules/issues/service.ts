@@ -1964,6 +1964,15 @@ function parseDate(value: unknown): string | null {
   throw new HttpError(400, "Date must be a calendar day, 'YYYY-MM-DD'");
 }
 
+// A boolean value on the way in, or null when unset. Some clients send every value as a
+// string, so "true" and "false" count too.
+function parseBoolean(value: unknown): boolean | null {
+  if (value == null) return null;
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  throw new HttpError(400, 'Value must be true or false');
+}
+
 // A datetime value on the way in: an ISO datetime string, or null when unset.
 // Anything else (a number, a date-only string, unparseable text) is rejected: a
 // value without a time of day would land on midnight UTC, which is another day
@@ -2090,10 +2099,6 @@ export async function setIssueFieldValue(
   if (field.fieldType === 'number' && input.value != null && input.value !== '') {
     if (!Number.isFinite(Number(input.value))) throw new HttpError(400, 'Invalid number');
   }
-  // Only a JSON boolean: any non-empty string, "false" included, is truthy.
-  if (field.fieldType === 'boolean' && input.value != null && typeof input.value !== 'boolean') {
-    throw new HttpError(400, 'Invalid boolean');
-  }
   const memberUserId =
     field.fieldType === 'member' && typeof input.value === 'string' && input.value !== ''
       ? input.value
@@ -2173,7 +2178,7 @@ export async function setIssueFieldValue(
         column = { valueNumber: input.value == null ? null : String(input.value) };
         break;
       case 'boolean':
-        column = { valueBool: input.value == null ? null : Boolean(input.value) };
+        column = { valueBool: parseBoolean(input.value) };
         break;
       case 'date':
         column = { valueDate: parseDate(input.value) };
@@ -2210,8 +2215,6 @@ export async function setIssueFieldValue(
     } else if (field.fieldType === 'member') {
       loggedValue = await userName(memberUserId);
       loggedId = memberUserId;
-    } else if (field.fieldType === 'boolean') {
-      loggedValue = value ? 'true' : 'false';
     } else if (field.fieldType === 'datetime_range' && input.valueEnd) {
       loggedValue = `${String(value)} — ${input.valueEnd}`;
     } else {

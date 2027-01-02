@@ -902,8 +902,19 @@ export const setIssueFieldValueBody = t.Object({
   value: t.Optional(
     t.Nullable(t.Union([t.String({ maxLength: ISSUE_TEXT_LIMIT }), t.Number(), t.Boolean()])),
   ),
-  valueEnd: t.Optional(t.Nullable(t.String())),
-  optionIds: t.Optional(t.Array(t.Integer())),
+  valueEnd: t.Optional(
+    t.Nullable(
+      t.String({
+        description: 'For a datetime_range field: its end, an ISO datetime after value.',
+      }),
+    ),
+  ),
+  optionIds: t.Optional(
+    t.Array(t.Integer(), {
+      description:
+        'For a select or multi_select field: the ids of the chosen options. Replaces the current selection.',
+    }),
+  ),
   userIds: t.Optional(
     t.Array(t.String(), {
       description: 'For a multi_member field: everyone it holds. Replaces the current list.',

@@ -958,10 +958,26 @@ describe('issues', () => {
       const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
       await value.put({ value: false });
 
-      for (const sent of ['false', '0', 'true', '', 1]) {
+      for (const sent of ['0', '1', 'yes', '', 1]) {
         expect((await value.put({ value: sent })).status).toBe(400);
       }
       expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(false);
+    });
+
+    it('reads "true" and "false" sent as strings', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const field = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          ['custom-fields'].post({ name: 'Done', fieldType: 'boolean' })
+      ).data!;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const value = asOwner.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+
+      for (const stored of [true, false]) {
+        expect((await value.put({ value: String(stored) })).status).toBe(200);
+        expect((await fieldValue(asOwner, issue.id, field.id))?.value).toBe(stored);
+      }
     });
 
     // Treaty revives an ISO datetime into a Date, so the moment is compared, not

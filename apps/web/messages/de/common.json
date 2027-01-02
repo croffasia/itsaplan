@@ -118,6 +118,7 @@
     "toolOutput": "Ausgabe",
     "thinking": "Denkt nach…",
     "waitingForRunner": "Warte auf den Runner…",
+    "waitingForAgent": "Warte auf den Agenten…",
     "waitingToSend": "Warte auf das Senden",
     "removePending": "Nachricht entfernen",
     "title": "Chat mit {agent}",
@@ -423,5 +424,21 @@
     "title": "Die Daten konnten nicht geladen werden",
     "hint": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "retry": "Erneut versuchen"
+  },
+  "timezonePicker": {
+    "placeholder": "Zeitzone auswählen",
+    "empty": "Keine Zeitzonen gefunden.",
+    "groups": {
+      "America": "Amerika",
+      "Europe": "Europa",
+      "Africa": "Afrika",
+      "Asia": "Asien",
+      "Australia": "Australien",
+      "Pacific": "Pazifik",
+      "Atlantic": "Atlantik",
+      "Indian": "Indischer Ozean",
+      "Antarctica": "Antarktis",
+      "Other": "Sonstige"
+    }
   }
 }

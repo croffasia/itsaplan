@@ -1109,6 +1109,9 @@
     "managerOnly": "Donos e gerentes do time e gestores do workspace alteram isso.",
     "on": "Ativado",
     "off": "Desativado",
+    "timezone": "Fuso horário",
+    "timezoneHint": "Os ciclos começam e terminam à meia-noite neste fuso horário.",
+    "timezoneSaved": "Fuso horário salvo",
     "pastKept": "Ciclos concluídos continuam como estão.",
     "switchOn": {
       "title": "Mudar para ciclos do time",

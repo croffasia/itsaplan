@@ -9,6 +9,7 @@ import {
   userSide,
   type ActivityInput,
 } from '#modules/issues/activity';
+import { shownEntriesAcross } from '#modules/issues/internal-comments';
 import { listReactions, type CommentReactionRow } from '#modules/issues/reactions';
 
 // An initiative's activity feed merges two kinds of rows from issue_activity:
@@ -30,6 +31,8 @@ export interface InitiativeFeedItemRow {
   body: string | null;
   action: string | null;
   payload: ActivityPayload;
+  // An internal comment of a linked issue, or an entry about one.
+  internal: boolean;
   createdAt: string;
   // Set only for 'issue' rows, so the UI can link the entry to its issue.
   issueId: number | null;
@@ -52,13 +55,15 @@ export interface FeedPage {
 }
 
 // One page of an initiative's feed, newest first. limit is clamped to 1..100.
-// `projectIds` keeps the issues to the projects the reader sees.
+// `projectIds` keeps the issues to the projects the reader sees, `internalProjects` are those
+// whose internal comments they see.
 export async function listFeed(
   initiativeId: number,
   opts: {
     before?: FeedCursor | null;
     limit?: number;
     projectIds?: number[];
+    internalProjects?: number[];
     changesOnly?: boolean;
   } = {},
 ): Promise<FeedPage> {
@@ -84,6 +89,7 @@ export async function listFeed(
       body: issueActivity.body,
       action: issueActivity.action,
       payload: issueActivity.payload,
+      internal: issueActivity.internal,
       createdAt: issueActivity.createdAt,
       cursorTs: sql<string>`${issueActivity.createdAt}::text`,
       seq: issue.sequenceNumber,
@@ -102,6 +108,7 @@ export async function listFeed(
           eq(issueActivity.initiativeId, initiativeId),
           inArray(issueActivity.issueId, linkedIssueIds),
         ),
+        shownEntriesAcross(opts.internalProjects ?? []),
         before
           ? sql`(${issueActivity.createdAt}, ${issueActivity.id}) < (${before.ts}::timestamptz, ${before.id}::integer)`
           : undefined,
@@ -127,6 +134,7 @@ export async function listFeed(
       body: row.body,
       action: row.action,
       payload: row.payload,
+      internal: row.internal,
       createdAt: iso(row.createdAt),
       issueId: row.issueId,
       issueIdentifier: row.seq != null && row.projectKey ? `${row.projectKey}-${row.seq}` : null,

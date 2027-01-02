@@ -219,6 +219,7 @@ describe('cycle report', () => {
       planned: report.summary.planned,
       added: report.summary.added,
       completed: report.summary.completed,
+      completedPlanned: count(1, 3),
       movedOn: report.summary.movedOn,
     });
 
@@ -257,6 +258,31 @@ describe('cycle report', () => {
     expect(report.labels).toEqual([]);
     expect(report.workload.map((w) => w.points)).toEqual([1]);
   });
+
+  // New York changes its clocks on these dates. The planning window ends at UTC midnight.
+  for (const start of ['2024-03-10', '2024-11-03']) {
+    it(`counts only the first UTC day as planned on ${start}`, async () => {
+      const { asOwner, col } = await setup();
+      const sprint = await createCycle(asOwner, 'Sprint', start, day(1));
+      const base = { cycleId: sprint.id };
+      const planned = await createIssue(asOwner, col.unstarted, base);
+      const added = await createIssue(asOwner, col.unstarted, base);
+      const midnight = Date.parse(start) + 86_400_000;
+      for (const [issue, time] of [
+        [planned, midnight - 1],
+        [added, midnight],
+      ] as const) {
+        await db
+          .update(issueCycle)
+          .set({ enteredAt: new Date(time) })
+          .where(eq(issueCycle.issueId, issue.id));
+      }
+
+      const report = (await asOwner.cycles({ cycleId: sprint.id }).report.get()).data!;
+      expect(report.summary.planned).toEqual(count(1, 0));
+      expect(report.addedIssues.map((i) => i.id)).toEqual([added.id]);
+    });
+  }
 
   it('keeps the last 730 days of a very long cycle', async () => {
     const { asOwner } = await setup();
@@ -309,6 +335,23 @@ describe('cycle velocity', () => {
   const velocity = (api: Api, count?: number) =>
     project(api).cycles.velocity.get({ query: count === undefined ? {} : { count } });
 
+  it('keeps late completions out of the completed plan', async () => {
+    const { asOwner, col } = await setup();
+    const sprint = await createCycle(asOwner, 'Sprint', day(-2), day(4));
+    const body = { cycleId: sprint.id, estimatePoints: 2 };
+    const first = await createIssue(asOwner, col.started, body);
+    const second = await createIssue(asOwner, col.unstarted, body);
+    await planOnFirstDay(day(-2), [first.id, second.id]);
+    for (let i = 0; i < 3; i++) await createIssue(asOwner, col.completed, body);
+    expect((await asOwner.cycles({ cycleId: sprint.id }).finish.post()).status).toBe(200);
+
+    expect((await velocity(asOwner)).data!.cycles[0]).toMatchObject({
+      planned: count(2, 4),
+      completed: count(3, 6),
+      completedPlanned: count(0, 0),
+    });
+  });
+
   it('lists the finished cycles oldest first', async () => {
     const { asOwner } = await setup();
     await cycles(asOwner);
@@ -324,6 +367,7 @@ describe('cycle velocity', () => {
       planned: count(0, 0),
       added: count(0, 0),
       completed: count(0, 0),
+      completedPlanned: count(0, 0),
       movedOn: count(0, 0),
     });
     expect(dayOf(res.data!.cycles[0].startDate)).toBe(day(-40));

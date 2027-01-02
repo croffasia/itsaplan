@@ -8,7 +8,7 @@ import {
   user,
   type ImportLogLevel,
 } from '@repo/db';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { HttpError, iso } from '#shared/lib';
 import { pinnedFetch } from '#shared/net';
@@ -249,21 +249,23 @@ export async function insertImportJob(
   return toDto(row!, await jobCounts(row!.id));
 }
 
-// Only import_job.status values the worker's claim query (status = 'pending') will
-// ever pick up are eligible to pause; a job the worker has already finished cannot.
-export async function pauseImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
+// A worker can finish while a control request is waiting on the row. Check the
+// status in the UPDATE itself and look up the reason only if it changed nothing.
+async function rejectTransition(id: number, action: 'pause' | 'resume' | 'cancel'): Promise<never> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
-  if (row.status !== 'pending' && row.status !== 'running') {
-    throw new HttpError(409, `Cannot pause a job that is ${row.status}`);
-  }
+  throw new HttpError(409, `Cannot ${action} a job that is ${row.status}`);
+}
+
+export async function pauseImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const [updated] = await db
     .update(importJob)
     .set({ status: 'paused', updatedAt: new Date() })
-    .where(eq(importJob.id, id))
+    .where(and(eq(importJob.id, id), inArray(importJob.status, ['pending', 'running'])))
     .returning();
+  if (!updated) return rejectTransition(id, 'pause');
   await logBy(id, 'Paused', actorUserId);
-  return toDto(updated!, await jobCounts(id));
+  return toDto(updated, await jobCounts(id));
 }
 
 // Resets attempts so the job gets a fresh run of retries. next_attempt_at is only
@@ -275,30 +277,26 @@ export async function pauseImportJob(id: number, actorUserId: string): Promise<I
 // just because the job was paused, so the immediate retry only gets rate-limited
 // again right away, with a fresh countdown that reads as if resume broke something.
 export async function resumeImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
-  const row = await getRow(id);
-  if (!row) throw new HttpError(404, 'Import job not found');
-  if (row.status !== 'paused')
-    throw new HttpError(409, `Cannot resume a job that is ${row.status}`);
-  const now = new Date();
-  const nextAttemptAt = row.lastError != null && row.nextAttemptAt > now ? row.nextAttemptAt : now;
   const [updated] = await db
     .update(importJob)
-    .set({ status: 'pending', attempts: 0, nextAttemptAt, updatedAt: now })
-    .where(eq(importJob.id, id))
+    .set({
+      status: 'pending',
+      attempts: 0,
+      nextAttemptAt: sql`CASE WHEN ${importJob.lastError} IS NULL THEN now()
+                         ELSE greatest(${importJob.nextAttemptAt}, now()) END`,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(importJob.id, id), eq(importJob.status, 'paused')))
     .returning();
+  if (!updated) return rejectTransition(id, 'resume');
   await logBy(id, 'Resumed', actorUserId);
-  return toDto(updated!, await jobCounts(id));
+  return toDto(updated, await jobCounts(id));
 }
 
 // import_job_status_check has no 'canceled' value, so a cancel lands on 'failed' —
 // the terminal status the worker already treats as done, clearing the credential
 // the same way completeImportJob/failImportJob do.
 export async function cancelImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
-  const row = await getRow(id);
-  if (!row) throw new HttpError(404, 'Import job not found');
-  if (row.status === 'completed' || row.status === 'failed') {
-    throw new HttpError(409, `Cannot cancel a job that is already ${row.status}`);
-  }
   const [updated] = await db
     .update(importJob)
     .set({
@@ -309,10 +307,11 @@ export async function cancelImportJob(id: number, actorUserId: string): Promise<
       credentialAuthTag: null,
       updatedAt: new Date(),
     })
-    .where(eq(importJob.id, id))
+    .where(and(eq(importJob.id, id), inArray(importJob.status, ['pending', 'running', 'paused'])))
     .returning();
+  if (!updated) return rejectTransition(id, 'cancel');
   await logBy(id, 'Canceled', actorUserId);
-  return toDto(updated!, await jobCounts(id));
+  return toDto(updated, await jobCounts(id));
 }
 
 // A line of the job's log naming who acted on it, by their name when the line is written.
@@ -350,18 +349,64 @@ export interface PlaneProjectOption {
   identifier: string;
 }
 
-interface PlaneProjectListEnvelope {
-  results?: { id: string; name: string; identifier: string }[];
+interface PlaneListEnvelope<T> {
+  results: T[];
+  next_cursor: string | null;
+  next_page_results: boolean;
+}
+
+// Bound even a broken instance that sends a fresh cursor forever. Never offer
+// a partial list as the full set of projects or state overrides.
+const MAX_PLANE_LIST_PAGES = 1_000;
+
+async function planeResults<T>(
+  url: string,
+  token: string,
+  fetch: typeof pinnedFetch,
+): Promise<T[]> {
+  const rows: T[] = [];
+  const seen = new Set<string>();
+  let pageUrl = url;
+  while (seen.size < MAX_PLANE_LIST_PAGES) {
+    let response: Response;
+    try {
+      response = await fetch(pageUrl, {
+        headers: { 'X-Api-Key': token },
+        timeoutMs: 15_000,
+      });
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(502, 'The Plane instance could not be reached.');
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new HttpError(400, 'Plane rejected the API token.');
+    }
+    if (!response.ok) {
+      throw new HttpError(502, `Plane request failed with status ${response.status}.`);
+    }
+    const page = (await response.json().catch(() => null)) as PlaneListEnvelope<T> | null;
+    if (!Array.isArray(page?.results) || typeof page.next_page_results !== 'boolean') {
+      throw new HttpError(502, 'Plane returned an invalid list page.');
+    }
+    rows.push(...page.results);
+    if (!page.next_page_results) return rows;
+    const cursor = page.next_cursor;
+    if (typeof cursor !== 'string' || !cursor.trim() || seen.has(cursor)) {
+      throw new HttpError(502, 'Plane returned a missing or repeated page cursor.');
+    }
+    seen.add(cursor);
+    pageUrl = `${url}?cursor=${encodeURIComponent(cursor)}`;
+  }
+  throw new HttpError(502, 'Plane returned too many list pages.');
 }
 
 // Confirms a submitted token can reach the workspace before it is ever encrypted
-// or stored, with the single lightweight call docs/dev/plane-import-source-notes.md
-// confirms live: GET /workspaces/{slug}/projects/. The returned projects are what a
-// create form offers as candidates for planeProjectId.
+// or stored. The create form offers every visible project as a candidate.
 export async function testPlaneConnection(
   baseUrl: string,
   workspaceSlug: string,
   apiToken: string,
+  fetch: typeof pinnedFetch = pinnedFetch,
 ): Promise<{ projects: PlaneProjectOption[] }> {
   const url = normalizePlaneBaseUrl(baseUrl);
   const slug = workspaceSlug.trim();
@@ -369,25 +414,13 @@ export async function testPlaneConnection(
   if (!slug) throw new HttpError(400, 'workspaceSlug is required');
   if (!token) throw new HttpError(400, 'apiToken is required');
 
-  let response: Response;
-  try {
-    response = await pinnedFetch(`${url}/api/v1/workspaces/${slug}/projects/`, {
-      headers: { 'X-Api-Key': token },
-      timeoutMs: 15_000,
-    });
-  } catch (err) {
-    if (err instanceof HttpError) throw err;
-    throw new HttpError(502, 'The Plane instance could not be reached.');
-  }
-  if (response.status === 401 || response.status === 403) {
-    throw new HttpError(400, 'Plane rejected the API token.');
-  }
-  if (!response.ok) {
-    throw new HttpError(502, `Plane request failed with status ${response.status}.`);
-  }
-  const body = (await response.json()) as PlaneProjectListEnvelope;
+  const projects = await planeResults<PlaneProjectOption>(
+    `${url}/api/v1/workspaces/${slug}/projects/`,
+    token,
+    fetch,
+  );
   return {
-    projects: (body.results ?? []).map((p) => ({
+    projects: projects.map((p) => ({
       id: p.id,
       name: p.name,
       identifier: p.identifier,
@@ -399,10 +432,6 @@ export interface PlaneStateOption {
   id: string;
   name: string;
   category: StateCategory;
-}
-
-interface PlaneStateListEnvelope {
-  results?: { id: string; name: string; group: string }[];
 }
 
 // Mirrors apps/worker/src/plane-adapter.ts's STATE_CATEGORY_MAP/normalizeStateCategory:
@@ -426,6 +455,7 @@ export async function testPlaneStatesPreview(
   workspaceSlug: string,
   apiToken: string,
   planeProjectId: string,
+  fetch: typeof pinnedFetch = pinnedFetch,
 ): Promise<{ states: PlaneStateOption[] }> {
   const url = normalizePlaneBaseUrl(baseUrl);
   const slug = workspaceSlug.trim();
@@ -435,25 +465,13 @@ export async function testPlaneStatesPreview(
   if (!token) throw new HttpError(400, 'apiToken is required');
   if (!projectId) throw new HttpError(400, 'planeProjectId is required');
 
-  let response: Response;
-  try {
-    response = await pinnedFetch(`${url}/api/v1/workspaces/${slug}/projects/${projectId}/states/`, {
-      headers: { 'X-Api-Key': token },
-      timeoutMs: 15_000,
-    });
-  } catch (err) {
-    if (err instanceof HttpError) throw err;
-    throw new HttpError(502, 'The Plane instance could not be reached.');
-  }
-  if (response.status === 401 || response.status === 403) {
-    throw new HttpError(400, 'Plane rejected the API token.');
-  }
-  if (!response.ok) {
-    throw new HttpError(502, `Plane request failed with status ${response.status}.`);
-  }
-  const body = (await response.json()) as PlaneStateListEnvelope;
+  const states = await planeResults<{ id: string; name: string; group: string }>(
+    `${url}/api/v1/workspaces/${slug}/projects/${projectId}/states/`,
+    token,
+    fetch,
+  );
   return {
-    states: (body.results ?? []).map((s) => ({
+    states: states.map((s) => ({
       id: s.id,
       name: s.name,
       category: STATE_CATEGORY_MAP[s.group] ?? 'backlog',

@@ -1,6 +1,7 @@
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { createMappedImport } from '#modules/imports/service';
+import type { AgentWork } from '../../run-initiator';
 
 // The agent tools with no route behind them. Everything an agent does to a project
 // goes through the real API (see route-tools.ts); this is what is left over.
@@ -17,6 +18,7 @@ import { createMappedImport } from '#modules/imports/service';
 export function buildLocalTools(
   projectId: number | null,
   enabledTools: string[],
+  work: AgentWork,
 ): Record<string, ReturnType<typeof createTool>> {
   const enabled = new Set(enabledTools);
   return {
@@ -31,12 +33,12 @@ export function buildLocalTools(
       },
     }),
     ...(projectId != null && enabled.has('prepare_issue_import')
-      ? { prepare_issue_import: prepareIssueImport(projectId) }
+      ? { prepare_issue_import: prepareIssueImport(projectId, work) }
       : {}),
   };
 }
 
-function prepareIssueImport(projectId: number) {
+function prepareIssueImport(projectId: number, work: AgentWork) {
   // The mapping step of an issue import: reading the file is covered by the
   // read_chat_attachment route tool; what is left is turning the attachment into
   // the draft the review card renders. Issues are still created by the confirm
@@ -59,6 +61,7 @@ function prepareIssueImport(projectId: number) {
         .describe('Issue field -> column header, e.g. {"title": "Task", "dueDate": "Deadline"}.'),
     }),
     execute: async ({ attachmentId, mapping }) => {
+      work.onWrite?.();
       const draft = await createMappedImport(projectId, attachmentId, mapping);
       return {
         ok: true,

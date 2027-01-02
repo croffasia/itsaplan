@@ -20,7 +20,7 @@ export const githubGetPullRequest: CustomToolEntry = {
     const pull = await githubRequest<GithubPull>(
       credential,
       'GET',
-      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull, 'pull request')}`,
+      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}`,
     );
     return {
       number: pull.number,

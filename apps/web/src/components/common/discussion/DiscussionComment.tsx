@@ -22,7 +22,8 @@ const DiscussionComment = memo(function DiscussionComment({
   message,
   approvals,
   viewerId,
-  canComment,
+  canReact,
+  canReply,
   editor,
   resolving,
   onReply,
@@ -34,7 +35,8 @@ const DiscussionComment = memo(function DiscussionComment({
   message: DiscussionMessage;
   approvals?: AgentApproval[];
   viewerId: string | null;
-  canComment: boolean;
+  canReact: boolean;
+  canReply: boolean;
   // The edit box, while the message is being edited.
   editor: ReactNode;
   resolving: boolean;
@@ -47,8 +49,8 @@ const DiscussionComment = memo(function DiscussionComment({
   const t = useTranslations('discussions.actions');
   const [confirming, setConfirming] = useState(false);
   const mine = viewerId != null && message.author.id === viewerId;
-  const react = canComment ? (emoji: string) => onReact(message, emoji) : undefined;
-  const resolve = canComment && message.quote ? () => onResolve(message) : undefined;
+  const react = canReact ? (emoji: string) => onReact(message, emoji) : undefined;
+  const resolve = canReact && message.quote ? () => onResolve(message) : undefined;
 
   return (
     <div className="group/message flex flex-col gap-1.5 py-3">
@@ -65,7 +67,7 @@ const DiscussionComment = memo(function DiscussionComment({
           onEdit={mine && !editor ? () => onEdit(message) : undefined}
           onDelete={mine ? () => setConfirming(true) : undefined}
           onResolve={message.resolved || resolving ? undefined : resolve}
-          onReply={canComment ? () => onReply(message) : undefined}
+          onReply={canReply ? () => onReply(message) : undefined}
         />
       </div>
       <div className="flex min-w-0 flex-col gap-2 ps-8.5">

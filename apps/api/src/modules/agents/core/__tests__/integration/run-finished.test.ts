@@ -104,6 +104,34 @@ describe('agent_run.finished', () => {
     expect(exampleDrift(example, deliveries[0]!.payload)).toEqual([]);
   });
 
+  it('tells listeners alone of an internal run', async () => {
+    const { asOwner, projectId, columnId } = await setup();
+    const { agent } = (
+      await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+    ).data!;
+    const inProject = asOwner.projects({ projectKey: 'MKT' });
+    const issue = (await inProject.issues.post({ columnId, title: 'Task' })).data!;
+    const hook = await inProject.webhooks.post({
+      url: 'https://example.com/hook',
+      events: ['agent_run.finished'],
+    });
+    const runId = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId,
+      issueId: issue.id,
+      sourceActivityId: null,
+      internal: true,
+      prompt: 'do it',
+    });
+
+    const events = await heard(async () => {
+      await markRunSuccess(runId, 'Done.', null);
+    });
+    expect(events).toMatchObject([{ payloads: [{ id: runId, status: 'success' }] }]);
+    const { deliveries } = asOwner.webhooks({ webhookId: hook.data!.id });
+    expect((await deliveries.get()).data!.items).toEqual([]);
+  });
+
   it("sends how an external agent's run ended", async () => {
     const { asOwner, columnId } = await setup();
     const created = (

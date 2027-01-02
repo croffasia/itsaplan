@@ -39,7 +39,7 @@ const EXTENSION_MIME_TYPES: Record<string, string> = {
 };
 
 export type UploadTarget =
-  | { kind: 'issue'; projectId: number; issueId: number }
+  | { kind: 'issue'; projectId: number; issueId: number; internal?: boolean }
   | { kind: 'initiative'; workspaceId: number; initiativeId: number }
   | { kind: 'document'; space: DocumentSpace; documentId: number }
   | { kind: 'chat'; projectId: number };

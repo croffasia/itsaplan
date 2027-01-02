@@ -510,6 +510,22 @@ describe('issues', () => {
       expect(list.find((i) => i.id === issue.id)?.labelIds).toEqual([own.id]);
     });
 
+    it('rejects a label of another project and stores none of the other changes', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const foreign = await foreignLabel(asOwner);
+      const issue = (await createIssue(asOwner, columnId, { title: 'Original' })).data!;
+
+      const patched = await asOwner.issues({ issueId: issue.id }).patch({
+        title: 'Changed',
+        labelIds: [foreign.id],
+      });
+      expect(patched.status).toBe(400);
+      expect(patched.error?.value).toMatchObject({ error: 'Labels must belong to this project' });
+
+      const read = await asOwner.issues({ issueId: issue.id }).get();
+      expect(read.data).toMatchObject({ title: 'Original', labelIds: [] });
+    });
+
     it('rejects a column of another project and keeps the current one', async () => {
       const { asOwner, columnId } = await setupProject();
       const foreign = await foreignProject(asOwner);

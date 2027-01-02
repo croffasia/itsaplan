@@ -69,6 +69,7 @@ const projectDocument: ProjectDocument = {
   pinPosition: null,
   isFavorite: false,
   archivedAt: null,
+  archivedByUserId: null,
   position: 0,
   version: 2,
   ownerUserId: 'user-2',

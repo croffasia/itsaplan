@@ -48,7 +48,8 @@ export default function NewIssueBody({
   onFieldValue: (id: number, patch: IssueFieldValueInput) => void;
   onFieldInvalid: (id: number, invalid: boolean) => void;
   onFieldEditorReady: (id: number, editor: Editor | null) => void;
-  uploadFile: (file: File) => Promise<Embeddable>;
+  // Left out for a person who may not add files.
+  uploadFile?: (file: File) => Promise<Embeddable>;
 }) {
   const t = useTranslations('issue.create');
   const tEditor = useTranslations('issue.editor');

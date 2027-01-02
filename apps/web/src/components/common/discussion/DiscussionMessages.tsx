@@ -12,13 +12,15 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
 } from '@/components/ui/message-scroller';
+import InternalCommentBlock from '@/components/common/comments/InternalCommentBlock';
 import InitialScrollToEnd from '@/components/common/agent-chat/InitialScrollToEnd';
 import { cn } from '@/lib/utils';
 import { dayKey, formatLongDate } from '@/utils/dates';
 
 // Events of the same kind by the same person in a row reach `renderRow` together, a comment
-// alone. A message the viewer sends brings the list to the end, wherever it was read. `flush`
-// leaves out the side padding, for a column that has its own.
+// alone. Internal comments in a row share one panel. A message the viewer sends brings the list
+// to the end, wherever it was read. `flush` leaves out the side padding, for a column that has
+// its own.
 export default function DiscussionMessages({
   messages,
   viewerId,
@@ -49,6 +51,8 @@ export default function DiscussionMessages({
     shown.current = sent;
   }, [sent, scrollToEnd]);
 
+  const rows = rowsOf(messages);
+
   return (
     <MessageScroller>
       <InitialScrollToEnd hasMessages={messages.length > 0} />
@@ -70,7 +74,7 @@ export default function DiscussionMessages({
           {messages.length === 0 && (
             <p className="m-auto text-sm text-muted-foreground">{t('noMessages')}</p>
           )}
-          {rowsOf(messages).map(({ row, newDay }) => (
+          {rows.map(({ row, newDay }, i) => (
             <MessageScrollerItem key={row[0].id} messageId={row[0].id} className="flex flex-col">
               {newDay && (
                 <p className="ps-8.5 pt-6 pb-2 text-xs font-medium text-subtle-foreground">
@@ -78,7 +82,16 @@ export default function DiscussionMessages({
                 </p>
               )}
               <div className="relative flex flex-col before:absolute before:inset-y-0 before:start-3 before:w-px before:bg-border">
-                {renderRow(row)}
+                {isInternal(rows[i]) ? (
+                  <InternalCommentBlock
+                    starts={newDay || !isInternal(rows[i - 1])}
+                    ends={rows[i + 1]?.newDay || !isInternal(rows[i + 1])}
+                  >
+                    {renderRow(row)}
+                  </InternalCommentBlock>
+                ) : (
+                  renderRow(row)
+                )}
               </div>
             </MessageScrollerItem>
           ))}
@@ -90,8 +103,15 @@ export default function DiscussionMessages({
   );
 }
 
+interface Row {
+  row: DiscussionMessage[];
+  newDay: boolean;
+}
+
+const isInternal = (row?: Row) => !!row?.row[0].internal;
+
 function rowsOf(messages: DiscussionMessage[]) {
-  const rows: { row: DiscussionMessage[]; newDay: boolean }[] = [];
+  const rows: Row[] = [];
   let previous: DiscussionMessage | undefined;
   for (const message of messages) {
     const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);

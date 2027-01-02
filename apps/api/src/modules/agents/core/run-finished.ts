@@ -2,7 +2,7 @@ import { agentRun, agentRunTrace, aiAgent, db, issue, project, user } from '@rep
 import { eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { actorId, type ActivityActor } from '#modules/issues/activity';
-import { emitWebhookEvents } from '#modules/webhooks/emit';
+import { emitToListeners, emitWebhookEvents } from '#modules/webhooks/emit';
 import { continueRun } from '../approvals/continue';
 import { cancelRunApprovals } from '../approvals/decide';
 import { closeAttempts } from '../runner/external-trace';
@@ -11,7 +11,8 @@ import { closeAttempts } from '../runner/external-trace';
 // and actor with a payload per run, once the run is success, failed or canceled. A run deleted
 // with its agent, issue or project sends none. The payload leaves out what the agent
 // returned: whoever sets up a webhook may not read the agents, and the run's trace is
-// served to those who do.
+// served to those who do. An internal run goes to the extensions alone: a webhook gets nothing
+// about an internal comment.
 
 // Runs their agent ended, which is also the event's actor.
 export async function emitRunsFinished(runIds: number[]): Promise<void> {
@@ -35,21 +36,21 @@ async function emitEnded(
 ): Promise<void> {
   if (runIds.length === 0) return;
   await closeAttempts(inArray(agentRunTrace.runId, runIds));
-  const groups = new Map<string, { projectId: number; actor: ActivityActor; runs: EndedRun[] }>();
+  const groups = new Map<
+    string,
+    { projectId: number; internal: boolean; actor: ActivityActor; runs: EndedRun[] }
+  >();
   for (const row of await selectRuns(runIds)) {
     const actor = actorOf(row.agentUserId);
-    const key = `${row.projectId}:${JSON.stringify(actor ?? null)}`;
-    const group = groups.get(key) ?? { projectId: row.projectId, actor, runs: [] };
+    const { projectId, internal } = row;
+    const key = `${projectId}:${internal}:${JSON.stringify(actor ?? null)}`;
+    const group = groups.get(key) ?? { projectId, internal, actor, runs: [] };
     group.runs.push(row);
     groups.set(key, group);
   }
-  for (const { projectId, actor, runs } of groups.values()) {
-    await emitWebhookEvents(
-      projectId,
-      'agent_run.finished',
-      async () => runs.map(runPayload),
-      actor,
-    );
+  for (const { projectId, internal, actor, runs } of groups.values()) {
+    const emit = internal ? emitToListeners : emitWebhookEvents;
+    await emit(projectId, 'agent_run.finished', async () => runs.map(runPayload), actor);
   }
 }
 
@@ -62,6 +63,7 @@ function selectRuns(runIds: number[]) {
       id: agentRun.id,
       status: agentRun.status,
       trigger: agentRun.trigger,
+      internal: agentRun.internal,
       agentId: agentRun.agentId,
       agentUserId: aiAgent.userId,
       agentUsername: aiAgent.username,

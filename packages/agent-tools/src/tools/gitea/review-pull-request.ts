@@ -56,7 +56,7 @@ export const giteaReviewPullRequest: CustomToolEntry = {
     const review = await giteaRequest<{ id?: number; state?: string; html_url?: string }>(
       credential,
       'POST',
-      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(input.pull)}/reviews`,
+      `${repoPath(input.owner, input.repo)}/pulls/${numberRef(credential, input, 'pull')}/reviews`,
       {
         event: EVENTS[input.event as keyof typeof EVENTS],
         ...(input.body !== undefined ? { body: String(input.body) } : {}),

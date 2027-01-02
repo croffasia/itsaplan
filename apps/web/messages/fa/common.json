@@ -118,6 +118,7 @@
     "toolOutput": "خروجی",
     "thinking": "در حال فکر کردن…",
     "waitingForRunner": "در انتظار رانر…",
+    "waitingForAgent": "در انتظار ایجنت…",
     "waitingToSend": "در انتظار ارسال",
     "removePending": "حذف پیام",
     "title": "چت با {agent}",
@@ -423,5 +424,21 @@
     "title": "بارگیری داده‌ها ممکن نشد",
     "hint": "اتصال خود را بررسی کنید و دوباره تلاش کنید.",
     "retry": "تلاش دوباره"
+  },
+  "timezonePicker": {
+    "placeholder": "یک منطقه زمانی انتخاب کنید",
+    "empty": "منطقه زمانی‌ای یافت نشد.",
+    "groups": {
+      "America": "قاره آمریکا",
+      "Europe": "اروپا",
+      "Africa": "آفریقا",
+      "Asia": "آسیا",
+      "Australia": "استرالیا",
+      "Pacific": "اقیانوس آرام",
+      "Atlantic": "اقیانوس اطلس",
+      "Indian": "اقیانوس هند",
+      "Antarctica": "جنوبگان",
+      "Other": "سایر"
+    }
   }
 }

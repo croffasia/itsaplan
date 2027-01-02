@@ -179,6 +179,7 @@ const ExportedComment = t.Object({
   body: t.String(),
   createdAt: t.String(),
   replyToIndex: t.Nullable(t.Number()),
+  internal: t.Boolean(),
 });
 
 const ExportedWorklog = t.Object({

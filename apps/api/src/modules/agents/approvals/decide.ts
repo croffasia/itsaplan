@@ -279,6 +279,11 @@ export function cancelRunApprovals(runIds: number[], actorUserId: string | null)
   return cancel(inArray(agentApproval.runId, runIds), actorUserId, { stopped: true });
 }
 
+// The requests of a chat its person deleted: no conversation is left to go on with them.
+export function cancelChatApprovals(threadId: string, actorUserId: string): Promise<void> {
+  return cancel(eq(agentApproval.threadId, threadId), actorUserId);
+}
+
 // A request its agent waits for no longer.
 export function cancelApproval(id: number, agentUserId: string): Promise<void> {
   return cancel(eq(agentApproval.id, id), agentUserId);

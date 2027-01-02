@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { copyText } from '@/utils/clipboard';
 import { useTranslations } from 'next-intl';
 
 // Bullets stand in for the hidden part of the key: a fixed count, so the key's real
@@ -16,13 +17,9 @@ export default function AgentKeyValue({ apiKey }: { apiKey: string }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(apiKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard can be blocked (no permission / insecure origin); ignore.
-    }
+    if (!(await copyText(apiKey))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   return (

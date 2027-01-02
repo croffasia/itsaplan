@@ -11,6 +11,8 @@ export async function copyText(value: string): Promise<boolean> {
     input.value = value;
     input.style.position = 'fixed';
     input.style.opacity = '0';
+    // A popover closes when it sees the focus land outside it.
+    input.addEventListener('focusin', (event) => event.stopPropagation());
     let filled = false;
     const fill = (event: ClipboardEvent) => {
       if (!event.clipboardData) return;

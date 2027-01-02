@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { copyText } from '@/utils/clipboard';
 import { githubWebhookCommand } from './githubCommand';
 
 // A copyable `gh` command that registers the repository webhook in one step. The
@@ -20,8 +21,7 @@ export default function GithubCliCommand({
   const preview = githubWebhookCommand(payloadUrl, '•'.repeat(24) + secret.slice(-4));
 
   async function copy() {
-    await navigator.clipboard.writeText(command);
-    toast.success(t('commandCopied'));
+    if (await copyText(command)) toast.success(t('commandCopied'));
   }
 
   return (

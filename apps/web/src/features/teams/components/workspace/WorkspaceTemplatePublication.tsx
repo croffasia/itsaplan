@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import type { TemplatePublication } from '@/lib/api/endpoints/project-templates';
 import { formatDate } from '@/utils/dates';
 import { Button } from '@/components/ui/button';
+import { copyText } from '@/utils/clipboard';
 
 // The template's page in the gallery: since when it is up, and its link.
 export default function WorkspaceTemplatePublication({
@@ -16,12 +17,8 @@ export default function WorkspaceTemplatePublication({
   const t = useTranslations('teams.templates.publish');
 
   async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(publication.url);
-      toast.success(t('linkCopied'));
-    } catch {
-      toast.error(t('copyFailed'));
-    }
+    if (await copyText(publication.url)) toast.success(t('linkCopied'));
+    else toast.error(t('copyFailed'));
   }
 
   return (

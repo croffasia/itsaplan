@@ -3,6 +3,7 @@ import { Check, Code, Copy, Maximize2, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Modal from '@/components/common/overlay/Modal';
 import { Textarea } from '@/components/ui/textarea';
+import { copyText } from '@/utils/clipboard';
 import { useTranslations } from 'next-intl';
 import AgentInstructionsEditor from './AgentInstructionsEditor';
 
@@ -24,13 +25,9 @@ export function AgentInstructionsField({
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard can be blocked (no permission / insecure origin); ignore.
-    }
+    if (!(await copyText(value))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   const controls = (

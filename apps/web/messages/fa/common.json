@@ -440,5 +440,23 @@
       "Antarctica": "جنوبگان",
       "Other": "سایر"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "حداکثر {size} مگابایت برای هر فایل.",
+    "accepted": "مجاز: {types}.",
+    "tooLarge": "«{name}» از سقف {size} مگابایت بزرگ‌تر است",
+    "notAccepted": "نوع فایل «{name}» مجاز نیست",
+    "types": {
+      "images": "تصویر",
+      "video": "ویدئو",
+      "audio": "صدا",
+      "pdf": "PDF",
+      "text": "متن",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "سند",
+      "spreadsheets": "صفحه‌گسترده",
+      "presentations": "ارائه"
+    }
   }
 }

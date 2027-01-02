@@ -62,7 +62,8 @@
     "confirmLinkSent": "A sign-in link was sent to {email}. Open it to return to Security, then choose Add passkey.",
     "sessionConfirmed": "Identity confirmed. Choose Add passkey to create your key.",
     "confirmSessionUnavailable": "No sign-in method is currently available to confirm your identity. Contact your instance administrator.",
-    "confirmSessionPending": "Confirming your identity…"
+    "confirmSessionPending": "Confirming your identity…",
+    "passkeyAdded": "Added {date}"
   },
   "accounts": {
     "label": "Accounts",

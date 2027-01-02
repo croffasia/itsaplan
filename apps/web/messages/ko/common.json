@@ -440,5 +440,23 @@
       "Antarctica": "남극",
       "Other": "기타"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "파일당 최대 {size}MB.",
+    "accepted": "허용: {types}.",
+    "tooLarge": "\"{name}\" 파일이 {size}MB 제한을 넘습니다",
+    "notAccepted": "\"{name}\" 파일 형식은 허용되지 않습니다",
+    "types": {
+      "images": "이미지",
+      "video": "동영상",
+      "audio": "오디오",
+      "pdf": "PDF",
+      "text": "텍스트",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "문서",
+      "spreadsheets": "스프레드시트",
+      "presentations": "프레젠테이션"
+    }
   }
 }

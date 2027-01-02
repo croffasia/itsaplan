@@ -1,3 +1,4 @@
+import { useFormatter, useTranslations } from 'next-intl';
 import { durationLabel, type TimelineLane } from '../../utils/timeline';
 import IssueTimelineItemsPopover from './IssueTimelineItemsPopover';
 
@@ -21,18 +22,18 @@ export default function IssueTimelineShare({
   fixed: boolean;
   imageByUserId: Map<string, string | null>;
 }) {
+  const t = useTranslations('issue.stats');
+  const format = useFormatter();
   const duration = durationLabel(lane.totalMs);
-  const sharePct = Math.round(share);
+  const sharePct = format.number(Math.round(share) / 100, { style: 'percent' });
   const visits = lane.bars.length;
   const subtitle = [
-    fixed ? '' : `${sharePct}% of the total`,
-    visits > 1 ? `${visits} stretches` : '',
+    fixed ? '' : t('shareOfTotal', { share: sharePct }),
+    visits > 1 ? t('stretches', { count: visits }) : '',
   ]
     .filter(Boolean)
     .join(' · ');
-  const hoverTitle = [lane.label, duration, fixed ? '' : `${sharePct}%`]
-    .filter(Boolean)
-    .join(' · ');
+  const hoverTitle = [lane.label, duration, fixed ? '' : sharePct].filter(Boolean).join(' · ');
   // The bars are already in chronological order, so the merged entries are too.
   const ranges = lane.bars.map((bar) => ({ from: bar.segment.from, to: bar.segment.to }));
 

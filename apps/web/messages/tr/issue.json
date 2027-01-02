@@ -315,7 +315,12 @@
     "leadTimeHint": "İşin oluşturulmasından ilk kez tamamlanmasına kadar geçen süre. Kuyrukta bekleme dahildir.",
     "cycleTime": "Döngü süresi (Cycle time)",
     "cycleTimeHint": "Çalışmanın başlamasından işin ilk kez tamamlanmasına kadar geçen süre. Kuyrukta bekleme dahil değildir.",
-    "unknownStatus": "Bilinmeyen durum"
+    "unknownStatus": "Bilinmeyen durum",
+    "since": "{date} tarihinden beri",
+    "again": "yeniden",
+    "shareOfTotal": "toplamın {share} kadarı",
+    "stretches": "{count, plural, one {# zaman dilimi} other {# zaman dilimi}}",
+    "now": "şimdi"
   },
   "customFields": {
     "noOptions": "Seçenek yok.",

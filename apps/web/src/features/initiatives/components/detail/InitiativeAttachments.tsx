@@ -32,6 +32,7 @@ export default function InitiativeAttachments({
 }) {
   const t = useTranslations('initiatives.attachments');
   const tCommon = useTranslations('common');
+  const tUpload = useTranslations('common.uploadLimits');
   const items = useInitiativeAttachmentsQuery(initiativeId).data ?? [];
   const upload = useUploadInitiativeAttachment(initiativeId);
   const remove = useDeleteInitiativeAttachment(initiativeId);
@@ -48,7 +49,7 @@ export default function InitiativeAttachments({
       for (const file of Array.from(files)) {
         // The api enforces the same limits; checking here avoids sending a file
         // that is going to be refused.
-        const reason = attachmentError(file, limits);
+        const reason = attachmentError(file, limits, tUpload);
         if (reason) {
           setError(reason);
           continue;
@@ -76,7 +77,7 @@ export default function InitiativeAttachments({
             size="sm"
             className="h-7 gap-1.5"
             disabled={upload.isPending}
-            title={attachmentLimitHint(limits)}
+            title={attachmentLimitHint(limits, tUpload)}
             onClick={() => fileInput.current?.click()}
           >
             <Plus className="size-4" />

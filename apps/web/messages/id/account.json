@@ -62,7 +62,8 @@
     "confirmLinkSent": "Tautan masuk telah dikirim ke {email}. Buka tautan itu untuk kembali ke Keamanan, lalu pilih \"Tambah passkey\".",
     "sessionConfirmed": "Identitas dikonfirmasi. Pilih \"Tambah passkey\" untuk membuat kunci Anda.",
     "confirmSessionUnavailable": "Saat ini tidak ada metode masuk yang tersedia untuk mengonfirmasi identitas Anda. Hubungi administrator instance.",
-    "confirmSessionPending": "Mengonfirmasi identitas Anda…"
+    "confirmSessionPending": "Mengonfirmasi identitas Anda…",
+    "passkeyAdded": "Ditambahkan {date}"
   },
   "accounts": {
     "label": "Akun",

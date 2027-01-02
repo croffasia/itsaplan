@@ -315,7 +315,12 @@
     "leadTimeHint": "Tempo da criação até a issue ser concluída pela primeira vez, incluindo a espera na fila.",
     "cycleTime": "Tempo de ciclo",
     "cycleTimeHint": "Tempo do início do trabalho até a issue ser concluída pela primeira vez, sem a espera na fila.",
-    "unknownStatus": "Status desconhecido"
+    "unknownStatus": "Status desconhecido",
+    "since": "desde {date}",
+    "again": "de novo",
+    "shareOfTotal": "{share} do total",
+    "stretches": "{count, plural, one {# período} other {# períodos}}",
+    "now": "agora"
   },
   "customFields": {
     "noOptions": "Sem opções.",

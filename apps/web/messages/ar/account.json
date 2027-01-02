@@ -62,7 +62,8 @@
     "confirmLinkSent": "تم إرسال رابط تسجيل الدخول إلى {email}. افتحه للعودة إلى «الأمان»، ثم اختر «إضافة مفتاح مرور».",
     "sessionConfirmed": "تم تأكيد الهوية. اختر «إضافة مفتاح مرور» لإنشاء مفتاحك.",
     "confirmSessionUnavailable": "لا توجد حاليًا طريقة تسجيل دخول متاحة لتأكيد هويتك. تواصل مع مسؤول المثيل.",
-    "confirmSessionPending": "جارٍ تأكيد هويتك…"
+    "confirmSessionPending": "جارٍ تأكيد هويتك…",
+    "passkeyAdded": "أُضيف في {date}"
   },
   "accounts": {
     "label": "الحسابات",

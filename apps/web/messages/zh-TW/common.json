@@ -440,5 +440,23 @@
       "Antarctica": "南極洲",
       "Other": "其他"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "每個檔案不超過 {size} MB。",
+    "accepted": "接受：{types}。",
+    "tooLarge": "「{name}」超過了 {size} MB 的限制",
+    "notAccepted": "「{name}」不是可接受的檔案類型",
+    "types": {
+      "images": "圖片",
+      "video": "影片",
+      "audio": "音訊",
+      "pdf": "PDF",
+      "text": "文字",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "文件",
+      "spreadsheets": "試算表",
+      "presentations": "簡報"
+    }
   }
 }

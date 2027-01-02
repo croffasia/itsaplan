@@ -119,5 +119,7 @@
   "newProjectIn": "新專案所屬團隊",
   "work": "工作",
   "knowledge": "知識",
-  "insights": "洞察"
+  "insights": "洞察",
+  "versionAvailable": "v{version} 可用",
+  "selfHosted": "自行託管"
 }

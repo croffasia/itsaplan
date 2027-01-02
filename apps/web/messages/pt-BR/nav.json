@@ -119,5 +119,7 @@
   "newProjectIn": "Novo projeto em",
   "work": "Trabalho",
   "knowledge": "Conhecimento",
-  "insights": "Análises"
+  "insights": "Análises",
+  "versionAvailable": "v{version} disponível",
+  "selfHosted": "Auto-hospedado"
 }

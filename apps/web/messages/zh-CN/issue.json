@@ -315,7 +315,12 @@
     "leadTimeHint": "从创建到工作项首次完成的时间，包括排队等待的时间。",
     "cycleTime": "周期时间",
     "cycleTimeHint": "从开始处理到工作项首次完成的时间，不包括排队等待的时间。",
-    "unknownStatus": "未知状态"
+    "unknownStatus": "未知状态",
+    "since": "自 {date} 起",
+    "again": "再次",
+    "shareOfTotal": "占总时长的 {share}",
+    "stretches": "{count, plural, other {# 个时间段}}",
+    "now": "现在"
   },
   "customFields": {
     "noOptions": "暂无选项。",

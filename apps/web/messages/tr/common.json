@@ -440,5 +440,23 @@
       "Antarctica": "Antarktika",
       "Other": "Diğer"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "Dosya başına en fazla {size} MB.",
+    "accepted": "Kabul edilenler: {types}.",
+    "tooLarge": "\"{name}\" {size} MB sınırını aşıyor",
+    "notAccepted": "\"{name}\" kabul edilen bir dosya türü değil",
+    "types": {
+      "images": "görseller",
+      "video": "video",
+      "audio": "ses",
+      "pdf": "PDF",
+      "text": "metin",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "belgeler",
+      "spreadsheets": "elektronik tablolar",
+      "presentations": "sunumlar"
+    }
   }
 }

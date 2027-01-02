@@ -119,5 +119,7 @@
   "newProjectIn": "Proyek baru di",
   "work": "Pekerjaan",
   "knowledge": "Pengetahuan",
-  "insights": "Wawasan"
+  "insights": "Wawasan",
+  "versionAvailable": "v{version} tersedia",
+  "selfHosted": "Dihosting sendiri"
 }

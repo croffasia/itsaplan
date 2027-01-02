@@ -440,5 +440,23 @@
       "Antarctica": "Антарктида",
       "Other": "Інше"
     }
+  },
+  "uploadLimits": {
+    "sizeHint": "До {size} МБ на файл.",
+    "accepted": "Дозволені: {types}.",
+    "tooLarge": "«{name}» перевищує ліміт {size} МБ",
+    "notAccepted": "Тип файлу «{name}» не дозволений",
+    "types": {
+      "images": "зображення",
+      "video": "відео",
+      "audio": "аудіо",
+      "pdf": "PDF",
+      "text": "текст",
+      "csv": "CSV",
+      "markdown": "Markdown",
+      "documents": "документи",
+      "spreadsheets": "таблиці",
+      "presentations": "презентації"
+    }
   }
 }

@@ -14,6 +14,7 @@ export type PendingAttachment = Embeddable & { id: number; file: File };
 // returns the stored URL to rewrite each embed to.
 export function useNewIssueAttachments(initialFiles?: File[]) {
   const t = useTranslations('common.attachmentPreview');
+  const tUpload = useTranslations('common.uploadLimits');
   const { data: limits, isPending: limitsPending } = useStorageSettingsQuery();
   const [shared] = useState(initialFiles);
   const [preparing, setPreparing] = useState(!!shared?.length);
@@ -47,7 +48,9 @@ export function useNewIssueAttachments(initialFiles?: File[]) {
   }, [shared]);
 
   function rejection(file: File) {
-    return file.size === 0 ? `${file.name} - ${t('empty')}` : attachmentError(file, limits);
+    return file.size === 0
+      ? `${file.name} - ${t('empty')}`
+      : attachmentError(file, limits, tUpload);
   }
 
   // A share can arrive before the upload limits. Keep rejected files visible until removed.

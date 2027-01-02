@@ -62,7 +62,8 @@
     "confirmLinkSent": "Un lien de connexion a été envoyé à {email}. Ouvrez-le pour revenir à « Sécurité », puis choisissez « Ajouter une clé d'accès ».",
     "sessionConfirmed": "Identité confirmée. Choisissez « Ajouter une clé d'accès » pour créer votre clé.",
     "confirmSessionUnavailable": "Aucune méthode de connexion n'est disponible actuellement pour confirmer votre identité. Contactez l'administrateur de l'instance.",
-    "confirmSessionPending": "Confirmation de votre identité…"
+    "confirmSessionPending": "Confirmation de votre identité…",
+    "passkeyAdded": "Ajoutée le {date}"
   },
   "accounts": {
     "label": "Comptes",

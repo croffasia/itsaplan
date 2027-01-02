@@ -52,6 +52,7 @@
   "brandSubtitle": "Rencanakan issue di papan. Masuk untuk membuka proyek Anda.",
   "hotkeys": {
     "pressKeys": "Tekan tombol",
+    "needsModifier": "Sertakan ⌘/Ctrl, tanpa ⌥/Alt: pintasan ini juga berfungsi saat Anda mengetik.",
     "fixed": "Tidak dapat diubah",
     "changeShortcut": "Ubah pintasan: {command}",
     "resetShortcut": "Atur ulang pintasan: {command}",

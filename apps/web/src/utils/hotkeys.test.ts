@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { comboFromEvent, formatCombo, matchesCombo } from './hotkeys';
+import {
+  applyOverrides,
+  bindable,
+  comboFromEvent,
+  DEFAULT_COMBOS,
+  formatCombo,
+  matchesCombo,
+} from './hotkeys';
 
 function press(key: string, code: string, modifiers: Partial<KeyboardEvent> = {}) {
   return {
@@ -59,5 +66,33 @@ describe('formatCombo', () => {
   it('isolates the combination from the text direction around it', () => {
     assert.equal(formatCombo('mod+k', true), '\u2066⌘K\u2069');
     assert.equal(formatCombo('mod+shift+k', false), '\u2066Ctrl+Shift+K\u2069');
+  });
+});
+
+describe('bindable', () => {
+  it('gives a global shortcut only a combination with ⌘/Ctrl', () => {
+    assert.ok(!bindable({ scope: 'global' }, 'p'));
+    assert.ok(!bindable({ scope: 'global' }, 'shift+p'));
+    assert.ok(!bindable({ scope: 'global' }, 'alt+p'));
+    assert.ok(!bindable({ scope: 'global' }, 'mod+alt+p'));
+    assert.ok(bindable({ scope: 'global' }, 'mod+p'));
+    assert.ok(bindable({ scope: 'global' }, 'mod+shift+p'));
+  });
+
+  it('gives an app shortcut a plain key', () => {
+    assert.ok(bindable({ scope: 'app' }, 'p'));
+  });
+});
+
+describe('applyOverrides', () => {
+  it('keeps the palette shortcut when an override would make it a plain key', () => {
+    const combos = applyOverrides(DEFAULT_COMBOS, { 'palette.toggle': 'p', 'issue.new': 'm' });
+    assert.equal(combos['palette.toggle'], DEFAULT_COMBOS['palette.toggle']);
+    assert.equal(combos['issue.new'], 'm');
+  });
+
+  it('takes a palette shortcut with a modifier', () => {
+    const combos = applyOverrides(DEFAULT_COMBOS, { 'palette.toggle': 'mod+shift+p' });
+    assert.equal(combos['palette.toggle'], 'mod+shift+p');
   });
 });

@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { HotkeyOverrides } from '@/lib/api/endpoints/settings';
 import {
+  applyOverrides,
   HOTKEYS,
   HOTKEY_GROUPS,
   type HotkeyCombos,
@@ -11,7 +12,8 @@ import HotkeysEditorRow from './HotkeysEditorRow';
 
 // The shortcut list, grouped as the hotkey map declares. `base` is what applies
 // without the overrides being edited (the built-in bindings in god mode, the
-// instance bindings on the account screen), so resetting a row falls back to it.
+// instance bindings on the account screen), so resetting a row falls back to it. A
+// stored combination its binding cannot take shows the base one, as it applies.
 // Rebinding to a combination already in use is refused by the row's parent through
 // the conflict it reports here.
 export default function HotkeysEditor({
@@ -24,7 +26,8 @@ export default function HotkeysEditor({
   onChange: (overrides: HotkeyOverrides) => void;
 }) {
   const t = useTranslations('common.hotkeys');
-  const effective = (id: HotkeyId) => overrides[id] ?? base[id];
+  const resolved = applyOverrides(base, overrides);
+  const effective = (id: HotkeyId) => resolved[id];
 
   // The command already bound to a combination, so a duplicate is visible before it
   // is saved rather than leaving one of the two unreachable.

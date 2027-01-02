@@ -52,6 +52,7 @@
   "brandSubtitle": "Plan issues on a board. Sign in to open your projects.",
   "hotkeys": {
     "pressKeys": "Press keys",
+    "needsModifier": "Include ⌘/Ctrl, without ⌥/Alt: this shortcut also works while you type.",
     "fixed": "Cannot be changed",
     "changeShortcut": "Change shortcut: {command}",
     "resetShortcut": "Reset shortcut: {command}",

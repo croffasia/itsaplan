@@ -56,24 +56,49 @@ test('copies a titled issue link as HTML and Markdown, with a plain text fallbac
   }
 });
 
-test('says the copy failed when the page has no clipboard API', async () => {
-  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+// A page served over plain http has no clipboard API. `command` stands for the browser's
+// answer to the copy command.
+async function copyOverHttp(command: (dom: JSDOM) => boolean) {
+  const dom = new JSDOM();
+  const original = ['window', 'navigator'].map((key) => ({
+    key,
+    descriptor: Object.getOwnPropertyDescriptor(globalThis, key),
+  }));
   const error = spyOn(toast, 'error');
   const success = spyOn(toast, 'success');
+  dom.window.document.execCommand = () => command(dom);
   try {
-    // A page served over plain http.
-    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
-    await copyAndTell(
-      () => navigator.clipboard.writeText('https://plan.example.com/IAP-42'),
-      'Short link copied',
-      'Could not copy to clipboard',
-    );
-    assert.deepEqual(error.mock.calls, [['Could not copy to clipboard']]);
-    assert.deepEqual(success.mock.calls, []);
+    Object.defineProperties(globalThis, {
+      window: { configurable: true, value: dom.window },
+      navigator: { configurable: true, value: {} },
+    });
+    await copyAndTell(Promise.resolve('fix/iap-42'), 'Branch name copied', 'Could not copy');
+    return { error: error.mock.calls, success: success.mock.calls };
   } finally {
     error.mockRestore();
     success.mockRestore();
-    if (descriptor) Object.defineProperty(globalThis, 'navigator', descriptor);
-    else Reflect.deleteProperty(globalThis, 'navigator');
+    for (const { key, descriptor } of original) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+    dom.window.close();
   }
+}
+
+test('copies over plain http with the copy command', async () => {
+  let copied = '';
+  const told = await copyOverHttp(({ window }) => {
+    const event = new window.Event('copy', { bubbles: true, cancelable: true });
+    Object.assign(event, {
+      clipboardData: { setData: (_type: string, value: string) => (copied = value) },
+    });
+    return !window.document.body.dispatchEvent(event);
+  });
+  assert.equal(copied, 'fix/iap-42');
+  assert.deepEqual(told, { error: [], success: [['Branch name copied']] });
+});
+
+test('says the copy failed when the browser refuses the copy command too', async () => {
+  const told = await copyOverHttp(() => false);
+  assert.deepEqual(told, { error: [['Could not copy']], success: [] });
 });

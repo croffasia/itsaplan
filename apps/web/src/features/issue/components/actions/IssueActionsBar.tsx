@@ -31,7 +31,7 @@ import { useIssueFavoriteItem } from '../../hooks/useIssueFavoriteItem';
 import { ApplyActionDialog } from './ApplyActionDialog';
 import { DeleteIssueDialog } from './DeleteIssueDialog';
 import { buildIssueBranchName, buildIssuePrompt } from '../../utils/issuePrompt';
-import { copyAndTell, writeClipboardText } from '../../utils/clipboard';
+import { copyAndTell } from '../../utils/clipboard';
 import { useSession } from '@/lib/auth-client';
 import { shareIssuePath } from '@/utils/paths';
 import ShareDialog from '@/components/common/share/ShareDialog';
@@ -107,26 +107,18 @@ export default function IssueActionsBar({
   const issueActions = canEdit ? matchedActions(actionsQuery.data ?? [], project, issue) : [];
 
   const copyPrompt = () =>
-    copyAndTell(
-      () => writeClipboardText(buildIssuePrompt(issue, project, session?.user)),
-      t('copied'),
-      tMenu('copyFailed'),
-    );
+    copyAndTell(buildIssuePrompt(issue, project, session?.user), t('copied'), tMenu('copyFailed'));
 
   // The issue's short identifier link (/IAP-62) redirects to the canonical page URL.
   const copyLink = () =>
     copyAndTell(
-      () => navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`),
+      `${window.location.origin}/${issue.identifier}`,
       t('shortLinkCopied'),
       tMenu('copyFailed'),
     );
 
   const copyBranch = () =>
-    copyAndTell(
-      () => writeClipboardText(buildIssueBranchName(issue, session?.user)),
-      t('branchCopied'),
-      tMenu('copyFailed'),
-    );
+    copyAndTell(buildIssueBranchName(issue, session?.user), t('branchCopied'), tMenu('copyFailed'));
 
   const toggleArchived = () => (issue.archivedAt ? restoreIssue.mutate(issue.id) : archive(issue));
 

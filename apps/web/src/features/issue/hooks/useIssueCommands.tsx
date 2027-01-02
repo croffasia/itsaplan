@@ -49,7 +49,7 @@ import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { dueDatePresets } from '../utils/dueDatePresets';
 import { useDueDatePresetLabel } from './useDueDatePresetLabel';
 import { buildIssuePrompt } from '../utils/issuePrompt';
-import { copyAndTell, writeClipboardText } from '../utils/clipboard';
+import { copyAndTell } from '../utils/clipboard';
 import { delegatableAgents } from '../utils/delegates';
 import { assignableMembers } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
@@ -124,14 +124,14 @@ export function useIssueCommands(
 
   const copyPrompt = () =>
     copyAndTell(
-      () => writeClipboardText(buildIssuePrompt(issue, project, session?.user)),
+      buildIssuePrompt(issue, project, session?.user),
       t('promptCopied'),
       tMenu('copyFailed'),
     );
 
   const copyLink = () =>
     copyAndTell(
-      () => navigator.clipboard.writeText(`${window.location.origin}/${issue.identifier}`),
+      `${window.location.origin}/${issue.identifier}`,
       t('shortLinkCopied'),
       tMenu('copyFailed'),
     );

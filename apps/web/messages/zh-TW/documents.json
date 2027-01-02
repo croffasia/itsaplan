@@ -324,7 +324,9 @@
     "fromHiddenParent": "與其上層頁面的存取權限相同。",
     "subpagesFollow": "子頁面將獲得相同的存取權限。",
     "turnsOffLink": "這會關閉公開連結。",
+    "turnsOffSubpageLinks": "這會關閉子頁面的公開連結。",
     "turnOffLink": "關閉連結",
+    "turnOffLinks": "關閉連結",
     "linkCopied": "連結已複製。有存取權限的人可以開啟"
   },
   "publicLink": {

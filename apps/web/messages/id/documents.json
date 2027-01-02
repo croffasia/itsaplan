@@ -324,7 +324,9 @@
     "fromHiddenParent": "Akses sama dengan halaman induknya.",
     "subpagesFollow": "Subhalaman mendapat akses yang sama.",
     "turnsOffLink": "Ini akan menonaktifkan tautan publik.",
+    "turnsOffSubpageLinks": "Ini akan menonaktifkan tautan publik subhalaman.",
     "turnOffLink": "Nonaktifkan tautan",
+    "turnOffLinks": "Nonaktifkan tautan",
     "linkCopied": "Tautan disalin. Tautan ini terbuka bagi orang yang memiliki akses"
   },
   "publicLink": {

@@ -18,6 +18,8 @@ export default function DocumentAccessOptions({
   memberIds,
   mode,
   pending,
+  ownLink,
+  subpageLinks,
   disabled,
   pickerOpen,
   onPickerOpenChange,
@@ -31,6 +33,8 @@ export default function DocumentAccessOptions({
   memberIds: string[];
   mode: DocumentVisibility;
   pending: DocumentVisibility | null;
+  ownLink: boolean;
+  subpageLinks: boolean;
   disabled: boolean;
   pickerOpen: boolean;
   onPickerOpenChange: (open: boolean) => void;
@@ -79,7 +83,10 @@ export default function DocumentAccessOptions({
         <div className="mt-2 flex flex-col gap-2 rounded-md bg-warning/12 px-3 py-2.5 text-[13px]">
           <p className="flex gap-2">
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
-            {t('access.turnsOffLink')}
+            <span>
+              {ownLink && `${t('access.turnsOffLink')} `}
+              {subpageLinks && t('access.turnsOffSubpageLinks')}
+            </span>
           </p>
           <div className="flex flex-wrap justify-end gap-1.5">
             <Button
@@ -99,7 +106,7 @@ export default function DocumentAccessOptions({
               className="h-7 px-2.5 text-[13px]"
               onClick={onConfirm}
             >
-              {t('access.turnOffLink')}
+              {subpageLinks ? t('access.turnOffLinks') : t('access.turnOffLink')}
             </Button>
           </div>
         </div>

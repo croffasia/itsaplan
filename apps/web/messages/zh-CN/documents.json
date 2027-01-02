@@ -324,7 +324,9 @@
     "fromHiddenParent": "与其上级页面的访问权限相同。",
     "subpagesFollow": "子页面将获得相同的访问权限。",
     "turnsOffLink": "这会关闭公开链接。",
+    "turnsOffSubpageLinks": "这会关闭子页面的公开链接。",
     "turnOffLink": "关闭链接",
+    "turnOffLinks": "关闭链接",
     "linkCopied": "链接已复制。有访问权限的人可以打开"
   },
   "publicLink": {

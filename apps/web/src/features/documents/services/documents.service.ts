@@ -348,9 +348,9 @@ function useDocumentMutation<TInput>(
 }
 
 export function useSetDocumentAccess(spaceKey: string | null) {
-  return useDocumentMutation(
-    spaceKey,
-    ({
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
       documentId,
       version,
       isPrivate,
@@ -361,7 +361,13 @@ export function useSetDocumentAccess(spaceKey: string | null) {
       isPrivate: boolean;
       memberIds?: string[];
     }) => setDocumentAccess(documentId, { version, isPrivate, memberIds }),
-  );
+    onSuccess: (document) => {
+      if (!spaceKey) return;
+      cacheDocument(qc, spaceKey, document);
+      // Closing a page revokes the public links of its subpages.
+      void qc.invalidateQueries({ queryKey: qk.projectShares(spaceKey) });
+    },
+  });
 }
 
 export function useTransferDocumentOwnership(spaceKey: string | null) {
@@ -388,11 +394,11 @@ export function useDocumentAccessCandidates(spaceKey: DocumentSpaceKey, document
 }
 
 // The ids of the pages with a live public link. The list is read per project.
-export function useSharedDocumentIds(spaceKey: DocumentSpaceKey) {
+export function useSharedDocumentIds(spaceKey: DocumentSpaceKey, enabled = true) {
   return useQuery({
     queryKey: qk.projectShares(spaceKey),
     queryFn: () => listProjectShares(spaceKey),
-    enabled: parseSpaceKey(spaceKey).kind === 'project',
+    enabled: enabled && parseSpaceKey(spaceKey).kind === 'project',
     select: (shares) => new Set(shares.documents.map((d) => d.id)),
   });
 }
@@ -433,6 +439,13 @@ export function useEnableDocumentShare(spaceKey: string, documentId: number) {
 
 export function useDisableDocumentShare(spaceKey: string, documentId: number) {
   return useDocumentShareMutation(spaceKey, documentId, () => disableDocumentShare(documentId));
+}
+
+// One confirmation turns off the links of a page and of its subpages.
+export function useDisableDocumentShares(spaceKey: string, documentId: number) {
+  return useDocumentShareMutation(spaceKey, documentId, (documentIds: number[]) =>
+    Promise.all(documentIds.map((id) => disableDocumentShare(id))),
+  );
 }
 
 export function useSetDocumentLocked(spaceKey: string | null) {

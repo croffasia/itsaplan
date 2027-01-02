@@ -324,7 +324,9 @@
     "fromHiddenParent": "Mesmo acesso que a página principal.",
     "subpagesFollow": "As subpáginas terão o mesmo acesso.",
     "turnsOffLink": "Isso desativa o link público.",
+    "turnsOffSubpageLinks": "Isso desativa os links públicos das subpáginas.",
     "turnOffLink": "Desativar link",
+    "turnOffLinks": "Desativar links",
     "linkCopied": "Link copiado. Ele abre para quem tem acesso"
   },
   "publicLink": {

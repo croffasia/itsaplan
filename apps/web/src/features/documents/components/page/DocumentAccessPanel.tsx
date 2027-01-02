@@ -11,13 +11,20 @@ import type {
 } from '@/lib/api/endpoints/documents';
 import { copyText } from '@/utils/clipboard';
 import { shareUrl } from '@/utils/paths';
+import { useDocumentsQuery } from '@/services/documents.service';
 import { Button } from '@/components/ui/button';
 import DocumentAccessOptions from './DocumentAccessOptions';
 import DocumentAccessReadOnly from './DocumentAccessReadOnly';
 import DocumentAccessSection from './DocumentAccessSection';
 import DocumentPublicLink from './DocumentPublicLink';
-import { useDisableDocumentShare, useEnableDocumentShare } from '../../services/documents.service';
+import {
+  useDisableDocumentShare,
+  useDisableDocumentShares,
+  useEnableDocumentShare,
+  useSharedDocumentIds,
+} from '../../services/documents.service';
 import { useDocumentLinks } from '../../context/documentLinks';
+import { documentSubpages } from '../../utils/documentMove';
 
 export default function DocumentAccessPanel({
   spaceKey,
@@ -46,11 +53,12 @@ export default function DocumentAccessPanel({
   const links = useDocumentLinks();
   const enable = useEnableDocumentShare(spaceKey, document.id);
   const disable = useDisableDocumentShare(spaceKey, document.id);
-  const busy = disabled || enable.isPending || disable.isPending;
+  const disableLinks = useDisableDocumentShares(spaceKey, document.id);
+  const busy = disabled || enable.isPending || disable.isPending || disableLinks.isPending;
   const tShare = useTranslations('common.share');
   // "Specific people" changes the audience only after the owner adds someone.
   const [draft, setDraft] = useState<DocumentVisibility | null>(null);
-  // A change that revokes the public link, until the owner confirms it.
+  // A change that revokes public links, until the owner confirms it.
   const [pending, setPending] = useState<DocumentVisibility | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const mode = draft ?? document.visibility;
@@ -58,6 +66,15 @@ export default function DocumentAccessPanel({
   const parent = ancestors.at(-1);
   const inheritedFrom = parent?.id === document.parentId && parent.isPrivate ? parent : null;
   const editable = canChange && !inheritedFrom && !document.accessFromParent;
+  // Closing a page closes its subpages too, which revokes their public links.
+  const shares = useSharedDocumentIds(spaceKey, hasSubpages);
+  const sharedIds = shares.data;
+  const pagesQuery = useDocumentsQuery(spaceKey);
+  const pages = pagesQuery.data ?? [];
+  const linkedSubpages = documentSubpages(document.id, pages).filter((page) =>
+    sharedIds?.has(page.id),
+  );
+  const subpageLinks = linkedSubpages.length > 0;
 
   function apply(next: DocumentVisibility) {
     setPending(null);
@@ -76,10 +93,12 @@ export default function DocumentAccessPanel({
 
   function confirm() {
     if (!pending) return;
-    // Private is saved immediately and revokes the link in the same operation.
+    // Private is saved immediately and revokes the links in the same operation.
     // Picking people is a draft, so honor the confirmed revocation first.
-    if (pending === 'restricted' && document.shareToken !== null) {
-      disable.mutate(undefined, { onSuccess: () => apply('restricted') });
+    if (pending === 'restricted') {
+      const ids = linkedSubpages.map((page) => page.id);
+      if (document.shareToken !== null) ids.unshift(document.id);
+      disableLinks.mutate(ids, { onSuccess: () => apply('restricted') });
       return;
     }
     apply(pending);
@@ -87,7 +106,7 @@ export default function DocumentAccessPanel({
 
   function pick(next: DocumentVisibility) {
     if (next === mode) return;
-    if (next !== 'public' && document.shareToken !== null) setPending(next);
+    if (next !== 'public' && (document.shareToken !== null || subpageLinks)) setPending(next);
     else apply(next);
   }
 
@@ -107,7 +126,9 @@ export default function DocumentAccessPanel({
             memberIds={document.memberIds}
             mode={mode}
             pending={pending}
-            disabled={busy}
+            ownLink={document.shareToken !== null}
+            subpageLinks={subpageLinks}
+            disabled={busy || shares.isLoading || (hasSubpages && pagesQuery.isLoading)}
             pickerOpen={pickerOpen}
             onPickerOpenChange={setPickerOpen}
             onPick={pick}

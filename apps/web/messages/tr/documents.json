@@ -324,7 +324,9 @@
     "fromHiddenParent": "Üst sayfasıyla aynı erişim.",
     "subpagesFollow": "Alt sayfalar da aynı erişimi alır.",
     "turnsOffLink": "Bu, herkese açık bağlantıyı kapatır.",
+    "turnsOffSubpageLinks": "Bu, alt sayfaların herkese açık bağlantılarını kapatır.",
     "turnOffLink": "Bağlantıyı kapat",
+    "turnOffLinks": "Bağlantıları kapat",
     "linkCopied": "Bağlantı kopyalandı. Erişimi olan kişiler için açılır"
   },
   "publicLink": {

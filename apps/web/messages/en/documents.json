@@ -324,7 +324,9 @@
     "fromHiddenParent": "Same access as its parent page.",
     "subpagesFollow": "Subpages get the same access.",
     "turnsOffLink": "This turns off the public link.",
+    "turnsOffSubpageLinks": "This turns off the public links of subpages.",
     "turnOffLink": "Turn off link",
+    "turnOffLinks": "Turn off links",
     "linkCopied": "Link copied. It opens for people who have access"
   },
   "publicLink": {

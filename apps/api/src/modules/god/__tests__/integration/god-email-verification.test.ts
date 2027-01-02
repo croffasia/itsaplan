@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { setAuthSettings } from '@repo/auth';
+import { setAuthSettings, trustedOrigins } from '@repo/auth';
 import { api, app, authedApi } from '#tests/helpers/app';
 import { resetDb } from '#tests/helpers/db';
 import { addUser, setup, type Actor } from '../helpers';
@@ -18,8 +18,8 @@ function authRequest(path: string, body: object) {
   );
 }
 
-function signUp(email: string) {
-  return authRequest('/sign-up/email', { email, password: PASSWORD, name: 'Someone' });
+function signUp(email: string, callbackURL?: string) {
+  return authRequest('/sign-up/email', { email, password: PASSWORD, name: 'Someone', callbackURL });
 }
 
 function signIn(email: string) {
@@ -74,6 +74,47 @@ describe('email verification', () => {
     expect((await api['auth-config'].get()).data).toMatchObject({
       requireEmailVerification: true,
     });
+  });
+
+  it('returns to the pending invite with a session after verification', async () => {
+    const { god } = await setup();
+    const teamId = (await god.api.teams.get()).data!.find((team) => team.role === 'owner')!.id;
+    const email = 'invitee@example.com';
+    const created = await god.api.teams({ teamId }).invites.post({ email, role: 'member' });
+    const token = created.data!.token;
+    const callbackURL = `${trustedOrigins[0]}/invite/${token}`;
+    await god.api.god['email-settings'].put({
+      from: 'noreply@example.com',
+      resend: { enabled: true, apiKey: 're_test' },
+    });
+    await god.api.god['auth-settings'].put({ requireEmailVerification: true });
+
+    const realFetch = globalThis.fetch;
+    let message = '';
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      if (!String(input).startsWith('https://api.resend.com/')) return realFetch(input, init);
+      message = JSON.parse(String(init?.body)).text;
+      return Response.json({ id: 'sent' });
+    }) as typeof fetch;
+    try {
+      const signup = await signUp(email, callbackURL);
+      expect(signup.status).toBe(200);
+      expect(await signup.json()).toMatchObject({ token: null });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+
+    const link = message.match(/https?:\/\/\S+/)![0];
+    const verified = await app.handle(new Request(link));
+    expect(verified.status).toBe(302);
+    expect(verified.headers.get('location')).toBe(callbackURL);
+    const invitee = authedApi(cookieOf(verified));
+    const invite = invitee.invites({ token });
+    expect((await invite.get()).data?.status).toBe('pending');
+    expect((await invite.accept.post()).status).toBe(200);
+    expect((await invitee.teams.get()).data).toContainEqual(
+      expect.objectContaining({ id: teamId }),
+    );
   });
 
   it('keeps open sessions working and lets a confirmed account sign in', async () => {

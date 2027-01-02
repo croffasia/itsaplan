@@ -133,10 +133,13 @@ export async function sendMagicLink(email: string, returnTo: string): Promise<vo
 }
 
 // Sends the address confirmation link again, for someone held back at sign-in.
-export async function resendVerificationEmail(email: string): Promise<void> {
+export async function resendVerificationEmail(
+  email: string,
+  returnTo = '/login?verified=1',
+): Promise<void> {
   const result = await sendVerificationEmail({
     email,
-    callbackURL: appUrl('/login?verified=1'),
+    callbackURL: appUrl(returnTo),
   });
   if (result.error) throw authError(result.error);
 }

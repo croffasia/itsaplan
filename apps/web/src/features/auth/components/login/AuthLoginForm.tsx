@@ -16,7 +16,7 @@ import AuthFormHeader from '../AuthFormHeader';
 import AuthLoginAlternatives from './AuthLoginAlternatives';
 import AuthLoginPasswordFields from './AuthLoginPasswordFields';
 import AuthMessagePanel from '../AuthMessagePanel';
-import AuthUnconfirmedNotice from './AuthUnconfirmedNotice';
+import AuthUnconfirmedNotice from '@/components/common/AuthUnconfirmedNotice';
 import {
   EmailNotConfirmedError,
   isEmailAddress,

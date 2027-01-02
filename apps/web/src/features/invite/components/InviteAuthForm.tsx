@@ -1,9 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { projectPath, projectRefOf } from '@/utils/paths';
+import AuthUnconfirmedNotice from '@/components/common/AuthUnconfirmedNotice';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -16,27 +14,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { useAuthConfig } from '@/services/authConfig.service';
 import AuthLoginAlternatives from '@/features/auth/components/login/AuthLoginAlternatives';
-import { useRedirectError } from '@/features/auth/hooks/useRedirectError';
-import { useRefusalMessage } from '@/hooks/useRefusalMessage';
 import {
   signInWithGoogle,
   signInWithOidc,
   signInWithPasskey,
 } from '@/features/auth/services/auth.service';
-import {
-  isExistingAccountError,
-  registerAndAccept,
-  signInForInvite,
-} from '../services/invite.service';
+import { useInviteAuth } from '../hooks/useInviteAuth';
 
-type Mode = 'register' | 'signin';
-
-// Authentication step for the invitee. The email is fixed to the invited address
-// (the API only lets that email accept), so it is shown read-only. A new invitee
-// registers and joins in one step, opening the project. An existing invitee only
-// signs in — the page then shows the accept/reject step so they can decide. The other
-// sign-in methods of the sign-in screen come back here, and are all there is while the
-// instance has the password form off.
 export default function InviteAuthForm({
   token,
   email,
@@ -48,88 +32,31 @@ export default function InviteAuthForm({
 }) {
   const t = useTranslations('invite');
   const tAuth = useTranslations('auth.errors');
-  const refusalMessage = useRefusalMessage();
   const tLogin = useTranslations('auth.login');
-  const router = useRouter();
   const passwordEnabled = useAuthConfig()?.emailPassword !== false;
-  const params = useSearchParams();
-  const redirectError = useRedirectError()(params.get('error'));
-  const returnTo = `/invite/${token}`;
-  const [mode, setMode] = useState<Mode>(hasAccount ? 'signin' : 'register');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  // A neutral note (not an error) — e.g. when we switch a registration to sign-in
-  // because the invited email already has an account.
-  const [notice, setNotice] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const isRegister = mode === 'register';
+  const {
+    isRegister,
+    switchMode,
+    password,
+    setPassword,
+    confirm,
+    setConfirm,
+    error,
+    notice,
+    pending: action,
+    verification,
+    resend,
+    returnTo,
+    onSubmit,
+    signInOtherwise,
+  } = useInviteAuth(token, email, hasAccount);
 
-  function switchMode(next: Mode) {
-    setMode(next);
-    setError(null);
-    setNotice(null);
-    setConfirm('');
-  }
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setNotice(null);
-    if (isRegister && password !== confirm) {
-      setError(t('passwordsDoNotMatch'));
-      return;
-    }
-    setPending(true);
-    try {
-      if (isRegister) {
-        const result = await registerAndAccept({
-          email,
-          password,
-          token,
-          registerFailed: t('registerFailed'),
-        });
-        router.push(
-          result.projectKey
-            ? projectPath(result.workspaceSlug, projectRefOf(result.teamRef, result.projectKey))
-            : '/',
-        );
-        router.refresh();
-      } else {
-        await signInForInvite({ email, password, signInFailed: t('signInFailed') });
-        router.refresh();
-      }
-    } catch (err) {
-      // There is no upfront "email exists" check, so a taken email surfaces only
-      // here — switch to sign-in and keep the password the invitee already typed.
-      if (isRegister && isExistingAccountError(err)) {
-        switchMode('signin');
-        setNotice(t('existingAccountNotice'));
-      } else {
-        setError(refusalMessage(err));
-      }
-      setPending(false);
-    }
-  }
-
-  async function signInOtherwise(start: () => Promise<void>, fallback?: string) {
-    setError(null);
-    setNotice(null);
-    setPending(true);
-    try {
-      await start();
-      router.refresh();
-    } catch (err) {
-      setError(refusalMessage(err, fallback));
-    }
-    setPending(false);
-  }
-
+  const pending = action !== null;
   let submitLabel;
   if (isRegister) {
     submitLabel = pending ? t('registering') : t('register');
   } else {
-    submitLabel = pending ? t('signingIn') : t('signIn');
+    submitLabel = action === 'auth' ? t('signingIn') : t('signIn');
   }
 
   return (
@@ -174,8 +101,20 @@ export default function InviteAuthForm({
           </Field>
         )}
 
-        {notice && <FieldDescription className="text-foreground">{notice}</FieldDescription>}
-        {(error || redirectError) && <FieldError>{error ?? redirectError}</FieldError>}
+        {notice && (
+          <FieldDescription role="status" className="text-foreground">
+            {notice}
+          </FieldDescription>
+        )}
+        {error && <FieldError>{error}</FieldError>}
+        {verification && (
+          <AuthUnconfirmedNotice
+            canResend
+            pending={pending}
+            resent={verification === 'resent'}
+            onResend={resend}
+          />
+        )}
 
         {passwordEnabled && (
           <>

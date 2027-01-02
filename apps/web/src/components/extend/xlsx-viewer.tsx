@@ -1109,7 +1109,6 @@ export function XlsxWorkbookSurface({
   workbookIdentity: string;
 }) {
   const t = useTranslations('common.documentViewer');
-  const { error } = useXlsxViewer();
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
   const renderSearchableScroller = React.useCallback(
     ({ children, viewportProps }: XlsxScrollerRenderProps) => (
@@ -1163,7 +1162,7 @@ export function XlsxWorkbookSurface({
             renderScroller={renderSearchableScroller}
             errorState={
               <div className="grid h-full w-full min-w-full place-items-center p-6 text-sm text-destructive">
-                {error?.message ?? t('loadFailed')}
+                {t('loadFailed')}
               </div>
             }
             contextMenuClassName={XLSX_CONTEXT_MENU_CLASS_NAME}
@@ -1350,16 +1349,18 @@ function XlsxViewerContent({
         <div className="grid min-h-0 flex-1 place-items-center bg-muted/30 p-4">
           <div className="max-w-md rounded-lg border bg-background p-4 text-sm">
             <p className="font-medium">{t('loadFailed')}</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-4"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload className="size-4" />
-              {t('upload')}
-            </Button>
+            {showUpload && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="size-4" />
+                {t('upload')}
+              </Button>
+            )}
           </div>
         </div>
       </div>

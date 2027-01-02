@@ -3,7 +3,8 @@ import { useDraggable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
-import { canOnIssue } from '@/utils/mergedProjects';
+import { canOnIssue, projectOfIssue } from '@/utils/mergedProjects';
+import { viewerCan } from '@/utils/permissions';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { cn } from '@/lib/utils';
 import type { PropertyKey } from '@/utils/viewSettings';
@@ -37,6 +38,13 @@ export const BoardCard = memo(function BoardCard({
 }) {
   const { selected, dragIds, pressProps } = useSelectableIssue(issue.id, !readOnly, onOpen);
   const blocked = useIsBlocked(issue);
+  const own = projectOfIssue(project, issue.projectId);
+  const canEditPriority =
+    !issue.archivedAt &&
+    !readOnly &&
+    canEdit &&
+    own.project.id === issue.projectId &&
+    viewerCan(own, 'work_items', 'edit');
   // `active` comes from useDraggable, not useDndContext: the dnd-kit context changes
   // each time a scrolled column mounts a card, and every card reading it renders again.
   const { setNodeRef, attributes, listeners, active } = useDraggable({
@@ -69,7 +77,13 @@ export const BoardCard = memo(function BoardCard({
           selected && 'kanban-card-selected',
         )}
       >
-        <IssueCardBody issue={issue} maps={maps} properties={properties} onOpen={onOpen} />
+        <IssueCardBody
+          issue={issue}
+          maps={maps}
+          properties={properties}
+          onOpen={onOpen}
+          priorityProjectRef={canEditPriority ? own.project.ref : undefined}
+        />
       </div>
     </IssueContextMenu>
   );

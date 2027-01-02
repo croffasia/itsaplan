@@ -34,6 +34,7 @@ import {
 } from '@/utils/viewSettings';
 import {
   groupMemberField,
+  holdsMembers,
   memberCandidates,
   memberFieldValue,
   memberGroupKey,
@@ -230,6 +231,7 @@ export interface WorkItemsViewProps {
 // render is a map get instead of an array find. A layout reads them with useMaps.
 export interface Maps {
   typeById: Map<number, IssueType>;
+  memberFieldById: Map<number, CustomField>;
   labelById: Map<number, Label>;
   assigneeById: Map<string, Assignee>;
   columnById: Map<number, Column>;
@@ -238,9 +240,13 @@ export interface Maps {
 }
 
 export function buildMaps(
-  project: Pick<ProjectDetail, 'issueTypes' | 'labels' | 'assignees' | 'columns' | 'merged'>,
+  project: Pick<
+    ProjectDetail,
+    'issueTypes' | 'labels' | 'assignees' | 'columns' | 'customFields' | 'merged'
+  >,
 ): Maps {
   return {
+    memberFieldById: new Map(project.customFields.filter(holdsMembers).map((f) => [f.id, f])),
     typeById: new Map(project.issueTypes.map((t) => [t.id, t])),
     labelById: new Map(project.labels.map((l) => [l.id, l])),
     assigneeById: new Map(project.assignees.map((a) => [a.userId, a])),

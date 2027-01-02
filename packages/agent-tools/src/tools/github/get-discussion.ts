@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CustomToolEntry } from '../../types';
-import { discussionInput, githubGraphql, numberRef, repoInput } from './client';
+import { checkOrgDiscussion, discussionInput, githubGraphql, numberRef, repoInput } from './client';
 
 const REPLIES = 20;
 
@@ -100,6 +100,7 @@ export const githubGetDiscussion: CustomToolEntry = {
     );
     const d = data.repository?.discussion;
     if (!d) throw new Error(`Discussion #${number} not found in ${input.owner}/${input.repo}.`);
+    checkOrgDiscussion(input, number, d.url);
     return {
       number: d.number,
       title: d.title,

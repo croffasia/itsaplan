@@ -483,6 +483,35 @@ export async function setTeamProjectDefaults(
   return { defaultAgentIds: ids };
 }
 
+// The list is read and written under a lock on the team row, so two managers who switch
+// different agents at once both keep their change.
+export async function setTeamDefaultAgent(
+  teamId: number,
+  agentId: number,
+  on: boolean,
+): Promise<{ defaultAgentIds: number[] }> {
+  if (on) {
+    const [agent] = await db
+      .select({ id: aiAgent.id })
+      .from(aiAgent)
+      .where(and(eq(aiAgent.teamId, teamId), eq(aiAgent.id, agentId)));
+    if (!agent) throw new HttpError(404, 'Agent not found');
+  }
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ ids: team.defaultAgentIds })
+      .from(team)
+      .where(eq(team.id, teamId))
+      .for('update');
+    const ids = (row?.ids ?? []).filter((id) => id !== agentId);
+    await tx
+      .update(team)
+      .set({ defaultAgentIds: on ? [...ids, agentId] : ids })
+      .where(eq(team.id, teamId));
+  });
+  return getTeamProjectDefaults(teamId);
+}
+
 // The team's MCP settings: the switch, and which of its projects it covers. Both are
 // written from the team's MCP section — a project does not open itself.
 export interface TeamMcpSettings {

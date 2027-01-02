@@ -38,6 +38,7 @@ import {
   createTeamBody,
   setTeamMemberRoleBody,
   teamMemberParams,
+  teamAgentParams,
   teamParams,
   teamProjectListQuery,
   teamProjectParams,
@@ -65,6 +66,7 @@ import {
   setTeamMcp,
   getTeamProjectDefaults,
   setTeamProjectDefaults,
+  setTeamDefaultAgent,
   setTeamMemberRole,
   teamOwnsProject,
 } from './service';
@@ -285,6 +287,28 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       body: updateTeamProjectDefaultsBody,
       response: { 200: TeamProjectDefaultsResponse, ...errors(400, 401, 403, 404) },
       detail: { summary: "Set the team's default agents for new projects" },
+    },
+  )
+
+  .put(
+    '/teams/:teamId/project-defaults/agents/:agentId',
+    ({ params, membership }) => setTeamDefaultAgent(membership.teamId, params.agentId, true),
+    {
+      teamManager: true,
+      params: teamAgentParams,
+      response: { 200: TeamProjectDefaultsResponse, ...errors(401, 403, 404) },
+      detail: { summary: "Add an agent to the team's default agents for new projects" },
+    },
+  )
+
+  .delete(
+    '/teams/:teamId/project-defaults/agents/:agentId',
+    ({ params, membership }) => setTeamDefaultAgent(membership.teamId, params.agentId, false),
+    {
+      teamManager: true,
+      params: teamAgentParams,
+      response: { 200: TeamProjectDefaultsResponse, ...errors(401, 403, 404) },
+      detail: { summary: "Remove an agent from the team's default agents for new projects" },
     },
   )
 

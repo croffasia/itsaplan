@@ -163,9 +163,7 @@ export function AgentSheetForm({
   async function saveJoinsNewProjects(agentId: number) {
     if (!defaultIds || joinsNewProjects === null) return;
     if (joinsNewProjects === defaultIds.includes(agentId)) return;
-    await updateDefaults.mutateAsync(
-      joinsNewProjects ? [...defaultIds, agentId] : defaultIds.filter((id) => id !== agentId),
-    );
+    await updateDefaults.mutateAsync({ agentId, on: joinsNewProjects });
   }
 
   function merge(patch: Partial<AgentFormValue>) {

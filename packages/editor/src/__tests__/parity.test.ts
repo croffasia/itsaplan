@@ -53,6 +53,7 @@ const samples = [
   '[![linked](https://x.y/a.png)](https://x.y/p)\n\ntext <a href="/docs/1"><img src="https://x.y/b.png" width="120"></a> after [x ![in](https://x.y/c.png)](https://x.y)',
   '<p style="text-align: center">centered</p>\n\n<h2 style="text-align: right">right</h2>\n\n<span style="color: rgb(255, 0, 0)">red</span> <mark data-color="#ff0">hi</mark>',
   '<table><tr><th colspan="2">merged</th></tr><tr><td>a</td><td>b</td></tr></table>\n\n<div>raw <b>html</b></div>',
+  '> quote\n![i](https://x.y/i.png)<table><tr><td>a</td></tr></table>\n\ntext <b><table></table>',
   '<a href="javascript:alert(1)">bad</a> <a href="https://ok.y" target="_top">ok</a> <script>x</script>',
   '<div data-document-block="template" data-ref="12"></div>\n\nafter\n\n<div data-document-block="template" data-ref="13">\n\n# inner\n\ntext\n\n</div>\n\n<div data-document-block="Bad" data-ref="1"></div>',
 ];
@@ -60,6 +61,6 @@ const samples = [
 describe('markdownToDocumentJson', () => {
   for (const sample of samples)
     it(`reads ${JSON.stringify(sample.slice(0, 40))} as the web editor does`, () => {
-      expect(markdownToDocumentJson(sample, window)).toEqual(editorJson(sample));
+      expect(markdownToDocumentJson(sample)).toEqual(editorJson(sample));
     });
 });

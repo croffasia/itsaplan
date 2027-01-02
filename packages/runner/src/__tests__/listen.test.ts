@@ -147,6 +147,36 @@ describe('startListener', () => {
     expect(started).toEqual([1, 2]);
   });
 
+  it('replaces a waiting attempt in place without starting a running task twice', async () => {
+    let finish!: () => void;
+    const busy = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const seen: Run[] = [];
+    const only = agent('secret-a', {
+      run: async (r) => {
+        seen.push(r);
+        if (r.id === 1) await busy;
+      },
+    });
+    listener = await startListener(0, [only.value], () => {});
+    const send = (r: Run) => post(JSON.stringify({ event: 'agent.run', run: r }), 'secret-a');
+    const latest = { ...run(2), attempts: 3, prompt: 'replacement' };
+    try {
+      await send(run(1));
+      await send(run(2));
+      await send(run(3));
+      await send(latest);
+      await send({ ...run(2), attempts: 2 });
+      await send({ ...run(1), attempts: 2 });
+    } finally {
+      finish();
+    }
+    await listener.close();
+    listener = null;
+    expect(seen).toEqual([run(1), latest, run(3)]);
+  });
+
   it('waits for the tasks in flight when it closes', async () => {
     let finished = false;
     const only = agent('secret-a', {

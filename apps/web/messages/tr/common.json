@@ -118,6 +118,7 @@
     "toolOutput": "Çıktı",
     "thinking": "Düşünüyor…",
     "waitingForRunner": "Runner bekleniyor…",
+    "waitingForAgent": "Ajan bekleniyor…",
     "waitingToSend": "Gönderilmek üzere bekliyor",
     "removePending": "Mesajı kaldır",
     "title": "{agent} ile sohbet",
@@ -423,5 +424,21 @@
     "title": "Veriler yüklenemedi",
     "hint": "Bağlantınızı kontrol edip tekrar deneyin.",
     "retry": "Tekrar dene"
+  },
+  "timezonePicker": {
+    "placeholder": "Saat dilimi seçin",
+    "empty": "Saat dilimi bulunamadı.",
+    "groups": {
+      "America": "Amerika",
+      "Europe": "Avrupa",
+      "Africa": "Afrika",
+      "Asia": "Asya",
+      "Australia": "Avustralya",
+      "Pacific": "Pasifik",
+      "Atlantic": "Atlantik",
+      "Indian": "Hint Okyanusu",
+      "Antarctica": "Antarktika",
+      "Other": "Diğer"
+    }
   }
 }

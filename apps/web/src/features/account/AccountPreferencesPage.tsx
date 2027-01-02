@@ -19,13 +19,13 @@ import {
   PREFERENCE_DEFAULTS,
 } from '@/services/preferences.service';
 import { formatTimeOfDay } from '@/utils/timeOfDay';
+import TimezonePicker from '@/components/common/fields/TimezonePicker';
 import FullPageView from '@/components/common/page/FullPageView';
 import { Switch } from '@/components/ui/switch';
 import AccountPreferenceRow from './components/AccountPreferenceRow';
 import AccountSaveState from './components/AccountSaveState';
 import AccountPreferenceSelect from './components/preferences/AccountPreferenceSelect';
 import AccountPreferencesSection from './components/preferences/AccountPreferencesSection';
-import AccountPreferencesTimezone from './components/preferences/AccountPreferencesTimezone';
 import AccountPreferencesColorTheme from './components/preferences/AccountPreferencesColorTheme';
 import AccountHotkeys from './components/preferences/AccountHotkeys';
 import AccountPreferencesNav from './components/preferences/AccountPreferencesNav';
@@ -104,7 +104,7 @@ export default function AccountPreferencesPage() {
 
       <AccountPreferencesSection id="date-and-time" title={t('sections.dateAndTime')}>
         <AccountPreferenceRow label={t('timezone')} description={t('timezoneDescription')}>
-          <AccountPreferencesTimezone
+          <TimezonePicker
             value={prefs.timezone}
             onChange={(timezone) => save({ timezone })}
             disabled={disabled}

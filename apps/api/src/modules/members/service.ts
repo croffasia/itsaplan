@@ -413,12 +413,13 @@ async function countMembers(projectId: number, filters: MemberFilters = {}): Pro
 // How a member list is ordered. 'newest' is the members page, where who joined last is
 // what a reader checks after filling a project; 'owners' puts the owners in front of it,
 // for a reader whose first question is who runs the project. Both order in the database,
-// so a page past the first carries the same rule as the first.
+// so a page past the first carries the same rule as the first. Members added in one
+// transaction share createdAt, so the user id breaks the tie to keep page boundaries stable.
 type MemberOrder = 'newest' | 'owners';
 
 function memberOrderBy(order: MemberOrder) {
-  const newest = desc(projectMember.createdAt);
-  return order === 'owners' ? [desc(eq(projectMember.role, 'owner')), newest] : [newest];
+  const newest = [desc(projectMember.createdAt), desc(projectMember.userId)];
+  return order === 'owners' ? [desc(eq(projectMember.role, 'owner')), ...newest] : newest;
 }
 
 function selectMembers(projectId: number, filters: MemberFilters, order: MemberOrder) {

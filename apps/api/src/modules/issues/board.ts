@@ -32,7 +32,7 @@ export async function boardIssuesByProject(projects: ProjectRow[]) {
     preview: sql<{ publicId: string; s3Key: string } | null>`(
       SELECT json_build_object('publicId', a.public_id, 's3Key', a.s3_key)
       FROM ${issueAttachment} a
-      WHERE a.issue_id = ${issue.id}
+      WHERE a.issue_id = ${issue.id} AND NOT a.internal
         AND btrim(split_part(a.content_type, ';', 1)) ~* ${INLINE_IMAGE.source}
       ORDER BY a.created_at, a.id LIMIT 1)`,
   });

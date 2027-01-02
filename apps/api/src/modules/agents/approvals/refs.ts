@@ -18,6 +18,7 @@ import {
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { projectAccesses } from '#shared/access';
+import { PG_INT_MAX } from '#shared/lib';
 import { documentVisibleTo } from '#modules/documents/access';
 import { holdingIssuesOf } from '#modules/initiatives/access';
 import type { Caller } from './subjects';
@@ -67,7 +68,13 @@ const byId = {
       .select({ id: issueActivity.id, name: sql<string>`left(${issueActivity.body}, 200)` })
       .from(issueActivity)
       .innerJoin(issue, eq(issue.id, issueActivity.issueId))
-      .where(and(inArray(issueActivity.id, ids), inArray(issue.projectId, projects))),
+      .where(
+        and(
+          inArray(issueActivity.id, ids),
+          inArray(issue.projectId, projects),
+          eq(issueActivity.internal, false),
+        ),
+      ),
   document: (ids, { userId, teamId, projects }) =>
     db
       .select({ id: projectDocument.id, name: projectDocument.title })
@@ -142,6 +149,10 @@ function kindOf(argument: string, subject: string): keyof typeof byId | undefine
   return word && word in byId ? (word as keyof typeof byId) : undefined;
 }
 
+// Whether an argument can be the id of a row: a route may take any number.
+export const isRowId = (id: unknown): id is number =>
+  Number.isInteger(id) && Math.abs(id as number) <= PG_INT_MAX;
+
 export async function reachedProjects({ userId, boundProjectIds }: Caller): Promise<number[]> {
   const projectIds = boundProjectIds ?? undefined;
   return [...(await projectAccesses(userId, { projectIds })).keys()];
@@ -159,7 +170,7 @@ export async function argumentNames(
       let found: Named[] = [];
       const kind = kindOf(argument, subject);
       if (kind) {
-        const ids = values.filter((id): id is number => Number.isInteger(id));
+        const ids = values.filter(isRowId);
         if (ids.length > 0) found = await byId[kind](ids, reach);
       } else if (/[uU]serIds?$/.test(argument)) {
         const ids = values.filter((id): id is string => typeof id === 'string' && id !== '');

@@ -40,6 +40,7 @@ import {
   OwnedCycleGroupListResponse,
   OwnedCyclePageResponse,
   StartNextCycleResponse,
+  TeamTimezoneResponse,
   TransferCycleResponse,
   completedCyclesQuery,
   completedHomeCyclesQuery,
@@ -52,6 +53,7 @@ import {
   homeCycleGroupsQuery,
   homeVelocityQuery,
   listHomeCyclesQuery,
+  teamTimezoneBody,
   transferCycleBody,
   updateCycleBody,
   velocityQuery,
@@ -89,6 +91,7 @@ import {
   type CycleStatus,
 } from './service';
 import { createTeamCycle, previewModeChange, setTeamCycles } from './team-mode';
+import { setTeamTimezone } from './timezone';
 
 function projectIds(value?: string): number[] | null {
   if (value == null || value === '') return null;
@@ -306,7 +309,9 @@ export const cycleRoutes = new Elysia({
         summary: 'Create a cycle',
         description:
           'Create a cycle in a project. Its dates must not overlap another cycle of the ' +
-          'project. Refused while its team runs team cycles: use create_team_cycle.',
+          'project. A cycle created after its end date is a record of past work: it takes ' +
+          'issues, unfinished ones too, and they stay in it. Refused while its team runs team ' +
+          'cycles: use create_team_cycle.',
         ...requiresPermission(['cycles', 'create']),
         ...mcpTool('create_cycle'),
       },
@@ -328,9 +333,10 @@ export const cycleRoutes = new Elysia({
         summary: 'Create a team cycle',
         description:
           'Create a cycle of a team that runs team cycles. Any issue of its projects with ' +
-          'cycles on can join it. Its dates must not overlap another cycle of the team. Open ' +
-          'to owners and managers of the team, owners and admins of the workspace, and a role ' +
-          'that grants creating team cycles.',
+          'cycles on can join it. Its dates must not overlap another cycle of the team. A ' +
+          'cycle created after its end date is a record of past work: it takes issues, ' +
+          'unfinished ones too, and they stay in it. Open to owners and managers of the team, ' +
+          'owners and admins of the workspace, and a role that grants creating team cycles.',
         ...requiresPermission(['team_cycles', 'create']),
         ...mcpTool('create_team_cycle'),
       },
@@ -391,7 +397,7 @@ export const cycleRoutes = new Elysia({
       params: teamParams,
       body: cycleModeBody,
       teamMember: true,
-      response: { 200: CycleModeSwitchResponse, ...commonErrors },
+      response: { 200: CycleModeSwitchResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: "Switch the team's cycle mode",
         description:
@@ -400,6 +406,28 @@ export const cycleRoutes = new Elysia({
           'first team cycle and moves the open issues of the running project cycles into it; ' +
           'switching off takes the open issues off the running team cycle. Open to owners ' +
           'and managers of the team and owners and admins of its workspace.',
+      },
+    },
+  )
+
+  .put(
+    '/teams/:teamId/timezone',
+    async ({ params, body, user, request }) => {
+      await assertRunsTeamCycles(params.teamId, user, request.headers);
+      return setTeamTimezone(params.teamId, body.timezone);
+    },
+    {
+      params: teamParams,
+      body: teamTimezoneBody,
+      teamMember: true,
+      response: { 200: TeamTimezoneResponse, ...commonErrors },
+      detail: {
+        summary: "Set the team's timezone",
+        description:
+          'The team cycles and the cycles of its projects start, end and roll over at midnight ' +
+          'in this timezone. It applies to the running and upcoming cycles; a finished cycle ' +
+          'keeps the timezone it ended in. Open to owners and managers of the team and owners ' +
+          'and admins of its workspace.',
       },
     },
   )

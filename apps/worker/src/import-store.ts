@@ -41,7 +41,18 @@ import {
   parentLinkProblem,
   team,
 } from '@repo/db';
-import { and, eq, gt, inArray, isNull, isNotNull, or, sql, type Column } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  isNotNull,
+  or,
+  sql,
+  type Column,
+  type SQL,
+} from 'drizzle-orm';
 import { decryptSecret, type EncryptedSecret } from '@repo/crypto';
 import {
   putObject,
@@ -189,6 +200,7 @@ export async function saveImportJobCursor(
     .where(
       and(
         eq(importJob.id, job.id),
+        inArray(importJob.status, ['pending', 'paused']),
         eq(importJob.phase, job.phase),
         eq(importJob.cursor, job.cursor),
       ),
@@ -270,9 +282,11 @@ export async function reserveSourceNumbers(projectId: number, highest: number): 
 }
 
 // Terminal states clear the credential columns: nothing needs to read them
-// again once the job can no longer make progress.
-export async function completeImportJob(jobId: number): Promise<void> {
-  await db
+// again once the job can no longer make progress. Only pending jobs can finish:
+// an in-flight tick may save progress or a retry deadline during a pause, but
+// must leave the job resumable. No tick can overwrite a terminal outcome.
+export async function completeImportJob(jobId: number): Promise<boolean> {
+  const [updated] = await db
     .update(importJob)
     .set({
       status: 'completed',
@@ -283,11 +297,18 @@ export async function completeImportJob(jobId: number): Promise<void> {
       credentialIv: null,
       credentialAuthTag: null,
     })
-    .where(eq(importJob.id, jobId));
+    .where(and(eq(importJob.id, jobId), eq(importJob.status, 'pending')))
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
-export async function failImportJob(jobId: number, error: string): Promise<void> {
-  await db
+// Resume resets attempts. A failure from the previous retry budget must not
+// stop the resumed job even though its status is already pending again.
+export async function failImportJob(
+  job: Pick<ClaimedImportJob, 'id' | 'attempts'>,
+  error: string,
+): Promise<boolean> {
+  const [updated] = await db
     .update(importJob)
     .set({
       status: 'failed',
@@ -297,7 +318,15 @@ export async function failImportJob(jobId: number, error: string): Promise<void>
       credentialIv: null,
       credentialAuthTag: null,
     })
-    .where(eq(importJob.id, jobId));
+    .where(
+      and(
+        eq(importJob.id, job.id),
+        eq(importJob.status, 'pending'),
+        eq(importJob.attempts, job.attempts),
+      ),
+    )
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
 // A transient failure (rate limited, a network error, an unreachable
@@ -308,9 +337,9 @@ export async function retryImportJobLater(
   delayMs: number,
   error: string,
   countsAsAttempt: boolean,
-): Promise<void> {
+): Promise<boolean> {
   const delaySeconds = Math.max(1, Math.ceil(delayMs / 1000));
-  await db
+  const [updated] = await db
     .update(importJob)
     .set({
       ...(countsAsAttempt ? {} : { attempts: sql`greatest(${importJob.attempts} - 1, 0)` }),
@@ -318,7 +347,9 @@ export async function retryImportJobLater(
       lastError: error.slice(0, 500),
       updatedAt: new Date(),
     })
-    .where(eq(importJob.id, jobId));
+    .where(and(eq(importJob.id, jobId), inArray(importJob.status, ['pending', 'paused'])))
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
 export type ImportEntityType =
@@ -879,10 +910,12 @@ export async function createLocalCycleAndRecord(
 ): Promise<{ id: number; parallelTo: string | null } | null> {
   return db.transaction(async (tx) => {
     const [target] = await tx
-      .select({ teamId: team.id, teamCycles: team.teamCycles })
+      .select({ teamId: team.id, teamCycles: team.teamCycles, timezone: team.timezone })
       .from(project)
       .innerJoin(team, eq(team.id, project.teamId))
-      .where(eq(project.id, projectId));
+      .where(eq(project.id, projectId))
+      // As apps/api's createCycle does, so a change of the zone finds the new cycle.
+      .for('share', { of: team });
     const [existing] = await tx
       .select({ id: cycle.id })
       .from(cycle)
@@ -893,7 +926,7 @@ export async function createLocalCycleAndRecord(
             ? and(
                 eq(cycle.teamId, target!.teamId),
                 isNull(cycle.completedAt),
-                sql`${cycle.endDate} >= (now() at time zone 'utc')::date`,
+                sql`${cycle.endDate} >= (now() at time zone ${cycle.timezone})::date`,
               )
             : eq(cycle.projectId, projectId),
         ),
@@ -909,7 +942,7 @@ export async function createLocalCycleAndRecord(
         id: cycle.id,
         name: cycle.name,
         startDate: cycle.startDate,
-        endDate: sql<string>`coalesce((${cycle.completedAt} at time zone 'utc')::date - 1, ${cycle.endDate})::text`,
+        endDate: sql<string>`coalesce((${cycle.completedAt} at time zone ${cycle.timezone})::date - 1, ${cycle.endDate})::text`,
       })
       .from(cycle)
       .where(eq(cycle.projectId, projectId))
@@ -926,6 +959,7 @@ export async function createLocalCycleAndRecord(
         projectId,
         name: canonicalCycle.name,
         goal: canonicalCycle.goal ?? '',
+        timezone: target!.timezone ?? 'UTC',
         ...fit.dates,
       })
       .returning({ id: cycle.id });
@@ -1128,7 +1162,7 @@ async function sequenceNumberTaken(
 // reports and the status timeline read. The issue_status rows follow the source's own
 // history when it gave one; the open one is the issue's column. The source does not say
 // when an issue joined its cycle, so it joins at the cycle's start, or at its creation
-// when that is later.
+// when that is later. One created after the cycle ended joins now, as through the API.
 async function openIssueHistory(
   tx: ImportDbExecutor,
   issueId: number,
@@ -1162,14 +1196,16 @@ async function openIssueHistory(
     }),
   );
   if (cycleId === null) return;
-  const [planned] = await tx
-    .select({ startDate: cycle.startDate })
+  const midnight = (day: SQL) => sql`(${day})::timestamp at time zone ${cycle.timezone}`;
+  const created = sql`${createdAt.toISOString()}::timestamptz`;
+  const joined = tx
+    .select({
+      at: sql`case when ${created} >= ${midnight(sql`${cycle.endDate} + 1`)} then now()
+                   else greatest(${created}, ${midnight(sql`${cycle.startDate}`)}) end`,
+    })
     .from(cycle)
     .where(eq(cycle.id, cycleId));
-  const start = new Date(`${planned!.startDate}T00:00:00Z`);
-  await tx
-    .insert(issueCycle)
-    .values({ issueId, cycleId, enteredAt: start > createdAt ? start : createdAt });
+  await tx.insert(issueCycle).values({ issueId, cycleId, enteredAt: sql`(${joined})` });
 }
 
 export async function setIssueLabels(issueId: number, labelIds: number[]): Promise<void> {
@@ -1456,6 +1492,7 @@ export async function createLocalComment(
   bodyMarkdown: string,
   createdAt: Date,
   replyToId: number | null,
+  internal?: boolean,
 ): Promise<number> {
   const [existing] = await db
     .select({ id: issueActivity.id })
@@ -1482,6 +1519,7 @@ export async function createLocalComment(
       actorUserId: authorUserId,
       actorName: authorName,
       replyToId,
+      internal,
       createdAt,
     })
     .returning({ id: issueActivity.id });
@@ -1570,6 +1608,8 @@ export type NewLocalAttachment = {
   filename: string;
   contentType: string;
   bytes: Buffer;
+  // Only for a file of an issue.
+  internal?: boolean;
 } & AttachmentOwner;
 
 // The path text stores an attachment by, which the web serves through /media.
@@ -1719,7 +1759,7 @@ export async function createLocalAttachmentAndRecord(
       const [row] = onIssue
         ? await tx
             .insert(issueAttachment)
-            .values({ issueId: input.issueId, ...file })
+            .values({ issueId: input.issueId, internal: input.internal, ...file })
             .returning({ id: issueAttachment.id })
         : await tx
             .insert(initiativeAttachment)

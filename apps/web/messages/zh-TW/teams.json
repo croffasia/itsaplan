@@ -1109,6 +1109,9 @@
     "managerOnly": "由團隊擁有者和管理者以及工作區管理者變更。",
     "on": "開啟",
     "off": "關閉",
+    "timezone": "時區",
+    "timezoneHint": "週期在此時區的午夜開始和結束。",
+    "timezoneSaved": "時區已儲存",
     "pastKept": "已完成的週期保持不變。",
     "switchOn": {
       "title": "切換到團隊週期",

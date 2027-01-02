@@ -1,5 +1,5 @@
-import { db, issueType } from '@repo/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { db, issueType, project } from '@repo/db';
+import { and, eq, ne, sql } from 'drizzle-orm';
 
 // Data access for issue types. An issue type belongs to one project. Deleting a
 // type sets type_id NULL on its issues and cascades to its type-scoped custom
@@ -28,6 +28,31 @@ export function mapIssueType(row: typeof issueType.$inferSelect): IssueTypeRow {
   };
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Taken before a write that sets isDefault, so two requests that each set a different default run
+// one after the other instead of each holding an issue_type row the other needs.
+async function lockProjectTypes(tx: Tx, projectId: number): Promise<void> {
+  await tx
+    .select({ id: project.id })
+    .from(project)
+    .where(eq(project.id, projectId))
+    .for('no key update');
+}
+
+async function clearOtherDefaults(tx: Tx, projectId: number, keepId: number): Promise<void> {
+  await tx
+    .update(issueType)
+    .set({ isDefault: false })
+    .where(
+      and(
+        eq(issueType.projectId, projectId),
+        ne(issueType.id, keepId),
+        eq(issueType.isDefault, true),
+      ),
+    );
+}
+
 export async function listIssueTypes(projectId: number): Promise<IssueTypeRow[]> {
   const rows = await db
     .select()
@@ -44,22 +69,26 @@ export async function createIssueType(input: {
   color?: string;
   isDefault?: boolean;
 }): Promise<IssueTypeRow> {
-  const [{ pos }] = await db
-    .select({ pos: sql<number>`COALESCE(MAX(${issueType.position}), -1) + 1` })
-    .from(issueType)
-    .where(eq(issueType.projectId, input.projectId));
-  const [row] = await db
-    .insert(issueType)
-    .values({
-      projectId: input.projectId,
-      name: input.name,
-      icon: input.icon ?? '',
-      color: input.color ?? '#6b7280',
-      isDefault: input.isDefault ?? false,
-      position: Number(pos),
-    })
-    .returning();
-  return mapIssueType(row);
+  return db.transaction(async (tx) => {
+    if (input.isDefault) await lockProjectTypes(tx, input.projectId);
+    const [{ pos }] = await tx
+      .select({ pos: sql<number>`COALESCE(MAX(${issueType.position}), -1) + 1` })
+      .from(issueType)
+      .where(eq(issueType.projectId, input.projectId));
+    const [row] = await tx
+      .insert(issueType)
+      .values({
+        projectId: input.projectId,
+        name: input.name,
+        icon: input.icon ?? '',
+        color: input.color ?? '#6b7280',
+        isDefault: input.isDefault ?? false,
+        position: Number(pos),
+      })
+      .returning();
+    if (input.isDefault) await clearOtherDefaults(tx, input.projectId, row.id);
+    return mapIssueType(row);
+  });
 }
 
 export async function getIssueTypeById(id: number): Promise<IssueTypeRow | null> {
@@ -83,8 +112,12 @@ export async function updateIssueType(
     const rows = await db.select().from(issueType).where(scope);
     return rows[0] ? mapIssueType(rows[0]) : null;
   }
-  const [row] = await db.update(issueType).set(set).where(scope).returning();
-  return row ? mapIssueType(row) : null;
+  return db.transaction(async (tx) => {
+    if (patch.isDefault) await lockProjectTypes(tx, projectId);
+    const [row] = await tx.update(issueType).set(set).where(scope).returning();
+    if (row && patch.isDefault) await clearOtherDefaults(tx, projectId, id);
+    return row ? mapIssueType(row) : null;
+  });
 }
 
 // Scoped to projectId: an id outside the project deletes nothing.

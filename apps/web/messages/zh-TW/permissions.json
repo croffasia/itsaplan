@@ -3,6 +3,9 @@
   "canView": "可檢視",
   "resources": {
     "work_items": "工作項目",
+    "comments": "留言",
+    "internal_comments": "內部留言",
+    "attachments": "附件",
     "initiatives": "計畫",
     "global_initiatives": "全域計畫",
     "cycles": "週期",

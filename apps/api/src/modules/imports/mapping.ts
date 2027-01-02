@@ -1,5 +1,5 @@
 import type { ParsedSheet } from '#modules/chat-attachments/parse';
-import { PRIORITIES } from '#shared/schemas';
+import { isCalendarDay, PRIORITIES } from '#shared/schemas';
 
 // The column mapping an agent saves: which spreadsheet header feeds which issue
 // field. Rows are never stored with the mapping — the confirm step re-reads the
@@ -117,16 +117,21 @@ function cellFor(header: string, parsed: ParsedSheet): string[] {
   return parsed.rows.map((row) => row[index] ?? '');
 }
 
-// A date is accepted as YYYY-MM-DD or anything Date.parse reads as a day; stored
-// as the bare date the issue's date columns carry.
+// A date is accepted as YYYY-MM-DD, DD/MM/YYYY, DD.MM.YYYY or anything Date.parse reads as a day;
+// stored as the bare date the issue's date columns carry. Every result is checked as a
+// calendar day, because the database refuses 2026-02-30 or year 10000 on confirm.
 function parseDateCell(value: string): string | null {
   const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  if (iso) return calendarDay(`${iso[1]}-${iso[2]}-${iso[3]}`);
   const dmy = value.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
-  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  if (dmy) return calendarDay(`${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`);
   const time = Date.parse(value);
-  if (!Number.isNaN(time)) return new Date(time).toISOString().slice(0, 10);
+  if (!Number.isNaN(time)) return calendarDay(new Date(time).toISOString().slice(0, 10));
   return null;
+}
+
+function calendarDay(day: string): string | null {
+  return isCalendarDay(day) ? day : null;
 }
 
 export function validateMapping(input: unknown): ImportMapping {

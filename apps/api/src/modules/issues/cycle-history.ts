@@ -1,7 +1,7 @@
 import { db, cycle, issueCycle } from '@repo/db';
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, max, or, sql, type SQL } from 'drizzle-orm';
 import { iso } from '#shared/lib';
-import { cycleStatus, type CycleStatus } from '#modules/cycles/service';
+import { ENDS_AT, MADE_AFTER_END, cycleStatus, type CycleStatus } from '#modules/cycles/service';
 
 // The cycles an issue was planned into, kept in issue_cycle. issue.cycle_id holds
 // only the current one, and the change log records cycle names rather than ids, so
@@ -19,6 +19,19 @@ export interface IssueCycleRow {
   leftAt: string | null;
 }
 
+const onCycle = (issueId: number, cycleId: number) =>
+  and(eq(issueCycle.issueId, issueId), eq(issueCycle.cycleId, cycleId));
+
+// Whether the cycle was created after its end, so it takes issues although it has finished.
+const ofPastCycle = (cycleId: number, when?: SQL) =>
+  inArray(
+    issueCycle.cycleId,
+    db
+      .select({ id: cycle.id })
+      .from(cycle)
+      .where(and(eq(cycle.id, cycleId), MADE_AFTER_END, when)),
+  );
+
 // Call this from every write that changes issue.cycle_id. A cycle delete needs no
 // call — its records go with it.
 export async function recordCycleChange(
@@ -28,22 +41,34 @@ export async function recordCycleChange(
 ): Promise<void> {
   if (before === after) return;
   if (before !== null) {
+    const held = and(onCycle(issueId, before), isNull(issueCycle.leftAt));
+    // Taking an issue off a past cycle undoes adding it there. One that moves on to another
+    // cycle, or was in it while it ran, stays in its report.
+    if (after === null) {
+      await db
+        .delete(issueCycle)
+        .where(and(held, ofPastCycle(before, sql`${issueCycle.enteredAt} >= ${ENDS_AT}`)));
+    }
     await db
       .update(issueCycle)
       .set({ leftAt: sql`now()` })
-      .where(
-        and(
-          eq(issueCycle.issueId, issueId),
-          eq(issueCycle.cycleId, before),
-          isNull(issueCycle.leftAt),
-        ),
-      );
+      .where(held);
   }
-  if (after !== null) {
-    // An open record for this pair already exists when the issue moved back onto a
-    // cycle it never left in the table.
-    await db.insert(issueCycle).values({ issueId, cycleId: after }).onConflictDoNothing();
-  }
+  if (after === null) return;
+  // A second stretch over the end of a past cycle would count the issue twice.
+  const last = db
+    .select({ id: max(issueCycle.id) })
+    .from(issueCycle)
+    .where(onCycle(issueId, after));
+  const back = await db
+    .update(issueCycle)
+    .set({ leftAt: null })
+    .where(and(eq(issueCycle.id, last), ofPastCycle(after)))
+    .returning({ id: issueCycle.id });
+  if (back.length > 0) return;
+  // An open record for this pair already exists when the issue moved back onto a
+  // cycle it never left in the table.
+  await db.insert(issueCycle).values({ issueId, cycleId: after }).onConflictDoNothing();
 }
 
 // The cycles an issue was in, oldest first: the stretches it was still holding when
@@ -59,6 +84,7 @@ export async function listIssueCycles(issueId: number): Promise<IssueCycleRow[]>
       startDate: cycle.startDate,
       endDate: cycle.endDate,
       completedAt: cycle.completedAt,
+      timezone: cycle.timezone,
       enteredAt: issueCycle.enteredAt,
       leftAt: issueCycle.leftAt,
     })
@@ -67,12 +93,11 @@ export async function listIssueCycles(issueId: number): Promise<IssueCycleRow[]>
     .where(
       and(
         eq(issueCycle.issueId, issueId),
-        // Compared in UTC, the zone a cycle's dates are read in everywhere else. A
-        // cycle covers its end date, so it ends the day after — unless it was
-        // finished early, which ended it at that moment.
+        // A cycle covers its end date in its own time zone, so it ends the day after —
+        // unless it was finished early, which ended it at that moment.
         or(
           isNull(issueCycle.leftAt),
-          sql`${issueCycle.leftAt} >= coalesce(${cycle.completedAt}, (${cycle.endDate} + interval '1 day') at time zone 'utc')`,
+          sql`${issueCycle.leftAt} >= coalesce(${cycle.completedAt}, (${cycle.endDate} + interval '1 day') at time zone ${cycle.timezone})`,
         ),
       ),
     )
@@ -91,7 +116,7 @@ export async function listIssueCycles(issueId: number): Promise<IssueCycleRow[]>
       name: r.name,
       startDate: r.startDate,
       endDate: r.endDate,
-      status: cycleStatus(r.startDate, r.endDate, r.completedAt),
+      status: cycleStatus(r),
       enteredAt: iso(r.enteredAt),
       leftAt: r.leftAt ? iso(r.leftAt) : null,
     });

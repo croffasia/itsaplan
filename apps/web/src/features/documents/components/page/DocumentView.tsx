@@ -68,6 +68,7 @@ export default function DocumentView({
       qk.documentAssets(spaceKey, documentId),
       qk.documentComments(spaceKey, documentId),
       qk.documentIssueLinks(spaceKey, documentId),
+      qk.documentSpaceSettings(spaceKey),
     ],
   });
 

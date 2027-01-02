@@ -3,6 +3,9 @@
   "canView": "Görüntüleyebilir",
   "resources": {
     "work_items": "İş maddeleri",
+    "comments": "Yorumlar",
+    "internal_comments": "Dahili yorumlar",
+    "attachments": "Ekler",
     "initiatives": "Girişimler",
     "global_initiatives": "Genel girişimler",
     "cycles": "Döngüler",

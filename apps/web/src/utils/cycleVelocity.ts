@@ -20,7 +20,11 @@ export function velocityAverages(cycles: VelocityCycle[], unit: keyof CycleCount
     planned: planned / count,
     done: done / count,
     movedOn: sum((cycle) => cycle.movedOn) / count,
-    doneOfPlanned: planned > 0 ? done / planned : null,
+    // Older API responses lack the intersection. Total throughput can include late additions.
+    doneOfPlanned:
+      planned > 0 && recent.every((cycle) => cycle.completedPlanned != null)
+        ? sum((cycle) => cycle.completedPlanned) / planned
+        : null,
   };
 }
 

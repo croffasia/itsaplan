@@ -95,9 +95,12 @@ export default function IssueDetailContent({
       ? { ...activityView, tab: 'all' as const }
       : activityView;
   const canEdit = permissions.can('work_items', 'edit');
-  const images = useIssueImages(issueId, canEdit);
+  const canAttach = permissions.can('attachments', 'create');
+  const canEditFiles = permissions.can('attachments', 'edit');
+  const editorUpload = canAttach ? uploadFile : undefined;
+  const images = useIssueImages(issueId, canEditFiles);
   const features = useProjectFeatures();
-  useFilePaste(canEdit && issue ? (files) => void attachFiles(files) : null);
+  useFilePaste(canEdit && canAttach && issue ? (files) => void attachFiles(files) : null);
   const { visit } = useRecentIssues(project.project.ref);
   const loadedId = issue?.id;
   useEffect(() => {
@@ -186,7 +189,7 @@ export default function IssueDetailContent({
           key={editorKey}
           editable={canEdit}
           onReady={setDescEditor}
-          uploadFile={uploadFile}
+          uploadFile={editorUpload}
           imageAttachments={imageAttachments}
           mentions={textMentions}
           imageActions={images.actions}
@@ -201,7 +204,7 @@ export default function IssueDetailContent({
         <IssueAttachmentViewer
           issueId={issueId}
           attachment={images.opened.attachment}
-          editable={canEdit}
+          editable={canEditFiles}
           editing={images.opened.editing}
           onClose={images.close}
         />
@@ -218,7 +221,7 @@ export default function IssueDetailContent({
               current={current}
               assignees={project.assignees}
               saveKey={fieldSaveKey(def.id, current)}
-              uploadFile={uploadFile}
+              uploadFile={editorUpload}
               imageAttachments={imageAttachments}
               onSetField={setField}
               readOnly={!canEdit}
@@ -271,7 +274,7 @@ export default function IssueDetailContent({
       onPatch={patch}
       onSetField={setField}
       onToggleLabel={toggleLabel}
-      uploadFile={uploadFile}
+      uploadFile={editorUpload}
       imageAttachments={imageAttachments}
       watchers={issue.watchers}
       readOnly={!canEdit}
@@ -434,7 +437,7 @@ export default function IssueDetailContent({
         onPatch={patch}
         onSetField={setField}
         onToggleLabel={toggleLabel}
-        uploadFile={uploadFile}
+        uploadFile={editorUpload}
         imageAttachments={imageAttachments}
         watchers={issue.watchers}
         readOnly={!canEdit}

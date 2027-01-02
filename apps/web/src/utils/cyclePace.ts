@@ -1,6 +1,6 @@
 import type { Cycle, CycleReport } from '@/lib/api/endpoints/cycles';
 import { addDays, daysBetween, toDateStr } from '@/utils/dates';
-import { cycleSpan } from './cycleDates';
+import { cycleSpan, cycleToday } from './cycleDates';
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
@@ -12,7 +12,7 @@ function paceShareAt(day: number, lastDay: number): number {
 }
 
 // How much of its scope a cycle should have done by `today`, from 0 to 1.
-export function paceShare(cycle: Cycle, today = new Date()): number {
+export function paceShare(cycle: Cycle, today = cycleToday(cycle)): number {
   const span = cycleSpan(cycle);
   if (!span) return 0;
   return paceShareAt(daysBetween(span.start, today), daysBetween(span.start, span.end));

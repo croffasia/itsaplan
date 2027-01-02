@@ -1109,6 +1109,9 @@
     "managerOnly": "Bunu takım sahipleri ve yöneticileri ile çalışma alanı yöneticileri değiştirir.",
     "on": "Açık",
     "off": "Kapalı",
+    "timezone": "Saat dilimi",
+    "timezoneHint": "Döngüler bu saat diliminde gece yarısı başlar ve biter.",
+    "timezoneSaved": "Saat dilimi kaydedildi",
     "pastKept": "Biten döngüler olduğu gibi kalır.",
     "switchOn": {
       "title": "Takım döngülerine geç",

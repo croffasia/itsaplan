@@ -1109,6 +1109,9 @@
     "managerOnly": "Teaminhaber, Teammanager und Workspace-Manager ändern dies.",
     "on": "An",
     "off": "Aus",
+    "timezone": "Zeitzone",
+    "timezoneHint": "Zyklen beginnen und enden um Mitternacht in dieser Zeitzone.",
+    "timezoneSaved": "Zeitzone gespeichert",
     "pastKept": "Abgeschlossene Zyklen bleiben unverändert.",
     "switchOn": {
       "title": "Zu Teamzyklen wechseln",

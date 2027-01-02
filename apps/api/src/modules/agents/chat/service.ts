@@ -320,14 +320,28 @@ export async function takeNextMessage(agent: RunnerAgent): Promise<ClaimedChat |
 
 // Fails the answers an agent whose team is in a locked workspace has not started instead of
 // handing them out, as its runs are (takeNextRun), and says whether it did. One it is writing
-// goes on, as a run under way does.
+// goes on, as a run under way does. One whose lease ran out has no runner left on it, and
+// no claim takes it again while the workspace is locked.
 async function failLockedMessages(agent: RunnerAgent): Promise<boolean> {
   const lockReason = await teamLockReason(agent.teamId);
   if (lockReason === null) return false;
+  const failed = { status: 'failed' as const, lastError: lockReason, finishedAt: new Date() };
   await db
     .update(agentChatMessage)
-    .set({ status: 'failed', lastError: lockReason, finishedAt: new Date() })
+    .set(failed)
     .where(and(eq(agentChatMessage.agentId, agent.id), eq(agentChatMessage.status, 'pending')));
+  const abandoned = await db
+    .update(agentChatMessage)
+    .set(failed)
+    .where(
+      and(
+        eq(agentChatMessage.agentId, agent.id),
+        eq(agentChatMessage.status, 'streaming'),
+        sql`${agentChatMessage.nextAttemptAt} <= now()`,
+      ),
+    )
+    .returning({ id: agentChatMessage.id });
+  await writeChatTraces(abandoned.map((row) => row.id));
   return true;
 }
 

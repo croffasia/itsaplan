@@ -118,6 +118,7 @@
     "toolOutput": "Ответ",
     "thinking": "Думает…",
     "waitingForRunner": "Ждём раннер…",
+    "waitingForAgent": "Ждём агента…",
     "waitingToSend": "Ждёт отправки",
     "removePending": "Удалить сообщение",
     "title": "Чат с {agent}",
@@ -423,5 +424,21 @@
     "title": "Не удалось загрузить данные",
     "hint": "Проверьте соединение и попробуйте ещё раз.",
     "retry": "Попробовать ещё раз"
+  },
+  "timezonePicker": {
+    "placeholder": "Выберите часовой пояс",
+    "empty": "Часовые пояса не найдены.",
+    "groups": {
+      "America": "Америка",
+      "Europe": "Европа",
+      "Africa": "Африка",
+      "Asia": "Азия",
+      "Australia": "Австралия",
+      "Pacific": "Тихий океан",
+      "Atlantic": "Атлантика",
+      "Indian": "Индийский океан",
+      "Antarctica": "Антарктида",
+      "Other": "Другое"
+    }
   }
 }

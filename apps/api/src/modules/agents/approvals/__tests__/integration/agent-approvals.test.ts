@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { agentApproval, agentRun, db, notificationDelivery, user } from '@repo/db';
 import { asc, eq, sql } from 'drizzle-orm';
+import { setWorkspaceLocks } from '#shared/workspace-locks';
 import { createAgent, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
 import {
   apiKeyApi,
@@ -532,6 +533,20 @@ describe('agent approvals', () => {
     expect(decided.data).toMatchObject({ status: 'approved' });
   });
 
+  it('counts the requests of one issue that the caller can open', async () => {
+    const { asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    await askToDelete(apiKey, issueId);
+    await askToDelete(apiKey, await addIssue(asOwner, 'Other'));
+    const count = (api: Api) => api['agent-approvals'].count.get({ query: { issueId } });
+
+    expect((await count(asOwner)).data).toMatchObject({ all: 1, total: 1 });
+    const { api: asReader } = await joinProject(asOwner, 'MKT', { name: 'Reader' });
+    expect((await count(asReader)).data).toEqual({ mine: 0, all: 0, total: 0 });
+    const stranger = authedApi((await signUpTestUser()).cookie);
+    expect((await count(stranger)).status).toBe(403);
+  });
+
   it('is closed to its assignee once they left the project', async () => {
     const { asOwner, issueId } = await setup();
     const { apiKey } = await externalAgent(asOwner);
@@ -629,6 +644,42 @@ describe('agent approvals', () => {
       [owner.email, 'Needs your approval: Delete an issue - MKT-1 Fix login'],
       [owner.email, 'Needs your approval: Delete an issue - MKT-2 Gone'],
     ]);
+  });
+
+  it('names whose internal comment a call is about only to a person who reads those', async () => {
+    const { asOwner, teamId, issueId } = await setup();
+    await askFirst(asOwner, teamId, ['add_comment_reaction']);
+    const { apiKey } = await externalAgent(asOwner);
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Client',
+      permissions: { work_items: { read: true }, comments: { create: true } },
+    });
+    const client = await joinProject(asOwner, 'MKT', { roleId: role.data!.id });
+    const mate = await joinProject(asOwner, 'MKT', { name: 'Mate' });
+    const secret = await asOwner
+      .issues({ issueId })
+      .comments.post({ body: 'Secret', internal: true });
+    await mcpRpc(apiKey, 'tools/call', {
+      name: 'add_comment_reaction',
+      arguments: { commentId: secret.data!.id, emoji: '👀' },
+    });
+    const [request] = await openRequests(asOwner);
+    await turnMailOn(asOwner);
+    for (const api of [asOwner, client.api, mate.api]) await emailRequests(api);
+    await db.delete(notificationDelivery);
+
+    // Whom the letter goes to counts, not whom the agent that caused it works for.
+    for (const { userId } of [client, mate]) {
+      await actFor({ initiator: client.userId, runId: null }, () =>
+        asOwner['agent-approvals']({ approvalId: request.id }).assignee.put({ userId }),
+      );
+    }
+    const sent = new Map(
+      (await outbox()).map(({ recipient, payload }) => [recipient, payload.subject]),
+    );
+    expect(sent.get(mate.email)).toContain(' - Owner');
+    expect(sent.get(client.email)).toBeString();
+    expect(sent.get(client.email)).not.toContain(' - ');
   });
 
   it('is not left with a deactivated person', async () => {
@@ -915,6 +966,76 @@ describe('agent approvals', () => {
     expect((await stranger['agent-approvals'].get({ query: { issueId } })).status).toBe(403);
   });
 
+  it('names the internal comment that tells of it only to who reads those', async () => {
+    const { asOwner, issueId } = await setup();
+    const { agent, apiKey } = await externalAgent(asOwner);
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Client',
+      permissions: { work_items: { read: true }, comments: { create: true } },
+    });
+    const client = await joinProject(asOwner, 'MKT', { roleId: role.data!.id });
+    const runId = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      issueId,
+      sourceActivityId: null,
+      prompt: 'Clean up',
+    });
+    await apiKeyApi(apiKey)['agent-runs'].claim.post();
+    const call = (name: string, args: object) =>
+      mcpRpc(
+        apiKey,
+        'tools/call',
+        { name, arguments: args },
+        { 'x-itsaplan-run-id': String(runId) },
+      );
+    await call('delete_issue', { issueId });
+    await call('add_comment', { issueId, body: 'I asked to delete it', internal: true });
+    const [{ id: approvalId }] = await openRequests(asOwner);
+    await asOwner['agent-approvals']({ approvalId }).assignee.put({ userId: client.userId });
+
+    const [asked] = await openRequests(client.api);
+    expect(asked).toMatchObject({ args: { issueId }, runId, commentId: null });
+    const { items } = (await asOwner.issues({ issueId }).feed.get()).data!;
+    const comment = items.find(({ kind }) => kind === 'comment')!;
+    expect((await openRequests(asOwner))[0].commentId).toBe(String(comment.id));
+  });
+
+  it("is outlined under an issue's comment in its initiative's discussion", async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { agent, apiKey } = await externalAgent(asOwner);
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const initiativeId = (await project.initiatives.post({ title: 'Launch' })).data!.id;
+    await asOwner.issues({ issueId }).patch({ initiativeId });
+    const runId = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      issueId,
+      sourceActivityId: null,
+      requestedByUserId: owner.userId,
+      prompt: 'Clean up',
+    });
+    await apiKeyApi(apiKey)['agent-runs'].claim.post();
+    const headers = { 'x-itsaplan-run-id': String(runId) };
+    const call = (name: string, args: object) =>
+      mcpRpc(apiKey, 'tools/call', { name, arguments: args }, headers);
+    await call('delete_issue', { issueId: await addIssue(asOwner, 'Secret plan') });
+    await call('add_comment', { issueId, body: 'I sent a request' });
+    const onInitiative = (api: Api) => api['agent-approvals'].get({ query: { initiativeId } });
+
+    const { api: asReader } = await joinProject(asOwner, 'MKT', { name: 'Reader' });
+    const [outlined] = (await onInitiative(asReader)).data!.items;
+    expect(outlined).toMatchObject({ canOpen: false, args: {}, subject: null });
+    expect(outlined.commentId).toBeString();
+    expect(JSON.stringify(outlined)).not.toContain('Secret plan');
+
+    await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+    const { api: asOther } = await joinProject(asOwner, 'OPS', { name: 'Other' });
+    const other = await onInitiative(asOther);
+    expect(other.status).toBe(200);
+    expect(other.data!.items).toEqual([]);
+  });
+
   it('of a run on a private page offers no decision to who cannot open it', async () => {
     const { asOwner, issueId } = await setup();
     const { agent, apiKey } = await externalAgent(asOwner);
@@ -989,6 +1110,32 @@ describe('agent approvals', () => {
     expect(await chatDecisions(work.threadId)).toContain('Approved by Owner and done');
   });
 
+  it('tells people an approved call of a chat that never answered was cut off', async () => {
+    const { owner, asOwner, issueId } = await setup();
+    const { apiKey } = await externalAgent(asOwner);
+    const work = { initiator: owner.userId, runId: null, threadId: 'chat-cut-off' };
+    await actFor(work, () => apiKeyApi(apiKey).issues({ issueId }).delete());
+    const [request] = await openRequests(asOwner);
+    // The api stopped while the approved call ran, so no answer was ever written.
+    const decide = (minutesAgo: number) =>
+      db
+        .update(agentApproval)
+        .set({
+          status: 'approved',
+          decidedByUserId: owner.userId,
+          decidedAt: new Date(Date.now() - minutesAgo * 60_000),
+        })
+        .where(eq(agentApproval.id, request.id));
+    const read = async () =>
+      (await asOwner['agent-approvals']({ approvalId: request.id }).get()).data!;
+
+    await decide(1);
+    expect(await read()).toMatchObject({ status: 'approved', result: null, isCutOff: false });
+    await decide(20);
+    expect(await read()).toMatchObject({ status: 'approved', result: null, isCutOff: true });
+    expect(await chatDecisions(work.threadId)).toContain('but it was cut off');
+  });
+
   it('of a chat is told to the agent with the next message', async () => {
     await setTestJobSettings({ agentChat: { claimWaitMs: 50, claimPollMs: 10 } });
     const { owner, asOwner, issueId } = await setup();
@@ -1018,6 +1165,37 @@ describe('agent approvals', () => {
     expect(next.prompt).toContain('Rejected by Owner. It was not done.');
     expect(next.prompt).toContain('Archive it instead');
     expect(next.prompt).toContain('Go on');
+  });
+
+  it('of a chat is canceled with the chat and can no longer be approved', async () => {
+    await setTestJobSettings({ agentChat: { claimWaitMs: 50, claimPollMs: 10 } });
+    const { asOwner, issueId } = await setup();
+    const { agent, apiKey } = await externalAgent(asOwner);
+    const asRunner = apiKeyApi(apiKey);
+    const withAgent = asOwner.projects({ projectKey: 'MKT' })['ai-agents']({ agentId: agent.id });
+
+    const { threadId } = (await withAgent.chat.post({ prompt: 'Delete the login issue' })).data!;
+    const answer = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await mcpRpc(
+      apiKey,
+      'tools/call',
+      { name: 'delete_issue', arguments: { issueId } },
+      { 'x-itsaplan-run-id': `chat-${answer.id}` },
+    );
+    await asRunner['agent-chats']({ messageId: answer.id }).result.post({ status: 'success' });
+    const [request] = await openRequests(asOwner);
+    expect(request).toMatchObject({ status: 'pending', runId: null });
+
+    expect((await withAgent.threads({ threadId }).delete()).status).toBe(204);
+
+    expect(await openRequests(asOwner)).toEqual([]);
+    const read = await asOwner['agent-approvals']({ approvalId: request.id }).get();
+    expect(read.data).toMatchObject({ status: 'canceled', canDecide: false });
+    const approved = await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+      approve: true,
+    });
+    expect(approved.status as number).toBe(409);
+    expect(await issueStatus(asOwner, issueId)).toBe(200);
   });
 
   describe('of a run', () => {
@@ -1118,6 +1296,21 @@ describe('agent approvals', () => {
       ]);
     });
 
+    it('takes what a run steered from outside the team asked for with it when it is deleted', async () => {
+      const { asOwner, issueId } = await setup();
+      const { agent, apiKey } = await externalAgent(asOwner);
+      for (const openOnly of [true, false]) {
+        const runId = await externalRun(agent);
+        await db.update(agentRun).set({ openOnly }).where(eq(agentRun.id, runId));
+        await askInRun(apiKey, runId, issueId);
+        await db.delete(agentRun).where(eq(agentRun.id, runId));
+        const again = await askInRun(apiKey, runId, issueId);
+        expect(again.content[0].text).toContain('This run was stopped');
+      }
+      const { items } = (await asOwner['agent-approvals'].get({ query: {} })).data!;
+      expect(items.map(({ status }) => status)).toEqual(['pending', 'canceled']);
+    });
+
     it('is one for each run that asks for the same', async () => {
       const { asOwner, issueId } = await setup();
       const { agent, apiKey } = await externalAgent(asOwner);
@@ -1143,7 +1336,7 @@ describe('agent approvals', () => {
       expect((await runs())[1]).toMatchObject({ parentRunId: runId, issueId: null });
     });
 
-    async function runThatAsks() {
+    async function setupInternalAgent() {
       const { owner, asOwner, issueId } = await setup();
       issueToDelete = await addIssue(asOwner, 'Old one');
       const created = await createAgent(asOwner, 'MKT', {
@@ -1157,7 +1350,11 @@ describe('agent approvals', () => {
         }),
         model: 'any-model',
       });
-      const agent = created.data!.agent;
+      return { owner, asOwner, issueId, agent: created.data!.agent };
+    }
+
+    async function runThatAsks() {
+      const { owner, asOwner, issueId, agent } = await setupInternalAgent();
       const runId = await enqueueAgentRun({
         agentId: agent.id,
         projectId: agent.projects[0].id,
@@ -1191,6 +1388,50 @@ describe('agent approvals', () => {
       expect(await runDecisions(next[0].id)).toContain(
         'Approved by Owner, but it was cut off. Check whether it was done.',
       );
+    });
+
+    it('does not requeue an internal schedule follow-up after a workspace lock refuses it', async () => {
+      const { owner, asOwner, agent } = await setupInternalAgent();
+      const schedules = asOwner.projects({ projectKey: 'MKT' })['agent-schedules'];
+      const scheduleId = (
+        await schedules.post({
+          agentId: agent.id,
+          name: 'Triage',
+          prompt: 'Clean up the old issues',
+          cron: '0 9 * * *',
+        })
+      ).data!.id;
+      const runId = (await schedules({ scheduleId }).run.post()).data!.runId;
+      await processAgentRuns();
+      const [request] = await openRequests(asOwner);
+      const decision = await asOwner['agent-approvals']({ approvalId: request.id }).decision.post({
+        approve: false,
+      });
+      expect(decision.status).toBe(200);
+      const [, next] = await runs();
+      expect(next).toMatchObject({
+        parentRunId: runId,
+        scheduleId,
+        trigger: 'approval',
+        status: 'pending',
+      });
+
+      // If the poller deletes the follow-up, the old decision is due for recovery.
+      await db
+        .update(agentApproval)
+        .set({ decidedAt: new Date(Date.now() - 20 * 60_000) })
+        .where(eq(agentApproval.id, request.id));
+      setWorkspaceLocks({ locked: () => new Set([owner.workspaceId!]), message: 'Locked' });
+      try {
+        await processAgentRuns();
+        await continueInterruptedRuns();
+        const [, ...followUps] = await runs();
+        expect(followUps).toEqual([
+          expect.objectContaining({ id: next.id, status: 'failed', lastError: 'Locked' }),
+        ]);
+      } finally {
+        setWorkspaceLocks();
+      }
     });
 
     it('goes on in a run that is told the decision', async () => {

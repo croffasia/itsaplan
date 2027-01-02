@@ -48,6 +48,7 @@ const DocumentSummaryResponse = t.Object({
   ),
   isFavorite: t.Boolean(),
   archivedAt: t.Nullable(t.String()),
+  archivedByUserId: t.Nullable(t.String({ description: 'Who archived the page.' })),
   position: t.Number(),
   version: t.Number(),
   ownerUserId: t.Nullable(t.String()),

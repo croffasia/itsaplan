@@ -10,6 +10,7 @@ import { assignableMembers, newIssueInput, type NewIssueDefaults } from '@/utils
 import { parseDate } from '@/utils/dates';
 import { ISSUE_TITLE_MAX } from '@/utils/issueTitle';
 import { cn } from '@/lib/utils';
+import { viewerCan } from '@/utils/permissions';
 import { useSession } from '@/lib/auth-client';
 import { useCreateIssue, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import { fieldDefsForType } from '@/utils/fieldDefs';
@@ -85,7 +86,7 @@ export default function NewIssueModal({
   defaults: NewIssueDefaults;
   initialFiles?: File[];
   // Why this issue cannot be created in this project. Shown in the form and blocks it.
-  refusal?: (hasFiles: boolean) => string | null;
+  refusal?: string | null;
   beforeCreate?: () => Promise<void>;
   // Off where the text can come from someone else: a held Enter would create the issue unread.
   createOnEnter?: boolean;
@@ -222,7 +223,8 @@ export default function NewIssueModal({
 
   const { draggedFiles, dragHandlers } = useFileDragZone(insertFilesIntoBody);
 
-  useFilePaste(insertFilesIntoBody);
+  const canAttach = viewerCan(project, 'attachments', 'create');
+  useFilePaste(canAttach ? insertFilesIntoBody : null);
 
   const [addFieldOpen, setAddFieldOpen] = useState(false);
 
@@ -239,7 +241,9 @@ export default function NewIssueModal({
   const latestStart = parseDate(dueDate);
   const earliestDue = parseDate(startDate);
 
-  const refused = refusal?.(attachments.pending.length > 0) ?? null;
+  // Files the person may not add here come from a share or from the project picked before.
+  const filesRefused = attachments.pending.length > 0 && !canAttach ? t('cannotAttach') : null;
+  const refused = refusal ?? filesRefused;
   const errorMessage = refused ?? error ?? attachments.error;
   const bodyDefs = fieldDefs.filter((d) => d.showInBody);
   const propertyDefs = fieldDefs.filter((d) => !d.showInBody);
@@ -349,7 +353,8 @@ export default function NewIssueModal({
       const rewrite = (markdown: string) => attachments.resolveEmbeds(markdown, storedUrls);
 
       const body = rewrite(description).trim();
-      if (body !== initialDescription) {
+      // Without the right to edit the issue its files stay in the attachments panel alone.
+      if (body !== initialDescription && viewerCan(project, 'work_items', 'edit')) {
         // The new issue is already visible. If someone edited it during upload,
         // keep their description and leave the files in the attachments panel.
         created = await updateIssue
@@ -424,7 +429,7 @@ export default function NewIssueModal({
       onApply={applyTemplate}
     />
   );
-  const attachButton = (
+  const attachButton = canAttach && (
     <div className="-ms-2">
       <IssueAttachButton onPick={attachments.attach} />
     </div>
@@ -441,7 +446,7 @@ export default function NewIssueModal({
   return (
     // React sends the dialog's events here through its portal, so files may be dropped anywhere
     // on it, the header and the footer included.
-    <div className="contents" {...dragHandlers}>
+    <div className="contents" {...(canAttach ? dragHandlers : {})}>
       <Modal
         title={heading ?? t('title')}
         description={relation}
@@ -526,7 +531,7 @@ export default function NewIssueModal({
                 if (editor) fieldEditors.current.set(id, editor);
                 else fieldEditors.current.delete(id);
               }}
-              uploadFile={attachments.uploadFile}
+              uploadFile={canAttach ? attachments.uploadFile : undefined}
             />
           </div>
 

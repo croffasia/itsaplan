@@ -3,6 +3,7 @@ import { Editor, type JSONContent } from '@tiptap/core';
 import { JSDOM } from 'jsdom';
 import { Markdown } from 'tiptap-markdown';
 import { documentExtensions } from '../document';
+import { markdownToDocumentJson } from '../markdown';
 
 // The Markdown the web editor writes for a page: what the api, MCP and agents read.
 
@@ -87,6 +88,57 @@ describe('document Markdown', () => {
       }),
     ).toBe('| Who | Role | Note |\n| :--- | :---: | --- |\n| @alice | owner |  |\n');
   });
+
+  const blocks: JSONContent[] = [
+    {
+      type: 'bulletList',
+      content: ['one', 'two'].map((text) => ({
+        type: 'listItem',
+        content: [paragraph([{ type: 'text', text }])],
+      })),
+    },
+    {
+      type: 'codeBlock',
+      attrs: { language: 'ts' },
+      content: [{ type: 'text', text: 'one\n\ntwo' }],
+    },
+    { type: 'image', attrs: { src: 'https://example.org/shot.png', alt: 'shot.png', width: 200 } },
+  ];
+  for (const block of blocks) {
+    it(`keeps a lone ${block.type} in its table cell through a Markdown round trip`, () => {
+      const content = {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: [
+              {
+                type: 'tableRow',
+                content: [cell('tableHeader', null, [{ type: 'text', text: 'Title' }])],
+              },
+              { type: 'tableRow', content: [{ type: 'tableCell', content: [block] }] },
+            ],
+          },
+          paragraph([{ type: 'text', text: 'after' }]),
+        ],
+      };
+      const saved = markdown(content);
+      const editor = new Editor({
+        extensions: [
+          ...documentExtensions(),
+          Markdown.configure({ html: true, linkify: true, breaks: true }),
+        ],
+        content: saved,
+      });
+      try {
+        const expected = editor.schema.nodeFromJSON(content).toJSON();
+        expect(editor.getJSON()).toEqual(expected);
+        expect(markdownToDocumentJson(saved)).toEqual(expected);
+      } finally {
+        editor.destroy();
+      }
+    });
+  }
 
   it('writes an aligned paragraph and heading as HTML and a plain one as Markdown', () => {
     expect(

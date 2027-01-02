@@ -118,6 +118,7 @@
     "toolOutput": "输出",
     "thinking": "正在思考…",
     "waitingForRunner": "正在等待运行器…",
+    "waitingForAgent": "正在等待代理…",
     "waitingToSend": "等待发送",
     "removePending": "删除消息",
     "title": "与 {agent} 对话",
@@ -423,5 +424,21 @@
     "title": "无法加载数据",
     "hint": "请检查连接后重试。",
     "retry": "重试"
+  },
+  "timezonePicker": {
+    "placeholder": "选择时区",
+    "empty": "未找到时区。",
+    "groups": {
+      "America": "美洲",
+      "Europe": "欧洲",
+      "Africa": "非洲",
+      "Asia": "亚洲",
+      "Australia": "澳大利亚",
+      "Pacific": "太平洋",
+      "Atlantic": "大西洋",
+      "Indian": "印度洋",
+      "Antarctica": "南极洲",
+      "Other": "其他"
+    }
   }
 }

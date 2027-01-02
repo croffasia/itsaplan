@@ -35,6 +35,7 @@ import {
   testPlaneConnection,
   testPlaneStatesPreview,
 } from './service';
+import { readsInternalComments } from '#modules/issues/internal-comments';
 import { exportProject } from './export';
 import { previewLinearStates, testLinearConnection } from './linear';
 import { previewTrelloBoard, testTrelloConnection } from './trello';
@@ -154,16 +155,22 @@ export const importExportRoutes = new Elysia({
     },
   )
 
-  .get('/projects/:projectKey/import-jobs/export', ({ project }) => exportProject(project.id), {
-    permission: ['import_export', 'create'],
-    response: { 200: ProjectExportResponse, ...accessErrors },
-    detail: {
-      summary: "Export a project's data",
-      description:
-        "Download the project's states, labels, cycles and issues as JSON. " +
-        'Each issue includes comments, relations, time entries and total minutes logged.',
+  .get(
+    '/projects/:projectKey/import-jobs/export',
+    async ({ project, user }) =>
+      exportProject(project.id, await readsInternalComments(project.id, user)),
+    {
+      permission: ['import_export', 'create'],
+      response: { 200: ProjectExportResponse, ...accessErrors },
+      detail: {
+        summary: "Export a project's data",
+        description:
+          "Download the project's states, labels, cycles and issues as JSON. " +
+          'Each issue includes comments, relations, time entries and total minutes logged. ' +
+          'Internal comments are included for those who read them.',
+      },
     },
-  })
+  )
 
   .post(
     '/projects/:projectKey/import-jobs',

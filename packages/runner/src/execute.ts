@@ -86,7 +86,7 @@ function spawnArgs(
 function stdinText(preset: Preset | undefined, task: Task): string {
   if (!preset) return task.prompt;
   if (preset.promptVia === 'arg') return '';
-  return presetPrompt(preset, task.systemPrompt, task.prompt, task.sessionId != null);
+  return presetPrompt(preset, task.systemPrompt, task.prompt);
 }
 
 // `onData` is the only reader of stdout: the caller reads the answer and the transcript out

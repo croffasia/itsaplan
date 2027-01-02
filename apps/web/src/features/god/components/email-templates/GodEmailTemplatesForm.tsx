@@ -30,7 +30,13 @@ export default function GodEmailTemplatesForm({
   const blocked =
     form.hasBlankText || form.hasUnknownVariables || form.missingPlaceholders.length > 0;
 
+  // Shown on both tabs: the Emails tab does not show the layout's own warnings.
   let status = t('unsaved');
+  if (form.missingPlaceholders.length > 0) {
+    status = t('requiredPlaceholders', {
+      names: form.missingPlaceholders.map((name) => `{${name}}`).join(', '),
+    });
+  }
   if (form.hasUnknownVariables) status = t('removeUnknownVariables');
   if (form.hasBlankText) status = t('blankText');
 

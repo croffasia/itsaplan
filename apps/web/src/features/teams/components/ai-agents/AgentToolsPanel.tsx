@@ -112,6 +112,7 @@ export function AgentToolsPanel({
           <ToolConfigDialog
             teamId={teamId}
             canAddCredential={team.permissions.integrations.create}
+            canRefreshMcp={team.permissions.integrations.edit}
             catalog={catalog}
             onAdded={(tools) =>
               onToggle(

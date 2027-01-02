@@ -8,9 +8,11 @@ import {
   type NewConfiguredToolInput,
   listConfiguredToolOptions,
   listConfiguredTools,
+  approveConfiguredTool,
   createConfiguredTool,
   deleteConfiguredTool,
   listAgentToolLinks,
+  listMcpServerTools,
   setAgentTools,
 } from '@/lib/api/endpoints/agentTools';
 import { qk } from '@/services/queryKeys';
@@ -21,6 +23,14 @@ export function useConfiguredToolOptionsQuery(teamId: number | null) {
   return useQuery({
     queryKey: qk.configuredToolOptions(teamId ?? 0),
     queryFn: () => listConfiguredToolOptions(teamId!),
+    enabled: teamId != null,
+  });
+}
+
+export function useMcpServerToolsQuery(teamId: number | null) {
+  return useQuery({
+    queryKey: qk.mcpServerTools(teamId ?? 0),
+    queryFn: () => listMcpServerTools(teamId!),
     enabled: teamId != null,
   });
 }
@@ -46,6 +56,21 @@ export function useCreateConfiguredTool(teamId: number) {
       void qc.invalidateQueries({ queryKey: qk.configuredTools(teamId) });
       // The team list carries how many tools the team holds.
       void qc.invalidateQueries({ queryKey: qk.teams });
+    },
+  });
+}
+
+export function useApproveConfiguredTool(teamId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, definitionHash }: { id: number; definitionHash: string }) =>
+      approveConfiguredTool(teamId, id, definitionHash),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.configuredTools(teamId) });
+      void qc.invalidateQueries({ queryKey: qk.teamAiAgents(teamId) });
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: qk.configuredTools(teamId) });
     },
   });
 }

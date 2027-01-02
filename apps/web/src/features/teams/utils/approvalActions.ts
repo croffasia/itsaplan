@@ -23,7 +23,7 @@ export function approvalGroups(
     { key: APP_GROUP, label: labels.app },
     ...sources.map((key) => ({ key, label: labels.own })),
     ...catalog
-      .filter((one) => one.tools.length > 0)
+      .filter((one) => one.tools.length > 0 || one.key === 'mcp_server')
       .map((one) => ({ key: one.key, label: one.label, integration: one })),
   ];
 }

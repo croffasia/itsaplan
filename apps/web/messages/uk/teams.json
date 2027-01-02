@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Інтеграція",
       "credentials": "Поля"
-    }
+    },
+    "name": "Назва",
+    "namePlaceholder": "напр. Datadog",
+    "headerName": "Назва заголовка",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Залиште порожнім, щоб зберегти поточне значення",
+    "addHeader": "Додати заголовок",
+    "removeHeader": "Видалити заголовок",
+    "refreshTools": "Оновити інструменти",
+    "toolsRefreshed": "{count, plural, =0 {Інструментів не знайдено} one {Знайдено # інструмент} few {Знайдено # інструменти} many {Знайдено # інструментів} other {Знайдено # інструментів}}"
   },
   "skills": {
     "newSkill": "Нова навичка",
@@ -520,7 +530,25 @@
     },
     "group": "Група",
     "ownTools": "Власні інструменти",
-    "noGroupMatches": "У вибраних групах немає інструментів."
+    "noGroupMatches": "У вибраних групах немає інструментів.",
+    "refreshTools": "Оновити інструменти",
+    "noDiscoveredTools": "На цьому сервері ще не виявлено інструментів.",
+    "definitionChanged": "Опис змінено — потрібне схвалення",
+    "definitionChangedHint": "Опис цього інструмента або адреса його MCP-сервера змінилися. Агенти не зможуть викликати його, доки користувач із правами не схвалить оновлення.",
+    "approveDefinition": "Схвалити",
+    "definitionApproved": "Оновлений опис для {tool} схвалено",
+    "reviewChange": "Перевірити",
+    "reviewTitle": "Перевірка зміненого інструмента",
+    "reviewDescription": "Перевірте оновлений опис і адресу сервера {tool}, перш ніж знову дозволити агентам викликати його.",
+    "previousDefinition": "Раніше схвалено",
+    "updatedDefinition": "Оновлений опис",
+    "previousNotStored": "Раніше схвалений опис не було збережено.",
+    "definitionDescriptionLabel": "Опис",
+    "definitionSchemaLabel": "Схема вводу",
+    "serverAddressLabel": "Адреса сервера",
+    "serverAddressPathChanged": "Змінився шлях або параметри запиту.",
+    "noDescription": "Без опису",
+    "changedBadge": "Змінено"
   },
   "agents": {
     "projectDefaultsColumn": "Нові проєкти",

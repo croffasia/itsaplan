@@ -11,7 +11,13 @@ import {
   useUpdateCredential,
 } from '@/services/integrations.service';
 
-export type CredentialFieldValue = string | boolean;
+export interface HeaderEntry {
+  name: string;
+  value: string;
+  stored?: boolean;
+}
+
+export type CredentialFieldValue = string | boolean | HeaderEntry[];
 
 interface Draft {
   values: Record<string, CredentialFieldValue>;
@@ -33,6 +39,11 @@ function seedValues(
       out[field.key] = existing ? existing.redacted[field.key] === true : false;
     } else if (field.type === 'secret') {
       out[field.key] = '';
+    } else if (field.type === 'headers') {
+      const stored = existing?.redacted[field.key];
+      out[field.key] = Array.isArray(stored)
+        ? stored.map((name) => ({ name: String(name), value: '', stored: true }))
+        : [];
     } else {
       const stored = existing?.redacted[field.key];
       out[field.key] = stored == null ? '' : String(stored);
@@ -51,9 +62,25 @@ export function credentialBody(
   const out: Record<string, unknown> = {};
   for (const field of schema) {
     const v = values[field.key];
-    if (field.type === 'boolean') out[field.key] = v === true;
-    else if (typeof v === 'string' && v.trim() !== '') out[field.key] = v.trim();
-    else if (field.type !== 'secret' && existing?.redacted[field.key] != null) out[field.key] = '';
+    if (field.type === 'boolean') {
+      out[field.key] = v === true;
+    } else if (field.type === 'headers') {
+      const rows = Array.isArray(v) ? v : [];
+      const map: Record<string, string> = {};
+      for (const row of rows) {
+        const name = row.name.trim();
+        if (!name) continue;
+        if (row.value !== '') map[name] = row.value;
+        else if (row.stored) map[name] = '';
+      }
+      if (Object.keys(map).length > 0 || existing?.redacted[field.key] != null) {
+        out[field.key] = map;
+      }
+    } else if (typeof v === 'string' && v.trim() !== '') {
+      out[field.key] = v.trim();
+    } else if (field.type !== 'secret' && existing?.redacted[field.key] != null) {
+      out[field.key] = '';
+    }
   }
   return out;
 }
@@ -93,6 +120,17 @@ export function useCredentialForm(
   }
 
   function fieldSatisfied(field: ConfigField): boolean {
+    if (field.type === 'headers') {
+      const rows = Array.isArray(values[field.key]) ? (values[field.key] as HeaderEntry[]) : [];
+      const incomplete = rows.some((row) => {
+        const hasName = row.name.trim() !== '';
+        const hasValue = row.value !== '' || !!row.stored;
+        return (hasName && !hasValue) || (!hasName && row.value !== '');
+      });
+      if (incomplete) return false;
+      if (!field.required) return true;
+      return rows.some((row) => row.name.trim() !== '' && (row.value !== '' || !!row.stored));
+    }
     if (!field.required || field.type === 'boolean') return true;
     const v = values[field.key];
     if (typeof v === 'string' && v.trim() !== '') return true;
@@ -103,7 +141,8 @@ export function useCredentialForm(
     return false;
   }
 
-  const filled = !!meta && meta.credentialSchema.every(fieldSatisfied);
+  const labelOk = !meta?.requiresLabel || (draft?.label.trim() ?? '') !== '';
+  const filled = !!meta && labelOk && meta.credentialSchema.every(fieldSatisfied);
   const checking = checkCredential.isPending;
   const passed = draft?.check === 'valid' || draft?.check === 'unknown';
   const canCheck = filled && !busy && !checking;

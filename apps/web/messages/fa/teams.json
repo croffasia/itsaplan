@@ -391,7 +391,17 @@
     "columns": {
       "integration": "یکپارچه‌سازی",
       "credentials": "فیلدها"
-    }
+    },
+    "name": "نام",
+    "namePlaceholder": "مثلاً Datadog",
+    "headerName": "نام هدر",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "برای حفظ مقدار ذخیره‌شده خالی بگذارید",
+    "addHeader": "افزودن هدر",
+    "removeHeader": "حذف هدر",
+    "refreshTools": "به‌روزرسانی ابزارها",
+    "toolsRefreshed": "{count, plural, =0 {ابزاری یافت نشد} one {# ابزار شناسایی شد} other {# ابزار شناسایی شد}}"
   },
   "skills": {
     "newSkill": "مهارت جدید",
@@ -520,7 +530,25 @@
     },
     "group": "گروه",
     "ownTools": "ابزارهای خودتان",
-    "noGroupMatches": "در گروه‌های انتخاب‌شده ابزاری نیست."
+    "noGroupMatches": "در گروه‌های انتخاب‌شده ابزاری نیست.",
+    "refreshTools": "به‌روزرسانی ابزارها",
+    "noDiscoveredTools": "هنوز هیچ ابزاری از این سرور شناسایی نشده است.",
+    "definitionChanged": "تعریف تغییر کرده — نیاز به تأیید دارد",
+    "definitionChangedHint": "تعریف این ابزار یا نشانی سرور MCP آن تغییر کرده است. عامل‌ها تا زمانی که فردی با دسترسی لازم تغییر را تأیید نکند نمی‌توانند آن را فراخوانی کنند.",
+    "approveDefinition": "تأیید",
+    "definitionApproved": "تعریف به‌روزشده برای {tool} تأیید شد",
+    "reviewChange": "بررسی",
+    "reviewTitle": "بررسی ابزار تغییریافته",
+    "reviewDescription": "پیش از اینکه عامل‌ها دوباره {tool} را فراخوانی کنند، تعریف به‌روزشده و نشانی سرور آن را بررسی کنید.",
+    "previousDefinition": "تأییدشده قبلی",
+    "updatedDefinition": "تعریف به‌روزشده",
+    "previousNotStored": "تعریف تأییدشده قبلی ذخیره نشده بود.",
+    "definitionDescriptionLabel": "توضیحات",
+    "definitionSchemaLabel": "طرح ورودی",
+    "serverAddressLabel": "نشانی سرور",
+    "serverAddressPathChanged": "مسیر یا پرس‌وجو تغییر کرده است.",
+    "noDescription": "بدون توضیح",
+    "changedBadge": "تغییریافته"
   },
   "agents": {
     "projectDefaultsColumn": "پروژه‌های جدید",

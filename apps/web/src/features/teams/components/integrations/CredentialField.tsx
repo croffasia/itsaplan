@@ -4,8 +4,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SecretInput from '@/components/common/inputs/SecretInput';
-import type { CredentialFieldValue } from '../../hooks/useCredentialForm';
+import type { CredentialFieldValue, HeaderEntry } from '../../hooks/useCredentialForm';
 import { CredentialFieldHelp } from './CredentialFieldHelp';
+import { CredentialHeadersInput } from './CredentialHeadersInput';
 
 const INPUT_TYPES: Partial<Record<ConfigField['type'], string>> = {
   number: 'number',
@@ -38,6 +39,25 @@ export function CredentialField({
         </label>
         {help}
       </div>
+    );
+  }
+
+  if (field.type === 'headers') {
+    return (
+      <>
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor={`${id}-name-0`}>
+            {field.label}
+            {!field.required && <span className="text-muted-foreground">{t('optionalMark')}</span>}
+          </Label>
+          {help}
+        </div>
+        <CredentialHeadersInput
+          idPrefix={id}
+          rows={Array.isArray(value) ? (value as HeaderEntry[]) : []}
+          onChange={onChange}
+        />
+      </>
     );
   }
 

@@ -2,12 +2,15 @@ import { db, integrationCredential } from '@repo/db';
 import { and, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import {
   coerceConfig,
+  MCP_SERVER_INTEGRATION_KEY,
+  mcpAddressNotAllowedMessage,
   redactConfig,
   ToolConfigError,
   type CredentialCheck,
   type ToolConfig,
   type ConfigField,
 } from '@repo/agent-tools';
+import { assertPublicHttpUrl, UrlNotAllowedError } from '@repo/net';
 import { iso, HttpError, likePattern } from '#shared/lib';
 import { encryptSecret, decryptSecret } from '@repo/crypto';
 import {
@@ -18,6 +21,11 @@ import {
   type UnifiedIntegration,
 } from './catalog';
 import { checkCredential } from './credential-check';
+import {
+  discoverMcpServerTools,
+  syncMcpServerToolsBestEffort,
+  type DiscoveredMcpTool,
+} from './mcp-tools';
 import { assertModelAddress } from './model-address';
 
 // Data access for integration credentials. They belong to the team, so a
@@ -174,11 +182,33 @@ export interface NewCredentialInput {
   credential: Record<string, unknown>;
 }
 
+async function assertMcpUrl(rawUrl: string): Promise<void> {
+  let url: URL;
+  try {
+    url = await assertPublicHttpUrl(rawUrl);
+  } catch (err) {
+    if (err instanceof UrlNotAllowedError) {
+      throw new HttpError(400, mcpAddressNotAllowedMessage(err.message));
+    }
+    throw err;
+  }
+  if (url.username || url.password) {
+    throw new HttpError(400, 'URL must not include embedded credentials; use Headers instead.');
+  }
+}
+
 // A credential its service refuses is not stored. Any other answer, none included, lets
 // it through, so an outage of the service never blocks saving.
-async function assertAccepted(integrationKey: string, config: ToolConfig): Promise<void> {
+async function assertAccepted(
+  integrationKey: string,
+  config: ToolConfig,
+): Promise<CredentialCheck> {
   if (integrationKind(integrationKey) === 'llm') await assertModelAddress(integrationKey, config);
-  if ((await checkCredential(integrationKey, config)) !== 'rejected') return;
+  if (integrationKey === MCP_SERVER_INTEGRATION_KEY) {
+    await assertMcpUrl(String(config.url ?? ''));
+  }
+  const check = await checkCredential(integrationKey, config);
+  if (check !== 'rejected') return check;
   const label = findIntegration(integrationKey)?.label ?? integrationKey;
   throw new HttpError(400, `${label} rejected this credential. Check it and try again.`);
 }
@@ -197,25 +227,35 @@ function newConfig(
   return { schema, config: coerce(schema, credential) };
 }
 
+function assertRequiredLabel(integrationKey: string, label: string | null | undefined): void {
+  if (findIntegration(integrationKey)?.requiresLabel && !label?.trim()) {
+    throw new HttpError(400, 'Name is required');
+  }
+}
+
 export async function createCredential(
   teamId: number,
   input: NewCredentialInput,
 ): Promise<CredentialRow> {
   const { schema, config } = newConfig(input.integrationKey, input.credential);
-  await assertAccepted(input.integrationKey, config);
+  assertRequiredLabel(input.integrationKey, input.label);
+  const check = await assertAccepted(input.integrationKey, config);
   const enc = encryptSecret(JSON.stringify(config));
   const [row] = await db
     .insert(integrationCredential)
     .values({
       teamId,
       integrationKey: input.integrationKey,
-      label: input.label ?? null,
+      label: input.label?.trim() || null,
       ciphertext: enc.ciphertext,
       iv: enc.iv,
       authTag: enc.authTag,
       redacted: redactConfig(schema, config),
     })
     .returning(dtoColumns);
+  if (input.integrationKey === MCP_SERVER_INTEGRATION_KEY && check === 'valid') {
+    await syncMcpServerToolsBestEffort(row.id, config);
+  }
   return mapRow(row);
 }
 
@@ -223,6 +263,12 @@ export interface CredentialPatch {
   label?: string | null;
   // Only the fields being changed. Secret fields left out keep their stored value.
   credential?: Record<string, unknown>;
+}
+
+function storedHeadersOf(value: unknown): Record<string, string> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, string>)
+    : {};
 }
 
 // The tools use a credential's secrets where its url fields say: the address they are
@@ -240,13 +286,47 @@ function assertSecretsResent(
       String(patch[f.key] ?? '') !== String(current[f.key] ?? ''),
   );
   if (!moved) return;
-  const missing = fields.filter((f) => f.type === 'secret' && f.key in current && !patch[f.key]);
+  const missing: ConfigField[] = [];
+  for (const f of fields) {
+    if (f.type === 'secret' && f.key in current && !patch[f.key]) {
+      missing.push(f);
+    } else if (f.type === 'headers') {
+      const existing = storedHeadersOf(current[f.key]);
+      if (Object.keys(existing).length === 0) continue;
+      if (!(f.key in patch)) {
+        missing.push(f);
+        continue;
+      }
+      const next = patch[f.key];
+      if (next && typeof next === 'object' && !Array.isArray(next)) {
+        const keepsStored = Object.entries(next as Record<string, unknown>).some(
+          ([k, v]) => v === '' && k.trim() in existing,
+        );
+        if (keepsStored) missing.push(f);
+      }
+    }
+  }
   if (missing.length > 0) {
     throw new HttpError(
       400,
       `Enter ${missing.map((f) => f.label).join(', ')} again to change the address`,
     );
   }
+}
+
+function mergeHeaderPatch(current: Record<string, string>, rawPatch: unknown): unknown {
+  if (rawPatch === '' || rawPatch === null) return {};
+  if (!rawPatch || typeof rawPatch !== 'object' || Array.isArray(rawPatch)) return rawPatch;
+  const out: Record<string, unknown> = {};
+  for (const [rawKey, rawVal] of Object.entries(rawPatch as Record<string, unknown>)) {
+    const key = rawKey.trim();
+    if (rawVal === '' && key in current) {
+      out[key] = current[key];
+    } else {
+      out[rawKey] = rawVal;
+    }
+  }
+  return out;
 }
 
 // The stored credential with the changed fields over it, so unchanged secrets (left out
@@ -260,7 +340,16 @@ async function mergedConfig(
   const current = await decrypt(id, teamId);
   if (!current) return null;
   assertSecretsResent(schema, current.config, patch);
-  return { config: coerce(schema, { ...current.config, ...patch }), iv: current.iv };
+  const combined: Record<string, unknown> = { ...current.config, ...patch };
+  for (const field of schema) {
+    if (field.type === 'headers' && field.key in patch) {
+      combined[field.key] = mergeHeaderPatch(
+        storedHeadersOf(current.config[field.key]),
+        patch[field.key],
+      );
+    }
+  }
+  return { config: coerce(schema, combined), iv: current.iv };
 }
 
 export async function updateCredential(
@@ -274,13 +363,18 @@ export async function updateCredential(
   if (!schema) throw new HttpError(400, `Unknown integration: ${existing.integrationKey}`);
 
   const set: Partial<typeof integrationCredential.$inferInsert> = {};
-  if (patch.label !== undefined) set.label = patch.label;
+  if (patch.label !== undefined) {
+    assertRequiredLabel(existing.integrationKey, patch.label);
+    set.label = patch.label?.trim() || null;
+  }
 
+  let updatedMcpConfig: ToolConfig | null = null;
+  let updatedCheck: CredentialCheck | null = null;
   let unchanged: SQL | undefined;
   if (patch.credential !== undefined) {
     const merged = await mergedConfig(id, teamId, schema, patch.credential);
     if (!merged) return null;
-    await assertAccepted(existing.integrationKey, merged.config);
+    updatedCheck = await assertAccepted(existing.integrationKey, merged.config);
     const enc = encryptSecret(JSON.stringify(merged.config));
     set.ciphertext = enc.ciphertext;
     set.iv = enc.iv;
@@ -289,6 +383,7 @@ export async function updateCredential(
     // The merge carries every stored field, so writing it over a save made since the read
     // would put back what that save replaced, such as a rotated token.
     unchanged = eq(integrationCredential.iv, merged.iv);
+    if (existing.integrationKey === MCP_SERVER_INTEGRATION_KEY) updatedMcpConfig = merged.config;
   }
 
   if (Object.keys(set).length > 0) {
@@ -303,7 +398,24 @@ export async function updateCredential(
       throw new HttpError(409, 'The credential was changed by another save. Try again.');
     }
   }
+  if (updatedMcpConfig && updatedCheck === 'valid') {
+    await syncMcpServerToolsBestEffort(id, updatedMcpConfig);
+  }
   return getCredentialById(id, teamId);
+}
+
+export async function refreshMcpTools(
+  id: number,
+  teamId: number,
+): Promise<{ credentialId: number; tools: DiscoveredMcpTool[] } | null> {
+  const existing = await getCredentialById(id, teamId);
+  if (!existing) return null;
+  if (existing.integrationKey !== MCP_SERVER_INTEGRATION_KEY) {
+    throw new HttpError(400, 'Credential is not a custom MCP server');
+  }
+  const config = (await decrypt(id, teamId))?.config ?? {};
+  const tools = await discoverMcpServerTools(id, config);
+  return { credentialId: id, tools };
 }
 
 // Asks the service whether it would accept a new credential, without storing it.
@@ -312,6 +424,9 @@ export async function checkNewCredential(input: {
   credential: Record<string, unknown>;
 }): Promise<CredentialCheck> {
   const { config } = newConfig(input.integrationKey, input.credential);
+  if (input.integrationKey === MCP_SERVER_INTEGRATION_KEY) {
+    await assertMcpUrl(String(config.url ?? ''));
+  }
   return checkCredential(input.integrationKey, config);
 }
 
@@ -328,6 +443,9 @@ export async function checkStoredCredential(
   if (!schema) throw new HttpError(400, `Unknown integration: ${existing.integrationKey}`);
   const merged = await mergedConfig(id, teamId, schema, credential);
   if (!merged) return null;
+  if (existing.integrationKey === MCP_SERVER_INTEGRATION_KEY) {
+    await assertMcpUrl(String(merged.config.url ?? ''));
+  }
   return checkCredential(existing.integrationKey, merged.config);
 }
 

@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Integration",
       "credentials": "Fields"
-    }
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. Datadog",
+    "headerName": "Header name",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Leave blank to keep stored value",
+    "addHeader": "Add header",
+    "removeHeader": "Remove header",
+    "refreshTools": "Refresh tools",
+    "toolsRefreshed": "{count, plural, =0 {No tools found} one {Discovered # tool} other {Discovered # tools}}"
   },
   "skills": {
     "newSkill": "New skill",
@@ -520,7 +530,25 @@
     },
     "group": "Group",
     "ownTools": "Custom tools",
-    "noGroupMatches": "No tools in the chosen groups."
+    "noGroupMatches": "No tools in the chosen groups.",
+    "refreshTools": "Refresh tools",
+    "noDiscoveredTools": "No tools discovered from this server yet.",
+    "definitionChanged": "Definition changed — needs approval",
+    "definitionChangedHint": "This tool's definition or the address of its MCP server changed. Agents cannot call it until someone with permission approves the update.",
+    "approveDefinition": "Approve",
+    "definitionApproved": "Approved updated definition for {tool}",
+    "reviewChange": "Review",
+    "reviewTitle": "Review changed tool",
+    "reviewDescription": "Review the updated definition and the server address of {tool} before letting agents call it again.",
+    "previousDefinition": "Previously approved",
+    "updatedDefinition": "Updated definition",
+    "previousNotStored": "The previously approved definition was not stored.",
+    "definitionDescriptionLabel": "Description",
+    "definitionSchemaLabel": "Input schema",
+    "serverAddressLabel": "Server address",
+    "serverAddressPathChanged": "Path or query changed.",
+    "noDescription": "No description",
+    "changedBadge": "Changed"
   },
   "agents": {
     "projectDefaultsColumn": "New projects",

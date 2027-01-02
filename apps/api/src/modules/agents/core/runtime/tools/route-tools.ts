@@ -1,12 +1,10 @@
 import type { AnySpan } from '@mastra/core/observability';
 import { createTool } from '@mastra/core/tools';
-import type { z } from 'zod';
 import type { ProjectRow } from '#modules/projects/service';
 import type { ActivityPage } from '#modules/analytics/service';
 import {
   routeTools,
   withoutFields,
-  type McpInputSchema,
   type McpRouteTool,
   type ViewedAttachments,
 } from '#mcp/generate';
@@ -15,8 +13,9 @@ import { dispatchTool } from '#mcp/dispatch';
 import { getMcpApp } from '#mcp/app-ref';
 import { compactProjectActivity } from './activity-result';
 import { allActions, grantedActions, toolMeta, type ToolMeta } from './catalog';
-import { collapseNumericSchema } from './numeric-schema';
+import { jsonSchemaInput } from './json-schema';
 import { restoreNullableTypes } from './nullable-schema';
+import { collapseNumericSchema } from './numeric-schema';
 import { actFor, type AgentWork } from '../../run-initiator';
 
 // The tools an internal agent uses to work in its projects, built from the routes
@@ -31,26 +30,6 @@ import { actFor, type AgentWork } from '../../run-initiator';
 // An agent's rights are therefore the intersection of two things: the actions it was
 // granted (catalog.ts, stored in ai_agent.tools) and what its team role permits.
 // A tool it holds but its role forbids returns the route's normal 403.
-
-// Mastra accepts a JSON Schema wrapped in the ai-sdk schema protocol: an object
-// carrying Symbol.for("vercel.ai.schema") alongside the raw schema. The symbol comes
-// from the global registry, which is what lets an object built here be recognised by
-// the ai-sdk copy bundled inside Mastra. Passing the route's schema through
-// unconverted leaves the route's TypeBox definition as the only validator (`validate`
-// is undefined, so nothing is checked before dispatch) — invalid model input reaches
-// the route and comes back as its normal 400, which the model reads and retries.
-// The cast is the seam between the two: Mastra accepts this object at runtime but
-// types inputSchema as a Zod schema, and the arguments are a JSON object either way.
-const AI_SDK_SCHEMA = Symbol.for('vercel.ai.schema');
-
-function jsonSchemaInput(schema: McpInputSchema): z.ZodType<Record<string, unknown>> {
-  return {
-    [AI_SDK_SCHEMA]: true,
-    _type: undefined,
-    jsonSchema: collapseNumericSchema(restoreNullableTypes(schema)),
-    validate: undefined,
-  } as unknown as z.ZodType<Record<string, unknown>>;
-}
 
 // A route answers with JSON; a 204 answers with nothing. Anything else is handed to
 // the model as-is rather than crashing the run.
@@ -102,6 +81,17 @@ export const ACROSS_PROJECT_TOOLS = [
   'list_cycles_all_projects',
 ];
 
+// Every built-in tool name the core runtime can provide (enabled on the agent or not),
+// so a remote or user-defined tool can never shadow a built-in name.
+export function builtInToolNames(): Set<string> {
+  return new Set([
+    ...allActions().map((action) => action.key),
+    ...ACROSS_PROJECT_TOOLS,
+    ...routeTools(getMcpApp()).map((route) => route.name),
+    'read_skill',
+  ]);
+}
+
 // Builds the route-backed tools for one agent, keyed by tool id. `enabledActions` is the
 // agent's ai_agent.tools.
 // `work` is the run or chat the tools serve, passed on to the runs their calls start.
@@ -150,7 +140,9 @@ function buildOne(
   return createTool({
     id: route.name,
     description: overrides?.description ?? route.description,
-    inputSchema: jsonSchemaInput(schema),
+    inputSchema: jsonSchemaInput(
+      collapseNumericSchema(restoreNullableTypes(schema)) as Record<string, unknown>,
+    ),
     // Otherwise Mastra drops each null an OpenAI model sends, so it cannot clear a field.
     strict: false,
     toModelOutput: route.images ? imageModelOutput : undefined,

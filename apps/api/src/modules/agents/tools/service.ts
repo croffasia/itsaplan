@@ -5,6 +5,11 @@ import {
   getLockedTool,
   getTool,
   integrationDescriptors,
+  MCP_SERVER_INTEGRATION_KEY,
+  McpClient,
+  mcpServerConfig,
+  mcpToolDefinitionHash,
+  type McpToolDefinition,
   type ToolConfig,
   type ToolEffect,
   type ToolFile,
@@ -13,6 +18,20 @@ import { iso, HttpError, rethrowDuplicate } from '#shared/lib';
 import { decryptSecret } from '@repo/crypto';
 import { viewFileBytes } from '#modules/chat-attachments/service';
 import { holdToolCall } from '../approvals/gate';
+import { errorMessage } from '../core/helpers/errors';
+import { jsonSchemaInput } from '../core/runtime/tools/json-schema';
+import {
+  asInputSchema,
+  findMcpServerTool,
+  isMcpToolKey,
+  lookupMcpServerTools,
+  mcpRuntimeName,
+  mcpToolName,
+  searchMcpToolKeys,
+  syncDiscoveredMcpTool,
+  type StoredMcpServerTool,
+  warnMcpServer,
+} from '../integrations/mcp-tools';
 import { getCredentialById } from '../integrations/service';
 import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './extension';
 
@@ -22,6 +41,18 @@ import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './exten
 // defines (./extension.ts). The secret lives on the credential, so a row here carries no
 // secret; the runtime decrypts the bound credential at call time. The list DTO names
 // each row and adds its integration and its credential's label for display.
+
+export interface ToolDefinitionSnapshot {
+  // Without the path and query, which can hold a token.
+  serverOrigin: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface PendingToolDefinition extends ToolDefinitionSnapshot {
+  serverChanged: boolean;
+  definitionHash: string;
+}
 
 export interface AgentToolRow {
   id: number;
@@ -36,6 +67,10 @@ export interface AgentToolRow {
   source: string | null;
   // False for a tool the instance does not have: its integration or its source is gone.
   supported: boolean;
+  // True for a custom MCP tool whose definition or server address changed since approval.
+  definitionChanged: boolean;
+  approvedDefinition: ToolDefinitionSnapshot | null;
+  pendingDefinition: PendingToolDefinition | null;
   // What a call of it changes, null for a tool that only reads.
   effect: ToolEffect | null;
   createdAt: string;
@@ -46,6 +81,8 @@ const dtoColumns = {
   teamId: agentTool.teamId,
   toolKey: agentTool.toolKey,
   credentialId: agentTool.credentialId,
+  definitionHash: agentTool.definitionHash,
+  approvedDefinition: agentTool.approvedDefinition,
   credentialIntegrationKey: integrationCredential.integrationKey,
   credentialLabel: integrationCredential.label,
   createdAt: agentTool.createdAt,
@@ -56,10 +93,28 @@ type StoredRow = {
   teamId: number;
   toolKey: string;
   credentialId: number | null;
+  definitionHash: string | null;
+  approvedDefinition: unknown;
   credentialIntegrationKey: string | null;
   credentialLabel: string | null;
   createdAt: Date;
 };
+
+function parseDefinitionSnapshot(raw: unknown): ToolDefinitionSnapshot | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as { serverOrigin?: unknown; description?: unknown; inputSchema?: unknown };
+  if (typeof obj.serverOrigin !== 'string' || typeof obj.description !== 'string') return null;
+  return {
+    serverOrigin: obj.serverOrigin,
+    description: obj.description,
+    inputSchema: asInputSchema(obj.inputSchema),
+  };
+}
+
+function snapshotOf(discovered: StoredMcpServerTool): ToolDefinitionSnapshot {
+  const { serverUrl, description, inputSchema } = discovered;
+  return { serverOrigin: new URL(serverUrl).origin, description, inputSchema };
+}
 
 // The tools a source defines among the rows of one team.
 async function sourceTools(
@@ -76,8 +131,44 @@ async function sourceTools(
 // catalog tool bound to no credential takes its integration from the catalog. A tool of a
 // locked integration is named by its listing, and no agent gets it.
 async function describeRows(teamId: number, rows: StoredRow[]): Promise<AgentToolRow[]> {
-  const defined = await sourceTools(teamId, rows);
-  return rows.map(({ credentialIntegrationKey, ...row }) => {
+  const [defined, mcpDiscovered] = await Promise.all([
+    sourceTools(teamId, rows),
+    lookupMcpServerTools(rows),
+  ]);
+  return rows.map(({ credentialIntegrationKey, definitionHash, approvedDefinition, ...row }) => {
+    if (isMcpToolKey(row.toolKey)) {
+      const name = mcpToolName(row.toolKey);
+      const discovered =
+        row.credentialId != null ? mcpDiscovered.get(`${row.credentialId}:${name}`) : undefined;
+      const definitionChanged = !!discovered && definitionHash !== discovered.definitionHash;
+      const approved = parseDefinitionSnapshot(approvedDefinition);
+      return {
+        ...row,
+        integrationKey: credentialIntegrationKey ?? MCP_SERVER_INTEGRATION_KEY,
+        label: discovered?.toolName ?? name,
+        description: discovered?.description || null,
+        source: null,
+        supported:
+          credentialIntegrationKey === MCP_SERVER_INTEGRATION_KEY &&
+          !!discovered &&
+          !definitionChanged,
+        definitionChanged,
+        approvedDefinition: definitionChanged ? approved : null,
+        pendingDefinition:
+          definitionChanged && discovered
+            ? {
+                ...snapshotOf(discovered),
+                serverChanged:
+                  !!approved &&
+                  mcpToolDefinitionHash(discovered.serverUrl, { name, ...approved }) !==
+                    definitionHash,
+                definitionHash: discovered.definitionHash,
+              }
+            : null,
+        effect: MCP_TOOL_EFFECT,
+        createdAt: iso(row.createdAt),
+      };
+    }
     const running = getTool(row.toolKey);
     const catalog = running ?? getLockedTool(row.toolKey);
     const sourced = defined.get(row.id);
@@ -88,6 +179,9 @@ async function describeRows(teamId: number, rows: StoredRow[]): Promise<AgentToo
       description: catalog?.tool.description ?? sourced?.description ?? null,
       source: catalog ? null : sourceKeyOf(row.toolKey),
       supported: !!running || !!sourced?.supported,
+      definitionChanged: false,
+      approvedDefinition: null,
+      pendingDefinition: null,
       effect: running?.tool.effect ?? sourced?.effect ?? null,
       createdAt: iso(row.createdAt),
     };
@@ -128,7 +222,11 @@ export async function listAgentTools(
 ): Promise<{ items: AgentToolRow[]; total: number }> {
   const term = filter.search?.trim();
   const matching = term
-    ? [...toolKeysMatching(term), ...((await toolSource()?.search(teamId, term)) ?? [])]
+    ? [
+        ...toolKeysMatching(term),
+        ...(await searchMcpToolKeys(teamId, term)),
+        ...((await toolSource()?.search(teamId, term)) ?? []),
+      ]
     : null;
   const where = and(
     eq(agentTool.teamId, teamId),
@@ -170,36 +268,87 @@ export async function createAgentTool(
   teamId: number,
   input: NewAgentToolInput,
 ): Promise<AgentToolRow> {
-  const tool = getTool(input.toolKey);
-  if (!tool) throw new HttpError(400, `Unknown tool: ${input.toolKey}`);
   const credentialId = input.credentialId ?? null;
-  const { integration } = tool;
-  if (credentialId === null) {
-    if (integration.credentialSchema.length > 0 && !integration.credentialOptional) {
-      throw new HttpError(400, `This tool needs a ${integration.label} credential.`);
+  let definitionHash: string | null = null;
+  let approvedDefinition: ToolDefinitionSnapshot | null = null;
+  if (isMcpToolKey(input.toolKey)) {
+    if (credentialId === null) {
+      throw new HttpError(400, 'This tool needs a Custom MCP server credential.');
     }
-  } else if (integration.credentialSchema.length === 0) {
-    throw new HttpError(400, `${integration.label} tools take no credential.`);
-  } else {
     const credential = await getCredentialById(credentialId, teamId);
     if (!credential) throw new HttpError(400, 'Credential not found');
-    if (credential.integrationKey !== integration.key) {
+    if (credential.integrationKey !== MCP_SERVER_INTEGRATION_KEY) {
       throw new HttpError(
         400,
-        `This tool needs a ${integration.label} credential, not ${credential.integrationKey}.`,
+        `This tool needs a Custom MCP server credential, not ${credential.integrationKey}.`,
       );
+    }
+    const toolName = mcpToolName(input.toolKey);
+    const discovered = await findMcpServerTool(credentialId, toolName);
+    if (!discovered) throw new HttpError(400, `Unknown MCP tool: ${toolName}`);
+    definitionHash = discovered.definitionHash;
+    approvedDefinition = snapshotOf(discovered);
+  } else {
+    const tool = getTool(input.toolKey);
+    if (!tool) throw new HttpError(400, `Unknown tool: ${input.toolKey}`);
+    const { integration } = tool;
+    if (credentialId === null) {
+      if (integration.credentialSchema.length > 0 && !integration.credentialOptional) {
+        throw new HttpError(400, `This tool needs a ${integration.label} credential.`);
+      }
+    } else if (integration.credentialSchema.length === 0) {
+      throw new HttpError(400, `${integration.label} tools take no credential.`);
+    } else {
+      const credential = await getCredentialById(credentialId, teamId);
+      if (!credential) throw new HttpError(400, 'Credential not found');
+      if (credential.integrationKey !== integration.key) {
+        throw new HttpError(
+          400,
+          `This tool needs a ${integration.label} credential, not ${credential.integrationKey}.`,
+        );
+      }
     }
   }
   try {
     const [row] = await db
       .insert(agentTool)
-      .values({ teamId, toolKey: input.toolKey, credentialId })
+      .values({ teamId, toolKey: input.toolKey, credentialId, definitionHash, approvedDefinition })
       .returning({ id: agentTool.id });
     return (await getAgentToolById(row.id, teamId))!;
   } catch (err) {
     rethrowDuplicate(err, 'This tool on this credential');
     throw err;
   }
+}
+
+export async function approveAgentTool(
+  id: number,
+  teamId: number,
+  expectedHash: string,
+): Promise<AgentToolRow | null> {
+  const [row] = await db
+    .select({ toolKey: agentTool.toolKey, credentialId: agentTool.credentialId })
+    .from(agentTool)
+    .where(and(eq(agentTool.id, id), eq(agentTool.teamId, teamId)));
+  if (!row) return null;
+  if (!isMcpToolKey(row.toolKey) || row.credentialId == null) {
+    throw new HttpError(400, 'Only custom MCP server tools can be approved');
+  }
+  const discovered = await findMcpServerTool(row.credentialId, mcpToolName(row.toolKey));
+  if (!discovered) {
+    throw new HttpError(400, 'Tool is no longer available on the MCP server');
+  }
+  if (discovered.definitionHash !== expectedHash) {
+    throw new HttpError(
+      409,
+      'The tool definition changed again. Review the latest definition before approving.',
+    );
+  }
+  await db
+    .update(agentTool)
+    .set({ definitionHash: expectedHash, approvedDefinition: snapshotOf(discovered) })
+    .where(and(eq(agentTool.id, id), eq(agentTool.teamId, teamId)));
+  return getAgentToolById(id, teamId);
 }
 
 export async function deleteAgentTool(id: number, teamId: number): Promise<boolean> {
@@ -223,15 +372,23 @@ export async function listAgentToolLinks(agentId: number, teamId: number): Promi
   return describeRows(teamId, rows);
 }
 
-// The decrypted tools enabled on an agent: each tool's key and its bound credential.
-// Not exposed over HTTP.
-export async function listAgentToolsForRun(
-  agentId: number,
-): Promise<{ id: number; toolKey: string; credential: ToolConfig }[]> {
+interface AgentToolForRunRow {
+  id: number;
+  toolKey: string;
+  credentialId: number | null;
+  definitionHash: string | null;
+  credentialLabel: string | null;
+  credential: ToolConfig;
+}
+
+async function listAgentToolsForRunWithCredential(agentId: number): Promise<AgentToolForRunRow[]> {
   const rows = await db
     .select({
       id: agentTool.id,
       toolKey: agentTool.toolKey,
+      credentialId: agentTool.credentialId,
+      definitionHash: agentTool.definitionHash,
+      credentialLabel: integrationCredential.label,
       ciphertext: integrationCredential.ciphertext,
       iv: integrationCredential.iv,
       authTag: integrationCredential.authTag,
@@ -241,14 +398,22 @@ export async function listAgentToolsForRun(
     .leftJoin(integrationCredential, eq(integrationCredential.id, agentTool.credentialId))
     .where(eq(agentToolLink.agentId, agentId))
     .orderBy(agentTool.id);
-  return rows.map(({ id, toolKey, ciphertext, iv, authTag }) => ({
-    id,
-    toolKey,
+  return rows.map(({ ciphertext, iv, authTag, ...row }) => ({
+    ...row,
     credential:
       ciphertext && iv && authTag
         ? (JSON.parse(decryptSecret({ ciphertext, iv, authTag })) as ToolConfig)
         : {},
   }));
+}
+
+// The decrypted tools enabled on an agent: each tool's key and its bound credential.
+// Not exposed over HTTP.
+export async function listAgentToolsForRun(
+  agentId: number,
+): Promise<{ id: number; toolKey: string; credential: ToolConfig }[]> {
+  const rows = await listAgentToolsForRunWithCredential(agentId);
+  return rows.map(({ id, toolKey, credential }) => ({ id, toolKey, credential }));
 }
 
 // A configured tool an agent can call, with its credential bound. One with `images`
@@ -262,8 +427,82 @@ export interface RunnableTool {
   images?: boolean;
   // What a call changes; absent for a tool that only reads.
   effect?: ToolEffect;
+  // The approved definition of a custom MCP tool, its server address included.
+  definitionHash?: string;
   run: (input: Record<string, unknown>) => Promise<unknown>;
   runApproved: (input: Record<string, unknown>) => Promise<unknown>;
+}
+
+type Runnable = Omit<RunnableTool, 'run'> & {
+  action: string;
+  title: string;
+};
+
+const MAX_MCP_DESCRIPTION_CHARS = 4096;
+
+// The api cannot tell which tools of an MCP server only read.
+const MCP_TOOL_EFFECT: ToolEffect = 'write';
+
+// Connects to each unique custom MCP server that the agent has enabled tools on and builds
+// live Runnable entries for the matching tools. An unreachable server contributes no tools
+// and does not fail the run.
+async function loadMcpToolsForRun(
+  mcpRows: (AgentToolForRunRow & { credentialId: number })[],
+): Promise<Runnable[]> {
+  if (mcpRows.length === 0) return [];
+  const byServer = new Map<
+    number,
+    { credential: ToolConfig; rows: (AgentToolForRunRow & { credentialId: number })[] }
+  >();
+  for (const row of mcpRows) {
+    const group = byServer.get(row.credentialId);
+    if (group) group.rows.push(row);
+    else byServer.set(row.credentialId, { credential: row.credential, rows: [row] });
+  }
+
+  const perServer = await Promise.all(
+    [...byServer.entries()].map(async ([credentialId, { credential, rows }]) => {
+      const server = mcpServerConfig(credential);
+      const client = new McpClient(server);
+      let liveTools: McpToolDefinition[];
+      try {
+        liveTools = await client.listTools();
+      } catch (err) {
+        warnMcpServer(
+          `skipping unreachable server credential ${credentialId}: ${errorMessage(err, 'unknown error')}`,
+        );
+        return [] as Runnable[];
+      }
+      const byName = new Map(liveTools.map((t) => [t.name, t]));
+      const out: Runnable[] = [];
+      for (const row of rows) {
+        const remoteName = mcpToolName(row.toolKey);
+        const def = byName.get(remoteName);
+        if (!def) continue;
+        const liveHash = mcpToolDefinitionHash(server.url, def);
+        if (!row.definitionHash || liveHash !== row.definitionHash) {
+          warnMcpServer(
+            `skipping tool "${def.name}" on credential ${credentialId}: definition changed`,
+          );
+          await syncDiscoveredMcpTool(credentialId, def).catch(() => {});
+          continue;
+        }
+        out.push({
+          id: row.id,
+          action: row.toolKey,
+          title: `${def.name} (${row.credentialLabel})`,
+          effect: MCP_TOOL_EFFECT,
+          definitionHash: row.definitionHash,
+          name: mcpRuntimeName(credentialId, def.name),
+          description: def.description.slice(0, MAX_MCP_DESCRIPTION_CHARS) || def.name,
+          inputSchema: jsonSchemaInput(def.inputSchema),
+          runApproved: (input) => client.callTool(def.name, input),
+        });
+      }
+      return out;
+    }),
+  );
+  return perServer.flat();
 }
 
 // The tools enabled on an agent that the instance can run, for its runs and chat answers
@@ -274,14 +513,15 @@ export async function agentToolSet(
   agent: { id: number; teamId: number },
   context: Pick<ToolCall, 'runId' | 'request'> = {},
 ): Promise<RunnableTool[]> {
-  const rows = await listAgentToolsForRun(agent.id);
+  const rows = await listAgentToolsForRunWithCredential(agent.id);
   const defined = await sourceTools(agent.teamId, rows);
-  type Runnable = Omit<RunnableTool, 'run'> & {
-    action: string;
-    title: string;
-  };
+  const mcpRows = rows.filter(
+    (r): r is AgentToolForRunRow & { credentialId: number } =>
+      isMcpToolKey(r.toolKey) && r.credentialId != null,
+  );
   const tools: Runnable[] = [];
   for (const row of rows) {
+    if (isMcpToolKey(row.toolKey)) continue;
     const catalog = getTool(row.toolKey);
     const sourced = defined.get(row.id);
     const { id, toolKey: action } = row;
@@ -320,6 +560,7 @@ export async function agentToolSet(
       });
     }
   }
+  tools.push(...(await loadMcpToolsForRun(mcpRows)));
   const counts = new Map<string, number>();
   for (const tool of tools) counts.set(tool.name, (counts.get(tool.name) ?? 0) + 1);
   // A suffixed name can be one another tool has: the later of the two is left out.
@@ -336,6 +577,7 @@ export async function agentToolSet(
         effect: tool.effect,
         tool: name,
         agentToolId: tool.id,
+        toolDefinitionHash: tool.definitionHash,
         args: input,
       });
       return tool.runApproved(input);

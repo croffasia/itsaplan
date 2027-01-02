@@ -31,6 +31,26 @@ export const ToolMetaListResponse = t.Array(ToolMetaResponse);
 
 export const ToolEffectSchema = t.UnionEnum(['write', 'send', 'delete']);
 
+const serverOrigin = t.String({
+  description: "The server's address without its path and query, which can hold a token.",
+});
+
+const ToolDefinitionSnapshotResponse = t.Object({
+  serverOrigin,
+  description: t.String(),
+  inputSchema: t.Any(),
+});
+
+const PendingToolDefinitionResponse = t.Object({
+  serverOrigin,
+  serverChanged: t.Boolean({
+    description: 'Whether the address changed since the approval, its path and query included.',
+  }),
+  description: t.String(),
+  inputSchema: t.Any(),
+  definitionHash: t.String(),
+});
+
 // The tool catalog itself is served by the integrations catalog (kind 'tool').
 export const AgentToolResponse = t.Object({
   id: t.Number(),
@@ -50,6 +70,12 @@ export const AgentToolResponse = t.Object({
     description:
       'False for a tool this instance does not have: no agent gets it until it does again.',
   }),
+  definitionChanged: t.Boolean({
+    description:
+      'True when the definition of a custom MCP tool or the address of its server changed and needs re-approval before agents can use it.',
+  }),
+  approvedDefinition: t.Nullable(ToolDefinitionSnapshotResponse),
+  pendingDefinition: t.Nullable(PendingToolDefinitionResponse),
   effect: t.Nullable(ToolEffectSchema, {
     description: 'What a call changes; null for a tool that only reads.',
   }),
@@ -88,8 +114,30 @@ export const createAgentToolBody = t.Object({
   ),
 });
 
+export const approveAgentToolBody = t.Object({
+  definitionHash: t.String({
+    minLength: 1,
+    maxLength: 128,
+    description: 'Hash of the pending tool definition the user reviewed.',
+  }),
+});
+
 export const setAgentToolsBody = t.Object({
   agentToolIds: t.Array(t.Number(), {
     description: 'Configured tool ids from list_configured_tools.',
   }),
 });
+
+export const McpServerToolsResponse = t.Object({
+  credentialId: t.Number(),
+  label: t.String(),
+  tools: t.Array(
+    t.Object({
+      key: t.String(),
+      name: t.String(),
+      description: t.String(),
+    }),
+  ),
+});
+
+export const McpServerToolListResponse = t.Array(McpServerToolsResponse);

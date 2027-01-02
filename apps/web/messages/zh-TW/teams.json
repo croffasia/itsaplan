@@ -391,7 +391,17 @@
     "columns": {
       "integration": "整合",
       "credentials": "欄位"
-    }
+    },
+    "name": "名稱",
+    "namePlaceholder": "例如 Datadog",
+    "headerName": "標頭名稱",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "留空以保留已儲存的值",
+    "addHeader": "新增標頭",
+    "removeHeader": "移除標頭",
+    "refreshTools": "重新整理工具",
+    "toolsRefreshed": "{count, plural, =0 {未發現工具} other {已發現 # 個工具}}"
   },
   "skills": {
     "newSkill": "新建技能",
@@ -520,7 +530,25 @@
     },
     "group": "群組",
     "ownTools": "自訂工具",
-    "noGroupMatches": "所選群組中沒有工具。"
+    "noGroupMatches": "所選群組中沒有工具。",
+    "refreshTools": "重新整理工具",
+    "noDiscoveredTools": "尚未從此伺服器發現任何工具。",
+    "definitionChanged": "定義已變更 — 需要核准",
+    "definitionChangedHint": "此工具的定義或其 MCP 伺服器的位址已更改。在有權限的使用者核准更新之前，代理無法呼叫它。",
+    "approveDefinition": "核准",
+    "definitionApproved": "已核准 {tool} 的更新定義",
+    "reviewChange": "檢視",
+    "reviewTitle": "審核已變更的工具",
+    "reviewDescription": "在允許代理再次呼叫 {tool} 之前，請審核其更新後的定義和伺服器位址。",
+    "previousDefinition": "先前已核准",
+    "updatedDefinition": "更新後的定義",
+    "previousNotStored": "未儲存先前已核准的定義。",
+    "definitionDescriptionLabel": "描述",
+    "definitionSchemaLabel": "輸入結構描述",
+    "serverAddressLabel": "伺服器位址",
+    "serverAddressPathChanged": "路徑或查詢參數已變更。",
+    "noDescription": "無描述",
+    "changedBadge": "已變更"
   },
   "agents": {
     "projectDefaultsColumn": "新專案",

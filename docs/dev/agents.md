@@ -120,6 +120,25 @@ page works in several projects at once.
 - The web dialog also stops a save when the service did not answer.
 - An internal agent gets its configured tools in runs and chat. An external agent gets them over
   MCP.
+- Adding a tool of a custom MCP server approves its name, description and input schema at the
+  server's URL. After a change of any of them, agents do not get the tool until a member with
+  `agent_tools: edit` approves it again. A change of the server's headers or label keeps the
+  approval. Only a person signed in to the app adds or approves such a tool, never an API key.
+- The review of a changed tool shows the origin of the server's URL. It never shows the path and the
+  query, which can hold a token, and only says when they changed.
+- A tool is left out of the server's tools when its input schema nests deeper than 100 levels, or
+  when the schema does not have the shape MCP requires: `type` is `object`, `properties` is an
+  object and `required` is a list of names.
+- Every tool of a custom MCP server counts as one that writes, also when the server marks it as
+  read-only. A team can pick it in team settings, Approvals, and a run is not retried after a call
+  of it.
+- An approval rule for such a tool is stored by the tool's name, without the server. It covers the
+  tools of that name on every custom MCP server of the team. It stays after the tool or the
+  credential is deleted, and applies when they are added again.
+- A request for such a tool names the server by the label its credential had when the agent called
+  it.
+- A call that waits for approval runs only while the tool has the definition and the server address
+  it had when the agent called it. Otherwise the approved request fails and the agent is told.
 
 ### Limitations
 

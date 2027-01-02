@@ -29,3 +29,60 @@ it('clears an emptied stored field on edit and keeps a blank secret', () => {
     smtpHost: '',
   });
 });
+
+it('serializes header fields on create and keeps or clears stored headers on edit', () => {
+  const mcpSchema: ConfigField[] = [
+    { key: 'url', label: 'Server URL', type: 'url', required: true },
+    { key: 'headers', label: 'Headers', type: 'headers', required: false },
+  ];
+  assert.deepEqual(
+    credentialBody(
+      mcpSchema,
+      {
+        url: ' https://mcp.example.com ',
+        headers: [{ name: ' Authorization ', value: 'Bearer abc' }],
+      },
+      null,
+    ),
+    {
+      url: 'https://mcp.example.com',
+      headers: { Authorization: 'Bearer abc' },
+    },
+  );
+  assert.deepEqual(
+    credentialBody(mcpSchema, { url: 'https://mcp.example.com', headers: [] }, null),
+    { url: 'https://mcp.example.com' },
+  );
+
+  const storedMcp = {
+    id: 2,
+    teamId: 1,
+    integrationKey: 'mcp_server',
+    label: 'Datadog',
+    redacted: { url: 'https://mcp.example.com', headers: ['Authorization'] },
+    createdAt: '2026-12-01T00:00:00.000Z',
+  } satisfies IntegrationCredential;
+
+  assert.deepEqual(
+    credentialBody(
+      mcpSchema,
+      {
+        url: 'https://mcp.example.com',
+        headers: [{ name: 'Authorization', value: '', stored: true }],
+      },
+      storedMcp,
+    ),
+    {
+      url: 'https://mcp.example.com',
+      headers: { Authorization: '' },
+    },
+  );
+
+  assert.deepEqual(
+    credentialBody(mcpSchema, { url: 'https://mcp.example.com', headers: [] }, storedMcp),
+    {
+      url: 'https://mcp.example.com',
+      headers: {},
+    },
+  );
+});

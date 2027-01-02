@@ -1,4 +1,4 @@
-import { Pencil, Trash } from 'lucide-react';
+import { Pencil, RefreshCw, Trash } from 'lucide-react';
 import type { IntegrationCredential, IntegrationMeta } from '@/lib/api/endpoints/integrations';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,8 @@ export function CredentialRow({
   canDelete,
   onEdit,
   onDelete,
+  onRefresh,
+  refreshing,
 }: {
   credential: IntegrationCredential;
   integration: Pick<IntegrationMeta, 'label' | 'kind' | 'icon' | 'locked'> &
@@ -25,6 +27,8 @@ export function CredentialRow({
   canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const t = useTranslations('teams.integrations');
   const editable = canEdit && !integration.locked;
@@ -63,7 +67,7 @@ export function CredentialRow({
           <div className="flex flex-wrap gap-1">
             {fields.map(([k, v]) => (
               <Badge key={k} variant="outline" className="font-mono text-[10px] font-normal">
-                {fieldLabel(k)}: {String(v)}
+                {fieldLabel(k)}: {Array.isArray(v) ? v.join(', ') : String(v)}
               </Badge>
             ))}
           </div>
@@ -73,6 +77,19 @@ export function CredentialRow({
       </TableCell>
       <TableCell className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-end gap-1">
+          {onRefresh && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 text-muted-foreground hover:text-foreground"
+              disabled={refreshing}
+              onClick={onRefresh}
+              aria-label={t('refreshTools')}
+              title={t('refreshTools')}
+            >
+              <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />
+            </Button>
+          )}
           {editable && (
             <Button
               variant="ghost"

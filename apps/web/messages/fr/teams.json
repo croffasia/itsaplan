@@ -391,7 +391,17 @@
     "columns": {
       "integration": "Intégration",
       "credentials": "Champs"
-    }
+    },
+    "name": "Nom",
+    "namePlaceholder": "ex. Datadog",
+    "headerName": "Nom de l'en-tête",
+    "headerNamePlaceholder": "Authorization",
+    "headerValuePlaceholder": "Bearer …",
+    "keepStoredHeader": "Laisser vide pour conserver la valeur enregistrée",
+    "addHeader": "Ajouter un en-tête",
+    "removeHeader": "Supprimer l'en-tête",
+    "refreshTools": "Actualiser les outils",
+    "toolsRefreshed": "{count, plural, =0 {Aucun outil trouvé} one {# outil découvert} other {# outils découverts}}"
   },
   "skills": {
     "newSkill": "Nouvelle compétence",
@@ -520,7 +530,25 @@
     },
     "group": "Groupe",
     "ownTools": "Outils personnalisés",
-    "noGroupMatches": "Aucun outil dans les groupes choisis."
+    "noGroupMatches": "Aucun outil dans les groupes choisis.",
+    "refreshTools": "Actualiser les outils",
+    "noDiscoveredTools": "Aucun outil découvert sur ce serveur pour le moment.",
+    "definitionChanged": "Définition modifiée — approbation requise",
+    "definitionChangedHint": "La définition de cet outil ou l'adresse de son serveur MCP a changé. Les agents ne peuvent plus l'appeler tant qu'une personne autorisée n'approuve pas la mise à jour.",
+    "approveDefinition": "Approuver",
+    "definitionApproved": "Définition mise à jour approuvée pour {tool}",
+    "reviewChange": "Examiner",
+    "reviewTitle": "Examiner l'outil modifié",
+    "reviewDescription": "Examinez la définition mise à jour et l'adresse du serveur de {tool} avant d'autoriser les agents à l'appeler à nouveau.",
+    "previousDefinition": "Approuvée précédemment",
+    "updatedDefinition": "Définition mise à jour",
+    "previousNotStored": "La définition approuvée précédemment n'a pas été enregistrée.",
+    "definitionDescriptionLabel": "Description",
+    "definitionSchemaLabel": "Schéma d'entrée",
+    "serverAddressLabel": "Adresse du serveur",
+    "serverAddressPathChanged": "Le chemin ou la requête a changé.",
+    "noDescription": "Aucune description",
+    "changedBadge": "Modifié"
   },
   "agents": {
     "projectDefaultsColumn": "Nouveaux projets",

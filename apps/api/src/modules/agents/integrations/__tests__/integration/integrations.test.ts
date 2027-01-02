@@ -408,6 +408,7 @@ describe('integrations', () => {
       'POST /teams/:teamId/integrations/check',
       'POST /teams/:teamId/integrations/:credentialId/check',
       'PATCH /teams/:teamId/integrations/:credentialId',
+      'POST /teams/:teamId/integrations/:credentialId/mcp-tools/refresh',
       'DELETE /teams/:teamId/integrations/:credentialId',
     ]);
   });

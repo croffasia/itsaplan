@@ -318,7 +318,9 @@ describe('agent tools', () => {
       (route) => route.includes('agent-tools') || route.includes('tool-configs'),
     );
     expect(untagged).toEqual([
+      'GET /teams/:teamId/agent-tools/mcp-servers',
       'POST /teams/:teamId/agent-tools',
+      'POST /teams/:teamId/agent-tools/:agentToolId/approve',
       'DELETE /teams/:teamId/agent-tools/:agentToolId',
     ]);
   });

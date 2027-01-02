@@ -20,7 +20,7 @@ import type { z } from 'zod';
 // "url" field decides where the secrets are used: an instance URL, a server address,
 // or the mailbox or tenant they sign in to. The api takes a new value only together
 // with the secrets, and the form shows it as plain text.
-export type ConfigFieldType = 'string' | 'secret' | 'url' | 'number' | 'boolean';
+export type ConfigFieldType = 'string' | 'secret' | 'url' | 'number' | 'boolean' | 'headers';
 
 export interface ConfigField {
   key: string;
@@ -35,7 +35,8 @@ export interface ConfigField {
 }
 
 // A resolved credential: the decrypted field values keyed by field key.
-export type ToolConfig = Record<string, string | number | boolean>;
+export type ToolConfigValue = string | number | boolean | Record<string, string>;
+export type ToolConfig = Record<string, ToolConfigValue>;
 
 // Parsed JSON body from a Graph-family API call (Instagram, Threads). Field shapes
 // vary per endpoint, so only the envelope fields the shared client inspects are
@@ -127,6 +128,8 @@ export interface Integration {
   credentialSchema: ConfigField[];
   // Its tools also run with no credential, on the service's keyless tier.
   credentialOptional?: boolean;
+  // Credentials of this integration must carry a name (stored in integration_credential.label).
+  requiresLabel?: boolean;
   tools: CustomToolEntry[];
   // The groups listed apart in the add-tool dialog. A tool of no group named here stays in
   // the integration's own entry.
@@ -159,6 +162,7 @@ export interface IntegrationDescriptor {
   kind: IntegrationKind;
   credentialSchema: ConfigField[];
   credentialOptional?: boolean;
+  requiresLabel?: boolean;
   tools: ToolDescriptor[];
   groups?: IntegrationGroup[];
   recommended?: boolean;

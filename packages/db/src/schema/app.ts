@@ -1085,6 +1085,8 @@ export const agentApproval = pgTable(
     // credential. Null for a route tool.
     tool: text('tool').notNull(),
     agentToolId: integer('agent_tool_id').references(() => agentTool.id, { onDelete: 'set null' }),
+    // The definition_hash of a custom MCP tool when the agent called it.
+    toolDefinitionHash: text('tool_definition_hash'),
     args: jsonb('args').$type<Record<string, unknown>>().notNull(),
     // The call writes, answers or changes an internal comment, is about an internal file or was
     // made in an internal run: who does not read internal comments is told only that.
@@ -1386,6 +1388,26 @@ export const integrationCredential = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('integration_credential_team_idx').on(t.teamId)],
+);
+
+// Tools discovered from a custom MCP server credential via tools/list. Stored so the
+// catalog and configured-tool lists render without live network calls on every read.
+export const mcpServerTool = pgTable(
+  'mcp_server_tool',
+  {
+    id: serial('id').primaryKey(),
+    credentialId: integer('credential_id')
+      .notNull()
+      .references(() => integrationCredential.id, { onDelete: 'cascade' }),
+    toolName: text('tool_name').notNull(),
+    description: text('description').notNull().default(''),
+    inputSchema: jsonb('input_schema').notNull().default({}),
+    discoveredAt: timestamp('discovered_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.credentialId, t.toolName),
+    index('mcp_server_tool_credential_idx').on(t.credentialId),
+  ],
 );
 
 export const gitProviderConnection = pgTable(
@@ -1909,6 +1931,10 @@ export const agentTool = pgTable(
     credentialId: integer('credential_id').references(() => integrationCredential.id, {
       onDelete: 'cascade',
     }),
+    // SHA-256 of (server url, name, description, inputSchema) approved when a custom MCP tool is enabled.
+    definitionHash: text('definition_hash'),
+    // Snapshot of the approved { serverOrigin, description, inputSchema } so a changed tool can be diffed before re-approval.
+    approvedDefinition: jsonb('approved_definition'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

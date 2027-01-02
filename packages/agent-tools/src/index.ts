@@ -1,6 +1,7 @@
 export type {
   ConfigField,
   ConfigFieldType,
+  ToolConfigValue,
   ToolConfig,
   CredentialCheck,
   IntegrationIcon,
@@ -27,3 +28,11 @@ export {
   coerceConfig,
   redactConfig,
 } from './registry';
+export {
+  MCP_SERVER_INTEGRATION_KEY,
+  McpClient,
+  mcpAddressNotAllowedMessage,
+  mcpServerConfig,
+  mcpToolDefinitionHash,
+  type McpToolDefinition,
+} from './tools/mcp-server';

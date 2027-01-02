@@ -1,7 +1,9 @@
-import { Star } from 'lucide-react';
+import { RefreshCw, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { IntegrationIcon } from '@/components/common/IntegrationIcon';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { ToolIntegrationEntry } from '../../hooks/useAddTools';
 import { integrationLabelOf, toolSections } from '../../utils/toolCatalog';
 import { IntegrationWebsiteLink } from '../IntegrationWebsiteLink';
@@ -17,6 +19,8 @@ export function ToolIntegrationPane({
   entry,
   selected,
   onAddCredential,
+  onRefreshMcp,
+  refreshingMcp = false,
   onToggle,
   onCredential,
 }: {
@@ -24,6 +28,8 @@ export function ToolIntegrationPane({
   selected: string[];
   // Left out for a member who may not add a credential.
   onAddCredential?: () => void;
+  onRefreshMcp?: () => void;
+  refreshingMcp?: boolean;
   onToggle: (toolKeys: string[], on: boolean) => void;
   onCredential: (credentialId: number | null) => void;
 }) {
@@ -58,7 +64,20 @@ export function ToolIntegrationPane({
               : t('toolCount', { count: total })}
           </p>
         </div>
-        {ready && (
+        {onRefreshMcp && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 px-2 text-xs"
+            disabled={refreshingMcp}
+            onClick={onRefreshMcp}
+          >
+            <RefreshCw className={cn('size-3.5', refreshingMcp && 'animate-spin')} />
+            {t('refreshTools')}
+          </Button>
+        )}
+        {ready && tools.length > 0 && (
           <ToolSelectAllButton
             tools={tools.filter((o) => !added.includes(o.toolKey))}
             selected={selected}
@@ -74,16 +93,22 @@ export function ToolIntegrationPane({
         <ToolCredentialNotice integration={owner} onAdd={onAddCredential} />
       )}
       <div className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-4">
-        {toolSections(tools).map((section) => (
-          <ToolSectionList
-            key={section.group ?? ''}
-            section={section}
-            selectable={ready}
-            added={added}
-            selected={selected}
-            onToggle={onToggle}
-          />
-        ))}
+        {tools.length === 0 && integration.fixedCredentialId != null ? (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            {t('noDiscoveredTools')}
+          </p>
+        ) : (
+          toolSections(tools).map((section) => (
+            <ToolSectionList
+              key={section.group ?? ''}
+              section={section}
+              selectable={ready}
+              added={added}
+              selected={selected}
+              onToggle={onToggle}
+            />
+          ))
+        )}
       </div>
       <ToolCredentialBar
         entry={entry}

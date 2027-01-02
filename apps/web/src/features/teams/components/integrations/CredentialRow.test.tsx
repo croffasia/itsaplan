@@ -38,3 +38,38 @@ it('hides the stored wait preference when the instance omits its field', () => {
   assert.doesNotMatch(hidden, /waitForFirstToken|Wait for output/);
   assert.match(hidden, /masked/);
 });
+
+it('renders redacted header names as comma-separated list and shows refresh action', () => {
+  const html = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={{ teams }} timeZone="UTC">
+      <CredentialRow
+        credential={{
+          id: 5,
+          teamId: 2,
+          integrationKey: 'mcp_server',
+          label: 'Datadog',
+          redacted: {
+            url: 'https://mcp.datadog.example.com',
+            headers: ['Authorization', 'X-Api-Key'],
+          },
+          createdAt: '2026-12-01',
+        }}
+        integration={{
+          label: 'Custom MCP server',
+          kind: 'tool',
+          credentialSchema: [
+            { key: 'url', label: 'Server URL', type: 'url', required: true },
+            { key: 'headers', label: 'Headers', type: 'headers', required: false },
+          ],
+        }}
+        canEdit
+        canDelete
+        onEdit={() => {}}
+        onDelete={() => {}}
+        onRefresh={() => {}}
+      />
+    </NextIntlClientProvider>,
+  );
+  assert.match(html, /Authorization, X-Api-Key/);
+  assert.match(html, /Refresh tools/);
+});

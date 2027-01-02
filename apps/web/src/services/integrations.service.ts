@@ -13,6 +13,7 @@ import {
   deleteCredential,
   checkNewCredential,
   checkStoredCredential,
+  refreshMcpServerTools,
 } from '@/lib/api/endpoints/integrations';
 import { qk } from '@/services/queryKeys';
 
@@ -104,8 +105,20 @@ export function useDeleteCredential(teamId: number) {
     mutationFn: (id: number) => deleteCredential(teamId, id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.integrations });
+      void qc.invalidateQueries({ queryKey: qk.configuredTools(teamId) });
       // The team list carries how many credentials the team holds.
       void qc.invalidateQueries({ queryKey: qk.teams });
+    },
+  });
+}
+
+export function useRefreshMcpServerTools(teamId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (credentialId: number) => refreshMcpServerTools(teamId, credentialId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.mcpServerTools(teamId) });
+      void qc.invalidateQueries({ queryKey: qk.configuredTools(teamId) });
     },
   });
 }

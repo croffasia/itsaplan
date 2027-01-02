@@ -1,4 +1,4 @@
-import { getTool, type ToolEffect } from '@repo/agent-tools';
+import { getIntegration, type ToolEffect } from '@repo/agent-tools';
 import { getMcpApp } from '#mcp/app-ref';
 import { routeTools } from '#mcp/generate';
 import { listAgentToolOptions } from '../tools/service';
@@ -44,13 +44,13 @@ export async function listApprovalActionOptions(teamId: number): Promise<Approva
     });
   }
   for (const tool of configured) {
-    if (!tool.effect || !tool.supported) continue;
+    if (!tool.effect || !(tool.supported || tool.definitionChanged)) continue;
     actions.set(tool.toolKey, {
       action: tool.toolKey,
       title: tool.label,
       description: tool.description ?? '',
       group: tool.source ?? tool.integrationKey,
-      groupLabel: getTool(tool.toolKey)?.integration.label ?? null,
+      groupLabel: tool.source ? null : (getIntegration(tool.integrationKey)?.label ?? null),
       effect: tool.effect,
       ask: asked.has(tool.toolKey),
     });

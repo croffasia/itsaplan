@@ -40,7 +40,7 @@ export function ToolRow({
         />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-foreground">{tool.name}</span>
+        <span className="block text-sm font-medium break-words text-foreground">{tool.name}</span>
         <span className="block text-xs text-muted-foreground">{tool.description}</span>
       </span>
       {added && (

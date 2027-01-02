@@ -6,6 +6,19 @@ import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 // (`source`), named and enriched with its integration and the credential's label for
 // display. (Distinct from AgentTool, which is a built-in
 // capability tool in the agent's Actions list.)
+export interface ToolDefinitionSnapshot {
+  // The server's address without its path and query, which can hold a token.
+  serverOrigin: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface PendingToolDefinition extends ToolDefinitionSnapshot {
+  // Whether the address changed since the approval, its path and query included.
+  serverChanged: boolean;
+  definitionHash: string;
+}
+
 export interface ConfiguredTool {
   id: number;
   teamId: number;
@@ -18,6 +31,10 @@ export interface ConfiguredTool {
   source: string | null;
   // False for a tool this instance does not have: no agent gets it.
   supported: boolean;
+  // True for a custom MCP tool whose definition changed on the server since approval.
+  definitionChanged?: boolean;
+  approvedDefinition?: ToolDefinitionSnapshot | null;
+  pendingDefinition?: PendingToolDefinition | null;
   createdAt: string;
 }
 
@@ -54,6 +71,16 @@ export const createConfiguredTool = (teamId: number, input: NewConfiguredToolInp
 export const deleteConfiguredTool = (teamId: number, agentToolId: number) =>
   request<void>(`/teams/${teamId}/agent-tools/${agentToolId}`, { method: 'DELETE' });
 
+export const approveConfiguredTool = (
+  teamId: number,
+  agentToolId: number,
+  definitionHash: string,
+) =>
+  request<ConfiguredTool>(`/teams/${teamId}/agent-tools/${agentToolId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ definitionHash }),
+  });
+
 export const listAgentToolLinks = (teamId: number, agentId: number) =>
   request<ConfiguredTool[]>(`/teams/${teamId}/ai-agents/${agentId}/tool-configs`);
 
@@ -62,3 +89,16 @@ export const setAgentTools = (teamId: number, agentId: number, agentToolIds: num
     method: 'PUT',
     body: JSON.stringify({ agentToolIds }),
   });
+
+export interface McpServerTools {
+  credentialId: number;
+  label: string;
+  tools: {
+    key: string;
+    name: string;
+    description: string;
+  }[];
+}
+
+export const listMcpServerTools = (teamId: number) =>
+  request<McpServerTools[]>(`/teams/${teamId}/agent-tools/mcp-servers`);

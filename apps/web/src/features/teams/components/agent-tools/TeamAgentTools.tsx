@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ConfiguredTool } from '@/lib/api/endpoints/agentTools';
 import type { IntegrationMeta } from '@/lib/api/endpoints/integrations';
-import { useDeleteConfiguredTool } from '@/services/customTools.service';
+import { useApproveConfiguredTool, useDeleteConfiguredTool } from '@/services/customTools.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { integrationOf } from '@/utils/integrationLabels';
 import { emphasis } from '@/utils/emphasis';
 import type { ToolSourceEntry } from '../../types/toolSource';
+import { ToolApproveDialog } from './ToolApproveDialog';
 import { ToolConfigRow } from './ToolConfigRow';
 
 // The team's configured tools as a table: a catalog tool bound to an integration
@@ -19,6 +21,7 @@ export default function TeamAgentTools({
   teamId,
   catalog,
   tools,
+  canEdit,
   canDelete,
   searchTerm,
   sources,
@@ -27,6 +30,7 @@ export default function TeamAgentTools({
   teamId: number;
   catalog: IntegrationMeta[];
   tools: ConfiguredTool[];
+  canEdit: boolean;
   canDelete: boolean;
   searchTerm: string | undefined;
   sources: ToolSourceEntry[];
@@ -35,7 +39,22 @@ export default function TeamAgentTools({
   const t = useTranslations('teams.tools');
   const tCommon = useTranslations('common');
   const [deleting, setDeleting] = useState<ConfiguredTool | null>(null);
+  const [reviewingId, setReviewingId] = useState<number | null>(null);
+  const approveTool = useApproveConfiguredTool(teamId);
   const deleteTool = useDeleteConfiguredTool(teamId);
+
+  const reviewing =
+    reviewingId != null ? (tools.find((tool) => tool.id === reviewingId) ?? null) : null;
+
+  async function handleApprove(tool: ConfiguredTool, definitionHash: string) {
+    try {
+      await approveTool.mutateAsync({ id: tool.id, definitionHash });
+      toast.success(t('definitionApproved', { tool: tool.label }));
+      setReviewingId(null);
+    } catch {
+      // MutationCache shows the error toast and refreshes the tool list.
+    }
+  }
 
   const catalogTools = useMemo(() => catalog.flatMap((i) => i.tools), [catalog]);
   const catalogTool = (toolKey: string) => catalogTools.find((tool) => tool.key === toolKey);
@@ -49,24 +68,20 @@ export default function TeamAgentTools({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <Table className="min-w-[760px] table-fixed">
-        <colgroup>
-          <col className="w-[50%]" />
-          <col className="w-[28%]" />
-          <col className="w-[13%]" />
-          <col className="w-[9%]" />
-        </colgroup>
+    <div>
+      <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="text-xs font-medium text-muted-foreground">{t('tool')}</TableHead>
-            <TableHead className="text-xs font-medium text-muted-foreground">
+            <TableHead className="min-w-[200px] px-3 text-xs font-medium text-muted-foreground">
+              {t('tool')}
+            </TableHead>
+            <TableHead className="w-px px-3 text-xs font-medium text-muted-foreground">
               {t('scopes')}
             </TableHead>
-            <TableHead className="text-xs font-medium text-muted-foreground">
+            <TableHead className="w-px px-3 text-xs font-medium text-muted-foreground">
               {t('dateAdded')}
             </TableHead>
-            <TableHead className="text-end text-xs font-medium text-muted-foreground">
+            <TableHead className="w-px px-3 text-end text-xs font-medium text-muted-foreground">
               {tCommon('actions')}
             </TableHead>
           </TableRow>
@@ -85,12 +100,25 @@ export default function TeamAgentTools({
                 locked={source?.kind === 'locked' || !!integration.locked}
                 canDelete={canDelete}
                 onOpen={source?.kind === 'source' ? () => onOpen(tool) : undefined}
+                onApprove={
+                  canEdit && tool.definitionChanged ? () => setReviewingId(tool.id) : undefined
+                }
+                approving={approveTool.isPending && reviewingId === tool.id}
                 onDelete={() => setDeleting(tool)}
               />
             );
           })}
         </TableBody>
       </Table>
+
+      {reviewing && reviewing.definitionChanged && reviewing.pendingDefinition && (
+        <ToolApproveDialog
+          tool={reviewing}
+          busy={approveTool.isPending}
+          onApprove={(definitionHash) => void handleApprove(reviewing, definitionHash)}
+          onClose={() => setReviewingId(null)}
+        />
+      )}
 
       {deleting && (
         <ConfirmDialog

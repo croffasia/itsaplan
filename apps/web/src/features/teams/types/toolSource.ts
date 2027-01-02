@@ -22,6 +22,8 @@ export interface ToolRowProps {
   canDelete: boolean;
   // Opens a tool the team defines in its source's panel.
   onOpen?: () => void;
+  onApprove?: () => void;
+  approving?: boolean;
   onDelete: () => void;
 }
 

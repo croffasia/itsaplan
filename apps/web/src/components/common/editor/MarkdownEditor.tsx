@@ -245,8 +245,8 @@ export default function MarkdownEditor({
         },
       },
       // Files dropped from the OS are uploaded, then inserted at the drop
-      // position. Internal moves and attachment-card drags (which carry
-      // text/html, not files) fall through to tiptap's default handling.
+      // position, or refused without an upload. Internal moves and attachment-card
+      // drags (which carry text/html, not files) fall through to tiptap's default handling.
       handleDrop(view, event, slice, moved) {
         if (moved) return false;
         const files = event.dataTransfer?.files;

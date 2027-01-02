@@ -1,11 +1,16 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
-import { ResponseTooLargeError, UrlNotAllowedError } from '@repo/net';
+import { PrivateAddressError, ResponseTooLargeError, UrlNotAllowedError } from '@repo/net';
 
 const pinnedFetch = mock(
   async (_url: string, _init?: { method?: string; body?: string; maxBytes?: number }) =>
     Response.json({}),
 );
-mock.module('@repo/net', () => ({ pinnedFetch, ResponseTooLargeError, UrlNotAllowedError }));
+mock.module('@repo/net', () => ({
+  pinnedFetch,
+  PrivateAddressError,
+  ResponseTooLargeError,
+  UrlNotAllowedError,
+}));
 
 const { splitDiff } = await import('../diff');
 const { giteaCommentIssue } = await import('../comment-issue');

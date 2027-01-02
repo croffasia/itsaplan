@@ -1,5 +1,5 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
-import { UrlNotAllowedError } from '@repo/net';
+import { PrivateAddressError, UrlNotAllowedError } from '@repo/net';
 
 const pinnedFetch = mock(
   async (
@@ -7,7 +7,7 @@ const pinnedFetch = mock(
     _init?: { method?: string; headers?: Record<string, string>; body?: string },
   ) => Response.json({}),
 );
-mock.module('@repo/net', () => ({ pinnedFetch, UrlNotAllowedError }));
+mock.module('@repo/net', () => ({ pinnedFetch, PrivateAddressError, UrlNotAllowedError }));
 
 const { gitlabListIssues } = await import('../list-issues');
 const { gitlabUpdateIssue } = await import('../update-issue');
@@ -66,13 +66,19 @@ describe('gitlab client', () => {
     expect(init?.headers).toMatchObject({ 'PRIVATE-TOKEN': 'glpat-test' });
   });
 
-  it('names SSRF_ALLOWED_HOSTS when the address is refused', async () => {
+  it('names SSRF_ALLOWED_HOSTS only when a private address is refused', async () => {
     pinnedFetch.mockImplementation(async () => {
-      throw new UrlNotAllowedError('url must not point to a private or local address');
+      throw new PrivateAddressError('url must not point to a private or local address');
     });
     await expect(
       gitlabRequest({ ...credential, baseUrl: 'https://gitlab.internal' }, 'GET', 'x'),
     ).rejects.toThrow('SSRF_ALLOWED_HOSTS');
+    pinnedFetch.mockImplementation(async () => {
+      throw new UrlNotAllowedError('url must use https');
+    });
+    await expect(
+      gitlabRequest({ ...credential, baseUrl: 'https://gitlab.internal' }, 'GET', 'x'),
+    ).rejects.toThrow(/\(url must use https\)\.$/);
   });
 
   it('lists issues by their number and in the shared state words', async () => {

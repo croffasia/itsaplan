@@ -37,7 +37,7 @@ const STATS = [
   { key: 'roles', count: (team: InstanceTeam) => team.roleCount },
 ] as const;
 
-// One team in a right-hand side panel (the same surface the user and project
+// One team in a side panel at the end edge (the same surface the user and project
 // directories use): what the team holds, the projects it owns and everyone in it,
 // each list searched and paged on its own. Escape or a backdrop click closes it.
 export default function GodTeamDetailPanel({
@@ -59,7 +59,7 @@ export default function GodTeamDetailPanel({
       className="fixed inset-0 z-40 flex bg-black/20"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="ml-auto flex h-full w-full flex-col border-l bg-card sm:w-[680px] sm:max-w-[92vw]">
+      <div className="ms-auto flex h-full w-full flex-col border-s bg-card sm:w-[680px] sm:max-w-[92vw]">
         <div className="flex shrink-0 items-start justify-between gap-3 bg-muted/30 px-6 pt-5 pb-4">
           <div className="min-w-0 space-y-1.5">
             <h2 className="truncate text-base font-semibold">

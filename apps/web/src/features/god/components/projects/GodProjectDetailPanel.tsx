@@ -39,7 +39,7 @@ const STATS = [
   { key: 'tools', count: (p: InstanceProjectDetail) => p.toolCount },
 ] as const;
 
-// One project in a right-hand side panel (the same surface the user directory uses):
+// One project in a side panel at the end edge (the same surface the user directory uses):
 // what the project holds, and every member with the permissions their membership
 // resolves to. Escape or a backdrop click closes it.
 export default function GodProjectDetailPanel({
@@ -62,7 +62,7 @@ export default function GodProjectDetailPanel({
       className="fixed inset-0 z-40 flex bg-black/20"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="ml-auto flex h-full w-full flex-col border-l bg-card sm:w-[680px] sm:max-w-[92vw]">
+      <div className="ms-auto flex h-full w-full flex-col border-s bg-card sm:w-[680px] sm:max-w-[92vw]">
         <div className="flex shrink-0 items-start justify-between gap-3 bg-muted/30 px-6 pt-5 pb-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex min-w-0 items-center gap-2">

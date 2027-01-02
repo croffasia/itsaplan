@@ -1,6 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, spyOn } from 'bun:test';
 import type { z } from 'zod';
 import type { CustomToolEntry } from '../../../types';
+import * as time from '../../time';
 import { instagram } from '..';
 import {
   instagramCreateComment,
@@ -21,7 +22,7 @@ import {
   instagramUpdateMedia,
 } from '../media';
 import { instagramGetMentionedComment, instagramGetMentionedMedia } from '../mentions';
-import { instagramContainerStatus } from '../publishing';
+import { instagramContainerStatus, instagramPublishPost } from '../publishing';
 import { verifyInstagram } from '../verify';
 
 const fetchSpy = spyOn(globalThis, 'fetch');
@@ -196,6 +197,23 @@ describe('instagram', () => {
     expect(parse({ username: 'some.user_1', after: 'QVFIUjBkX2Ftb3Vu-ZA==' })).toBe(true);
     expect(parse({ username: 'x){id},access_token,business_discovery.username(y' })).toBe(false);
     expect(parse({ username: 'some.user', after: 'x){access_token}' })).toBe(false);
+  });
+
+  it('names the container when publishing it fails', async () => {
+    const sleep = spyOn(time, 'sleep').mockResolvedValue();
+    fetchSpy
+      .mockResolvedValueOnce(Response.json({ id: '555' }))
+      .mockResolvedValueOnce(Response.json({ status_code: 'FINISHED' }))
+      .mockResolvedValueOnce(
+        Response.json({ error: { message: 'Unexpected error' } }, { status: 500 }),
+      );
+    await expect(
+      instagramPublishPost.execute(credential, {
+        caption: 'Hi',
+        items: [{ imageUrl: 'https://example.com/a.jpg' }],
+      }),
+    ).rejects.toThrow(/container 555 .*instagram_container_status.*Unexpected error/);
+    sleep.mockRestore();
   });
 
   describe('verify', () => {

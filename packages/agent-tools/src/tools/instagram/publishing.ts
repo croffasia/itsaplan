@@ -225,10 +225,18 @@ export const instagramPublishPost: CustomToolEntry = {
     }
 
     await waitForContainer(creationId, token);
-    const published = await igRequest(token, 'POST', `${igUserId}/media_publish`, {
-      creation_id: creationId,
-    });
-    if (!published.id) throw new Error('Instagram: publish returned no media id.');
+    // A publish that answers with an error may still have posted.
+    let published;
+    try {
+      published = await igRequest(token, 'POST', `${igUserId}/media_publish`, {
+        creation_id: creationId,
+      });
+      if (!published.id) throw new Error('Instagram: publish returned no media id.');
+    } catch (err) {
+      throw new Error(
+        `Publishing container ${creationId} failed. Read it with instagram_container_status, and publish it with instagram_publish_media only if it is FINISHED. ${(err as Error).message}`,
+      );
+    }
 
     let permalink: string | null = null;
     try {

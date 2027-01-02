@@ -67,6 +67,21 @@ describe('whats-new', () => {
     expect(stored.data?.locale).toBe('ru');
   });
 
+  it('stores Traditional Chinese for a Hong Kong browser that signed up', async () => {
+    const res = await auth.api.signUpEmail({
+      body: { email: 'hk@example.com', password: 'test-password-123', name: 'Hk' },
+      headers: new Headers({ 'accept-language': 'zh-HK,zh;q=0.9,en;q=0.8' }),
+      asResponse: true,
+    });
+    const cookie = res.headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0])
+      .join('; ');
+
+    const stored = await authedApi(cookie, { 'accept-language': 'en' }).account.preferences.get();
+    expect(stored.data?.locale).toBe('zh-TW');
+  });
+
   it('is pending until the user closes it', async () => {
     const { api } = await signUpBeforeTheScreen();
 

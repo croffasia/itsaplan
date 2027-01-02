@@ -906,7 +906,6 @@ async function storeAttachments(
       const download = await reader.resolveAttachmentDownload(ownerSourceId, attachment.sourceId);
       const bytes = await downloadAttachment(download, limits.maxAttachmentMb * MB);
       const input: NewLocalAttachment = {
-        projectId: job.projectId,
         ...owner,
         filename: attachment.filename,
         contentType: attachment.contentType,

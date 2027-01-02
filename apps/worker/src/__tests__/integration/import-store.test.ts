@@ -13,6 +13,8 @@ import {
   issueCycle,
   issueAttachment,
   issueLink,
+  issueLabel,
+  label,
   initiative,
   initiativeAttachment,
   importJob,
@@ -41,6 +43,8 @@ import {
   createLocalCycleAndRecord,
   createLocalIssueAndRecord,
   createLocalAttachmentAndRecord,
+  createLocalLabel,
+  setIssueLabels,
   importedAttachmentPaths,
   createIssueLink,
   findImportRecord,
@@ -727,7 +731,6 @@ describe('createLocalAttachmentAndRecord', () => {
     const jobId = await makeImportJob(projectId, userId);
 
     const attachmentId = await createLocalAttachmentAndRecord(jobId, 'plane-attachment-1', {
-      projectId,
       issueId,
       filename: 'notes.txt',
       contentType: 'text/plain',
@@ -763,14 +766,12 @@ describe('createLocalAttachmentAndRecord', () => {
       .returning({ id: initiative.id });
 
     const fileId = await createLocalAttachmentAndRecord(jobId, 'jira-attachment-1', {
-      projectId,
       initiativeId: owner!.id,
       filename: 'plan.txt',
       contentType: 'text/plain',
       bytes: Buffer.from('plan'),
     });
     await createLocalAttachmentAndRecord(jobId, 'jira-attachment-2', {
-      projectId,
       issueId,
       filename: 'shot.txt',
       contentType: 'text/plain',
@@ -808,7 +809,6 @@ describe('createLocalAttachmentAndRecord', () => {
       .returning({ id: issueAttachment.id });
 
     const attachmentId = await createLocalAttachmentAndRecord(jobId, 'plane-attachment-2', {
-      projectId,
       issueId,
       filename: 'notes.txt',
       contentType: 'text/plain',
@@ -833,7 +833,6 @@ describe('createLocalAttachmentAndRecord', () => {
       const jobId = await makeImportJob(projectId, userId);
       const store = (sourceId: string) =>
         createLocalAttachmentAndRecord(jobId, sourceId, {
-          projectId,
           issueId,
           filename: 'image.txt',
           contentType: 'text/plain',
@@ -856,7 +855,6 @@ describe('createLocalAttachmentAndRecord', () => {
 
     await expect(
       createLocalAttachmentAndRecord(jobId, 'plane-attachment-3', {
-        projectId,
         issueId,
         filename: 'big.txt',
         contentType: 'text/plain',
@@ -878,7 +876,6 @@ describe('createLocalAttachmentAndRecord', () => {
 
     await expect(
       createLocalAttachmentAndRecord(jobId, 'plane-attachment-4', {
-        projectId,
         issueId,
         filename: 'notes.txt',
         contentType: 'text/plain',
@@ -900,7 +897,6 @@ describe('createLocalAttachmentAndRecord', () => {
 
     await expect(
       createLocalAttachmentAndRecord(jobId, 'plane-attachment-5', {
-        projectId,
         issueId,
         filename: 'notes.txt',
         contentType: 'text/plain',
@@ -923,7 +919,6 @@ describe('createLocalAttachmentAndRecord', () => {
       .values({ workspaceId: await projectWorkspaceId(projectId), title: 'Launch' })
       .returning();
     await createLocalAttachmentAndRecord(jobId, 'plane-attachment-5a', {
-      projectId,
       issueId,
       filename: 'issue.txt',
       contentType: 'text/plain',
@@ -933,7 +928,6 @@ describe('createLocalAttachmentAndRecord', () => {
 
     await expect(
       createLocalAttachmentAndRecord(jobId, 'plane-attachment-5b', {
-        projectId,
         initiativeId: owner!.id,
         filename: 'brief.txt',
         contentType: 'text/plain',
@@ -942,7 +936,6 @@ describe('createLocalAttachmentAndRecord', () => {
     ).resolves.toBeNumber();
     await expect(
       createLocalAttachmentAndRecord(jobId, 'plane-attachment-5c', {
-        projectId,
         initiativeId: owner!.id,
         filename: 'plan.txt',
         contentType: 'text/plain',
@@ -965,14 +958,12 @@ describe('createLocalAttachmentAndRecord', () => {
 
     const results = await Promise.allSettled([
       createLocalAttachmentAndRecord(jobId, 'plane-attachment-6a', {
-        projectId,
         issueId,
         filename: 'a.bin',
         contentType: 'text/plain',
         bytes,
       }),
       createLocalAttachmentAndRecord(jobId, 'plane-attachment-6b', {
-        projectId,
         issueId,
         filename: 'b.bin',
         contentType: 'text/plain',
@@ -1005,6 +996,72 @@ describe('createLocalAttachmentAndRecord', () => {
       localId: rows[0]!.id,
     });
     expect(await findImportRecord(jobId, 'attachment', loserSourceId)).toBeNull();
+  });
+});
+
+describe('an import whose target changed since the job created it', () => {
+  let originalSettings: StorageSettings | null = null;
+
+  afterEach(async () => {
+    if (originalSettings) await setSetting(STORAGE_SETTING_KEY, originalSettings);
+    originalSettings = null;
+  });
+
+  async function makeJobWithIssue() {
+    const { projectId, columnId, userId } = await makeProject();
+    const issueId = await makeIssue(projectId, columnId);
+    const jobId = await makeImportJob(projectId, userId);
+    return { projectId, userId, issueId, jobId };
+  }
+
+  const file = (issueId: number, size: number) => ({
+    issueId,
+    filename: 'notes.txt',
+    contentType: 'text/plain',
+    bytes: Buffer.alloc(size),
+  });
+
+  it('puts on an issue the labels that still exist', async () => {
+    const { projectId, issueId } = await makeJobWithIssue();
+    const kept = await createLocalLabel(projectId, { sourceId: 'l1', name: 'kept' });
+    const deleted = await createLocalLabel(projectId, { sourceId: 'l2', name: 'deleted' });
+    await db.delete(label).where(eq(label.id, deleted));
+
+    await setIssueLabels(issueId, [kept, deleted]);
+
+    const rows = await db.select().from(issueLabel).where(eq(issueLabel.issueId, issueId));
+    expect(rows.map((row) => row.labelId)).toEqual([kept]);
+  });
+
+  it('leaves out a file of a deleted issue', async () => {
+    const { issueId, jobId } = await makeJobWithIssue();
+    await db.delete(issue).where(eq(issue.id, issueId));
+
+    const error = await createLocalAttachmentAndRecord(
+      jobId,
+      'plane-attachment-gone',
+      file(issueId, 10),
+    ).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AttachmentRejectedError);
+    expect((error as Error).message).toBe('the issue of "notes.txt" was deleted');
+  });
+
+  it('counts a file against the quota of the project its issue moved to', async () => {
+    const { issueId, jobId } = await makeJobWithIssue();
+    const target = await makeProject();
+    const other = await makeIssue(target.projectId, target.columnId);
+    await createLocalAttachmentAndRecord(jobId, 'plane-attachment-there', file(other, 8 * 1024));
+    await db
+      .update(issue)
+      .set({ projectId: target.projectId, columnId: target.columnId })
+      .where(eq(issue.id, issueId));
+    originalSettings = await getStorageSettings();
+    await setSetting(STORAGE_SETTING_KEY, { ...originalSettings, projectQuotaMb: 0.01 });
+
+    await expect(
+      createLocalAttachmentAndRecord(jobId, 'plane-attachment-moved', file(issueId, 4 * 1024)),
+    ).rejects.toBeInstanceOf(AttachmentRejectedError);
   });
 });
 

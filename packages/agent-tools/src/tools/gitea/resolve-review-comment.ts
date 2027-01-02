@@ -8,10 +8,10 @@ export const giteaResolveReviewComment: CustomToolEntry = {
   group: 'Pull requests',
   label: 'Gitea Resolve Review Comment',
   description:
-    'Resolve the conversation of a comment on a line of a Gitea pull request diff, or reopen it with resolved false. Take the comment id from gitea_list_review_comments. Needs Gitea 28 or newer; Forgejo has no such API.',
+    'Resolve the conversation of a comment on a line of a Gitea pull request diff, or reopen it with resolved false. Take the conversationId from gitea_list_review_comments: resolving a reply leaves the conversation open. Needs Gitea 28 or newer; Forgejo has no such API.',
   inputSchema: z.object({
     ...repoInput,
-    comment: z.number().int().describe('Comment id from gitea_list_review_comments.'),
+    comment: z.number().int().describe('conversationId from gitea_list_review_comments.'),
     resolved: z
       .boolean()
       .optional()

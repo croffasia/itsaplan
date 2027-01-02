@@ -294,6 +294,7 @@ describe('gitea pull request tools', () => {
       comments: [
         {
           id: 9,
+          conversationId: 9,
           reviewId: 2,
           path: 'a.ts',
           newLine: null,
@@ -307,5 +308,53 @@ describe('gitea pull request tools', () => {
       ],
     });
     expect(pinnedFetch.mock.calls).toHaveLength(3);
+  });
+
+  it('takes the state of a conversation from its first comment', async () => {
+    route((url) => {
+      if (url.endsWith('&page=1')) return Response.json([{ id: 1, comments_count: 4 }]);
+      if (url.endsWith('&page=2')) return Response.json([]);
+      return Response.json([
+        { id: 12, path: 'a.ts', position: 4 },
+        { id: 11, path: 'a.ts', position: 4, resolver: { login: 'bob' } },
+        { id: 13, path: 'a.ts', position: 0, original_position: 4 },
+        { id: 14, path: 'a.ts', position: 0, original_position: 4, resolver: { login: 'bob' } },
+      ]);
+    });
+    const { comments } = (await giteaListReviewComments.execute(credential, {
+      ...repo,
+      pull: 3,
+    })) as { comments: { id: number; conversationId: number; resolved: boolean }[] };
+    expect(
+      comments.map(({ id, conversationId, resolved }) => [id, conversationId, resolved]),
+    ).toEqual([
+      [12, 11, true],
+      [11, 11, true],
+      [13, 13, false],
+      [14, 13, false],
+    ]);
+  });
+
+  it('keeps apart the conversations Gitea 29 starts on one line', async () => {
+    route((url) => {
+      if (url.endsWith('&page=1')) return Response.json([{ id: 1, comments_count: 3 }]);
+      if (url.endsWith('&page=2')) return Response.json([]);
+      return Response.json([
+        { id: 21, path: 'a.ts', position: 4 },
+        { id: 22, path: 'a.ts', position: 4, resolver: { login: 'bob' } },
+        { id: 23, path: 'a.ts', position: 4, in_reply_to_id: 22 },
+      ]);
+    });
+    const { comments } = (await giteaListReviewComments.execute(credential, {
+      ...repo,
+      pull: 3,
+    })) as { comments: { id: number; conversationId: number; resolved: boolean }[] };
+    expect(
+      comments.map(({ id, conversationId, resolved }) => [id, conversationId, resolved]),
+    ).toEqual([
+      [21, 21, false],
+      [22, 22, true],
+      [23, 22, true],
+    ]);
   });
 });

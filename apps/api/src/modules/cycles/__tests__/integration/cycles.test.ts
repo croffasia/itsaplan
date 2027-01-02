@@ -3,6 +3,7 @@ import { cycle as cycleTable, db } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { blockedBy } from '#tests/helpers/locks';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
@@ -622,6 +623,21 @@ describe('cycles', () => {
   });
 
   describe('start next', () => {
+    it('keeps the current cycle active until the next one can start', async () => {
+      const { asOwner } = await setup();
+      const running = (await createCycle(asOwner, {})).data!;
+      const next = (await createCycle(asOwner, { startDate: day(7), endDate: day(13) })).data!;
+      const pending = await db.transaction(async (tx) => {
+        await tx.select().from(cycleTable).where(eq(cycleTable.id, next.id)).for('update');
+        const response = asOwner.cycles({ cycleId: running.id })['start-next'].post();
+        expect(await blockedBy(tx, null)).not.toBeNull();
+        const [current] = await tx.select().from(cycleTable).where(eq(cycleTable.id, running.id));
+        return { response, completedAt: current!.completedAt };
+      });
+      expect((await pending.response).status).toBe(200);
+      expect(pending.completedAt).toBeNull();
+    });
+
     it('finishes the running cycle, starts the next one today and carries the work over', async () => {
       const { asOwner, columnId, doneColumnId, canceledColumnId } = await setup();
       const running = (await createCycle(asOwner, { startDate: day(-2), endDate: day(6) })).data!;

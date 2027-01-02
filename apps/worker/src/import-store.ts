@@ -914,8 +914,8 @@ export async function createLocalCycleAndRecord(
       .from(project)
       .innerJoin(team, eq(team.id, project.teamId))
       .where(eq(project.id, projectId))
-      // As apps/api's createCycle does, so a change of the zone finds the new cycle.
-      .for('share', { of: team });
+      // Serialize the date check with other imports and the API's createCycle.
+      .for('no key update', { of: team });
     const [existing] = await tx
       .select({ id: cycle.id })
       .from(cycle)

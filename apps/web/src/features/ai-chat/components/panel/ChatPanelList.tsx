@@ -7,6 +7,7 @@ import type { AiChatThread } from '@/lib/api/endpoints/agentChat';
 import { useChatThreadsQuery, useFavoriteChatThreadsQuery } from '@/services/aiAgents.service';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import SearchInput from '@/components/common/SearchInput';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import { ChatPanelDelete } from './ChatPanelDelete';
 import { ChatPanelListItem } from './ChatPanelListItem';
 import { ChatPanelListSkeleton } from './ChatPanelListSkeleton';
@@ -136,7 +137,7 @@ export function ChatPanelList({
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {threadsQuery.isLoading &&
           Array.from({ length: 5 }, (_, i) => <ChatPanelListSkeleton key={i} />)}
-        {!threadsQuery.isLoading && shown.length === 0 && (
+        {!threadsQuery.isLoading && !threadsQuery.isLoadingError && shown.length === 0 && (
           <p className="px-2 py-6 text-center text-xs text-muted-foreground">
             {t(search ? 'noMatches' : 'noThreads')}
           </p>
@@ -149,6 +150,7 @@ export function ChatPanelList({
             {rows}
           </section>
         ))}
+        {threadsQuery.isLoadingError && <LoadFailed onRetry={() => void threadsQuery.refetch()} />}
         <div ref={sentinelRef} />
         {isFetchingNextPage && <ChatPanelListSkeleton />}
       </div>

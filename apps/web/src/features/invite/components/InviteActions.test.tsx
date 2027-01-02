@@ -52,6 +52,7 @@ beforeEach(async () => {
         return Response.json({
           teamName: 'Example',
           teamRef: '1.example',
+          workspaceSlug: 'acme',
           projectKey: null,
           projectName: null,
           role: null,
@@ -112,9 +113,9 @@ async function click(label: string) {
 }
 
 describe('InviteActions membership cache', () => {
-  it('invalidates teams, projects, workspaces and received invites before returning home', async () => {
+  it('invalidates the membership lists, then opens the joined workspace', async () => {
     await click(messages.accept);
-    assert.deepEqual(navigated, ['/']);
+    assert.deepEqual(navigated, ['/acme']);
     assert.deepEqual(
       keys.map((key) => client.getQueryState(key)?.isInvalidated),
       [true, true, true, true],
@@ -136,7 +137,7 @@ describe('InviteActions membership cache', () => {
 
     await click(messages.accept);
 
-    assert.deepEqual(navigated, ['/']);
+    assert.deepEqual(navigated, ['/acme']);
     assert.deepEqual(membershipAtNavigation, [
       ['new membership'],
       ['new membership'],
